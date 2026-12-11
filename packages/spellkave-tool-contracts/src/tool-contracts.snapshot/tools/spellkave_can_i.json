@@ -12,11 +12,11 @@
 		"properties": {
 			"action": {
 				"type": "string",
-				"description": "Action id, e.g. 'core/cast_mark'."
+				"description": "Action id, e.g. 'garden/cast_mark'."
 			},
 			"as": {
 				"type": "string",
-				"description": "Authored entity_key or numeric entity id of the body, e.g. 'core/hero'."
+				"description": "Authored entity_key or numeric entity id of the body, e.g. 'garden/hero'."
 			},
 			"target": {
 				"anyOf": [
@@ -99,11 +99,11 @@
 		],
 		"examples": [
 			{
-				"command": "sk can-i core/cast_mark --as core/hero --target core/mark",
+				"command": "sk can-i garden/cast_mark --as garden/hero --target garden/mark",
 				"description": "ask whether the hero may cast mark"
 			},
 			{
-				"command": "sk can-i core/cast_mark --as core/bystander --target core/mark --expect refused",
+				"command": "sk can-i garden/cast_mark --as garden/bystander --target garden/mark --expect refused",
 				"description": "closed-door: expect a refusal"
 			}
 		]

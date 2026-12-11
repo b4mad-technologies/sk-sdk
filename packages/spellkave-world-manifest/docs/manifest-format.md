@@ -187,7 +187,7 @@ Template-owned participant declaration (ADR-0132). Open `role_id` maps to one ex
 
 Authoring shape for `anchor_kind_definition` (Issue #336).
 
-Modders add new anchor-kind vocabulary by writing `[[anchor_kind_definitions]]` rows in their bundle TOML. The kernel dispatches by `resolution_shape` (`H3Cell` / `PlaceNode`), not by `kind_id`. Core anchor kinds ship as seeded rows under `bundle_id="core"` — modders should NOT re-author those.
+Modders add new anchor-kind vocabulary by writing `[[anchor_kind_definitions]]` rows in their bundle TOML. The kernel dispatches by `resolution_shape` (`H3Cell` / `PlaceNode`), not by `kind_id`. No anchor-kind vocabulary is preloaded; define the kinds your bundle needs.
 
 | Field | Required | Type | Default | Description |
 |---|---|---|---|---|
@@ -207,7 +207,7 @@ Item 29 — area-shape vocabulary row. `parameter_schema_json` is a JSON object 
 | `bundle_id` | yes | `string` |  |  |
 | `description` | no | `string` | `""` |  |
 | `geometry` | yes | `string` |  | The geometry the world server evaluates: `"Sphere"`, `"Cone"`, `"Line"`, `"Cube"` or `"NodeBall"` (its closed `AreaGeometry`). The server reads the geometry, never the shape id; the validator refuses an unknown value (MF-VAL-393). |
-| `parameter_schema_json` | yes | `string` |  |  |
+| `parameter_schema_json` | yes | `string` |  | JSON object mapping parameter names to type hints, e.g. `{"ball_radius":"u32"}` for NodeBall; parameters then use `{"ball_radius":0}`. |
 | `shape_id` | yes | `string` |  |  |
 
 ### audience_kind_definitions
@@ -337,7 +337,7 @@ Reusable session-grid authoring surface. Runtime opens still mint an ephemeral A
 | `cell_shape_id` | yes | `string` |  | Cube-geometry area shape stamped on every generated grid cell. The shape must belong to this bundle or a transitive `depends_on` bundle. |
 | `cell_size_m` | no | `number` | `1.524` |  |
 | `description` | no | `string` |  | Authored description (#1968) — open string, never load-bearing. |
-| `distance_metric_id` | no | `string` or `null` |  | ADR-0134 D-1: `distance_metric_definition.metric_id` the minted grid measures pairwise node distances under (e.g. `core/metric/chebyshev` for SRD 5.2's "every square is 5 ft"). Omitted ⇒ Euclidean, the ADR-0053 D-2 formula. An unknown id is a validation error (MF-VAL-332). |
+| `distance_metric_id` | no | `string` or `null` |  | ADR-0134 D-1: `distance_metric_definition.metric_id` the minted grid measures pairwise node distances under (e.g. `garden/metric/chebyshev` for SRD 5.2's "every square is 5 ft"). Omitted ⇒ Euclidean, the ADR-0053 D-2 formula. An unknown id is a validation error (MF-VAL-332). |
 | `edge_affordance_bindings_json` | no | `string` | `"{}"` |  |
 | `edge_affordance_template_id` | yes | `string` |  |  |
 | `edge_overrides_json` | no | `string` | `"[]"` |  |
@@ -483,7 +483,7 @@ A reusable typed DSL expression fragment. The macro-aware compiler owns parsing 
 
 `[[economy_channel_definitions]]`, schema type `EconomyChannelDefinitionRow`.
 
-Action-economy (batch 2): a per-turn action budget class. The `core` bootstrap ships `standard`/`bonus`/`reaction`/`free`; modders may author their own (e.g. a "swift" channel) with no Rust change (ADR-0018). Mirrors the live `economy_channel_definitions` table.
+Action-economy (batch 2): a per-turn action budget class. No channels are preloaded; author the channels your rules need (e.g. a primary or swift channel). Mirrors the live `economy_channel_definitions` table.
 
 | Field | Required | Type | Default | Description |
 |---|---|---|---|---|
@@ -1494,7 +1494,7 @@ Field names mirror the table columns 1:1 (deliberate mapping, not drift — per 
 
 `[[turn_scheduler]]`, schema type `TurnSchedulerRow`.
 
-Action-economy (batch 2): how `r_advance_turn` selects the next acting actor. The `core` bootstrap ships `core/turn/round_robin_scheduler`; exactly one row with `active = true` must exist per world. Mirrors the live `turn_scheduler` table (landed via #433). ADR-0037: adds `order_roll_source` (DSL expression for `RolledOrder` scheduling).
+Action-economy (batch 2): how `r_advance_turn` selects the next acting actor. No scheduler is preloaded. Author a scheduler before using turn-based sessions. Mirrors the live `turn_scheduler` table (landed via #433). ADR-0037: adds `order_roll_source` (DSL expression for `RolledOrder` scheduling).
 
 | Field | Required | Type | Default | Description |
 |---|---|---|---|---|

@@ -1,5 +1,7 @@
 # Mass stand-down: `ForEachActorInRadius` + `ApplyStatus`, not per-entity writes
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 (The G1/OW1 worked examples (`base/speak-to-room.toml`, `base/ow1-old-owl-well.toml`) are from the retired Phandelver bundle, deleted in `fd2288bdea` — recover via `git show`, see `archive/README.md`; the rule still holds.)
 
 A single deterministic act (e.g. an NPC leader calling off its allies) can
@@ -11,7 +13,7 @@ body per target; OW1 (`base/ow1-old-owl-well.toml`) composes the SAME
 selector with `ApplyStatus` instead, filtered by an authored tag:
 
 ```toml
-frame_write = { ForEachActorInRadius = { center_ref = "ActorSpatialRef", shape_id = "core/area/node_ball", shape_params_json = '{"ball_radius": 0}', predicate_source = "actor.has_tag(\"phandelver.ow1.zombie\")", body = [ { ApplyStatus = { target_kind = "entity", target_ref = "Actor", condition_definition_id = "core/condition/disengaged" } } ] } }
+frame_write = { ForEachActorInRadius = { center_ref = "ActorSpatialRef", shape_id = "garden/area/node_ball", shape_params_json = '{"ball_radius": 0}', predicate_source = "actor.has_tag(\"phandelver.ow1.zombie\")", body = [ { ApplyStatus = { target_kind = "entity", target_ref = "Actor", condition_definition_id = "garden/condition/disengaged" } } ] } }
 ```
 
 `predicate_source` here is the per-target FILTER (evaluated once per

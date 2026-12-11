@@ -1,5 +1,7 @@
 # Getting started with verbs
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 AUTHOR **verb deep-dive** — linked from the start-here guide `onramp`
 (`sk docs onramp`). This page does **not** replace onramp; it walks the
 multi-call AUTHOR verb flow once you already know the three command groups
@@ -29,6 +31,11 @@ number. Each staging verb instead:
   it.
 
 ## The fireball flow
+
+First follow [your first place](first-place.md) to define spatial vocabulary in
+the bundle you are authoring. This extension uses `aoe_blast/area/node_ball`
+with NodeBall geometry; define it before the area spell. No shape or ability
+is preloaded.
 
 The worked example this flow reproduces is
 [`examples/aoe-damage-spell.md`](./examples/aoe-damage-spell.md) (its
@@ -121,7 +128,7 @@ so its place graph is `aoe_blast`, not the example's `aoe_blast/arena`.
        "primitive": "ModifyResource",
        "resource": "aoe_blast/hp",
        "delta": "-d6",
-       "shape": { "id": "core/area/node_ball", "radius": 0 },
+       "shape": { "id": "aoe_blast/area/node_ball", "radius": 0 },
        "per_target_gate": "d20 < 13"
      }
    }
@@ -678,7 +685,7 @@ supply no live authority. `spellkave_bind_actor` directs `frontier.*` requests t
 {
   "bundle": "us_dungeon",
   "entity_key": "us_dungeon/npc_1",
-  "capabilities": [{ "capability_id": "core/walk", "source": "core" }]
+  "capabilities": [{ "capability_id": "garden/walk", "source": "garden" }]
 }
 ```
 
@@ -703,7 +710,7 @@ See [NPC bootstrap](./dm-oversight.md#the-default-the-publisher-bootstraps-the-n
 the character first with `spellkave_place`. Role presence bodies are
 created by binding reconciliation and are not placed or claimed through this
 character tool. The same optional `capabilities` array remains useful for
-ordinary gameplay grants such as `core/walk`; see
+ordinary gameplay grants such as `garden/walk`; see
 [movement gates](./running-an-authored-act.md#movement-gates-capability--reach-are-independent)
 for the separate capability and movement-resource checks.
 

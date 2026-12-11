@@ -1,5 +1,7 @@
 # OSM mapping — how authored places become a map
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 The world map (maps.spellkave.com, OSM API / Overpass endpoints, vector
 tiles) is a **projection of the rows you author** — nothing is drawn that is
 not a `place_graph`, `place_node`, `place_edge` or `map_layer` row. This
@@ -17,7 +19,7 @@ world (operator catalog). Per-identity fog-of-war is not built yet.
 | Nodes at exact positions (a floorplan, a village sheet) | `pos_present = true`, `pos_x`/`pos_y` in sheet units (+x east, +y **south** — image rows), `metres_per_unit` on the graph, `bearing` if the sheet is not north-up. |
 | A building inside a village, a dungeon under a hill | `parent_graph_id` on the child graph **and** one portal `place_edge` between a parent node and a child node. The child's portal node lands exactly on the parent's portal node; everything else follows from the child's `pos_*`. (For indoor children this is the exporter's rule, not something today's SVG renders; it ships with its own fixture.) |
 | Floors | `pose_elevation_present = true`, `pose_elevation` in metres per node (0 = ground, 3 = first floor, −3 = cellar). Level index = `round(elevation / 3.0)`. |
-| Room outlines | an extent on the node: `extent_shape_id = "core/area/cube"` with `extent_x_m`/`extent_y_m`, or `core/area/sphere` with `radius_x_m`/`radius_y_m` (the bundle's default extent applies when the node has none). Cone/line extents draw no outline. |
+| Room outlines | an extent on the node: `extent_shape_id = "garden/area/cube"` with `extent_x_m`/`extent_y_m`, or `garden/area/sphere` with `radius_x_m`/`radius_y_m` (the bundle's default extent applies when the node has none). Cone/line extents draw no outline. |
 | The hand-drawn map under the nodes | a `[[map_layers]]` row with the grid metrics (`grid_size_px`, `grid_distance_m`, `image_origin_*`, `local_*_cells`, `rotation_deg`) — it becomes a georeferenced image source, not OSM data. Attribution (`posture`, `source_kind`) is exported and shown. |
 | A node on the map without a sheet | outdoor substrate + `cell_res10` ≠ 0 → centroid of that H3 cell (no `pos_*` needed). |
 

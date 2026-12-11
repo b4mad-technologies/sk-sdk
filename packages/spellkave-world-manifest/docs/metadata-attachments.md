@@ -1,5 +1,7 @@
 # Metadata Attachments
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 Metadata attachments are validated annotations on authored world objects. They
 are for humans, tools, and non-player clients, not for server behavior.
 
@@ -557,13 +559,13 @@ capability audiences ever admit anyone — `hidden`, `internal`, `discoverable`,
 and `owned` all fail closed there (`class_audience_admits`,
 the world API).
 
-A capability id is shaped like `frontier.apply_manifest` or `core/world_admin`
+A capability id is shaped like `frontier.apply_manifest` or `garden/world_admin`
 (it contains `/` or `.`, so it can never collide with a visibility-class token
 or `owned` — offline validate enforces this shape as `MF-VAL-331`, live apply
 additionally requires the capability to exist). There is no generic `author`
 or `dm` word: a mod that wants an author- or DM-only namespace defines its own
 capability and grants it with `[[actor_capabilities]]`, then names that
-capability as the audience — no server change needed. `core`'s own
+capability as the audience — no server change needed. A bundle's
 examples read this way: author-only namespaces
 (`provenance.source`, `editorial.note`, `art.image`) are gated behind
 `frontier.apply_manifest` (whoever may change the world may read its author
@@ -645,7 +647,7 @@ audience to admit it, same as any other restricted row.
 ## Namespace Registry
 
 Namespaces are authored with `[[metadata_namespaces]]` rows before attachments
-use them. The `core` fixture registers the base Spellkave catalog; a mod may
+use them. No base catalog is preloaded; a bundle may
 register its own namespace in its manifest or an included fragment:
 
 ```toml
@@ -857,7 +859,7 @@ Payload keys are intentionally author-defined:
 
 ```bash
 sk validate <your-bundle>/manifest.toml --bundle \
-  --dep packages/spellkave-mechanics/fixtures/core/manifest.toml \
+  --dep path/to/your/vocabulary.toml \
   --dep packages/spellkave-srd-cc/fixtures/manifest.toml
 ```
 

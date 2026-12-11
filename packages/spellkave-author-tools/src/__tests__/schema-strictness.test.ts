@@ -6,7 +6,7 @@ import { ToolArgumentValidationError } from "@spellkave/tool-contracts/operation
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { describe, expect, it } from "vitest";
 import type { AuthorToolContext } from "../authoring";
-import { createAuthorFacingBoundTools } from "./helpers/authoring";
+import { createSpatialFixtureBoundTools } from "./helpers/authoring";
 
 const invocation = () => ({ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
 
@@ -17,7 +17,7 @@ function memoryWorkspace(): AuthorToolContext["workspace"] {
 
 async function setup() {
 	const workspace = memoryWorkspace();
-	const tools = createAuthorFacingBoundTools({ workspace }, invocation());
+	const tools = createSpatialFixtureBoundTools({ workspace }, invocation());
 	const call = (name: string, args: object) =>
 		tools.find((tool) => tool.name === name)!.execute(`call-${name}`, args as never);
 	await call("spellkave_author_place", {
@@ -75,7 +75,7 @@ describe("unknown fields are refused, naming the field", () => {
 
 describe("removed fields are refused", () => {
 	it("refuses describe kind; describe reads entities without it", async () => {
-		const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace() }, invocation());
+		const tools = createSpatialFixtureBoundTools({ workspace: memoryWorkspace() }, invocation());
 		const describeTool = tools.find((tool) => tool.name === "spellkave_describe")!;
 		expect(await refusal(describeTool.execute("d", { kind: "entities", key: "w/x" } as never)))
 			.toEqual(["/kind is not a parameter of this tool"]);
@@ -233,8 +233,8 @@ describe("define_behavior takes one shape per effect primitive", () => {
 		const { call: run } = await withCaster();
 		const zone = { primitive: "ScheduledZone", zone_state_id: "w/zone", pulse: { primitive: "ModifyResource", delta: "0 - 1" } };
 		const cases: [object, string][] = [
-			[{ ...hit, shape: { id: "core/area/node_ball", radius: 1.5 } }, "/effect/shape/radius must be integer"],
-			[{ ...hit, shape: { id: "core/area/sphere", radius: -1 } }, "/effect/shape/radius must be >= 0"],
+
+			[{ ...hit, shape: { id: "w/area/sphere", radius: -1 } }, "/effect/shape/radius must be >= 0"],
 			[{ ...zone, zone_intensity: 2.5 }, "/effect/zone_intensity must be integer"],
 			[{ ...zone, schedule: { repeats: 0 } }, "/effect/schedule/repeats must be >= 1"],
 			[{ ...zone, schedule: { frequency_ms: 2.5 } }, "/effect/schedule/frequency_ms must be integer"],

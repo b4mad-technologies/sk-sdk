@@ -29,7 +29,7 @@ import { NO_WRITE_BUNDLE_MESSAGE } from "@spellkave/author-tools";
 import {
 	type AuthorTarget,
 	attachMapLayerToolDef,
-	authorPlaceToolDef,
+	authorPlaceToolDef as emptyWorldAuthorPlaceToolDef,
 	bindActorToolDef,
 	bindEdgeAffordanceToolDef,
 	defineActionToolDef,
@@ -84,6 +84,30 @@ import {
 } from "@spellkave/world-manifest";
 import { afterEach, describe, expect, it } from "vitest";
 import { createLiveAuthorTarget } from "../../authoring";
+
+// These unrelated verb scenarios use explicitly supplied spatial test vocabulary.
+const authorPlaceToolDef = {
+	...emptyWorldAuthorPlaceToolDef,
+	run: async (...args: Parameters<typeof emptyWorldAuthorPlaceToolDef.run>) => {
+		const [context, params] = args;
+		if (params.place_graph_id !== undefined) return emptyWorldAuthorPlaceToolDef.run(...args);
+		const bundle = params.bundle ?? context.defaultBundle ?? "aoe_blast";
+		const source = context.workspace.readToml();
+		const manifest = source ? inspectManifest(source).manifest as Record<string, unknown> : { schema_version: "1.0.0" };
+		const add = (kind: string, key: string, row: Record<string, unknown>) => {
+			const rows = (manifest[kind] ??= []) as Record<string, unknown>[];
+			if (!rows.some(r => r[key] === row[key])) rows.push({ ...row, bundle_id: bundle });
+		};
+		add("coordinate_kind_definitions", "coordinate_kind_id", { coordinate_kind_id: `${bundle}/local`, encoding: "GraphLocal", description: "Test coordinates" });
+		add("substrate_definitions", "substrate_id", { substrate_id: params.substrate ?? "outdoor", coordinate_kind_id: `${bundle}/local`, description: "Test ground" });
+		add("area_shape_definitions", "shape_id", { shape_id: "aoe_blast/area/node_ball", geometry: "NodeBall", parameter_schema_json: '{"ball_radius":"u32"}', description: "Test shape" });
+		add("area_shape_definitions", "shape_id", { shape_id: "aoe_blast/area/sphere", geometry: "Sphere", parameter_schema_json: '{"radius_m":"f32"}', description: "Test shape" });
+		add("pose_component_definitions", "component_id", { component_id: "elevation", unit: "level_index", description: "Test elevation" });
+		context.workspace.writeToml(renderSchemaManifest(manifest));
+		args[1] = { ...params, nodes: params.nodes?.map(node => ({ extent_shape_id: "aoe_blast/area/node_ball", extent_params_json: '{"ball_radius":0}', ...node })) };
+		return emptyWorldAuthorPlaceToolDef.run(...args);
+	},
+};
 
 // Keep the older actor-placement scenarios readable while the focused tests
 // below exercise the new explicit `kind` contract directly.
@@ -247,7 +271,7 @@ async function runFireballSequence(withDescriptions: boolean) {
 				primitive: "ModifyResource",
 				resource: "aoe_blast/hp",
 				delta: "-d6",
-				shape: { id: "core/area/node_ball", radius: 0 },
+				shape: { id: "aoe_blast/area/node_ball", radius: 0 },
 				per_target_gate: "d20 < 13",
 			},
 			...(withDescriptions
@@ -651,7 +675,7 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 					primitive: "ModifyResource",
 					resource: "aoe_blast/hp",
 					delta: "not dsl at all !!!",
-					shape: { id: "core/area/node_ball", radius: 0 },
+					shape: { id: "aoe_blast/area/node_ball", radius: 0 },
 				},
 			},
 			"behavior",
@@ -680,7 +704,7 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 						primitive: "ModifyResource",
 						resource: "aoe_blast/mana",
 						delta: "-d4",
-						shape: { id: "core/area/node_ball", radius: 0 },
+						shape: { id: "aoe_blast/area/node_ball", radius: 0 },
 					},
 				},
 				"behavior",
@@ -2040,7 +2064,7 @@ describe("spellkave_define_behavior — B4: multi-actor grant_to", () => {
 					primitive: "ModifyResource",
 					resource: "goblin_camp/hp",
 					delta: "-1",
-					shape: { id: "core/area/node_ball", radius: 0 },
+					shape: { id: "aoe_blast/area/node_ball", radius: 0 },
 					per_target_gate: "",
 				},
 			},
@@ -2081,7 +2105,7 @@ describe("spellkave_define_behavior — B4: multi-actor grant_to", () => {
 					primitive: "ModifyResource",
 					resource: "goblin_camp/hp",
 					delta: "-1",
-					shape: { id: "core/area/node_ball", radius: 0 },
+					shape: { id: "aoe_blast/area/node_ball", radius: 0 },
 					per_target_gate: "",
 				},
 			},
@@ -2107,7 +2131,7 @@ describe("spellkave_define_behavior — B4: multi-actor grant_to", () => {
 				primitive: "ModifyResource" as const,
 				resource: "goblin_camp/hp",
 				delta: "-1",
-				shape: { id: "core/area/node_ball" as const, radius: 0 },
+				shape: { id: "aoe_blast/area/node_ball" as const, radius: 0 },
 				per_target_gate: "",
 			},
 		};
@@ -2151,7 +2175,7 @@ describe("spellkave_define_behavior — B4: multi-actor grant_to", () => {
 						primitive: "ModifyResource",
 						resource: "goblin_camp/hp",
 						delta: "-1",
-						shape: { id: "core/area/node_ball", radius: 0 },
+						shape: { id: "aoe_blast/area/node_ball", radius: 0 },
 						per_target_gate: "",
 					},
 				},
@@ -2182,7 +2206,7 @@ describe("spellkave_define_behavior — cost.pool auto-creates a resource_defini
 					primitive: "ModifyResource",
 					resource: "aoe_blast/hp",
 					delta: "-d4",
-					shape: { id: "core/area/node_ball", radius: 0 },
+					shape: { id: "aoe_blast/area/node_ball", radius: 0 },
 				},
 			},
 			"behavior",
@@ -2407,7 +2431,7 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 						primitive: "ModifyResource",
 						resource: "aoe_blast/hp",
 						delta: "-d4",
-						shape: { id: "core/area/node_ball", radius: 0 },
+						shape: { id: "aoe_blast/area/node_ball", radius: 0 },
 					},
 				},
 				"behavior",
@@ -2975,7 +2999,7 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 					effect: {
 						primitive: "ModifyResource",
 						attacks: [{ delta: "0 - 1d6" }],
-						shape: { id: "core/area/sphere", radius: 10 },
+						shape: { id: "aoe_blast/area/sphere", radius: 10 },
 					},
 				},
 				"behavior",
@@ -3975,7 +3999,7 @@ describe("spellkave_define_behavior — effect.shape byte format (#1968 verb-UX 
 					primitive: "ModifyResource",
 					resource: "aoe_blast/hp",
 					delta: "-d6",
-					shape: { id: "core/area/sphere", radius: 20 },
+					shape: { id: "aoe_blast/area/sphere", radius: 20 },
 				},
 			},
 			"behavior",
@@ -4004,7 +4028,7 @@ describe("spellkave_define_behavior — effect.shape byte format (#1968 verb-UX 
 					primitive: "ModifyResource",
 					resource: "aoe_blast/hp",
 					delta: "-d6",
-					shape: { id: "core/area/node_ball", radius: 1 },
+					shape: { id: "aoe_blast/area/node_ball", radius: 1 },
 				},
 			},
 			"behavior",
@@ -4149,7 +4173,7 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 		const radius = (pulseFrameWrites[0]?.frame_write as Record<string, unknown>)
 			.ForEachActorInRadius as Record<string, unknown>;
 		expect(radius.center_ref).toBe("TargetSpatialRef");
-		expect(radius.shape_id).toBe("core/area/node_ball");
+		expect(radius.shape_id).toBe("srd/area/node_ball");
 		expect(JSON.parse(radius.shape_params_json as string)).toEqual({ ball_radius: 0 });
 		expect(radius.predicate_source).toBe(""); // save-for-half: ungated body
 		const body = (radius.body as Record<string, unknown>[])[0]?.ModifyResource as Record<
@@ -4670,7 +4694,7 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 		expect(frameWrites[5]?.frame_write).toMatchObject({
 			ForEachActorInRadius: {
 				center_ref: "ActorSpatialRef",
-				shape_id: "core/area/node_ball",
+				shape_id: "srd/area/node_ball",
 				predicate_source:
 					"actor.stat('srd/death_save_successes') >= 3 || actor.stat('srd/death_save_last_roll') == 20",
 				body: [
@@ -4878,7 +4902,7 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 					center_ref: "ActorSpatialRef",
 					predicate_source:
 						"actor.stat('srd/death_save_successes') >= 3 || actor.stat('srd/death_save_last_roll') == 20",
-					shape_id: "core/area/node_ball",
+					shape_id: "srd/area/node_ball",
 					shape_params_json: { ball_radius: 0 },
 				},
 			},
@@ -4895,7 +4919,7 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 					],
 					center_ref: "ActorSpatialRef",
 					predicate_source: "actor.stat('srd/death_save_failures') >= 3",
-					shape_id: "core/area/node_ball",
+					shape_id: "srd/area/node_ball",
 					shape_params_json: { ball_radius: 0 },
 				},
 			},
@@ -5283,7 +5307,7 @@ describe("spellkave_write_rows", () => {
 						primitive: "ModifyResource",
 						resource: "niche_probe/hp",
 						delta: "-1",
-						shape: { id: "core/area/node_ball", radius: 0 },
+						shape: { id: "aoe_blast/area/node_ball", radius: 0 },
 						per_target_gate: "",
 					},
 				},
@@ -5345,6 +5369,8 @@ describe("spellkave_write_rows", () => {
 				},
 				"cap",
 			);
+			await writeRowsToolDef.run(context, { bundle: "niche_probe2", kind: "consequence_templates", rows: [{ template_id: "niche_probe2/noop" }] }, "noop");
+			await writeRowsToolDef.run(context, { bundle: "niche_probe2", kind: "action_definitions", rows: [{ action_id: "niche_probe2/attached", required_capability: "", on_success: "niche_probe2/noop", display_name: "Attached", resolution_mode: "Deterministic" }] }, "action");
 			await writeRowsToolDef.run(
 				context,
 				{
@@ -7266,7 +7292,7 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				primitive: "ModifyResource" as const,
 				resource: "kernel_pack/hp",
 				delta: "-d6",
-				shape: { id: "core/area/node_ball" as const, radius: 0 },
+				shape: { id: "aoe_blast/area/node_ball" as const, radius: 0 },
 				per_target_gate: "d20 < 13",
 			},
 		};
@@ -8613,6 +8639,7 @@ describe("#1968 verb-UX round 2 gap② — target-aware validation (commitOrRepo
 
 	it("live driver (fake SnapshotDb, offline): a ref to a resource_definitions row that lives ONLY in the live target resolves", async () => {
 		const fakeDb = emptyLiveDb({
+			area_shape_definition: { iter: () => [{ shapeId: "aoe_blast/area/sphere", bundleId: "gap2_live", geometry: { tag: "Sphere" }, parameterSchemaJson: '{"radius_m":"f32"}', description: "Test shape" }] },
 			resource_definition: {
 				iter: () => [
 					{
@@ -8644,7 +8671,7 @@ describe("#1968 verb-UX round 2 gap② — target-aware validation (commitOrRepo
 						primitive: "ModifyResource",
 						resource: "gap2_live/hp",
 						delta: "-1",
-						shape: { id: "core/area/sphere", radius: 1 },
+						shape: { id: "aoe_blast/area/sphere", radius: 1 },
 					},
 				},
 				"no-target",
@@ -8701,7 +8728,7 @@ describe("#1968 verb-UX round 2 gap② — target-aware validation (commitOrRepo
 					primitive: "ModifyResource",
 					resource: "gap2_live/hp",
 					delta: "-1",
-					shape: { id: "core/area/sphere", radius: 1 },
+					shape: { id: "aoe_blast/area/sphere", radius: 1 },
 				},
 			},
 			"with-target",
@@ -9979,22 +10006,22 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 				id: "trap_trigger",
 				display_name: "Trap trigger",
 				description: "A target a pressure plate can trigger against.",
-				predicate_source: 'target.has_capability("core/walk")',
+				predicate_source: 'target.has_capability("us_dungeon/walk")',
 			},
 			"niche",
 		);
 		await writeRowsToolDef.run(
 			contextWith({ workspace }),
 			{
-				bundle: "core",
+				bundle: "us_dungeon",
 				kind: "capability_definitions",
 				rows: [
 					{
-						capability_id: "core/walk",
-						bundle_id: "core",
+						capability_id: "us_dungeon/walk",
+						bundle_id: "us_dungeon",
 						actor_kind: "entity",
 						display_name: "Walk",
-						description: "test stand-in for core's real bootstrap-seeded walk capability.",
+						description: "Authored walking capability.",
 					},
 				],
 			},
@@ -10011,7 +10038,7 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 				bundle: "us_dungeon",
 				id: "pressure_plate",
 				niche_id: "us_dungeon/trap_trigger",
-				capability_id: "core/walk",
+				capability_id: "us_dungeon/walk",
 				display_name: "Pressure plate",
 				predicate_source: "d20 >= 13",
 				outcome_expression_source: "invoke_outcome_graph('us_dungeon/pressure_plate/graph')",
@@ -10036,7 +10063,7 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 			),
 		).toMatchObject({
 			niche_id: "us_dungeon/trap_trigger",
-			capability_id: "core/walk",
+			capability_id: "us_dungeon/walk",
 			display_name: "Pressure plate",
 			predicate_source: "d20 >= 13",
 			outcome_template_id: "us_dungeon/pressure_plate/outcome",
@@ -10045,7 +10072,7 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 		// No actor grant: this verb never emits a capability, an actor_capabilities
 		// grant, or a spatial_niche_attachments row — the whole point (contrast
 		// spellkave_define_behavior, which always binds a capability to grant_to).
-		expect(tableRows(manifest, "capability_definitions")).toHaveLength(1); // core/walk only, seeded above
+		expect(tableRows(manifest, "capability_definitions")).toHaveLength(1); // us_dungeon/walk only, seeded above
 		expect(tableRows(manifest, "actor_capabilities")).toHaveLength(0);
 		expect(tableRows(manifest, "spatial_niche_attachments")).toHaveLength(0);
 	});
@@ -10062,7 +10089,7 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 					{
 						action_id: "us_dungeon/act_in_dark",
 						bundle_id: "us_dungeon",
-						required_capability: "core/walk",
+						required_capability: "us_dungeon/walk",
 						on_success: "us_dungeon/act_in_dark/success",
 						display_name: "Search the Murk",
 						cost_time_ms: 1000,
@@ -10077,7 +10104,7 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 				bundle: "us_dungeon",
 				id: "act_in_dark",
 				niche_id: "us_dungeon/trap_trigger",
-				capability_id: "core/walk",
+				capability_id: "us_dungeon/walk",
 				manipulation_action_id: "us_dungeon/act_in_dark",
 			},
 			"affordance",
@@ -10105,7 +10132,7 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 				bundle: "us_dungeon",
 				id: "pressure_plate",
 				niche_id: "us_dungeon/trap_trigger",
-				capability_id: "core/walk",
+				capability_id: "us_dungeon/walk",
 				predicate_source: "d20 >= 13",
 				outcome_expression_source: "invoke_outcome_graph('us_dungeon/pressure_plate/graph')",
 			},
@@ -10117,7 +10144,7 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 				bundle: "us_dungeon",
 				id: "pressure_plate",
 				niche_id: "us_dungeon/trap_trigger",
-				capability_id: "core/walk",
+				capability_id: "us_dungeon/walk",
 				predicate_source: "d20 >= 15", // the edit: DC 13 -> DC 15
 				outcome_expression_source: "invoke_outcome_graph('us_dungeon/pressure_plate/graph')",
 			},
@@ -10149,7 +10176,7 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 					bundle: "us_dungeon",
 					id: "pressure_plate",
 					niche_id: "us_dungeon/trap_trigger",
-					capability_id: "core/walk",
+					capability_id: "us_dungeon/walk",
 					outcome_expression_source: "invoke_outcome_graph('x')",
 					manipulation_action_id: "us_dungeon/act",
 				},
@@ -10168,7 +10195,7 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 					bundle: "us_dungeon",
 					id: "pressure_plate",
 					niche_id: "us_dungeon/trap_trigger",
-					capability_id: "core/walk",
+					capability_id: "us_dungeon/walk",
 				},
 				"affordance",
 			),
@@ -10185,7 +10212,7 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 					bundle: "us_dungeon",
 					id: "pressure_plate",
 					niche_id: "us_dungeon/nonexistent",
-					capability_id: "core/walk",
+					capability_id: "us_dungeon/walk",
 					outcome_expression_source: "invoke_outcome_graph('x')",
 				},
 				"affordance",
@@ -10630,6 +10657,10 @@ describe("spellkave_define_action_verb (executable finding #40 — action/afford
 			},
 			"capability",
 		);
+		await writeRowsToolDef.run(contextWith({ workspace }), { bundle: "srd", kind: "boundary_definitions", rows: [{ id: "turn_start" }] }, "boundary");
+		await writeRowsToolDef.run(contextWith({ workspace }), { bundle: "srd", kind: "economy_channel_definitions", rows: [{ id: "srd/economy_channel/primary", pool_ms_per_round: 6000, resets_on: "turn_start" }] }, "channel");
+		await writeRowsToolDef.run(contextWith({ workspace }), { bundle: "srd", kind: "affordance_templates", rows: ["a", "b"].map(id => ({ template_id: `srd/child_${id}/affordance`, niche_id: "", capability_id: "", display_name: id, predicate_bool: true, outcome_template_id: "", range_m: 0 })) }, "children");
+
 	}
 
 	it("row fan-out: ONE call authors all four rows (action/outcome/affordance/consequence), schema defaults applied", async () => {

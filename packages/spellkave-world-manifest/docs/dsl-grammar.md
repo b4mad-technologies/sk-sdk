@@ -97,14 +97,14 @@ Written as DSL text.
 | Arg | Shape |
 |---|---|
 | `subject` | actor\|target\|session\|world\|`bindings.<name>` (chains `actor.wielded_item.…` / `actor.equipped_item('<slot>').…`); `$event.detail.<int field>` |
-| `field_id` | authored or core field id |
+| `field_id` | authored field id |
 
 - Reads an integer fact supplied by the caller: `<subject>.stat('id')`, `bindings.<name>.<field>`, a bare binding name, or an int-typed `$event.detail.<field>`.
 - `location` is not a number-read subject — `location.stat(...)` does not parse.
 
 Examples:
 
-- `actor.stat('core/strength')`
+- `actor.stat('garden/strength')`
 
 ### ReadTargetPlacement
 
@@ -153,7 +153,7 @@ Written as DSL text.
 | Arg | Shape |
 |---|---|
 | `subject` | actor\|target\|session\|world\|`bindings.<name>` (chains `actor.wielded_item.…` / `actor.equipped_item('<slot>').…`) |
-| `field_id` | authored or core field id |
+| `field_id` | authored field id |
 
 - Reads the EFFECTIVE integer value — base fact plus active modifier composition (e.g. condition-driven modifiers). `stat` reads the base value; `effective` opts in to the composed value.
 
@@ -170,7 +170,7 @@ Written as DSL text.
 | Arg | Shape |
 |---|---|
 | `subject` | `<subject>.substrate_id` (actor\|target\|session\|world\|`bindings.<name>`); `$event.kind` / `$event.detail.<text field>`; `<subject>.text('id')` (actor\|target\|location\|session\|world) only as a `roll_table(...)` or `.source(...)` argument |
-| `field_id` | authored or core field id |
+| `field_id` | authored field id |
 
 - Reads a text fact supplied by the caller. There is no general text read: only the three forms in `subject` produce a ReadText node.
 - `.text('id')` is not a free-standing expression — it parses only inside the id argument of `roll_table(...)` or `<subject>.source(...)`.
@@ -188,7 +188,7 @@ Written as DSL text.
 | Arg | Shape |
 |---|---|
 | `subject` | actor\|target\|location\|session\|world (chains `actor.wielded_item.…` / `actor.equipped_item('<slot>').…`) |
-| `field_id` | authored or core field id |
+| `field_id` | authored field id |
 
 - Reads a boolean fact supplied by the caller via `<subject>.state('id')`.
 - Inside a macro body, a Bool-typed macro parameter name also reads as a ReadBool.
@@ -246,7 +246,7 @@ Written as DSL text.
 
 Examples:
 
-- `actor.has_capability('core/open')`
+- `actor.has_capability('garden/open')`
 
 ### HasItem
 
@@ -263,7 +263,7 @@ Written as DSL text.
 
 Examples:
 
-- `actor.has_item('core/torch')`
+- `actor.has_item('garden/torch')`
 
 ### HasNiche
 
@@ -280,7 +280,7 @@ Written as DSL text.
 
 Examples:
 
-- `target.has_niche('core/container')`
+- `target.has_niche('garden/container')`
 
 ### HasTag
 
@@ -333,7 +333,7 @@ Written as DSL text.
 
 Examples:
 
-- `actor.status('core/poisoned') == true`
+- `actor.status('garden/poisoned') == true`
 
 ### ImpliedByCount
 
@@ -350,7 +350,7 @@ Written as DSL text.
 
 Examples:
 
-- `implied_by_count('core/condition/incapacitated') == 0`
+- `implied_by_count('garden/condition/incapacitated') == 0`
 
 ### ParticipantTagGroupCount
 
@@ -368,7 +368,7 @@ Written as DSL text.
 
 Examples:
 
-- `participant_tag_group_count('side:', 'core/condition/unavailable') <= 1`
+- `participant_tag_group_count('side:', 'garden/condition/unavailable') <= 1`
 
 ### PeersNearTarget
 
@@ -422,7 +422,7 @@ Written as DSL text.
 
 Examples:
 
-- `channel_pool('core/action_class/primary')`
+- `channel_pool('garden/action_class/primary')`
 
 ### TracePresent
 
@@ -439,7 +439,7 @@ Written as DSL text.
 
 Examples:
 
-- `target.trace('core/opened')`
+- `target.trace('garden/opened')`
 
 ### KnowsEntity
 
@@ -473,7 +473,7 @@ Written as DSL text.
 
 Examples:
 
-- `actor.has_capability('core/open') && target.has_tag('locked')`
+- `actor.has_capability('garden/open') && target.has_tag('locked')`
 
 ### Or
 
@@ -524,7 +524,7 @@ Written as DSL text.
 
 Examples:
 
-- `actor.stat('core/strength') >= 10`
+- `actor.stat('garden/strength') >= 10`
 
 ### Arithmetic
 
@@ -542,7 +542,7 @@ Written as DSL text.
 
 Examples:
 
-- `max(actor.stat('core/strength'), 2)`
+- `max(actor.stat('garden/strength'), 2)`
 
 ### Cond
 
@@ -595,7 +595,7 @@ Written as DSL text.
 
 Examples:
 
-- `roll_under(1d20, actor.stat('core/dexterity'))`
+- `roll_under(1d20, actor.stat('garden/dexterity'))`
 
 ### RollTable
 
@@ -613,7 +613,7 @@ Written as DSL text.
 
 Examples:
 
-- `roll_table('core/random_event')`
+- `roll_table('garden/random_event')`
 
 ### DslSource
 
@@ -671,7 +671,7 @@ Written as DSL text.
 
 Examples:
 
-- `sequence(invoke_outcome_graph('core/open_container'), invoke_outcome_graph('core/emit_noise'))`
+- `sequence(invoke_outcome_graph('garden/open_container'), invoke_outcome_graph('garden/emit_noise'))`
 
 ### InvokeOutcomeGraph
 
@@ -687,7 +687,7 @@ Written as DSL text.
 
 Examples:
 
-- `invoke_outcome_graph('core/open_container')`
+- `invoke_outcome_graph('garden/open_container')`
 
 ### ModifyResource
 
@@ -706,7 +706,7 @@ Expression kind: `outcome`. Returns: `Outcome`.
 
 Examples:
 
-- `{ ModifyResource = { actor = "Actor", resource = "core/hp", delta_source = "-3" } }`
+- `{ ModifyResource = { actor = "Actor", resource = "garden/hp", delta_source = "-3" } }`
 
 ### ApplyStatus
 
@@ -726,7 +726,7 @@ Expression kind: `outcome`. Returns: `Outcome`.
 
 Examples:
 
-- `{ ApplyStatus = { target_kind = "entity", target_ref = "Target", condition_definition_id = "core/poisoned" } }`
+- `{ ApplyStatus = { target_kind = "entity", target_ref = "Target", condition_definition_id = "garden/poisoned" } }`
 
 ### EmitTrace
 
@@ -749,7 +749,7 @@ Expression kind: `outcome`. Returns: `Outcome`.
 
 Examples:
 
-- `{ Inscribe = { kind = "core/opened", location_kind = "binding", location_ref = "ActorSpatialRef", payload_json = "{}" } }`
+- `{ Inscribe = { kind = "garden/opened", location_kind = "binding", location_ref = "ActorSpatialRef", payload_json = "{}" } }`
 
 ### Arbitrate
 
@@ -768,4 +768,4 @@ Written as DSL text.
 
 Examples:
 
-- `arbitrate('core/dialogue_choice', 'mood=tense', 'agree=core/dialogue/agree', 'refuse=core/dialogue/refuse')`
+- `arbitrate('garden/dialogue_choice', 'mood=tense', 'agree=garden/dialogue/agree', 'refuse=garden/dialogue/refuse')`

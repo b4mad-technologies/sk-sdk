@@ -1,5 +1,4 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "manifest-format documentation test requires an exact bundle-name counterexample"}
-// embedded-manifest: {"category": "dynamic_authoring_proof", "rationale": "verb-authored manifest directly proves the documented four-call authoring workflow"}
 // Doc-contract test suite (#1968 "docs as testable promises"). Offline only
 // (workspace/validator layer, no fs, no live node, no model) — the OPERATOR
 // RULE for this suite (2026-07-23) is that any test needing genuine WORLD
@@ -26,7 +25,7 @@
 // fixture-correctness.md).
 // ci-allow(embedded-manifest-schema): manifest-format naming counterexample - deliberately wrong field naming
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
-import { createAuthorFacingBoundTools } from "./helpers/authoring";
+import { createSpatialFixtureBoundTools } from "./helpers/authoring";
 import { validateManifestToml } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 
@@ -36,7 +35,7 @@ import type { QueryListResult, QuerySummaryResult, VerbResult } from "../authori
 
 // ---------------------------------------------------------------------------
 // Shared harness — mirrors author-facing-tools.test.ts's own fixtures (the
-// PUBLIC entry point, `createAuthorFacingBoundTools`, not a reach into individual
+// PUBLIC entry point, `createSpatialFixtureBoundTools`, not a reach into individual
 // tool defs — this suite proves what a HOST binding the AUTHOR subset by
 // name, exactly as the docs describe, actually gets).
 // ---------------------------------------------------------------------------
@@ -60,7 +59,7 @@ function contextWith(overrides: Partial<AuthorToolContext> = {}): AuthorToolCont
 }
 
 function toolByName(context: AuthorToolContext, name: string) {
-	const tool = createAuthorFacingBoundTools(context, authorInvocation()).find((t) => t.name === name);
+	const tool = createSpatialFixtureBoundTools(context, authorInvocation()).find((t) => t.name === name);
 	if (tool === undefined) throw new Error(`missing AUTHOR tool ${name}`);
 	return tool;
 }
@@ -146,7 +145,7 @@ describe("getting-started-with-verbs.md — the fireball flow", () => {
 				primitive: "ModifyResource",
 				resource: "aoe_blast/hp",
 				delta: "-d6",
-				shape: { id: "core/area/node_ball", radius: 0 },
+				shape: { id: "aoe_blast/area/node_ball", radius: 0 },
 				per_target_gate: "d20 < 13",
 			},
 		});

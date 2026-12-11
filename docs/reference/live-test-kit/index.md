@@ -759,7 +759,7 @@ NPC placement, definition and capability inputs, with optional authored actor cr
 ```ts
 interface SceneNpcSpec {
     at: string;
-    /** Entity definition. Default `core/creature/wolf` (generic, no named singleton). */
+    /** Entity definition. Default: a generic definition owned by this scene. */
     def?: string;
     /** Also author an `actor` row for the body. Default false. */
     actor?: boolean;
@@ -777,7 +777,7 @@ Bundle dependencies and owner connection deadline for a declared test scene.
 
 ```ts
 interface SceneOptions {
-    /** Bundles the scene depends on. Default `["core"]`. */
+    /** Bundles the scene depends on. Default `[]`. */
     bundleDeps?: readonly string[];
     connectTimeoutMs?: number;
 }

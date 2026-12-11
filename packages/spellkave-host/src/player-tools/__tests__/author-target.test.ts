@@ -1239,7 +1239,7 @@ describe("createLocalAuthorTarget", () => {
 	it.each([
 		false,
 		true,
-	])("validates includes before unrelated edits (implicit core: %s)", async (implicitCore) => {
+	])("validates includes before unrelated edits (missing declared dependency: %s)", async (implicitCore) => {
 		const dir = seedStandaloneFixture();
 		const rootPath = join(dir, "manifest.toml");
 		const fragmentPath = join(dir, "base/spatial.toml");
@@ -1262,7 +1262,7 @@ describe("createLocalAuthorTarget", () => {
 				metadata: { note: "do not hide a duplicate in an include" },
 			}),
 		);
-		expect(result).toEqual({ ok: false, detail: expect.stringContaining("MF-VAL-272") });
+		expect(result).toEqual({ ok: false, detail: expect.stringContaining(implicitCore ? "dependency 'core' manifest not found" : "MF-VAL-272") });
 		expect(readFileSync(rootPath, "utf8")).toBe(beforeRoot);
 		expect(readFileSync(fragmentPath, "utf8")).toBe(beforeFragment);
 	});

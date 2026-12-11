@@ -96,7 +96,7 @@ describe("isolatedWorld Isolated Cell TOML", () => {
 			);
 			expect(node).toMatchObject({
 				display_name: "Isolated Cell",
-				extent_shape_id: "core/area/cube",
+				extent_shape_id: `${node.bundle_id}/area/cube`,
 				extent_params_json: '{"extent_m": 0.5}',
 			});
 		}

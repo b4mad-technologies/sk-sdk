@@ -151,6 +151,7 @@ describe("spellkave_define_affordance writes what its text states", () => {
 		const { call, codes } = setup();
 		await call("spellkave_define_capability", capability);
 		await call("spellkave_define_niche", { bundle: "w", id: "plate", description: "A plate." });
+		await call("spellkave_define_action", { ...action, id: "trip" });
 		const args = { bundle: "w", id: "trap/plate", capability_id: "w/trigger/plate", manipulation_action_id: "w/trip" };
 		await expect(call("spellkave_define_affordance", { ...args, niche_id: "creature" })).rejects.toThrow(/`niche_id`/);
 		const global = await call("spellkave_define_affordance", { ...args, niche_id: "w/plate", predicate_source: "world.tick > 1" });
@@ -165,6 +166,7 @@ describe("spellkave_define_affordance writes what its text states", () => {
 		const { call, rows } = setup();
 		await call("spellkave_define_capability", capability);
 		await call("spellkave_define_niche", { bundle: "w", id: "plate", description: "A plate." });
+		await call("spellkave_define_action", { ...action, id: "trip" });
 		const args = { bundle: "w", id: "trap/plate", niche_id: "w/plate", capability_id: "w/trigger/plate", manipulation_action_id: "w/trip" };
 		expect(await call("spellkave_define_affordance", { ...args, predicate_source: "world.tick > 1", accepts_global_storm: true })).toMatchObject({ ok: true });
 		expect(rows("affordance_templates")).toMatchObject([{ predicate_source: "world.tick > 1", accepts_global_storm: true }]);
@@ -174,6 +176,7 @@ describe("spellkave_define_affordance writes what its text states", () => {
 		const { call, rows } = setup();
 		await call("spellkave_define_capability", capability);
 		await call("spellkave_define_niche", { bundle: "w", id: "lever", description: "A lever." });
+		await call("spellkave_define_action", { ...action, id: "pull" });
 		const lever = { bundle: "w", id: "lever", niche_id: "w/lever", manipulation_action_id: "w/pull" };
 		await expect(call("spellkave_define_affordance", { ...lever, capability_id: "" })).rejects.toThrow(/no_capability_gate true/);
 		await expect(call("spellkave_define_affordance", { ...lever, capability_id: "", no_capability_gate: true })).rejects.toThrow(
@@ -328,6 +331,7 @@ describe("spellkave_define_action_verb writes what its text states", () => {
 		const { call, rows } = setup();
 		await call("spellkave_define_capability", capability);
 		await call("spellkave_define_niche", { bundle: "w", id: "plate", description: "A plate." });
+		await call("spellkave_define_action", { ...action, id: "trip" });
 		await call("spellkave_define_affordance", { bundle: "w", id: "trap/plate", niche_id: "w/plate", capability_id: "w/trigger/plate", manipulation_action_id: "w/trip" });
 		const verbCall = await call("spellkave_define_action_verb", { bundle: "w", id: "trap/plate", niche_id: "w/plate" });
 		expect(verbCall).toMatchObject({ ok: true, rows_replaced: 2 });

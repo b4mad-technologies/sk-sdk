@@ -323,8 +323,7 @@ export function createLocalAuthorTarget(
 				? renderSchemaManifest(merged)
 				: withRootApplyset(renderSchemaManifest(merged), applyset);
 		// Validate the pending root, its includes and dependency closure before
-		// writing. A missing dependency keeps the local-bundle diagnostic fallback
-		// for the validator's implicit core exemption.
+		// writing. Every declared dependency must resolve to an authored bundle.
 		let closure = rendered;
 		let closureManifest: Record<string, unknown>;
 		let inputs: string[] = [];
@@ -341,44 +340,12 @@ export function createLocalAuthorTarget(
 			]);
 			closure = renderSchemaManifest(closureManifest);
 		} catch (error) {
-			// Only `core` may be absent: the validator carries its vocabulary.
-			// World epoch 3 validation treats any other unknown dependency as an
-			// external bundle, so a missing one must be refused here.
-			if (!(error instanceof LocalAuthorDependencyError) || error.bundleId !== "core")
-				return {
-					rendered,
-					fatal: [],
-					inputs,
-					detail: `local target: ${error instanceof Error ? error.message : String(error)}`,
-				};
-			// Local includes must still participate in the fallback check.
-			const local = { ...merged };
-			const includes = readIncludes(merged);
-			// Without the closure, the includes and the direct dependencies that exist are what
-			// it would read.
-			inputs = [
-				...rowsOfKind(merged, "include").map((include) =>
-					filesystem.resolve(bundleDir, String(include.path)),
-				),
-				...rowsOfKind(merged, "bundles")
-					.flatMap((row) => (Array.isArray(row.depends_on) ? row.depends_on : []))
-					.filter((id): id is string => typeof id === "string" && id !== "core")
-					.flatMap((id) => {
-						try {
-							return [resolveDependency(id)];
-						} catch {
-							return [];
-						}
-					}),
-			];
-			for (const { manifest } of includes) {
-				for (const [kind, rows] of Object.entries(manifest)) {
-					if (Array.isArray(rows) && kind !== "include")
-						local[kind] = [...rowsOfKind(local, kind), ...rows];
-				}
-			}
-			closureManifest = local;
-			closure = renderSchemaManifest(local);
+			return {
+				rendered,
+				fatal: [],
+				inputs,
+				detail: `local target: ${error instanceof Error ? error.message : String(error)}`,
+			};
 		}
 		const fatal = validateManifestToml(closure).filter(
 			(diagnostic) => diagnostic.severity === "fatal",

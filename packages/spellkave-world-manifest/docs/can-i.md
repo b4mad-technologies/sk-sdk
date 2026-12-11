@@ -1,12 +1,14 @@
 # Ask whether an actor may act
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 `sk can-i` asks the world's admission probe. It does not roll the action's
 resolution, apply a consequence, or change the world. The answer is true for
 one instant: turn, position, and resources can change before the act.
 
 ```bash
-sk can-i core/cast_mark --as core/hero --target core/mark
-sk can-i core/cast_mark --as core/bystander --target core/mark --expect refused
+sk can-i garden/cast_mark --as garden/hero --target garden/mark
+sk can-i garden/cast_mark --as garden/bystander --target garden/mark --expect refused
 ```
 
 `spellkave_can_i` is the same question.

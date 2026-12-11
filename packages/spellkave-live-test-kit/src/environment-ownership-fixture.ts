@@ -2,7 +2,7 @@
 /** Per-run manifests and publisher SQL for ENV-93 ownership proofs. */
 import type { TestWorld } from "./live";
 
-export function header(bundle: string, version = 1, dependency = "core"): string {
+export function header(bundle: string, version = 1, dependency = ""): string {
 	const dependencies = "depends_on = " + JSON.stringify(dependency ? [dependency] : []);
 	return `#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
 schema_version = "1.0.0"
@@ -28,10 +28,26 @@ visibility = "Public"
 export function content(bundle: string, version = 1): string {
 	const b = bundle;
 	let source = `${header(b, version)}
+[[coordinate_kind_definitions]]
+bundle_id = "${b}"
+coordinate_kind_id = "${b}/local"
+encoding = "GraphLocal"
+description = "Local coordinates"
+[[substrate_definitions]]
+bundle_id = "${b}"
+substrate_id = "${b}/ground"
+coordinate_kind_id = "${b}/local"
+description = "Ground"
+[[area_shape_definitions]]
+bundle_id = "${b}"
+shape_id = "${b}/area/cube"
+geometry = "Cube"
+parameter_schema_json = '{"extent_m":"f32"}'
+description = "Cell extent"
 [[place_graphs]]
 bundle_id = "${b}"
 place_graph_id = "${b}/graph"
-substrate_id = "outdoor"
+substrate_id = "${b}/ground"
 display_name = "Environment graph"
 anchor_node_id = "${b}/graph/root"
 [[place_edges]]
@@ -99,9 +115,9 @@ bundle_id = "${b}"
 node_id = "${b}/graph/${node}"
 place_graph_id = "${b}/graph"
 local_id = "${node}"
-substrate_id = "outdoor"
+substrate_id = "${b}/ground"
 display_name = "Environment ${node}"
-extent_shape_id = "core/area/cube"
+extent_shape_id = "${b}/area/cube"
 extent_params_json = '{"extent_m":1.0}'
 `;
 	for (const action of ["open", "schedule", "cancel", "cancel-manifest"]) {

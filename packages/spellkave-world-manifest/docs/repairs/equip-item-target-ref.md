@@ -1,4 +1,6 @@
-# Equipping items: target-ref prefix, ownership depth, and `core/drop`'s real scope
+# Equipping items: target-ref prefix, ownership depth, and `garden/drop`'s real scope
+
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
 
 **Gotcha — `entity:<id>` vs `item:<id>` target refs resolve through DIFFERENT
 spatial resolvers.** `entity:` maps to `TargetRef::Entity`, which grounds the
@@ -26,11 +28,11 @@ that item directly wieldable. An item you intend to equip must be its own
 top-level pickup (`core.item` tag + a real `place_node_id`), not nested
 inside another pickupable container.
 
-**Gotcha — `core/drop`'s authored consequence does not actually unequip or
-relocate.** `core/base/affordances.toml`'s `core/drop/success` consequence is
+**Gotcha — `garden/drop`'s authored consequence does not actually unequip or
+relocate.** `garden/base/affordances.toml`'s `garden/drop/success` consequence is
 Inscribe-only (a trace write); the real unequip+relocate logic lives in the
 `drop_item` reducer (the world API), which is NOT wired into
-`r_manipulate`'s dispatch for the `core/drop` action — calling `core/drop` on
+`r_manipulate`'s dispatch for the `garden/drop` action — calling `garden/drop` on
 an equipped item returns `status: "success"` but leaves
 `entity_equipment_slot`/`entity_containment` completely unchanged. To free an
 equipped slot, author your own item-targeted action instead, mirroring the

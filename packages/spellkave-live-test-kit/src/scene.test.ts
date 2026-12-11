@@ -13,7 +13,7 @@ import {
 
 const model = (prefix: string): SceneModel => ({
 	prefix,
-	bundleDeps: ["core"],
+	bundleDeps: [],
 	places: [
 		{ name: "yard", exits: ["cellar"] },
 		{ name: "cellar", exits: [] },
@@ -23,7 +23,7 @@ const model = (prefix: string): SceneModel => ({
 			name: "rat",
 			kind: "npc",
 			at: "cellar",
-			def: "core/creature/wolf",
+			def: `${prefix}/body`,
 			actor: false,
 			capabilities: [],
 		},
@@ -31,9 +31,9 @@ const model = (prefix: string): SceneModel => ({
 			name: "hero",
 			kind: "hero",
 			at: "yard",
-			def: "core/creature/wolf",
+			def: `${prefix}/body`,
 			actor: true,
-			capabilities: ["core/inspect"],
+			capabilities: [],
 		},
 	],
 });
@@ -54,6 +54,12 @@ describe("scene prefixing", () => {
 });
 
 describe("sceneManifestSource", () => {
+	it("owns its geometry, bodies and traversal without a content bundle", () => {
+		const source = sceneManifestSource(model("t_empty"), new Map([["hero", "ab".repeat(32)]]));
+		expect(parse(source).bundles).toMatchObject([{ depends_on: [] }]);
+		expect(source).not.toContain('"core');
+	});
+
 	const render = (prefix: string) =>
 		parse(sceneManifestSource(model(prefix), new Map([["hero", "ab".repeat(32)]]))) as Record<
 			string,

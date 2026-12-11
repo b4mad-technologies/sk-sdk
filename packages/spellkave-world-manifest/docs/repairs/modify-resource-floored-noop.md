@@ -1,10 +1,12 @@
 # A `ModifyResource` against an already-floored resource is a silent no-op — use a dedicated counter to prove repeated harm
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 (The CC5 worked example is from the retired Phandelver bundle, deleted in `fd2288bdea` — recover via `git show`, see `archive/README.md`; the rule still holds.)
 
 Resources clamp at `min_value` (`srd/hp`'s is 0). A consequence that deals
 further "damage" to a target ALREADY at 0 HP (e.g. an unconscious hostage,
-`core/condition/incapacitated` at `srd/hp=0`) is absorbed by the floor —
+`garden/condition/incapacitated` at `srd/hp=0`) is absorbed by the floor —
 the write happens, the value doesn't move, and an assertion expecting the
 HP to visibly drop fails even though the mechanism fired correctly (CC5's
 `attack_grol_hostage` hostage-harm consequence, hit live: the target's HP

@@ -1,5 +1,7 @@
 # Actor Identity Bindings
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 `[[actor_identities]]` binds a SpacetimeDB login identity to an authored actor.
 Use a literal identity string when the principal is known ahead of time. Use
 `identity = "$sender"` when a fixture should bind the actor to the identity that
@@ -86,15 +88,15 @@ would instead be an alternative the edge OR's against); it works identically
 on an importer-generated edge, not just a hand-authored bundle edge — no
 need to touch the generated scene file or invent an intermediate node.
 Author a custom
-`affordance_template` (`niche_id = "core/passable_portal"`,
-`capability_id = "core/walk"`, predicate reading your own resource flag,
-`outcome_template_id = "core/move_outcome"`), then a `[[place_edge_affordance]]`
+`affordance_template` (`niche_id = "garden/passable_portal"`,
+`capability_id = "garden/walk"`, predicate reading your own resource flag,
+`outcome_template_id = "garden/move_outcome"`), then a `[[place_edge_affordance]]`
 row pointing at the target direction's existing `edge_key` only — leave the
 reverse-direction `edge_key` untouched so exiting never re-triggers the gate.
 
-**Gotcha — NPC monster defs lack `core/walk`.** An entity built from an
+**Gotcha — NPC monster defs lack `garden/walk`.** An entity built from an
 `srd/monster/*` def cannot traverse place edges until you explicitly grant
-`[[actor_capabilities]] capability_id = "core/walk"` — without it, every
+`[[actor_capabilities]] capability_id = "garden/walk"` — without it, every
 `r_move` on that actor rejects `predicate_no_longer_holds` on the traversal
 affordance. This is affordance discipline (walk-capable actors prove
 walkability), not a graph bug.
@@ -105,7 +107,7 @@ on that SAME entity bypasses the target claim.** `r_manipulate` defaults to
 isn't classified as `NonSteering`;
 `srd/attack/melee`'s generic outcome (HP `ModifyResource` + a conditional
 death `ApplyStatus`) does NOT classify as non-steering, so every hero attack
-against an NPC acquires/renews a `core/condition/controlled` claim-lock on
+against an NPC acquires/renews a `garden/condition/controlled` claim-lock on
 it (TTL 10 ticks, renewed on each hit). An action authored with `self_only = true` skips target-claim acquisition, so
 the carrier can use a self-heal or another genuinely self-only verb while the
 attacker's claim remains intact. `self_eligible` alone is not this assertion:
@@ -212,8 +214,8 @@ item entity's `place_node_id` is set there.** WE8 hit this live: a
 `take_relic` affordance scoped to a custom guarded-item niche rejected with
 `precondition_failed (attachment_presence): no spatial_niche_attachment for
 niche '...' at 'place_node:...'` until the attachment row was added,
-identical in shape to `core/pickup_cursed_chest`'s own wiring
-(`core/base/affordances.toml`) which DOES carry one. Contrast: a niche
+identical in shape to `garden/pickup_cursed_chest`'s own wiring
+(`garden/base/affordances.toml`) which DOES carry one. Contrast: a niche
 scoped to an item the actor already CARRIES/WIELDS (RH5's `equip_talon`,
 its own `phandelver/item/talon` niche) needs no spatial attachment at
 all — the rule is about NODE-SCOPED discovery of a grounded item, not
@@ -221,7 +223,7 @@ about item niches in general.
 
 **Gotcha — `cost_time_ms > 5_000` (`T_THRESHOLD_MS`,
 the world API) promotes a flat action into
-the authored `core/long_running_action` session.** Promotion now works
+the authored `garden/long_running_action` session.** Promotion now works
 end-to-end, and the validator warns at the strict threshold so authors can
 see the resolved session target before apply. Use a long cost when the action
 is deliberately meant to occupy its actor, advance in fiction time, and

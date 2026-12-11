@@ -1,11 +1,13 @@
 # Any consequence containing `ApplyStatus` acquires a 10-tick claim-lock on its target — a second actor's manipulate against that same target can hit `claim_contended`
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 `r_manipulate` classifies a resolved action's consequence as *steering-shaped*
 whenever any of its frame writes is `ApplyStatus`, `RemoveCondition`,
 `InsertModifier`, or an item-manipulation op — `ModifyResource { actor:
 "TargetActor" }` alone is the only thing that stays non-steering.
 A steering-shaped consequence makes the ACTING actor
-acquire a `core/condition/controlled` claim-lock (`controlled_by:<actor
+acquire a `garden/condition/controlled` claim-lock (`controlled_by:<actor
 entity id>`, 10-tick TTL) on its TARGET as a side effect — this has been true
 of every lethal attack (the ordinal-1 `ApplyStatus` write), not
 something a new beat introduces. In normal (unpaused) play the claim expires

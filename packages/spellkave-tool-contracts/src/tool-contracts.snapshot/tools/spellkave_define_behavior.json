@@ -155,47 +155,24 @@
 								"description": "Several attacks in one action, each changing srd/hp of the one target by its own `delta`, so the bundle must be srd or depend on it. Do not combine with `resource`, `delta`, `shape` or `per_target_gate`."
 							},
 							"shape": {
-								"anyOf": [
-									{
-										"type": "object",
-										"required": [
-											"id",
-											"radius"
-										],
-										"properties": {
-											"id": {
-												"type": "string",
-												"const": "core/area/node_ball"
-											},
-											"radius": {
-												"type": "integer",
-												"minimum": 0,
-												"description": "Place-graph hops from the caster's node; 0 is the caster's node only."
-											}
-										},
-										"additionalProperties": false
-									},
-									{
-										"type": "object",
-										"required": [
-											"id",
-											"radius"
-										],
-										"properties": {
-											"id": {
-												"type": "string",
-												"const": "core/area/sphere"
-											},
-											"radius": {
-												"type": "number",
-												"minimum": 0,
-												"description": "Radius in metres around the caster."
-											}
-										},
-										"additionalProperties": false
-									}
+								"type": "object",
+								"required": [
+									"id",
+									"radius"
 								],
-								"description": "Area around the caster: every actor inside that passes `per_target_gate` gets the write. Omit for one target. Other area shapes need spellkave_write_rows."
+								"properties": {
+									"id": {
+										"type": "string",
+										"description": "Authored area_shape_definitions id with geometry NodeBall or Sphere."
+									},
+									"radius": {
+										"type": "number",
+										"minimum": 0,
+										"description": "NodeBall: whole graph hops; Sphere: metres. Define the shape first."
+									}
+								},
+								"additionalProperties": false,
+								"description": "Area around the caster, filtered by per_target_gate. Omit for one target."
 							},
 							"per_target_gate": {
 								"type": "string",
@@ -657,7 +634,7 @@
 					"resource": "aoe_blast/hp",
 					"delta": "0 - 1d6",
 					"shape": {
-						"id": "core/area/node_ball",
+						"id": "aoe_blast/area/node_ball",
 						"radius": 0
 					},
 					"per_target_gate": "d20 < 13"

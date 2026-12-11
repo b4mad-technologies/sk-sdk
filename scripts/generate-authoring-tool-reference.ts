@@ -173,6 +173,22 @@ async function computeExamples(): Promise<ReadonlyMap<string, readonly ToolExamp
 		const def = byName.get(name) as ExampleRunnable | undefined;
 		const calls = def === undefined ? undefined : exampleCalls(def);
 		if (def === undefined || calls === undefined) continue;
+		if (name === AUTHOR_PLACE_TOOL) {
+			const writeRows = byName.get(WRITE_ROWS_TOOL) as ExampleRunnable;
+			for (const [kind, row] of [
+				["coordinate_kind_definitions", { coordinate_kind_id: "aoe_blast/local", encoding: "GraphLocal", description: "Local coordinates" }],
+				["substrate_definitions", { substrate_id: "outdoor", coordinate_kind_id: "aoe_blast/local", description: "Outdoor ground" }],
+				["area_shape_definitions", { shape_id: "aoe_blast/area/node_ball", geometry: "NodeBall", parameter_schema_json: '{"ball_radius":"u32"}', description: "Node extent" }],
+				["pose_component_definitions", { component_id: "elevation", unit: "level_index", description: "Elevation" }],
+			] as const) {
+				const seed = await writeRows.run(context, { bundle: "aoe_blast", kind, rows: [row] }, "doc-spatial-setup", { node: canonicalNodeToolCapability });
+				assertNoFatalFindings(kind, seed.details);
+			}
+			const seed = await writeRows.run(context, {
+				bundle: "aoe_blast", kind: "bundles", rows: [{ bundle_id: "aoe_blast", display_name: "Arena", author: "docs", version: "1", depends_on: [], tag_prefixes: [{ prefix: "aoe_blast" }], default_extent_shape_id: "aoe_blast/area/node_ball", default_extent_params_json: '{"ball_radius":0}' }],
+			}, "doc-bundle-setup", { node: canonicalNodeToolCapability });
+			assertNoFatalFindings("spatial bundle setup", seed.details);
+		}
 		// Walking is authored vocabulary too; seed it before binding the actor.
 		if (name === BIND_ACTOR_TOOL) {
 			const writeRows = byName.get(WRITE_ROWS_TOOL) as ExampleRunnable;

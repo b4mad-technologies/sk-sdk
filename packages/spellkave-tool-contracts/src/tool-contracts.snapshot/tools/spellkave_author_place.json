@@ -72,11 +72,11 @@
 						},
 						"extent_shape_id": {
 							"type": "string",
-							"description": "Area shape of this node, e.g. 'core/area/sphere', with `extent_params_json`; omit both for none."
+							"description": "Area shape of this node, e.g. 'garden/area/sphere', with `extent_params_json`; omit both for none."
 						},
 						"extent_params_json": {
 							"type": "string",
-							"description": "Parameters of `extent_shape_id` as JSON, e.g. '{\"radius_m\": 2.5}' for core/area/sphere."
+							"description": "Parameters of `extent_shape_id` as JSON, e.g. '{\"radius_m\": 2.5}' for garden/area/sphere."
 						}
 					},
 					"additionalProperties": false

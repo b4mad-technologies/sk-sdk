@@ -107,7 +107,7 @@ export interface ActorBehavior {
 	//                   (the Inscribe{kind:"spatial_environment_state"} apply-path overload,
 	//                   server inscribe.rs:103 — resolves any place_node incl. ephemeral grid
 	//                   cells), ordinal-1 PULSES a node-local ForEachActorInRadius
-	//                   (core/area/node_ball, ball_radius 0) over every actor on that cell.
+	//                   (a bundle-owned NodeBall shape, ball_radius 0) over every actor on that cell.
 	//                   The marker LINGERS (observable); re-casting re-pulses. The state def
 	//                   is emitted automatically (writer_policy "world_interaction" so the
 	//                   apply path may write it; a "manifest"-only policy would reject it).
@@ -217,13 +217,13 @@ export interface ActorBehavior {
 	// env-state only — the bool value the marker Inscribe writes (default true = "on").
 	envStateValue?: boolean;
 	radiusM?: number; // aoe only
-	// aoe shape only — override the default "core/area/sphere" + `radiusM` metric
+	// aoe shape only — override the bundle-owned generated sphere + `radiusM` metric
 	// geometry with a specific area-shape id + its raw JSON params (e.g.
-	// "core/area/node_ball" + '{"ball_radius": 0}', a TOPOLOGICAL radius unrelated to
+	// "garden/area/node_ball" + '{"ball_radius": 0}', a TOPOLOGICAL radius unrelated to
 	// `radiusM`'s metric one). Unset = the original sphere/radiusM behavior, byte-
 	// identical for every existing caller (#1968 FIX③ de-fork: a bundle-generic
 	// substrate verb sets these instead of hand-mirroring this whole branch).
-	areaShapeId?: string; // default "core/area/sphere"
+	areaShapeId?: string; // omitted: generate a bundle-owned sphere
 	areaShapeParamsJson?: string; // default `{"radius_m": <radiusM>}`
 	// aoe shape only — the resource the per-target ModifyResource body writes.
 	// Defaults to "srd/hp" (every SRD aoe spell today) — unset is byte-identical for
@@ -469,7 +469,7 @@ export interface ClockTally {
 }
 
 // One threshold ordinal of a "clock" behavior (#1968 finding C2) — a
-// ForEachActorInRadius(center_ref="ActorSpatialRef", core/area/node_ball,
+// ForEachActorInRadius(center_ref="ActorSpatialRef", a bundle-owned NodeBall shape,
 // ball_radius 0) wrapping ONE ApplyStatus (`applyStatus`) or RemoveCondition
 // (`removeCondition`) body targeting "Actor". `when` is the wrapper's own
 // predicate_source, evaluated against the POST-tally state (this ordinal runs after
@@ -567,10 +567,28 @@ export function clusterRows(
 	behaviors: ActorBehavior[],
 	cfg: BehaviorConfig,
 ): Record<string, unknown> {
-	return JSON.parse(cluster_rows_json(JSON.stringify(behaviors), JSON.stringify(cfg))) as Record<
-		string,
-		unknown
-	>;
+	const rows = JSON.parse(cluster_rows_json(JSON.stringify(behaviors), JSON.stringify(cfg))) as Record<string, unknown>;
+	// The composition backend still emits legacy IDs for implicit geometry.
+	// Own those generated shapes in this bundle; explicit caller IDs stay explicit.
+	const explicit = new Set(behaviors.map(behavior => behavior.areaShapeId).filter(Boolean));
+	const shapes = new Map<string, Record<string, unknown>>();
+	const visit = (value: unknown): void => {
+		if (Array.isArray(value)) { value.forEach(visit); return; }
+		if (value === null || typeof value !== "object") return;
+		const row = value as Record<string, unknown>;
+		if (typeof row.shape_id === "string" && !explicit.has(row.shape_id) &&
+			(row.shape_id === "core/area/node_ball" || row.shape_id === "core/area/sphere")) {
+			const nodeBall = row.shape_id.endsWith("node_ball");
+			const id = `${cfg.bundleId}/area/${nodeBall ? "node_ball" : "sphere"}`;
+			row.shape_id = id;
+			shapes.set(id, { bundle_id: cfg.bundleId, shape_id: id, geometry: nodeBall ? "NodeBall" : "Sphere",
+				parameter_schema_json: nodeBall ? '{"ball_radius":"u32"}' : '{"radius_m":"f32"}', description: "Geometry generated for this bundle's behavior." });
+		}
+		Object.values(row).forEach(visit);
+	};
+	visit(rows);
+	if (shapes.size > 0) rows.area_shape_definitions = [...(rows.area_shape_definitions as unknown[] ?? []), ...shapes.values()];
+	return rows;
 }
 
 // Concat-merge a set of row-table maps (later sets append after earlier ones),

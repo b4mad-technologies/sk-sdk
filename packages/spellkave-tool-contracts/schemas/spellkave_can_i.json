@@ -10,12 +10,12 @@
 	"properties": {
 		"action": {
 			"type": "string",
-			"description": "Action id, e.g. 'core/cast_mark'.",
+			"description": "Action id, e.g. 'garden/cast_mark'.",
 			"x-source": "derived"
 		},
 		"as": {
 			"type": "string",
-			"description": "Authored entity_key or numeric entity id of the body, e.g. 'core/hero'.",
+			"description": "Authored entity_key or numeric entity id of the body, e.g. 'garden/hero'.",
 			"x-source": "derived"
 		},
 		"target": {
