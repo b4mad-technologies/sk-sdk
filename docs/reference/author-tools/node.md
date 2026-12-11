@@ -79,10 +79,13 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`EXPORT_MANIFEST_TOOL`](#export-export_manifest_tool)
 - [`ExplorationIdentity`](#export-explorationidentity)
 - [`ExplorationPort`](#export-explorationport)
+- [`ExplorationReaders`](#export-explorationreaders)
 - [`ExplorationRelation`](#export-explorationrelation)
 - [`ExplorationRow`](#export-explorationrow)
 - [`ExplorationSnapshot`](#export-explorationsnapshot)
 - [`ExplorationSourceError`](#export-explorationsourceerror)
+- [`ExplorationSourceNotServedError`](#export-explorationsourcenotservederror)
+- [`ExplorationSourceRefusedError`](#export-explorationsourcerefusederror)
 - [`GrantArtifact`](#export-grantartifact)
 - [`GrantExtent`](#export-grantextent)
 - [`GrantSnapshot`](#export-grantsnapshot)
@@ -160,13 +163,16 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`collectLivePlaces`](#export-collectliveplaces)
 - [`collectWorldRows`](#export-collectworldrows)
 - [`compareExplorationKeys`](#export-compareexplorationkeys)
+- [`composeExplorationPort`](#export-composeexplorationport)
 - [`connectedAuthorAnswer`](#export-connectedauthoranswer-2)
 - [`createAuthorFacingBoundTools`](#export-createauthorfacingboundtools)
 - [`createAuthorFacingOperations`](#export-createauthorfacingoperations)
 - [`createDocsTool`](#export-createdocstool)
 - [`createFileExplorationPort`](#export-createfileexplorationport)
+- [`createFileExplorationReaders`](#export-createfileexplorationreaders)
 - [`createLocalAuthorTarget`](#export-createlocalauthortarget)
 - [`createNodeMemoryRunEmitter`](#export-createnodememoryrunemitter)
+- [`createWorkspaceExplorationReader`](#export-createworkspaceexplorationreader)
 - [`defineActionToolDef`](#export-defineactiontooldef)
 - [`defineActionVerbToolDef`](#export-defineactionverbtooldef)
 - [`defineAffordanceToolDef`](#export-defineaffordancetooldef)
@@ -1454,8 +1460,22 @@ Host snapshot provider for an explicitly selected live, workspace or local disco
 interface ExplorationPort {
     /** Host-confirmed publisher admission; absent or false keeps live diagnoses fixed. */
     readonly readsAsPublisher?: boolean;
+    /** The sources this port serves, when it knows them; refusals offer the others. */
+    readonly served?: readonly ExplorationSourceKind[];
     snapshot(source: ExplorationSourceKind): Promise<ExplorationSnapshot>;
 }
+```
+
+<a id="export-explorationreaders"></a>
+
+### `ExplorationReaders`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration-sources.ts)
+
+Readers per source; an absent entry is a source this host does not serve.
+
+```ts
+type ExplorationReaders = Partial<Record<ExplorationSourceKind, ExplorationPort>>;
 ```
 
 <a id="export-explorationrelation"></a>
@@ -1545,6 +1565,42 @@ it; live failures use the fixed infrastructure reason with a bounded reader diag
 
 ```ts
 class ExplorationSourceError extends Error {
+    readonly hint: string;
+    constructor(cause: string, hint: string);
+}
+```
+
+<a id="export-explorationsourcenotservederror"></a>
+
+### `ExplorationSourceNotServedError`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
+
+This host has no reader for the selected source at all (for example a local target in a
+session without file access). Retrying cannot help; the refusal names the sources served.
+
+```ts
+class ExplorationSourceNotServedError extends Error {
+    readonly source: ExplorationSourceKind;
+    readonly served: readonly ExplorationSourceKind[];
+    /** The host's own route to this source, when it has one (e.g. a flag that connects it). */
+    readonly hint: string | undefined;
+    constructor(source: ExplorationSourceKind, served: readonly ExplorationSourceKind[], hint?: string);
+}
+```
+
+<a id="export-explorationsourcerefusederror"></a>
+
+### `ExplorationSourceRefusedError`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
+
+A reader exists but will not read this source for this caller, and a repeat will not change
+that (for example a caller without any authorized read scope). `cause` and `hint` are fixed
+host text, never row-dependent.
+
+```ts
+class ExplorationSourceRefusedError extends Error {
     readonly hint: string;
     constructor(cause: string, hint: string);
 }
@@ -3577,6 +3633,19 @@ Lexicographically compares component arrays using UTF-8 byte order, then compone
 function compareExplorationKeys(a: readonly string[], b: readonly string[]): number;
 ```
 
+<a id="export-composeexplorationport"></a>
+
+### `composeExplorationPort`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration-sources.ts)
+
+Publisher admission is the live reader's; file sources never carry it. `unservedHints`
+names a host's own route to a source it does not serve now (e.g. a flag that connects it).
+
+```ts
+function composeExplorationPort(readers: ExplorationReaders, unservedHints?: Partial<Record<ExplorationSourceKind, string>>): ExplorationPort;
+```
+
 <a id="export-connectedauthoranswer-2"></a>
 
 ### `connectedAuthorAnswer`
@@ -3654,14 +3723,22 @@ function createDocsTool(root?: string): BoundTool<typeof DOCS_PARAMS, AuthorTool
 
 [Source](../../../packages/spellkave-author-tools/src/node/authoring/exploration.ts)
 
+Both file sources; the live source is not served here.
+
 ```ts
-function createFileExplorationPort(options: {
-    workspace: AuthorWorkspace;
-    workspacePath: string;
-    localPath?: string;
-    fixturesRoot?: string;
-    dependencyManifests?: Readonly<Record<string, string>>;
-}): ExplorationPort;
+function createFileExplorationPort(options: FileExplorationOptions): ExplorationPort;
+```
+
+<a id="export-createfileexplorationreaders"></a>
+
+### `createFileExplorationReaders`
+
+[Source](../../../packages/spellkave-author-tools/src/node/authoring/exploration.ts)
+
+The workspace directory and the `--target` manifest as separate per-source readers.
+
+```ts
+function createFileExplorationReaders(options: FileExplorationOptions): Required<Pick<ExplorationReaders, "workspace" | "local">>;
 ```
 
 <a id="export-createlocalauthortarget"></a>
@@ -3684,6 +3761,25 @@ Create a throwaway in-memory observability stream for nested Node tool calls.
 
 ```ts
 function createNodeMemoryRunEmitter(input: Parameters<typeof createRunEmitter>[0]): RunEmitter;
+```
+
+<a id="export-createworkspaceexplorationreader"></a>
+
+### `createWorkspaceExplorationReader`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration-sources.ts)
+
+The scratch workspace as an exploration source. `sourceId` is the opaque root identity
+(a path digest for a directory, a per-session token for in-memory scratch); `name` and
+`hint` describe it in an unreadable diagnosis.
+
+```ts
+function createWorkspaceExplorationReader(options: {
+    workspace: Pick<AuthorWorkspace, "readToml">;
+    sourceId: string;
+    name: string;
+    hint: string;
+}): ExplorationPort;
 ```
 
 <a id="export-defineactiontooldef"></a>
