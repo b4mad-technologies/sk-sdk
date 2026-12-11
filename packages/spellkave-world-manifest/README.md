@@ -8,4 +8,4 @@ world manifest (TOML) for agent and code authors. The authoring counterpart to
 npm install @spellkave/world-manifest
 ```
 
-[Guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/README.md) · [API reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/world-manifest.md)
+[Guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-author-tools/docs/README.md) · [API reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/world-manifest.md)

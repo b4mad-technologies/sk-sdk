@@ -34,6 +34,7 @@ is generated from the source and ordered by package.
 - [Terms](reference/terms.md) shows where contract fields come from and where they are used.
 - [Bindings versions](reference/bindings.md) shows declared and resolved bindings versions.
 - [Migration](reference/migration.md) lists changed import paths and tool contracts.
+- [Changelog](../CHANGELOG.md) lists API changes of the published packages, function by function.
 - [Authority surface matrix](../packages/spellkave-author-tools/docs/authority-surface-matrix.md) lists the capabilities and ports that authoring tools use.
 
 ## Maintainers

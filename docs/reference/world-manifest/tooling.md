@@ -137,7 +137,6 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.ts`
 - [`assertIdentityStable`](#export-assertidentitystable)
 - [`assertSpellCatalogBinding`](#export-assertspellcatalogbinding)
 - [`authorBehaviorFragment`](#export-authorbehaviorfragment)
-- [`authoringDocSourcePath`](#export-authoringdocsourcepath)
 - [`authoringHeadingAnchor`](#export-authoringheadinganchor)
 - [`bootstrapVocabularyRows`](#export-bootstrapvocabularyrows)
 - [`buildApplysetParts`](#export-buildapplysetparts)
@@ -2767,18 +2766,6 @@ function authorBehaviorFragment(opts: {
     cfg: BehaviorConfig;
     extraRows?: Record<string, unknown[]>;
 }): Promise<void>;
-```
-
-<a id="export-authoringdocsourcepath"></a>
-
-### `authoringDocSourcePath`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Packaged source path relative to docs/ for a prose corpus id (tests + errors).
-
-```ts
-function authoringDocSourcePath(id: string): string;
 ```
 
 <a id="export-authoringheadinganchor"></a>

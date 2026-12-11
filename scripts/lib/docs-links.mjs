@@ -73,8 +73,6 @@ export function checkLinks(root, pages, markdown) {
       const target = localLink(root, pages, file, href);
       if (!target) continue;
       if (target.page) linkedPages.get(file).add(target.page);
-      // Links inside server pages are the server's; links into them are checked.
-      if (file.startsWith(serverDocsPrefix)) continue;
       const where = `${file}:${line}`;
       if (!target.page && !target.file) {
         problems.push(`${where}: missing link target ${href}`);

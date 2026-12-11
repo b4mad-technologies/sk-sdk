@@ -6,7 +6,7 @@ const details = (result: ReturnType<typeof readPublicDocs>) => JSON.parse(result
 describe("readPublicDocs", () => {
 	it("serves verified discovery by default and only player pages to a player", () => {
 		const whole = details(readPublicDocs({}));
-		expect(whole.index.length).toBe(26);
+		expect(whole.index.length).toBe(28);
 		expect(details(readPublicDocs({}, undefined, "author"))).toEqual(whole);
 
 		const player = details(readPublicDocs({}, undefined, "player"));

@@ -47,7 +47,7 @@ export const DOCS_PARAMS = Type.Object({
 	doc_paths: Type.Optional(
 		Type.Array(Type.String(), {
 			description:
-				"With `query`: search only docs whose id equals or contains one of these strings, e.g. ['patterns/'].",
+				"With `query`: search only docs whose id equals one of these strings, or starts with one ending in '/', e.g. ['patterns/'].",
 		}),
 	),
 	limit: Type.Optional(

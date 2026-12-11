@@ -24,7 +24,7 @@ its `doc` argument; help grants no world authority. Explicit
 ## Start in an empty world
 
 Publishing creates zero bundles and no authored spatial vocabulary. Open
-[first-place](../../spellkave-world-manifest/docs/first-place.md) for the minimum coordinate kind, substrate, shape,
+[first-place](first-place.md) for the minimum coordinate kind, substrate, shape,
 elevation component, graph, walk policy, action and player. New bundle scaffolds
 have `depends_on = []`; list only dependencies you deliberately provide.
 The world's built-in kernel rows provide remove policies, stacking disciplines

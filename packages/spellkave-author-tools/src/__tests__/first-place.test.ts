@@ -20,7 +20,7 @@ function inscribedTraceKinds(value: unknown): string[] {
 // Local only: the page's live play steps (create the player, look, move, mark)
 // need a running world, which CI does not have.
 it("runs every first-place recipe call from an empty workspace and applies locally", async () => {
-	const page = readFileSync(new URL("../../../spellkave-world-manifest/docs/first-place.md", import.meta.url), "utf8");
+	const page = readFileSync(new URL("../../docs/first-place.md", import.meta.url), "utf8");
 	const workspace = memoryWorkspace();
 	const tools = createAuthorFacingBoundTools({ workspace }, {
 		host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal,
@@ -72,7 +72,7 @@ it("serves first-place as the author start page with its recipe and sections", (
 	const result = resolveDocsResult({ doc: "first-place", full: true });
 	expect(result).toMatchObject({ shape: "doc", doc: { rel: "first-place" }, metadata: { document_id: "first-place" } });
 	if (result.shape !== "doc" || !result.doc || !("body" in result.doc)) throw new Error("expected full first-place doc");
-	expect(result.doc.body).toContain("# Your first place in an empty world");
+	expect(result.doc.body).toContain("# Your first place with AUTHOR tools");
 	expect(result.doc.body).toContain("sk --profile hero spellkave_manipulate");
 	expect(resolveDocsResult({ doc: "first-place", section: "Play it" })).toMatchObject({
 		shape: "doc", doc: { rel: "first-place", section: "Play it" },

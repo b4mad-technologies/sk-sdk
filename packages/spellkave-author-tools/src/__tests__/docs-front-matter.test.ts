@@ -83,6 +83,22 @@ describe("docs front matter", () => {
 	});
 });
 
+describe("front matter format", () => {
+	const fields = ['title: "T"', 'summary: "S"', "kind: guide", "tags: [a, b]", "audience: author"];
+	it("accepts CRLF line ends and a closing --- at the end of the file", () => {
+		expect(parseDocsPage(page(fields).replace(/\n/g, "\r\n"), "crlf", "sdk").body).toBe("# Title\n\nText.\n");
+		expect(parseDocsPage(`---\n${fields.join("\n")}\n---`, "eof", "sdk").body).toBe("");
+	});
+	it("refuses a bad escape and a bare quote", () => {
+		expect(() => parseDocsPage(page(['title: "a\\n"', ...fields.slice(1)]), "escape", "sdk")).toThrow("bad escape");
+		expect(() => parseDocsPage(page(['title: "a"b"', ...fields.slice(1)]), "quote", "sdk")).toThrow("bad escape");
+	});
+	it("needs tags as an inline list and an audience of author or player", () => {
+		expect(() => parseDocsPage(page([...fields.slice(0, 3), "tags: a", fields[4]!]), "tags", "sdk")).toThrow("inline list");
+		expect(() => parseDocsPage(page([...fields.slice(0, 4), "audience: dm"]), "audience", "sdk")).toThrow("audience");
+	});
+});
+
 describe("server topic pages", () => {
 	const files = [
 		{ path: "topics/first-place.md", text: page(SERVER, "# First\n\nSee [manifests](../manifests.md).\n") },
@@ -100,6 +116,11 @@ describe("server topic pages", () => {
 			toml: "probe = true\n",
 			body: "# First\n\nSee [manifests](../manifests.md).\n",
 		});
+	});
+
+	it("names the page and the bindings version when a server page is broken", () => {
+		const broken = [{ path: "topics/broken.md", text: page([...SERVER.slice(0, 2), "kind: tutorial", ...SERVER.slice(3)]) }, ...files];
+		expect(() => readServerPages(broken, "9.9.9")).toThrow(/docs\/client\/topics\/broken\.md \(bindings package 9\.9\.9\)/);
 	});
 
 	it("fails when a page names an example the package does not ship", () => {

@@ -1,6 +1,6 @@
 # Any consequence containing `ApplyStatus` acquires a 10-tick claim-lock on its target — a second actor's manipulate against that same target can hit `claim_contended`
 
-Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 `r_manipulate` classifies a resolved action's consequence as *steering-shaped*
 whenever any of its frame writes is `ApplyStatus`, `RemoveCondition`,

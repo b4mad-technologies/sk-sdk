@@ -5,6 +5,7 @@
  * bindings seam guard (`scripts/check-bindings-seam.ts`) lets read the package,
  * and both read data files only, never generated code.
  */
+import { readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, relative, sep } from "node:path";
@@ -53,6 +54,12 @@ export async function listBindingsDocs(prefix: string): Promise<BindingsDocFile[
 		.map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join("/"))
 		.sort();
 	return Promise.all(files.map(async (path) => ({ path, text: await readFile(join(root, path), "utf8") })));
+}
+
+/** The installed package's version, e.g. for a note naming where a copied page comes from. */
+export function bindingsVersion(): string {
+	const root = dirname(require.resolve("@spellkave/bindings/world.docs.json"));
+	return (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string }).version;
 }
 
 /** The topic pages: the `.md` files directly in `docs/client/topics/`, sorted. */

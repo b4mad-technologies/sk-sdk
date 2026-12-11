@@ -11,7 +11,15 @@ import {
 	queryAuthoringExamples,
 	validateManifestToml,
 } from "@spellkave/world-manifest";
-import { authoringDocMetadata, listAuthoringDocs, queryAuthoringDocs } from "../docs-corpus";
+import {
+	authoringDocMetadata,
+	authoringDocSourcePath,
+	getAuthoringDoc,
+	isServerAuthoringDoc,
+	listAuthoringDocs,
+	queryAuthoringDocs,
+} from "../docs-corpus";
+import { TEST_BACKED_DOCS } from "../docs-verification";
 import { splitFrontMatter } from "../docs-front-matter";
 
 // Repository root from this file: __tests__ → src → spellkave-author-tools → packages.
@@ -468,5 +476,32 @@ describe("authoring corpus single-source guards", () => {
 					.map((kind) => `${doc.id} (${kind})`),
 			);
 		expect(bad, `tracker references in: ${bad.join(", ")}`).toEqual([]);
+	});
+});
+
+describe("page origin and verification", () => {
+	it("verifies a page by origin only when the pinned bindings package ships it", () => {
+		expect(isServerAuthoringDoc("topics/first-place")).toBe(true);
+		expect(TEST_BACKED_DOCS["topics/first-place"]).toBeUndefined();
+		expect(getAuthoringDoc("topics/first-place")?.publication?.content_status).not.toBe("unverified");
+		// The server's audience is kept as written: this recipe is for authors only.
+		expect(getAuthoringDoc("topics/first-place")?.audience).toEqual(["author"]);
+		expect(isServerAuthoringDoc("first-place")).toBe(false);
+	});
+
+	it("holds every SDK page to the evidence rule, repository guides included", () => {
+		// first-world has a test; cli/workflows has none and stays out of the index.
+		expect(getAuthoringDoc("first-world")?.publication?.content_status).toBeUndefined();
+		expect(getAuthoringDoc("cli/workflows")?.publication?.content_status).toBe("unverified");
+		expect(queryAuthoringDocs("cli workflows", 50).map((hit) => hit.item.id)).not.toContain("cli/workflows");
+	});
+
+	it("names where an installed package ships each page", () => {
+		expect(authoringDocSourcePath("first-place")).toBe("@spellkave/author-tools/docs/first-place.md");
+		expect(authoringDocSourcePath("onramp")).toBe("@spellkave/author-tools/docs/README.md");
+		expect(authoringDocSourcePath("dm-oversight")).toBe("@spellkave/world-manifest/docs/dm-oversight.md");
+		expect(authoringDocSourcePath("topics/first-place")?.endsWith("/docs/client/topics/first-place.md")).toBe(true);
+		expect(authoringDocSourcePath("first-world")).toBeUndefined();
+		expect(authoringDocSourcePath("no-such-page")).toBeUndefined();
 	});
 });

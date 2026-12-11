@@ -1,6 +1,6 @@
 # Privileges: who may do and see what
 
-Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 Most of what an actor may do is decided by authored data: an affordance's
 `gate_predicate` checks `actor.has_capability('garden/walk')`, and a bundle can

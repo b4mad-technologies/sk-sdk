@@ -5,7 +5,7 @@
 // browser-safe and reads no files at run time.
 import { readFileSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
-import { type DocsPageRecord, parseDocsPage, splitFrontMatter } from "../src/docs-front-matter.ts";
+import { type DocsPageRecord, parseDocsPage } from "../src/docs-front-matter.ts";
 
 export {
 	type BindingsDocsFile,
@@ -35,9 +35,4 @@ export function readSdkPages(read: (path: string) => string = (path) => readFile
 		if (meta.example) record.toml = read(posix.join(posix.dirname(path), meta.example));
 		return record;
 	});
-}
-
-/** True when a Markdown file starts with front matter. */
-export function hasFrontMatter(text: string, where: string): boolean {
-	return splitFrontMatter(text, where) !== undefined;
 }

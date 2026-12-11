@@ -20,9 +20,12 @@ const authorTools = join(packagesDir, "spellkave-author-tools");
  * may read: data files only, never generated code. `bindings-data.ts` imports
  * the two JSON files in any host; the Node-only `node/bindings-docs.ts` reads
  * files under `docs/` and finds the package root through `world.docs.json`.
+ * `docs-corpus.ts` only RETURNS a `docs/*` specifier as data, naming where a
+ * server page is installed; it never imports or reads it.
  */
 export const BINDINGS_DATA_READER = join(authorTools, "src/bindings-data.ts");
 export const BINDINGS_DOCS_READER = join(authorTools, "src/node/bindings-docs.ts");
+export const BINDINGS_DOCS_NAMER = join(authorTools, "src/docs-corpus.ts");
 
 export function namesBindings(specifier: string): boolean {
 	return /(?:^|\/)@spellkave\/bindings(?:\/|$)/.test(specifier);
@@ -40,6 +43,7 @@ const DOCS_FILE = (specifier: string) =>
 const BINDINGS_DATA_ALLOWED = new Map<string, readonly ((specifier: string) => boolean)[]>([
 	[BINDINGS_DATA_READER, [WORLD_DOCS, WORLD_SCHEMA]],
 	[BINDINGS_DOCS_READER, [WORLD_DOCS, DOCS_FILE]],
+	[BINDINGS_DOCS_NAMER, [DOCS_FILE]],
 ]);
 
 /**

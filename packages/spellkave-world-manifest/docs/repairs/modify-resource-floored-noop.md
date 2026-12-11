@@ -1,6 +1,6 @@
 # A `ModifyResource` against an already-floored resource is a silent no-op — use a dedicated counter to prove repeated harm
 
-Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 (The CC5 worked example is from the retired Phandelver bundle, deleted in `fd2288bdea` — recover via `git show`, see `archive/README.md`; the rule still holds.)
 

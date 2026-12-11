@@ -86,7 +86,7 @@ Read the packaged Spellkave docs; no connection or world is needed. Without `que
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `doc` | no | string |  | Exact doc id: the `rel` of an index entry or a hit. |
-| `doc_paths` | no | array<string> |  | With `query`: search only docs whose id equals or contains one of these strings, e.g. ['patterns/']. |
+| `doc_paths` | no | array<string> |  | With `query`: search only docs whose id equals one of these strings, or starts with one ending in '/', e.g. ['patterns/']. |
 | `full` | no | boolean |  | With `doc`: the whole doc or `section`, whatever its size; `outline` wins over it unless `section` is set. |
 | `limit` | no | number |  | With `query`: most hits returned, default 3. |
 | `outline` | no | boolean |  | With `doc`: the body becomes title, summary and the list of headings, with the doc's worked example kept; `section` wins over it. |
@@ -132,9 +132,9 @@ Result:
       },
       "topic": "Start here",
       "rel": "first-place",
-      "title": "Your first place in an empty world",
-      "kind": "guide",
-      "summary": "Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player.",
+      "title": "Your first place with AUTHOR tools",
+      "kind": "tutorial",
+      "summary": "Build a playable clearing with AUTHOR tools in a runner-provided empty world and leave a mark as its player.",
       "has_example": false
     },
     {
@@ -158,6 +158,25 @@ Result:
     },
     {
       "metadata": {
+        "document_id": "topics/first-place",
+        "corpus_revision": "<packaged-corpus-revision>",
+        "content_status": "implemented",
+        "supported_surfaces": [
+          "cli",
+          "local-mcp"
+        ],
+        "server_revision": "unknown",
+        "compatibility": "unknown"
+      },
+      "topic": "Recipes",
+      "rel": "topics/first-place",
+      "title": "Your first place in an empty world",
+      "kind": "recipe",
+      "summary": "One manifest gives a new world a place with two spots and a path between them.",
+      "has_example": true
+    },
+    {
+      "metadata": {
         "document_id": "behavior-composition",
         "corpus_revision": "<packaged-corpus-revision>",
         "content_status": "implemented",
@@ -173,25 +192,6 @@ Result:
       "title": "Behavior composition — the ActorBehavior layer",
       "kind": "guide",
       "summary": "Turn one declarative ActorBehavior object into the full capability/outcome/affordance/action/consequence chain.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "cli/workflows",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "cli/workflows",
-      "title": "Installed CLI workflows",
-      "kind": "guide",
-      "summary": "Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI.",
       "has_example": false
     },
     {
@@ -231,7 +231,7 @@ Result:
       "kind": "guide",
 ```
 
-Result shortened: the first 3,931 of 17,551 characters are shown.
+Result shortened: the first 3,885 of 18,804 characters are shown.
 
 ## `spellkave_query`
 

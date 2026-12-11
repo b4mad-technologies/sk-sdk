@@ -8,7 +8,7 @@ audience: author
 
 # Getting started with verbs
 
-Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-world-manifest/docs/first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
 
 AUTHOR **verb deep-dive** — linked from the start-here guide `onramp`
 (`sk docs onramp`). This page does **not** replace onramp; it walks the
@@ -40,7 +40,7 @@ number. Each staging verb instead:
 
 ## The fireball flow
 
-First follow [your first place](../../spellkave-world-manifest/docs/first-place.md) to define spatial vocabulary in
+First follow [your first place](first-place.md) to define spatial vocabulary in
 the bundle you are authoring. This extension uses `aoe_blast/area/node_ball`
 with NodeBall geometry; define it before the area spell. No shape or ability
 is preloaded.

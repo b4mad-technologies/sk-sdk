@@ -1,6 +1,6 @@
 # Lingering hazard zones (caster-attributed pulses)
 
-Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 How to author a hazard zone — *Cloudkill*, *Stinking Cloud*, *Web*, *Spike
 Growth* — that damages whoever stands in it **each round on its own**, for a

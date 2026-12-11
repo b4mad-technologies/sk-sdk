@@ -54,7 +54,8 @@ function parseValue(raw: string, where: string, plainText: boolean): Value {
 	if (raw.startsWith('"')) {
 		if (raw.length < 2 || !raw.endsWith('"')) throw new Error(`${where}: unterminated string`);
 		const inner = raw.slice(1, -1);
-		if (/(^|[^\\])"/.test(inner)) throw new Error(`${where}: unescaped quote in string`);
+		// Only \" and \\ are escapes; any other backslash or a bare quote is refused.
+		if (!/^(?:[^"\\]|\\["\\])*$/.test(inner)) throw new Error(`${where}: bad escape or unescaped quote in string`);
 		return inner.replace(/\\(["\\])/g, "$1");
 	}
 	if (raw.startsWith("[")) {
@@ -73,12 +74,17 @@ function parseValue(raw: string, where: string, plainText: boolean): Value {
 	return raw;
 }
 
-/** Split a page into its raw front matter fields and the Markdown body after it. */
+/**
+ * Split a page into its raw front matter fields and the Markdown body after it.
+ * Line ends may be CRLF; the body comes back with LF line ends.
+ */
 export function splitFrontMatter(page: string, where: string): { fields: Map<string, Value>; body: string } | undefined {
-	const text = page.replace(/^\uFEFF/, "");
+	const text = page.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
 	if (!text.startsWith("---\n")) return undefined;
-	const end = text.indexOf("\n---\n", 3);
-	if (end < 0) throw new Error(`${where}: front matter is not closed with ---`);
+	// The closing --- ends its line, or the file.
+	const close = /\n---(?:\n|$)/.exec(text.slice(3));
+	if (!close) throw new Error(`${where}: front matter is not closed with ---`);
+	const end = close.index + 3;
 	const fields = new Map<string, Value>();
 	for (const line of text.slice(4, end).split("\n")) {
 		if (!line.trim()) continue;
@@ -88,7 +94,7 @@ export function splitFrontMatter(page: string, where: string): { fields: Map<str
 		if (fields.has(key)) throw new Error(`${where}: duplicate front matter key "${key}"`);
 		fields.set(key, parseValue(raw.trim(), `${where}: ${key}`, key.startsWith("tutorial_")));
 	}
-	return { fields, body: text.slice(end + "\n---\n".length).replace(/^\n+/, "") };
+	return { fields, body: text.slice(end + close[0].length).replace(/^\n+/, "") };
 }
 
 function text(fields: Map<string, Value>, key: string, where: string): string {
@@ -145,6 +151,7 @@ export function parseDocsPage(
 		throw new Error(`${where}: content_status must be planned or historical`);
 	}
 	const surfaces = list(fields, "supported_surfaces", where);
+	if (fields.has("tags") && !Array.isArray(fields.get("tags"))) throw new Error(`${where}: tags must be an inline list [a, b]`);
 	return {
 		meta: {
 			title: text(fields, "title", where),
@@ -171,13 +178,14 @@ export interface BindingsDocsFile {
  * The server's topic pages from the package's docs/client tree. Ids are the
  * page path under docs/client without `.md`, e.g. `topics/first-place`.
  */
-export function readServerPages(client: readonly BindingsDocsFile[]): DocsPageRecord[] {
+export function readServerPages(client: readonly BindingsDocsFile[], version = "unknown"): DocsPageRecord[] {
 	const byPath = new Map(client.map((file) => [file.path, file.text]));
 	return client
 		.filter((file) => file.path.startsWith("topics/") && file.path.endsWith(".md") && !file.path.startsWith("topics/examples/"))
 		.sort((a, b) => a.path.localeCompare(b.path))
 		.map((file) => {
-			const where = `@spellkave/bindings/docs/client/${file.path}`;
+			// A broken page names its path and the bindings version that shipped it.
+			const where = `server page docs/client/${file.path} (bindings package ${version})`;
 			const { meta, body } = parseDocsPage(file.text, where, "server");
 			const record: DocsPageRecord = {
 				id: file.path.slice(0, -".md".length),

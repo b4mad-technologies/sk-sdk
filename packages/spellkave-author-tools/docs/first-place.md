@@ -1,17 +1,19 @@
 ---
-title: Your first place in an empty world
-summary: Build a playable clearing in a runner-provided empty world and leave a mark as its player.
+title: "Your first place with AUTHOR tools"
+summary: "Build a playable clearing with AUTHOR tools in a runner-provided empty world and leave a mark as its player."
 kind: tutorial
-tags: [getting-started, authoring]
+tags: [getting-started, authoring, first, place, empty, world, start, walk, movement, author-tools]
 audience: author
 tutorial_id: first-place
 tutorial_requires: [sk, published-world]
 tutorial_check: sk tutorial check first-place <author-profile>
 ---
 
-# Your first place in an empty world
+# Your first place with AUTHOR tools
 
 A freshly published world has zero bundles and no authored row kinds: no spatial vocabulary, abilities or actions. The world's built-in kernel rows provide remove policies, stacking disciplines and extent kinds only. Start here to make a clearing playable.
+
+This page builds the place with AUTHOR tool calls. What each row means, and the same place as one manifest, is in the server's recipe [Your first place in an empty world](../../../docs/server/client/topics/first-place.md) (doc `topics/first-place`).
 
 You need a published empty world and its author profile. To get both, follow steps 1 and 2 of [From an empty world to DM and player agents](../../../docs/guides/run-and-test/first-world.md). A local world is started and published with your world plugin; see its documentation.
 
@@ -159,6 +161,6 @@ sk --profile hero session stop
 
 Without `movement_defaults`, an edge with no per-edge affordance fails with `missing_traversal_affordance`. This small policy has no reach budget or long-running session: add those only when you need timed travel. Defaults apply to the owning bundle; dependencies do not inherit them.
 
-The executable recipe test runs every JSON block, checks that every trace kind an action writes is defined, and applies the complete manifest to a temporary local target. It does not run the shell commands: they need a running world, so CI makes no claim of a live player journey. For the next layer see [movement defaults](patterns/bundle-movement-default.md); query one row kind with `spellkave_query` and `schema: true` when extending the recipe.
+The executable recipe test runs every JSON block, checks that every trace kind an action writes is defined, and applies the complete manifest to a temporary local target. It does not run the shell commands: they need a running world, so CI makes no claim of a live player journey. For the next layer see [movement defaults](../../spellkave-world-manifest/docs/patterns/bundle-movement-default.md); query one row kind with `spellkave_query` and `schema: true` when extending the recipe.
 
 Check the result with `sk tutorial check first-place <author-profile>`.

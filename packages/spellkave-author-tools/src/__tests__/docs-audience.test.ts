@@ -29,12 +29,12 @@ describe("docs audience", () => {
 	it("keeps the verified author index and ranking", () => {
 		const index = resolveDocsResult({});
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(index.index).toHaveLength(26);
+		expect(index.index).toHaveLength(28);
 		expect(index.index.slice(0, 6).map((entry) => entry.rel)).toEqual([
 			"first-place",
 			"first-world",
+			"topics/first-place",
 			"behavior-composition",
-			"cli/workflows",
 			"damage-type-routing",
 			"dm-oversight",
 		]);
@@ -50,7 +50,7 @@ describe("docs audience", () => {
 		expect(top("reaction window")).toEqual([
 			"getting-started-with-verbs",
 			"actor-identity-bindings",
-			"patterns/consumable-inventory-consume",
+			"fixture-correctness",
 		]);
 		expect(top("spell")).toEqual(["aoe-damage-spell", "behavior-composition", "damage-type-routing"]);
 	});

@@ -11,7 +11,7 @@ import {
 	isSupportedAuthoringDoc,
 	listManifestPackageDocs,
 } from "@spellkave/world-manifest/tooling";
-import type { DocsPageRecord } from "./docs-front-matter";
+import { type DocsPageRecord, SERVER_VIEWER_DIR } from "./docs-front-matter";
 import { DOCS_CORPUS_REVISION, DOCS_PAGES } from "./docs-pages.generated";
 import { TEST_BACKED_DOCS } from "./docs-verification";
 
@@ -22,8 +22,6 @@ import { TEST_BACKED_DOCS } from "./docs-verification";
  */
 export const authoringCorpusRevision: string = DOCS_CORPUS_REVISION;
 
-/** Folders whose pages need an example or test evidence to count as verified. */
-const SDK_CORPUS_DIRECTORIES = ["packages/spellkave-world-manifest/docs/", "packages/spellkave-author-tools/docs/"];
 
 /** Kinds that are reference material: fetchable by id, never in the index or hits. */
 const REFERENCE_KINDS: ReadonlySet<AuthoringDocKind> = new Set(["reference"]);
@@ -52,14 +50,26 @@ function pageDoc(page: DocsPageRecord): AuthoringDoc {
 }
 
 /**
+ * Pages verified by origin: the topic pages of the pinned bindings package,
+ * which the server tests where it writes them. Every other page is the SDK's.
+ */
+const SERVER_PAGE_IDS: ReadonlySet<string> = new Set(
+	DOCS_PAGES.filter((page) => page.source === "server").map((page) => page.id),
+);
+
+/** True for a page the pinned bindings package ships: verified by origin. */
+export function isServerAuthoringDoc(id: string): boolean {
+	return SERVER_PAGE_IDS.has(id);
+}
+
+/**
  * An SDK page without a worked manifest or test evidence is unverified: kept
  * for the viewer and direct ids, out of the index and search. Server pages are
  * verified by their origin; planned and historical pages keep their status.
  */
 function withVerification(doc: AuthoringDoc): AuthoringDoc {
-	const path = doc.source_path ?? "";
 	if (
-		!SDK_CORPUS_DIRECTORIES.some((directory) => path.startsWith(directory)) ||
+		isServerAuthoringDoc(doc.id) ||
 		(doc.publication && doc.publication.content_status !== "implemented") ||
 		doc.id === "tool-reference" ||
 		doc.toml !== undefined ||
@@ -86,6 +96,28 @@ const BY_SOURCE = new Map(DOCS.map((doc) => [doc.source_path, doc]));
 /** Every served page, with its publication verdict; unverified pages included. */
 export function listAuthoringDocs(): AuthoringDoc[] {
 	return [...DOCS];
+}
+
+/** SDK page folders and the package specifier their files are installed under. */
+const PACKAGE_DOCS: readonly (readonly [string, string])[] = [
+	["packages/spellkave-author-tools/docs/", "@spellkave/author-tools/docs/"],
+	["packages/spellkave-world-manifest/docs/", "@spellkave/world-manifest/docs/"],
+];
+
+/**
+ * Where an installed package ships a page's Markdown, as a specifier for
+ * `import.meta.resolve`, e.g. `@spellkave/author-tools/docs/first-place.md`;
+ * a server page names its file in the pinned bindings package, e.g.
+ * `@spellkave/bindings/docs/client/topics/first-place.md`. `undefined` for an
+ * unknown id and for guides kept only in the repository's `docs/` folder.
+ */
+export function authoringDocSourcePath(id: string): string | undefined {
+	const doc = BY_ID.get(id);
+	const path = doc?.source_path ?? "";
+	if (doc && isServerAuthoringDoc(id) && path.startsWith(`${SERVER_VIEWER_DIR}/`))
+		return `@spellkave/bindings/docs/client/${path.slice(SERVER_VIEWER_DIR.length + 1)}`;
+	const entry = PACKAGE_DOCS.find(([folder]) => path.startsWith(folder));
+	return entry ? `${entry[1]}${path.slice(entry[0].length)}` : undefined;
 }
 
 /** One served page by id, or `undefined` for an unknown id. */
@@ -118,9 +150,13 @@ const variants = (term: string) => [term, term.replace(/_/g, "-"), term.replace(
  * field it appears in: title or id, then tags, then summary, then body. A term
  * that names a tag exactly counts like a title word.
  */
-export function queryAuthoringDocs(query: string, limit = 5): CorpusQueryResult<AuthoringDoc>[] {
+export function queryAuthoringDocs(
+	query: string,
+	limit = 5,
+	candidate: (doc: AuthoringDoc) => boolean = isIndexedAuthoringDoc,
+): CorpusQueryResult<AuthoringDoc>[] {
 	const queryTerms = terms(query);
-	return DOCS.filter(isIndexedAuthoringDoc)
+	return DOCS.filter(candidate)
 		.map((doc) => {
 			const head = `${doc.id} ${doc.title}`.toLowerCase();
 			const tags = doc.tags.map((tag) => tag.toLowerCase());

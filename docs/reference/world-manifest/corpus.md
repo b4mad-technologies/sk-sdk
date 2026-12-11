@@ -14,7 +14,6 @@ Entry point: `packages/spellkave-world-manifest/src/corpus.ts`
 - [`AuthoringDocSectionLookup`](#export-authoringdocsectionlookup)
 - [`AuthoringExample`](#export-authoringexample)
 - [`CorpusQueryResult`](#export-corpusqueryresult)
-- [`authoringDocSourcePath`](#export-authoringdocsourcepath)
 - [`authoringHeadingAnchor`](#export-authoringheadinganchor)
 - [`composePublicDocCorpora`](#export-composepublicdoccorpora)
 - [`extractAuthoringDocSection`](#export-extractauthoringdocsection)
@@ -161,18 +160,6 @@ interface CorpusQueryResult<T> {
     item: T;
     score: number;
 }
-```
-
-<a id="export-authoringdocsourcepath"></a>
-
-### `authoringDocSourcePath`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Packaged source path relative to docs/ for a prose corpus id (tests + errors).
-
-```ts
-function authoringDocSourcePath(id: string): string;
 ```
 
 <a id="export-authoringheadinganchor"></a>

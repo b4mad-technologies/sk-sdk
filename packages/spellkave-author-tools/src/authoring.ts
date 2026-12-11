@@ -65,7 +65,9 @@ import {
 	filterManifestForActor,
 	flattenManifestDiff,
 	inspectManifest,
+	type AuthoringDoc,
 	isAuthoringDocForAudience,
+	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
 	parseMapKey,
 	parseSchemaManifestToml,
@@ -408,8 +410,6 @@ export interface DocQueryOptions {
 }
 
 const DEFAULT_QUERY_LIMIT = 3;
-/** Hit excerpt budget — enough to orient, cheap enough for top-N fanout. */
-export const DOC_EXCERPT_CHARS = 600;
 /**
  * Full-doc body over this size defaults to outline unless `section` or `full`
  * is set (~2k tokens at 4 chars/token).
@@ -421,20 +421,6 @@ export const DOC_OVERSIZE_CHARS = 8000;
  * 18,000 characters and must still come back whole.
  */
 export const SECTION_OUTLINE_CHARS = 20_000;
-
-/** First ~n chars of prose on a paragraph boundary when possible. */
-export function excerptDocBody(body: string, maxChars = DOC_EXCERPT_CHARS): string {
-	const trimmed = body.trim();
-	if (trimmed.length <= maxChars) return trimmed;
-	const slice = trimmed.slice(0, maxChars);
-	const breakAt = Math.max(
-		slice.lastIndexOf("\n\n"),
-		slice.lastIndexOf(". "),
-		slice.lastIndexOf("\n"),
-	);
-	const cut = breakAt > maxChars * 0.5 ? slice.slice(0, breakAt + 1) : slice;
-	return `${cut.trimEnd()}…`;
-}
 
 const DOC_TOPIC_ORDER = [
 	"Start here",
@@ -774,14 +760,17 @@ export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHi
 	const limit = opts.limit && opts.limit > 0 ? Math.trunc(opts.limit) : DEFAULT_QUERY_LIMIT;
 	const audience = opts.audience ?? "author";
 	const visible = new Set(discoverDocs(undefined, audience));
-	// Narrow FIRST, truncate second. `docPaths` is documented as restricting
-	// the SEARCH ("can only narrow the corpus"), so it has to be applied to the
-	// candidate set, not to an already-truncated result page.
-	const allowed = opts.docPaths
-		? new Set([...visible].filter((id) => opts.docPaths?.some((p) => id === p || id.includes(p))))
-		: visible;
-	return queryAuthoringDocs(query, Number.MAX_SAFE_INTEGER)
-		.filter((hit) => allowed.has(hit.item.id))
+	// Narrow FIRST, truncate second. `docPaths` restricts the SEARCH, so it
+	// applies to the candidate set, not to an already-truncated result page.
+	// Naming a reference page (e.g. 'dsl-grammar') searches it, though plain
+	// search leaves reference pages out. A path ending in '/' names a folder.
+	const named = (id: string) =>
+		opts.docPaths?.some((p) => id === p || (p.endsWith("/") && id.startsWith(p))) ?? false;
+	const candidate = opts.docPaths
+		? (doc: AuthoringDoc) =>
+				named(doc.id) && isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience)
+		: (doc: AuthoringDoc) => visible.has(doc.id);
+	return queryAuthoringDocs(query, Number.MAX_SAFE_INTEGER, candidate)
 		.slice(0, limit)
 		.map(({ item, score }) => ({
 			metadata: authoringDocMetadata(item.id, "", audience),

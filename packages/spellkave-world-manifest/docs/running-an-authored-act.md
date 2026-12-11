@@ -1,6 +1,6 @@
 # Running an authored act through `r_manipulate`
 
-Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 You authored a capability, an affordance, an outcome, an action, and a
 consequence — and `r_manipulate` still does nothing. This runbook lists the
@@ -236,7 +236,7 @@ its first hour chasing the wrong one before finding this).
    If the predicate reads `target.has_niche(...)`, attach that niche to the
    edge (`place_edge_key`) or all edges (`place_edge_id = 0`). A node attachment
    alone cannot satisfy it. Grant the authored capability to the moving actor.
-   See [your first place](first-place.md) for executable calls.
+   See [your first place](../../spellkave-author-tools/docs/first-place.md) for executable calls.
    Movement predicates can read `actor.status(...)`; condition-granted
    capabilities remain another way to gate traversal.
 2. **Reach gate — the OPTIONAL `movement_reach_resource` binding.** The

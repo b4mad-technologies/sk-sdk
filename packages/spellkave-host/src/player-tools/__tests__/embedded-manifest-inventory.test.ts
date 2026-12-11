@@ -55,7 +55,8 @@ function sourceFiles(): SourceFile[] {
 const rules = [
 	{
 		category: "toml_literal",
-		allowedCategories: ["exact_text_oracle"],
+		// generated_toml_corpus: the prepared docs index, which copies the server's example manifests.
+		allowedCategories: ["exact_text_oracle", "generated_toml_corpus"],
 		minimumRationaleLength: 40,
 		matches: (source: string) => source.replaceAll('\\"', '"').includes(TOML_SCHEMA_MARKER),
 	},

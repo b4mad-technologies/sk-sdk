@@ -115,13 +115,6 @@ type ProseDocMeta = Omit<AuthoringDoc, "body">;
 
 const PROSE_DOCS: ProseDocMeta[] = [
 	{
-		id: "first-place",
-		title: "Your first place in an empty world",
-		kind: "guide",
-		summary: "Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player.",
-		tags: ["first", "place", "empty", "world", "start", "walk", "movement", "recipe"],
-	},
-	{
 		id: "containment-policies",
 		title: "Containment exposure and access",
 		kind: "guide",
@@ -209,7 +202,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 	{
 		id: "interaction-dsl-and-world-authoring",
 		title: "Interaction model and world authoring",
-		kind: "reference",
+		kind: "guide",
 		summary:
 			"The broader interaction model: entities, containment, affordances, niches, outcomes, conditions, target refs.",
 		tags: [
@@ -723,7 +716,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 	{
 		id: "fixture-correctness",
 		title: "Fixture correctness — the catalog",
-		kind: "reference",
+		kind: "guide",
 		summary:
 			"The single source of truth for authoring a world-fixtures bundle correctly — every enforcer points here.",
 		tags: [
@@ -740,7 +733,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 ];
 
 /** Packaged source path relative to docs/ for a prose corpus id (tests + errors). */
-export function authoringDocSourcePath(id: string): string {
+function manifestDocPath(id: string): string {
 	if (id === "onramp") return "README.md";
 	// Problem-indexed pattern catalog lives under docs/patterns/ (sk-609b.12.7).
 	if (id === "patterns") return "patterns/index.md";
@@ -759,7 +752,7 @@ function proseBody(id: string): string {
 	if (body === undefined) {
 		throw new Error(
 			`corpus.ts: PROSE_DOCS entry "${id}" has no ingested prose — add ` +
-				`packages/spellkave-world-manifest/docs/${authoringDocSourcePath(id)} (or fix the id) and regenerate ` +
+				`packages/spellkave-world-manifest/docs/${manifestDocPath(id)} (or fix the id) and regenerate ` +
 				`(scripts/generate-authoring-corpus.ts)`,
 		);
 	}
@@ -821,7 +814,7 @@ function mergeCorpus(): AuthoringDoc[] {
 		...doc,
 		source_path:
 			doc.source_path ??
-			`packages/spellkave-world-manifest/docs/${doc.kind === "example" ? `examples/${doc.id}.md` : authoringDocSourcePath(doc.id)}`,
+			`packages/spellkave-world-manifest/docs/${doc.kind === "example" ? `examples/${doc.id}.md` : manifestDocPath(doc.id)}`,
 	}));
 }
 

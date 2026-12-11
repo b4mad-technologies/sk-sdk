@@ -1,6 +1,6 @@
 # Defining a DM: region oversight (see-as extent)
 
-Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 How to author a game-master with bounded oversight: use an authored role binding. The binding
 realises its merged capabilities on a separate placeless presence body; the

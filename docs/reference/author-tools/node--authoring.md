@@ -63,7 +63,6 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`DEFINE_TRACE_KIND_TOOL`](#export-define_trace_kind_tool)
 - [`DIFF_MANIFEST_TOOL`](#export-diff_manifest_tool)
 - [`DOCS_TOOL`](#export-docs_tool)
-- [`DOC_EXCERPT_CHARS`](#export-doc_excerpt_chars)
 - [`DOC_OVERSIZE_CHARS`](#export-doc_oversize_chars)
 - [`DefinitionSeeds`](#export-definitionseeds)
 - [`Diagnostic`](#export-diagnostic)
@@ -208,7 +207,6 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`equipItemToolDef`](#export-equipitemtooldef)
 - [`equipmentSlotsFromEntries`](#export-equipmentslotsfromentries)
 - [`evalToolDef`](#export-evaltooldef)
-- [`excerptDocBody`](#export-excerptdocbody)
 - [`explorationDigest`](#export-explorationdigest)
 - [`explorationIdentityKey`](#export-explorationidentitykey)
 - [`explorationSourceId`](#export-explorationsourceid)
@@ -1195,18 +1193,6 @@ Read the packaged Spellkave docs; no connection or world is needed. Without `que
 
 ```ts
 const DOCS_TOOL = "spellkave_docs";
-```
-
-<a id="export-doc_excerpt_chars"></a>
-
-### `DOC_EXCERPT_CHARS`
-
-[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
-
-Hit excerpt budget — enough to orient, cheap enough for top-N fanout.
-
-```ts
-const DOC_EXCERPT_CHARS = 600;
 ```
 
 <a id="export-doc_oversize_chars"></a>
@@ -4666,18 +4652,6 @@ const evalToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext
 }>, EvaluationResult, NodeToolCapabilities>;
 ```
 
-<a id="export-excerptdocbody"></a>
-
-### `excerptDocBody`
-
-[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
-
-First ~n chars of prose on a paragraph boundary when possible.
-
-```ts
-function excerptDocBody(body: string, maxChars?: number): string;
-```
-
 <a id="export-explorationdigest"></a>
 
 ### `explorationDigest`
@@ -5241,7 +5215,7 @@ field it appears in: title or id, then tags, then summary, then body. A term
 that names a tag exactly counts like a title word.
 
 ```ts
-function queryAuthoringDocs(query: string, limit?: number): CorpusQueryResult<AuthoringDoc>[];
+function queryAuthoringDocs(query: string, limit?: number, candidate?: (doc: AuthoringDoc) => boolean): CorpusQueryResult<AuthoringDoc>[];
 ```
 
 <a id="export-querydocs"></a>

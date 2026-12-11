@@ -1,6 +1,6 @@
 # Dialogue prompt occurrence (which question is open, for whom)
 
-Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 ## Name
 

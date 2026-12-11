@@ -8,7 +8,7 @@ audience: author
 
 # Ask whether an actor may act
 
-Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-world-manifest/docs/first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
 
 `sk can-i` asks the world's admission probe. It does not roll the action's
 resolution, apply a consequence, or change the world. The answer is true for

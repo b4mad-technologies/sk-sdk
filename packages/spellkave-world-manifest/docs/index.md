@@ -10,7 +10,7 @@ render, no external site generator) instead of calling the tool or reading
 `corpus.ts` source. 125 docs, 7 of them worked
 `.toml` examples.
 
-New here? Start at [`first-place`](./first-place.md) to build a place in an empty world.
+New here? Start at [`first-place`](../../spellkave-author-tools/docs/first-place.md) to build a place in an empty world.
 AUTHOR verb deep-dive: [`getting-started-with-verbs.md`](../../spellkave-author-tools/docs/getting-started-with-verbs.md).
 Something broken? Troubleshooting repairs below, or `sk docs --query "<symptom>"`.
 
@@ -22,7 +22,7 @@ part of this corpus — see
 
 | Doc | Summary |
 |---|---|
-| [`first-place`](./first-place.md) | Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player. |
+| [`first-place`](../../spellkave-author-tools/docs/first-place.md) | Build your first place from zero bundles with AUTHOR tools: spatial vocabulary, elevation, graph, walk ability, movement default, action and player. |
 
 ### Guides
 

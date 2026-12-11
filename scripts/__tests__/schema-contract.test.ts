@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BINDINGS_DATA_READER, BINDINGS_DOCS_READER, bindingsDataImportAllowed, bindingsPinProblems, namesBindings } from "../check-bindings-seam.ts";
+import { BINDINGS_DATA_READER, BINDINGS_DOCS_NAMER, BINDINGS_DOCS_READER, bindingsDataImportAllowed, bindingsPinProblems, namesBindings } from "../check-bindings-seam.ts";
 import { checkSources, scanSources, coverageFailures, EXPECTED_CATALOG_CONSTANTS } from "../check-schema-contract.ts";
 import { readBindingsSnapshot } from "../../packages/spellkave-world-client/scripts/generate-kernel-contract.ts";
 
@@ -137,6 +137,16 @@ test("author-tools reads only bindings data files, and only from its two readers
 			"@spellkave/bindings/docs/client/./../../world",
 		])
 			assert.equal(allowed(reader, code), false, `${reader} ${code}`);
+	// The docs corpus may name a docs file as data, nothing else.
+	assert.equal(allowed(BINDINGS_DOCS_NAMER, "@spellkave/bindings/docs/client/topics/first-place.md"), true);
+	for (const refused of [
+		"@spellkave/bindings/world.docs.json",
+		"@spellkave/bindings/world.schema.json",
+		"@spellkave/bindings",
+		"@spellkave/bindings/world",
+		"@spellkave/bindings/docs/../dist/world/index.js",
+	])
+		assert.equal(allowed(BINDINGS_DOCS_NAMER, refused), false, refused);
 	const other = BINDINGS_DATA_READER.replace("bindings-data.ts", "explain-tools.ts");
 	assert.equal(allowed(other, "@spellkave/bindings/world.docs.json"), false);
 	assert.equal(allowed(other, "@spellkave/bindings/docs/client/README.md"), false);

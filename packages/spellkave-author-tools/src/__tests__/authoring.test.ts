@@ -280,6 +280,24 @@ describe("queryDocs — deterministic DOCS-ONLY retrieval (pull, not dump)", () 
 		expect(both).toHaveLength(2);
 		expect(queryDocs("place", { docPaths: ["dm-oversight", "first-place"], limit: 1 })).toHaveLength(1);
 	});
+
+	it("searches a reference page when doc_paths names it, though plain search leaves it out", () => {
+		expect(queryDocs("spell", { limit: 1000 }).map((hit) => hit.rel)).not.toContain("dsl-grammar");
+		expect(queryDocs("spell", { docPaths: ["dsl-grammar"], limit: 3 }).map((hit) => hit.rel)).toEqual(["dsl-grammar"]);
+		expect(queryDocs("verb", { docPaths: ["tool-reference"] }).map((hit) => hit.rel)).toEqual(["tool-reference"]);
+	});
+
+	it("matches doc_paths by exact id, or by folder when the path ends in '/'", () => {
+		const rels = (docPaths: string[]) => queryDocs("place", { docPaths, limit: 1000 }).map((hit) => hit.rel);
+		expect(rels(["first-place"])).toEqual(["first-place"]);
+		expect(rels(["topics/"])).toEqual(["topics/first-place"]);
+		expect(rels(["place"])).toEqual([]);
+	});
+
+	it("keeps test-backed concept pages in search", () => {
+		for (const id of ["fixture-correctness", "interaction-dsl-and-world-authoring"])
+			expect(discoverDocs(), id).toContain(id);
+	});
 });
 
 describe("spellkave_docs — one dual-shape tool exposed from the one companion package (#1968, precedent #1931)", () => {

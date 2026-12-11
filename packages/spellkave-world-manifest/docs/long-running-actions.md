@@ -1,6 +1,6 @@
 # Long-running actions, busy policy, and resumable progress
 
-Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 How to author actions that take real in-world time — rituals, crafting,
 travel, rests — and control what their actor may do while occupied.

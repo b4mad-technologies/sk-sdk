@@ -58,7 +58,10 @@ try {
 
 		if (name === "@spellkave/world-manifest") checkAuthoringDocs(consumer);
 		if (name === "@spellkave/host") checkMapWorker(consumer);
-		if (name === "@spellkave/author-tools") checkBindingsData(consumer);
+		if (name === "@spellkave/author-tools") {
+			checkBindingsData(consumer);
+			checkToolPages(consumer);
+		}
 
 		const terminalEntry = "@spellkave/world-map/node/terminal";
 		const vitestEntries = name === "@spellkave/scenario-kit"
@@ -165,6 +168,36 @@ const path = fileURLToPath(import.meta.resolve("@spellkave/world-manifest/docs/$
 assert.ok(readFileSync(path, "utf8").length > 0);
 `], { cwd: consumer, stdio: "inherit" });
 	console.log(`@spellkave/world-manifest: ${patterns.length} docs/patterns pages packed and resolvable`);
+}
+
+// The tool pages ship in author-tools; a consumer finds every packaged page's
+// file through authoringDocSourcePath, as the website does. Server pages name
+// their file in @spellkave/bindings, a dependency of author-tools.
+function checkToolPages(consumer) {
+	execFileSync(process.execPath, ["--input-type=module", "--eval", `
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+const docs = await import("@spellkave/author-tools/docs");
+const require = createRequire(fileURLToPath(import.meta.resolve("@spellkave/author-tools/docs")));
+const read = (specifier) => readFileSync(require.resolve(specifier), "utf8");
+for (const id of ["first-place", "onramp"]) {
+	const specifier = docs.authoringDocSourcePath(id);
+	assert.ok(specifier?.startsWith("@spellkave/author-tools/docs/"), id + ": " + specifier);
+	assert.ok(read(specifier).length > 0, specifier);
+}
+assert.ok(docs.authoringDocSourcePath("topics/first-place")?.startsWith("@spellkave/bindings/docs/client/"));
+let packaged = 0;
+for (const doc of docs.listAuthoringDocs()) {
+	const specifier = docs.authoringDocSourcePath(doc.id);
+	if (specifier === undefined) continue;
+	packaged += 1;
+	assert.ok(read(specifier).length > 0, doc.id + ": " + specifier + " is not installed");
+}
+assert.ok(packaged > 100, "only " + packaged + " packaged pages");
+`], { cwd: consumer, stdio: "inherit" });
+	console.log("@spellkave/author-tools: tool pages packed; every page specifier resolves in the install");
 }
 
 // author-tools reads data files of @spellkave/bindings through its two reader

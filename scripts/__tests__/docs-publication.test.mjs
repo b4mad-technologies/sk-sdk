@@ -15,7 +15,7 @@ test("viewer warns on every unverified source and retains its content", async ()
     assert.ok(html.includes("Original text."));
     assert.equal(html.split(warning).length - 1, 1);
   }
-  for (const relativePath of ["packages/spellkave-world-manifest/docs/first-place.md", "packages/spellkave-world-manifest/docs/tool-reference.md", "packages/spellkave-world-manifest/docs/hosted-authoring-guidance.md", "packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp.md", "packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp-transcript.md", "docs/README.md"]) {
+  for (const relativePath of ["packages/spellkave-author-tools/docs/first-place.md", "packages/spellkave-world-manifest/docs/tool-reference.md", "packages/spellkave-world-manifest/docs/hosted-authoring-guidance.md", "packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp.md", "packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp-transcript.md", "docs/README.md"]) {
     assert.ok(!markdown.render("# Verified\n", { relativePath }).includes(warning));
   }
 });

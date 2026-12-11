@@ -1,6 +1,6 @@
 # Mass stand-down: `ForEachActorInRadius` + `ApplyStatus`, not per-entity writes
 
-Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 (The G1/OW1 worked examples (`base/speak-to-room.toml`, `base/ow1-old-owl-well.toml`) are from the retired Phandelver bundle, deleted in `fd2288bdea` — recover via `git show`, see `archive/README.md`; the rule still holds.)
 

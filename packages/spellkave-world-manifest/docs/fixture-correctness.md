@@ -1,6 +1,6 @@
 # Fixture correctness — the catalog
 
-Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 **This file is the single source of truth for "how do I author a fixture
 bundle *correctly*".** Every enforcer points here and nothing restates these

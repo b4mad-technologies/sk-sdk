@@ -1833,7 +1833,7 @@ Flags:
   --full
       With `doc`: the whole doc or `section`, whatever its size; `outline` wins over it unless `section` is set.
   --doc-paths <string-list>
-      With `query`: search only docs whose id equals or contains one of these strings, e.g. ['patterns/'].
+      With `query`: search only docs whose id equals one of these strings, or starts with one ending in '/', e.g. ['patterns/'].
   --limit <number>
       With `query`: most hits returned, default 3.
 

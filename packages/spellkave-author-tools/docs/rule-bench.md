@@ -8,7 +8,7 @@ audience: author
 
 # Offline rule evaluation bench (`spellkave_eval` / `sk eval`)
 
-Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-world-manifest/docs/first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
 
 <!-- Budget: ≤300 lines. Entry point for offline formula and rule benching. -->
 
@@ -227,7 +227,7 @@ Keep two constraints in mind when reading live act evaluation records:
 
 ### Verify your authored movement policy
 
-Start with [your first place](../../spellkave-world-manifest/docs/first-place.md). After applying your own walk
+Start with [your first place](first-place.md). After applying your own walk
 policy, inspect the player's actual capabilities and the edge's resolved
 movement default. Evaluate the exact authored predicate with the observed
 facts, then attempt the move and inspect its `provenance_id`. No traversal

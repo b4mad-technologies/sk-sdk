@@ -1,6 +1,6 @@
 # Actor Identity Bindings
 
-Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 `[[actor_identities]]` binds a SpacetimeDB login identity to an authored actor.
 Use a literal identity string when the principal is known ahead of time. Use

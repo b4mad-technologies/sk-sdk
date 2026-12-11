@@ -11,6 +11,11 @@
 			"types": "./src/index.ts",
 			"default": "./src/index.ts"
 		},
+		"./docs": {
+			"types": "./src/docs-corpus.ts",
+			"default": "./src/docs-corpus.ts"
+		},
+		"./docs/*": "./docs/*",
 		"./browser": {
 			"types": "./src/browser.ts",
 			"default": "./src/browser.ts"
@@ -25,7 +30,8 @@
 		}
 	},
 	"files": [
-		"src"
+		"src",
+		"docs"
 	],
 	"scripts": {
 		"clean": "rm -rf dist",
