@@ -504,11 +504,29 @@ describe("spellkave_render_scene and spellkave_stage_scene", () => {
 });
 
 describe("spellkave_note_doc_gap and spellkave_declare_inexpressible", () => {
-	it("answer with their arguments and write nothing", async () => {
-		const s = setup();
-		const gap = { doc: "manifest-format", expected: "x", actual: "y" };
-		expect(await s.call("spellkave_note_doc_gap", gap)).toEqual(gap);
-		expect(await s.call("spellkave_declare_inexpressible", { reason: "no row kind" })).toEqual({ reason: "no row kind" });
+	const gap = { doc: "manifest-format", expected: "x", actual: "y" };
+
+	it("hand the finding to the host port, answer where it was kept, and write nothing", async () => {
+		const findings: unknown[] = [];
+		const s = setup({ onFinding: (finding) => {
+			findings.push(finding);
+			return { recorded: true, where: "the host log" };
+		} });
+		expect(await s.call("spellkave_note_doc_gap", gap)).toEqual({ ...gap, recorded: true, where: "the host log" });
+		expect(await s.call("spellkave_declare_inexpressible", { reason: "no row kind" }))
+			.toEqual({ reason: "no row kind", recorded: true, where: "the host log" });
+		expect(findings).toEqual([{ kind: "doc_gap", ...gap }, { kind: "inexpressible", reason: "no row kind" }]);
 		expect(s.toml()).toBeNull();
+	});
+
+	it("answer not recorded, without throwing, when the port fails, confirms nothing, or is absent", async () => {
+		const failing = setup({ onFinding: () => { throw new Error("EACCES /secret/path"); } });
+		const failed = await failing.call("spellkave_note_doc_gap", gap);
+		expect(failed).toEqual({ ...gap, recorded: false, detail: "The host failed to write its findings log." });
+		expect(JSON.stringify(failed)).not.toContain("/secret/path");
+		expect(await setup({ onFinding: () => {} }).call("spellkave_declare_inexpressible", { reason: "r" }))
+			.toEqual({ reason: "r", recorded: false, detail: "This host did not confirm that it kept the finding." });
+		expect(await setup().call("spellkave_declare_inexpressible", { reason: "r" }))
+			.toEqual({ reason: "r", recorded: false, detail: "This host keeps no findings log." });
 	});
 });

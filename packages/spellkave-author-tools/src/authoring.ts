@@ -986,6 +986,38 @@ export type AuthorFinding =
 	| { kind: "inexpressible"; reason: string };
 
 /**
+ * What the host did with a finding, as the finding tools report it to the
+ * caller. `where` names the record in words that hold on every host; `detail`
+ * says why nothing was kept.
+ */
+export type AuthorFindingReceipt =
+	| { recorded: true; where: string }
+	| { recorded: false; detail: string };
+
+function isFindingReceipt(value: unknown): value is AuthorFindingReceipt {
+	if (typeof value !== "object" || value === null) return false;
+	const receipt = value as Record<string, unknown>;
+	return receipt.recorded === true
+		? typeof receipt.where === "string"
+		: receipt.recorded === false && typeof receipt.detail === "string";
+}
+
+/** Hand a finding to the host's port. Never throws: a failed or absent port
+ * is reported as not recorded, so the tool still answers. */
+function recordAuthorFinding(context: AuthorToolContext, finding: AuthorFinding): AuthorFindingReceipt {
+	if (context.onFinding === undefined)
+		return { recorded: false, detail: "This host keeps no findings log." };
+	try {
+		const receipt = context.onFinding(finding);
+		return isFindingReceipt(receipt)
+			? receipt
+			: { recorded: false, detail: "This host did not confirm that it kept the finding." };
+	} catch {
+		return { recorded: false, detail: "The host failed to write its findings log." };
+	}
+}
+
+/**
  * Host context the AUTHOR-facing subset binds against (parallel to
  * `SpellkaveToolContext` for the PLAYER subset). `applyDelta` is OPTIONAL: its
  * absence is the offline-authoring floor (write/patch/inspect/declare/note-doc-gap
@@ -1002,8 +1034,13 @@ export interface AuthorToolContext {
 	workspace: AuthorWorkspace;
 	/** Node hosts opt into file persistence through this narrow runtime capability. */
 	filesystem?: FilesystemPort;
-	/** Route a `declare_inexpressible`/`note_doc_gap` finding to the host. */
-	onFinding?: (finding: AuthorFinding) => void;
+	/**
+	 * Route a `declare_inexpressible`/`note_doc_gap` finding to the host. Return
+	 * a receipt saying whether and where it was kept; a host that returns nothing
+	 * or throws makes the tool answer "not recorded". Hosts keep findings locally:
+	 * `@spellkave/host/node`'s `createAuthorFindingRecorder` is the shared port.
+	 */
+	onFinding?: (finding: AuthorFinding) => AuthorFindingReceipt | void;
 	/**
 	 * Dispatch a manifest-delta TOML to the live driver (ADR-0034 D-6/D-8,
 	 * `r_apply_manifest_delta`, upsert semantics, validated server-side against
@@ -1106,8 +1143,8 @@ const declareInexpressibleToolDef = defineTool({
 			"No documented row kind expresses a resource pool that regenerates on a delay after combat ends — every recovery_rule is a fixed enum (e.g. long_rest/short_rest), not a scheduled predicate.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof INEXPRESSIBLE_PARAMS>) => {
-		context.onFinding?.({ kind: "inexpressible", reason: params.reason });
-		return authoringToolResult({ reason: params.reason });
+		const receipt = recordAuthorFinding(context, { kind: "inexpressible", reason: params.reason });
+		return authoringToolResult({ reason: params.reason, ...receipt });
 	},
 });
 
@@ -1120,13 +1157,13 @@ const noteDocGapToolDef = defineTool({
 		actual: "The validator rejects any recovery_rule outside the documented closed set.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DOC_GAP_PARAMS>) => {
-		context.onFinding?.({
+		const receipt = recordAuthorFinding(context, {
 			kind: "doc_gap",
 			doc: params.doc,
 			expected: params.expected,
 			actual: params.actual,
 		});
-		return authoringToolResult(params);
+		return authoringToolResult({ doc: params.doc, expected: params.expected, actual: params.actual, ...receipt });
 	},
 });
 
