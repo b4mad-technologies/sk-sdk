@@ -69,7 +69,9 @@ describe("authoring corpus", () => {
 		// The section parser reads ATX headings only; this keeps the corpus inside that.
 		const offenders: string[] = [];
 		for (const doc of listAuthoringDocs()) {
-			const lines = doc.body.split("\n");
+			// YAML front matter is metadata, not a setext heading; preserve line numbers.
+			const prose = doc.body.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, block => block.replace(/[^\n]/g, ""));
+			const lines = prose.split("\n");
 			let fence: string | undefined;
 			let comment = false;
 			lines.forEach((line, index) => {

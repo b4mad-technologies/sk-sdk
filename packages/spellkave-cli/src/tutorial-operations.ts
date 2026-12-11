@@ -50,9 +50,19 @@ async function firstWorld(world: TutorialWorldReader): Promise<TutorialCheck[]> 
 	];
 }
 
+/** The recipe's Leave a mark action inscribes this kind at garden/clearing/start. */
+async function firstPlace(world: TutorialWorldReader): Promise<TutorialCheck[]> {
+	const marks = (await world.query("SELECT kind FROM raw_trace"))
+		.filter(row => row.kind === "garden/mark");
+	return [{ name: "mark_trace", pass: marks.length > 0,
+		detail: marks.length > 0 ? `${marks.length} garden/mark trace(s) found.`
+			: "No garden/mark trace found. Use Leave a mark at garden/clearing/start as the player." }];
+}
+
 /** One entry per tutorial; the key is the `tutorial_id` of its page. */
 const TUTORIAL_CHECKS: ReadonlyMap<string, (world: TutorialWorldReader) => Promise<TutorialCheck[]>> = new Map([
 	["first-world", firstWorld],
+	["first-place", firstPlace],
 ]);
 /** Ids accepted by `sk tutorial check`. */
 export const TUTORIAL_IDS: readonly string[] = [...TUTORIAL_CHECKS.keys()];
