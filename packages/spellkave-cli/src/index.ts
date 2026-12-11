@@ -57,4 +57,5 @@ export { createConfigOperations, type ConfigManagementServices } from "./config-
 
 export { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionReply, type SessionSocket, type SessionManagementServices, type SessionManagementResult, type SessionEventsClient, type SessionEventsAttachment } from "./session-operations.ts";
 
+export { tutorialCheckOperation, TUTORIAL_IDS, type TutorialWorldReader, type TutorialCheck, type TutorialCheckResult } from "./tutorial-operations.ts";
 export { createMetadataOperations, type MetadataServices, type MetadataValue } from "./metadata-operations.ts";

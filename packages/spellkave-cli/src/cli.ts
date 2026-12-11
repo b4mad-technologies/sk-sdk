@@ -159,6 +159,7 @@ import {
 } from "@spellkave/host/player-tools";
 import { createConfigOperations, type ConfigManagementServices } from "./config-operations.ts";
 import { createMetadataOperations, type MetadataServices } from "./metadata-operations.ts";
+import { runTutorialCommand, TUTORIAL_HELP, type OpenTutorialReader } from "./tutorial-command.ts";
 import { renderMetadata } from "./metadata-render.ts";
 import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionSocket, type SessionEventsAttachment } from "./session-operations.ts";
 import { createNodeSessionServices, openNodeSessionEvents, openNodePlayerSession } from "./session-services.ts";
@@ -1495,6 +1496,10 @@ function renderBuiltinHelp(
 		io.err("Usage: sk grants restore <artifact.json> [--rebase-expiry] [--apply]");
 		return true;
 	}
+	if (toolName === "tutorial") {
+		for (const line of TUTORIAL_HELP) io.err(line);
+		return true;
+	}
 	if (toolName === "events") {
 		io.err("sk events --drain — drain pending world-push events for this binding");
 		io.err("");
@@ -1573,6 +1578,7 @@ function renderHelp(
 			io.err("");
 		}
 		io.err("Core: sk plugin list · sk tool <registry-name> (explicit form of any registry tool)");
+		io.err("      sk tutorial check <id> (did a world reach a tutorial's end state)");
 		io.err("");
 		io.err("Agents: run 'sk skill path' and load that file.");
 		return;
@@ -1668,6 +1674,7 @@ export const CORE_COMMANDS: readonly string[] = [
 	"grant",
 	"grants",
 	"revoke",
+	"tutorial",
 ];
 
 /** Every non-plugin root name, mapped to a label naming its owner. */
@@ -3136,6 +3143,8 @@ export interface CliExtras {
 	agentLaunch?: AgentLaunchPorts;
 	/** Host-owned local PLAYER request attachment; disposal must leave the daemon alive. */
 	openPlayerSession?: (binding: SessionBinding, signal: AbortSignal) => Promise<PlayerSessionAttachment>;
+	/** Publisher reader for `sk tutorial check`; offline tests supply a fake. */
+	openTutorialReader?: OpenTutorialReader;
 	/** Read-only metadata ports; help discovery must never execute a target verb. */
 	metadataServices?: MetadataServices;
 	/** Profile/file services use the resolved config snapshot; no second configuration load. */
@@ -3528,6 +3537,11 @@ async function runCliDispatch(
 					else output.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", message: error.message });
 				},
 			});
+		}
+		if (command === "tutorial") {
+			const context: SkContext = { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
+				config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
+			return await runTutorialCommand(rest.slice(1), context, options.profileName, extras.openTutorialReader);
 		}
 		if (command === "session") return await runSessionCommand(output, options, rest.slice(1), extras);
 		if (command === "events") {
