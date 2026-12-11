@@ -41,6 +41,7 @@ const CLOSED_WORLD_URL = "http://127.0.0.1:9";
 const READY_WITHIN_MS = 15_000;
 /** The runtime stops in milliseconds; a hang gets a SIGKILL and a line in the log. */
 const STOP_WITHIN_MS = 5_000;
+const START_ATTEMPTS = 5;
 export const PUBLIC_WORLD = "kavemouth-1";
 export const PRIVATE_WORLD = "private-1";
 
@@ -56,7 +57,7 @@ export interface Gateway {
 	stop(): Promise<number | null>;
 }
 
-export async function freePort(): Promise<number> {
+async function freePort(): Promise<number> {
 	return new Promise((done, fail) => {
 		const probe = createServer();
 		probe.once("error", fail);
@@ -132,6 +133,23 @@ export async function startGateway(
 	issuer: string,
 	options: { launcher?: boolean; env?: Record<string, string>; emptyCatalog?: boolean } = {},
 ): Promise<Gateway> {
+	// The CLI requires a positive listen port and its ready line has no address.
+	// Until it supports port 0 with address discovery, retry only a lost bind race.
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await startGatewayAttempt(issuer, options);
+		} catch (error) {
+			if (!(error instanceof GatewayListenCollision) || attempt >= START_ATTEMPTS) throw error;
+		}
+	}
+}
+
+class GatewayListenCollision extends Error {}
+
+async function startGatewayAttempt(
+	issuer: string,
+	options: { launcher?: boolean; env?: Record<string, string>; emptyCatalog?: boolean },
+): Promise<Gateway> {
 	const dir = mkdtempSync(join(tmpdir(), "player-mcp-behaviour-"));
 	const port = await freePort();
 	const env = { ...gatewayEnv(dir, issuer, port, options.emptyCatalog), ...options.env };
@@ -146,23 +164,31 @@ export async function startGateway(
 	child.stdout?.resume();
 	const exited = new Promise<number | null>((done) => child.once("close", (code) => done(code)));
 	const started = Date.now();
-	await new Promise<void>((ready, fail) => {
-		const timer = setInterval(() => {
-			if (stderr.includes("spellkave-player-mcp: ready")) {
+	try {
+		await new Promise<void>((ready, fail) => {
+			const timer = setInterval(() => {
+				if (stderr.includes("spellkave-player-mcp: ready")) {
+					clearInterval(timer);
+					ready();
+				} else if (Date.now() - started > READY_WITHIN_MS) {
+					// Fail with what the gateway said, before the step timeout hides it.
+					clearInterval(timer);
+					child.kill("SIGKILL");
+					fail(new Error(`gateway not ready within ${READY_WITHIN_MS} ms:\n${stderr}`));
+				}
+			}, 10);
+			void exited.then((code) => {
 				clearInterval(timer);
-				ready();
-			} else if (Date.now() - started > READY_WITHIN_MS) {
-				// Fail with what the gateway said, before the step timeout hides it.
-				clearInterval(timer);
-				child.kill("SIGKILL");
-				fail(new Error(`gateway not ready within ${READY_WITHIN_MS} ms:\n${stderr}`));
-			}
-		}, 10);
-		void exited.then((code) => {
-			clearInterval(timer);
-			fail(new Error(`gateway exited ${code} before it was ready:\n${stderr}`));
+				const StartupError = /\blisten EADDRINUSE\b/.test(stderr) ? GatewayListenCollision : Error;
+				fail(new StartupError(`gateway exited ${code} before it was ready:\n${stderr}`));
+			});
 		});
-	});
+	} catch (error) {
+		child.kill("SIGKILL");
+		await exited;
+		rmSync(dir, { recursive: true, force: true });
+		throw error;
+	}
 	let stopped: Promise<number | null> | undefined;
 	return {
 		origin: `http://127.0.0.1:${port}`,
