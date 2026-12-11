@@ -16,7 +16,7 @@ import {
 } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthorTarget } from "../author-target";
-import type { AuthorToolContext } from "../authoring";
+import { AUTHOR_FINDING_DOC_LIMIT, AUTHOR_FINDING_TEXT_LIMIT, type AuthorFinding, type AuthorToolContext } from "../authoring";
 import type { GrantSnapshot } from "../grant-tools";
 import type { HandOverPreview } from "../hand-over-tools";
 import type { ScenePackage } from "../scene-render";
@@ -517,6 +517,18 @@ describe("spellkave_note_doc_gap and spellkave_declare_inexpressible", () => {
 			.toEqual({ reason: "no row kind", recorded: true, where: "the host log" });
 		expect(findings).toEqual([{ kind: "doc_gap", ...gap }, { kind: "inexpressible", reason: "no row kind" }]);
 		expect(s.toml()).toBeNull();
+	});
+
+	it("bound the echoed and handed-over text to the kept limits and flag what was cut", async () => {
+		const findings: AuthorFinding[] = [];
+		const s = setup({ onFinding: (finding) => { findings.push(finding); return { recorded: true, where: "w" }; } });
+		const long = "\u{1F600}".repeat(AUTHOR_FINDING_TEXT_LIMIT + 10);
+		const details = await s.call("spellkave_note_doc_gap", { doc: "d".repeat(AUTHOR_FINDING_DOC_LIMIT + 1), expected: long, actual: "a" });
+		expect(details).toMatchObject({ actual: "a", truncated_fields: ["doc", "expected"], recorded: true });
+		expect(details.doc).toBe("d".repeat(AUTHOR_FINDING_DOC_LIMIT));
+		expect(details.expected).toBe("\u{1F600}".repeat(AUTHOR_FINDING_TEXT_LIMIT));
+		expect(findings[0]).toEqual({ kind: "doc_gap", doc: details.doc, expected: details.expected, actual: "a", truncated_fields: ["doc", "expected"] });
+		expect(await s.call("spellkave_declare_inexpressible", { reason: "short" })).not.toHaveProperty("truncated_fields");
 	});
 
 	it("answer not recorded, without throwing, when the port fails, confirms nothing, or is absent", async () => {

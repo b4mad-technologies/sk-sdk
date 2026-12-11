@@ -982,8 +982,56 @@ export interface AuthorWorkspace {
  * with a finding (log it, persist it, forward it upstream).
  */
 export type AuthorFinding =
-	| { kind: "doc_gap"; doc: string; expected: string; actual: string }
-	| { kind: "inexpressible"; reason: string };
+	| { kind: "doc_gap"; doc: string; expected: string; actual: string; truncated_fields?: readonly string[] }
+	| { kind: "inexpressible"; reason: string; truncated_fields?: readonly string[] };
+
+/** Longest kept text field of a finding, in code points; longer text is cut. */
+export const AUTHOR_FINDING_TEXT_LIMIT = 2000;
+/** Longest kept doc id of a finding, in code points. */
+export const AUTHOR_FINDING_DOC_LIMIT = 200;
+
+/**
+ * Canonical `where` of a finding kept in the default findings log. A hosted
+ * tool host keeps it on its own machine, so the wording names that machine's
+ * operator as the reader rather than the caller.
+ */
+export const AUTHOR_FINDINGS_STATE_WHERE =
+	"the author-findings log in the Spellkave state directory on the machine running this tool host; that machine's operator can read it";
+
+/**
+ * `text` cut to `limit` code points. Walks at most `limit + 1` code points,
+ * so a huge argument is never expanded into an array.
+ */
+export function boundFindingText(text: string, limit: number): { text: string; cut: boolean } {
+	let count = 0;
+	let end = 0;
+	for (const point of text) {
+		if (count === limit) return { text: text.slice(0, end), cut: true };
+		end += point.length;
+		count += 1;
+	}
+	return { text, cut: false };
+}
+
+/** The finding with every text field bounded and cut fields listed in `truncated_fields`. */
+export function boundAuthorFinding(finding: AuthorFinding): AuthorFinding {
+	const cut = new Set(finding.truncated_fields ?? []);
+	const bound = (field: string, text: string, limit: number) => {
+		const result = boundFindingText(String(text), limit);
+		if (result.cut) cut.add(field);
+		return result.text;
+	};
+	const fields: AuthorFinding =
+		finding.kind === "doc_gap"
+			? {
+					kind: "doc_gap",
+					doc: bound("doc", finding.doc, AUTHOR_FINDING_DOC_LIMIT),
+					expected: bound("expected", finding.expected, AUTHOR_FINDING_TEXT_LIMIT),
+					actual: bound("actual", finding.actual, AUTHOR_FINDING_TEXT_LIMIT),
+				}
+			: { kind: "inexpressible", reason: bound("reason", finding.reason, AUTHOR_FINDING_TEXT_LIMIT) };
+	return cut.size === 0 ? fields : { ...fields, truncated_fields: [...cut] };
+}
 
 /**
  * What the host did with a finding, as the finding tools report it to the
@@ -1015,6 +1063,15 @@ function recordAuthorFinding(context: AuthorToolContext, finding: AuthorFinding)
 	} catch {
 		return { recorded: false, detail: "The host failed to write its findings log." };
 	}
+}
+
+/** Bound the finding, hand it to the host, and answer the same bounded text
+ * (with `truncated_fields` when cut) plus the host's receipt. */
+function findingToolResult(context: AuthorToolContext, raw: AuthorFinding) {
+	const finding = boundAuthorFinding(raw);
+	const receipt = recordAuthorFinding(context, finding);
+	const { kind: _kind, ...echo } = finding;
+	return authoringToolResult({ ...echo, ...receipt });
 }
 
 /**
@@ -1143,8 +1200,7 @@ const declareInexpressibleToolDef = defineTool({
 			"No documented row kind expresses a resource pool that regenerates on a delay after combat ends — every recovery_rule is a fixed enum (e.g. long_rest/short_rest), not a scheduled predicate.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof INEXPRESSIBLE_PARAMS>) => {
-		const receipt = recordAuthorFinding(context, { kind: "inexpressible", reason: params.reason });
-		return authoringToolResult({ reason: params.reason, ...receipt });
+		return findingToolResult(context, { kind: "inexpressible", reason: params.reason });
 	},
 });
 
@@ -1157,13 +1213,12 @@ const noteDocGapToolDef = defineTool({
 		actual: "The validator rejects any recovery_rule outside the documented closed set.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DOC_GAP_PARAMS>) => {
-		const receipt = recordAuthorFinding(context, {
+		return findingToolResult(context, {
 			kind: "doc_gap",
 			doc: params.doc,
 			expected: params.expected,
 			actual: params.actual,
 		});
-		return authoringToolResult({ doc: params.doc, expected: params.expected, actual: params.actual, ...receipt });
 	},
 });
 
