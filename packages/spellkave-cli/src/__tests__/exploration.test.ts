@@ -2,7 +2,8 @@
 // reference a search returned) beside its older list form. This test drives
 // both through the real CLI against an SDK test catalogue.
 // checks that the old form still answers as before, that a live request
-// without a world is "unavailable" naming the served sources and --live, and that bad input
+// without a world is "unavailable" naming the served sources and how to read live,
+// that local is offered only with --target, and that bad input
 // exits with the right class. Offline.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -65,13 +66,14 @@ describe("CLI shared exploration contract", () => {
 			expect(legacy.details.items).toContainEqual(expect.objectContaining({ id: "demo/torch" }));
 			const live = await call({ explore: { operation: "search" } });
 			expect(live.details.status).toBe("unavailable");
-			// Not connected is not transient: no repeat, but the served sources and --live.
+			// Not connected is not transient: no repeat, but the served sources and how to read
+			// live, which excludes --target.
 			expect(live.details.recovery).toBeUndefined();
 			expect(live.details.valid).toEqual(["workspace", "local"]);
-			expect(live.details.hint).toContain("--live");
+			expect(live.details.hint).toContain("instead of --target");
 			expect(live.details.items).toEqual([]);
-			// Interim ADR-0144 D-3 deviation (sk-jay0.7.214): every ok:false envelope
-			// takes the in-world exit; error_class is the authoritative signal.
+			// For now every ok:false envelope takes the in-world exit; error_class is the
+			// authoritative signal.
 			expect([live.code, live.details.ok, live.details.error_class]).toEqual([2, false, "infra"]);
 			const missing = await call({
 				explore: {
@@ -90,6 +92,18 @@ describe("CLI shared exploration contract", () => {
 			expect([usage.kind, usage.scope]).toEqual(["error", "usage"]);
 			expect(usage.message).toContain("unsupported_field; valid: ");
 			expect(usage.message).toContain("display_name");
+			// Without --target, local is not offered, and naming it says what to pass.
+			const bare = async (params: object) => {
+				const io = collect();
+				await runCli(["--workspace", workspace, "--format", "jsonl", "query", "--json", JSON.stringify(params)], io.io);
+				return JSON.parse(io.out[0] ?? "null")?.details;
+			};
+			const unconnected = await bare({ explore: { operation: "search" } });
+			expect([unconnected.valid, unconnected.recovery]).toEqual([["workspace"], undefined]);
+			expect(unconnected.hint).toContain("Put --live");
+			const untargeted = await bare({ explore: { operation: "search", source: "local" } });
+			expect([untargeted.reason, untargeted.valid]).toEqual(["reader_unavailable", ["workspace"]]);
+			expect(untargeted.hint).toContain("no --target was given");
 			const mixed = await call({
 				kind: "entity_definitions",
 				explore: { operation: "search", source: "local" },

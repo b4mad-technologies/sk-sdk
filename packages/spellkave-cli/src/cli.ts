@@ -1265,19 +1265,26 @@ function buildContext(
 	return {
 		workspace,
 		...(grants === undefined ? {} : { grants }),
-		// Without a live connection the live source is not served: it answers which ones are.
-		exploration: composeExplorationPort({
-			...createFileExplorationReaders({
+		// Each source only when this call can read it; an unserved one says how to get it.
+		exploration: (() => {
+			const files = createFileExplorationReaders({
 				workspace,
 				workspacePath: resolve(options.workspaceDir),
 				localPath: options.targetDir,
 				fixturesRoot: options.fixturesRoot,
 				dependencyManifests,
-			}),
-			...(liveExploration === undefined ? {} : { live: liveExploration }),
-		}, {
-			live: "Put --live (and --profile <name> if needed) before the command to read the connected world.",
-		}),
+			});
+			return composeExplorationPort({
+				workspace: files.workspace,
+				...(options.targetDir === undefined ? {} : { local: files.local }),
+				...(liveExploration === undefined ? {} : { live: liveExploration }),
+			}, {
+				live: options.targetDir === undefined
+					? "Put --live (and --profile <name> if needed) before the command to read the connected world."
+					: "--live reads the connected world but excludes --target: run the command with --live instead of --target.",
+				local: "Source local needs a manifest, but no --target was given: pass --target <manifest.toml or a directory holding manifest.toml> before the command.",
+			});
+		})(),
 		...(scenes === undefined ? {} : { scenes }),
 		// Findings are a first-class result of an authoring run, not a log
 		// line — `spellkave_declare_inexpressible` reporting "the substrate
