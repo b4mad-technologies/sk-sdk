@@ -10,13 +10,19 @@ render, no external site generator) instead of calling the tool or reading
 `corpus.ts` source. 125 docs, 7 of them worked
 `.toml` examples.
 
-New here? Start at [`README.md`](./README.md) (`onramp` — AUTHOR + PLAYER tools).
+New here? Start at [`first-place`](./first-place.md) to build a place in an empty world.
 AUTHOR verb deep-dive: [`getting-started-with-verbs.md`](./getting-started-with-verbs.md).
 Something broken? Troubleshooting repairs below, or `sk docs --query "<symptom>"`.
 
 The PLAYER/DM tool surface is a separate registry in a separate package, not
 part of this corpus — see
 [the player and DM tool reference](../../../docs/reference/player-tools.md).
+
+### Start here
+
+| Doc | Summary |
+|---|---|
+| [`first-place`](./first-place.md) | Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player. |
 
 ### Guides
 
@@ -26,7 +32,6 @@ part of this corpus — see
 | [`cli/workflows`](./../../../docs/guides/run-and-test/cli-workflows.md) | Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI. |
 | [`damage-type-routing`](./damage-type-routing.md) | Author typed damage via a delta_source DSL expression that reads target resistance/immunity tags. |
 | [`dm-oversight`](./dm-oversight.md) | Bind a DM role to a principal through a separate presence body, with bounded read oversight and authorised handover. |
-| [`first-place`](./first-place.md) | Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player. |
 | [`getting-started-with-verbs`](./getting-started-with-verbs.md) | AUTHOR verb deep-dive (fireball flow) linked from onramp — not a rival start-here door. |
 | [`metadata-attachments`](./metadata-attachments.md) | Validated annotations (provenance, art, narration, persona) that are for humans/tools, never server behavior. |
 | [`patterns/consumable-inventory-consume`](./patterns/consumable-inventory-consume.md) | A stackable inventory item (potion, scroll dose) must apply its own effect to the carrier and remove one unit from the stack when used, and must fail cleanly when the carrier does… |

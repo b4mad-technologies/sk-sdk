@@ -38,9 +38,9 @@ export function renderAuthoringDocsIndex(
 	const docs = allDocs.filter((d) => d.id !== DOCS_INDEX_ID);
 	const supported = docs.filter(isSupportedAuthoringDoc);
 
-	const onramp = supported.filter((d) => d.id === "onramp");
+	const startHere = supported.filter((d) => d.id === "first-place");
 	const toolReference = supported.filter((d) => d.id === "tool-reference");
-	const guides = supported.filter((d) => d.kind === "guide" && d.id !== "onramp");
+	const guides = supported.filter((d) => d.kind === "guide" && d.id !== "first-place");
 	const planning = docs.filter(
 		(d) => d.publication && ["planned", "historical"].includes(d.publication.content_status),
 	);
@@ -60,7 +60,7 @@ export function renderAuthoringDocsIndex(
 		.join("\n");
 
 	const sections = [
-		docSection("Onramp — start here", onramp),
+		docSection("Start here", startHere),
 		docSection("Guides", guides),
 		docSection("Planning references — unimplemented or historical", planning),
 		docSection("Unverified — retained for human review", docs.filter((d) => d.publication?.content_status === "unverified")),
@@ -85,7 +85,7 @@ render, no external site generator) instead of calling the tool or reading
 \`corpus.ts\` source. ${total} docs, ${exampleDocs.length} of them worked
 \`.toml\` examples.
 
-New here? Start at [\`README.md\`](./README.md) (\`onramp\` — AUTHOR + PLAYER tools).
+New here? Start at [\`first-place\`](./first-place.md) to build a place in an empty world.
 AUTHOR verb deep-dive: [\`getting-started-with-verbs.md\`](./getting-started-with-verbs.md).
 Something broken? Troubleshooting repairs below, or \`sk docs --query "<symptom>"\`.
 

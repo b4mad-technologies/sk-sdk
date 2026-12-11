@@ -31,11 +31,11 @@ describe("docs audience", () => {
 		if (index.shape !== "index") throw new Error("expected the index");
 		expect(index.index).toHaveLength(30);
 		expect(index.index.slice(0, 6).map((entry) => entry.rel)).toEqual([
+			"first-place",
 			"behavior-composition",
 			"cli/workflows",
 			"damage-type-routing",
 			"dm-oversight",
-			"first-place",
 			"getting-started-with-verbs",
 		]);
 		expect(index.metadata?.document_id).toBe("index");

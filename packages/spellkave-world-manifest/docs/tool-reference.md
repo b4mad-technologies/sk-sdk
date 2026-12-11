@@ -120,6 +120,25 @@ Result:
   "index": [
     {
       "metadata": {
+        "document_id": "first-place",
+        "corpus_revision": "<packaged-corpus-revision>",
+        "content_status": "implemented",
+        "supported_surfaces": [
+          "cli",
+          "local-mcp"
+        ],
+        "server_revision": "unknown",
+        "compatibility": "unknown"
+      },
+      "topic": "Start here",
+      "rel": "first-place",
+      "title": "Your first place in an empty world",
+      "kind": "guide",
+      "summary": "Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player.",
+      "has_example": false
+    },
+    {
+      "metadata": {
         "document_id": "behavior-composition",
         "corpus_revision": "<packaged-corpus-revision>",
         "content_status": "implemented",
@@ -196,25 +215,6 @@ Result:
     },
     {
       "metadata": {
-        "document_id": "first-place",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "first-place",
-      "title": "Your first place in an empty world",
-      "kind": "guide",
-      "summary": "Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player.",
-      "has_example": false
-    },
-    {
-      "metadata": {
         "document_id": "getting-started-with-verbs",
         "corpus_revision": "<packaged-corpus-revision>",
         "content_status": "implemented",
@@ -231,7 +231,7 @@ Result:
       "kind": "guide",
 ```
 
-Result shortened: the first 3,956 of 20,134 characters are shown.
+Result shortened: the first 3,960 of 20,138 characters are shown.
 
 ## `spellkave_query`
 

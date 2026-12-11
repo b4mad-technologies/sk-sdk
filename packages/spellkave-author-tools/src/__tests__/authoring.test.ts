@@ -161,12 +161,13 @@ describe("docIndex — bounded catalogue derived from discoverDocs", () => {
 	it("groups the index from general guidance to specific examples", () => {
 		const topics = [...new Set(docIndex().map((entry) => entry.topic))];
 		expect(topics).toEqual([
+			"Start here",
 			"Guides",
 			"Reference",
 			"Troubleshooting",
 			"Worked examples",
 		]);
-		expect(docIndex()[0]?.rel).toBe("behavior-composition");
+		expect(docIndex()[0]?.rel).toBe("first-place");
 	});
 
 	it("carries a non-empty title per entry (heading or basename)", () => {
