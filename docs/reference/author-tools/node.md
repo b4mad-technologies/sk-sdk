@@ -262,6 +262,7 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`withoutRedundantScaffoldBundles`](#export-withoutredundantscaffoldbundles)
 - [`worldRowSnapshotAccessors`](#export-worldrowsnapshotaccessors)
 - [`writeBundle`](#export-writebundle)
+- [`writeFileAtomically`](#export-writefileatomically)
 - [`writeRowsToolDef`](#export-writerowstooldef)
 
 ## Export declarations
@@ -4686,7 +4687,7 @@ function newFatalDiagnostics(before: Diagnostic[], after: Diagnostic[]): Diagnos
 
 [Source](../../../packages/spellkave-author-tools/src/node/filesystem.ts)
 
-Node implementation of the runtime's narrow filesystem/path capability.
+Node implementation of the runtime's narrow filesystem/path capability; text writes replace files atomically.
 
 ```ts
 const nodeFilesystem: FilesystemPort;
@@ -5528,6 +5529,21 @@ The call's bundle, else the host's default write bundle, else undefined.
 
 ```ts
 function writeBundle(context: Pick<AuthorToolContext, "defaultBundle">, provided: string | undefined): string | undefined;
+```
+
+<a id="export-writefileatomically"></a>
+
+### `writeFileAtomically`
+
+[Source](../../../packages/spellkave-author-tools/src/node/atomic-write.ts)
+
+Write `content` to an exclusively created temporary file beside the replaced file, keep the
+replaced file's mode, and rename it over the file. A symlink stays a link: the write goes to
+its target. On failure the old file is untouched and the temporary file is removed; when that
+removal fails too, the error names the file left behind.
+
+```ts
+function writeFileAtomically(path: string, content: string): void;
 ```
 
 <a id="export-writerowstooldef"></a>
