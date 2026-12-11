@@ -4,7 +4,7 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.2.0 — 2026-12-11
 
 ### Breaking: `spellkave_docs` answers are text plus ids
 
