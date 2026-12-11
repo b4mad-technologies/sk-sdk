@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_author_place",
 	"label": "Author Place (verb PoC)",
-	"description": "Author one place graph in the scratch workspace, or set only the origin of one already there. With nodes and edges (edges [] for none), the call writes the graph row, one place_nodes row per node and one directed place_edges row per [from, to] pair, and adds a [[bundles]] header for the bundle when the scratch workspace has none. Nodes take x/y, or all get an automatic layout when any lacks them, and an optional elevation; substrate defaults to outdoor, so pass 'indoor' for buildings. The top-level description is the graph's text; nodes[].description, a node's arrival prose. With place_graph_id and origin_cell_res10, the call changes only that graph's origin cells.",
+	"description": "Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed place_edges row '<from>-><to>' per pair, plus a header for the bundle when the scratch workspace lacks one; with `place_graph_id` and `origin_cell_res10` alone, only that graph's origin. Link existing nodes, also across graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, `place_graph_id`, `layout` (each node's position) and `edges`, or with `place_graph_id` the three origin cells. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
 	"parameters": {
 		"type": "object",
 		"properties": {
@@ -11,11 +11,11 @@
 			},
 			"substrate": {
 				"type": "string",
-				"description": "substrate_id for the graph and every node (core: outdoor | indoor | tactical). Default 'outdoor'. Houses/interiors should use 'indoor'."
+				"description": "Substrate id of the graph and every node, e.g. 'indoor' for a building; default 'outdoor'."
 			},
 			"parent_graph_id": {
 				"type": "string",
-				"description": "Composition parent place_graph_id (ADR-0029 / Item 25). Empty/omit = root. Nested outdoor graphs project into the parent frame on the world map."
+				"description": "Id of the place graph this one is nested in, e.g. 'kavemouth/hamlet'; omit for a root graph."
 			},
 			"origin_cell_res10": {
 				"type": "string",
@@ -27,16 +27,16 @@
 			},
 			"bearing": {
 				"type": "number",
-				"description": "Clockwise rotation degrees relative to parent/world frame (ADR-0029). Default 0."
+				"description": "Clockwise rotation of the graph in degrees against its parent or the world; default 0."
 			},
 			"metres_per_unit": {
 				"type": "number",
 				"exclusiveMinimum": 0,
-				"description": "Graph unit → metres (ADR-0029). Default 1. Outdoor world maps often use >1."
+				"description": "Metres per graph unit, e.g. 5; default 1."
 			},
 			"display_name": {
 				"type": "string",
-				"description": "place_graph display_name; default title-cased graph local id."
+				"description": "Graph name; default the graph id's last segment in title case."
 			},
 			"nodes": {
 				"type": "array",
@@ -48,35 +48,35 @@
 					"properties": {
 						"id": {
 							"type": "string",
-							"description": "Fully-qualified place-node id '<place_graph_id>/<local_id>' (e.g. 'aoe_blast/arena/center'). PoC boundary: bare local ids are not supported."
+							"description": "Node id '<place_graph_id>/<local_id>', e.g. 'aoe_blast/arena/center'; all nodes of a call share the graph part."
 						},
 						"name": {
 							"type": "string",
-							"description": "display_name; defaults to a title-cased local id."
+							"description": "Node name; default the local id in title case."
 						},
 						"x": {
 							"type": "integer",
-							"description": "Optional metric graph-local pos_x (integer graph units). When any node omits x/y, author_place auto-layouts all nodes on a circle (n>=3) or a line (n=1..2)."
+							"description": "Position in whole graph units, with `y`. If any node lacks x or y, every node is laid out automatically: a circle for three or more, a line for one or two."
 						},
 						"y": {
 							"type": "integer",
-							"description": "Optional metric graph-local pos_y (integer graph units). See `x`."
+							"description": "Position in whole graph units; see `x`."
 						},
 						"elevation": {
 							"type": "number",
-							"description": "Optional graph-local pose_elevation (metres-ish via graph metres_per_unit). Use for floors/cellars (e.g. 0 ground, -3 cellar). Omit for 0 with pose_elevation_present=true."
+							"description": "Elevation of the node, e.g. -3 for a cellar; default 0."
 						},
 						"description": {
 							"type": "string",
-							"description": "Sets THIS node's own `place_nodes.description` column (T5 follow-up, #1968 pattern: a first-class field, never a metadata_attachments detour — same shape as the top-level `description` param below, which sets the GRAPH's own description instead). Read by movement-observation tools (e.g. spellkave_move) as the arrival prose for THIS node; falls back to the graph's own description only on a graph-crossing move when omitted."
+							"description": "Text of this node, e.g. 'A smoky common room.'; omitted, the node has none."
 						},
 						"extent_shape_id": {
 							"type": "string",
-							"description": "place_nodes.extent_shape_id (place-node-extent D-2, sk-71u): an explicit spatial extent for THIS node — one of the KNOWN_AREA_SHAPE_IDS kernel shapes (e.g. 'core/area/sphere', 'core/area/cube'). Overrides the bundle's own default_extent_shape_id (spellkave_define_bundle) for this node only. Pair with `extent_params_json`; omit both to fall back to the bundle default."
+							"description": "Area shape of this node, e.g. 'core/area/sphere', with `extent_params_json`; omit both for the bundle's default extent."
 						},
 						"extent_params_json": {
 							"type": "string",
-							"description": "place_nodes.extent_params_json — the params_json paired with `extent_shape_id` (e.g. '{\"radius_m\": 2.5}' for core/area/sphere). Only meaningful alongside `extent_shape_id`."
+							"description": "Parameters of `extent_shape_id` as JSON, e.g. '{\"radius_m\": 2.5}' for core/area/sphere."
 						}
 					},
 					"additionalProperties": false
@@ -97,20 +97,13 @@
 			},
 			"description": {
 				"type": "string",
-				"description": "Sets the generated place_graph's own `description` column (#1968 — a first-class, never load-bearing authoring field, not a metadata_attachments row)."
+				"description": "Text of the graph, e.g. 'A walled hamlet.'; omitted, the graph has none."
 			}
 		},
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
-	"promptSnippet": "Author one place_graph with nodes and edges (outdoor or indoor)",
-	"promptGuidelines": [
-		"Use spellkave_author_place for topology (nodes+edges); pass nodes[].x/y for layout or omit for auto circle; nodes[].elevation for floors.",
-		"Houses/interiors: substrate:'indoor'. Outdoor regions: omit or substrate:'outdoor'.",
-		"Author nodes[].description for a node's own 1-2 sentence arrival prose; it wins over the graph-level description on that node's own moves.",
-		"After authoring, spellkave_map_graph shows the picture (pass graph= for indoor); for live worlds call spellkave_apply_manifest_delta with no args to commit the scratch.",
-		"Deeper spatial playbook: spellkave_docs doc=place-graph-occupancy (read path) or spatial-minimal-cell (row shape)."
-	],
+	"promptSnippet": "Author one place graph with nodes and edges, or set its origin",
 	"roles": [
 		"AUTHOR"
 	],

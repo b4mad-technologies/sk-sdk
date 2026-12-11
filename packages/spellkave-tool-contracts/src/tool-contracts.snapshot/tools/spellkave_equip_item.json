@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_equip_item",
 	"label": "Equip Item (verb)",
-	"description": "sk-9ll.3: equip an already-placed, already-stowed item into a named equipment slot on an actor (actor_equipment_slots, upsert-by-(actor_entity_key, slot_id)) — folds the 'give the hero a starter weapon' idiom's raw actor_equipment_slots write into one checked call. `slot_id` existence and `item_entity_key`'s existence/placeability are enforced by the SAME validator the linter and manifest admission use (no bespoke re-check here); THIS call's own precondition is the one thing only it can see across separate tool calls — a slot already occupied by a DIFFERENT item is a hard rejection (matches the runtime EquipItem affordance's SlotAlreadyOccupied check), while re-equipping the SAME item into the SAME slot is idempotent.",
+	"description": "Put an item that an actor holds into one of its equipment slots: one actor_equipment_slots row. Stow the item on the actor first with spellkave_stow_item. The call refuses a slot that holds another item in the scratch workspace or the active target; equipping the same item into the same slot again replaces the row. On success the answer names `bundle`, `actor_entity_key`, `item_entity_key` and `slot_id`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -12,19 +12,19 @@
 		"properties": {
 			"bundle": {
 				"type": "string",
-				"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
+				"description": "Bundle whose header the call adds when the scratch workspace has none; the actor_equipment_slots row has no bundle. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
 			},
 			"actor_entity_key": {
 				"type": "string",
-				"description": "actor_equipment_slots.actor_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place."
+				"description": "Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'."
 			},
 			"item_entity_key": {
 				"type": "string",
-				"description": "actor_equipment_slots.item_key — an already-authored entities row that entity_containment already places inside actor_entity_key (stow it first via spellkave_stow_item)."
+				"description": "Key of an item the actor holds, e.g. 'aoe_blast/lever': an entities row and a containment row in the actor, both in the scratch workspace or the active target (spellkave_stow_item)."
 			},
 			"slot_id": {
 				"type": "string",
-				"description": "actor_equipment_slots.slot_id — must already resolve to an authored equipment_slot_definitions row."
+				"description": "Equipment slot id, e.g. 'aoe_blast/slot/main_hand'; validation refuses a slot without an equipment_slot_definitions row (MF-VAL-319)."
 			}
 		},
 		"additionalProperties": false

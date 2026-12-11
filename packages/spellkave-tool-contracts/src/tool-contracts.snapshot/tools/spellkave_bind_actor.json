@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_bind_actor",
 	"label": "Bind Actor (verb)",
-	"description": "#1968 verb-UX round 6: bind an already-placed actor's identity (actor_identities, upsert-by-entity_key) and, optionally, grant it one or more capabilities (actor_capabilities) in a single call — folds the genesis-window self-grant idiom (an identity bind + a `frontier.apply_manifest` grant, the `srd/regdar`/`phandelver/hero` pattern every ad-hoc live-authored actor bundle needs post-core/player-retirement) from 2 spellkave_write_rows calls into 1. `entity_key` must already carry an actor_spatial_locations row (workspace, live, or the active target) — place it first via spellkave_place (mirrors spellkave_define_behavior's own `grant_to` precondition). #1968 workspace idempotency: re-authoring the SAME entity_key's identity bind REPLACES it (never duplicates — the server itself upserts on (actor_id, identity), and every corpus fixture binds one entity_key to exactly one identity); each capabilities[] grant upserts by (actor_entity_key, capability_id, source), mirroring add-capability-grant.",
+	"description": "Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary' (spellkave_docs doc=actor-identity-bindings); to grant without binding use spellkave_write_rows with kind 'actor_capabilities', and for frontier.* capabilities spellkave_grant_role. A repeat call replaces the actor's identity row and each grant with the same capability_id and source, and keeps its other grants. On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -14,11 +14,11 @@
 			},
 			"entity_key": {
 				"type": "string",
-				"description": "entity_key of an already-placed actor (e.g. via spellkave_place) — must already carry an actor_spatial_locations row (workspace, live, or the active target); this call does not place one."
+				"description": "Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'."
 			},
 			"identity": {
 				"type": "string",
-				"description": "actor_identities.identity. Default '$sender' resolves to whoever submits the applying delta. Pass a concrete identity hex string only when binding to a KNOWN, fixed identity instead."
+				"description": "Login identity as hex; default '$sender', the identity that applies the rows."
 			},
 			"role": {
 				"anyOf": [
@@ -31,7 +31,7 @@
 						"const": "co-pilot"
 					}
 				],
-				"description": "actor_identities.role: the seat kind, 'primary' (default) or 'co-pilot'. World epoch 3 refuses any other value (MF-VAL-397), including the former 'dm'. A co-pilot binding is the kind r_offer_control grants; releasing the primary binding removes it. Visibility and write authority come from the capability grant alone."
+				"description": "Seat kind of the binding, default 'primary'."
 			},
 			"capabilities": {
 				"type": "array",
@@ -43,28 +43,28 @@
 					"properties": {
 						"capability_id": {
 							"type": "string",
-							"description": "actor_capabilities.capability_id — must already resolve to an authored capability_definitions row (workspace, live, or the active target); this call does not auto-create it. Privileged frontier.* ids use spellkave_grant_role with an explicit role and extent."
+							"description": "Capability id, e.g. 'aoe_blast/walk'. The call does not look it up; validation refuses an unknown one (MF-VAL-365). A frontier.* id is refused: use spellkave_grant_role."
 						},
 						"source": {
 							"type": "string",
-							"description": "actor_capabilities.source. Omit for the schema default 'manifest' (mirrors `add-capability-grant`'s own default). This is grant provenance, not authority over a role or extent."
+							"description": "Grant source stored on the row, default 'manifest'; a repeat call matches grants by capability_id and source."
 						},
 						"visibility": {
 							"type": "string",
-							"description": "actor_capabilities.visibility (ADR-0120 read-visibility override)."
+							"description": "Read-visibility override stored on the grant; omit for none."
 						},
 						"extent_ref": {
 							"type": "string",
-							"description": "actor_capabilities.extent_ref (ADR-0007 D-4 see-as scope)."
+							"description": "Extent the grant is limited to, stored as given; omit for none."
 						},
 						"extent_kind_ref": {
 							"type": "string",
-							"description": "actor_capabilities.extent_kind_ref."
+							"description": "Kind of `extent_ref`, stored as given."
 						}
 					},
 					"additionalProperties": false
 				},
-				"description": "actor_capabilities grants issued to the SAME entity_key, alongside the identity bind. Default `[]` (identity-only bind — no grant). Ordinary capability rows are supported; frontier.* capability requests are refused with a pointer to spellkave_grant_role."
+				"description": "Capabilities to grant the actor, one actor_capabilities row each; default none."
 			}
 		},
 		"additionalProperties": false
