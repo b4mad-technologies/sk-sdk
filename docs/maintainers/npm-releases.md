@@ -41,11 +41,38 @@ direnv exec . node scripts/dry-run-sdk-npm.mjs 0.1.3 /tmp/sdk-npm-0.1.3
 
 Use a fresh output directory and substitute the root version.
 
-## Owner setup on npmjs.com
+## Owner Trusted Publisher setup
 
-Public registry reads cannot verify existing trust settings. For **each** link
-below, sign in as a package maintainer, open **Trusted Publisher**, and verify or
-add **GitHub Actions** with these exact values:
+Use the existing [setup helper](../../scripts/npm-setup) as the primary path.
+It imports the same ordered 14-name pack list as the packer and configures
+`b4mad-technologies/sk-sdk` via `sdk-npm.yml` with direct publish permission and
+no environment. **These commands are owner actions**, run in an interactive
+terminal with package write access and account 2FA enabled:
+
+```sh
+# npm trust requires npm >=11.15.0; use this known supporting version if needed.
+direnv exec . npm install --global npm@11.19.1
+direnv exec . npm login --registry=https://registry.npmjs.org
+direnv exec . scripts/npm-setup trust
+```
+
+The helper first runs an interactive `npm trust list`. Complete web 2FA and
+choose the five-minute skip option for the remaining requests. Granular access
+tokens with 2FA bypass are unsupported for trust setup; see
+[npm's CLI prerequisites](https://docs.npmjs.com/cli/v11/commands/npm-trust/#prerequisites).
+The helper adds connections only for packages without any existing publisher;
+it does not publish packages or validate an existing connection's fields.
+
+Verify every package, including those the helper skips, with `npm trust list`
+(replace the CLI name with each name below):
+
+```sh
+direnv exec . npm trust list @spellkave/cli --registry=https://registry.npmjs.org
+```
+
+Public registry reads and dry-runs cannot verify these settings. The per-package
+settings links below are the manual fallback and a way to inspect or repair
+connections. Select **Trusted Publisher → GitHub Actions** and verify these values:
 
 | Field | Value for every package |
 | --- | --- |
@@ -70,12 +97,11 @@ add **GitHub Actions** with these exact values:
 - [`@spellkave/cli` settings](https://www.npmjs.com/package/@spellkave/cli/access)
 - [`@spellkave/player-mcp` settings](https://www.npmjs.com/package/@spellkave/player-mcp/access)
 
-All 14 names already exist as of 2026-12-11; none needs a first publish.
-For a future missing name, [npm's prerequisites](https://docs.npmjs.com/cli/commands/npm-trust/#prerequisites)
-require the package to exist before configuring trust. The owner must first
-publish a reviewed public bootstrap tarball from an authenticated terminal
-(`npm publish ./TARBALL.tgz --access public --tag bootstrap`), then configure trust.
-Do not put an npm login or write token in CI.
+All 14 names already exist as of 2026-12-11; no bootstrap or first publish is
+needed. The helper's bootstrap mode is only relevant for future missing names:
+[npm requires an existing package](https://docs.npmjs.com/cli/v11/commands/npm-trust/#prerequisites)
+before trust setup; a future new name needs an owner-managed initial publish.
+Keep npm login and write tokens out of CI.
 
 Follow [npm's Trusted Publishing guide](https://docs.npmjs.com/trusted-publishers/)
 for setup and troubleshooting. New connections must publish within two days;
