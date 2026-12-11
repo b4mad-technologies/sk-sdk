@@ -630,7 +630,7 @@ describe("roll tables and the DSL draw", () => {
 
 describe("references that exist only in the active target", () => {
 	for (const kind of ["local", "live"] as const) {
-		it(`a ${kind} target's turn scheduler, modifier template and outcome template are not found`, async () => {
+		it(`a ${kind} target's turn scheduler, modifier template and outcome template resolve without copying them`, async () => {
 			const source = setup();
 			await source.call("spellkave_write_rows", {
 				bundle: "w",
@@ -644,13 +644,16 @@ describe("references that exist only in the active target", () => {
 				rows: [{ outcome_template_id: "w/o", bundle_id: "w", display_name: "O", outcome_bool: true, manipulation_action_id: "" }],
 			});
 			const session = setup(targetHolding(source, kind));
-			expect(session.codes(await session.call("spellkave_define_session", { bundle: "w", id: "s", turn_scheduler_id: "w/initiative" }))).toContain("fatal:MF-VAL-241");
+			expect(await session.call("spellkave_define_session", { bundle: "w", id: "s", turn_scheduler_id: "w/initiative" })).toMatchObject({ ok: true });
+			expect(session.rows("turn_scheduler")).toEqual([]);
 			const condition = setup(targetHolding(source, kind));
-			expect(condition.codes(await condition.call("spellkave_define_condition", { bundle: "w", id: "c", modifier_template_id: "w/m" }))).toContain("fatal:MF-VAL-101");
+			expect(await condition.call("spellkave_define_condition", { bundle: "w", id: "c", modifier_template_id: "w/m" })).toMatchObject({ ok: true });
+			expect(condition.rows("modifier_templates")).toEqual([]);
 			const table = setup(targetHolding(source, kind));
 			expect(
-				table.codes(await table.call("spellkave_define_roll_table", { bundle: "w", id: "g", result_kind: "outcome_graph", entries: [{ result_ref: "w/o" }] })),
-			).toContain("fatal:MF-VAL-210");
+				await table.call("spellkave_define_roll_table", { bundle: "w", id: "g", result_kind: "outcome_graph", entries: [{ result_ref: "w/o" }] }),
+			).toMatchObject({ ok: true });
+			expect(table.rows("outcome_templates")).toEqual([]);
 		});
 	}
 

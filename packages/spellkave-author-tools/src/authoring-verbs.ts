@@ -1,5 +1,6 @@
 // embedded-manifest: {"category": "production_empty_manifest", "rationale": "the authoring verb runtime deliberately constructs the canonical empty manifest baseline"}
 
+import { VALIDATION_AUGMENT_KINDS, VALIDATION_REFERENCE_KINDS } from "./validation-reference-kinds";
 import type { ExplorationResult } from "@spellkave/tool-contracts";
 import { containmentValidationContext } from "./containment-validation-context";
 import { EXPLORATION_ARGUMENT_REASONS, explore } from "./exploration";
@@ -646,7 +647,7 @@ export interface VerbResult {
 	[extra: string]: unknown;
 }
 
-/**
+/*
  * Shared committer for every PoC write verb: render, validate in-process, and
  * persist ONLY on a clean result — never a partial/poisoned write. `mapParam`
  * lets each tool attach its own offending-parameter guess to a diagnostic (the
@@ -670,45 +671,7 @@ export interface VerbResult {
  * BEFORE pushing its new rows) — surfaced in `details.rows_replaced` (only
  * when > 0) so a re-run visibly reports replacement, never silent success.
  */
-const VALIDATION_AUGMENT_KINDS = [
-	"resource_definitions",
-	"entity_definitions",
-	"object_state_definitions",
-	// Frame selections and relational tag rows resolve declared target vocabulary.
-	"tag_value_definitions",
-	"capability_definitions",
-	"dsl_macro_definitions",
-	// srd-cc executable finding #38 / issue #2092 — Cover/AC axes live as
-	// authored `modifier_target_definitions` in a sibling fragment; without
-	// this entry, `modifier_templates.applies_to` false-fails MF-VAL and
-	// content re-declares the axis row (upsert-safe cargo cult).
-	"modifier_target_definitions",
-	// sk-9ll.3: `equipment_slot_definitions` is a bundle-scoped catalog
-	// vocabulary row exactly like the definition kinds above — an item's
-	// weapon slot (e.g. `srd/slot/main-hand`, `chapters/equipment/index.ts`)
-	// lives in a SIBLING fragment of the SAME bundle, not in the scratch
-	// workspace a `spellkave_equip_item` call builds. Without this entry, the
-	// NEW `MF_VAL_ACTOR_EQUIP_SLOT_DEF_REF` static check (added alongside
-	// this verb) false-fails every cross-fragment equip call the SAME way
-	// MF-VAL-225 used to false-fail `modifier_templates.applies_to` before
-	// that entry landed.
-	"equipment_slot_definitions",
-	// World epoch 3 seeds no spatial vocabulary: substrates, coordinate kinds,
-	// area shapes (extents) and pose components come from bundles, so a
-	// reference to the target's rows must resolve in validation too.
-	"substrate_definitions",
-	"coordinate_kind_definitions",
-	"area_shape_definitions",
-	"pose_component_definitions",
-	// Vocabulary a bundle usually takes from a dependency: boundaries (MF-VAL-230),
-	// distance metrics (MF-VAL-332), roles (MF-VAL-369), and the audience and
-	// extent kinds that prompts and role bindings name (MF-VAL-101).
-	"boundary_definitions",
-	"distance_metric_definitions",
-	"role_definitions",
-	"audience_kind_definitions",
-	"extent_kind_definitions",
-] as const;
+
 
 /**
  * The epoch-3 spatial vocabulary kinds above, and the vocabulary listed after
@@ -726,11 +689,76 @@ const OPTIONAL_AUGMENT_KINDS: ReadonlySet<string> = new Set([
 	"role_definitions",
 	"audience_kind_definitions",
 	"extent_kind_definitions",
+	"trace_kind_definitions",
 	"economy_channel_definitions",
 ]);
 
+/** Additional reference targets audited against the pinned validator. Unlike the
+ * small vocabulary catalogs, executable definitions are borrowed only when named
+ * by the validation view. Iterate to a fixed point: a session needs a grid, its
+ * step template, the step's outcome, and that outcome's consequence.
+ *
+ * The validator exports no reference-kind catalog. The audit and diagnostic-code
+ * drift guard live in validation-reference-audit.test.ts.
+ */
+
+
+function referenceTokens(value: unknown, tokens = new Set<string>()): Set<string> {
+	if (typeof value === "string") {
+		tokens.add(value);
+		// CSV references and DSL string literals use the same authored IDs as
+		// direct fields and selection.allowed_ids. Keep punctuation inside IDs.
+		for (const token of value.split(/[\s,'"()]+/)) if (token) tokens.add(token);
+	} else if (Array.isArray(value)) {
+		for (const item of value) referenceTokens(item, tokens);
+	} else if (value !== null && typeof value === "object") {
+		for (const item of Object.values(value)) referenceTokens(item, tokens);
+	}
+	return tokens;
+}
+
+function augmentReferenceClosure(
+	augmented: Record<string, unknown>, target: AuthorTarget, authored: Record<string, unknown>,
+): void {
+	// A consequence body is replaced as one ordered list. Borrowing an old
+	// trailing ordinal would validate a write that this delta removes.
+	const authoredConsequences = new Set([
+		...stringRows(authored, "consequence_templates"), ...stringRows(authored, "consequence_frame_writes"),
+	].map(row => row.template_id));
+	const candidates = new Map<string, Record<string, unknown>[]>();
+	for (const kind of VALIDATION_REFERENCE_KINDS) candidates.set(kind, lookupForAugment(target, kind));
+	let changed = true;
+	while (changed) {
+		changed = false;
+		const tokens = referenceTokens(augmented);
+		for (const [kind, rows] of candidates) {
+			const key = ROW_KIND_NATURAL_KEY[kind];
+			const fields = key ? [key] : kind === "consequence_frame_writes" ? ["template_id", "ordinal"] : ROW_KIND_STORAGE_KEY[kind];
+			if (!fields) throw new Error(`Reference kind ${kind} has no authored key`);
+			const parent = kind === "outcome_graph_nodes" ? "outcome_graph_id"
+				: kind === "roll_table_entries" ? "roll_table_id"
+				: kind === "consequence_frame_writes" ? "template_id"
+				: kind === "entity_port_definitions" ? "entity_def_id" : undefined;
+			const selected = rows.filter(row => (key === undefined || typeof row[key] === "string")
+				&& fields.every(field => row[field] !== undefined)
+				&& (kind !== "consequence_frame_writes" || !authoredConsequences.has(row.template_id))
+				&& ((key !== undefined && typeof row[key] === "string" && tokens.has(row[key] as string))
+				|| (parent !== undefined && typeof row[parent] === "string" && tokens.has(row[parent] as string))));
+			const existing = stringRows(augmented, kind);
+			const existingKeys = new Set(existing.map(row => JSON.stringify(fields.map(field => row[field]))));
+			const extra: Record<string, unknown>[] = key ? JSON.parse(extra_rows_by_natural_key_json(
+				kind, JSON.stringify(existing), JSON.stringify(selected),
+			)) : selected.filter(row => !existingKeys.has(JSON.stringify(fields.map(field => row[field]))));
+			if (extra.length > 0) {
+				augmented[kind] = [...existing, ...extra];
+				changed = true;
+			}
+		}
+	}
+}
+
 function lookupForAugment(target: AuthorTarget, kind: string): Record<string, unknown>[] {
-	if (!OPTIONAL_AUGMENT_KINDS.has(kind)) return target.lookup(kind) as Record<string, unknown>[];
+	if (!OPTIONAL_AUGMENT_KINDS.has(kind) && !(VALIDATION_REFERENCE_KINDS as readonly string[]).includes(kind)) return target.lookup(kind) as Record<string, unknown>[];
 	try {
 		return target.lookup(kind) as Record<string, unknown>[];
 	} catch (err) {
@@ -930,18 +958,6 @@ function referencedEntityDefIds(...scanTargets: readonly Record<string, unknown>
 	return ids;
 }
 
-const PROMPT_RESPONSE_ACTION_KIND = "action_definitions";
-
-function referencedResponseActionIds(manifest: Record<string, unknown>): Set<string> {
-	const ids = new Set<string>();
-	for (const row of stringRows(manifest, "prompt_definitions")) {
-		const responseIds = row.response_action_ids;
-		if (!Array.isArray(responseIds)) continue;
-		for (const id of responseIds) if (typeof id === "string") ids.add(id);
-	}
-	return ids;
-}
-
 /**
  * World epoch 3 (MF-VAL-101) requires each definition's bundle to be
  * registered in the validated manifest. Rows borrowed from the target bring
@@ -1130,6 +1146,7 @@ function augmentForValidation(
 		if (extraVocabulary.length > 0)
 			augmented.tag_value_definitions = [...existingVocabulary, ...extraVocabulary];
 	}
+	augmentReferenceClosure(augmented, target, manifest);
 	if (kinds.includes(REFERENCE_CLOSURE_NARROWED_KIND)) {
 		const existing = stringRows(manifest, REFERENCE_CLOSURE_NARROWED_KIND);
 		const referencedIds = referencedEntityDefIds(manifest, augmented);
@@ -1164,45 +1181,7 @@ function augmentForValidation(
 		const extra = candidates.filter((row) => !authoredNamespaces.has(row.namespace));
 		if (extra.length > 0) augmented.metadata_namespaces = [...existing, ...extra];
 	}
-	// sk-jay0.2.33.15.7 (ADR-0142) — see PROMPT_RESPONSE_ACTION_KIND's doc
-	// comment: same reference-closure-narrowing discipline as
-	// REFERENCE_CLOSURE_NARROWED_KIND above, run unconditionally (not gated
-	// by `localAugmentActive`) because `action_definitions` was never a
-	// `VALIDATION_AUGMENT_KINDS` member to begin with.
-	const referencedActionIds = referencedResponseActionIds(manifest);
-	if (referencedActionIds.size > 0) {
-		const existing = stringRows(manifest, PROMPT_RESPONSE_ACTION_KIND);
-		const candidates = target
-			.lookup(PROMPT_RESPONSE_ACTION_KIND)
-			.filter((row) => typeof row.action_id === "string" && referencedActionIds.has(row.action_id));
-		const extra: Record<string, unknown>[] = JSON.parse(
-			extra_rows_by_natural_key_json(
-				PROMPT_RESPONSE_ACTION_KIND,
-				JSON.stringify(existing),
-				JSON.stringify(candidates),
-			),
-		);
-		if (extra.length > 0) augmented[PROMPT_RESPONSE_ACTION_KIND] = [...existing, ...extra];
-	}
-	// A combat grid names its step template (MF-VAL-284/333). Borrow only that
-	// template, and only locally: its `spends_channel` needs the borrowed channels.
-	const gridTemplateIds = new Set(
-		stringRows(manifest, "combat_grid_blueprints").map((row) => row.edge_affordance_template_id),
-	);
-	if (localAugmentActive && gridTemplateIds.size > 0) {
-		const existing = stringRows(manifest, "affordance_templates");
-		const candidates = target
-			.lookup("affordance_templates")
-			.filter((row) => gridTemplateIds.has(row.template_id));
-		const extra: Record<string, unknown>[] = JSON.parse(
-			extra_rows_by_natural_key_json(
-				"affordance_templates",
-				JSON.stringify(existing),
-				JSON.stringify(candidates),
-			),
-		);
-		if (extra.length > 0) augmented.affordance_templates = [...existing, ...extra];
-	}
+	augmentReferenceClosure(augmented, target, manifest);
 	withBorrowedOwnerBundles(augmented, manifest, target);
 	return augmented;
 }
@@ -1234,9 +1213,9 @@ function dropTargetDeferredDiagnostics(
 		.map((row) => row.macro_id)
 		.filter((macroId) => !incomingMacroIds.has(macroId));
 	// MF-VAL-351: the consequence that fires a boundary may live in the target.
-	// Its rows are not borrowed (they would need their whole reference graph).
+	// It may not be named by this delta's selected reference closure.
 	const targetFired = diagnostics.some((d) => d.code === "MF-VAL-351")
-		? [...firedBoundaryIds(target.lookup("consequence_frame_writes"))]
+		? [...firedBoundaryIds(lookupForAugment(target, "consequence_frame_writes"))]
 		: [];
 	return diagnostics.filter(
 		(d) =>
@@ -1346,6 +1325,25 @@ function setNamespaceRow(
 	return { added: 0, replaced: 1 };
 }
 
+/** Borrowed executable rows supply references, like server existence catalogs.
+ * Their own DSL and secondary refs were already admitted by the target. A
+ * narrowed live projection can omit those secondary catalogs (e.g. a grid's
+ * step spends a channel whose boundary vocabulary has no live table).
+ * Keep every diagnostic for a kind authored in this delta; only kinds made
+ * entirely of borrowed rows are trusted here.
+ */
+function authoredReferenceDiagnostics(
+	diagnostics: Diagnostic[], manifest: Record<string, unknown>, augmented: Record<string, unknown>,
+): Diagnostic[] {
+	const borrowedOnly = VALIDATION_REFERENCE_KINDS.filter(kind =>
+		stringRows(manifest, kind).length === 0 && stringRows(augmented, kind).length > 0);
+	return diagnostics.filter(diagnostic => !borrowedOnly.some(kind => {
+		const singular = kind.endsWith("ies") ? `${kind.slice(0, -3)}y` : kind.endsWith("s") ? kind.slice(0, -1) : kind;
+		return [kind, singular].some(name => diagnostic.path === name
+			|| diagnostic.path.startsWith(`${name}.`) || diagnostic.path.startsWith(`${name}[`));
+	}));
+}
+
 /**
  * Validate a scratch manifest the way the write verbs do: against (target ∪ scratch) when a
  * target is wired, closed-world otherwise, with target-deferred diagnostics dropped.
@@ -1356,6 +1354,7 @@ export function validateScratchAgainstTarget(
 	toml: string = renderSchemaManifest(manifest),
 ): Diagnostic[] {
 	let validationToml = toml;
+	let referenceView = manifest;
 	if (target !== undefined) {
 		try {
 			const augmented = sanitizeForSchemaRender(augmentForValidation(manifest, target)) as Record<
@@ -1363,6 +1362,7 @@ export function validateScratchAgainstTarget(
 				unknown
 			>;
 			validationToml = renderSchemaManifest(augmented);
+			referenceView = augmented;
 		} catch (err) {
 			// Live projection may still carry non-round-trippable shapes; fall back to
 			// workspace-only validation (depends_on fatals still deferred when target set).
@@ -1375,7 +1375,7 @@ export function validateScratchAgainstTarget(
 		containmentValidationContext(manifest, target),
 	);
 	return target !== undefined
-		? dropTargetDeferredDiagnostics(diagnostics, manifest, target)
+		? dropTargetDeferredDiagnostics(authoredReferenceDiagnostics(diagnostics, manifest, referenceView), manifest, target)
 		: diagnostics;
 }
 

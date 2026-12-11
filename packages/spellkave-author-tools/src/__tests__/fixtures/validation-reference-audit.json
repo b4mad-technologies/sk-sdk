@@ -1,0 +1,697 @@
+{
+  "validator_version": "3.1.0",
+  "validator_wasm_sha256": "f381b36939697494ab9249cb8c52af568d387548585fed20b8aa71455fc49aa1",
+  "diagnostic_codes": [
+    "MF-VAL-001",
+    "MF-VAL-101",
+    "MF-VAL-102",
+    "MF-VAL-103",
+    "MF-VAL-104",
+    "MF-VAL-105",
+    "MF-VAL-106",
+    "MF-VAL-107",
+    "MF-VAL-108",
+    "MF-VAL-109",
+    "MF-VAL-201",
+    "MF-VAL-202",
+    "MF-VAL-203",
+    "MF-VAL-204",
+    "MF-VAL-205",
+    "MF-VAL-206",
+    "MF-VAL-207",
+    "MF-VAL-208",
+    "MF-VAL-209",
+    "MF-VAL-210",
+    "MF-VAL-211",
+    "MF-VAL-212",
+    "MF-VAL-213",
+    "MF-VAL-214",
+    "MF-VAL-215",
+    "MF-VAL-216",
+    "MF-VAL-217",
+    "MF-VAL-219",
+    "MF-VAL-220",
+    "MF-VAL-221",
+    "MF-VAL-222",
+    "MF-VAL-223",
+    "MF-VAL-224",
+    "MF-VAL-225",
+    "MF-VAL-226",
+    "MF-VAL-227",
+    "MF-VAL-228",
+    "MF-VAL-229",
+    "MF-VAL-230",
+    "MF-VAL-231",
+    "MF-VAL-232",
+    "MF-VAL-233",
+    "MF-VAL-234",
+    "MF-VAL-235",
+    "MF-VAL-236",
+    "MF-VAL-237",
+    "MF-VAL-238",
+    "MF-VAL-239",
+    "MF-VAL-240",
+    "MF-VAL-241",
+    "MF-VAL-242",
+    "MF-VAL-243",
+    "MF-VAL-244",
+    "MF-VAL-245",
+    "MF-VAL-246",
+    "MF-VAL-247",
+    "MF-VAL-248",
+    "MF-VAL-249",
+    "MF-VAL-250",
+    "MF-VAL-251",
+    "MF-VAL-252",
+    "MF-VAL-253",
+    "MF-VAL-254",
+    "MF-VAL-255",
+    "MF-VAL-256",
+    "MF-VAL-257",
+    "MF-VAL-258",
+    "MF-VAL-259",
+    "MF-VAL-260",
+    "MF-VAL-261",
+    "MF-VAL-262",
+    "MF-VAL-263",
+    "MF-VAL-264",
+    "MF-VAL-265",
+    "MF-VAL-266",
+    "MF-VAL-267",
+    "MF-VAL-268",
+    "MF-VAL-269",
+    "MF-VAL-270",
+    "MF-VAL-271",
+    "MF-VAL-272",
+    "MF-VAL-273",
+    "MF-VAL-280",
+    "MF-VAL-281",
+    "MF-VAL-282",
+    "MF-VAL-283",
+    "MF-VAL-284",
+    "MF-VAL-285",
+    "MF-VAL-286",
+    "MF-VAL-287",
+    "MF-VAL-288",
+    "MF-VAL-289",
+    "MF-VAL-290",
+    "MF-VAL-291",
+    "MF-VAL-292",
+    "MF-VAL-293",
+    "MF-VAL-294",
+    "MF-VAL-295",
+    "MF-VAL-296",
+    "MF-VAL-297",
+    "MF-VAL-298",
+    "MF-VAL-299",
+    "MF-VAL-300",
+    "MF-VAL-301",
+    "MF-VAL-302",
+    "MF-VAL-303",
+    "MF-VAL-304",
+    "MF-VAL-305",
+    "MF-VAL-306",
+    "MF-VAL-307",
+    "MF-VAL-308",
+    "MF-VAL-309",
+    "MF-VAL-310",
+    "MF-VAL-311",
+    "MF-VAL-312",
+    "MF-VAL-313",
+    "MF-VAL-314",
+    "MF-VAL-315",
+    "MF-VAL-316",
+    "MF-VAL-317",
+    "MF-VAL-318",
+    "MF-VAL-319",
+    "MF-VAL-320",
+    "MF-VAL-322",
+    "MF-VAL-323",
+    "MF-VAL-324",
+    "MF-VAL-325",
+    "MF-VAL-326",
+    "MF-VAL-327",
+    "MF-VAL-328",
+    "MF-VAL-329",
+    "MF-VAL-330",
+    "MF-VAL-331",
+    "MF-VAL-332",
+    "MF-VAL-333",
+    "MF-VAL-334",
+    "MF-VAL-335",
+    "MF-VAL-336",
+    "MF-VAL-337",
+    "MF-VAL-338",
+    "MF-VAL-339",
+    "MF-VAL-340",
+    "MF-VAL-341",
+    "MF-VAL-342",
+    "MF-VAL-343",
+    "MF-VAL-344",
+    "MF-VAL-345",
+    "MF-VAL-346",
+    "MF-VAL-347",
+    "MF-VAL-348",
+    "MF-VAL-349",
+    "MF-VAL-350",
+    "MF-VAL-351",
+    "MF-VAL-352",
+    "MF-VAL-353",
+    "MF-VAL-354",
+    "MF-VAL-355",
+    "MF-VAL-356",
+    "MF-VAL-357",
+    "MF-VAL-358",
+    "MF-VAL-359",
+    "MF-VAL-360",
+    "MF-VAL-361",
+    "MF-VAL-362",
+    "MF-VAL-363",
+    "MF-VAL-364",
+    "MF-VAL-365",
+    "MF-VAL-366",
+    "MF-VAL-367",
+    "MF-VAL-368",
+    "MF-VAL-369",
+    "MF-VAL-370",
+    "MF-VAL-371",
+    "MF-VAL-373",
+    "MF-VAL-374",
+    "MF-VAL-375",
+    "MF-VAL-376",
+    "MF-VAL-377",
+    "MF-VAL-378",
+    "MF-VAL-379",
+    "MF-VAL-380",
+    "MF-VAL-381",
+    "MF-VAL-382",
+    "MF-VAL-383",
+    "MF-VAL-384",
+    "MF-VAL-385",
+    "MF-VAL-386",
+    "MF-VAL-388",
+    "MF-VAL-389",
+    "MF-VAL-390",
+    "MF-VAL-391",
+    "MF-VAL-392",
+    "MF-VAL-393",
+    "MF-VAL-394",
+    "MF-VAL-395",
+    "MF-VAL-396",
+    "MF-VAL-397",
+    "MF-VAL-398",
+    "MF-VAL-399",
+    "MF-VAL-400",
+    "MF-VAL-401",
+    "MF-VAL-402",
+    "MF-VAL-403",
+    "MF-VAL-404",
+    "MF-VAL-405",
+    "MF-VAL-406",
+    "MF-VAL-407",
+    "MF-VAL-408",
+    "MF-VAL-409",
+    "MF-VAL-410",
+    "MF-VAL-411",
+    "MF-VAL-412",
+    "MF-VAL-413",
+    "MF-VAL-414",
+    "MF-VAL-415",
+    "MF-VAL-416",
+    "MF-VAL-417"
+  ],
+  "checks": [
+    {
+      "codes": [
+        "MF-VAL-101"
+      ],
+      "kinds": [
+        "extent_kind_definitions",
+        "audience_kind_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Owner headers, capability extents and prompt audiences."
+    },
+    {
+      "codes": [
+        "MF-VAL-101"
+      ],
+      "kinds": [
+        "action_definitions",
+        "session_definitions",
+        "condition_definitions",
+        "location_definitions",
+        "modifier_templates"
+      ],
+      "coverage": "closure",
+      "note": "Prompt responses, OpenSession, target conditions, locations and condition modifiers."
+    },
+    {
+      "codes": [
+        "MF-VAL-101",
+        "MF-VAL-105",
+        "MF-VAL-373",
+        "MF-VAL-400"
+      ],
+      "kinds": [
+        "place_graphs",
+        "place_nodes"
+      ],
+      "coverage": "local",
+      "note": "Same-bundle spatial rows only; live graph/node facts require admission rather than lossy graph reconstruction."
+    },
+    {
+      "codes": [
+        "MF-VAL-210"
+      ],
+      "kinds": [
+        "outcome_templates"
+      ],
+      "coverage": "closure",
+      "note": "Roll-table results."
+    },
+    {
+      "codes": [
+        "MF-VAL-211",
+        "MF-VAL-213"
+      ],
+      "kinds": [
+        "roll_tables"
+      ],
+      "coverage": "closure",
+      "note": "DSL and grafted hook roll_table calls."
+    },
+    {
+      "codes": [
+        "MF-VAL-212",
+        "MF-VAL-213"
+      ],
+      "kinds": [
+        "action_definitions",
+        "affordance_templates",
+        "outcome_templates"
+      ],
+      "coverage": "closure",
+      "note": "Event-template literals are advisory, including synthesized events with no row."
+    },
+    {
+      "codes": [
+        "MF-VAL-214"
+      ],
+      "kinds": [
+        "bundles"
+      ],
+      "coverage": "owners",
+      "note": "Cross-bundle scope applies to the referenced kind; actual owner headers preserve dependency edges."
+    },
+    {
+      "codes": [
+        "MF-VAL-215",
+        "MF-VAL-319",
+        "MF-VAL-360",
+        "MF-VAL-363"
+      ],
+      "kinds": [
+        "equipment_slot_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Item slots, equipment seeds, instance slots and DSL equipped-slot selectors."
+    },
+    {
+      "codes": [
+        "MF-VAL-216",
+        "MF-VAL-242",
+        "MF-VAL-244",
+        "MF-VAL-325"
+      ],
+      "kinds": [
+        "entities"
+      ],
+      "coverage": "local",
+      "note": "Authored item/entity keys; live instance identity remains an admission check."
+    },
+    {
+      "codes": [
+        "MF-VAL-217",
+        "MF-VAL-263"
+      ],
+      "kinds": [
+        "resource_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "ModifyResource and reaction budgets."
+    },
+    {
+      "codes": [
+        "MF-VAL-221",
+        "MF-VAL-223"
+      ],
+      "kinds": [
+        "action_definitions"
+      ],
+      "coverage": "closure",
+      "note": "Manipulation action references from affordance/outcome chains."
+    },
+    {
+      "codes": [
+        "MF-VAL-225"
+      ],
+      "kinds": [
+        "modifier_target_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Modifier composition axes."
+    },
+    {
+      "codes": [
+        "MF-VAL-226",
+        "MF-VAL-255"
+      ],
+      "kinds": [
+        "condition_definitions"
+      ],
+      "coverage": "closure",
+      "note": "Condition cascades and seeds now borrow definitions. Existing target-deferred diagnostic policy remains for these two codes."
+    },
+    {
+      "codes": [
+        "MF-VAL-230",
+        "MF-VAL-235",
+        "MF-VAL-353",
+        "MF-VAL-355"
+      ],
+      "kinds": [
+        "boundary_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Channel reset, recharge, FireBoundary and autonomy boundary references. No live table exists; that optional kind is omitted."
+    },
+    {
+      "codes": [
+        "MF-VAL-234",
+        "MF-VAL-312"
+      ],
+      "kinds": [
+        "economy_channel_definitions"
+      ],
+      "coverage": "local",
+      "note": "Live full channel reconstruction remains excluded because boundary declarations have no live projection."
+    },
+    {
+      "codes": [
+        "MF-VAL-236",
+        "MF-VAL-237",
+        "MF-VAL-284",
+        "MF-VAL-333"
+      ],
+      "kinds": [
+        "affordance_templates"
+      ],
+      "coverage": "closure",
+      "note": "Composition and combat-grid step references, including occupancy inspection."
+    },
+    {
+      "codes": [
+        "MF-VAL-241"
+      ],
+      "kinds": [
+        "turn_scheduler"
+      ],
+      "coverage": "closure",
+      "note": "Session scheduler catalog."
+    },
+    {
+      "codes": [
+        "MF-VAL-252",
+        "MF-VAL-358",
+        "MF-VAL-359"
+      ],
+      "kinds": [
+        "entity_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Entity seeds and nested containment/equipment definitions use the existing narrowed definition closure."
+    },
+    {
+      "codes": [
+        "MF-VAL-253",
+        "MF-VAL-329"
+      ],
+      "kinds": [
+        "object_state_definitions",
+        "resource_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Seed state and formula stat/effective/resource-bound reads."
+    },
+    {
+      "codes": [
+        "MF-VAL-254",
+        "MF-VAL-265",
+        "MF-VAL-316",
+        "MF-VAL-366"
+      ],
+      "kinds": [
+        "capability_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Seeds, actions, condition grants/suppressions and role capabilities."
+    },
+    {
+      "codes": [
+        "MF-VAL-258"
+      ],
+      "kinds": [
+        "outcome_graphs"
+      ],
+      "coverage": "closure",
+      "note": "Outcome-node parent graph."
+    },
+    {
+      "codes": [
+        "MF-VAL-259",
+        "MF-VAL-260"
+      ],
+      "kinds": [
+        "outcome_graph_nodes"
+      ],
+      "coverage": "closure",
+      "note": "Root and edge endpoint nodes, selected through the owning graph."
+    },
+    {
+      "codes": [
+        "MF-VAL-280"
+      ],
+      "kinds": [
+        "combat_grid_blueprints"
+      ],
+      "coverage": "closure",
+      "note": "Session grid reference; closes step/outcome/consequence dependencies too."
+    },
+    {
+      "codes": [
+        "MF-VAL-300",
+        "MF-VAL-303"
+      ],
+      "kinds": [
+        "tag_value_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Exact tag values and selections. Other ref-typed tag families use arbitrary natural-key kinds and remain advisory; they do not reject target-backed writes."
+    },
+    {
+      "codes": [
+        "MF-VAL-304",
+        "MF-DSL-MACRO-UNKNOWN"
+      ],
+      "kinds": [
+        "dsl_macro_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Macro ownership and referenced macro compilation."
+    },
+    {
+      "codes": [
+        "MF-VAL-310"
+      ],
+      "kinds": [
+        "modifier_templates"
+      ],
+      "coverage": "closure",
+      "note": "Equip-modifier templates."
+    },
+    {
+      "codes": [
+        "MF-VAL-311",
+        "MF-VAL-416"
+      ],
+      "kinds": [
+        "consequence_templates",
+        "consequence_frame_writes"
+      ],
+      "coverage": "closure",
+      "note": "Equipment hook existence and inspection of referenced hook bodies."
+    },
+    {
+      "codes": [
+        "MF-VAL-320",
+        "MF-VAL-417"
+      ],
+      "kinds": [
+        "trace_kind_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Authored traces and Inscribe.kind; spatial_environment_state is exempt from MF-VAL-417."
+    },
+    {
+      "codes": [
+        "MF-VAL-332"
+      ],
+      "kinds": [
+        "distance_metric_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Grid distance metric."
+    },
+    {
+      "codes": [
+        "MF-VAL-336"
+      ],
+      "kinds": [
+        "affordance_templates",
+        "equipment_slot_definitions"
+      ],
+      "coverage": "closure",
+      "note": "Participant parent template and equipment-slot selection."
+    },
+    {
+      "codes": [
+        "MF-VAL-351"
+      ],
+      "kinds": [
+        "consequence_frame_writes"
+      ],
+      "coverage": "closure",
+      "note": "Boundary fireability inspects the target frame writes without persisting them."
+    },
+    {
+      "codes": [
+        "MF-VAL-361",
+        "MF-VAL-399",
+        "MF-VAL-400"
+      ],
+      "kinds": [
+        "area_shape_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Extent parameters, grid Cube selection and node extent requirements."
+    },
+    {
+      "codes": [
+        "MF-VAL-368",
+        "MF-VAL-369"
+      ],
+      "kinds": [
+        "role_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Aggregations and binding role IDs; roles remain selected by named references."
+    },
+    {
+      "codes": [
+        "MF-VAL-370",
+        "MF-VAL-374",
+        "MF-VAL-378",
+        "MF-VAL-382"
+      ],
+      "kinds": [
+        "entities",
+        "place_graphs",
+        "role_bindings"
+      ],
+      "coverage": "admission",
+      "note": "Subject/identity, seal ancestry, DM authority and binding constraints require live authority/instance facts; deliberately not copied as vocabulary."
+    },
+    {
+      "codes": [
+        "MF-VAL-386",
+        "MF-VAL-388"
+      ],
+      "kinds": [
+        "entity_definitions",
+        "tag_value_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Spawn/DM selection catalogs and exact allowed_ids."
+    },
+    {
+      "codes": [
+        "MF-VAL-389"
+      ],
+      "kinds": [
+        "condition_definitions",
+        "capability_definitions",
+        "extent_kind_definitions"
+      ],
+      "coverage": "mixed",
+      "note": "Condition grants use borrowed catalogs; graph/tag extent references retain spatial/tag policies."
+    },
+    {
+      "codes": [
+        "MF-VAL-391"
+      ],
+      "kinds": [
+        "containment_policy_definition",
+        "object_state_definitions",
+        "resource_definitions",
+        "tag_value_definitions",
+        "condition_definitions",
+        "entities"
+      ],
+      "coverage": "context",
+      "note": "Existing existence/owner-only containment context; dependency predicate DSL is not reconstructed."
+    },
+    {
+      "codes": [
+        "MF-VAL-404"
+      ],
+      "kinds": [
+        "outcome_templates"
+      ],
+      "coverage": "closure",
+      "note": "Claim-contention outcome, including its authored Arbitrate expression."
+    },
+    {
+      "codes": [
+        "MF-VAL-407",
+        "MF-VAL-408"
+      ],
+      "kinds": [
+        "entity_definitions",
+        "entity_port_definitions"
+      ],
+      "coverage": "closure",
+      "note": "Port owner definitions and named out ports; authored entities are local-only, runtime machine IDs remain admission facts."
+    },
+    {
+      "codes": [
+        "MF-VAL-415"
+      ],
+      "kinds": [
+        "pose_component_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Graph and grid elevation component selector."
+    },
+    {
+      "codes": [
+        "MF-VAL-405"
+      ],
+      "kinds": [
+        "capability_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Frontier capability declaration references."
+    }
+  ]
+}

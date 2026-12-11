@@ -34,6 +34,13 @@ const channel = (bundle_id: string, id: string, resets_on: string) => ({
 });
 
 const rules: Rows = {
+	area_shape_definitions: [{ bundle_id: "rules", shape_id: "rules/cube", geometry: "Cube", parameter_schema_json: "{}" }],
+	pose_component_definitions: [{ bundle_id: "rules", component_id: "rules/elevation", unit: "level_index" }],
+	combat_grid_blueprints: [{
+		bundle_id: "rules", blueprint_id: "rules/grid", cell_shape_id: "rules/cube",
+		elevation_component_id: "rules/elevation", width: 2, height: 2, cell_size_m: 1.5,
+		edge_affordance_template_id: "rules/affordance/step", accepts_stacked_occupancy: true,
+	}],
 	tag_value_definitions: [
 		{
 			bundle_id: "rules",
@@ -240,6 +247,7 @@ describe("a write that references a dependency's vocabulary", () => {
 	// The probe rows are deliberately incomplete elsewhere, so these look only
 	// for the one diagnostic that names the reference.
 	it.each([
+		["combat grid", "session_definitions", (id: string) => ({ session_def_id: "adventure/session", combat_grid_blueprint_id: id }), "rules/grid", "MF-VAL-280"],
 		["distance metric", "combat_grid_blueprints", grid, "rules/metric/chebyshev", "MF-VAL-332"],
 		[
 			"role",

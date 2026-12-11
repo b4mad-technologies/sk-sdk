@@ -6,6 +6,7 @@ import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/t
 import { inspectManifest, memoryWorkspace, validateManifestToml } from "@spellkave/world-manifest";
 import { queryAuthoringDocs } from "../docs-corpus";
 import { expect, it } from "vitest";
+import type { AuthorTarget } from "../author-target";
 import { answerDocs, resolveDocsResult } from "../authoring";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { createLocalAuthorTarget } from "../node/authoring/local-target";
@@ -40,7 +41,7 @@ it("runs every first-place recipe call from an empty workspace and applies local
 	expect(manifest.movement_defaults).toMatchObject([{ bundle_id: "garden", affordance_template_id: "garden/step" }]);
 	expect(manifest.actor_capabilities).toMatchObject([{ capability_id: "garden/walk" }]);
 	expect(manifest.action_definitions).toMatchObject([{ action_id: "garden/mark" }]);
-	// The world refuses a mark of an undefined kind only at play time.
+	// Admission and play both require every inscribed trace kind to be defined.
 	const defined = ((manifest.trace_kind_definitions ?? []) as { kind_id: string }[]).map(row => row.kind_id);
 	const inscribed = inscribedTraceKinds(manifest);
 	expect(inscribed.length).toBeGreaterThan(0);
@@ -59,6 +60,37 @@ it("runs every first-place recipe call from an empty workspace and applies local
 	try {
 		expect(await createLocalAuthorTarget(dir).applyBatch(toml)).toMatchObject({ ok: true });
 	} finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+it("replays first-place define_trace_kind then a later action verb against live vocabulary", async () => {
+	const page = readFileSync(new URL("../../docs/first-place.md", import.meta.url), "utf8");
+	const calls = [...page.matchAll(/```json\n([\s\S]*?)\n```/g)].map(match => JSON.parse(match[1]!));
+	let scratch: string | null = null;
+	let installed: Record<string, unknown> = {};
+	const target: AuthorTarget = {
+		kind: "live", lookup: kind => (installed[kind] ?? []) as Record<string, unknown>[],
+		resolveRef: (kind, id) => ((installed[kind] ?? []) as Record<string, unknown>[]).some(row => Object.values(row).includes(id)), applyBatch: async () => ({ ok: true }),
+	};
+	const tools = createAuthorFacingBoundTools({ target, workspace: {
+		readToml: () => scratch, writeToml: next => ((scratch = next), "scratch"),
+	} }, { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
+	for (const { tool: name, params } of calls) {
+		const result = await tools.find(tool => tool.name === name)!.execute(name, params);
+		expect(result.details, name).toMatchObject({ ok: true });
+		if (name === "spellkave_define_trace_kind") {
+			installed = inspectManifest(scratch!).manifest;
+			expect(installed.trace_kind_definitions).toMatchObject([{ kind_id: "garden/mark" }]);
+			// Simulate applying that batch and starting a fresh scratch workspace.
+			scratch = null;
+		}
+		if (name === "spellkave_define_action_verb") {
+			const manifest = inspectManifest(scratch!).manifest;
+			expect(manifest.action_definitions).toMatchObject([{ action_id: "garden/mark" }]);
+			expect(manifest.trace_kind_definitions ?? []).toEqual([]);
+			return;
+		}
+	}
+	throw new Error("first-place recipe lost its mark action");
 });
 
 it("ranks the empty-world recipe first for first place", () => {
