@@ -3,6 +3,7 @@
 // optional prompt snippet and guidelines. Rendered from the canonical role rosters so that
 // tool documentation can be reviewed and rewritten tool by tool.
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { TOOL_CONTRACTS, TOOL_GROUPS, toolContractsForGroups } from "../../packages/spellkave-tool-contracts/src/metadata.ts";
 import {
   AUTHOR_TOOL_CONTRACTS, DM_TOOL_CONTRACTS, PLAYER_TOOL_CONTRACTS,
@@ -16,8 +17,12 @@ import {
 } from "../../packages/spellkave-tool-contracts/src/tool-examples.ts";
 import { TOOL_LOADER } from "../../packages/spellkave-tool-contracts/src/tool-loading.ts";
 import { generated } from "./docs-reference.mjs";
+import { toolSourceFiles } from "./docs-source-lines.mjs";
 
 const directory = "docs/reference/model-view/";
+const root = fileURLToPath(new URL("../../", import.meta.url));
+// From a model-view page back to the repository root.
+const toRoot = "../../../";
 const rosters = [
   { role: "PLAYER", file: "player.md", tools: PLAYER_TOOL_CONTRACTS },
   { role: "DM", file: "dm.md", tools: DM_TOOL_CONTRACTS },
@@ -107,10 +112,11 @@ const tokens = (chars) => {
 
 function catalogue() {
   const tools = new Map();
+  const sources = toolSourceFiles(root, [...new Set(rosters.flatMap(({ tools: roster }) => roster.map(({ name }) => name)))]);
   for (const { role, file, tools: roster } of rosters) {
     for (const tool of roster) {
       const entry = tools.get(tool.name) ??
-        { tool, roles: [], file, sizes: toolTextSize(tool), fields: fields(tool.parameters), findings: toolTextFindings(tool) };
+        { tool, roles: [], file, source: sources.get(tool.name), sizes: toolTextSize(tool), fields: fields(tool.parameters), findings: toolTextFindings(tool) };
       entry.roles.push(role);
       tools.set(tool.name, entry);
     }
@@ -262,13 +268,15 @@ function indexPage(entries) {
 }
 
 function toolSection(entry) {
-  const { tool, roles, sizes, fields: rows, findings } = entry;
+  const { tool, roles, source, sizes, fields: rows, findings } = entry;
   const at = (location) => findings.filter((finding) => finding.location === location);
   const note = (location) => at(location).length ? ` · Findings: ${inline(findingText(at(location)), false)}` : "";
   const summary = TOOL_TEXT_RULES.map((rule, index) => [rule, ruleCounts(findings)[index]])
     .filter(([, count]) => count).map(([rule, count]) => `${rule} ${count}`).join(", ");
   const lines = [
     `## ${tool.name}`, "",
+    // The preview adds the declaration line; committed Markdown stays line-free.
+    `[Source](${toRoot}${source})`, "",
     `Roles: ${roles.join(", ")} · Total ${number(sizes.total)} chars (${tokens(sizes.total)} tokens) · Description ${number(sizes.description)} · Field descriptions ${number(sizes.fieldDescriptions)} · Schema shape ${number(sizes.shape)} · Snippet + guidelines ${number(sizes.prompt)}${sizes.examples ? ` · Examples ${number(sizes.examples)}` : ""}`, "",
     `Open findings: ${summary || "none"}`, "",
     `**Description** (${number(sizes.description)} chars, tool definition${note("description")})`, "",

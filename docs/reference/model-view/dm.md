@@ -6,6 +6,8 @@
 
 ## spellkave_status
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: DM · Total 91 chars (≈ 40 tokens) · Description 58 · Field descriptions 0 · Schema shape 33 · Snippet + guidelines 0
 
 Open findings: too-short 1
@@ -17,6 +19,8 @@ Open findings: too-short 1
 No parameters.
 
 ## spellkave_events
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: DM · Total 465 chars (≈ 190 tokens) · Description 324 · Field descriptions 40 · Schema shape 101 · Snippet + guidelines 0
 
@@ -34,6 +38,8 @@ Open findings: none
 
 ## spellkave_suggest_next_action
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: DM · Total 477 chars (≈ 190 tokens) · Description 105 · Field descriptions 252 · Schema shape 120 · Snippet + guidelines 0
 
 Open findings: too-short 1
@@ -49,6 +55,8 @@ Open findings: too-short 1
 | `entity_ref` | string | yes |  | 252 |  | EntityRef of the perceiver body to suggest for — not `Actor.actor_id` (the steering principal). Accepts a bare numeric entity id (`42`), `entity:42`, `item:42` (an item is still an entity row; same numeric id), or a manifest key suffix (`core/player`). |
 
 ## spellkave_entity
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: DM · Total 976 chars (≈ 390 tokens) · Description 484 · Field descriptions 374 · Schema shape 118 · Snippet + guidelines 0
 
@@ -66,6 +74,8 @@ Open findings: none
 
 ## spellkave_entity_container
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: DM · Total 292 chars (≈ 120 tokens) · Description 77 · Field descriptions 97 · Schema shape 118 · Snippet + guidelines 0
 
 Open findings: too-short 1
@@ -81,6 +91,8 @@ Open findings: too-short 1
 | `entity_id` | string | yes |  | 97 |  | Contained entity identifier. Returns the container that holds it, or null if it is not contained. |
 
 ## spellkave_observer_knowledge
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: DM · Total 358 chars (≈ 140 tokens) · Description 133 · Field descriptions 103 · Schema shape 122 · Snippet + guidelines 0
 
@@ -98,6 +110,8 @@ Open findings: none
 
 ## spellkave_observer_place_knowledge
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: DM · Total 283 chars (≈ 110 tokens) · Description 80 · Field descriptions 81 · Schema shape 122 · Snippet + guidelines 0
 
 Open findings: too-short 1
@@ -113,6 +127,8 @@ Open findings: too-short 1
 | `observer_id` | string | yes |  | 81 |  | Observer body entity identifier. Returns the place nodes that body has perceived. |
 
 ## spellkave_observer_trace_knowledge
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: DM · Total 390 chars (≈ 160 tokens) · Description 144 · Field descriptions 124 · Schema shape 122 · Snippet + guidelines 0
 
@@ -130,6 +146,8 @@ Open findings: history-marker 2
 
 ## spellkave_entity_body
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: DM · Total 238 chars (≈ 100 tokens) · Description 56 · Field descriptions 64 · Schema shape 118 · Snippet + guidelines 0
 
 Open findings: too-short 1
@@ -146,6 +164,8 @@ Open findings: too-short 1
 
 ## spellkave_actor_principals
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: DM · Total 298 chars (≈ 120 tokens) · Description 265 · Field descriptions 0 · Schema shape 33 · Snippet + guidelines 0
 
 Open findings: none
@@ -157,6 +177,8 @@ Open findings: none
 No parameters.
 
 ## spellkave_session_open
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: DM · Total 572 chars (≈ 230 tokens) · Description 258 · Field descriptions 132 · Schema shape 182 · Snippet + guidelines 0
 
@@ -174,6 +196,8 @@ Open findings: none
 | `participants_csv` | string | no |  | 94 |  | Optional comma-separated participant body ids the caller directly controls. Defaults to empty. |
 
 ## spellkave_session_close
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: DM · Total 1,064 chars (≈ 430 tokens) · Description 115 · Field descriptions 294 · Schema shape 655 · Snippet + guidelines 0
 
@@ -197,6 +221,8 @@ Open findings: missing-description 4, too-short 1
 
 ## spellkave_session_move
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: DM · Total 422 chars (≈ 170 tokens) · Description 129 · Field descriptions 65 · Schema shape 228 · Snippet + guidelines 0
 
 Open findings: none
@@ -214,6 +240,8 @@ Open findings: none
 
 ## spellkave_release_claim
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: DM · Total 371 chars (≈ 150 tokens) · Description 151 · Field descriptions 100 · Schema shape 120 · Snippet + guidelines 0
 
 Open findings: none
@@ -230,6 +258,8 @@ Open findings: none
 
 ## spellkave_wake_up
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: DM · Total 225 chars (≈ 90 tokens) · Description 192 · Field descriptions 0 · Schema shape 33 · Snippet + guidelines 0
 
 Open findings: none
@@ -241,6 +271,8 @@ Open findings: none
 No parameters.
 
 ## spellkave_take_npc_control
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: DM · Total 771 chars (≈ 310 tokens) · Description 248 · Field descriptions 0 · Schema shape 523 · Snippet + guidelines 0
 
@@ -262,6 +294,8 @@ Open findings: missing-description 6
 | `reason` | string | yes |  | 0 | missing-description |  |
 
 ## spellkave_return_npc_control
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: DM · Total 646 chars (≈ 260 tokens) · Description 216 · Field descriptions 0 · Schema shape 430 · Snippet + guidelines 0
 

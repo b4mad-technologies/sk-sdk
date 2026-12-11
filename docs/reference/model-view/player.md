@@ -6,6 +6,8 @@
 
 ## spellkave_orient
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 1,552 chars (≈ 620 tokens) · Description 1,046 · Field descriptions 333 · Schema shape 173 · Snippet + guidelines 0
 
 Open findings: none
@@ -23,6 +25,8 @@ Open findings: none
 
 ## spellkave_self_summary
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 1,498 chars (≈ 600 tokens) · Description 1,436 · Field descriptions 0 · Schema shape 62 · Snippet + guidelines 0
 
 Open findings: none
@@ -34,6 +38,8 @@ Open findings: none
 No parameters.
 
 ## spellkave_self_states
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: PLAYER · Total 1,967 chars (≈ 790 tokens) · Description 1,029 · Field descriptions 314 · Schema shape 624 · Snippet + guidelines 0
 
@@ -56,6 +62,8 @@ Open findings: none
 
 ## spellkave_scene
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 2,682 chars (≈ 1.1k tokens) · Description 1,813 · Field descriptions 438 · Schema shape 431 · Snippet + guidelines 0
 
 Open findings: too-long 1
@@ -75,6 +83,8 @@ Open findings: too-long 1
 
 ## spellkave_scene_detail
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 3,049 chars (≈ 1.2k tokens) · Description 1,941 · Field descriptions 855 · Schema shape 253 · Snippet + guidelines 0
 
 Open findings: too-long 1
@@ -93,6 +103,8 @@ Open findings: too-long 1
 | `target_ref` | string | no |  | 278 |  | Alternative addressing, the same typed reference spellkave_manipulate and spellkave_communicate take (entity:156, item:157, actor:7): reads a current scene target or an item:N child disclosed through an exposed container, and returns its rev. One of &#123;handle, rev&#125; or target_ref. |
 
 ## spellkave_map
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: PLAYER · Total 5,441 chars (≈ 2.2k tokens) · Description 1,112 · Field descriptions 2,808 · Schema shape 858 · Snippet + guidelines 663
 
@@ -128,6 +140,8 @@ Open findings: guideline-names-tool 4, too-long 1
 
 ## spellkave_move
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 4,066 chars (≈ 1.6k tokens) · Description 2,185 · Field descriptions 1,062 · Schema shape 819 · Snippet + guidelines 0
 
 Open findings: missing-description 5, too-long 1
@@ -153,6 +167,8 @@ Open findings: missing-description 5, too-long 1
 
 ## spellkave_inventory
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 1,369 chars (≈ 550 tokens) · Description 798 · Field descriptions 306 · Schema shape 265 · Snippet + guidelines 0
 
 Open findings: none
@@ -172,6 +188,8 @@ Open findings: none
 
 ## spellkave_item_detail
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 1,760 chars (≈ 700 tokens) · Description 715 · Field descriptions 792 · Schema shape 253 · Snippet + guidelines 0
 
 Open findings: none
@@ -190,6 +208,8 @@ Open findings: none
 | `target_ref` | string | no |  | 225 |  | Alternative addressing, the same typed reference spellkave_manipulate takes (item:157 or entity:157): the current inventory row for that item is read without a rev, and its rev is returned. One of &#123;handle, rev&#125; or target_ref. |
 
 ## spellkave_traces
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: PLAYER · Total 1,745 chars (≈ 700 tokens) · Description 1,198 · Field descriptions 184 · Schema shape 363 · Snippet + guidelines 0
 
@@ -212,6 +232,8 @@ Open findings: none
 
 ## spellkave_trace_detail
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 818 chars (≈ 330 tokens) · Description 388 · Field descriptions 228 · Schema shape 202 · Snippet + guidelines 0
 
 Open findings: none
@@ -228,6 +250,8 @@ Open findings: none
 | `handle` | string | yes |  | 61 |  | Stable trace handle, e.g. t:4 — copied from spellkave_traces. |
 
 ## spellkave_session_status
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: PLAYER · Total 924 chars (≈ 370 tokens) · Description 259 · Field descriptions 362 · Schema shape 303 · Snippet + guidelines 0
 
@@ -248,6 +272,8 @@ Open findings: none
 
 ## spellkave_reaction_options
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 385 chars (≈ 150 tokens) · Description 158 · Field descriptions 53 · Schema shape 174 · Snippet + guidelines 0
 
 Open findings: none
@@ -265,6 +291,8 @@ Open findings: none
 
 ## spellkave_intervention_windows
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 932 chars (≈ 370 tokens) · Description 705 · Field descriptions 53 · Schema shape 174 · Snippet + guidelines 0
 
 Open findings: none
@@ -281,6 +309,8 @@ Open findings: none
 | `cursor` | string | no |  | 39 |  | Opaque next_cursor from the prior page. |
 
 ## spellkave_react_option
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: PLAYER · Total 2,208 chars (≈ 880 tokens) · Description 1,216 · Field descriptions 636 · Schema shape 356 · Snippet + guidelines 0
 
@@ -301,6 +331,8 @@ Open findings: none
 
 ## spellkave_end_turn
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 1,021 chars (≈ 410 tokens) · Description 959 · Field descriptions 0 · Schema shape 62 · Snippet + guidelines 0
 
 Open findings: none
@@ -312,6 +344,8 @@ Open findings: none
 No parameters.
 
 ## spellkave_manipulation_context
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: PLAYER · Total 2,885 chars (≈ 1.2k tokens) · Description 1,367 · Field descriptions 1,103 · Schema shape 415 · Snippet + guidelines 0
 
@@ -331,6 +365,8 @@ Open findings: none
 | `wait_for_prompt_ms` | number | no |  | 334 |  | Optional. When prompts&#91;&#93; holds no open, unanswered prompt yet, wait up to this many milliseconds for one to open before returning (a prompt opens one to three ticks after the answer that leads to it). Returns as soon as one opens, or at the deadline with prompts&#91;&#93; as it is then; the host may cap the wait. Omit for an immediate read. |
 
 ## spellkave_manipulate
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: PLAYER · Total 3,664 chars (≈ 1.5k tokens) · Description 747 · Field descriptions 2,025 · Schema shape 892 · Snippet + guidelines 0
 
@@ -358,6 +394,8 @@ Open findings: missing-description 5, history-marker 1, too-long 1
 
 ## spellkave_communicate
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 2,644 chars (≈ 1.1k tokens) · Description 980 · Field descriptions 1,258 · Schema shape 406 · Snippet + guidelines 0
 
 Open findings: too-long 1
@@ -378,6 +416,8 @@ Open findings: too-long 1
 
 ## spellkave_sense_context
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 334 chars (≈ 130 tokens) · Description 272 · Field descriptions 0 · Schema shape 62 · Snippet + guidelines 0
 
 Open findings: none
@@ -389,6 +429,8 @@ Open findings: none
 No parameters.
 
 ## spellkave_sense
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: PLAYER · Total 1,183 chars (≈ 470 tokens) · Description 178 · Field descriptions 315 · Schema shape 690 · Snippet + guidelines 0
 
@@ -413,6 +455,8 @@ Open findings: missing-description 5
 
 ## spellkave_offer_control
 
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
 Roles: PLAYER · Total 432 chars (≈ 170 tokens) · Description 202 · Field descriptions 85 · Schema shape 145 · Snippet + guidelines 0
 
 Open findings: none
@@ -428,6 +472,8 @@ Open findings: none
 | `identity` | string | yes |  | 85 |  | Login identity to consent to steering this primary body; authority is still required. |
 
 ## spellkave_withdraw_control
+
+[Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 Roles: PLAYER · Total 379 chars (≈ 150 tokens) · Description 183 · Field descriptions 51 · Schema shape 145 · Snippet + guidelines 0
 
