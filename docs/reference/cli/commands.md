@@ -853,25 +853,35 @@ Nothing is written when validation fails. Exit: 0 written, 2 diagnostics (no wri
 ```text
 sk seed — Load compiled world manifests into a running world over websocket
 
-sk seed <root>... [--tolerate-applied] [--dry-run]
+sk seed <root>... [--tolerate-applied] [--replace] [--dry-run]
 
 Load compiled world manifests into a running world module. A root is a manifest file or a
 directory containing manifest.toml. Each root is sent with its [[include]] files as one
 whole-manifest apply over the websocket connection. Roots are applied in the order given, so
 name dependencies first (ruleset, then shared content, then the adventure).
 
+A seed replaces each bundle the root names: the world first deletes every entity (player,
+npc, item) of that bundle, then writes the root's rows. Before sending a root, sk seed reads
+which entities the world holds for those bundles and refuses the root if any of them is
+missing from its [[entities]] rows. A first seed and a re-seed that keeps every entity pass.
+
 The world is the author connection: --profile <name>, else SPELLKAVE_URL and SPELLKAVE_DB,
 else the current context (`sk config view` shows which). The connection's identity needs the
 right to apply a world manifest; on a fresh local module that is the publishing identity.
+Reading the world's entities also needs that publishing identity.
 
-  --dry-run            read and flatten every root, report size and hash, connect to nothing
+  --dry-run            read and flatten every root, report size and hash, connect to nothing;
+                       the entity check needs the world, so it does not run
   --tolerate-applied   a root the world has already sealed counts as success
+  --replace            skip the entity check and delete what the root does not list
 
 All roots are read before the first one is sent; an unreadable root or a missing include
-stops the run with nothing applied. The run stops at the first root the server refuses.
-Output: one seed_root record per root, then one seed_result record.
+stops the run with nothing applied. The run stops at the first root that is refused; earlier
+roots stay applied. Output: one seed_root record per root, then one seed_result record. A
+root refused by the entity check is a failed record with code seed_entities_missing, or
+seed_loss_check_unavailable when the world's entities could not be read.
 
-Exit: 0 every root applied, 2 the server refused a root, 1 usage, input or connection failure.
+Exit: 0 every root applied, 2 a root was refused, 1 usage, input or connection failure.
 ```
 
 ### `sk skill`

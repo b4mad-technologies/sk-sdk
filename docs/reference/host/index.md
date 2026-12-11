@@ -15,6 +15,7 @@ Entry point: `packages/spellkave-host/src/index.ts`
 - [`ActorlessSeatPorts`](#export-actorlessseatports)
 - [`AdmittedMapAsset`](#export-admittedmapasset)
 - [`AuthenticatedWorldKey`](#export-authenticatedworldkey)
+- [`AuthoredEntityKeysRead`](#export-authoredentitykeysread)
 - [`BINDING_HASH_LENGTH`](#export-binding_hash_length)
 - [`BuiltMapExport`](#export-builtmapexport)
 - [`CanonicalBinding`](#export-canonicalbinding)
@@ -80,6 +81,7 @@ Entry point: `packages/spellkave-host/src/index.ts`
 - [`openSession`](#export-opensession)
 - [`openWorldAuthorBinding`](#export-openworldauthorbinding)
 - [`openWorldBinding`](#export-openworldbinding)
+- [`readAuthoredEntityKeys`](#export-readauthoredentitykeys)
 - [`requireSessionCredential`](#export-requiresessioncredential)
 - [`webCryptoSha256Hex`](#export-webcryptosha256hex)
 
@@ -192,6 +194,24 @@ handshake.
 interface AuthenticatedWorldKey extends WorldTarget {
     readonly identity: string;
 }
+```
+
+<a id="export-authoredentitykeysread"></a>
+
+### `AuthoredEntityKeysRead`
+
+[Source](../../../packages/spellkave-host/src/world-manifest.ts)
+
+Authored entity keys the world holds per asked bundle, or why they could not be read.
+
+```ts
+type AuthoredEntityKeysRead = {
+    readonly available: true;
+    readonly keys: Readonly<Record<string, readonly string[]>>;
+} | {
+    readonly available: false;
+    readonly reason: string;
+};
 ```
 
 <a id="export-binding_hash_length"></a>
@@ -1337,9 +1357,13 @@ function createWorldPublisherSqlReader(world: WorldBinding, options: WorldTarget
 [Source](../../../packages/spellkave-host/src/world-manifest.ts)
 
 Whole-manifest apply over an actorless owner's guarded cache and update stream.
+`token` lets the authored-entity read use the publisher SQL route.
 
 ```ts
-function createWorldSeedPort(world: WorldBinding): Promise<{
+function createWorldSeedPort(world: WorldBinding, options?: {
+    token?: string;
+}): Promise<{
+    readAuthoredEntityKeys: (bundleIds: readonly string[]) => Promise<AuthoredEntityKeysRead>;
     applyWorldManifest: (toml: string, options: SeedApplyOptions) => Promise<import("@spellkave/world-client").ManifestApplyResult>;
     close: () => void;
 }>;
@@ -1477,6 +1501,22 @@ refresh and additional daemon operations are deliberately separate from this cor
 
 ```ts
 function openWorldBinding(target: WorldTarget, deps: WorldBindingDeps): Promise<WorldBinding>;
+```
+
+<a id="export-readauthoredentitykeys"></a>
+
+### `readAuthoredEntityKeys`
+
+[Source](../../../packages/spellkave-host/src/world-manifest.ts)
+
+Read which authored entities (players, npcs, items) the world holds for each
+asked bundle. The full mapping is publisher-only, so it is read with one
+authenticated publisher SQL statement; the caller-filtered view may omit rows.
+Without that read, a bundle the world does not list in `mod_bundle` holds
+nothing; any other bundle makes the read unavailable.
+
+```ts
+function readAuthoredEntityKeys(world: WorldBinding, bundleIds: readonly string[], query: () => SqlQuery): Promise<AuthoredEntityKeysRead>;
 ```
 
 <a id="export-requiresessioncredential"></a>

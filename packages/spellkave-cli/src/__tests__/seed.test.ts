@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import type { AuthoredEntityKeysRead } from "@spellkave/host";
 import type { ManifestApplyResult } from "@spellkave/world-client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -15,6 +16,8 @@ import {
 	type ConnectSeed,
 	flattenSeedRoot,
 	parseSeedArgs,
+	SEED_ENTITIES_MISSING,
+	SEED_LOSS_CHECK_UNAVAILABLE,
 } from "../seed.ts";
 import { collect } from "./helpers.ts";
 
@@ -29,15 +32,22 @@ interface FakeWorld {
 	applied: string[];
 	labels: string[];
 	tolerate: boolean[];
+	/** Each authored-entity read, by the bundles it asked for. */
+	reads: string[][];
 	closed: number;
 }
 
-function fakeWorld(verdicts: ManifestApplyResult[] = []): FakeWorld {
+/** `held` is what the world holds as authored entity keys per bundle, or a failed read. */
+function fakeWorld(
+	verdicts: ManifestApplyResult[] = [],
+	held: Record<string, string[]> | { unavailable: string } = {},
+): FakeWorld {
 	const world: FakeWorld = {
 		connections: [],
 		applied: [],
 		labels: [],
 		tolerate: [],
+		reads: [],
 		closed: 0,
 		connectSeed: async (resolved) => {
 			world.connections.push(resolved);
@@ -47,6 +57,12 @@ function fakeWorld(verdicts: ManifestApplyResult[] = []): FakeWorld {
 					world.labels.push(options.label);
 					world.tolerate.push(options.tolerateAlreadyApplied);
 					return verdicts.shift() ?? { ok: true, digest: `digest-${world.applied.length}` };
+				},
+				readAuthoredEntityKeys: async (bundleIds): Promise<AuthoredEntityKeysRead> => {
+					world.reads.push([...bundleIds]);
+					if ("unavailable" in held) return { available: false, reason: held.unavailable as string };
+					const map = held as Record<string, string[]>;
+					return { available: true, keys: Object.fromEntries(bundleIds.map((id) => [id, map[id] ?? []])) };
 				},
 				close: () => {
 					world.closed += 1;
@@ -238,6 +254,124 @@ describe("sk seed", () => {
 		expect(text).toContain("sk seed <root>...");
 		expect(text).toContain("--tolerate-applied");
 		expect(text).toContain("--dry-run");
+		expect(text).toContain("--replace");
+	});
+});
+
+/** A root that names `bundles` and lists `entities` (each `bundle/name`). */
+function writeRoot(dir: string, name: string, bundles: string[], entities: string[]): string {
+	const path = join(dir, `${name}.toml`);
+	writeFileSync(
+		path,
+		'#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\nschema_version = "1.0.0"\n\n' +
+			bundles
+				.map((id) => `[[bundles]]\nbundle_id = "${id}"\ndisplay_name = "${id}"\nauthor = "SDK tests"\nversion = "1.0.0"\n\n`)
+				.join("") +
+			entities
+				.map((key) => `[[entities]]\nbundle_id = "${key.split("/")[0]}"\nentity_def_id = ""\nentity_key = "${key}"\nkind = "item"\n` +
+					`name = "${key}"\nowned_by_entity_key = ""\nplace_node_id = "${key.split("/")[0]}/room"\nquantity = 1\n\n`)
+				.join(""),
+	);
+	return path;
+}
+
+describe("sk seed refuses a root that would delete entities", () => {
+	const saved = { ...process.env };
+	let dir: string;
+
+	beforeEach(() => {
+		process.env.SPELLKAVE_HOME = mkdtempSync(join(tmpdir(), "sk-seed-home-"));
+		process.env.SPELLKAVE_URL = "http://127.0.0.1:4001";
+		process.env.SPELLKAVE_DB = "spellkave-test";
+		process.env.SPELLKAVE_CONNECT_TOKEN = "test-token";
+		dir = mkdtempSync(join(tmpdir(), "sk-seed-"));
+	});
+
+	afterEach(() => {
+		for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+		Object.assign(process.env, saved);
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	it("applies when the world holds nothing for the root's bundle", async () => {
+		const world = fakeWorld();
+		const root = writeRoot(dir, "scratch", ["scratch"], ["scratch/a"]);
+		const { code, records } = await sk(world, ["seed", root]);
+		expect(code).toBe(EXIT_OK);
+		expect(world.reads).toEqual([["scratch"]]);
+		expect(world.applied).toHaveLength(1);
+		expect(records[0]).toMatchObject({ status: "applied" });
+	});
+
+	it("applies when the root lists every entity the world holds", async () => {
+		const world = fakeWorld([], { scratch: ["scratch/a", "scratch/b"] });
+		const root = writeRoot(dir, "scratch", ["scratch"], ["scratch/a", "scratch/b", "scratch/new"]);
+		const { code } = await sk(world, ["seed", root]);
+		expect(code).toBe(EXIT_OK);
+		expect(world.applied).toHaveLength(1);
+	});
+
+	it("refuses a root that misses an entity, sends nothing for it and stops", async () => {
+		const held = ["a", "b", "c", "d", "e", "f", "g"].map((name) => `scratch/${name}`);
+		const world = fakeWorld([], { scratch: held });
+		const partial = writeRoot(dir, "scratch", ["scratch"], ["scratch/a"]);
+		const { code, records, result, err } = await sk(world, ["seed", CATALOG_DIR, partial, MAPPED]);
+
+		expect(code).toBe(EXIT_IN_WORLD);
+		// The first root went out; the refused root and the root after it did not.
+		expect(world.applied).toHaveLength(1);
+		expect(world.closed).toBe(1);
+		expect(records).toHaveLength(3);
+		expect(records[0]).toMatchObject({ root: CATALOG_DIR, status: "applied" });
+		expect(records[1]).toMatchObject({ kind: "seed_root", root: partial, status: "failed", code: SEED_ENTITIES_MISSING });
+		const detail = String(records[1]?.detail);
+		expect(detail).toContain('bundle "scratch": 6 entities');
+		expect(detail).toContain("scratch/b, scratch/c, scratch/d, scratch/e, scratch/f and 1 more");
+		expect(detail).not.toContain("scratch/g");
+		expect(detail).toContain("--replace");
+		expect(detail).toContain("Nothing was sent for this root.");
+		expect(detail).toContain("Earlier roots in this run stay applied.");
+		expect(result).toMatchObject({ kind: "seed_result", ok: false, roots: 3, applied: 1 });
+		expect(err.join("\n")).toContain("--replace");
+	});
+
+	it("--replace skips the check and seeds as before", async () => {
+		const world = fakeWorld([], { scratch: ["scratch/a", "scratch/b"] });
+		const partial = writeRoot(dir, "scratch", ["scratch"], ["scratch/a"]);
+		const { code, records } = await sk(world, ["seed", partial, "--replace"]);
+		expect(code).toBe(EXIT_OK);
+		expect(world.reads).toEqual([]);
+		expect(world.applied).toHaveLength(1);
+		expect(records[0]).toMatchObject({ status: "applied" });
+	});
+
+	it("refuses when the world's entities cannot be read, and says how to skip the check", async () => {
+		const world = fakeWorld([], { unavailable: "reading authored entities needs publisher access" });
+		const root = writeRoot(dir, "scratch", ["scratch"], ["scratch/a"]);
+		const { code, records } = await sk(world, ["seed", root]);
+		expect(code).toBe(EXIT_IN_WORLD);
+		expect(world.applied).toHaveLength(0);
+		expect(records[0]).toMatchObject({ status: "failed", code: SEED_LOSS_CHECK_UNAVAILABLE });
+		expect(String(records[0]?.detail)).toContain("needs publisher access");
+		expect(String(records[0]?.detail)).toContain("--replace");
+		expect(String(records[0]?.detail)).not.toContain("Earlier roots");
+	});
+
+	it("checks every bundle of a root and names only the one that would lose entities", async () => {
+		const world = fakeWorld([], { one: ["one/a"], two: ["two/a", "two/b"] });
+		const root = writeRoot(dir, "pair", ["one", "two"], ["one/a", "two/a"]);
+		const { code, records } = await sk(world, ["seed", root]);
+		expect(code).toBe(EXIT_IN_WORLD);
+		expect(world.reads).toEqual([["one", "two"]]);
+		expect(world.applied).toHaveLength(0);
+		const detail = String(records[0]?.detail);
+		expect(detail).toContain('bundle "two": 1 entity (two/b)');
+		expect(detail).not.toContain('bundle "one"');
+
+		const complete = fakeWorld([], { one: ["one/a"], two: ["two/a", "two/b"] });
+		const full = writeRoot(dir, "full", ["one", "two"], ["one/a", "two/a", "two/b"]);
+		expect((await sk(complete, ["seed", full])).code).toBe(EXIT_OK);
+		expect(complete.applied).toHaveLength(1);
 	});
 });
 
@@ -258,6 +392,8 @@ describe("parseSeedArgs", () => {
 			roots: ["a", "b"],
 			dryRun: true,
 			tolerateApplied: true,
+			replace: false,
 		});
+		expect(parseSeedArgs(["a", "--replace"]).replace).toBe(true);
 	});
 });

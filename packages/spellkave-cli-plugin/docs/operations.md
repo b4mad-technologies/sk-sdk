@@ -836,6 +836,14 @@ are unchanged. Existing seed root/result/connector exports remain usable;
 `ConnectSeed`, apply options and `applySeedRoots` accept optional cancellation
 without changing previous calls.
 
+A seed replaces each bundle a root names, deleting the entities the world holds
+for it. `SeedTarget.readAuthoredEntityKeys(bundleIds)` reports those entity keys,
+or that they could not be read. Before it sends a root, `applySeedRoots` refuses
+it as a `failed` record when a held key is missing from the root's `entities`
+rows (code `seed_entities_missing`) or the read is unavailable (code
+`seed_loss_check_unavailable`), and stops the run. Its `replace` option, and the
+seed operation's optional `replace` parameter, skip that check.
+
 Seed stdout timing changes deliberately: durable `seed_root` records and the final
 `seed_result` are now rendered in order **after body and cleanup settle**. As each
 root lands, a message-only `OperationProgress` update reaches stderr in every

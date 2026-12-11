@@ -5,7 +5,7 @@ to fill a fresh world with a ruleset and an adventure, or to add one more
 bundle to a world that already has content.
 
 ```sh
-sk seed <root>... [--tolerate-applied] [--dry-run]
+sk seed <root>... [--tolerate-applied] [--replace] [--dry-run]
 ```
 
 A **root** is a manifest file, or a directory that contains `manifest.toml`.
@@ -36,6 +36,31 @@ sk seed \
   <shared-content-root> \
   <adventure-root>
 ```
+
+## A seed replaces the bundle
+
+A seed root names one or more bundles in its `[[bundles]]` rows. For each of
+those bundles the world first deletes every entity it holds (players, npcs and
+items), then writes the root's rows. A root that lists only a few entities
+would delete all the others.
+
+So before it sends a root, `sk seed` reads which entities the world holds for
+the root's bundles. If any of them is missing from the root's `[[entities]]`
+rows, it refuses the root and sends nothing for it. The record names the
+bundle, how many entities would be lost and the first few of them.
+
+- A first seed passes: the world holds nothing for the bundle yet.
+- A re-seed that still lists every entity passes.
+- `--replace` skips the check and seeds anyway, deleting what the root does
+  not list.
+
+Reading the entities needs the identity that published the module. If the
+check cannot run (another identity, or the read fails) and the world already
+has one of the root's bundles, `sk seed` refuses the root and says so; use
+`--replace` to seed without the check. `--dry-run` connects to nothing, so the
+check does not run there.
+
+## Order
 
 Roots are applied **in the order given**. Name dependencies first: the
 ruleset, then shared content, then the adventure. `sk seed` does not read
@@ -74,6 +99,7 @@ outcome with its `MF-*` code (refusal). A large ruleset can take a while.
 | --- | --- |
 | `--dry-run` | Read and flatten every root, print size and SHA-256, connect to nothing. |
 | `--tolerate-applied` | A root the world has already sealed counts as success. Use it to rerun a sequence after one root failed. |
+| `--replace` | Skip the check that refuses a root which would delete entities. The root replaces its bundles as sent. |
 
 ## What you get back
 
@@ -91,11 +117,14 @@ One `seed_root` record per root, then one `seed_result` record
   manifest again before it seals.
 - A `failed` record carries the server's `detail` and, when the server
   recorded one, its `code`.
+- A root that `sk seed` refused before sending is also `failed`, with code
+  `seed_entities_missing` (it would delete entities) or
+  `seed_loss_check_unavailable` (the check could not run).
 
 | Exit | Meaning |
 | --- | --- |
 | 0 | Every root was applied (or tolerated as already applied). |
-| 2 | The server refused a root. Earlier roots stay applied; later roots were not sent. |
+| 2 | A root was refused, by the server or by the entity check. Earlier roots stay applied; later roots were not sent. |
 | 1 | Usage error, unreadable root, missing include, or connection failure. |
 
 All roots are read before the first one is sent. An unreadable root or a
@@ -106,8 +135,9 @@ bundle offline, run `sk validate <root> --bundle --dep <dependency>...`.
 
 ## `sk seed` or `sk apply -k`?
 
-- `sk seed` is the first load: whole manifests, in order, no comparison with
-  what the world holds. It records no applyset memory.
+- `sk seed` is the first load: whole manifests, in order. Each root replaces
+  its bundles; the only comparison with the world is the check that refuses a
+  root which would delete entities. It records no applyset memory.
 - `sk apply -k <root>` is the maintained path for content you keep editing: it
   compares the root with the world, applies the difference and remembers what
   the applyset owns, so a later apply can prune removed rows.
