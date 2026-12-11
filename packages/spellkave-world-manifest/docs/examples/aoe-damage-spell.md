@@ -28,8 +28,8 @@ frame_write = { ForEachActorInRadius = {
 } }
 ```
 
-Both `predicate_source` and `delta_source` are authored DSL expressions
-(ADR-0045): the predicate is a per-target **Bool** evaluated once per selected
+Both `predicate_source` and `delta_source` are authored DSL expressions:
+the predicate is a per-target **Bool** evaluated once per selected
 actor, and the delta is an **Int** expression evaluated per target. Each actor
 rolls its own `d20` save and its own `d6` damage from a distinct draw chunk.
 
@@ -40,9 +40,8 @@ rolls its own `d20` save and its own `d6` damage from a distinct draw chunk.
 | `ForEachActorInRadius` | Selects actors an authored area shape covers, then runs `body` once per actor. | `FrameWriteOp::ForEachActorInRadius` (kernel) |
 | `ModifyResource` | Per-target read-modify-write of a resource by `delta_source`, an authored DSL Int expression. | `FrameWriteOp::ModifyResource` (kernel) |
 
-Both landed for AoE use via **CR-8 / ADR-0042** (the apply-path wiring) and the
-`MF-VAL-217` resource lint. Before that, an AoE damage row admitted but did
-nothing — the original motivation for #266.
+Both landed for AoE use via the apply-path wiring and the `MF-VAL-217`
+resource lint. Before that, an AoE damage row admitted but did nothing.
 
 ### The bindings that matter
 
@@ -71,31 +70,31 @@ rows.
 
 The `ModifyResource` body names `resource = "aoe_blast/hp"`. That string **must**
 match a `resource_definitions` row or the lint rejects the bundle
-(`MF-VAL-217 Fatal`). This is the guard that closed the worst silent-no-op class
-from #266: a typo'd or undefined resource no longer admits-then-does-nothing —
+(`MF-VAL-217 Fatal`). This is the guard that closed the worst silent-no-op class:
+a typo'd or undefined resource no longer admits-then-does-nothing —
 it fails loudly at validate time.
 
 Note `initial_value = 30`: an un-instantiated pool seeds at `min_value` (0), so
 without an explicit full-HP start, every `-7` clamps to 0 on first hit.
 
-## What this does NOT express — open #266 axes
+## What this does NOT express — open axes
 
 This example is honest scaffolding. The AoE *selection* and flat *application*
 work; a faithful 5e spell still cannot be authored. Each gap below is a live
-#266 axis:
+axis:
 
 | Axis | Status | Why |
 |---|---|---|
-| AoE selection + apply-path | ✅ **works** | CR-8 / ADR-0042 |
+| AoE selection + apply-path | ✅ **works** | apply-path wiring |
 | Resource-existence guard | ✅ **works** | MF-VAL-217 |
-| **Dice damage** (`1d6`) | ✅ **works** | `delta_source = "-d6"` rolls 1d6 (ADR-0045 D-1). Arithmetic (`+ - * /`), grouping, and `cond(..)` compose — save-for-half is `delta_source = "cond(d20 >= 13, 0 - d6 / 2, 0 - d6)"`. |
-| **Saving throws** | ✅ **works** | `predicate_source` is a per-target DSL Bool (ADR-0045 D-2). Here `"d20 < 13"` is a flat DEX save; a stat-modified save reads `actor.stat('..')` once the target carries that stat. |
-| **Damage type** | ❌ open | `resource` says "subtract HP", not "as fire damage"; no resistance/immunity routing (ADR-0045 G-3). |
+| **Dice damage** (`1d6`) | ✅ **works** | `delta_source = "-d6"` rolls 1d6. Arithmetic (`+ - * /`), grouping, and `cond(..)` compose — save-for-half is `delta_source = "cond(d20 >= 13, 0 - d6 / 2, 0 - d6)"`. |
+| **Saving throws** | ✅ **works** | `predicate_source` is a per-target DSL Bool. Here `"d20 < 13"` is a flat DEX save; a stat-modified save reads `actor.stat('..')` once the target carries that stat. |
+| **Damage type** | ❌ open | `resource` says "subtract HP", not "as fire damage"; no resistance/immunity routing. |
 | **Target-count cap** | ❌ open | "one or two creatures" — the selector hits *all* in radius. |
 | **Level scaling** | ❌ open | No level-indexed dice / tier table. |
-| **Range gate (placement)** | ✅ **works** | The affordance's `range_m` (ADR-0053) lets the cast act on a distant cell/entity within metric range; `0.0` = touch. Per-caster range *modifiers* (folding a caster bonus into `range_m`) are still deferred. |
+| **Range gate (placement)** | ✅ **works** | The affordance's `range_m` lets the cast act on a distant cell/entity within metric range; `0.0` = touch. Per-caster range *modifiers* (folding a caster bonus into `range_m`) are still deferred. |
 
-Saving throws were deliberately *never* a kernel primitive — ADR-0045 made them
+Saving throws were deliberately *never* a kernel primitive — they are
 a **composition** of the generic DSL (`d20`/`roll`, arithmetic, comparison,
 `cond`) carried on `predicate_source`/`delta_source`, exactly as planned. The
 kernel gained one content-neutral `cond` op and no save/damage concept.

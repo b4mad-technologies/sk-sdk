@@ -296,7 +296,7 @@ profile = "damage-type-routing"
 
 [[niche_definitions]]
 bundle_id = "damage_routing"
-description = "WA-CAP-002 (sk-0m4.69): capability:* niches require an explicit provider."
+description = "WA-CAP-002: capability:* niches require an explicit provider."
 display_name = "Cast Fire Bolt (actor-carried)"
 niche_id = "capability:damage_routing/spell/fire_bolt"
 predicate_source = ""

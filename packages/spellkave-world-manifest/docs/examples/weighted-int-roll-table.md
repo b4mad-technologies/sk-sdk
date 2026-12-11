@@ -4,9 +4,9 @@ A worked authoring of a **non-uniform, non-identity** int `roll_table`. Use
 this shape for weighted draws (encounter severity, loot tiers, omen tables).
 
 **Do not** author a die as an identity-mapped uniform 1..N weight-1 int
-table — that is MF-VAL-317 Fatal (sk-s1e / #2184). Author dice as DSL
+table — that is MF-VAL-317 Fatal. Author dice as DSL
 expressions (`1d8`, `d20`, `2d6 + 3`) or an
-`entity_definition_item_dsl_source` slot (sk-84i.2 `.source`).
+`entity_definition_item_dsl_source` slot (`.source`).
 
 The complete manifest form is
 [`weighted-int-roll-table.toml`](./weighted-int-roll-table.toml).
