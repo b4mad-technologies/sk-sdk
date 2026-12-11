@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
@@ -57,7 +57,7 @@ it("includes inspected packages with an incompatible plugin contract", async () 
 });
 
 it("reads the resolved external package manifest at runtime even when exports hide it", async () => {
-	const root = scratch(), packageDir = join(root, "node_modules", "external-version"); mkdirSync(packageDir, { recursive: true });
+	const root = realpathSync(scratch()), packageDir = join(root, "node_modules", "external-version"); mkdirSync(packageDir, { recursive: true });
 	const manifest = join(root, "package.json"), source = join(packageDir, "package.json");
 	writeFileSync(manifest, JSON.stringify({ sk: { plugins: [{ package: "external-version", group: "external" }] } }));
 	writeFileSync(join(packageDir, "index.mjs"), 'export default { package: "external-version", root: { kind: "group", name: "external", description: "External", children: [] } };');
