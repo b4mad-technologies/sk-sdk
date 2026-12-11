@@ -71,3 +71,11 @@ docs/sdk/typescript-sdk.md:ForEachActorInRadius # Frame-write op of the manifest
 
 # Snapshot subpath migration
 docs/sdk/typescript-sdk.md:@spellkave/world-client/replay # Retired subpath named only to direct existing snapshot imports to @spellkave/world-client/snapshot.
+
+# Tutorial contract: page front matter keys, check names and server tables
+docs/maintainers/README.md:tutorial_id # Tutorial front matter key read by scripts/lib/docs-tutorials.mjs.
+docs/maintainers/README.md:tutorial_requires # Tutorial front matter key read by scripts/lib/docs-tutorials.mjs.
+docs/maintainers/README.md:seated_player # Check name in the sk tutorial check record.
+docs/maintainers/README.md:accepted_move # Check name in the sk tutorial check record.
+docs/maintainers/README.md:raw_actor_identity # Server table read through publisher SQL by sk tutorial check.
+docs/maintainers/README.md:raw_evaluation_provenance # Server table read through publisher SQL by sk tutorial check.

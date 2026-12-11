@@ -1,0 +1,82 @@
+import { Type } from "typebox";
+import { defineOperation, OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
+
+/** Read port of a tutorial check: publisher SQL plus the identity that is reading. */
+export interface TutorialWorldReader {
+	readonly identity: string;
+	query(sql: string): Promise<Record<string, unknown>[]>;
+}
+/** One condition of a tutorial's end state, with what the world showed. */
+export interface TutorialCheck { readonly name: string; readonly pass: boolean; readonly detail: string }
+/** The machine-readable verdict; `pass` is true only when every check passes. */
+export interface TutorialCheckResult { readonly tutorial: string; readonly pass: boolean; readonly checks: readonly TutorialCheck[] }
+
+type Row = Record<string, unknown>;
+const hex = (identity: unknown) => String(identity).toLowerCase().replace(/^0x/, "");
+const variant = (value: unknown) => String((value as { tag?: unknown } | undefined)?.tag).toLowerCase();
+function id(value: unknown): string {
+	if (typeof value !== "bigint" && !(typeof value === "number" && Number.isSafeInteger(value))) throw new Error("The world returned a malformed id.");
+	return String(value);
+}
+
+/**
+ * Seated player: a primary, person-provenance binding of an identity other than the reader's, so
+ * the author's own presence and service-driven NPCs do not count. Accepted move: a succeeded
+ * affordance evaluation (move, manipulate or sense) that such a player made with their own body.
+ */
+async function firstWorld(world: TutorialWorldReader): Promise<TutorialCheck[]> {
+	const self = hex(world.identity);
+	const players = (await world.query("SELECT * FROM raw_actor_identity"))
+		.filter(row => row.role === "primary" && variant(row.provenance) === "person" && hex(row.identity) !== self);
+	let accepted = 0, refused = 0;
+	for (const player of players) {
+		const actors: Row[] = await world.query(`SELECT current_body FROM actor WHERE actor_id = ${id(player.actor_id)}`);
+		for (const actor of actors) {
+			const evaluations = (await world.query(`SELECT * FROM raw_evaluation_provenance WHERE owner_body_entity_id = ${id(actor.current_body)}`))
+				.filter(row => variant(row.kind) === "affordance" && hex(row.acting_identity) === hex(player.identity));
+			for (const row of evaluations) {
+				if (variant(row.status) === "succeeded") accepted += 1;
+				else refused += 1;
+			}
+		}
+	}
+	return [
+		{ name: "seated_player", pass: players.length > 0,
+			detail: players.length > 0 ? `${players.length} player binding(s) found.`
+				: "No player is seated: no identity other than this profile's holds a primary person binding. Create one with sk player create." },
+		{ name: "accepted_move", pass: accepted > 0,
+			detail: accepted > 0 ? `${accepted} accepted move(s) by a seated player.`
+				: `No accepted move by a seated player (${refused} not accepted). Let the player agent take an action.` },
+	];
+}
+
+/** One entry per tutorial; the key is the `tutorial_id` of its page. */
+const TUTORIAL_CHECKS: ReadonlyMap<string, (world: TutorialWorldReader) => Promise<TutorialCheck[]>> = new Map([
+	["first-world", firstWorld],
+]);
+/** Ids accepted by `sk tutorial check`. */
+export const TUTORIAL_IDS: readonly string[] = [...TUTORIAL_CHECKS.keys()];
+
+/** Return the check of a tutorial, or refuse the id before any connection is opened. */
+export function tutorialCheck(tutorial: string): (world: TutorialWorldReader) => Promise<TutorialCheck[]> {
+	const check = TUTORIAL_CHECKS.get(tutorial);
+	if (check === undefined) throw new OperationError("configuration", `Unknown tutorial ${JSON.stringify(tutorial)}. Known tutorials: ${TUTORIAL_IDS.join(", ")}.`);
+	return check;
+}
+
+/** Read a world and decide whether it shows a tutorial's end state. A failed check is a value, not an error. */
+export const tutorialCheckOperation = defineOperation({
+	world: "per-call", name: "tutorial-check", description: "Check whether a world shows a tutorial's end state",
+	parameters: Type.Object({ tutorial: Type.String() }, { additionalProperties: false }),
+	async run({ tutorial }, { world, signal }: OperationContext<"per-call", TutorialWorldReader>) {
+		const check = tutorialCheck(tutorial);
+		let checks: TutorialCheck[];
+		try { checks = await check(world.client); }
+		catch (error) {
+			if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
+			throw error instanceof OperationError ? error : new OperationError("connection", `Cannot read the world: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+		}
+		const value: TutorialCheckResult = { tutorial, pass: checks.every(entry => entry.pass), checks };
+		return { kind: "ok", value };
+	},
+});

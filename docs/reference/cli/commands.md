@@ -794,6 +794,16 @@ sk revoke
 Revoke role
 ```
 
+### `sk tutorial`
+
+```text
+sk tutorial check — decide whether a world shows a tutorial's end state
+Usage: sk tutorial check <id> [<author-profile>]
+Without a profile, uses --profile, else the selected AUTHOR context. Needs publisher access.
+Exit 0: pass. Exit 1: fail, or a usage or connection error (the record's kind tells them apart).
+Tutorials: first-world
+```
+
 ## File commands and packaged metadata
 
 ### `sk authoring`
