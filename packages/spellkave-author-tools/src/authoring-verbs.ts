@@ -1,6 +1,6 @@
-import { VALIDATION_AUGMENT_KINDS, VALIDATION_REFERENCE_KINDS } from "./validation-reference-kinds";
 // embedded-manifest: {"category": "production_empty_manifest", "rationale": "the authoring verb runtime deliberately constructs the canonical empty manifest baseline"}
 
+import { VALIDATION_AUGMENT_KINDS, VALIDATION_REFERENCE_KINDS } from "./validation-reference-kinds";
 import type { ExplorationResult } from "@spellkave/tool-contracts";
 import { containmentValidationContext } from "./containment-validation-context";
 import { EXPLORATION_ARGUMENT_REASONS, explore } from "./exploration";
