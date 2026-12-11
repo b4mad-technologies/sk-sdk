@@ -212,7 +212,7 @@ direnv exec . node --import tsx scripts/benchmark-dm-orientation.mjs --model ant
 
 Prepare the checkout dependencies and corpus as described above. You need an
 installed `sk` with the local world plugin already registered, pi **1.9 or later**
-with RPC `agent_settled` and `get_session_stats.contextUsage` support, the plugin's
+with RPC settled-run notifications and current context usage support, the plugin's
 pinned SpacetimeDB on PATH, and its normal Rust/Cargo/Wasm build prerequisites.
 Set `SPELLKAVE_PLUGIN_MANIFEST` to the **already registered** plugin manifest so
 the isolated configuration can discover it; follow the
@@ -245,7 +245,7 @@ its matching `{content, details}` envelope is measured from RPC in memory.
 Question boundaries and context snapshots are appended to that temporary JSONL.
 Only aggregate numbers are retained; responses and tool contents are not saved.
 Missing context usage or disagreement between RPC calls and metrics is an error.
-A `compacted: true` result should be compared with care because context was
+A result flagged as compacted should be compared with care because context was
 compacted during the session.
 
 Targets are advisory: Q1 context <=20,000 tokens, Q2 <=30,000, and <=8 tool
