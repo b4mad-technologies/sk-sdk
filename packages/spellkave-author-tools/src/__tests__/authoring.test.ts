@@ -355,6 +355,84 @@ describe("fetchDoc section selector", () => {
 		const doc = fetchDoc("onramp", { section: "this-heading-does-not-exist-zz" });
 		expect(doc && "error" in doc && doc.error === "unknown_section").toBe(true);
 	});
+
+	it("returns a tool's whole tool-reference entry: nested tables and every example", () => {
+		const doc = fetchDoc("tool-reference", { section: "spellkave_define_behavior" });
+		if (!doc || "error" in doc) throw new Error("expected the tool entry");
+		const full = fetchDoc("tool-reference", { full: true });
+		if (!full || "error" in full) throw new Error("expected the full page");
+		const start = full.body.indexOf("## `spellkave_define_behavior`\n");
+		const end = full.body.indexOf("\n## ", start + 1) + 1;
+		expect(doc.body).toBe(full.body.slice(start, end));
+		expect(doc.body).toContain('#### `effect` (primitive "Spawn")');
+		expect(doc.body).toContain("##### `effect.attacks[]`");
+		expect(doc.body).toContain("### Example 1");
+		expect(doc.body).toContain("### Example 2");
+		// Larger than the whole-document outline limit, yet not cut or outlined.
+		expect(doc.body.length).toBeGreaterThan(8_000);
+		expect(doc.outline).toBeUndefined();
+	});
+
+	it("stops a tool's entry before the next tool", async () => {
+		const result = await createDocsTool().execute("id", {
+			doc: "tool-reference",
+			section: "spellkave_query",
+		});
+		if (result.details.shape !== "doc" || result.details.doc === null) {
+			throw new Error("expected the tool entry");
+		}
+		const body = result.details.doc.body;
+		expect(body).toContain("#### `explore`");
+		expect(body).toContain("##### `explore.ref`");
+		expect(body).toContain("### Example");
+		expect(body).not.toContain("spellkave_eval");
+		expect(body.match(/^## /gm)).toHaveLength(1);
+	});
+
+	it("reaches a unique nested heading by its own name", () => {
+		const doc = fetchDoc("tool-reference", { section: "effect.attacks[]" });
+		if (!doc || "error" in doc) throw new Error("expected the nested table");
+		expect(doc.section).toBe("`effect.attacks[]`");
+		expect(doc.body.match(/^#+ /gm)).toHaveLength(1);
+	});
+
+	it("refuses a heading shared by several tools instead of returning the first", async () => {
+		const result = await createDocsTool().execute("id", {
+			doc: "tool-reference",
+			section: "Example 1",
+		});
+		if (result.details.shape !== "doc" || result.details.doc !== null) {
+			throw new Error("expected a refusal");
+		}
+		expect(result.details.ok).toBe(false);
+		if (!("unknown_section" in result.details)) throw new Error("expected a section refusal");
+		expect(result.details.matches).toEqual([
+			"`spellkave_place` > Example 1",
+			"`spellkave_define_behavior` > Example 1",
+			"`spellkave_define_action_verb` > Example 1",
+		]);
+	});
+
+	it("prefers an exact heading over an earlier heading that only contains the text", () => {
+		const doc = fetchDoc("patterns/offer-vs-resolution-roll", { section: "Solution" });
+		if (!doc || "error" in doc) throw new Error("expected the section");
+		expect(doc.section).toBe("Solution");
+	});
+
+	it("answers an unknown section as before: ok false with the doc's headings", async () => {
+		const result = await createDocsTool().execute("id", {
+			doc: "onramp",
+			section: "this-heading-does-not-exist-zz",
+		});
+		if (result.details.shape !== "doc" || result.details.doc !== null) {
+			throw new Error("expected a refusal");
+		}
+		expect(result.details.ok).toBe(false);
+		if (!("unknown_section" in result.details)) throw new Error("expected a section refusal");
+		expect(result.details.unknown_section).toBe("this-heading-does-not-exist-zz");
+		expect(result.details.headings.length).toBeGreaterThan(0);
+		expect("matches" in result.details).toBe(false);
+	});
 });
 
 describe("progressive doc exposure — outline / full / excerpt", () => {

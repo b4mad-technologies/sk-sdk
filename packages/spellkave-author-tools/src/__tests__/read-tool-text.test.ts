@@ -472,11 +472,21 @@ describe("spellkave_docs answers as its text states", () => {
 		expect(forced.hint).not.toMatch(/--/);
 	});
 
-	it("lets outline win over full, and section return only the text up to the next heading", async () => {
+	it("lets outline win over full, and section return the heading with all its subheadings", async () => {
 		const s = setup();
 		expect(((await s.call("spellkave_docs", { doc: "dm-oversight", outline: true, full: true })).doc as { outline?: boolean }).outline).toBe(true);
 		const section = (await s.call("spellkave_docs", { doc: "tool-reference", section: "spellkave_query" })).doc as { body: string };
-		expect(section.body).not.toContain("#### explore");
+		// The whole entry: every parameter table and its examples, up to the next tool.
+		expect(section.body).toContain("#### `explore`");
+		expect(section.body).toContain("### Example");
+		expect(section.body).not.toContain("## `spellkave_eval`");
+	});
+
+	it("answers ok false for an unknown or ambiguous section", async () => {
+		const s = setup();
+		for (const section of ["no-such-heading-zz", "Example 1"]) {
+			expect(await s.call("spellkave_docs", { doc: "tool-reference", section })).toMatchObject({ ok: false, doc: null });
+		}
 	});
 
 	it("opens the sections the texts point to", async () => {

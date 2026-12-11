@@ -21,6 +21,15 @@ const EXAMPLES_DIR = join(PACKAGE_ROOT, "docs/examples");
 const MODDING_DIR = join(PACKAGE_ROOT, "docs");
 
 describe("authoring corpus", () => {
+	it("splits sections at headings, not at `#` lines inside fenced code", () => {
+		const body = "# Title\n\n## Rows\n\n```toml\n# a comment\nkey = 1\n```\n\n### Detail\n\ntext\n";
+		expect(listAuthoringDocSections(body).map((section) => section.heading)).toEqual([
+			"Title",
+			"Rows",
+			"Detail",
+		]);
+	});
+
 	it("rejects colliding IDs instead of replacing an existing public document", () => {
 		const doc = listAuthoringDocs()[0];
 		if (!doc) throw new Error("expected corpus document");

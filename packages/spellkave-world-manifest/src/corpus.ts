@@ -1111,13 +1111,25 @@ export interface AuthoringDocSection {
 	level: number;
 }
 
-/** Split a markdown body into heading sections (ATX #..###### only). */
+/**
+ * Split a markdown body into heading sections (ATX #..###### only). Lines
+ * inside fenced code blocks are body text, never headings, so a `#` comment
+ * in a TOML or shell example does not start a section.
+ */
 export function listAuthoringDocSections(body: string): AuthoringDocSection[] {
 	const lines = body.split("\n");
 	const sections: AuthoringDocSection[] = [];
 	let current: AuthoringDocSection | undefined;
+	let fence: string | undefined;
 	for (const line of lines) {
-		const match = /^(#{1,6})\s+(.+?)\s*$/.exec(line);
+		const fenceMatch = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+		if (fenceMatch) {
+			const marker = fenceMatch[1] ?? "";
+			if (fence === undefined) fence = marker;
+			else if (marker[0] === fence[0] && marker.length >= fence.length && line.trim() === marker)
+				fence = undefined;
+		}
+		const match = fence === undefined && !fenceMatch ? /^(#{1,6})\s+(.+?)\s*$/.exec(line) : null;
 		if (match) {
 			if (current) sections.push(current);
 			const heading = match[2] ?? "";
@@ -1135,26 +1147,78 @@ export function listAuthoringDocSections(body: string): AuthoringDocSection[] {
 	return sections;
 }
 
+/** Outcome of looking up one heading in a doc body. */
+export type AuthoringDocSectionLookup =
+	| { kind: "found"; section: AuthoringDocSection }
+	| { kind: "ambiguous"; matches: string[] }
+	| { kind: "unknown" };
+
 /**
- * Return one section of a doc body by heading text or anchor (first match).
- * Matching is case-insensitive; heading may be a substring of the full heading.
+ * Look up one heading of a doc body by heading text or anchor. The result is
+ * the heading's whole subtree: its own text and every deeper heading below it,
+ * up to the next heading of the same or a higher level. Matching is
+ * case-insensitive. An exact heading or anchor match wins over a heading that
+ * only contains the text. When more than one heading matches at the winning
+ * tier, nothing is returned; `matches` names each one with its parent headings.
+ */
+export function findAuthoringDocSection(body: string, section: string): AuthoringDocSectionLookup {
+	const needle = section.trim().toLowerCase();
+	if (!needle) return { kind: "unknown" };
+	const needleAnchor = authoringHeadingAnchor(section);
+	const sections = listAuthoringDocSections(body);
+	const exact = sections.flatMap((s, index) =>
+		s.heading.toLowerCase() === needle || (needleAnchor !== "" && s.anchor === needleAnchor)
+			? [index]
+			: [],
+	);
+	const hits =
+		exact.length > 0
+			? exact
+			: sections.flatMap((s, index) => (s.heading.toLowerCase().includes(needle) ? [index] : []));
+	if (hits.length === 0) return { kind: "unknown" };
+	if (hits.length > 1) {
+		return { kind: "ambiguous", matches: hits.map((index) => headingPath(sections, index)) };
+	}
+	const start = hits[0] ?? 0;
+	const head = sections[start] as AuthoringDocSection;
+	let end = start + 1;
+	while (end < sections.length && (sections[end]?.level ?? 0) > head.level) end += 1;
+	return {
+		kind: "found",
+		section: {
+			...head,
+			body: sections
+				.slice(start, end)
+				.map((s) => s.body)
+				.join(""),
+		},
+	};
+}
+
+/** `Parent > Heading` for the section at `index`; a level-1 title is left out as a parent. */
+function headingPath(sections: readonly AuthoringDocSection[], index: number): string {
+	const path: string[] = [];
+	let level = Number.POSITIVE_INFINITY;
+	for (let i = index; i >= 0; i -= 1) {
+		const s = sections[i] as AuthoringDocSection;
+		if (s.level < level && (i === index || s.level > 1)) {
+			path.unshift(s.heading);
+			level = s.level;
+		}
+	}
+	return path.join(" > ");
+}
+
+/**
+ * Return one heading's subtree by heading text or anchor; `undefined` when no
+ * heading or more than one matches. See {@link findAuthoringDocSection}.
  */
 export function extractAuthoringDocSection(
 	body: string,
 	section: string,
 ): AuthoringDocSection | undefined {
-	const needle = section.trim().toLowerCase();
-	const needleAnchor = authoringHeadingAnchor(section);
-	if (!needle) return undefined;
-	const sections = listAuthoringDocSections(body);
-	return (
-		sections.find(
-			(s) =>
-				s.heading.toLowerCase() === needle ||
-				s.anchor === needleAnchor ||
-				s.heading.toLowerCase().includes(needle),
-		) ?? undefined
-	);
+	const lookup = findAuthoringDocSection(body, section);
+	return lookup.kind === "found" ? lookup.section : undefined;
 }
 
 export function listAuthoringExamples(): AuthoringExample[] {

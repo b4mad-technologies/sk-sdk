@@ -31,7 +31,7 @@ export const DOCS_PARAMS = Type.Object({
 	section: Type.Optional(
 		Type.String({
 			description:
-				"With `doc`: heading text or anchor of one section, e.g. 'Fact shape'; the text up to the next heading comes back. Ignored without `doc`.",
+				"With `doc`: heading text or anchor of one section, e.g. 'Fact shape'; that heading with all its subheadings comes back. Ignored without `doc`.",
 		}),
 	),
 	outline: Type.Optional(
@@ -66,11 +66,11 @@ declareTool({
 		"`query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; " +
 		"`doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. " +
 		"A document over 8,000 characters comes back as an outline unless `section` or `full` is set. " +
-		"An unknown `doc` or `section` answers ok false with the index or the doc's headings.",
+		"An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.",
 	executionMode: "parallel",
 	promptSnippet: "Query the packaged Spellkave authoring corpus or list its bounded index",
 	promptGuidelines: [
-		"Use spellkave_docs to read the relevant doc before guessing a manifest row or DSL form; doc 'onramp' starts modding, and doc 'tool-reference' lists the AUTHOR tools, with a tool name as `section` giving its top-level parameters.",
+		"Use spellkave_docs to read the relevant doc before guessing a manifest row or DSL form; doc 'onramp' starts modding, and doc 'tool-reference' lists the AUTHOR tools, with a tool name as `section` giving all its parameter tables and examples.",
 	],
 	cli: {
 		positionals: ["doc", "section"],

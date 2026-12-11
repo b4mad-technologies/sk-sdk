@@ -58,8 +58,8 @@ import {
 	type Diagnostic,
 	type DiffOnlyFilter,
 	diffManifests,
-	extractAuthoringDocSection,
 	filteredRowCount,
+	findAuthoringDocSection,
 	filterManifestForActor,
 	flattenManifestDiff,
 	inspectManifest,
@@ -543,7 +543,7 @@ function renderToolReferenceIndex(
 	return [
 		"# Tool reference — AUTHOR verbs",
 		"",
-		`${tools.length} tools. Open one by passing its name as \`section\` (e.g. section \`spellkave_define_session\`).`,
+		`${tools.length} tools. Open one tool's whole entry (description, every parameter table, examples) by passing its name as \`section\` (e.g. section \`spellkave_define_session\`).`,
 		"",
 		"| Tool | Label | Summary |",
 		"|---|---|---|",
@@ -564,7 +564,14 @@ export function fetchDoc(
 ):
 	| DocFetchResult
 	| undefined
-	| { error: "unknown_section"; id: string; section: string; headings: string[] } {
+	| {
+			error: "unknown_section";
+			id: string;
+			section: string;
+			headings: string[];
+			/** Set when more than one heading matches; each as `Parent > Heading`. */
+			matches?: string[];
+	  } {
 	const doc = listAuthoringDocs().find((candidate) => candidate.id === id);
 	if (doc === undefined) return undefined;
 	const headings = listAuthoringDocSections(doc.body).map((s) => s.heading);
@@ -573,17 +580,21 @@ export function fetchDoc(
 	const metadataFor = (body: string) =>
 		withDocsVersionEvidence(authoringDocMetadata(id, body), opts.versionEvidence);
 
-	// Explicit section always wins (token-cheap progressive step).
+	// Explicit section always wins. It returns the heading's whole subtree, so
+	// a tool name in tool-reference brings every nested parameter table and
+	// the tool's examples. No size cap applies: the caller named the part.
 	if (opts.section !== undefined && opts.section.trim() !== "") {
-		const hit = extractAuthoringDocSection(doc.body, opts.section);
-		if (hit === undefined) {
+		const lookup = findAuthoringDocSection(doc.body, opts.section);
+		if (lookup.kind !== "found") {
 			return {
 				error: "unknown_section",
 				id,
 				section: opts.section,
 				headings,
+				...(lookup.kind === "ambiguous" ? { matches: lookup.matches } : {}),
 			};
 		}
+		const hit = lookup.section;
 		return {
 			rel: doc.id,
 			metadata: metadataFor(hit.body),
@@ -757,6 +768,7 @@ export type DocsResult = { metadata?: DocsMetadata } & (
 			unknown_section: string;
 			doc_id: string;
 			headings: string[];
+			matches?: string[];
 	  }
 );
 
@@ -803,6 +815,7 @@ export function resolveDocsResult(
 				unknown_section: doc.section,
 				doc_id: doc.id,
 				headings: doc.headings,
+				...(doc.matches === undefined ? {} : { matches: doc.matches }),
 			};
 		}
 		return { shape: "doc", metadata: envelopeMetadata(params.doc), doc: doc as DocFetchResult };

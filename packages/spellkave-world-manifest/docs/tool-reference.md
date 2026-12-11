@@ -81,7 +81,7 @@ a different audience, not served through `spellkave_docs` — see
 
 **Modding Docs** — execution mode `parallel`.
 
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set. An unknown `doc` or `section` answers ok false with the index or the doc's headings.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -91,7 +91,7 @@ Read the packaged Spellkave docs; no connection or world is needed. Without `que
 | `limit` | no | number |  | With `query`: most hits returned, default 3. |
 | `outline` | no | boolean |  | With `doc`: the body becomes title, summary and the list of headings, with the doc's worked example kept; `section` wins over it. |
 | `query` | no | string |  | Search text, e.g. 'reaction window'; docs that contain more of its words rank higher. Ignored when `doc` is set. |
-| `section` | no | string |  | With `doc`: heading text or anchor of one section, e.g. 'Fact shape'; the text up to the next heading comes back. Ignored without `doc`. |
+| `section` | no | string |  | With `doc`: heading text or anchor of one section, e.g. 'Fact shape'; that heading with all its subheadings comes back. Ignored without `doc`. |
 
 ### Example
 

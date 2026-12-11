@@ -1065,7 +1065,7 @@ const DIFF_MANIFEST_TOOL = "spellkave_diff";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set. An unknown `doc` or `section` answers ok false with the index or the doc's headings.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
 
 ```ts
 const DOCS_TOOL = "spellkave_docs";
@@ -1295,6 +1295,7 @@ type DocsResult = {
     unknown_section: string;
     doc_id: string;
     headings: string[];
+    matches?: string[];
 });
 ```
 
@@ -4189,6 +4190,8 @@ function fetchDoc(id: string, opts?: {
     id: string;
     section: string;
     headings: string[];
+    /** Set when more than one heading matches; each as `Parent > Heading`. */
+    matches?: string[];
 };
 ```
 

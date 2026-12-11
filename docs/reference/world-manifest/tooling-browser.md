@@ -71,6 +71,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`extractAuthoringDocSection`](#export-extractauthoringdocsection)
 - [`filterManifestForActor`](#export-filtermanifestforactor)
 - [`filteredRowCount`](#export-filteredrowcount)
+- [`findAuthoringDocSection`](#export-findauthoringdocsection)
 - [`findRowByCompositeKey`](#export-findrowbycompositekey)
 - [`flattenManifestDiff`](#export-flattenmanifestdiff)
 - [`grantDelta`](#export-grantdelta)
@@ -1148,8 +1149,8 @@ function extra_rows_by_natural_key_json(kind: string, existing_json: string, can
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Return one section of a doc body by heading text or anchor (first match).
-Matching is case-insensitive; heading may be a substring of the full heading.
+Return one heading's subtree by heading text or anchor; `undefined` when no
+heading or more than one matches. See `findAuthoringDocSection`.
 
 ```ts
 function extractAuthoringDocSection(body: string, section: string): AuthoringDocSection | undefined;
@@ -1173,6 +1174,23 @@ function filterManifestForActor(src: SchemaManifest, actorKey: string): SchemaMa
 
 ```ts
 function filteredRowCount(manifest: SchemaManifest): number;
+```
+
+<a id="export-findauthoringdocsection"></a>
+
+### `findAuthoringDocSection`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Look up one heading of a doc body by heading text or anchor. The result is
+the heading's whole subtree: its own text and every deeper heading below it,
+up to the next heading of the same or a higher level. Matching is
+case-insensitive. An exact heading or anchor match wins over a heading that
+only contains the text. When more than one heading matches at the winning
+tier, nothing is returned; `matches` names each one with its parent headings.
+
+```ts
+function findAuthoringDocSection(body: string, section: string): AuthoringDocSectionLookup;
 ```
 
 <a id="export-findrowbycompositekey"></a>
@@ -1292,7 +1310,9 @@ function isSupportedAuthoringDoc(doc: AuthoringDoc): boolean;
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Split a markdown body into heading sections (ATX #..###### only).
+Split a markdown body into heading sections (ATX #..###### only). Lines
+inside fenced code blocks are body text, never headings, so a `#` comment
+in a TOML or shell example does not start a section.
 
 ```ts
 function listAuthoringDocSections(body: string): AuthoringDocSection[];

@@ -15,7 +15,7 @@
 		},
 		"section": {
 			"type": "string",
-			"description": "With `doc`: heading text or anchor of one section, e.g. 'Fact shape'; the text up to the next heading comes back. Ignored without `doc`.",
+			"description": "With `doc`: heading text or anchor of one section, e.g. 'Fact shape'; that heading with all its subheadings comes back. Ignored without `doc`.",
 			"x-source": "derived"
 		},
 		"outline": {
