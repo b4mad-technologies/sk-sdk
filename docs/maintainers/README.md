@@ -26,3 +26,17 @@ For contributors who build, test, package, and review the Spellkave SDK workspac
 - [Gateway identity litmus](../../packages/spellkave-player-mcp/behaviour/identity/litmus.md)
 - [Gateway font assets](../../packages/spellkave-player-mcp/static/fonts/README.md)
 - [SDK test fixtures](../../packages/spellkave-world-client/src/__tests__/fixtures/README.md)
+
+## Author findings
+
+`spellkave_note_doc_gap` and `spellkave_declare_inexpressible` keep each finding
+on the machine that runs the tool host (CLI, session daemon, Pi). Each finding is one
+`gap_report` line in `author-findings/agent-run-events.jsonl` under the Spellkave state
+directory (`$SPELLKAVE_HOME/state`, else `$XDG_STATE_HOME/spellkave`). The line holds
+the tool's arguments, at most 2,000 characters each, plus the host surface and time.
+Nothing is sent over the network. The log rotates to `.1` at 1 MiB.
+
+Read the findings with `readAuthorFindings()` from `@spellkave/host/node`, or with the
+run-events reader in `@spellkave/agent-observability/node` (`readRunEventsFile`,
+`buildRunIndex`, whose totals count `gap_reports`). From a shell:
+`jq 'select(.type == "gap_report") | .data' "${XDG_STATE_HOME:-$HOME/.local/state}/spellkave/author-findings/agent-run-events.jsonl"`.

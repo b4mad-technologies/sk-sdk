@@ -8,9 +8,17 @@
 
 Entry point: `packages/spellkave-host/src/node/index.ts`
 
+- [`AUTHOR_FINDINGS_DIR`](#export-author_findings_dir)
+- [`AUTHOR_FINDINGS_MAX_BYTES`](#export-author_findings_max_bytes)
+- [`AUTHOR_FINDINGS_WHERE`](#export-author_findings_where)
+- [`AUTHOR_FINDING_DOC_LIMIT`](#export-author_finding_doc_limit)
+- [`AUTHOR_FINDING_TEXT_LIMIT`](#export-author_finding_text_limit)
 - [`ActiveConnection`](#export-activeconnection)
 - [`ApplyLiveDeltaOptions`](#export-applylivedeltaoptions)
 - [`AttachSessionDaemonOptions`](#export-attachsessiondaemonoptions)
+- [`AuthorFindingRecorderOptions`](#export-authorfindingrecorderoptions)
+- [`AuthorFindingSurface`](#export-authorfindingsurface)
+- [`AuthorFindingsRead`](#export-authorfindingsread)
 - [`ConnectToolInput`](#export-connecttoolinput)
 - [`ConnectionController`](#export-connectioncontroller)
 - [`ConnectionControllerDeps`](#export-connectioncontrollerdeps)
@@ -84,9 +92,11 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`applyLiveDelta`](#export-applylivedelta)
 - [`attachLocalSessionDaemon`](#export-attachlocalsessiondaemon)
 - [`attachSessionDaemon`](#export-attachsessiondaemon)
+- [`authorFindingsLogPath`](#export-authorfindingslogpath)
 - [`authorProfileDestinations`](#export-authorprofiledestinations)
 - [`bindingHash12`](#export-bindinghash12)
 - [`connectSetupSession`](#export-connectsetupsession)
+- [`createAuthorFindingRecorder`](#export-createauthorfindingrecorder)
 - [`createAuthorProfile`](#export-createauthorprofile)
 - [`createConnectionController`](#export-createconnectioncontroller)
 - [`createPlayerProfile`](#export-createplayerprofile)
@@ -117,6 +127,7 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`playerProfileParameters`](#export-playerprofileparameters-2)
 - [`probeSocket`](#export-probesocket)
 - [`projectMapInWorker`](#export-projectmapinworker)
+- [`readAuthorFindings`](#export-readauthorfindings)
 - [`requestId`](#export-requestid)
 - [`requireSessionResult`](#export-requiresessionresult)
 - [`resolveReducerAttemptTelemetry`](#export-resolvereducerattempttelemetry)
@@ -132,6 +143,66 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`validateLocalCredential`](#export-validatelocalcredential)
 
 ## Export declarations
+
+<a id="export-author_findings_dir"></a>
+
+### `AUTHOR_FINDINGS_DIR`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Directory under the Spellkave state directory that holds the findings log.
+
+```ts
+const AUTHOR_FINDINGS_DIR = "author-findings";
+```
+
+<a id="export-author_findings_max_bytes"></a>
+
+### `AUTHOR_FINDINGS_MAX_BYTES`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+The live log rotates to `<file>.1` past this size: at most two generations.
+
+```ts
+const AUTHOR_FINDINGS_MAX_BYTES: number;
+```
+
+<a id="export-author_findings_where"></a>
+
+### `AUTHOR_FINDINGS_WHERE`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+What a finding tool answers as `where`; true on every surface.
+
+```ts
+const AUTHOR_FINDINGS_WHERE = "the author-findings event log in the Spellkave state directory of the machine running this tool host";
+```
+
+<a id="export-author_finding_doc_limit"></a>
+
+### `AUTHOR_FINDING_DOC_LIMIT`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Longest stored doc id, in characters.
+
+```ts
+const AUTHOR_FINDING_DOC_LIMIT = 200;
+```
+
+<a id="export-author_finding_text_limit"></a>
+
+### `AUTHOR_FINDING_TEXT_LIMIT`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Longest stored text field, in characters; longer text is cut and flagged.
+
+```ts
+const AUTHOR_FINDING_TEXT_LIMIT = 2000;
+```
 
 <a id="export-activeconnection"></a>
 
@@ -192,6 +263,59 @@ interface AttachSessionDaemonOptions extends EnsureDaemonOptions {
     /** Injectable attach/spawn seam for tests and hosts with their own process supervisor. */
     ensureDaemonFn?: EnsureDaemon;
     requestTimeoutMs?: number;
+}
+```
+
+<a id="export-authorfindingrecorderoptions"></a>
+
+### `AuthorFindingRecorderOptions`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Options of `createAuthorFindingRecorder`.
+
+```ts
+interface AuthorFindingRecorderOptions {
+    surface: AuthorFindingSurface;
+    /** Resolves the state directory. Defaults to `process.env`. */
+    env?: NodeJS.ProcessEnv;
+    /** Explicit log file, instead of the state-directory default. */
+    path?: string;
+    /** Injectable clock for tests. */
+    now?: () => Date;
+    /** Replaces the JSONL file sink (tests). */
+    sink?: AgentRunSink;
+}
+```
+
+<a id="export-authorfindingsurface"></a>
+
+### `AuthorFindingSurface`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+The host surface that recorded a finding. The MCP daemon and CLI connected
+mode both dispatch through the session daemon.
+
+```ts
+type AuthorFindingSurface = "cli" | "session-daemon" | "pi-caller" | "pi-local-publisher";
+```
+
+<a id="export-authorfindingsread"></a>
+
+### `AuthorFindingsRead`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Recorded findings, oldest first, and the existing reader's count of them.
+
+```ts
+interface AuthorFindingsRead {
+    findings: AgentRunEvent[];
+    /** `aggregateRunTotals(...).gap_reports` over the log. */
+    gap_reports: number;
+    /** Lines the tolerant reader skipped. */
+    skipped: number;
 }
 ```
 
@@ -1545,6 +1669,18 @@ Attach or spawn by binding; callers can issue `hello()` when they need the bindi
 function attachSessionDaemon(binding: SessionBinding, options?: AttachSessionDaemonOptions): Promise<SessionDaemonClient>;
 ```
 
+<a id="export-authorfindingslogpath"></a>
+
+### `authorFindingsLogPath`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+`<state>/author-findings/agent-run-events.jsonl` for this environment.
+
+```ts
+function authorFindingsLogPath(env?: NodeJS.ProcessEnv): string;
+```
+
 <a id="export-authorprofiledestinations"></a>
 
 ### `authorProfileDestinations`
@@ -1599,6 +1735,20 @@ shelling out to `spacetime sql` on every poll.
 
 ```ts
 function connectSetupSession(connectedActorId: string): Promise<SpellkaveSession>;
+```
+
+<a id="export-createauthorfindingrecorder"></a>
+
+### `createAuthorFindingRecorder`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+The AUTHOR tools' `onFinding` port: appends one `gap_report` event per
+finding to the local findings log and answers a receipt. A write failure
+answers `recorded: false`; this function never throws.
+
+```ts
+function createAuthorFindingRecorder(options: AuthorFindingRecorderOptions): (finding: AuthorFinding) => AuthorFindingReceipt;
 ```
 
 <a id="export-createauthorprofile"></a>
@@ -2042,6 +2192,21 @@ Packed workers use plain Node ESM; workspace sources need the development loader
 
 ```ts
 const projectMapInWorker: MapProjectionPort;
+```
+
+<a id="export-readauthorfindings"></a>
+
+### `readAuthorFindings`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Read the findings log (the rotated generation first, then the live file).
+
+```ts
+function readAuthorFindings(options?: {
+    env?: NodeJS.ProcessEnv;
+    path?: string;
+}): AuthorFindingsRead;
 ```
 
 <a id="export-requestid"></a>

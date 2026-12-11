@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_declare_inexpressible",
 	"label": "Declare Inexpressible",
-	"description": "State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_note_doc_gap when a doc and the tools disagree.",
+	"description": "State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; the host logs it locally for maintainers and the answer says if it was recorded. Use spellkave_note_doc_gap when a doc and the tools disagree.",
 	"parameters": {
 		"type": "object",
 		"required": [

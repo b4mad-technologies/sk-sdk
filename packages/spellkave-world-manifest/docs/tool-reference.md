@@ -361,7 +361,7 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Declare Inexpressible** — execution mode `sequential`.
 
-State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_note_doc_gap when a doc and the tools disagree.
+State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; the host logs it locally for maintainers and the answer says if it was recorded. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -381,7 +381,9 @@ Result:
 
 ```json
 {
-  "reason": "No documented row kind expresses a resource pool that regenerates on a delay after combat ends — every recovery_rule is a fixed enum (e.g. long_rest/short_rest), not a scheduled predicate."
+  "reason": "No documented row kind expresses a resource pool that regenerates on a delay after combat ends — every recovery_rule is a fixed enum (e.g. long_rest/short_rest), not a scheduled predicate.",
+  "recorded": false,
+  "detail": "This host keeps no findings log."
 }
 ```
 
@@ -389,7 +391,7 @@ Result:
 
 **Note Doc Gap** — execution mode `sequential`.
 
-Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
+Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; the host logs it locally for maintainers and the answer says if it was recorded. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -415,7 +417,9 @@ Result:
 {
   "doc": "manifest-format",
   "expected": "resource_definitions.recovery_rule accepts an arbitrary string.",
-  "actual": "The validator rejects any recovery_rule outside the documented closed set."
+  "actual": "The validator rejects any recovery_rule outside the documented closed set.",
+  "recorded": false,
+  "detail": "This host keeps no findings log."
 }
 ```
 

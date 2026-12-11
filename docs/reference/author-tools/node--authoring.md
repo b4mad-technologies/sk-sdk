@@ -23,6 +23,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`AuthorFacingBoundTool`](#export-authorfacingboundtool)
 - [`AuthorFacingToolDefinition`](#export-authorfacingtooldefinition)
 - [`AuthorFinding`](#export-authorfinding)
+- [`AuthorFindingReceipt`](#export-authorfindingreceipt)
 - [`AuthorSnapshotDb`](#export-authorsnapshotdb)
 - [`AuthorTarget`](#export-authortarget)
 - [`AuthorTargetApplyResult`](#export-authortargetapplyresult)
@@ -502,6 +503,26 @@ type AuthorFinding = {
 };
 ```
 
+<a id="export-authorfindingreceipt"></a>
+
+### `AuthorFindingReceipt`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+What the host did with a finding, as the finding tools report it to the
+caller. `where` names the record in words that hold on every host; `detail`
+says why nothing was kept.
+
+```ts
+type AuthorFindingReceipt = {
+    recorded: true;
+    where: string;
+} | {
+    recorded: false;
+    detail: string;
+};
+```
+
 <a id="export-authorsnapshotdb"></a>
 
 ### `AuthorSnapshotDb`
@@ -623,8 +644,13 @@ interface AuthorToolContext {
     workspace: AuthorWorkspace;
     /** Node hosts opt into file persistence through this narrow runtime capability. */
     filesystem?: FilesystemPort;
-    /** Route a `declare_inexpressible`/`note_doc_gap` finding to the host. */
-    onFinding?: (finding: AuthorFinding) => void;
+    /**
+     * Route a `declare_inexpressible`/`note_doc_gap` finding to the host. Return
+     * a receipt saying whether and where it was kept; a host that returns nothing
+     * or throws makes the tool answer "not recorded". Hosts keep findings locally:
+     * `@spellkave/host/node`'s `createAuthorFindingRecorder` is the shared port.
+     */
+    onFinding?: (finding: AuthorFinding) => AuthorFindingReceipt | void;
     /**
      * Dispatch a manifest-delta TOML to the live driver (ADR-0034 D-6/D-8,
      * `r_apply_manifest_delta`, upsert semantics, validated server-side against
@@ -866,7 +892,7 @@ interface ConnectedAuthorAnswer {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_note_doc_gap when a doc and the tools disagree.
+State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; the host logs it locally for maintainers and the answer says if it was recorded. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 ```ts
 const DECLARE_INEXPRESSIBLE_TOOL = "spellkave_declare_inexpressible";
@@ -1915,7 +1941,7 @@ type MemoryEntry = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
+Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; the host logs it locally for maintainers and the answer says if it was recorded. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 ```ts
 const NOTE_DOC_GAP_TOOL = "spellkave_note_doc_gap";
@@ -2911,12 +2937,26 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
 }>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     reason: import("typebox").TString;
 }>, {
+    recorded: true;
+    where: string;
+    reason: string;
+} | {
+    recorded: false;
+    detail: string;
     reason: string;
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     doc: import("typebox").TString;
     expected: import("typebox").TString;
     actual: import("typebox").TString;
 }>, {
+    recorded: true;
+    where: string;
+    doc: string;
+    expected: string;
+    actual: string;
+} | {
+    recorded: false;
+    detail: string;
     doc: string;
     expected: string;
     actual: string;
