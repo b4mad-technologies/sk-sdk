@@ -9,12 +9,10 @@ itself.
 > The worked example below is the **historical** `srd` Cloudkill — the prose
 > and TOML shape are still correct (ranged placement via `anchor_place_node_id`,
 > the liveness-policy choice), but every artifact it cites is now archived:
-> `packages/spellkave-srd` was retired to `archive/packages/spellkave-srd/`
-> (2026-08-11) and its Tier-3 live proof
-> (`archive/packages/spellkave-srd/src/test/live-preseeded/zones.ts`,
-> `cloudkill_schedules_a_bounded_self_pulsing_zone`) no longer runs against this
-> tree; the original Rust `client/tests/cloudkill_lingering_zone.rs` it was
-> ported from is gone outright (deleted, not merely archived). The
+> `packages/spellkave-srd` was retired (2026-08-11) and its Tier-3 live proof
+> (`cloudkill_schedules_a_bounded_self_pulsing_zone`) no longer runs against this
+> tree; the original Rust test it was ported from is gone outright (deleted,
+> not merely archived). The
 > live `srd-cc` Cloudkill (`packages/spellkave-srd-cc/fixtures/base/spells/level-5/cloudkill.toml`)
 > is identity-only — it does not author the self-pulsing shape this page
 > describes. **Live examples of the cast-scheduled shape** (a cast that
@@ -69,7 +67,7 @@ effect_def_id  = "srd/cast_cloudkill/schedule"
 primitives_csv = "ScheduleAutonomyJob"
 # repeats_remaining bounds the duration (10 rounds); requires_subject_alive picks
 # the liveness policy (see below). fires_at_ms is an ABSOLUTE fiction time
-# (ScheduleAutonomyJobParams, schedule_autonomy_job.rs), not an offset from the
+# (ScheduleAutonomyJobParams), not an offset from the
 # cast: 6000 is already past in any running world, so the first pulse fires on
 # the next world tick after the cast. The {Actor}/{tick} placeholders in `source`
 # are interpolated at cast time so two casters — or one caster

@@ -64,7 +64,7 @@ guess (hotbar ordering, a hard-coded id, a display-name matcher).
    talkers and quest offers. The membership check is what stops a reused
    generic slot from cross-answering one occurrence with another's meaning.
 4. **Consume at commit**: consumption is recorded per (occurrence,
-   answering actor) (`r_manipulate/prompt_gate.rs:220-231`) when the
+   answering actor) when the
    answer's outcome commits — in the admitting reducer for a deterministic
    outcome, later for a stochastic one that waits on a pending resolution.
    The first committed answer per actor wins; a rejected attempt consumes
@@ -115,7 +115,7 @@ Presentation does not change response admission: the prompt gate checks the
 occurrence's captured response-action set, audience, identity and consumption.
 The implementation lives in
 `packages/spellkave-world-client/src/core/readers/manipulation_context.ts` and
-`client/src/cli/prompt_presentation.rs`. The seeded shared `dm` namespace and
+the kernel CLI's prompt presentation. The seeded shared `dm` namespace and
 fixed response vocabulary remain authored content. The runtime ownership guard
 proves the creation, level-up, dialogue and adventure host paths import no
 manifest writer.

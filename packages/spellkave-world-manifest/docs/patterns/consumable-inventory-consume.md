@@ -26,7 +26,7 @@ one verb per item that every creature sees whether or not it holds the item.
   An `invoke_outcome_graph(...)` there is the per-template effect seam; a
   graph node's outcome template carries its own `consequence_template_id`.
 - `RemoveItem { source: TargetItem }` removes from the dispatch target
-  (`r_apply_consequence/remove_item.rs`); removing the last unit deletes the
+  (`RemoveItem` consequence); removing the last unit deletes the
   entity ([remove-item-deletes-stack](../repairs/remove-item-deletes-stack.md)).
 - When the item is spent on something ELSE (a key used on a seal, the target
   being the seal), remove it with
@@ -44,7 +44,7 @@ one verb per item that every creature sees whether or not it holds the item.
   `actor.has_item('<item_def_id>')` on the affordance predicate. The DSL
   `items` pool carries the acting body's directly-carried items
   (proof anchor: the `manipulation_facts_expose_carried_items_to_has_item`
-  unit test in `r_manipulate/selection/candidates.rs`); see
+  kernel unit test); see
   [has-item-dead-in-manipulate](../repairs/has-item-dead-in-manipulate.md) for
   the retired gotcha.
 - SRD potions are Bonus Actions; heal magnitude is dice (`2d4 + 2`).
@@ -70,10 +70,10 @@ one verb per item that every creature sees whether or not it holds the item.
 4. Per consumable, ONE affordance template on that niche. Its
    `capability_id` is what disclosure keys on — the materialiser offers only
    templates whose `capability_id` the actor holds
-   (`affordance_materialiser/mod.rs:76-78`; an empty one is never offered).
+   (an empty one is never offered).
    Its `spends_channel = <bundle>/economy_channel/bonus`
    makes the drink a Bonus Action: `r_manipulate` meters the template's
-   channel (`r_manipulate/mod.rs:556-575`); an action-level `spends_channel`
+   channel; an action-level `spends_channel`
    meters only `r_react` reactions. Its predicate re-checks the capability,
    because act-time selection does not enforce `capability_id`,
    and selects the item definition as target
@@ -83,8 +83,8 @@ one verb per item that every creature sees whether or not it holds the item.
    node whose outcome template carries the item's effect consequence (e.g.
    `ModifyResource` or `ApplyStatus` on `Actor`). The item's
    `on_consume_consequence_id` may name that effect consequence, but the
-   kernel only exposes it as an `on_consume:<id>` niche fact
-   (`target_niches.rs:132-138`); it never applies it.
+   kernel only exposes it as an `on_consume:<id>` niche fact;
+   it never applies it.
 5. Pattern refs in generator + TOML (`// pattern:` / `# pattern:`).
 
 srd-cc authoring: `playing-the-game/fragments/consume.ts` owns the action,

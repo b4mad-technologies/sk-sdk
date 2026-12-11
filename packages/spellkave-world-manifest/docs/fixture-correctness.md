@@ -7,10 +7,8 @@ rules:
 - the deterministic validator codes (`MF-VAL-*` / `MF-APPLY-*`) in
   `crates/spellkave-validate` and
   the world API,
-- the `srd-fixture-hygiene` grep lint (retired 2026-08-11 alongside
-  `world-fixtures/`'s move to `archive/world-fixtures/`; script archived to
-  `archive/scripts/ci/check-srd-fixture-hygiene.sh` —
-  see `archive/README.md` Phase D),
+- the `srd-fixture-hygiene` grep lint (retired 2026-08-11 when
+  `world-fixtures/` was archived),
 - the read-only `fixture-correctness-auditor`
   agent of the private development repository (it *runs* this catalog against a bundle),
 - the packaged `sk` skill (`packages/spellkave-cli/skill/SKILL.md`) and the
@@ -18,8 +16,8 @@ rules:
 
 > **Historical evidence.** Many rows and sweep notes below cite
 > `phandelver/`, `world-fixtures/` or `packages/spellkave-srd/` as the place a
-> failure was found. Those were retired on 2026-08-11/14 (`archive/README.md`);
-> read them under `archive/` or with `git show`. The rule each row states
+> failure was found. Those were retired on 2026-08-11/14 and
+> survive only in archived history. The rule each row states
 > still applies to the live bundles in the per-bundle map.
 
 > If you find yourself writing a fixture-authoring rule into a `CLAUDE.md`, an
@@ -51,7 +49,7 @@ candidate (only-at-seed, partial, or grep-only — wants an `MF-VAL` promotion) 
 
 | Surface | Codes / checks | When |
 |---|---|---|
-| **Static validate** | the `MF-VAL-*` family (static, 40+ codes) — `crates/spellkave-validate/src/refs.rs` | `spellkave validate` — *before* any node. Out-of-file frame-write refs hint; `spellkave validate FILE --against <bundle>` or `--against live` resolves them against that existence-only index. (`just check-manifest-refs`, the every-bundle CI gate over the central fixture pile, was retired 2026-08-11 alongside `world-fixtures/`'s move to `archive/world-fixtures/` — see `archive/README.md` Phase D.) |
+| **Static validate** | the `MF-VAL-*` family (static, 40+ codes) — `crates/spellkave-validate/src/refs.rs` | `spellkave validate` — *before* any node. Out-of-file frame-write refs hint; `spellkave validate FILE --against <bundle>` or `--against live` resolves them against that existence-only index. (`just check-manifest-refs`, the every-bundle CI gate over the central fixture pile, was retired 2026-08-11 when `world-fixtures/` was archived.) |
 | **Grep lint** | `srd-fixture-hygiene` instance-row prohibition | `just srd-fixture-hygiene` — pre-seed, bash regex |
 | **Seed / apply** | the `MF-APPLY-*` family — the world API | `just seed` — DB constraint at commit (too late, fail-open until then) |
 | **Live-prove** | server-observed non-recurrence (the RED→fix→RED-absent loop) | the TS runners / `companion-twins` — proves a predicate *evaluates*, not just *parses* |
@@ -102,8 +100,8 @@ lint protects. Do not fold `srd/` into a content bundle.
 | **R3** | A generated fixture emits an id a hand-authored sibling also defines — file-clean, duplicates only **at seed**. Fix: rename or skip-emit on one of the two emitters (the acid_splash pattern); after the merge run `just wipe && just seed && just publish` to confirm, or trust `--bundle --dep` now that it's a static gate. Process-level guard: the pre-authoring existence check (step 0, [`authoring-process.md`](authoring-process.md)). | `MF-VAL-272` (Fatal, static, `--bundle --dep`) + `MF-APPLY-020` (seed) | ✅ — generalises the R2/MF-VAL-266 raw-`Vec` duplicate scan to `entity_def_id`, `action_id`, `roll_table_id`, `outcome_template_id`, `resource_definition_id`, `condition_definition_id`, `state_id` (object_state_definitions), `slot_id`, `template_id` (affordance_templates), and `entity_key`. Sweep found + fixed two live corpus offenders (a duplicate `srd/ac` object_state_definition and a duplicate `core/condition/controlled` id namespace collision in a self-contained demo). |
 | **R4** | Seed FK (`entity_definition_initial_state/_capability/_condition`) targets an id missing from the bundle + deps. | `MF-VAL-252/253/254/255` (Fatal, static) | ✅ |
 | **R5** | A converter drops rows (validator accepts *fewer* rows silently). | none (validator is happy with fewer) | 📖 row-count check after extraction; auditor compares source-field count vs. emitted. |
-| **R6** | Two seed rows write the same `(entity, state)` — a duplicate `object_state` / `entity_definition_initial_state` — and the later include **silently last-write-wins** (e.g. a Bat HP 5 clobbered to 30, historical evidence: `archive/world-fixtures/srd/coverage/spells-behavior.md`, since deleted whole on 2026-08-14 — the failure class is unchanged, only its example anchor is gone). Not rejected; not clamped. | `MF-VAL-270` (static, **Fatal**) | ✅ (ratcheted Warning → Fatal; corpus swept clean at 0 offenders) — distinct from C6 (bounds) and R2 (capability PK). |
-| **R7** | An `[[entities]]` instance (esp. `kind = npc`/`player`) carries **no `entity_def_id`**, so `derive_entity_target_niches` returns `None` and it is **silently dropped from `candidate_targets`** — it can never be a communicate/manipulate target (the footgun `demos/green_herald.toml` exists to document). | none | 📖 — **NOT a clean lint**: a sweep shows bare `npc`/`player` entities are the *norm* (~30+ across core/srd/phandelver/demos — most are legit runtime actors, not intended targets), so a blanket Warning would flag half the corpus. "Forgot the def" vs "fine bare actor" is intent-dependent. Needs an intent-aware check (canon-warden, issue filed). The narrow sub-case *`entity_def_id` set but **dangling*** IS a clean ref-integrity candidate. |
+| **R6** | Two seed rows write the same `(entity, state)` — a duplicate `object_state` / `entity_definition_initial_state` — and the later include **silently last-write-wins** (e.g. a Bat HP 5 clobbered to 30, historical evidence since deleted on 2026-08-14 — the failure class is unchanged, only its example anchor is gone). Not rejected; not clamped. | `MF-VAL-270` (static, **Fatal**) | ✅ (ratcheted Warning → Fatal; corpus swept clean at 0 offenders) — distinct from C6 (bounds) and R2 (capability PK). |
+| **R7** | An `[[entities]]` instance (esp. `kind = npc`/`player`) carries **no `entity_def_id`**, so `derive_entity_target_niches` returns `None` and it is **silently dropped from `candidate_targets`** — it can never be a communicate/manipulate target (the footgun `demos/green_herald.toml` exists to document). | none | 📖 — **NOT a clean lint**: a sweep shows bare `npc`/`player` entities are the *norm* (~30+ across core/srd/phandelver/demos — most are legit runtime actors, not intended targets), so a blanket Warning would flag half the corpus. "Forgot the def" vs "fine bare actor" is intent-dependent. Needs an intent-aware check (canon-warden). The narrow sub-case *`entity_def_id` set but **dangling*** IS a clean ref-integrity candidate. |
 | **R8** | A `[[metadata_attachments]]` row targets a missing world object (`target_kind` / `target_ref`) or uses an unregistered namespace / malformed payload. Without validation, author notes, driver personas, and art/narration pointers silently drift away from their objects. | apply-time metadata checks in `r_apply_world_manifest` + `spellkave-author manifest validate` namespace-shape checks; unknown `target_kind` also `MF-VAL-330` (static) | ✅ — apply rejects unknown target kind, unresolved target ref, unregistered namespace, and malformed JSON; offline validate rejects unknown target kind (`MF-VAL-330`). Public `<bundle>.art.image` is legal on every admitted kind (not entity-only). Authoring docs live at [`metadata-attachments.md`](metadata-attachments.md). |
 | **R9** | An actor that will act as the SENDER of a `manipulate`/`move` call (any connection's `connectedActorId`, or the driving actor of a beat) carries **no `[[actor_identities]]` row**. Validates clean, seeds clean — rejected only at **act time**: `r_manipulate`/`r_move` return `status: "rejected"` with `evaluation_provenance.failure_kind = "actor_authorization_failed"` / `"no control authority for actor <id>: sender not bound via actor_identity"` (the sender-binding gate, landed 2026-06-17, the world API). Targets-only actors (never a sender) need no binding. Fix: `[[actor_identities]]` row with `identity = "$sender"` (resolves to the applying/connecting identity at manifest-apply), mirroring `phandelver/base/actors.toml:55` hero. Found live 2026-07-04: 3 pre-06-17 phandelver beats (`speak-to-room.toml`, `ranger-mark.toml`, `share-the-way.toml`) authored their bespoke driving actors before this gate existed and never got the row. | none (validator is happy; only the live apply-path rejects) | 📖 — runtime-only failure mode, same shape as R7 (silently absent until exercised); a static lint would need to cross-reference every beat's `connectedActorId`/sender against `actor_identities` rows, which the validator has no visibility into (that's walkthrough-script knowledge, not manifest content) — no clean static detection identified yet. |
 | **R10** | A location-dependent (place-provided) manipulation action/affordance has no `spatial_niche_attachments` row in the assembled manifest. It can validate and seed but fail at act time. Actor-/entity-provided manipulation niches do not need a place attachment. Generic movement requires an edge attachment; see [movement gates](./running-an-authored-act.md). | `MF-VAL-328` (static, **Warning**) | Reusable bundles can legitimately expect a downstream scene to author attachments. Definitions-only manifests (no `place_nodes`) are skipped. This validator rule exempts traversal templates; `sk lint` checks their edge attachment presence in the supplied closure. |
@@ -173,8 +171,8 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   own `core`-based closure, via the `check-refs` Rust binary), gating the existing
   rules over the previously-uncovered bundles and surfacing two demo bundles that
   shipped fatal-invalid — both fixed in the same PR. The gate itself was retired
-  2026-08-11 alongside `world-fixtures/`'s move to `archive/world-fixtures/` (see
-  "Static validate" in the table above; `archive/README.md` Phase D) — `spellkave
+  2026-08-11 when `world-fixtures/` was archived (see
+  "Static validate" in the table above) — `spellkave
   validate` / `sk validate --bundle --dep` remain the live per-invocation check.
 - ✅ **C6 → `MF-VAL-269`** (seed `value_int` vs. `resource_definition` bounds,
   Warning). RED tests in `refs.rs`. Sweep: 0 current offenders.
@@ -191,7 +189,7 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   and fixed one real `MF-VAL-269` offender:
   `srd/monster/carpet-of-flying-5-by-7-ft`'s SRD-sourced (not mis-imported) STR
   40 seed, clamped to the resource's SRD-faithful 30 ceiling at import time
-  (`archive/packages/spellkave-srd/src/import/import-foundry-actors.ts`, now archived, matching what the runtime clamp
+  (by the now-archived Foundry importer, matching what the runtime clamp
   already did silently). `MF-VAL-270` swept clean at 0 offenders.
 - ✅ **R3 → `MF-VAL-272`** ("duplicate id across generated + hand-authored
   bundle-closure rows"). Generalises the R2/`MF-VAL-266` raw-`Vec` duplicate scan

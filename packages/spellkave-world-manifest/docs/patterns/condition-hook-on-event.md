@@ -77,8 +77,7 @@ hook evaluation facts do not carry ability scores — only event detail +
 holder `core/entity_id`). **Refused:** `$event.detail.*` is only in scope for
 hook `detail_filter_source` / `expression_source`. The consequence path binds
 Actor/TargetActor via `apply_consequence_with_bindings` with
-`FrameBindingContext::literal_only()` and no event context
-(`condition_definition.rs` Phase B).
+`FrameBindingContext::literal_only()` and no event context.
 
 **Shipped content: no save at all.** The filter has no die roll and the
 template only removes the condition, so any HP loss the holder did not cause
@@ -130,8 +129,7 @@ A flat save could therefore sit on the filter (e.g. `d20 >= 10`, DC 10, no
 modifier); the CON modifier stays residual until hook facts gain ability
 scores or bindings gain spatial refs. Concentration does not ship even the
 flat save today (see above). That the filter can roll is inferred from the
-rng the hook evaluator receives
-(`condition_definition.rs:937`); no test asserts a d20 filter yet.
+rng the hook evaluator receives; no test asserts a d20 filter yet.
 
 ## Misuse
 

@@ -56,9 +56,9 @@ grants_capability_while_active = ["srd/capability/death_save"]
   the world API:
   `suppression_removes_the_capability_from_the_actor_set`,
   `a_grant_adds_a_capability_the_body_does_not_own`,
-  `suppression_beats_a_grant_of_the_same_capability` (`:1295-1332`).
+  `suppression_beats_a_grant_of_the_same_capability`.
 - The fold applies to the **actor** subject only; `target.has_capability`
-  reads raw capability rows (`entity_facts.rs:185-201` vs `:346-351`).
+  reads raw capability rows.
 - Repair doc: [`repairs/condition-capability-grant-and-suppression.md`](../repairs/condition-capability-grant-and-suppression.md).
 
 ## Explain the condition to its holder

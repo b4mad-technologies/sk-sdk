@@ -1,6 +1,6 @@
 # `target.has_capability(...)` is dead — capability facts are Actor-only; gate a TARGET's kind via `target.has_niche(...)` (an entity-def tag) instead
 
-(The `ambush-loot.toml` worked example is from the retired Phandelver bundle, deleted in `fd2288bdea` — recover via `git show`, see `archive/README.md`; the rule still holds.)
+(The `ambush-loot.toml` worked example is from the retired, deleted Phandelver bundle; the rule still holds.)
 
 **Gotcha — `target.has_capability(...)` parses and seeds cleanly, then never
 derives an affordance.** `has_capability` is a subject-generic DSL primitive
@@ -15,8 +15,7 @@ fact, so in an **affordance predicate** `target.has_capability(...)` is
 always `false`, silently — it validates, seeds, and never fires. (Other
 evaluation paths differ: reaction eligibility adds the target's folded
 capabilities, the world API,
-and roll-bias condition gates add its raw `capability` rows,
-`selection/entity_facts.rs:83-110`.) Author "this target entity affords being acted on as an
+and roll-bias condition gates add its raw `capability` rows.) Author "this target entity affords being acted on as an
 X" the way `ambush-loot.toml`'s `gatherable_horses` niche already does: tag
 the target's `entity_def_id` with an `entity_definition_tag` row and gate on
 `target.has_niche('<the tag string>')` — entity-def tags DO feed the `Target`

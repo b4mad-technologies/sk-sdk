@@ -36,7 +36,7 @@ stops new durable claims and does not release existing ones. Explicit
 `r_release_actor` releases the caller's ordinary bindings; Service mutations
 require the generation observed with the decision and refuse during a hold.
 The lifetime rules are proved by `actor::claim`/`actor::release` tests and
-`client/tests/claim_admission.rs`; they do not depend on provenance alone.
+client claim-admission tests; they do not depend on provenance alone.
 
 `spellkave actor inspect <actor_id>` and identity inspection include provenance and
 `assigned_by`. `spellkave actor control list|transitions|work|audit|events`
@@ -47,9 +47,8 @@ primary without an offer), `orphaned_drive_assignment`, and as a warning
 holds a [service-only audience](../metadata-attachments.md#audience)
 capability, and reads nothing through it); it diagnoses and
 does not revoke rows. Whole-world identity checks report unverified when the
-caller cannot read the needed private rows. Tests in
-`client/src/doctor/actor_control_tests.rs` distinguish those failures from a
-healthy empty result.
+caller cannot read the needed private rows. Client doctor tests distinguish
+those failures from a healthy empty result.
 
 **`actor.has_item(...)` works inside an action predicate (`r_manipulate`).**
 `manipulation_facts`
@@ -103,7 +102,7 @@ walkability), not a graph bug.
 **Gotcha — attacking a target claim-locks it, but a declared `self_only` action
 on that SAME entity bypasses the target claim.** `r_manipulate` defaults to
 `SteeringClaimDecision::ClaimRequired` for any manipulate whose consequence
-isn't classified as `NonSteering` (`r_apply_consequence/steering_claim.rs`);
+isn't classified as `NonSteering`;
 `srd/attack/melee`'s generic outcome (HP `ModifyResource` + a conditional
 death `ApplyStatus`) does NOT classify as non-steering, so every hero attack
 against an NPC acquires/renews a `core/condition/controlled` claim-lock on

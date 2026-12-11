@@ -48,8 +48,8 @@ In order; stop at the first hit.
 8. **Name it content-neutrally.** The kernel has no damage, ally, faction,
    spell or class; it has resources, tags, conditions, events, subjects.
 9. **Grep the populators before claiming a fact is unreadable.**
-   `selection/entity_facts.rs` (`subject_capability_facts`) and
-   `roll_bias.rs` (`manipulation_spatial_gate_facts`) are the two places a
+   The subject capability facts and the manipulation spatial gate facts
+   are the two places a
    condition gate / outcome guard reads cross-party capabilities and distance.
    A silent `has_capability → false` is often a missing thread into one of
    those pools, not a missing DSL op — and `target.has_capability` never sees

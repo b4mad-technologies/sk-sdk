@@ -22,7 +22,7 @@ I need a list (all fighting styles, all wizard spells of level 1, every skill) f
   `crates/spellkave-validate/src/tag_grammar.rs:76-79,127-129`). For an
   exact-value vocabulary every value must be a `tag_value_definitions` row
   (naming a non-member is fatal); other ref-typed prefixes only warn
-  (`tag_grammar.rs:95-104`).
+  (same file, lines 95-104).
 - Vocabulary without a reader is cargo cult: every adopted tag names its
   consumer (predicate, server read, test, UI).
 

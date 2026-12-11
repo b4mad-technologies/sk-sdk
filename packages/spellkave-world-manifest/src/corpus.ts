@@ -671,7 +671,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		title:
 			"`RemoveItem` deletes a fully-consumed stack \u2014 it does not leave a zero-quantity row",
 		kind: "repair",
-		summary: "RemoveItem's quantity split (remove_item.rs::decide_quantity) has two",
+		summary: "`RemoveItem`'s quantity split has two",
 		tags: ["repair", "troubleshooting", "gotcha", "RemoveItem", "quantity", "stack"],
 	},
 	{

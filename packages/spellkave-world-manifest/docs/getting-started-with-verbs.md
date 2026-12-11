@@ -280,7 +280,7 @@ rows only while the fields their ids derive from stay the same; see
 
 `spellkave_write_rows` — the generic escape hatch for any row kind the
 narrower verbs don't cover — upserts when the target `kind` has either a
-single-column natural key (`commit.rs`'s upsert discipline) or a
+single-column natural key (the commit path's upsert discipline) or a
 wider ordered composite key (junction/satellite rows such as
 `*_tag`, `entity_definition_initial_*`, `actor_capabilities`, `object_state`,
 and more). A row whose full key already matches an existing row REPLACES it;
@@ -437,7 +437,7 @@ target will never be selected by `r_manipulate`. The rejection names the
 cause: its hint carries `niche_unresolved` (no niche resolved for the
 actor's node), not the `predicate_rejected` marker an ordinary attack-roll
 miss carries (the world API;
-tests in `selection/candidates/tests/turn_aware.rs`). Read the failure kind
+kernel turn-aware selection tests). Read the failure kind
 before assuming a bad roll. **Every niche must explicitly name its provider.**
 Epoch 3 refuses an empty or unknown provider at manifest apply (`MF-VAL-392`);
 there is no empty/place default. Author `provider = "actor"` for verbs that

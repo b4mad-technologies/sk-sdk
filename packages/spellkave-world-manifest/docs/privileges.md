@@ -94,8 +94,8 @@ it. This dynamic family is checked in
 the world API, separately from the named
 constant inventory above. Roles containing `frontier.apply_manifest` cannot use the holder paths until
 cutover. `frontier.spawn_entity_definition` now uses the shared binding landing
-check and may participate in covered holder admission. The reference cases in
-`authority/verdict.rs` prove this distinction.
+check and may participate in covered holder admission. Kernel reference cases
+prove this distinction.
 
 ### Manifest write refusals
 
@@ -135,7 +135,7 @@ writes recheck their own landing, including any remaining ancestor seal. A stale
 copy cannot widen a changed binding. Bare explicit grants select no binding and
 land nowhere. Ordinary frames retain ordinary reach; an action with both ordinary
 and privileged candidate templates requires the ordinary actor location before
-selection. These rules are pinned by `authority/landing.rs`, the enum landing
+selection. These rules are pinned by kernel landing tests, the enum landing
 inventory, and the live privileged-act journey.
 
 The demo `core` bundle supplies these authored compositions. Adventures can
@@ -220,7 +220,7 @@ admits a non-publisher to raw maintenance; scoped authors use manifest apply.
 | `$sender` self-bind: an `actor_identities.identity` of `"$sender"` resolves to the applying connection | lets an admitted author write its ordinary seat binding; a role-bound NPC requires covering D6 bind authority and publisher-mediated durable host bootstrap |
 
 The publisher's read of private world-state tables is not an authored
-capability and not a reducer gate in `server/`. The host admits the database
+capability and not a server reducer gate. The host admits the database
 owner — the identity that published the module — to those tables, read-only,
 for SQL inspection. `sk` reads a detached HTTP SQL snapshot of raw tables;
 ordinary views remain caller-scoped. A

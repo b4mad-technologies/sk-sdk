@@ -116,7 +116,7 @@ spacetime call <db> r_advance_turn 1
 ```
 
 `r_session_open` calls the first turn advance itself when `turn_rule =
-"Sequential"` and the participant list is not empty (`r_session_open.rs:168-173`);
+"Sequential"` and the participant list is not empty;
 an extra `r_advance_turn` right after opening skips the first participant.
 
 **Combat turns rotate only through `r_advance_turn`.** No
@@ -390,7 +390,7 @@ place:
 ### Movement defaults: zero rows for ordinary walking
 
 Authoring one `place_edge_affordance` row per walkable edge was the only way
-to make an edge traversable before movement-defaults-modes-terrain-cost. A
+to make an edge traversable before movement defaults existed. A
 bundle- or graph-scoped `[[movement_defaults]]` row (authoring verb
 `spellkave_set_movement_default`) now supplies the default traversal mode for
 every edge that does not opt out — resolution is EDGE > GRAPH (the edge's own

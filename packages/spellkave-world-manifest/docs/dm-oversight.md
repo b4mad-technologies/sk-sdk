@@ -102,7 +102,7 @@ binding inspection; hosted owned-actor selection remains transitional.
   are mirrored; connection-scoped player claims are excluded.
 - The binding table identifies presence bodies. Claim, release, possession,
   direct binding and forged `role = "presence"` declarations cannot turn those
-  bodies into player characters (`role_binding.rs`, actor claim/release gates).
+  bodies into player characters (actor claim/release gates).
 - Scope remains bounded. Use distinct binding IDs for two regions. Changing
   an existing realised binding requires authority over its old and new scope.
 

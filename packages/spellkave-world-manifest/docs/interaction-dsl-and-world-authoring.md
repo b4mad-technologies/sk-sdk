@@ -1272,7 +1272,7 @@ state and resource-bound accessors are not added by this subject.
 
 The legacy `actor.wielded_item` remains compatible: its current resolver picks
 the lowest-ID equipped item across slots, or the lowest-ID carried item when
-none is equipped (`selection/entity_facts.rs::resolve_wielded_item_entity`).
+none is equipped.
 It does not distinguish armor from weapons. Content adopting explicit slots
 must use the same authored slot across gates and attack/damage formulas; the
 new accessor does not automatically migrate existing SRD expressions.
