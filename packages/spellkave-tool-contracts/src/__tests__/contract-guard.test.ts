@@ -441,6 +441,9 @@ describe("staleAcknowledgements", () => {
 });
 
 describe("check-compat base commit", () => {
+	// Includes pnpm/tsx startup and the schema generator's TypeScript import.
+	// Concurrent CI suites can exceed Vitest's default 5 s before Git rejects the ref.
+	const CHECK_COMPAT_TIMEOUT_MS = 30_000;
 	it("fails on a commit that does not exist instead of passing with nothing to compare", () => {
 		const run = spawnSync(
 			"pnpm",
@@ -449,5 +452,5 @@ describe("check-compat base commit", () => {
 		);
 		expect(run.status).toBe(1);
 		expect(run.stderr).toMatch(/unknown commit '0123456789abcdef0123456789abcdef01234567'/);
-	});
+	}, CHECK_COMPAT_TIMEOUT_MS);
 });

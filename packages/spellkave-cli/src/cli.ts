@@ -7,7 +7,7 @@ import { runAuthorOperation, authorUsageResult, type AuthorInvocationPorts } fro
 import { renderAuthorResult, resultText } from "./author-operation-render.ts";
 import {
 	openWorldAuthorBinding, guardWorldPort, createWorldPublisherSqlReader, createWorldManifestApplyPort,
-	observeWorldManifestApply, createWorldAuthorManifestPort, createWorldDisclosurePort,
+	observeWorldManifestApply, createWorldAuthorManifestPort, createWorldDisclosurePort, SEED_READ_PATH_PREFIX_REASON,
 } from "@spellkave/host";
 import {
 	AUTHOR_CONNECTED_TOOL_NAMES,
@@ -220,6 +220,8 @@ import {
 	type ConnectSeed,
 	connectSeedTarget,
 	parseSeedArgs,
+	SEED_ENTITIES_MISSING,
+	SEED_LOSS_CHECK_UNAVAILABLE,
 	SEED_USAGE,
 } from "./seed.ts";
 import type { AuthoringPreparationPorts, AuthoringPreparationResult } from "./authoring-prepare.ts";
@@ -2409,7 +2411,7 @@ const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOpe
 		summary: "Load compiled world manifests into a running world over websocket",
 		usage: SEED_USAGE,
 		prepare(argv, options, operations, _presentation, extras) {
-			const args = parseSeedArgs(argv), params = { roots: args.roots, tolerateApplied: args.tolerateApplied };
+			const args = parseSeedArgs(argv), params = { roots: args.roots, tolerateApplied: args.tolerateApplied, ...(args.replace ? { replace: true } : {}) };
 			let acquired: { client: SeedInvocation; signal: AbortSignal } | undefined;
 			const render = (outcome: OperationOutcome<SeedOperationValue, "seed_refused">, { out: io }: SkContext) => {
 				const result = fileOperationResult(outcome);
@@ -2418,7 +2420,21 @@ const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOpe
 				io.record({ kind: "seed_result", ok: result.ok, db: result.db, roots: result.total,
 					applied: result.roots.filter(root => root.status === "applied").length,
 					already_applied: result.roots.filter(root => root.status === "already_applied").length });
-				if (!result.ok) io.hint("Next:\n  sk validate <root> --bundle --dep <dependency>... — check the refused root offline\n" +
+				// A rerun meets every root this run found sealed, whether it sealed it now (applied) or
+				// it was sealed before (already_applied); without --tolerate-applied the world refuses both.
+				const sealed = result.roots.some(root => root.status === "applied" || root.status === "already_applied");
+				const tolerate = sealed ? " --tolerate-applied" : "";
+				if (!result.ok && result.roots.some(root => root.code === SEED_LOSS_CHECK_UNAVAILABLE && root.detail?.includes(SEED_READ_PATH_PREFIX_REASON)))
+					io.hint("Next:\n  the world URL has a path, so its entities cannot be checked\n" +
+						`  sk seed <roots...>${tolerate} --replace — skip the check and seed anyway`);
+				else if (!result.ok && result.roots.some(root => root.code === SEED_LOSS_CHECK_UNAVAILABLE))
+					io.hint("Next:\n  sk could not read the world's entities as the publisher; connect with the publishing identity and rerun" +
+						(sealed ? " with --tolerate-applied" : "") + "\n" +
+						`  sk seed <roots...>${tolerate} --replace — skip the check and seed anyway`);
+				else if (!result.ok && result.roots.some(root => root.code === SEED_ENTITIES_MISSING))
+					io.hint("Next:\n  add the listed entities to the root, then rerun" + (sealed ? " with --tolerate-applied" : "") + "\n" +
+						`  sk seed <roots...>${tolerate} --replace — seed anyway and delete what the root does not list`);
+				else if (!result.ok) io.hint("Next:\n  sk validate <root> --bundle --dep <dependency>... — check the refused root offline\n" +
 					"  sk seed <roots...> --tolerate-applied — rerun after a fix; sealed roots are skipped");
 			};
 			const renderError = (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, { out }: SkContext) => {

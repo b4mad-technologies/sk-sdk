@@ -1,19 +1,16 @@
 import assert from "node:assert/strict";
 import { checkInstalledOperations } from "./check-installed-operations.mjs";
 import { execFile, execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { startPackedSdkRegistry } from "./lib/packed-sdk-registry.mjs";
 import { sdkNpmPublishPackages } from "./lib/sdk-npm-packages.mjs";
+import { checkPublishedVersions, isolatedNpmEnvironment, parseSdkCheckArguments, publicRegistry } from "./lib/sdk-npm-published.mjs";
 
-const [artifactDirectory] = process.argv.slice(2);
-if (!artifactDirectory) throw new Error("Usage: node scripts/check-packed-sdk-npm.mjs ARTIFACT_DIRECTORY");
-const artifacts = resolve(artifactDirectory);
-const tarballs = readdirSync(artifacts).filter((name) => name.endsWith(".tgz"));
-const names = new Set(sdkNpmPublishPackages.map((name) => `@spellkave/${name}`));
+const target = parseSdkCheckArguments(process.argv.slice(2));
 const run = promisify(execFile);
 const npmInstall = (cwd, ...packages) =>
 	run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...packages], { cwd });
@@ -23,31 +20,16 @@ const repo = fileURLToPath(new URL("..", import.meta.url));
 const fixture = mkdtempSync(join(tmpdir(), "sk-sdk-npm-consumer-"));
 let registry;
 try {
-	registry = await startPackedSdkRegistry(tarballs.map((name) => join(artifacts, name)));
-	const { url, manifests } = registry;
-	if (manifests.length !== names.size || tarballs.length !== names.size || manifests.some(({ name }) => !names.has(name))) {
-		throw new Error("The tarballs do not match the SDK pack package list");
-	}
+	const source = target.mode === "published"
+		? await publishedSource(target.version, fixture)
+		: await packedSource(resolve(target.artifactDirectory));
 
 	const tooling = join(fixture, "types");
 	mkdirSync(tooling);
 	await npmInstall(tooling, "@types/node@24");
 
-	for (const manifest of manifests) {
-		const name = manifest.name;
-		assert.notEqual(manifest.private, true, `${name} must be public`);
-		assert.deepEqual(manifest.publishConfig, { access: "public", registry: "https://registry.npmjs.org/" });
-		for (const range of Object.values({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies })) {
-			assert.ok(!/^(workspace:|file:)/.test(range), `${name} has a local dependency: ${range}`);
-		}
+	for (const { name, version } of source.packages) {
 		const shortName = name.slice("@spellkave/".length);
-		const workspaceManifest = JSON.parse(readFileSync(
-			new URL(`../packages/spellkave-${shortName}/package.json`, import.meta.url), "utf8",
-		));
-		// Asset exports such as "./docs/*" are files, not modules to import.
-		const entries = Object.entries(workspaceManifest.exports)
-			.filter(([, value]) => typeof value !== "string" || value.startsWith("./src/"))
-			.map(([entry]) => name + entry.slice(1));
 		const consumer = join(fixture, shortName);
 		if (name === "@spellkave/scenario-kit") {
 			// Behaviour runs record Git provenance. Use the current revision without checking out sources.
@@ -55,11 +37,26 @@ try {
 		} else {
 			mkdirSync(consumer);
 		}
-		writeFileSync(join(consumer, ".npmrc"), `registry=https://registry.npmjs.org/\n@spellkave:registry=${url}\n`);
-		// npm resolves the package's own dependency closure from the tarball metadata.
-		await npmInstall(consumer, `${name}@${manifest.version}`);
+		writeFileSync(join(consumer, ".npmrc"), `registry=${publicRegistry}\n@spellkave:registry=${source.registryUrl}\n`);
+		// npm resolves the package's own dependency closure from the registry metadata.
+		await npmInstall(consumer, `${name}@${version}`);
 
-		if (name === "@spellkave/world-manifest") checkAuthoringDocs(consumer, tarballs, artifacts);
+		const manifest = JSON.parse(readFileSync(join(consumer, "node_modules", name, "package.json"), "utf8"));
+		assert.equal(manifest.version, version, `${name} installed an unexpected version`);
+		assert.notEqual(manifest.private, true, `${name} must be public`);
+		assert.deepEqual(manifest.publishConfig, { access: "public", registry: "https://registry.npmjs.org/" });
+		for (const range of Object.values({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies })) {
+			assert.ok(!/^(workspace:|file:)/.test(range), `${name} has a local dependency: ${range}`);
+		}
+		const workspaceManifest = JSON.parse(readFileSync(
+			new URL(`../packages/spellkave-${shortName}/package.json`, import.meta.url), "utf8",
+		));
+		// Asset exports such as "./docs/*" are files, not modules to import.
+		const entries = Object.entries(workspaceManifest.exports)
+			.filter(([, value]) => typeof value !== "string" || value.startsWith("./src/"))
+			.map(([entry]) => name + entry.slice(1));
+
+		if (name === "@spellkave/world-manifest") checkAuthoringDocs(consumer);
 		if (name === "@spellkave/host") checkMapWorker(consumer);
 
 		const terminalEntry = "@spellkave/world-map/node/terminal";
@@ -100,20 +97,65 @@ validateManifestToml(123);
 			"--noUncheckedSideEffectImports", "--noEmit", "consumer.mts"], { cwd: consumer, stdio: "inherit" });
 		console.log(`${name}: standalone install, runtime and TypeScript passed for ${entries.length} entry points`);
 	}
-	await checkOfflinePrograms(fixture, tarballs);
+	await checkInstalledPrograms(fixture, source);
 } finally {
 	registry?.server.close();
 	rmSync(fixture, { recursive: true, force: true });
 }
 
+// Local tarballs are served by a temporary registry. Only this mode can require
+// that the artifacts are exactly the pack set and install without a network.
+async function packedSource(artifacts) {
+	const tarballs = readdirSync(artifacts).filter((name) => name.endsWith(".tgz")).map((name) => join(artifacts, name));
+	registry = await startPackedSdkRegistry(tarballs);
+	const { url, manifests } = registry;
+	const names = new Set(sdkNpmPublishPackages.map((name) => `@spellkave/${name}`));
+	if (manifests.length !== names.size || tarballs.length !== names.size || manifests.some(({ name }) => !names.has(name))) {
+		throw new Error("The tarballs do not match the SDK pack package list");
+	}
+	return {
+		packages: manifests.map(({ name, version }) => ({ name, version })),
+		registryUrl: url,
+		// Standalone installs warm npm's cache for public registry dependencies.
+		allPackagesInstall: ["--offline", ...tarballs],
+		installLabel: "offline tarball install",
+	};
+}
+
+// A published release is read from the public registry, without credentials.
+async function publishedSource(version, fixture) {
+	const config = join(fixture, "npm");
+	mkdirSync(config);
+	// Every later child process inherits this environment.
+	const environment = isolatedNpmEnvironment(process.env, config);
+	for (const key of Object.keys(process.env)) delete process.env[key];
+	Object.assign(process.env, environment);
+
+	const names = await checkPublishedVersions(version, async (spec) => {
+		try {
+			const { stdout } = await run("npm", ["view", spec, "version", "dist.integrity", "dist.attestations", "dist-tags", "--json"], { cwd: config });
+			return stdout.trim() ? JSON.parse(stdout) : undefined;
+		} catch (error) {
+			// Anything but "not found", such as a network failure, is not a missing version.
+			if (/\bE404\b/.test(error.stderr)) return undefined;
+			throw error;
+		}
+	});
+	return {
+		packages: names.map((name) => ({ name, version })),
+		registryUrl: publicRegistry,
+		allPackagesInstall: names.map((name) => `${name}@${version}`),
+		installLabel: "published registry install",
+	};
+}
+
 // The website renders the authoring docs, including the pattern catalogue,
 // from the installed package.
-function checkAuthoringDocs(consumer, tarballs, artifacts) {
-	const tarball = tarballs.find((file) => file.startsWith("spellkave-world-manifest-"));
-	const listed = execFileSync("tar", ["-tzf", join(artifacts, tarball)], { encoding: "utf8" }).split("\n");
-	const patterns = listed.filter((path) => /^package\/docs\/patterns\/[^/]+\.md$/.test(path));
-	if (patterns.length === 0) throw new Error(`${tarball} has no docs/patterns/*.md`);
-	const page = patterns[0].slice("package/docs/".length);
+function checkAuthoringDocs(consumer) {
+	const directory = join(consumer, "node_modules/@spellkave/world-manifest/docs/patterns");
+	const patterns = existsSync(directory) ? readdirSync(directory).filter((file) => file.endsWith(".md")) : [];
+	if (patterns.length === 0) throw new Error("@spellkave/world-manifest has no docs/patterns/*.md");
+	const page = `patterns/${patterns[0]}`;
 	execFileSync(process.execPath, ["--input-type=module", "--eval", `
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -215,13 +257,12 @@ await assert.rejects(projectMapInWorker(input, stamp, abort.signal), /cancelled/
 	console.log("@spellkave/host: packed map worker projected offline rows without tsx");
 }
 
-// Standalone installs above warm npm's cache for public registry dependencies.
-// A clean project installs ALL tarballs with network fetching disabled.
-async function checkOfflinePrograms(fixture, tarballs) {
-	const consumer = join(fixture, "offline-programs");
+// A clean project installs ALL packages together and runs their programs.
+async function checkInstalledPrograms(fixture, { allPackagesInstall, installLabel }) {
+	const consumer = join(fixture, "installed-programs");
 	mkdirSync(consumer);
 	writeFileSync(join(consumer, "package.json"), '{"private":true,"type":"module"}\n');
-	await npmInstall(consumer, "--offline", ...tarballs.map((file) => join(artifacts, file)));
+	await npmInstall(consumer, ...allPackagesInstall);
 	const bin = join(consumer, "node_modules/.bin/sk");
 	const options = { cwd: consumer, encoding: "utf8", timeout: 30000,
 		env: { ...process.env, SPELLKAVE_HOME: join(consumer, "home"),
@@ -234,7 +275,7 @@ async function checkOfflinePrograms(fixture, tarballs) {
 	if (result.kind !== "validate_result" || result.valid !== true) {
 		throw new Error(`Installed sk validate failed: ${JSON.stringify(result)}`);
 	}
-	console.log("@spellkave/cli: offline tarball install, installed sk --help and offline validate passed");
+	console.log(`@spellkave/cli: ${installLabel}, installed sk --help and offline validate passed`);
 	for (const command of ["spellkave-player-mcp", "spellkave-player-mcp-local", "spellkave-player-mcp-health"]) {
 		const help = await run(join(consumer, "node_modules/.bin", command), ["--help"], options);
 		assert.match(help.stdout, new RegExp(`Usage: ${command}(?:\\s|$)`));

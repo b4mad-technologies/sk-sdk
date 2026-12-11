@@ -37,6 +37,8 @@ export {
 	connectSeedTarget,
 	type FlattenedSeedRoot,
 	flattenSeedRoot,
+	SEED_ENTITIES_MISSING,
+	SEED_LOSS_CHECK_UNAVAILABLE,
 	type SeedRootRecord,
 	type SeedRunResult,
 	type SeedTarget,

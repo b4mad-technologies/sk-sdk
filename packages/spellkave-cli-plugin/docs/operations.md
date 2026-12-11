@@ -853,8 +853,18 @@ both success and its declared `seed_refused` rejection. A server refusal after
 earlier roots applied therefore returns exit 2 with every observed record,
 including the refused root. Already-applied handling and final summary fields
 are unchanged. Existing seed root/result/connector exports remain usable;
-`ConnectSeed`, apply options and `applySeedRoots` accept optional cancellation
-without changing previous calls.
+`ConnectSeed`, apply options and `applySeedRoots` accept optional cancellation.
+
+`SeedTarget` has a new **required** member, `readAuthoredEntityKeys(bundleIds,
+{ signal })`, so a `ConnectSeed` that returns the old shape no longer type-checks.
+It reports, per bundle, the entity keys the world holds, or that they could not be
+read. A seed replaces each bundle a root names in a header or a row's `bundle_id`.
+Before it sends a root, `applySeedRoots` refuses it as a `failed` record when a held
+(bundle, key) is missing from the root's `entities` rows (code
+`seed_entities_missing`) or the read is unavailable (code
+`seed_loss_check_unavailable`), and stops the run. Cancellation during the read
+ends the run as cancelled, not as a refusal. Its `replace` option, and the seed
+operation's optional `replace` parameter, skip that check.
 
 Seed stdout timing changes deliberately: durable `seed_root` records and the final
 `seed_result` are now rendered in order **after body and cleanup settle**. As each
