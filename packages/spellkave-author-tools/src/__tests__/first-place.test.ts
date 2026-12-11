@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { inspectManifest, memoryWorkspace, queryAuthoringDocs, validateManifestToml } from "@spellkave/world-manifest";
 import { expect, it } from "vitest";
+import { resolveDocsResult } from "../authoring";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { createLocalAuthorTarget } from "../node/authoring/local-target";
 
@@ -61,6 +62,20 @@ it("runs every first-place recipe call from an empty workspace and applies local
 
 it("ranks the empty-world recipe first for first place", () => {
 	expect(queryAuthoringDocs("first place")[0]?.item.id).toBe("first-place");
+});
+
+it("serves first-place as the author start page with its recipe and sections", () => {
+	const index = resolveDocsResult({});
+	if (index.shape !== "index") throw new Error("expected author index");
+	expect(index.index[0]?.rel).toBe("first-place");
+	const result = resolveDocsResult({ doc: "first-place", full: true });
+	expect(result).toMatchObject({ shape: "doc", doc: { rel: "first-place" }, metadata: { document_id: "first-place" } });
+	if (result.shape !== "doc" || !result.doc || !("body" in result.doc)) throw new Error("expected full first-place doc");
+	expect(result.doc.body).toContain("# Your first place in an empty world");
+	expect(result.doc.body).toContain("sk --profile hero spellkave_manipulate");
+	expect(resolveDocsResult({ doc: "first-place", section: "Play it" })).toMatchObject({
+		shape: "doc", doc: { rel: "first-place", section: "Play it" },
+	});
 });
 
 it("every packaged TOML example validates without a content bundle dependency", () => {

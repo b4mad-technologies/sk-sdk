@@ -116,3 +116,25 @@ describe("sk tutorial check first-world", () => {
 		expect(fake.close).toHaveBeenCalledOnce();
 	});
 });
+
+
+describe("sk tutorial check first-place", () => {
+	it.each([
+		["one mark trace", [{ kind: "garden/mark" }], true],
+		["no traces", [], false],
+		["a trace of another kind", [{ kind: "garden/footprint" }], false],
+	] as const)("checks the recipe end state with %s", async (_name, traces, pass) => {
+		const close = vi.fn();
+		const query = vi.fn(async (sql: string) => {
+			if (sql === "SELECT kind FROM raw_trace") return [...traces];
+			throw new Error(`unexpected query: ${sql}`);
+		});
+		const open = vi.fn(async () => ({ identity: AUTHOR, query, close }));
+		const { code, records } = await sk(["tutorial", "check", "first-place", "author"], open);
+		expect(code).toBe(pass ? 0 : 1);
+		expect(records).toEqual([{ kind: "tutorial_check", tutorial: "first-place", pass,
+			checks: [{ name: "mark_trace", pass, detail: expect.any(String) }] }]);
+		expect(open).toHaveBeenCalledWith(expect.objectContaining({ operatorProfileName: "author" }));
+		expect(close).toHaveBeenCalledOnce();
+	});
+});

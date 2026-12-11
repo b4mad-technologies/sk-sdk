@@ -32,10 +32,14 @@ test("the repository's tutorial pages satisfy the contract", () => {
   assert.deepEqual(checkTutorials(process.cwd(), markdownPages(process.cwd()), TUTORIAL_IDS), []);
 });
 
-test("first-world stays a tutorial", () => {
-  const text = readFileSync("docs/guides/run-and-test/first-world.md", "utf8");
-  assert.match(text, /^---\n(?:.*\n)*?kind: tutorial\n(?:.*\n)*?tutorial_id: first-world\n/);
-});
+for (const id of ["first-world", "first-place"]) {
+  test(`${id} stays a tutorial`, () => {
+    const pages = [...markdownPages(process.cwd())].map(file => readFileSync(file, "utf8"));
+    const matches = pages.filter(text => new RegExp(`^---\\n(?:.*\\n)*?tutorial_id: ${id}\\n`).test(text));
+    assert.equal(matches.length, 1);
+    assert.match(matches[0], /^---\n(?:.*\n)*?kind: tutorial\n/);
+  });
+}
 
 test("a complete header passes, and other front matter is ignored", (t) => {
   assert.equal(problems(t, { "a.md": page(header), "b.md": "---\nhero:\n  name: x\n---\n", "c.md": "# Plain\n" }), "");

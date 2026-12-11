@@ -73,6 +73,7 @@ tutorial_check: sk tutorial check first-world <author-profile>
 | Token | Meaning |
 | --- | --- |
 | `sk` | The sk CLI is installed. |
+| `published-world` | A published empty world and its author profile are provided by the runner; the reader does not start a world. |
 | `pi` | pi is installed. |
 | `pi-model` | pi has a model configured and authenticated. |
 | `world-backend` | A local world plugin, or the URL, database and operator credential of a hosted world. |

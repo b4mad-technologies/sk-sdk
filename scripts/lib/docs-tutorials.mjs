@@ -4,6 +4,7 @@ import { join } from "node:path";
 /** What a `tutorial_requires` token means: what must exist before step one. */
 export const TUTORIAL_REQUIREMENTS = {
   sk: "The sk CLI is installed.",
+  "published-world": "A published empty world and its author profile are provided by the runner; the reader does not start a world.",
   pi: "pi is installed.",
   "pi-model": "pi has a model configured and authenticated.",
   "world-backend": "A local world plugin, or the URL, database and operator credential of a hosted world.",
