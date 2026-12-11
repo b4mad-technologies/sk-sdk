@@ -153,6 +153,9 @@ describe("createAuthorFindingRecorder", () => {
 
 	it("serialises writers in separate processes: no lost, glued or deleted lines", async () => {
 		const path = join(home, "shared", "log.jsonl");
+		// The children wait long for the lock: on a busy CI runner four processes can
+		// queue for more than the default second, and this test is about the lock
+		// holding, not about the wait running out.
 		// Children load the TypeScript module through the tsx loader, resolved from
 		// this package, as map-project.ts does for its source-mode workers.
 		const cwd = new URL("../../../", import.meta.url).pathname;
@@ -162,7 +165,7 @@ describe("createAuthorFindingRecorder", () => {
 			`import { appendFindingLine } from ${JSON.stringify(module)};`,
 			"const [path, id, max] = process.argv.slice(2);",
 			"for (let i = 0; i < 40; i += 1)",
-			"  appendFindingLine(path!, JSON.stringify({ id, i, pad: 'x'.repeat(200) }) + '\\n', { maxBytes: Number(max) });",
+			"  appendFindingLine(path!, JSON.stringify({ id, i, pad: 'x'.repeat(200) }) + '\\n', { maxBytes: Number(max), lockWaitMs: 20_000 });",
 		].join("\n"));
 		const run = (id: string, max: number) => new Promise<void>((resolve, reject) =>
 			execFile(process.execPath, ["--import", "tsx", child, path, id, String(max)], { cwd }, (error) => (error ? reject(error) : resolve())));
