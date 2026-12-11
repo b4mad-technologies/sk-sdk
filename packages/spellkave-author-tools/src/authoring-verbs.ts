@@ -2907,22 +2907,33 @@ function resolveAt(
  * `key_prefix`) spawn — continues from however many `<bundle>/<slug>_<n>`
  * entities already exist in the workspace, so repeated calls are ADDITIVE
  * (a genuinely NEW entity_key every time) rather than colliding — matching
- * "anonymous spawns are additive" in the tool description.
+ * "anonymous spawns are additive" in the tool description. Best effort, keys
+ * of actors the active target shows are skipped too, since reusing one would
+ * stage a re-declaration that replaces it; a target that cannot be read leaves
+ * the numbering to the workspace alone.
  */
 function nextAnonymousIndex(
 	manifest: Record<string, unknown>,
 	counters: Map<string, number>,
 	bundle: string,
 	slug: string,
+	target: AuthorTarget | undefined,
 ): number {
 	const stem = `${bundle}/${slug}_`;
 	if (!counters.has(slug)) {
 		let maxExisting = 0;
-		for (const row of stringRows(manifest, "entities")) {
+		let targetRows: Record<string, unknown>[] = [];
+		try {
+			targetRows = target?.lookup("actor_spatial_locations") ?? [];
+		} catch {
+			// Numbering never fails a placement: fall back to the workspace's keys.
+		}
+		for (const row of [...stringRows(manifest, "entities"), ...targetRows]) {
 			const key = row.entity_key;
 			if (typeof key !== "string" || !key.startsWith(stem)) continue;
 			const ordinal = Number(key.slice(stem.length));
-			if (Number.isInteger(ordinal) && ordinal > maxExisting) maxExisting = ordinal;
+			// An unsafe integer cannot be counted past: adding one may not change it.
+			if (Number.isSafeInteger(ordinal) && ordinal > maxExisting) maxExisting = ordinal;
 		}
 		counters.set(slug, maxExisting);
 	}
@@ -3088,7 +3099,7 @@ export const placeToolDef = defineTool({
 				ordinalLabel = i + 1;
 				entityKey = `${bundle}/${params.key_prefix}_${ordinalLabel}`;
 			} else {
-				ordinalLabel = nextAnonymousIndex(manifest, anonymousCounters, bundle, slug);
+				ordinalLabel = nextAnonymousIndex(manifest, anonymousCounters, bundle, slug, target);
 				entityKey = `${bundle}/${slug}_${ordinalLabel}`;
 			}
 			entityKeys.push(entityKey);
@@ -3788,37 +3799,44 @@ function hasActorSpatialLocation(
 		: false;
 }
 
-/** Containment commit only sees THIS delta's `entities` map — not live id-keyed
- * ASL. Copy a live player/npc into the workspace so apply does not MF-APPLY-026
- * and then hang (drain Err with no outcome row). */
-function ensureWorkspaceEntityForLiveActor(
+/**
+ * Check that the row's `container_entity_key` can name `entityKey` without an
+ * `entities` row for it in the scratch; a copied row would re-declare the
+ * authored entity on apply and overwrite it with partial data.
+ *
+ * - In the scratch: the delta carries it.
+ * - In a local target (root, include fragments or dependencies): any key, as the
+ *   local apply validates the merged root with its whole closure.
+ * - A live world's authored player or npc: an apply looks it up in the bundle
+ *   named by the key's first `/`-segment, so that segment must be the bundle it
+ *   is authored in; a key is refused otherwise.
+ *
+ * Returns false when neither the scratch nor the target knows the key.
+ */
+function containerKeyResolvable(
 	manifest: Record<string, unknown>,
 	entityKey: string,
-	bundle: string,
 	target: AuthorTarget | undefined,
 	toolName: string,
 	paramName: string,
-): number {
-	if (stringRows(manifest, "entities").some((r) => r.entity_key === entityKey)) return 0;
-	const live = target?.lookup("actor_spatial_locations").find((r) => r.entity_key === entityKey);
-	const entityDefId = live !== undefined ? String(live.entity_def_id ?? "") : "";
-	const kind = live !== undefined ? String(live.kind ?? "") : "";
-	if (entityDefId.length > 0 && (kind === "player" || kind === "npc")) {
-		patchManifest(manifest, "add-entity", {
-			entity_key: entityKey,
-			bundle_id: String(live?.bundle_id ?? bundle),
-			name: String(live?.name ?? entityKey),
-			kind,
-			entity_def_id: entityDefId,
-			place_node_id: "",
-		});
-		return 1;
-	}
+): boolean {
+	if (stringRows(manifest, "entities").some((r) => r.entity_key === entityKey)) return true;
+	if (target === undefined) return false;
+	if (target.kind === "local") return target.resolveRef("entities", entityKey);
+	const rows = target
+		.lookup("actor_spatial_locations")
+		.filter((r) => r.entity_key === entityKey && (r.kind === "player" || r.kind === "npc"));
+	if (rows.length === 0) return false;
+	const firstSegment = entityKey.split("/")[0] ?? "";
+	const bundles = rows.map((r) => (typeof r.bundle_id === "string" ? r.bundle_id : ""));
+	if (firstSegment !== "" && bundles.includes(firstSegment)) return true;
+	const authored = bundles.filter((b) => b !== "").map((b) => `'${b}'`);
 	throw new Error(
-		`${toolName}: ${paramName} '${entityKey}' has no entities row in the workspace ` +
-			`(looked for entity_key '${entityKey}'; live actor_spatial_location is id-keyed by entity_id ` +
-			`and entity_containment apply cannot resolve a live-only container). Include the actor's ` +
-			`entities row in this delta or place it first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`${paramName}\`.`,
+		`${toolName}: ${paramName} '${entityKey}' is authored in ` +
+			`${authored.length > 0 ? `bundle ${authored.join(", ")}` : "no named bundle"} of the live ` +
+			`world, but an apply looks it up in bundle '${firstSegment}', the first segment of ` +
+			`the key, and cannot find it. Choose an entity whose key starts with '<its bundle id>/'; do not ` +
+			`place it again under this key, since that replaces it — the offending param is \`${paramName}\`.`,
 	);
 }
 
@@ -4209,14 +4227,6 @@ export const stowItemToolDef = defineTool({
 						`Place it first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`actor_entity_key\`.`,
 				);
 			}
-			rowsAdded += ensureWorkspaceEntityForLiveActor(
-				manifest,
-				actorEntityKey,
-				bundle,
-				target,
-				STOW_ITEM_TOOL,
-				"actor_entity_key",
-			);
 		}
 
 		if (!entityInstanceExists(manifest, params.item_entity_key, target)) {
@@ -4227,15 +4237,24 @@ export const stowItemToolDef = defineTool({
 			);
 		}
 
+		// Only the key that becomes the row's container_entity_key must resolve on
+		// apply; an actor given next to container_entity_key is not in the row.
+		const containerParam =
+			params.container_entity_key !== undefined ? "container_entity_key" : "actor_entity_key";
 		const containerEntityKey = (params.container_entity_key ?? actorEntityKey) as string;
 		if (
-			containerEntityKey !== actorEntityKey &&
-			!entityInstanceExists(manifest, containerEntityKey, target)
+			!containerKeyResolvable(manifest, containerEntityKey, target, STOW_ITEM_TOOL, containerParam)
 		) {
 			throw new Error(
-				`${STOW_ITEM_TOOL}: container_entity_key '${containerEntityKey}' does not resolve to any authored ` +
-					`entities row (workspace${target ? ` or the active ${target.kind} target` : ""}) — place it first, ` +
-					`e.g. via ${PLACE_TOOL} — the offending param is \`container_entity_key\`.`,
+				containerParam === "actor_entity_key"
+					? `${STOW_ITEM_TOOL}: actor_entity_key '${containerEntityKey}' has no entities row in the workspace` +
+							`${target ? ` and is no known actor of the active ${target.kind} target` : ""} ` +
+							`(looked for entity_key '${containerEntityKey}'). Place a new ` +
+							`actor first, e.g. via ${PLACE_TOOL} with as "actor"; placing an actor the world already has ` +
+							`under its key replaces it — the offending param is \`actor_entity_key\`.`
+					: `${STOW_ITEM_TOOL}: container_entity_key '${containerEntityKey}' does not resolve to any authored ` +
+							`entities row (workspace${target ? ` or the active ${target.kind} target` : ""}) — place it first, ` +
+							`e.g. via ${PLACE_TOOL} — the offending param is \`container_entity_key\`.`,
 			);
 		}
 
@@ -4270,7 +4289,11 @@ export const stowItemToolDef = defineTool({
 					: d.path.includes(containerEntityKey)
 						? "container_entity_key"
 						: undefined,
-			{ bundle, item_entity_key: params.item_entity_key, container_entity_key: containerEntityKey },
+			{
+				bundle,
+				item_entity_key: params.item_entity_key,
+				container_entity_key: containerEntityKey,
+			},
 		);
 	},
 });

@@ -270,6 +270,14 @@ export function createLocalAuthorTarget(
 						detail: `local target: ${table} row '${String(key === undefined ? specialIdentity : row[key])}' is owned by include '${includeOwner.path}'; edit that file. No files were written.`,
 					};
 				}
+				if (table === "entity_containment") {
+					// An item has one container: the new row replaces every earlier row
+					// of the item, as a repeat stow does in the scratch.
+					for (let i = existing.length - 1; i >= 0; i--)
+						if (existing[i]?.entity_key === row.entity_key) existing.splice(i, 1);
+					existing.push(row);
+					continue;
+				}
 				const matches =
 					specialIdentity === undefined
 						? []
