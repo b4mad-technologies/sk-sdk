@@ -28,11 +28,18 @@ it("enables publisher only for DM", () => {
 	expect(() => buildAgentArgv({ role: "player", extension: "/player.ts", localPublisher: true })).toThrow("requires dm");
 });
 
+it("adds on-demand tool loading only for DM, and the default argv stays as before", () => {
+	expect(buildAgentArgv({ role: "dm", extension: "/dm.ts", toolLoading: "all" })).toEqual(["-e", "/dm.ts", ...lockdown]);
+	expect(buildAgentArgv({ role: "dm", extension: "/dm.ts", profile: "demo", toolLoading: "on-demand", extraArgs: ["hello"] }))
+		.toEqual(["-e", "/dm.ts", ...lockdown, "--sk-profile", "demo", "--sk-tool-loading", "on-demand", "hello"]);
+	expect(buildAgentArgv({ role: "player", extension: "/player.ts", toolLoading: "on-demand" })).toEqual(["-e", "/player.ts", ...lockdown]);
+});
+
 const refused = [
 	"-e", "--extension", "--extension=foreign.ts", "-t", "--tools", "--tools=*", "-a", "--approve", "--approve=true",
 	"--builtin-tools", "--extensions", "--mcp", "--skills", "--skill", "--context-files", "--prompt-templates", "--prompt-template",
 	"--no-approve=false", "--no-builtin-tools=false", "--no-extensions=false", "--no-mcp=false", "--no-skills=false", "--no-context-files=false", "--no-prompt-templates=false",
-	"--sk-local-publisher", "--sk-profile", "--profile", "--api-key=private-value", "--api-key", "--token", "--bearer-token", "--connect-token",
+	"--sk-local-publisher", "--sk-profile", "--profile", "--sk-tool-loading", "--sk-tool-loading=all", "--api-key=private-value", "--api-key", "--token", "--bearer-token", "--connect-token",
 ];
 it.each(refused)("refuses unsafe extra %s even after a nested separator", flag => {
 	expect(() => buildAgentArgv({ role: "player", extension: "/role.ts", extraArgs: ["--", flag] })).toThrow("cannot override");
@@ -133,4 +140,21 @@ it("maps a child signal to the conventional exit code", async () => {
 it.each(["agent", "agent dm", "agent player", "agent dm --help"])("exposes generated help for %s without spawning", async topic => {
 	const spawn = vi.fn(), capture = invoke(topic.includes("--help") ? topic.split(" ") : ["help", ...topic.split(" ")], { spawn });
 	expect(await capture.running).toBe(0); expect(capture.out.join("\n")).toContain("SK_PI_BINARY"); expect(spawn).not.toHaveBeenCalled();
+});
+
+it.each([
+	["unset", undefined, false],
+	["all", "all", false],
+	["on-demand", "on-demand", true],
+])("passes the resolved author.tool-loading (%s) to the dm extension", async (_label, value, passed) => {
+	vi.stubEnv("SK_PI_BINARY", "pi");
+	if (value !== undefined) vi.stubEnv("SPELLKAVE_AUTHOR_TOOL_LOADING", value);
+	const spawn = vi.fn();
+	const dm = invoke(["agent", "dm", "--print-command"], { spawn, resolveExtension: () => "/dm.ts" });
+	expect(await dm.running).toBe(0);
+	expect(dm.out.join("")).toBe(["pi", "-e", "/dm.ts", ...lockdown, ...(passed ? ["--sk-tool-loading", "on-demand"] : [])].map(token => `'${token}'`).join(" "));
+	const player = invoke(["agent", "player", "--print-command"], { spawn, resolveExtension: () => "/player.ts" });
+	expect(await player.running).toBe(0);
+	expect(player.out.join("")).not.toContain("--sk-tool-loading");
+	expect(spawn).not.toHaveBeenCalled();
 });

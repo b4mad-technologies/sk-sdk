@@ -20,6 +20,7 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 | `SPACETIME_CONFIG_PATH` | SpacetimeDB TOML credential file for plain live connections, following URL/database client credentials. Named profiles resolve their own credential. |
 | `SPELLKAVE_AUTHOR_WORKSPACE` | AUTHOR scratch bundle directory. Overrides config files; `--workspace` wins. Defaults to `.local/sk-author-scratch`. |
 | `SPELLKAVE_AUTHOR_LOCAL_TARGET` | Local AUTHOR target directory. Overrides config files; `--target` or `--no-target` wins. Unset by default; `--live` selects the connected destination. |
+| `SPELLKAVE_AUTHOR_TOOL_LOADING` | AUTHOR tool loading for `sk agent dm`: `all` or `on-demand`. Overrides config files. Unset/empty uses `author.tool-loading`, else `all`. `on-demand` starts pi with the core tool group and a loader for the other groups. |
 | `SPELLKAVE_AUTHOR_BUNDLE` | Default bundle for AUTHOR writes that omit one. Overrides config files; `--default-bundle` wins. Unset by default. |
 | `SPELLKAVE_PLUGIN_MANIFEST` | Package manifest supplying `sk.plugins` and plugin resolution. Overrides project/global `plugins.manifest`, then this CLI package’s manifest; a relative override is resolved from the working directory. |
 | `SPELLKAVE_LIVE_DELTA_JOURNAL` | Set to exactly `0` to disable the live AUTHOR delta journal. Other values keep applied TOML and attempt metadata, including refusals. |
@@ -93,6 +94,8 @@ Omit it to use the extension's normal profile resolution. Publishing a local wor
 creates an AUTHOR profile; use the name reported by your world plugin. List profiles
 with sk config get-contexts, then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
+For dm, author.tool-loading (or SPELLKAVE_AUTHOR_TOOL_LOADING) set to on-demand
+adds --sk-tool-loading on-demand: pi starts with the core tools and a loader.
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
 Install @earendil-works/pi-coding-agent with support for the lock-down flags.
@@ -113,6 +116,8 @@ Omit it to use the extension's normal profile resolution. Publishing a local wor
 creates an AUTHOR profile; use the name reported by your world plugin. List profiles
 with sk config get-contexts, then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
+For dm, author.tool-loading (or SPELLKAVE_AUTHOR_TOOL_LOADING) set to on-demand
+adds --sk-tool-loading on-demand: pi starts with the core tools and a loader.
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
 Install @earendil-works/pi-coding-agent with support for the lock-down flags.
@@ -133,6 +138,8 @@ Omit it to use the extension's normal profile resolution. Publishing a local wor
 creates an AUTHOR profile; use the name reported by your world plugin. List profiles
 with sk config get-contexts, then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
+For dm, author.tool-loading (or SPELLKAVE_AUTHOR_TOOL_LOADING) set to on-demand
+adds --sk-tool-loading on-demand: pi starts with the core tools and a loader.
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
 Install @earendil-works/pi-coding-agent with support for the lock-down flags.
@@ -185,7 +192,7 @@ remembered per git worktree. Author path (--live, apply) precedence:
   --profile > SPELLKAVE_URL/SPELLKAVE_DB > current context. When the environment
   overrides a context naming another world, sk warns once on stderr.
 
-Common keys: author.workspace, author.target, author.dependencies.<bundle>, author.default-bundle, output.format
+Common keys: author.workspace, author.target, author.dependencies.<bundle>, author.default-bundle, author.tool-loading, output.format
 Precedence: flags > environment > project > global > built-in.
 
 Common changes:

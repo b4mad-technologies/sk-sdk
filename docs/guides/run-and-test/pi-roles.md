@@ -158,7 +158,9 @@ covers. Add `--sk-tool-loading on-demand` to the DM line, or set
 other group and its tools; the model calls it with `groups` to add them, and
 they stay for the rest of the session, across lease renewals. Until a group is
 loaded, its tools are not active, so a call to one of them is refused like any
-other inactive tool. The player extension ignores both. The loaded groups are not saved in pi's session: a resumed or forked
+other inactive tool. `sk agent dm` adds the flag when the `author.tool-loading`
+config key or the environment selects `on-demand`. The player extension
+ignores both. The loaded groups are not saved in pi's session: a resumed or forked
 session starts with `core` again.
 
 ## Package and validation

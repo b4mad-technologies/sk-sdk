@@ -4,7 +4,7 @@ import type { TomlTable } from "smol-toml";
 import { UsageError } from "./args.ts";
 
 export const CORE_CONFIG_KEYS = new Set([
-	"plugins.manifest", "author.workspace", "author.target", "author.default-bundle", "output.format",
+	"plugins.manifest", "author.workspace", "author.target", "author.default-bundle", "author.tool-loading", "output.format",
 ]);
 export type PluginConfigRegistry = ReadonlyMap<string, { readonly owner: string; readonly declaration: OperationConfigKey }>;
 export const NO_PLUGIN_CONFIG: PluginConfigRegistry = new Map();
@@ -14,7 +14,7 @@ const overlap = (left: string, right: string) => left === right || left.startsWi
 export function pluginConfigRegistry(plugins: readonly SkPlugin[]): PluginConfigRegistry {
 	const registry = new Map<string, { owner: string; declaration: OperationConfigKey }>();
 	for (const plugin of plugins) for (const declaration of plugin.configKeys ?? []) {
-		const core = [...CORE_CONFIG_KEYS, "author.default_bundle", "author.dependencies"].find(key => overlap(key, declaration.name));
+		const core = [...CORE_CONFIG_KEYS, "author.default_bundle", "author.tool_loading", "author.dependencies"].find(key => overlap(key, declaration.name));
 		const other = [...registry.keys()].find(key => overlap(key, declaration.name));
 		if (core || other) throw new UsageError(`sk plugin ${plugin.package}: config key ${declaration.name} collides with ${core ? `core ${core}` : `${registry.get(other!)!.owner} key ${other}`}.`);
 		registry.set(declaration.name, { owner: plugin.package, declaration });
