@@ -4878,11 +4878,13 @@ What one loader call did.
 
 ```ts
 interface ToolLoadResult {
-    /** Groups this call loaded. */
+    /** Requested groups this call loaded that add at least one offered tool. */
     loaded: ToolGroup[];
-    /** Requested groups that were loaded before. */
+    /** Requested groups that were loaded before and offer at least one tool. */
     alreadyLoaded: ToolGroup[];
-    /** Offered tools that became visible, in offered order. */
+    /** Requested groups of which this session is offered no tool; they stay loaded for later grants. */
+    unavailable: ToolGroup[];
+    /** Offered tools that became visible, in the order they are appended. */
     added: string[];
 }
 ```
@@ -4929,16 +4931,22 @@ One session's loaded groups and the visible set derived from them.
 interface ToolLoadout {
     readonly mode: ToolLoadingMode;
     /**
-     * The offered names a model sees. `all` returns `names` itself. `on-demand` drops a
-     * name whose contract has a group that is not loaded and, only when it dropped one,
-     * appends the loader.
+     * The offered names a model sees. `all` returns `names` itself. `on-demand` keeps
+     * ungrouped and `core` names in offered order, then the loader whenever `names` holds a
+     * tool of a loadable group (loaded or not), then each loaded group's offered tools: groups in load order, tools in
+     * AUTHOR roster order. A load therefore only appends to the list.
      */
     visible(names: readonly string[]): readonly string[];
     /** Loads groups and reports which of the `offered` names became visible. */
     load(groups: readonly string[], offered: readonly string[]): ToolLoadResult;
     /** The group of a tool contract, or undefined for an ungrouped or unknown name. */
     groupOf(name: string): ToolGroup | undefined;
-    /** Loaded groups, in `TOOL_GROUPS` order. */
+    /**
+     * The model-facing reason a call to `name` cannot run yet: its group is not loaded.
+     * Undefined when the name is ungrouped, unknown or already loaded, and in mode `all`.
+     */
+    hiddenToolHint(name: string): string | undefined;
+    /** Loaded groups: `core`, then the others in load order. */
     loaded(): ToolGroup[];
 }
 ```
@@ -5026,7 +5034,7 @@ function admitsTool(admission: ToolAdmission, authority: LiveToolAuthority, port
 
 [Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
 
-Creates a loadout. `loaded` restores groups loaded earlier; `core` is always loaded.
+Creates a loadout. `loaded` restores groups loaded earlier, in order; `core` is always loaded.
 
 ```ts
 function createToolLoadout(mode: ToolLoadingMode, loaded?: readonly string[]): ToolLoadout;

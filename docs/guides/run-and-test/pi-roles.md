@@ -156,9 +156,12 @@ covers. Add `--sk-tool-loading on-demand` to the DM line, or set
 `SPELLKAVE_AUTHOR_TOOL_LOADING=on-demand` (the flag wins), to start with the
 `core` tool group only, plus `spellkave_load_tools`. That loader names each
 other group and its tools; the model calls it with `groups` to add them, and
-they stay for the rest of the session, across lease renewals. Until a group is
-loaded, its tools are not active, so a call to one of them is refused like any
-other inactive tool. `sk agent dm` adds the flag when the `author.tool-loading`
+they stay for the rest of the session, across lease renewals. A load
+re-resolves the caller's authority first and adds only the tools it offers; each
+loaded group is appended after the tools already active, and the loader stays
+listed. Until a group is loaded, its tools are not active; if a call to one still
+reaches the extension, it is blocked with the group's name and the loader call
+to make. `sk agent dm` adds the flag when the `author.tool-loading`
 config key or the environment selects `on-demand`. The player extension
 ignores both. The loaded groups are not saved in pi's session: a resumed or forked
 session starts with `core` again.

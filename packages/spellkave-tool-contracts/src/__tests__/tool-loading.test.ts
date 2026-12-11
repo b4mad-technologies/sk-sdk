@@ -47,8 +47,12 @@ describe("mode on-demand", () => {
 	it("leaves PLAYER and DM rosters unchanged and gives them no loader", () => {
 		const loadout = createToolLoadout("on-demand");
 		expect(loadout.visible(names("PLAYER"))).toEqual(names("PLAYER"));
+		// The docs tool is core: a PLAYER or DM roster with it still gets no loader.
+		expect(loadout.visible(["spellkave_docs", ...names("DM"), "spellkave_feedback"])).toEqual(["spellkave_docs", ...names("DM"), "spellkave_feedback"]);
 		expect(loadout.visible(names("DM"))).toEqual(names("DM"));
 		expect(loadout.visible([...names("PLAYER"), "spellkave_feedback"])).not.toContain(TOOL_LOADER.name);
+		expect(loadout.load(["scenes"], names("PLAYER")).added).toEqual([]);
+		expect(loadout.visible(names("PLAYER"))).toEqual(names("PLAYER"));
 	});
 	it("starts an AUTHOR roster with core plus the loader", () => {
 		const loadout = createToolLoadout("on-demand");
@@ -63,19 +67,48 @@ describe("mode on-demand", () => {
 	it("loads exactly the tools of the requested groups, and loading twice changes nothing", () => {
 		const loadout = createToolLoadout("on-demand");
 		const offered = names("AUTHOR");
-		const result = loadout.load(["catalog", "map"], offered);
-		expect(result).toEqual({ loaded: ["catalog", "map"], alreadyLoaded: [], added: offered.filter((name) => groupNames(["catalog", "map"]).includes(name)) });
-		expect(new Set(loadout.visible(offered))).toEqual(new Set([...groupNames(["core", "catalog", "map"]), TOOL_LOADER.name]));
+		const result = loadout.load(["map", "catalog"], offered);
+		expect(result).toEqual({ loaded: ["map", "catalog"], alreadyLoaded: [], unavailable: [], added: groupNames(["map"]).concat(groupNames(["catalog"])) });
 		const before = loadout.visible(offered);
-		expect(loadout.load(["map"], offered)).toEqual({ loaded: [], alreadyLoaded: ["map"], added: [] });
+		expect(loadout.load(["map"], offered)).toEqual({ loaded: [], alreadyLoaded: ["map"], unavailable: [], added: [] });
 		expect(loadout.visible(offered)).toEqual(before);
 	});
-	it("adds only offered tools and drops the loader once nothing is hidden", () => {
+	it("appends each loaded group after the tools already visible, in request order", () => {
+		const loadout = createToolLoadout("on-demand");
+		const offered = names("AUTHOR");
+		const start = loadout.visible(offered);
+		loadout.load(["scenes"], offered);
+		const second = loadout.visible(offered);
+		expect(second.slice(0, start.length)).toEqual(start);
+		expect(second.slice(start.length)).toEqual(groupNames(["scenes"]));
+		loadout.load(["release", "catalog"], offered);
+		expect(loadout.visible(offered)).toEqual([...second, ...groupNames(["release"]), ...groupNames(["catalog"])]);
+		expect(loadout.loaded()).toEqual(["core", "scenes", "release", "catalog"]);
+	});
+	it("keeps the loader after everything is loaded, and a repeated load still answers", () => {
 		const loadout = createToolLoadout("on-demand");
 		const offered = groupNames(["core", "scenes"]);
-		expect(loadout.load(["access"], offered).added).toEqual([]);
-		expect(loadout.load(["scenes"], offered).added).toEqual(groupNames(["scenes"]));
-		expect(loadout.visible(offered)).toEqual(offered);
+		loadout.load(["scenes"], offered);
+		expect(loadout.visible(offered)).toEqual([...groupNames(["core"]), TOOL_LOADER.name, ...groupNames(["scenes"])]);
+		expect(loadout.load(["scenes"], offered)).toEqual({ loaded: [], alreadyLoaded: ["scenes"], unavailable: [], added: [] });
+		expect(loadout.visible(offered)).toContain(TOOL_LOADER.name);
+	});
+	it("reports groups this session is offered no tool of as unavailable, and adds them on a later grant", () => {
+		const loadout = createToolLoadout("on-demand");
+		const offered = groupNames(["core"]);
+		expect(loadout.load(["access", "scenes"], offered)).toEqual({ loaded: [], alreadyLoaded: [], unavailable: ["access", "scenes"], added: [] });
+		const granted = [...offered, "spellkave_stage_scene"];
+		expect(loadout.visible(granted)).toEqual([...offered, TOOL_LOADER.name, "spellkave_stage_scene"]);
+	});
+	it("gives a hidden tool's group and the loader call as the hint", () => {
+		const loadout = createToolLoadout("on-demand");
+		expect(loadout.hiddenToolHint("spellkave_stage_scene")).toBe(
+			"spellkave_stage_scene is in tool group 'scenes', which is not loaded. Call spellkave_load_tools with groups: ['scenes'] first.");
+		expect(loadout.hiddenToolHint("spellkave_docs")).toBeUndefined();
+		expect(loadout.hiddenToolHint("spellkave_scene")).toBeUndefined();
+		loadout.load(["scenes"], []);
+		expect(loadout.hiddenToolHint("spellkave_stage_scene")).toBeUndefined();
+		expect(createToolLoadout("all").hiddenToolHint("spellkave_stage_scene")).toBeUndefined();
 	});
 	it("refuses unknown groups and the starting group, loading nothing", () => {
 		const loadout = createToolLoadout("on-demand");
@@ -91,11 +124,12 @@ describe("mode on-demand", () => {
 		expect(loadout.groupOf("spellkave_scene")).toBeUndefined();
 	});
 	it("answers with the added tools and where their help is", () => {
-		const text = toolLoadResultText({ loaded: ["scenes"], alreadyLoaded: ["map"], added: ["spellkave_stage_scene"] });
+		const text = toolLoadResultText({ loaded: ["scenes"], alreadyLoaded: ["map"], unavailable: ["access"], added: ["spellkave_stage_scene"] });
 		expect(text).toContain("spellkave_stage_scene");
 		expect(text).toContain("Already loaded: map");
+		expect(text).toContain("Unavailable: access; this session's authority offers none of their tools.");
 		expect(text).toContain("spellkave_docs");
-		expect(toolLoadResultText({ loaded: [], alreadyLoaded: ["map"], added: [] })).toContain("No tool was added");
+		expect(toolLoadResultText({ loaded: [], alreadyLoaded: ["map"], unavailable: [], added: [] })).toContain("No tool was added");
 	});
 });
 

@@ -159,21 +159,38 @@ describe("AUTHOR tool loading", () => {
 		expect(await f.fire("tool_call", { toolName: "spellkave_define_entity_type" })).toMatchObject({ block: true });
 		expect(f.registeredFlags).toContain("sk-tool-loading");
 	});
-	it("loads a group mid-turn: the loader activates it and the guard lets its tools through", async () => {
+	it("loads a group mid-turn: the loader appends it, the guard lets it through, and a repeat load still answers", async () => {
 		const f = fixture("AUTHOR", { names: AUTHOR_TOOLS });
 		f.flags.set("sk-tool-loading", "on-demand");
 		await turn(f);
 		expect(await f.fire("tool_call", { toolName: TOOL_LOADER.name })).toBeUndefined();
-		const result = await f.tools.get(TOOL_LOADER.name)!.execute("load", { groups: ["catalog"] });
-		expect(result.content[0]).toMatchObject({ text: expect.stringContaining("spellkave_define_entity_type") });
-		expect(f.api.getActiveTools()).toEqual(["spellkave_docs", "spellkave_define_entity_type", TOOL_LOADER.name]);
+		const result = await f.tools.get(TOOL_LOADER.name)!.execute("load", { groups: ["scenes", "catalog"] });
+		expect(result.content[0]).toMatchObject({ text: expect.stringContaining("Added tools: spellkave_stage_scene, spellkave_define_entity_type.") });
+		expect(f.api.getActiveTools()).toEqual(["spellkave_docs", TOOL_LOADER.name, "spellkave_stage_scene", "spellkave_define_entity_type"]);
 		expect(await f.fire("tool_call", { toolName: "spellkave_define_entity_type" })).toBeUndefined();
-		expect(await f.fire("tool_call", { toolName: "spellkave_stage_scene" })).toMatchObject({ block: true });
 		await f.fire("before_agent_start");
-		expect(f.api.getActiveTools()).toEqual(["spellkave_docs", "spellkave_define_entity_type", TOOL_LOADER.name]);
-		await f.tools.get(TOOL_LOADER.name)!.execute("load", { groups: ["scenes"] });
-		expect(f.api.getActiveTools()).toEqual(AUTHOR_TOOLS);
+		expect(f.api.getActiveTools()).toEqual(["spellkave_docs", TOOL_LOADER.name, "spellkave_stage_scene", "spellkave_define_entity_type"]);
+		const again = await f.tools.get(TOOL_LOADER.name)!.execute("again", { groups: ["scenes"] });
+		expect(again.content[0]).toMatchObject({ text: expect.stringContaining("Already loaded: scenes.") });
+		expect(f.api.getActiveTools()).toContain(TOOL_LOADER.name);
 		expect(f.registered.filter(name => name === TOOL_LOADER.name)).toHaveLength(1);
+	});
+	it("names the group and the loader call when the model calls a tool that is not loaded", async () => {
+		const f = fixture("AUTHOR", { names: AUTHOR_TOOLS });
+		f.flags.set("sk-tool-loading", "on-demand");
+		await turn(f);
+		expect(await f.fire("tool_call", { toolName: "spellkave_stage_scene" })).toEqual({ block: true,
+			reason: "spellkave_stage_scene is in tool group 'scenes', which is not loaded. Call spellkave_load_tools with groups: ['scenes'] first." });
+		expect(await f.fire("tool_call", { toolName: "bash" })).toEqual({ block: true, reason: "Only the selected caller-authorized Spellkave tools are available." });
+	});
+	it("keeps a verified roster active through a successful on-demand refresh", async () => {
+		const f = fixture("AUTHOR", { names: AUTHOR_TOOLS });
+		f.flags.set("sk-tool-loading", "on-demand");
+		await turn(f);
+		const before = f.activeCalls.length;
+		await f.fire("before_agent_start");
+		expect(f.activeCalls.slice(before)).not.toContainEqual([]);
+		expect(f.api.getActiveTools()).toEqual(["spellkave_docs", TOOL_LOADER.name]);
 	});
 	it("reads the environment after the flag, and the flag wins", async () => {
 		const fromEnv = fixture("AUTHOR", { names: AUTHOR_TOOLS, env: { SPELLKAVE_AUTHOR_TOOL_LOADING: "on-demand" } });
@@ -199,26 +216,63 @@ describe("AUTHOR tool loading", () => {
 		expect(f.api.getActiveTools()).toEqual(["spellkave_scene"]);
 		expect(f.registered).not.toContain(TOOL_LOADER.name);
 	});
-	it("keeps loaded groups across a lease renewal", async () => {
+	function renewable(f: ReturnType<typeof fixture>, offer: { names: string[] }) {
+		const acquire = vi.fn(async (api: CallerPiApi) => ({
+			...registerCallerPiTools(api, { tools: () => offer.names.map(name => ({ ...getToolContract(name), parameters: Type.Object({}), execute: f.execute })), close: f.close }, { role: "AUTHOR" }),
+			expiresAt: Date.now() + 3_600_000, renewable: true,
+		}));
+		let connection: Awaited<ReturnType<typeof createRenewablePiConnection>> | undefined;
+		f.open.mockImplementationOnce(async (api, options) => connection = await createRenewablePiConnection(api, options.signal, acquire));
+		return { acquire, connection: () => connection! };
+	}
+	it("keeps loaded groups across a lease renewal that changes authority", async () => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		try {
 			vi.setSystemTime(0);
 			const f = fixture("AUTHOR", { names: AUTHOR_TOOLS });
 			f.flags.set("sk-tool-loading", "on-demand");
-			const acquire = vi.fn(async (api: CallerPiApi) => ({
-				...registerCallerPiTools(api, { tools: () => AUTHOR_TOOLS.map(name => ({ ...getToolContract(name), parameters: Type.Object({}), execute: f.execute })), close: f.close }, { role: "AUTHOR" }),
-				expiresAt: Date.now() + 3_600_000, renewable: true,
-			}));
-			f.open.mockImplementationOnce(async (api, options) => createRenewablePiConnection(api, options.signal, acquire));
+			const offer = { names: ["spellkave_docs", "spellkave_stage_scene"] };
+			const { acquire } = renewable(f, offer);
 			await f.fire("session_start");
-			await f.tools.get(TOOL_LOADER.name)!.execute("load", { groups: ["scenes"] });
+			const loaded = await f.tools.get(TOOL_LOADER.name)!.execute("load", { groups: ["scenes", "catalog"] });
+			expect(loaded.details).toMatchObject({ loaded: ["scenes"], unavailable: ["catalog"] });
+			offer.names = ["spellkave_docs", "spellkave_define_entity_type"];
 			vi.setSystemTime(3_600_001);
 			await f.fire("before_agent_start");
 			expect(acquire).toHaveBeenCalledTimes(2);
-			expect(f.api.getActiveTools()).toEqual(["spellkave_docs", "spellkave_stage_scene", TOOL_LOADER.name]);
-			await f.tools.get("spellkave_stage_scene")!.execute("call", {});
+			expect(f.api.getActiveTools()).toEqual(["spellkave_docs", TOOL_LOADER.name, "spellkave_define_entity_type"]);
+			expect(await f.fire("tool_call", { toolName: "spellkave_define_entity_type" })).toBeUndefined();
+			expect(await f.fire("tool_call", { toolName: "spellkave_stage_scene" })).toMatchObject({ block: true });
+			await f.tools.get("spellkave_define_entity_type")!.execute("call", {});
 			expect(f.execute).toHaveBeenCalledOnce();
 			await f.fire("session_shutdown");
 		} finally { vi.useRealTimers(); }
+	});
+	it("lets a tool granted mid-turn through the guard once a call re-resolves authority", async () => {
+		const f = fixture("AUTHOR", { names: AUTHOR_TOOLS });
+		f.flags.set("sk-tool-loading", "on-demand");
+		const offer = { names: ["spellkave_docs"] };
+		renewable(f, offer);
+		await turn(f);
+		await f.tools.get(TOOL_LOADER.name)!.execute("load", { groups: ["catalog"] });
+		offer.names = ["spellkave_docs", "spellkave_define_entity_type"];
+		expect(await f.fire("tool_call", { toolName: "spellkave_define_entity_type" })).toMatchObject({ block: true });
+		await f.tools.get("spellkave_docs")!.execute("docs", {});
+		expect(await f.fire("tool_call", { toolName: "spellkave_define_entity_type" })).toBeUndefined();
+		expect(f.api.getActiveTools()).toEqual(["spellkave_docs", TOOL_LOADER.name, "spellkave_define_entity_type"]);
+	});
+	it("re-resolves authority before a load, and fails with session closed once the transport is gone", async () => {
+		const f = fixture("AUTHOR", { names: AUTHOR_TOOLS });
+		f.flags.set("sk-tool-loading", "on-demand");
+		const offer = { names: ["spellkave_docs"] };
+		const { connection } = renewable(f, offer);
+		await turn(f);
+		offer.names = ["spellkave_docs", "spellkave_stage_scene"];
+		const loaded = await f.tools.get(TOOL_LOADER.name)!.execute("load", { groups: ["scenes"] });
+		expect(loaded.details).toMatchObject({ loaded: ["scenes"], added: ["spellkave_stage_scene"] });
+		connection().close();
+		await expect(f.tools.get(TOOL_LOADER.name)!.execute("late", { groups: ["map"] })).rejects.toThrow(/^session_closed:/);
+		expect(f.api.getActiveTools()).toEqual([]);
+		expect(await f.fire("tool_call", { toolName: "spellkave_docs" })).toMatchObject({ block: true });
 	});
 });

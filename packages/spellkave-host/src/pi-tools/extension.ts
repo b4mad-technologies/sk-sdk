@@ -50,24 +50,44 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 		]) : "all";
 		const selected = createToolLoadout(mode);
 		if (mode === "on-demand") pi.registerTool({ ...TOOL_LOADER, async execute(_id, args) {
-			if (lifetime.signal.aborted || !connection) throw new Error("session_closed: Spellkave session closed");
+			const closed = () => new Error("session_closed: the Spellkave session is closed or its connection failed; send another message to reconnect.");
+			if (lifetime.signal.aborted || !connection) throw closed();
+			// Re-resolve authority first, renewing the lease if due; this publishes the current offer.
+			try { await connection.refresh(); }
+			catch (error) { throw error instanceof PiConnectionError ? error : closed(); }
+			if (lifetime.signal.aborted || !connection) throw closed();
 			const result = selected.load((args as { groups: string[] }).groups, offered);
 			// The new tools are offered from the next model request on, within the same turn.
-			allowed = [...selected.visible(offered)];
-			pi.setActiveTools(allowed);
+			publish(offered);
 			return { content: [{ type: "text" as const, text: toolLoadResultText(result) }], details: { ok: true, ...result } };
 		} });
 		return selected;
+	}
+	// On-demand only: the one place that sets Pi's active tools and the guard's state, from
+	// the transport's latest offer. A Pi readback that differs clears both and fails.
+	function publish(names: readonly string[]) {
+		offered = names;
+		const next = [...loadout!.visible(names)];
+		pi.setActiveTools(next);
+		const active = pi.getActiveTools();
+		if (active.length !== next.length || active.some(name => !next.includes(name))) {
+			allowed = []; pi.setActiveTools([]);
+			throw new Error("Unsafe tool roster.");
+		}
+		allowed = next;
 	}
 	// In mode all the transports talk to Pi directly, exactly as without a loadout.
 	const delivery = (selected: ToolLoadout): CallerPiApi => selected.mode === "all" ? pi : {
 		on: (event, handler) => pi.on(event, handler),
 		registerTool: tool => pi.registerTool(tool),
-		setActiveTools(names) { offered = names; pi.setActiveTools([...selected.visible(names)]); },
+		setActiveTools: publish,
 	};
 	async function refresh(): Promise<string | undefined> {
-		pi.setActiveTools([]);
-		allowed = [];
+		// On demand, a verified roster stays active while it is re-resolved; failures clear it below.
+		if (loadout?.mode !== "on-demand" || !connection) {
+			pi.setActiveTools([]);
+			allowed = [];
+		}
 		if (lifetime.signal.aborted) return "Spellkave session closed.";
 		if (!loadout) {
 			try { loadout = selectLoadout(); }
@@ -85,7 +105,9 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 				connection = await dependencies.open(delivery(loadout), options);
 				if (lifetime.signal.aborted) { connection.close(); connection = undefined; return "Spellkave session closed."; }
 			}
-			allowed = [...loadout.visible(await connection.refresh())];
+			const names = await connection.refresh();
+			if (loadout.mode === "on-demand") publish(names);
+			else allowed = [...names];
 			const active = pi.getActiveTools();
 			if (active.length !== allowed.length || active.some(name => !allowed.includes(name))) throw new Error("Unsafe tool roster.");
 			return allowed.length ? undefined : "No caller-authorized Spellkave tools are available. Ask the owner to check the seat and grants, then send another message.";
@@ -113,7 +135,12 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 		lastStatus = status;
 		if (status) return { message: { customType: "spellkave-status", content: status, display: true } };
 	});
-	pi.on("tool_call", event => allowed.includes(event.toolName ?? "") && !lifetime.signal.aborted ? undefined
-		: { block: true, reason: "Only the selected caller-authorized Spellkave tools are available." });
+	pi.on("tool_call", event => {
+		const name = event.toolName ?? "";
+		if (allowed.includes(name) && !lifetime.signal.aborted) return undefined;
+		// An offered tool of a group that is not loaded: name the group and the loader call.
+		const hint = offered.includes(name) && !lifetime.signal.aborted ? loadout?.hiddenToolHint(name) : undefined;
+		return { block: true, reason: hint ?? "Only the selected caller-authorized Spellkave tools are available." };
+	});
 	pi.on("session_shutdown", () => { lifetime.abort(); allowed = []; pi.setActiveTools([]); connection?.close(); connection = undefined; });
 }

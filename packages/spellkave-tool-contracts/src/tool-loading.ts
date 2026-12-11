@@ -60,7 +60,8 @@ function loaderDescription(): string {
 		`- ${id}: ${toolContractsForGroups("AUTHOR", [id]).map((tool) => shortName(tool.name)).join(", ")}`);
 	return [
 		"Loads more groups of authoring tools into this session. The session starts with the core tools only; " +
-			"a tool of another group is unknown until its group is loaded, so call this tool with `groups` before calling one of its tools. " +
+			"a tool of another group is unknown until its group is loaded, so call this tool with `groups` before calling one of its tools, " +
+			"and after a not-found or disabled answer for one. A group adds only the tools this session's authority offers. " +
 			"Loaded groups stay loaded for the rest of the session, and loading a group twice changes nothing. " +
 			`The result names the tools it added; for a tool's parameters and examples call spellkave_docs with doc 'tool-reference' and the tool name as \`section\`. ` +
 			"Groups and their tools, without the spellkave_ prefix:",
@@ -88,11 +89,13 @@ export const TOOL_LOADER: ToolLoaderDescriptor = {
 
 /** What one loader call did. */
 export interface ToolLoadResult {
-	/** Groups this call loaded. */
+	/** Requested groups this call loaded that add at least one offered tool. */
 	loaded: ToolGroup[];
-	/** Requested groups that were loaded before. */
+	/** Requested groups that were loaded before and offer at least one tool. */
 	alreadyLoaded: ToolGroup[];
-	/** Offered tools that became visible, in offered order. */
+	/** Requested groups of which this session is offered no tool; they stay loaded for later grants. */
+	unavailable: ToolGroup[];
+	/** Offered tools that became visible, in the order they are appended. */
 	added: string[];
 }
 
@@ -101,9 +104,10 @@ export function toolLoadResultText(result: ToolLoadResult): string {
 	const lines: string[] = [];
 	if (result.loaded.length) lines.push(`Loaded groups: ${result.loaded.join(", ")}.`);
 	if (result.alreadyLoaded.length) lines.push(`Already loaded: ${result.alreadyLoaded.join(", ")}.`);
-	lines.push(result.added.length
-		? `Added tools: ${result.added.join(", ")}.`
-		: "No tool was added: the groups were loaded before or the current authority offers none of their tools.");
+	if (result.unavailable.length) {
+		lines.push(`Unavailable: ${result.unavailable.join(", ")}; this session's authority offers none of their tools.`);
+	}
+	lines.push(result.added.length ? `Added tools: ${result.added.join(", ")}.` : "No tool was added.");
 	if (result.added.length) {
 		lines.push("For a tool's parameters and examples call spellkave_docs with doc 'tool-reference' and the tool name as `section`.");
 	}
@@ -114,57 +118,80 @@ export function toolLoadResultText(result: ToolLoadResult): string {
 export interface ToolLoadout {
 	readonly mode: ToolLoadingMode;
 	/**
-	 * The offered names a model sees. `all` returns `names` itself. `on-demand` drops a
-	 * name whose contract has a group that is not loaded and, only when it dropped one,
-	 * appends the loader.
+	 * The offered names a model sees. `all` returns `names` itself. `on-demand` keeps
+	 * ungrouped and `core` names in offered order, then the loader whenever `names` holds a
+	 * tool of a loadable group (loaded or not), then each loaded group's offered tools: groups in load order, tools in
+	 * AUTHOR roster order. A load therefore only appends to the list.
 	 */
 	visible(names: readonly string[]): readonly string[];
 	/** Loads groups and reports which of the `offered` names became visible. */
 	load(groups: readonly string[], offered: readonly string[]): ToolLoadResult;
 	/** The group of a tool contract, or undefined for an ungrouped or unknown name. */
 	groupOf(name: string): ToolGroup | undefined;
-	/** Loaded groups, in `TOOL_GROUPS` order. */
+	/**
+	 * The model-facing reason a call to `name` cannot run yet: its group is not loaded.
+	 * Undefined when the name is ungrouped, unknown or already loaded, and in mode `all`.
+	 */
+	hiddenToolHint(name: string): string | undefined;
+	/** Loaded groups: `core`, then the others in load order. */
 	loaded(): ToolGroup[];
 }
 
 const groupsByName = new Map<string, ToolGroup>(
 	TOOL_CONTRACTS.flatMap((contract) => (contract.group === undefined ? [] : [[contract.name, contract.group] as const])),
 );
+const rosterByGroup = new Map<ToolGroup, readonly string[]>(
+	TOOL_GROUP_IDS.map((id) => [id, toolContractsForGroups("AUTHOR", [id]).map((tool) => tool.name)]),
+);
 
-/** Creates a loadout. `loaded` restores groups loaded earlier; `core` is always loaded. */
+/** Creates a loadout. `loaded` restores groups loaded earlier, in order; `core` is always loaded. */
 export function createToolLoadout(mode: ToolLoadingMode, loaded: readonly string[] = []): ToolLoadout {
 	parseToolLoading(mode);
-	const current = new Set<ToolGroup>([STARTING_TOOL_GROUP]);
+	const order: ToolGroup[] = [];
 	const check = (groups: readonly string[]) => {
 		const unknown = groups.filter((group) => !(LOADABLE_TOOL_GROUPS as readonly string[]).includes(group));
 		if (unknown.length) {
 			throw new Error(`unknown_tool_group: ${unknown.join(", ")}; expected ${LOADABLE_TOOL_GROUPS.join(", ")}.`);
 		}
-		return groups as readonly ToolGroup[];
+		return [...new Set(groups as readonly ToolGroup[])];
 	};
-	for (const group of check(loaded)) current.add(group);
-	const shown = (name: string) => {
-		const group = groupsByName.get(name);
-		return group === undefined || mode === "all" || current.has(group);
-	};
+	for (const group of check(loaded)) order.push(group);
+	const isLoaded = (group: ToolGroup) => group === STARTING_TOOL_GROUP || order.includes(group);
+	const offeredOf = (group: ToolGroup, names: readonly string[]) =>
+		(rosterByGroup.get(group) ?? []).filter((name) => names.includes(name));
 	function visible(names: readonly string[]): readonly string[] {
 		if (mode === "all") return names;
-		const kept = names.filter(shown);
-		return kept.length === names.length ? kept : [...kept, TOOL_LOADER.name];
+		// `core` is never hidden, so the loader appears only beside a loadable group's tool.
+		if (!names.some((name) => (groupsByName.get(name) ?? STARTING_TOOL_GROUP) !== STARTING_TOOL_GROUP)) return [...names];
+		const base = names.filter((name) => {
+			const group = groupsByName.get(name);
+			return group === undefined || group === STARTING_TOOL_GROUP;
+		});
+		return [...base.filter((name) => name !== TOOL_LOADER.name), TOOL_LOADER.name,
+			...order.flatMap((group) => offeredOf(group, names))];
 	}
 	return {
 		mode,
 		visible,
 		load(groups, offered) {
-			const requested = [...new Set(check(groups))];
+			const requested = check(groups);
 			const before = new Set(visible(offered));
-			const newly = requested.filter((group) => !current.has(group) && mode !== "all");
-			const alreadyLoaded = requested.filter((group) => !newly.includes(group));
-			for (const group of newly) current.add(group);
-			const added = visible(offered).filter((name) => !before.has(name) && name !== TOOL_LOADER.name);
-			return { loaded: newly, alreadyLoaded, added };
+			const result: ToolLoadResult = { loaded: [], alreadyLoaded: [], unavailable: [], added: [] };
+			for (const group of requested) {
+				const wasLoaded = mode === "all" || isLoaded(group);
+				if (!wasLoaded) order.push(group);
+				if (offeredOf(group, offered).length === 0) result.unavailable.push(group);
+				else (wasLoaded ? result.alreadyLoaded : result.loaded).push(group);
+			}
+			result.added = visible(offered).filter((name) => !before.has(name));
+			return result;
 		},
 		groupOf: (name) => groupsByName.get(name),
-		loaded: () => TOOL_GROUP_IDS.filter((id) => current.has(id)),
+		hiddenToolHint(name) {
+			const group = groupsByName.get(name);
+			if (mode === "all" || group === undefined || isLoaded(group)) return undefined;
+			return `${name} is in tool group '${group}', which is not loaded. Call ${TOOL_LOADER.name} with groups: ['${group}'] first.`;
+		},
+		loaded: () => [STARTING_TOOL_GROUP, ...order],
 	};
 }
