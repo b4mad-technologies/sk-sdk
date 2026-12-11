@@ -27,7 +27,7 @@ Ceiling is the most characters the roster may total; it is stored in `packages/s
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [PLAYER](player.md) | 23 | 42,938 | 42,938 | 20,887 | 13,261 | 8,127 | 663 | 0 | ≈ 17.2k | 26 |
 | [DM](dm.md) | 17 | 7,939 | 7,939 | 3,035 | 1,726 | 3,178 | 0 | 0 | ≈ 3.2k | 23 |
-| [AUTHOR](author.md) | 50 | 161,082 | 161,082 | 40,561 | 72,898 | 42,181 | 1,503 | 3,939 | ≈ 64.4k | 0 |
+| [AUTHOR](author.md) | 50 | 161,239 | 161,239 | 40,639 | 72,964 | 42,181 | 1,516 | 3,939 | ≈ 64.5k | 0 |
 
 ## Open findings
 
@@ -103,11 +103,11 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_can_i`](author.md#spellkave_can_i) | AUTHOR | 2,263 | ≈ 910 | 692 | 710 | 780 | 81 |  |  |  |  |  |  |
 | [`spellkave_react_option`](player.md#spellkave_react_option) | PLAYER | 2,208 | ≈ 880 | 1,216 | 636 | 356 | 0 |  |  |  |  |  |  |
 | [`spellkave_define_modifier_target`](author.md#spellkave_define_modifier_target) | AUTHOR | 2,151 | ≈ 860 | 957 | 691 | 503 | 0 |  |  |  |  |  |  |
+| [`spellkave_docs`](author.md#spellkave_docs) | AUTHOR | 2,051 | ≈ 820 | 647 | 727 | 365 | 312 |  |  |  |  |  |  |
 | [`spellkave_self_states`](player.md#spellkave_self_states) | PLAYER | 1,967 | ≈ 790 | 1,029 | 314 | 624 | 0 |  |  |  |  |  |  |
 | [`spellkave_set_movement_default`](author.md#spellkave_set_movement_default) | AUTHOR | 1,957 | ≈ 780 | 982 | 558 | 351 | 66 |  |  |  |  |  |  |
 | [`spellkave_stow_item`](author.md#spellkave_stow_item) | AUTHOR | 1,929 | ≈ 770 | 608 | 928 | 393 | 0 |  |  |  |  |  |  |
 | [`spellkave_eval`](author.md#spellkave_eval) | AUTHOR | 1,895 | ≈ 760 | 535 | 547 | 452 | 70 | 291 |  |  |  |  |  |
-| [`spellkave_docs`](author.md#spellkave_docs) | AUTHOR | 1,894 | ≈ 760 | 569 | 661 | 365 | 299 |  |  |  |  |  |  |
 | [`spellkave_write_rows`](author.md#spellkave_write_rows) | AUTHOR | 1,886 | ≈ 750 | 998 | 364 | 289 | 0 | 235 |  |  |  |  |  |
 | [`spellkave_tag_entity`](author.md#spellkave_tag_entity) | AUTHOR | 1,881 | ≈ 750 | 718 | 793 | 370 | 0 |  |  |  |  |  |  |
 | [`spellkave_get`](author.md#spellkave_get) | AUTHOR | 1,839 | ≈ 740 | 663 | 732 | 378 | 66 |  |  |  |  |  |  |

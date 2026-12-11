@@ -186,6 +186,48 @@ export type ToolExampleRender =
 	| { kind: "executed"; params: unknown; result: unknown }
 	| { kind: "requires_connection" };
 
+/**
+ * Most characters of an executed example's result shown on the page. The largest result
+ * any tool needs is about 3,000 characters; a longer one (such as the whole docs index)
+ * is cut at a line boundary and followed by a plain line saying so, so that asking
+ * `spellkave_docs` for one tool's entry never returns a dump.
+ */
+export const EXAMPLE_RESULT_MAX_CHARS = 4_000;
+
+/**
+ * The result's JSON lines, cut at a line boundary to `max` characters. A first line that
+ * alone is over the limit is cut inside, never splitting a surrogate pair, and ends in
+ * `…`, so a cut result never renders as an empty block.
+ */
+export function exampleResultLines(
+	result: unknown,
+	max = EXAMPLE_RESULT_MAX_CHARS,
+): { lines: string[]; shortened?: string } {
+	const json = JSON.stringify(result, null, 2);
+	if (json.length <= max) return { lines: [json] };
+	const all = json.split("\n");
+	const kept: string[] = [];
+	let shown = 0;
+	for (const line of all) {
+		const next = kept.length === 0 ? line.length : shown + 1 + line.length;
+		if (next > max) break;
+		kept.push(line);
+		shown = next;
+	}
+	if (kept.length === 0) {
+		const first = all[0] ?? "";
+		let cut = max - 1;
+		const last = first.charCodeAt(cut - 1);
+		if (last >= 0xd800 && last <= 0xdbff) cut -= 1;
+		kept.push(`${first.slice(0, cut)}…`);
+		shown = cut;
+	}
+	return {
+		lines: kept,
+		shortened: `Result shortened: the first ${shown.toLocaleString("en-US")} of ${json.length.toLocaleString("en-US")} characters are shown.`,
+	};
+}
+
 function renderExample(example: ToolExampleRender | undefined, headingLevel: number, title = "Example"): string[] {
 	if (example === undefined) return [];
 	const heading = "#".repeat(Math.min(headingLevel, 6));
@@ -205,10 +247,15 @@ function renderExample(example: ToolExampleRender | undefined, headingLevel: num
 	lines.push("");
 	lines.push("Result:");
 	lines.push("");
+	const result = exampleResultLines(example.result);
 	lines.push("```json");
-	lines.push(JSON.stringify(example.result, null, 2));
+	lines.push(...result.lines);
 	lines.push("```");
 	lines.push("");
+	if (result.shortened !== undefined) {
+		lines.push(result.shortened);
+		lines.push("");
+	}
 	return lines;
 }
 

@@ -16,7 +16,9 @@ import {
 	queryDocs,
 	renderManifestIncludeRoot,
 	resolveDocsResult,
+	SECTION_OUTLINE_CHARS,
 } from "../authoring";
+import { extractAuthoringDocSection, listAuthoringDocs, listAuthoringDocSections } from "@spellkave/world-manifest/tooling";
 
 describe("AUTH-56-01 portable docs provenance", () => {
 	it("AUTH-56-02 retains planned hand-over while documenting implemented scene setup", () => {
@@ -354,6 +356,164 @@ describe("fetchDoc section selector", () => {
 	it("fails clearly on an unknown section without returning the full body", () => {
 		const doc = fetchDoc("onramp", { section: "this-heading-does-not-exist-zz" });
 		expect(doc && "error" in doc && doc.error === "unknown_section").toBe(true);
+	});
+
+	it("returns a tool's whole tool-reference entry: nested tables and every example", () => {
+		const doc = fetchDoc("tool-reference", { section: "spellkave_define_behavior" });
+		if (!doc || "error" in doc) throw new Error("expected the tool entry");
+		const full = fetchDoc("tool-reference", { full: true });
+		if (!full || "error" in full) throw new Error("expected the full page");
+		const start = full.body.indexOf("## `spellkave_define_behavior`\n");
+		const end = full.body.indexOf("\n## ", start + 1) + 1;
+		expect(doc.body).toBe(full.body.slice(start, end));
+		expect(doc.body).toContain('#### `effect` (primitive "Spawn")');
+		expect(doc.body).toContain("##### `effect.attacks[]`");
+		expect(doc.body).toContain("### Example 1");
+		expect(doc.body).toContain("### Example 2");
+		// Larger than the whole-document outline limit, yet not cut or outlined.
+		expect(doc.body.length).toBeGreaterThan(8_000);
+		expect(doc.outline).toBeUndefined();
+	});
+
+	it("keeps every tool's entry within 20,000 characters", () => {
+		// The largest entries are the nested tools spellkave_define_behavior (about 18,000)
+		// and spellkave_define_action_verb (about 16,300); executed example results are
+		// cut at 4,000 characters by the page generator.
+		const index = fetchDoc("tool-reference");
+		if (!index || "error" in index) throw new Error("expected the index");
+		const oversized = (index.tools ?? []).flatMap((tool) => {
+			const entry = fetchDoc("tool-reference", { section: tool.name });
+			if (!entry || "error" in entry) throw new Error(`expected the entry of ${tool.name}`);
+			return entry.body.length > 20_000 ? [`${tool.name}: ${entry.body.length}`] : [];
+		});
+		expect(oversized).toEqual([]);
+		const docs = fetchDoc("tool-reference", { section: "spellkave_docs" });
+		if (!docs || "error" in docs) throw new Error("expected the docs entry");
+		expect(docs.body).toMatch(/^Result shortened: the first [\d,]+ of [\d,]+ characters are shown\.$/m);
+	});
+
+	it("stops a tool's entry before the next tool", async () => {
+		const result = await createDocsTool().execute("id", {
+			doc: "tool-reference",
+			section: "spellkave_query",
+		});
+		if (result.details.shape !== "doc" || result.details.doc === null) {
+			throw new Error("expected the tool entry");
+		}
+		const body = result.details.doc.body;
+		expect(body).toContain("#### `explore`");
+		expect(body).toContain("##### `explore.ref`");
+		expect(body).toContain("### Example");
+		expect(body).not.toContain("spellkave_eval");
+		expect(body.match(/^## /gm)).toHaveLength(1);
+	});
+
+	it("reaches a unique nested heading by its own name", () => {
+		const doc = fetchDoc("tool-reference", { section: "effect.attacks[]" });
+		if (!doc || "error" in doc) throw new Error("expected the nested table");
+		expect(doc.section).toBe("`effect.attacks[]`");
+		expect(doc.body.match(/^#+ /gm)).toHaveLength(1);
+	});
+
+	it("refuses a heading shared by several tools instead of returning the first", async () => {
+		const result = await createDocsTool().execute("id", {
+			doc: "tool-reference",
+			section: "Example 1",
+		});
+		if (result.details.shape !== "doc" || result.details.doc !== null) {
+			throw new Error("expected a refusal");
+		}
+		expect(result.details.ok).toBe(false);
+		if (!("unknown_section" in result.details)) throw new Error("expected a section refusal");
+		expect(result.details.matches).toEqual([
+			"`spellkave_place` > Example 1",
+			"`spellkave_define_behavior` > Example 1",
+			"`spellkave_define_action_verb` > Example 1",
+		]);
+	});
+
+	it("accepts every listed match back as section, through the docs tool", async () => {
+		const tool = createDocsTool();
+		const refusal = await tool.execute("id", { doc: "tool-reference", section: "Example 1" });
+		if (refusal.details.shape !== "doc" || !("matches" in refusal.details)) throw new Error("expected matches");
+		const bodies = new Set<string>();
+		for (const match of refusal.details.matches ?? []) {
+			const result = await tool.execute("id", { doc: "tool-reference", section: match });
+			if (result.details.shape !== "doc" || result.details.doc === null) throw new Error(`no section for ${match}`);
+			expect(result.details.doc.section).toBe("Example 1");
+			bodies.add(result.details.doc.body);
+		}
+		expect(bodies.size).toBe(3);
+		const place = await tool.execute("id", { doc: "tool-reference", section: "spellkave_place>example 2" });
+		if (place.details.shape !== "doc" || place.details.doc === null) throw new Error("expected the example");
+		expect(place.details.doc.body).toContain('"entity_key": "aoe_blast/lever"');
+	});
+
+	it("bounds every section answer in the corpus unless full is set", () => {
+		// A section larger than the limit answers with its own text and its subsections.
+		const allowance = 2_000;
+		const over: string[] = [];
+		let largest = 0;
+		for (const doc of listAuthoringDocs()) {
+			for (const heading of new Set(listAuthoringDocSections(doc.body).map((s) => s.heading))) {
+				if (heading === "") continue;
+				const answer = fetchDoc(doc.id, { section: heading });
+				if (!answer) throw new Error(doc.id);
+				if ("error" in answer) {
+					for (const match of answer.matches ?? []) {
+						const hit = fetchDoc(doc.id, { section: match });
+						if (!hit || "error" in hit) throw new Error(`${doc.id}: ${match} does not resolve`);
+						largest = Math.max(largest, hit.body.length);
+						if (hit.body.length > SECTION_OUTLINE_CHARS + allowance) over.push(`${doc.id} > ${match}`);
+					}
+					continue;
+				}
+				largest = Math.max(largest, answer.body.length);
+				if (answer.body.length > SECTION_OUTLINE_CHARS + allowance) over.push(`${doc.id} > ${heading}`);
+			}
+		}
+		expect(over).toEqual([]);
+		expect(largest).toBeGreaterThan(15_000);
+	});
+
+	it("answers a large section with its own text and subsections, and full with all of it", () => {
+		const outline = fetchDoc("tool-reference", { section: "Tool reference — AUTHOR surface" });
+		if (!outline || "error" in outline) throw new Error("expected the title section");
+		expect(outline.outline).toBe(true);
+		expect(outline.body.length).toBeLessThan(SECTION_OUTLINE_CHARS);
+		expect(outline.body).toContain("- `spellkave_define_behavior`");
+		expect(outline.body).not.toContain("| Field |");
+		const doc = listAuthoringDocs().find((entry) => entry.id === "tool-reference");
+		if (!doc) throw new Error("expected tool-reference");
+		const full = fetchDoc("tool-reference", { section: "Tool reference — AUTHOR surface", full: true });
+		if (!full || "error" in full) throw new Error("expected the whole section");
+		expect(full.body).toBe(extractAuthoringDocSection(doc.body, "Tool reference — AUTHOR surface")?.body);
+		expect(full.outline).toBeUndefined();
+		const rows = fetchDoc("manifest-format", { section: "Rows" });
+		if (!rows || "error" in rows) throw new Error("expected Rows");
+		expect(rows.outline).toBe(true);
+		expect(rows.body.length).toBeLessThan(SECTION_OUTLINE_CHARS);
+	});
+
+	it("prefers an exact heading over an earlier heading that only contains the text", () => {
+		const doc = fetchDoc("patterns/offer-vs-resolution-roll", { section: "Solution" });
+		if (!doc || "error" in doc) throw new Error("expected the section");
+		expect(doc.section).toBe("Solution");
+	});
+
+	it("answers an unknown section as before: ok false with the doc's headings", async () => {
+		const result = await createDocsTool().execute("id", {
+			doc: "onramp",
+			section: "this-heading-does-not-exist-zz",
+		});
+		if (result.details.shape !== "doc" || result.details.doc !== null) {
+			throw new Error("expected a refusal");
+		}
+		expect(result.details.ok).toBe(false);
+		if (!("unknown_section" in result.details)) throw new Error("expected a section refusal");
+		expect(result.details.unknown_section).toBe("this-heading-does-not-exist-zz");
+		expect(result.details.headings.length).toBeGreaterThan(0);
+		expect("matches" in result.details).toBe(false);
 	});
 });
 

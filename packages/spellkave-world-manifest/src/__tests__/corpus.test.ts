@@ -6,6 +6,7 @@ import {
 	authoringDocMetadata,
 	authoringDocSourcePath,
 	composePublicDocCorpora,
+	findAuthoringDocSection,
 	getAuthoringExample,
 	listAuthoringDocSections,
 	listAuthoringDocs,
@@ -21,6 +22,80 @@ const EXAMPLES_DIR = join(PACKAGE_ROOT, "docs/examples");
 const MODDING_DIR = join(PACKAGE_ROOT, "docs");
 
 describe("authoring corpus", () => {
+	it("splits sections at headings, not at `#` lines inside fenced code", () => {
+		const body = "# Title\n\n## Rows\n\n```toml\n# a comment\nkey = 1\n```\n\n### Detail\n\ntext\n";
+		expect(listAuthoringDocSections(body).map((section) => section.heading)).toEqual([
+			"Title",
+			"Rows",
+			"Detail",
+		]);
+	});
+
+	it("recognises indented and empty ATX headings and rejects a backtick fence with a backtick in its info string", () => {
+		expect(listAuthoringDocSections("## One\nbody\n   ## Two\nother\n").map((s) => s.heading)).toEqual([
+			"One",
+			"Two",
+		]);
+		const one = findAuthoringDocSection("## One\nbody\n##\nafter\n", "One");
+		expect(one.kind === "found" && one.section.body).toBe("## One\nbody\n");
+		expect(
+			listAuthoringDocSections("## One\n```bad`info\n## Two\n").map((s) => s.heading),
+		).toEqual(["One", "Two"]);
+		expect(listAuthoringDocSections("## Closed ##\n").map((s) => s.heading)).toEqual(["Closed"]);
+	});
+
+	it("prefers exact heading text over another heading's normalised anchor", () => {
+		const body = "## x-y\na\n## x y\nb\n";
+		for (const heading of ["x-y", "x y"]) {
+			const hit = findAuthoringDocSection(body, heading);
+			expect(hit.kind === "found" && hit.section.heading).toBe(heading);
+		}
+	});
+
+	it("names each ambiguous match by its real parent and accepts that selector back", () => {
+		const crossed = findAuthoringDocSection("## Old\n# New\n### Same\na\n## Other\n### Same\nb\n", "Same");
+		expect(crossed).toEqual({ kind: "ambiguous", matches: ["New > Same", "Other > Same"] });
+		const body = "# Doc\n## A\n### Example\na\n## B\n### Example\nb\n";
+		const ambiguous = findAuthoringDocSection(body, "Example");
+		expect(ambiguous).toEqual({ kind: "ambiguous", matches: ["A > Example", "B > Example"] });
+		for (const [selector, text] of [["B > Example", "b"], ["b>example", "b"], ["  A  >  Example ", "a"]] as const) {
+			const hit = findAuthoringDocSection(body, selector);
+			expect(hit.kind === "found" && hit.section.body.trimEnd()).toBe(`### Example\n${text}`);
+		}
+		expect(findAuthoringDocSection(body, "Zed > Example").kind).toBe("unknown");
+	});
+
+	it("has no setext headings and no heading lines inside HTML comments in the corpus", () => {
+		// The section parser reads ATX headings only; this keeps the corpus inside that.
+		const offenders: string[] = [];
+		for (const doc of listAuthoringDocs()) {
+			const lines = doc.body.split("\n");
+			let fence: string | undefined;
+			let comment = false;
+			lines.forEach((line, index) => {
+				const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+				if (marker) {
+					if (fence === undefined) fence = marker[1];
+					else if (marker[1]?.[0] === fence[0] && (marker[2] ?? "").trim() === "") fence = undefined;
+					return;
+				}
+				if (fence !== undefined) return;
+				if (comment && /^ {0,3}#{1,6}(\s|$)/.test(line)) offenders.push(`${doc.id}:${index + 1} heading in comment`);
+				if (line.includes("<!--")) comment = !line.slice(line.lastIndexOf("<!--")).includes("-->");
+				else if (line.includes("-->")) comment = false;
+				const previous = lines[index - 1] ?? "";
+				if (
+					/^ {0,3}(=+|-+)[ \t]*$/.test(line) &&
+					previous.trim() !== "" &&
+					!/^ {0,3}(#|[-*+] |\d+\. |\||>)/.test(previous)
+				) {
+					offenders.push(`${doc.id}:${index + 1} setext heading`);
+				}
+			});
+		}
+		expect(offenders).toEqual([]);
+	});
+
 	it("rejects colliding IDs instead of replacing an existing public document", () => {
 		const doc = listAuthoringDocs()[0];
 		if (!doc) throw new Error("expected corpus document");

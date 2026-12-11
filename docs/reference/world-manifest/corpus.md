@@ -11,6 +11,7 @@ Entry point: `packages/spellkave-world-manifest/src/corpus.ts`
 - [`AuthoringDoc`](#export-authoringdoc)
 - [`AuthoringDocKind`](#export-authoringdockind)
 - [`AuthoringDocSection`](#export-authoringdocsection)
+- [`AuthoringDocSectionLookup`](#export-authoringdocsectionlookup)
 - [`AuthoringExample`](#export-authoringexample)
 - [`CorpusQueryResult`](#export-corpusqueryresult)
 - [`DOC_LINK_BYTES`](#export-doc_link_bytes)
@@ -21,6 +22,7 @@ Entry point: `packages/spellkave-world-manifest/src/corpus.ts`
 - [`authoringHeadingAnchor`](#export-authoringheadinganchor)
 - [`composePublicDocCorpora`](#export-composepublicdoccorpora)
 - [`extractAuthoringDocSection`](#export-extractauthoringdocsection)
+- [`findAuthoringDocSection`](#export-findauthoringdocsection)
 - [`getAuthoringDoc`](#export-getauthoringdoc)
 - [`getAuthoringExample`](#export-getauthoringexample)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
@@ -102,6 +104,31 @@ interface AuthoringDocSection {
 }
 ```
 
+<a id="export-authoringdocsectionlookup"></a>
+
+### `AuthoringDocSectionLookup`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Outcome of looking up one heading in a doc body.
+
+```ts
+type AuthoringDocSectionLookup = {
+    kind: "found";
+    /** The heading with its whole subtree as `body`. */
+    section: AuthoringDocSection;
+    /** The heading's own text, up to its first subheading. */
+    ownBody: string;
+    /** A selector for each direct subheading, as `findAuthoringDocSection` accepts it. */
+    subsections: string[];
+} | {
+    kind: "ambiguous";
+    matches: string[];
+} | {
+    kind: "unknown";
+};
+```
+
 <a id="export-authoringexample"></a>
 
 ### `AuthoringExample`
@@ -160,7 +187,7 @@ const DOC_LINK_LIMIT = 16;
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:bb36e47a28238f80f972ae15046b51ba42f44d019aff1088221cfd1ba5018a34";
+const authoringCorpusRevision = "sha256:594dd5ffe1696877c6925939f1f700d59cbaaafd5be094751bb95015292c94a7";
 ```
 
 <a id="export-authoringdocmetadata"></a>
@@ -215,11 +242,32 @@ function composePublicDocCorpora(corpora: readonly (readonly AuthoringDoc[])[]):
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Return one section of a doc body by heading text or anchor (first match).
-Matching is case-insensitive; heading may be a substring of the full heading.
+Return one heading's subtree by heading text, anchor or `Parent > Heading` selector;
+`undefined` when no heading or more than one matches. It returns the heading with
+every deeper heading below it, not only the text up to the next heading, and
+`undefined` rather than the first of several matches. See `findAuthoringDocSection`.
 
 ```ts
 function extractAuthoringDocSection(body: string, section: string): AuthoringDocSection | undefined;
+```
+
+<a id="export-findauthoringdocsection"></a>
+
+### `findAuthoringDocSection`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Look up one heading of a doc body by heading text, anchor, or a `Parent > Heading`
+selector (whitespace around `>` is free; each part matches like a heading, and the
+heading may sit at any depth below its parent). The result is the heading's whole
+subtree: its own text and every deeper heading below it, up to the next heading of
+the same or a higher level. Matching is case-insensitive: exact heading text wins over
+an anchor match, which wins over a heading that only contains the text. When several
+headings match at the winning tier, nothing is returned; `matches` gives a selector
+for each that names it alone.
+
+```ts
+function findAuthoringDocSection(body: string, section: string): AuthoringDocSectionLookup;
 ```
 
 <a id="export-getauthoringdoc"></a>
@@ -258,7 +306,11 @@ function isSupportedAuthoringDoc(doc: AuthoringDoc): boolean;
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Split a markdown body into heading sections (ATX #..###### only).
+Split a markdown body into heading sections (ATX `#`..`######` only, indented by at
+most three spaces, closing `#`s dropped). Lines inside fenced code blocks are body
+text, never headings, so a `#` comment in a TOML or shell example does not start a
+section. The corpus has no setext headings and no headings inside HTML comments; a
+corpus test keeps it that way instead of this parser handling them.
 
 ```ts
 function listAuthoringDocSections(body: string): AuthoringDocSection[];

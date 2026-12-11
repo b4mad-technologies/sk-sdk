@@ -472,11 +472,37 @@ describe("spellkave_docs answers as its text states", () => {
 		expect(forced.hint).not.toMatch(/--/);
 	});
 
-	it("lets outline win over full, and section return only the text up to the next heading", async () => {
+	it("lets outline win over full, and section return the heading with all its subheadings", async () => {
 		const s = setup();
 		expect(((await s.call("spellkave_docs", { doc: "dm-oversight", outline: true, full: true })).doc as { outline?: boolean }).outline).toBe(true);
 		const section = (await s.call("spellkave_docs", { doc: "tool-reference", section: "spellkave_query" })).doc as { body: string };
-		expect(section.body).not.toContain("#### explore");
+		// The whole entry: every parameter table and its examples, up to the next tool.
+		expect(section.body).toContain("#### `explore`");
+		expect(section.body).toContain("### Example");
+		expect(section.body).not.toContain("## `spellkave_eval`");
+	});
+
+	it("outlines a section over 20,000 characters unless full is set, which outline does not override with a section", async () => {
+		const s = setup();
+		const title = "Tool reference — AUTHOR surface";
+		const outlined = (await s.call("spellkave_docs", { doc: "tool-reference", section: title })).doc as { outline?: boolean; body: string };
+		expect(outlined.outline).toBe(true);
+		const whole = (await s.call("spellkave_docs", { doc: "tool-reference", section: title, full: true, outline: true })).doc as { outline?: boolean; body: string };
+		expect(whole.outline).toBeUndefined();
+		expect(whole.body.length).toBeGreaterThan(20_000);
+	});
+
+	it("takes 'Parent > Heading' for a repeated name", async () => {
+		const answer = (await setup().call("spellkave_docs", { doc: "tool-reference", section: "spellkave_define_behavior > Example 2" })).doc as { section: string; body: string };
+		expect(answer.section).toBe("Example 2");
+		expect(answer.body).toContain("aoe_blast");
+	});
+
+	it("answers ok false for an unknown or ambiguous section", async () => {
+		const s = setup();
+		for (const section of ["no-such-heading-zz", "Example 1"]) {
+			expect(await s.call("spellkave_docs", { doc: "tool-reference", section })).toMatchObject({ ok: false, doc: null });
+		}
 	});
 
 	it("opens the sections the texts point to", async () => {

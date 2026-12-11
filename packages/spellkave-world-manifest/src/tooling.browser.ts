@@ -41,6 +41,7 @@ import type {
 import {
 	authoringDocMetadata,
 	extractAuthoringDocSection,
+	findAuthoringDocSection,
 	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
 	listAuthoringDocs,
@@ -205,6 +206,7 @@ export {
 	diffManifests,
 	extractAuthoringDocSection,
 	extra_rows_by_natural_key_json,
+	findAuthoringDocSection,
 	findRowByCompositeKey,
 	filteredRowCount,
 	filterManifestForActor,
