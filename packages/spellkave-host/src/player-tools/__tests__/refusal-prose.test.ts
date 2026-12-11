@@ -115,7 +115,7 @@ describe("slimMoveResultForPlayer — refused receipt (sk-jay0.1.76.10)", () => 
 			},
 		});
 		expect(slim.failure_kind).toBe("predicate_no_longer_holds");
-		expect(slim.player_message).toBe("The way is closed to you right now.");
+		expect(slim.player_message).toBe("You cannot move through this exit because the traversal requirement “srd/affordance/grid-step” is not satisfied.");
 		expect(slim.failure_detail).toBe(trail);
 		expect(slim.reason).toBe("r_move rejected by server");
 	});

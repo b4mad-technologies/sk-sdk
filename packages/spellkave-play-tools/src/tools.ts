@@ -1168,6 +1168,7 @@ function annotateSceneExits(targets: SceneTarget[]): SceneTarget[] {
 			detail: {
 				...target.detail,
 				traversal_gates: gates,
+				passability: "unknown",
 			},
 		};
 	});
@@ -1391,6 +1392,7 @@ function sceneListItem(
 	return {
 		...base,
 		edge_id: target.id,
+		passability: "unknown" as const,
 		...(typeof toNodeId === "string" && currentNodeId !== null
 			? { to: truncateSceneNodePathPrefix(currentNodeId, toNodeId), to_node_id: toNodeId }
 			: {}),
@@ -2240,6 +2242,7 @@ async function dispatchRawEdgeMove(
 			...(result.status === "rejected" && result.host_code !== undefined
 				? { host_code: result.host_code } : {}),
 			...(slim.failure_kind === undefined ? {} : { failure_kind: slim.failure_kind }),
+			...(slim.player_message === undefined ? {} : { player_message: slim.player_message }),
 			...(result.status === "rejected" && result.refusal_code !== undefined
 				? { refusal_code: result.refusal_code } : {}),
 			actor_id: result.actor_id,
@@ -3946,6 +3949,8 @@ interface OrientSceneExit {
 	label: string;
 	to: string | null;
 	toNodeId: string | null;
+	/** Advisory gates do not establish whether the actor can pass. */
+	passability: "unknown";
 	traversalGates: readonly TraversalGate[];
 }
 
@@ -4180,6 +4185,7 @@ function orientSceneViewFrom(details: unknown): OrientSceneView | null {
 				label: item.label,
 				to: item.to ?? null,
 				toNodeId: item.to_node_id ?? null,
+				passability: "unknown",
 				traversalGates: item.traversal_gates ?? [],
 			});
 		} else {
