@@ -32,12 +32,12 @@ a different audience, not served through `spellkave_docs` — see
 - [`spellkave_map_graph`](#spellkave_map_graph) — Map Graph
 - [`spellkave_declare_inexpressible`](#spellkave_declare_inexpressible) — Declare Inexpressible
 - [`spellkave_note_doc_gap`](#spellkave_note_doc_gap) — Note Doc Gap
-- [`spellkave_author_place`](#spellkave_author_place) — Author Place (verb PoC)
+- [`spellkave_author_place`](#spellkave_author_place) — Author Place
 - [`spellkave_link_places`](#spellkave_link_places) — Link Places
 - [`spellkave_bind_edge_affordance`](#spellkave_bind_edge_affordance) — Bind Edge Affordance
 - [`spellkave_set_movement_default`](#spellkave_set_movement_default) — Set Movement Default
 - [`spellkave_attach_map_layer`](#spellkave_attach_map_layer) — Attach Map Layer
-- [`spellkave_define_resource`](#spellkave_define_resource) — Define Resource (verb PoC)
+- [`spellkave_define_resource`](#spellkave_define_resource) — Define Resource
 - [`spellkave_place`](#spellkave_place) — Place
 - [`spellkave_remove_entity`](#spellkave_remove_entity) — Remove Entity
 - [`spellkave_bind_actor`](#spellkave_bind_actor) — Bind Actor (verb)
@@ -421,7 +421,7 @@ Result:
 
 ## `spellkave_author_place`
 
-**Author Place (verb PoC)** — execution mode `sequential`.
+**Author Place** — execution mode `sequential`.
 
 Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed place_edges row '<from>-><to>' per pair, plus a header for the bundle when the scratch workspace lacks one; with `place_graph_id` and `origin_cell_res10` alone, only that graph's origin. Link existing nodes, also across graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, `place_graph_id`, `layout` (each node's position) and `edges` (display strings, not edge keys), or with `place_graph_id` the three origin cells. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
@@ -574,7 +574,7 @@ Write a map_layers row that points a place graph in the scratch workspace at a b
 
 ## `spellkave_define_resource`
 
-**Define Resource (verb PoC)** — execution mode `sequential`.
+**Define Resource** — execution mode `sequential`.
 
 Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.
 

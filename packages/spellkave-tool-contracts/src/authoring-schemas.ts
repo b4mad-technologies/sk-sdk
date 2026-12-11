@@ -961,7 +961,7 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_author_place",
 	group: "core",
-	label: "Author Place (verb PoC)",
+	label: "Author Place",
 	description:
 		"Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed " +
 		"place_edges row '<from>-><to>' per pair, plus a header for the bundle when the scratch workspace lacks one; with " +
@@ -1733,7 +1733,7 @@ export const DEFINE_RESOURCE_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_define_resource",
 	group: "catalog",
-	label: "Define Resource (verb PoC)",
+	label: "Define Resource",
 	description:
 		"Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit " +
 		"points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or " +

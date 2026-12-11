@@ -422,7 +422,7 @@ function ensureMetadataNamespace(
 }
 
 const scaffoldBundleDescription = (bundleId: string): string =>
-	`Bundle scaffolded by the #1968 verb-authoring tools on first write to '${bundleId}'.`;
+	`Bundle scaffolded by the verb-authoring tools on first write to '${bundleId}'.`;
 
 /*
  * Drop the scaffolded `[[bundles]]` rows whose bundle the target already
@@ -2543,7 +2543,7 @@ function commonPlaceGraphId(nodeIds: string[], toolName: string): string {
 		if (idx <= 0) {
 			throw new Error(
 				`${toolName}: nodes[].id must be a fully-qualified '<place_graph_id>/<local_id>' path — got ` +
-					`'${id}'. The offending param is \`nodes\` (PoC boundary, #1968).`,
+					`'${id}'. The offending param is \`nodes\`.`,
 			);
 		}
 		return { graphId: id.slice(0, idx), localId: id.slice(idx + 1) };
@@ -2555,7 +2555,7 @@ function commonPlaceGraphId(nodeIds: string[], toolName: string): string {
 	for (const { graphId: other } of split) {
 		if (other !== graphId) {
 			throw new Error(
-				`${toolName}: \`nodes\` must share ONE common place_graph per call (PoC boundary, #1968) — got ` +
+				`${toolName}: \`nodes\` must share ONE common place_graph per call — got ` +
 					`both '${graphId}' and '${other}'. Call ${AUTHOR_PLACE_TOOL} once per place_graph.`,
 			);
 		}
