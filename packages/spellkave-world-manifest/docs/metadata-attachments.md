@@ -102,9 +102,8 @@ each payload's self-declared hash and the matching publication IDs; the private
 payload hash is not independently pinned by the job. An actor receives read
 capabilities for its own document and the shared catalog. Another giver's private document remains outside that read
 capability. A document reference supplies no action or DM authority. The native
-host's repository document `crates/spellkave-npc-host/QUEST-DOCUMENTS.md` defines
-the replay and admission contracts, refusal names and local proof setup.
-This variant stays unwired from hosted adventure bundles until stage 3.
+host defines the replay and admission contracts, refusal names and local proof
+setup. This variant stays unwired from hosted adventure bundles until stage 3.
 
 ### Generated DM runtime table input
 
@@ -124,8 +123,8 @@ put privileged table/configuration fields into an NPC's editable persona
 document.
 
 In the repository, `pnpm exec tsx scripts/export-dm-srd-catalog.ts` exports all
-nine unchanged `adventure-runtime/src/dm/data/srd-catalog.ts` tables to
-`crates/spellkave-npc-host/corpus/documents/dm-srd-v1.generated.json`.
+nine unchanged `adventure-runtime/src/dm/data/srd-catalog.ts` tables to the
+native host's generated DM SRD document.
 The `dm-srd-data-drift` registry gate runs the exporter with `--check` to compare
 without writing. The adventure's `tests/offline/dm-srd-data.test.ts` compares the
 generated values to every source table, including real prose and caster rows.
@@ -380,8 +379,8 @@ and meet again.
 Design: `ledger/designs/initiative-on-sight.md`; tests:
 `on_sight_initiative_is_optional_and_refuses_empty_unlisted_or_controller_use`
 in `crates/spellkave-validate/tests/dm_duties.rs` and
-`a_meeting_with_a_listed_on_sight_hostile_opens_initiative_once` in
-`crates/spellkave-npc-host/src/dm/engine/watches/reward_tests.rs`.
+`a_meeting_with_a_listed_on_sight_hostile_opens_initiative_once` in the
+native host's DM engine tests.
 
 Each `duties.creation.classes[].advancement_tags[]` ladder row also requires
 `missing_capability_definitions`, an ordered list exported from

@@ -52,7 +52,7 @@ createFollowBrain({ readAllyNodeId, readSelfNodeId });
 
 ## Proof
 
-- Autonomous: the Rust host's companion engine tests (`crates/spellkave-npc-host`).
+- Autonomous: the Rust host's companion engine tests.
 - Ordered: kavemouth `npcs/__tests__/hesper-companion.test.ts`,
   `companion-commands.test.ts`, `terminal-companion.test.ts`.
 
