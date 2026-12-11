@@ -137,7 +137,8 @@ describe("a local removal is judged by the apply path", () => {
 	});
 
 	// keep(K2): a write target that is also a closure input would be previewed with old bytes.
-	it("refuses when the scratch file is also a dependency manifest", async () => {
+	// With core missing the fallback check still knows the dependency paths.
+	it.each([[["dep"]], [["core", "dep"]]])("refuses when the scratch file is also a dependency manifest (depends_on %j)", async (dependsOn) => {
 		const scratchPath = join(tmpdir(), `sk-remove-alias-${process.pid}-${Date.now()}.toml`);
 		const scratchRows = {
 			bundles: [header("dep", [])],
@@ -146,7 +147,7 @@ describe("a local removal is judged by the apply path", () => {
 		};
 		writeFileSync(scratchPath, renderSchemaManifest({ schema_version: "1.0.0", ...scratchRows } as never));
 		try {
-			const { target } = world({ bundles: [header("w", ["dep"])] }, {}, { dep: scratchPath });
+			const { target } = world({ bundles: [header("w", dependsOn)] }, {}, { dep: scratchPath });
 			const { result, scratch, initial } = await remove(target, "w/hero", scratchRows, scratchPath);
 			expect(result.ok).toBe(false);
 			expect(result.detail).toContain(`'${scratchPath}' would be written and is also read as an include or dependency`);

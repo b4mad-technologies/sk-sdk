@@ -353,9 +353,23 @@ export function createLocalAuthorTarget(
 			// Local includes must still participate in the fallback check.
 			const local = { ...merged };
 			const includes = readIncludes(merged);
-			inputs = rowsOfKind(merged, "include").map((include) =>
-				filesystem.resolve(bundleDir, String(include.path)),
-			);
+			// Without the closure, the includes and the direct dependencies that exist are what
+			// it would read.
+			inputs = [
+				...rowsOfKind(merged, "include").map((include) =>
+					filesystem.resolve(bundleDir, String(include.path)),
+				),
+				...rowsOfKind(merged, "bundles")
+					.flatMap((row) => (Array.isArray(row.depends_on) ? row.depends_on : []))
+					.filter((id): id is string => typeof id === "string" && id !== "core")
+					.flatMap((id) => {
+						try {
+							return [resolveDependency(id)];
+						} catch {
+							return [];
+						}
+					}),
+			];
 			for (const { manifest } of includes) {
 				for (const [kind, rows] of Object.entries(manifest)) {
 					if (Array.isArray(rows) && kind !== "include")
