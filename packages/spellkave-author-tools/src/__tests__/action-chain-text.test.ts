@@ -159,6 +159,27 @@ describe("spellkave_define_affordance writes what its text states", () => {
 			ok: true, outcome_template_id: "w/trap/plate/outcome", template_id: "w/trap/plate/affordance",
 		});
 	});
+
+	it("accepts_global_storm, the parameter MF-VAL-202 names, admits a world-wide predicate", async () => {
+		const { call, rows } = setup();
+		await call("spellkave_define_capability", capability);
+		await call("spellkave_define_niche", { bundle: "w", id: "plate", description: "A plate." });
+		const args = { bundle: "w", id: "trap/plate", niche_id: "w/plate", capability_id: "w/trigger/plate", manipulation_action_id: "w/trip" };
+		expect(await call("spellkave_define_affordance", { ...args, predicate_source: "world.tick > 1", accepts_global_storm: true })).toMatchObject({ ok: true });
+		expect(rows("affordance_templates")).toMatchObject([{ predicate_source: "world.tick > 1", accepts_global_storm: true }]);
+	});
+
+	it("capability_id '' writes an affordance without a capability and skips the lookup", async () => {
+		const { call, rows } = setup();
+		await call("spellkave_define_niche", { bundle: "w", id: "lever", description: "A lever." });
+		const open = await call("spellkave_define_affordance", { bundle: "w", id: "lever", niche_id: "w/lever", capability_id: "", manipulation_action_id: "w/pull" });
+		expect(open).toMatchObject({ ok: true, template_id: "w/lever/affordance" });
+		expect(rows("affordance_templates")).toMatchObject([{ template_id: "w/lever/affordance", capability_id: "", predicate_bool: true }]);
+		expect(rows("capability_definitions")).toEqual([]);
+		await expect(
+			call("spellkave_define_affordance", { bundle: "w", id: "lever", niche_id: "w/lever", capability_id: "w/missing", manipulation_action_id: "w/pull" }),
+		).rejects.toThrow(/`capability_id`/);
+	});
 });
 
 describe("spellkave_define_action_verb writes what its text states", () => {

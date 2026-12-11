@@ -1043,6 +1043,7 @@
 | `capability_id` | `derived` |
 | `display_name` | `derived` |
 | `predicate_source` | `derived` |
+| `accepts_global_storm` | `derived` |
 | `range_m` | `derived` |
 | `outcome_expression_source` | `derived` |
 | `manipulation_action_id` | `derived` |

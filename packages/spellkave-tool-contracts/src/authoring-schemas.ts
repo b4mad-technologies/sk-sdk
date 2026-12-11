@@ -2841,6 +2841,9 @@ const CHAIN_PREDICATE_TEXT =
 	"Bool DSL condition on the affordance, e.g. \"actor.has_capability('core/walk')\"; omit for none, " +
 	"which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs " +
 	"doc=interaction-dsl-and-world-authoring explains why.";
+const ACCEPTS_GLOBAL_STORM_TEXT =
+	"true allows a `predicate_source` that reads world-wide state, such as world.tick, which is otherwise " +
+	"refused (MF-VAL-202); default false.";
 const CHAIN_RANGE_TEXT =
 	"Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs " +
 	"doc=interaction-dsl-and-world-authoring explains the distance it gates.";
@@ -2893,9 +2896,8 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
-			"Key stem of both rows: outcome '<bundle>/<id>/outcome' and affordance '<bundle>/<id>/affordance', " +
-			"e.g. 'trap/plate'. spellkave_define_action_verb with the same `bundle` and `id` writes the same two " +
-			"ids, so each call replaces the other's rows.",
+			"Key stem of both rows, e.g. 'trap/plate'. spellkave_define_action_verb with the same `bundle` and " +
+			"`id` writes the same two ids, so each call replaces the other's rows.",
 	}),
 	niche_id: Type.String({
 		description:
@@ -2904,8 +2906,9 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 	}),
 	capability_id: Type.String({
 		description:
-			`Capability the affordance requires, e.g. 'core/walk'. It must already exist in ${CHAIN_LOOKUP_TEXT}, ` +
-			"or the call is refused; the call grants it to nobody.",
+			"Capability the affordance requires, e.g. 'core/walk', granted to nobody by this call; a non-empty id " +
+			"must exist like `niche_id`. '' requires none, so no capability is checked when it is used " +
+			"(spellkave_docs doc=running-an-authored-act).",
 	}),
 	display_name: Type.Optional(
 		Type.String({
@@ -2916,11 +2919,10 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 	predicate_source: Type.Optional(
 		Type.String({
 			description:
-				`${CHAIN_PREDICATE_TEXT} A condition reading world-wide state, such as world.tick, needs ` +
-				"`accepts_global_storm` (MF-VAL-202), which this call cannot set: use spellkave_define_action_verb " +
-				"or spellkave_write_rows.",
+				CHAIN_PREDICATE_TEXT,
 		}),
 	),
+	accepts_global_storm: Type.Optional(Type.Boolean({ description: ACCEPTS_GLOBAL_STORM_TEXT })),
 	range_m: Type.Optional(
 		Type.Number({
 			description: CHAIN_RANGE_TEXT,
@@ -2949,10 +2951,10 @@ declareTool({
 	label: "Define Affordance (verb)",
 	description:
 		"Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing " +
-		`niche for holders of an existing capability (both looked up in ${CHAIN_LOOKUP_TEXT}), such as a ` +
-		"pressure plate; it grants nothing. The outcome names an action in `manipulation_action_id`, which is " +
+		"niche, such as a pressure plate, for holders of `capability_id`, or ungated with ''; it grants " +
+		"nothing. The outcome names an action in `manipulation_action_id`, which is " +
 		"not checked, or an expression in `outcome_expression_source`: set exactly one, or the call is refused. " +
-		"It cannot set the affordance's `spends_channel`, `accepts_global_storm` or `composes`; " +
+		"It cannot set the affordance's `spends_channel` or `composes`; " +
 		"spellkave_define_action_verb writes those with the action, outcome and success consequence, " +
 		"spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to " +
 		"actors. Calling again with the same `bundle` and `id` replaces both rows. " +
@@ -3409,8 +3411,7 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 	predicate_source: Type.Optional(
 		Type.String({
 			description:
-				`${CHAIN_PREDICATE_TEXT} A condition reading world-wide state, such as world.tick, needs ` +
-				"`accepts_global_storm` (MF-VAL-202).",
+				CHAIN_PREDICATE_TEXT,
 		}),
 	),
 	range_m: Type.Optional(
@@ -3418,13 +3419,7 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 			description: CHAIN_RANGE_TEXT,
 		}),
 	),
-	accepts_global_storm: Type.Optional(
-		Type.Boolean({
-			description:
-				"true acknowledges that `predicate_source` reads world-wide state, such as world.tick; without it " +
-				"such a predicate is refused (MF-VAL-202). Default false.",
-		}),
-	),
+	accepts_global_storm: Type.Optional(Type.Boolean({ description: ACCEPTS_GLOBAL_STORM_TEXT })),
 	cost_time_ms: Type.Optional(
 		Type.Integer({
 			minimum: 0,

@@ -44,7 +44,7 @@
 		},
 		"predicate_source": {
 			"type": "string",
-			"description": "Bool DSL condition on the affordance, e.g. \"actor.has_capability('core/walk')\"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. A condition reading world-wide state, such as world.tick, needs `accepts_global_storm` (MF-VAL-202).",
+			"description": "Bool DSL condition on the affordance, e.g. \"actor.has_capability('core/walk')\"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why.",
 			"x-source": "derived"
 		},
 		"range_m": {
@@ -54,7 +54,7 @@
 		},
 		"accepts_global_storm": {
 			"type": "boolean",
-			"description": "true acknowledges that `predicate_source` reads world-wide state, such as world.tick; without it such a predicate is refused (MF-VAL-202). Default false.",
+			"description": "true allows a `predicate_source` that reads world-wide state, such as world.tick, which is otherwise refused (MF-VAL-202); default false.",
 			"x-source": "derived"
 		},
 		"cost_time_ms": {

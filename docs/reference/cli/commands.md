@@ -1169,11 +1169,11 @@ Flags:
   --description <string>
       Free-text description stored on the action row.
   --predicate-source <string>
-      Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. A condition reading world-wide state, such as world.tick, needs `accepts_global_storm` (MF-VAL-202).
+      Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why.
   --range-m <number>
       Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates.
   --accepts-global-storm
-      true acknowledges that `predicate_source` reads world-wide state, such as world.tick; without it such a predicate is refused (MF-VAL-202). Default false.
+      true allows a `predicate_source` that reads world-wide state, such as world.tick, which is otherwise refused (MF-VAL-202); default false.
   --cost-time-ms <integer>
       Fiction time the action costs in milliseconds, default 0. Above 5000 validation requires `session_def_id` (MF-VAL-395); spellkave_docs doc=action-economy and doc=long-running-actions explain how the time is spent.
   --on-failure <string>
@@ -1228,21 +1228,23 @@ Writes action aoe_blast/trap/plate/disarm, niche capability:aoe_blast/trigger/pl
 ### `sk spellkave_define_affordance`
 
 ```text
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of an existing capability (both looked up in the scratch workspace, the live world or the active target), such as a pressure plate; it grants nothing. The outcome names an action in `manipulation_action_id`, which is not checked, or an expression in `outcome_expression_source`: set exactly one, or the call is refused. It cannot set the affordance's `spends_channel`, `accepts_global_storm` or `composes`; spellkave_define_action_verb writes those with the action, outcome and success consequence, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche, such as a pressure plate, for holders of `capability_id`, or ungated with ''; it grants nothing. The outcome names an action in `manipulation_action_id`, which is not checked, or an expression in `outcome_expression_source`: set exactly one, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those with the action, outcome and success consequence, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
-      Key stem of both rows: outcome '<bundle>/<id>/outcome' and affordance '<bundle>/<id>/affordance', e.g. 'trap/plate'. spellkave_define_action_verb with the same `bundle` and `id` writes the same two ids, so each call replaces the other's rows.
+      Key stem of both rows, e.g. 'trap/plate'. spellkave_define_action_verb with the same `bundle` and `id` writes the same two ids, so each call replaces the other's rows.
   --niche-id <string>  (required)
       Niche the affordance sits at, e.g. 'aoe_blast/trap/plate' from spellkave_define_niche. It needs a niche_definitions row in the scratch workspace, the live world or the active target, or the call is refused.
   --capability-id <string>  (required)
-      Capability the affordance requires, e.g. 'core/walk'. It must already exist in the scratch workspace, the live world or the active target, or the call is refused; the call grants it to nobody.
+      Capability the affordance requires, e.g. 'core/walk', granted to nobody by this call; a non-empty id must exist like `niche_id`. '' requires none, so no capability is checked when it is used (spellkave_docs doc=running-an-authored-act).
   --display-name <string>
       Name of the outcome and the affordance, default the id in title case, e.g. 'Trap Plate'.
   --predicate-source <string>
-      Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. A condition reading world-wide state, such as world.tick, needs `accepts_global_storm` (MF-VAL-202), which this call cannot set: use spellkave_define_action_verb or spellkave_write_rows.
+      Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why.
+  --accepts-global-storm
+      true allows a `predicate_source` that reads world-wide state, such as world.tick, which is otherwise refused (MF-VAL-202); default false.
   --range-m <number>
       Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates.
   --outcome-expression-source <string>

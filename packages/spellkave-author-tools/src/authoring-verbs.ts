@@ -5718,7 +5718,8 @@ export const defineAffordanceToolDef = defineTool({
 					"param is `niche_id`.",
 			);
 		}
-		if (!capabilityExists(manifest, db, params.capability_id, target)) {
+		// '' writes an affordance without a capability gate, as spellkave_define_action_verb does.
+		if (params.capability_id !== "" && !capabilityExists(manifest, db, params.capability_id, target)) {
 			throw new Error(
 				`${DEFINE_AFFORDANCE_TOOL}: capability_id '${params.capability_id}' has no matching ` +
 					`capability_definitions row in the workspace${db ? " or live world" : ""}` +
@@ -5766,6 +5767,9 @@ export const defineAffordanceToolDef = defineTool({
 				: { predicate_bool: true }),
 			outcome_template_id: outcomeId,
 			range_m: params.range_m ?? 0,
+			...(params.accepts_global_storm !== undefined
+				? { accepts_global_storm: params.accepts_global_storm }
+				: {}),
 		};
 		rowArray(manifest, "affordance_templates").push(affordanceRow);
 		rowsAdded += 1;

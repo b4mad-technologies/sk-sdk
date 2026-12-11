@@ -63,7 +63,7 @@ Each link opens the schema. Its tooltip names the field paths and their sources.
 
 | Term | Used in |
 | --- | --- |
-| `accepts_global_storm` | [`spellkave_define_action_verb`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_action_verb.json "accepts_global_storm (derived)") |
+| `accepts_global_storm` | [`spellkave_define_affordance`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_affordance.json "accepts_global_storm (derived)"), [`spellkave_define_action_verb`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_action_verb.json "accepts_global_storm (derived)") |
 | `action` | [`spellkave_can_i`](../../packages/spellkave-tool-contracts/schemas/spellkave_can_i.json "action (derived)") |
 | `action_class` | [`spellkave_define_behavior`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_behavior.json "action_class (derived)") |
 | `action_ids` | [`spellkave_manipulation_context`](../../packages/spellkave-tool-contracts/schemas/spellkave_manipulation_context.json "action_ids (derived); action_ids[] (derived)") |
