@@ -26,11 +26,16 @@ function world(bindings: object[], evaluations: object[]) {
 let home: string;
 beforeEach(() => {
 	home = mkdtempSync(join(tmpdir(), "sk-tutorial-"));
+	// runCli reads the process environment for its own config, apart from the injected host.
+	vi.stubEnv("SPELLKAVE_HOME", home);
 	mkdirSync(join(home, "config/profiles"), { recursive: true });
 	writeFileSync(join(home, "config/profiles/author.toml"),
 		'[connection]\nurl = "http://127.0.0.1:1"\ndb = "workshop"\n[identity]\nrole = "author"\nin_world_self = "0"\ncredential = { kind = "env_var", name = "TUTORIAL_TOKEN" }\n[defaults]\n');
 });
-afterEach(() => rmSync(home, { recursive: true, force: true }));
+afterEach(() => {
+	vi.unstubAllEnvs();
+	rmSync(home, { recursive: true, force: true });
+});
 
 async function sk(argv: string[], open: ReturnType<typeof world>["open"]) {
 	const lines: string[] = [];

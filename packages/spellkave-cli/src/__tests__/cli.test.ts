@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli, cliReference, CORE_COMMANDS, FILE_COMMAND_NAMES } from "../cli.ts";
 import { NO_WRITE_BUNDLE_MESSAGE } from "@spellkave/author-tools";
@@ -23,9 +23,13 @@ let workspace: string;
 
 beforeEach(() => {
 	workspace = mkdtempSync(join(tmpdir(), "sk-cli-"));
+	// The machine's own sk config (registered plugins, contexts) must not change a result.
+	vi.stubEnv("SPELLKAVE_HOME", join(workspace, "home"));
+	vi.stubEnv("SPELLKAVE_PLUGIN_MANIFEST", "");
 });
 
 afterEach(() => {
+	vi.unstubAllEnvs();
 	rmSync(workspace, { recursive: true, force: true });
 	// Each case sets only what it needs; leaking either would silently
 	// re-point a later case's target.
