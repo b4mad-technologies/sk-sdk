@@ -26,12 +26,10 @@ guideline-names-tool spellkave_set_movement_default promptGuidelines[1]
 guideline-names-tool spellkave_set_movement_default promptGuidelines[2]
 guideline-names-tool spellkave_set_movement_default promptGuidelines[3]
 history-marker spellkave_apply_manifest_delta description
-history-marker spellkave_author_place description
 history-marker spellkave_author_place parameters.bearing
 history-marker spellkave_author_place parameters.bundle
 history-marker spellkave_author_place parameters.description
 history-marker spellkave_author_place parameters.metres_per_unit
-history-marker spellkave_author_place parameters.nodes
 history-marker spellkave_author_place parameters.nodes[].description
 history-marker spellkave_author_place parameters.nodes[].extent_shape_id
 history-marker spellkave_author_place parameters.nodes[].id

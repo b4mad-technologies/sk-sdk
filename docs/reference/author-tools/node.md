@@ -365,7 +365,7 @@ const AUTHOR_OFFLINE_TOOL_NAMES: readonly string[];
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968): author ONE place_graph + its place_nodes (+ optional place_edges) in a single call, wrapping the existing patchManifest place ops. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). Nodes get metric positions (explicit x/y or auto circle/line) and optional elevation. substrate defaults to outdoor; pass substrate:'indoor' for buildings. PoC boundary: one place_graph per call. map_graph draws outdoor world-compose by default; pass graph=<id> to draw an indoor plan. Top-level `description` sets the GRAPH's own description; each `nodes[].description` sets that ONE node's own arrival prose instead (T5 follow-up) — author both when a node deserves its own sensory detail beyond the graph-level blurb.
+Author one place graph in the scratch workspace, or set only the origin of one already there. With nodes and edges (edges [] for none), the call writes the graph row, one place_nodes row per node and one directed place_edges row per [from, to] pair, and adds a [[bundles]] header for the bundle when the scratch workspace has none. Nodes take x/y, or all get an automatic layout when any lacks them, and an optional elevation; substrate defaults to outdoor, so pass 'indoor' for buildings. The top-level description is the graph's text; nodes[].description, a node's arrival prose. With place_graph_id and origin_cell_res10, the call changes only that graph's origin cells.
 
 ```ts
 const AUTHOR_PLACE_TOOL = "spellkave_author_place";
@@ -2168,7 +2168,7 @@ interface ReviewedScenePlan extends ScenePlan {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with origin_cell_res10, and that call rewrites the graph row and every node and edge it lists (see that field).
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.
 
 ```ts
 const SET_METADATA_TOOL = "spellkave_set_metadata";
@@ -2362,7 +2362,7 @@ interface ScenesPort {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with origin_cell_res10, and that call rewrites the graph row and every node and edge it lists (see that field).
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.
 
 ```ts
 type SetMetadataParams = Static<typeof SET_METADATA_PARAMS>;
@@ -2840,10 +2840,11 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     substrate: import("typebox").TOptional<import("typebox").TString>;
     parent_graph_id: import("typebox").TOptional<import("typebox").TString>;
     origin_cell_res10: import("typebox").TOptional<import("typebox").TString>;
+    place_graph_id: import("typebox").TOptional<import("typebox").TString>;
     bearing: import("typebox").TOptional<import("typebox").TNumber>;
     metres_per_unit: import("typebox").TOptional<import("typebox").TNumber>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
-    nodes: import("typebox").TArray<import("typebox").TObject<{
+    nodes: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         id: import("typebox").TString;
         name: import("typebox").TOptional<import("typebox").TString>;
         x: import("typebox").TOptional<import("typebox").TInteger>;
@@ -2852,8 +2853,8 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
         description: import("typebox").TOptional<import("typebox").TString>;
         extent_shape_id: import("typebox").TOptional<import("typebox").TString>;
         extent_params_json: import("typebox").TOptional<import("typebox").TString>;
-    }>>;
-    edges: import("typebox").TArray<import("typebox").TArray<import("typebox").TString>>;
+    }>>>;
+    edges: import("typebox").TOptional<import("typebox").TArray<import("typebox").TArray<import("typebox").TString>>>;
     description: import("typebox").TOptional<import("typebox").TString>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -3407,10 +3408,11 @@ const authorPlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
     substrate: import("typebox").TOptional<import("typebox").TString>;
     parent_graph_id: import("typebox").TOptional<import("typebox").TString>;
     origin_cell_res10: import("typebox").TOptional<import("typebox").TString>;
+    place_graph_id: import("typebox").TOptional<import("typebox").TString>;
     bearing: import("typebox").TOptional<import("typebox").TNumber>;
     metres_per_unit: import("typebox").TOptional<import("typebox").TNumber>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
-    nodes: import("typebox").TArray<import("typebox").TObject<{
+    nodes: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         id: import("typebox").TString;
         name: import("typebox").TOptional<import("typebox").TString>;
         x: import("typebox").TOptional<import("typebox").TInteger>;
@@ -3419,8 +3421,8 @@ const authorPlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
         description: import("typebox").TOptional<import("typebox").TString>;
         extent_shape_id: import("typebox").TOptional<import("typebox").TString>;
         extent_params_json: import("typebox").TOptional<import("typebox").TString>;
-    }>>;
-    edges: import("typebox").TArray<import("typebox").TArray<import("typebox").TString>>;
+    }>>>;
+    edges: import("typebox").TOptional<import("typebox").TArray<import("typebox").TArray<import("typebox").TString>>>;
     description: import("typebox").TOptional<import("typebox").TString>;
 }>, VerbResult, NodeToolCapabilities>;
 ```

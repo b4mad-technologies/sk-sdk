@@ -897,11 +897,17 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 	origin_cell_res10: Type.Optional(
 		Type.String({
 			description:
-				"Root outdoor H3 res10 anchor as decimal u64 string. Only composition roots should set this; " +
-				"res7/res4 parents are derived. Nested graphs omit (origin stays 0). " +
-				"Each call rewrites the graph row and every node and edge it lists; nodes and edges it does not list stay. " +
-				"To add an origin to an existing graph, pass the graph's other fields again and restate its nodes, anchor first, with their positions, descriptions and extents. " +
-				"A later call without this field, or with '0', sets the origin back to 0.",
+				"Resolution-10 H3 cell of the graph's origin, decimal (e.g. '622051492129996799') or hex; the resolution-7 and -4 cells are derived. " +
+				"Set it only on a root outdoor graph; the call checks neither. " +
+				"A call with nodes rewrites the graph row: without this field, or with '0', the origin becomes 0. " +
+				"To set only an existing graph's origin, use place_graph_id.",
+		}),
+	),
+	place_graph_id: Type.Optional(
+		Type.String({
+			description:
+				"Id of a place graph in the scratch workspace, e.g. 'aoe_blast/arena', whose origin alone to set: with origin_cell_res10 and bundle only, " +
+				"the call changes that row's three origin cells and writes no other row, not even a bundle header. It refuses an unknown id, a graph of another bundle, a blank or '0' origin, and a scratch workspace without that bundle's header.",
 		}),
 	),
 	bearing: Type.Optional(
@@ -919,18 +925,21 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 	display_name: Type.Optional(
 		Type.String({ description: "place_graph display_name; default title-cased graph local id." }),
 	),
-	nodes: Type.Array(PLACE_NODE_PARAMS, {
-		description:
-			"One or more place nodes. Every id must share ONE common parent path (one place_graph per call — a " +
-			"PoC boundary); the FIRST node becomes the place_graph's anchor_node_id.",
-	}),
+	nodes: Type.Optional(
+		Type.Array(PLACE_NODE_PARAMS, {
+			description:
+				"One or more place nodes sharing one place graph path, the graph id; the first becomes the graph's anchor_node_id. " +
+				"Required unless place_graph_id is given.",
+		}),
+	),
 	// Use min/maxItems array (not Type.Tuple): TypeBox tuples emit draft-04
 	// `items: [schema, schema]`, which xAI/OpenAI tool schema validation rejects.
-	edges: Type.Array(Type.Array(Type.String(), { minItems: 2, maxItems: 2 }), {
-		description:
-			"[from_node_id, to_node_id] pairs; both ends must be in `nodes`. Pass [] for disconnected nodes " +
-			"(e.g. two same-radius cells with no traversal edge between them, as the worked example does).",
-	}),
+	edges: Type.Optional(
+		Type.Array(Type.Array(Type.String(), { minItems: 2, maxItems: 2 }), {
+			description:
+				"[from_node_id, to_node_id] pairs with both ends in `nodes`; required with nodes, [] for none.",
+		}),
+	),
 	description: Type.Optional(
 		Type.String({
 			description:
@@ -943,7 +952,12 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_author_place",
 	label: "Author Place (verb PoC)",
-	description: "PoC (#1968): author ONE place_graph + its place_nodes (+ optional place_edges) in a single call, wrapping the existing patchManifest place ops. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). Nodes get metric positions (explicit x/y or auto circle/line) and optional elevation. substrate defaults to outdoor; pass substrate:'indoor' for buildings. PoC boundary: one place_graph per call. map_graph draws outdoor world-compose by default; pass graph=<id> to draw an indoor plan. Top-level `description` sets the GRAPH's own description; each `nodes[].description` sets that ONE node's own arrival prose instead (T5 follow-up) — author both when a node deserves its own sensory detail beyond the graph-level blurb.",
+	description:
+		"Author one place graph in the scratch workspace, or set only the origin of one already there. " +
+		"With nodes and edges (edges [] for none), the call writes the graph row, one place_nodes row per node and one directed place_edges row per [from, to] pair, and adds a [[bundles]] header for the bundle when the scratch workspace has none. " +
+		"Nodes take x/y, or all get an automatic layout when any lacks them, and an optional elevation; substrate defaults to outdoor, so pass 'indoor' for buildings. " +
+		"The top-level description is the graph's text; nodes[].description, a node's arrival prose. " +
+		"With place_graph_id and origin_cell_res10, the call changes only that graph's origin cells.",
 	executionMode: "sequential",
 	promptSnippet: "Author one place_graph with nodes and edges (outdoor or indoor)",
 	promptGuidelines: [
@@ -3824,7 +3838,7 @@ declareTool({
 		"target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. " +
 		"An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. " +
 		"On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. " +
-		"A place graph's H3 origin is not metadata: spellkave_author_place sets it with origin_cell_res10, and that call rewrites the graph row and every node and edge it lists (see that field).",
+		"A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
