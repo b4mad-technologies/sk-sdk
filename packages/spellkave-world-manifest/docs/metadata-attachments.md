@@ -1,3 +1,11 @@
+---
+title: "Metadata attachments"
+summary: "Validated annotations (provenance, art, narration, persona) that are for humans/tools, never server behavior."
+kind: guide
+tags: [metadata, provenance, editorial, observer, art, narration, persona, placement-ladder]
+audience: author
+---
+
 # Metadata Attachments
 
 Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

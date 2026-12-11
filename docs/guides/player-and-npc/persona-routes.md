@@ -1,3 +1,11 @@
+---
+title: "Choose guidance for your task and access"
+summary: "Route author, DM, player, observer and operator tasks to package-owned guidance using the available access surface, without inferring authority."
+kind: guide
+tags: [persona, workflow, cli, mcp, discovery]
+audience: author
+---
+
 # Choose guidance for your task and access
 
 A persona describes a task, not a grant. One person may use several of these

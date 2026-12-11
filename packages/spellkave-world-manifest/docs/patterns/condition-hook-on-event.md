@@ -1,3 +1,11 @@
+---
+title: "Condition hook on event (auto-resolving, per holder)"
+summary: "\"While I am concentrating, any damage forces a CON save.\" \"While raging, the first hit each turn adds dice.\" \"When I would drop to 0 HP, drop to 1 instead.\" The rule must fire by …"
+kind: pattern
+tags: [patterns, condition, hook, on, event]
+audience: author
+---
+
 # Condition hook on event (auto-resolving, per holder)
 
 ## Name

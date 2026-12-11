@@ -1,3 +1,11 @@
+---
+title: "NPC dialog choice slots"
+summary: "I need an NPC conversation with a small fixed set of answers (a menu, a quest accept/decline, a wizard step) without free text silently committing world state and without one affo…"
+kind: pattern
+tags: [patterns, dialog, choice, slots]
+audience: author
+---
+
 # NPC dialog choice slots
 
 ## Name

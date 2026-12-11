@@ -1,3 +1,11 @@
+---
+title: "Cross-party capability gate"
+summary: "A condition on one creature must open or close based on a capability held by someone else in the same roll — the attacker has Darkvision, the attacker has See Invisibility, the ta…"
+kind: pattern
+tags: [patterns, cross, party, capability, gate]
+audience: author
+---
+
 # Cross-party capability gate
 
 ## Name

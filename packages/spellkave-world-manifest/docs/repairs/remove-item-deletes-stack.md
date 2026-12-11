@@ -1,3 +1,11 @@
+---
+title: "`RemoveItem` deletes a fully-consumed stack — it does not leave a zero-quantity row"
+summary: "`RemoveItem`'s quantity split has two"
+kind: repair
+tags: [repair, troubleshooting, gotcha, removeitem, quantity, stack]
+audience: author
+---
+
 # `RemoveItem` deletes a fully-consumed stack — it does not leave a zero-quantity row
 
 (The worked example — an ammo-tracked ranged attack — was retired `spellkave-srd` content; the rule still holds.)

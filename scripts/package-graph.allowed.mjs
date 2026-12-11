@@ -97,7 +97,6 @@ export const test = [
   "@spellkave/tool-contracts -> @spellkave/world-model",
   "@spellkave/world-manifest -> @spellkave/world-client",
   "@spellkave/world-manifest -> @spellkave/live-test-kit",
-  "@spellkave/world-manifest -> @spellkave/tool-contracts",
   "@spellkave/world-manifest -> @spellkave/world-model",
   "@spellkave/world-map -> @spellkave/scenario-kit",
 ];
@@ -163,7 +162,6 @@ export const forbiddenReach = [
 // Test-only workspace imports. Exact files/subpaths only; removed imports expire.
 export const testImportExceptions = {
   "packages/spellkave-player-mcp/src/__tests__/parameterized-scenes.live.test.ts -> @spellkave/author-tools": "ScenePackage types the target-parameterized authoring fixture in this disabled live MCP test; retain compile-time contract checking without duplicating its shape.",
-  "packages/spellkave-world-manifest/src/__tests__/portable-task-sources.test.ts -> @spellkave/tool-contracts": "PLAYER_TOOL_NAMES checks packaged public-help examples against the canonical PLAYER roster; copying the names would defeat this drift assertion.",
   "packages/spellkave-player-mcp/src/__tests__/parameterized-scenes.live.test.ts -> @spellkave/world-manifest/tooling": "renderSchemaManifest authors the target-parameterized live scene fixtures used to exercise MCP sessions.",
   "packages/spellkave-host/vitest.live.config.ts -> @spellkave/live-test-kit/lanes": "liveLaneTest selects live files and configures their step counter, reporter and hang watchdog.",
   "packages/spellkave-world-manifest/src/__tests__/doc-evidence-examples.test.ts -> @spellkave/world-client/node": "resolveSpacetimeConfigPathToken supplies the publisher credential for the gated live documentation anchors in this mixed offline/live file.",

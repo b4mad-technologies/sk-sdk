@@ -1,3 +1,11 @@
+---
+title: "An operable door between two places"
+summary: "A player should open and close a door from either side. A closed or locked door should refuse a step, while the usual movement budget still applies."
+kind: pattern
+tags: [patterns, operable, door]
+audience: author
+---
+
 # An operable door between two places
 
 ## Name

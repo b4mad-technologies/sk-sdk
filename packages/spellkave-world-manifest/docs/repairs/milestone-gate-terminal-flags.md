@@ -1,3 +1,11 @@
+---
+title: "A milestone gate composing over a prior beat's terminal flags only needs the ONE action each flag's own predicate requires — not a full re-derivation of that beat"
+summary: "A milestone/advancement beat that gates on flags a much larger prior beat"
+kind: repair
+tags: [repair, troubleshooting, gotcha, milestone, predicate, walkthrough]
+audience: author
+---
+
 # A milestone gate composing over a prior beat's terminal flags only needs the ONE action each flag's own predicate requires — not a full re-derivation of that beat
 
 (The ADV4/CC5 worked examples are from the retired Phandelver bundle, deleted in `fd2288bdea` — recover via `git show`, see `archive/README.md`; the rule still holds.)

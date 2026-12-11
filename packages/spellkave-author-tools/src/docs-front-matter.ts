@@ -7,11 +7,13 @@ import { docsPageProblem } from "./docs-answer.ts";
 
 /** The viewer shows the bindings package's docs/client tree here; ignored, never committed. */
 export const SERVER_VIEWER_DIR = "docs/server/client";
+/** The viewer shows the language reference pages of @spellkave/validate-wasm here. */
+export const LANGUAGE_VIEWER_DIR = "docs/server/validate-wasm";
 
 /** Page kinds a server topic page may declare. */
 export const SERVER_PAGE_KINDS = ["overview", "recipe", "pattern", "repair", "guide"] as const;
 /** SDK pages may also be tutorials or reference pages (reference is never a search hit). */
-export const SDK_PAGE_KINDS = [...SERVER_PAGE_KINDS, "tutorial", "reference"] as const;
+export const SDK_PAGE_KINDS = [...SERVER_PAGE_KINDS, "tutorial", "reference", "example"] as const;
 export type DocsPageKind = (typeof SDK_PAGE_KINDS)[number];
 /** Every kind a served page can have, including the worked-example pages. */
 export const SERVED_PAGE_KINDS: readonly string[] = [...SDK_PAGE_KINDS, "example"];
@@ -35,6 +37,8 @@ export interface DocsFrontMatter {
 	/** SDK only: publication facts that differ from the defaults. */
 	content_status?: Exclude<DocsMetadata["content_status"], "unverified" | "implemented">;
 	supported_surfaces?: string[];
+	/** SDK only: `feature:status:minimum_revision` items. */
+	feature_prerequisites?: NonNullable<DocsMetadata["feature_prerequisites"]>;
 	/** SDK only: tutorial keys, passed through to the tutorial check unread. */
 	tutorial?: Record<string, string | string[]>;
 }
@@ -42,24 +46,30 @@ export interface DocsFrontMatter {
 /** One page as the index build stores it (see scripts/docs-pages.ts). */
 export interface DocsPageRecord {
 	id: string;
-	source: DocsPageSource;
+	/** `validate-wasm`: a language reference page shipped by that package, without front matter. */
+	source: DocsPageSource | "validate-wasm";
 	/** Repository-relative path the viewer serves the page at. */
 	source_path: string;
 	meta: DocsFrontMatter;
 	body: string;
 	/** Text of the page's `example` manifest, when it names one. */
 	toml?: string;
+	/** Validator diagnostic codes the {@link toml} produces; empty when clean. SDK examples only. */
+	expectedDiagnostics?: string[];
+	/** A worked example's own page, when a concept page with the same id owns `body`. */
+	walkthrough?: string;
 }
 
 const SERVER_KEYS = new Set(["title", "summary", "kind", "tags", "audience", "example"]);
-const SDK_KEYS = new Set([...SERVER_KEYS, "content_status", "supported_surfaces"]);
+const SDK_KEYS = new Set([...SERVER_KEYS, "content_status", "supported_surfaces", "feature_prerequisites"]);
+const PREREQUISITE = /^([a-z0-9][a-z0-9-]*):(implemented|planned|historical):([A-Za-z0-9.-]+)$/;
 const AUDIENCES: readonly string[] = ["player", "author"];
 const CONTENT_STATUSES: readonly string[] = ["planned", "historical"];
 const WORD = /^[A-Za-z0-9][A-Za-z0-9_./-]*$/;
 
 type Value = string | string[];
 
-function parseValue(raw: string, where: string, plainText: boolean): Value {
+function parseValue(raw: string, where: string, plainText: boolean, word = WORD): Value {
 	if (raw.startsWith('"')) {
 		if (raw.length < 2 || !raw.endsWith('"')) throw new Error(`${where}: unterminated string`);
 		const inner = raw.slice(1, -1);
@@ -72,9 +82,9 @@ function parseValue(raw: string, where: string, plainText: boolean): Value {
 		const inner = raw.slice(1, -1).trim();
 		if (!inner) return [];
 		return inner.split(",").map((item) => {
-			const word = item.trim();
-			if (!WORD.test(word)) throw new Error(`${where}: list item "${word}" is not a bare word`);
-			return word;
+			const entry = item.trim();
+			if (!word.test(entry)) throw new Error(`${where}: list item "${entry}" is not a bare word`);
+			return entry;
 		});
 	}
 	// SDK tutorial keys are read by the tutorial check, which takes plain text.
@@ -101,7 +111,10 @@ export function splitFrontMatter(page: string, where: string): { fields: Map<str
 		if (!match) throw new Error(`${where}: front matter line "${line}" is not key: value`);
 		const [, key, raw] = match as unknown as [string, string, string];
 		if (fields.has(key)) throw new Error(`${where}: duplicate front matter key "${key}"`);
-		fields.set(key, parseValue(raw.trim(), `${where}: ${key}`, key.startsWith("tutorial_")));
+		fields.set(
+			key,
+			parseValue(raw.trim(), `${where}: ${key}`, key.startsWith("tutorial_"), key === "feature_prerequisites" ? PREREQUISITE : WORD),
+		);
 	}
 	return { fields, body: text.slice(end + close[0].length).replace(/^\n+/, "") };
 }
@@ -161,6 +174,10 @@ export function parseDocsPage(
 	}
 	const surfaces = list(fields, "supported_surfaces", where);
 	if (fields.has("tags") && !Array.isArray(fields.get("tags"))) throw new Error(`${where}: tags must be an inline list [a, b]`);
+	const prerequisites = list(fields, "feature_prerequisites", where).map((item) => {
+		const [, feature, status, minimum_revision] = PREREQUISITE.exec(item) as unknown as [string, string, string, string];
+		return { feature, status: status as "implemented" | "planned" | "historical", minimum_revision };
+	});
 	return {
 		meta: {
 			title: text(fields, "title", where),
@@ -171,6 +188,7 @@ export function parseDocsPage(
 			...(typeof example === "string" ? { example } : {}),
 			...(typeof status === "string" ? { content_status: status as DocsFrontMatter["content_status"] } : {}),
 			...(surfaces.length ? { supported_surfaces: surfaces } : {}),
+			...(prerequisites.length ? { feature_prerequisites: prerequisites } : {}),
 			...(Object.keys(tutorial).length ? { tutorial } : {}),
 		},
 		body,
@@ -221,4 +239,41 @@ function joinPath(page: string, relative: string): string {
 		else if (part && part !== ".") parts.push(part);
 	}
 	return parts.join("/");
+}
+
+/**
+ * The language reference pages @spellkave/validate-wasm ships, generated by the
+ * server from the language crates. They carry no front matter; these are their
+ * index entries. Reference kind: fetched by id, never a search hit.
+ */
+export const LANGUAGE_REFERENCE_PAGES = [
+	{
+		id: "manifest-format",
+		title: "Manifest format reference",
+		summary: "Generated TOML row/field reference for every manifest row kind, derived from the Rust schema crate.",
+		tags: ["schema", "toml", "row-kind", "field"],
+	},
+	{
+		id: "dsl-grammar",
+		title: "DSL grammar reference",
+		summary: "Generated operator reference for the predicate/outcome DSL used inside `_source` fields.",
+		tags: ["dsl", "predicate", "outcome", "operator"],
+	},
+] as const;
+
+/** Index records for the language reference pages, from their text in the package. */
+export function languageReferencePages(read: (id: string) => string): DocsPageRecord[] {
+	return LANGUAGE_REFERENCE_PAGES.map((page) => ({
+		id: page.id,
+		source: "validate-wasm",
+		source_path: `${LANGUAGE_VIEWER_DIR}/${page.id}.md`,
+		meta: {
+			title: page.title,
+			summary: page.summary,
+			kind: "reference",
+			tags: [...page.tags],
+			audience: ["author"],
+		},
+		body: read(page.id),
+	}));
 }

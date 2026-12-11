@@ -1,3 +1,11 @@
+---
+title: "Placing an actor's manifest position on a session's grid ANCHOR node forfeits its authored kill-zone cell — it row-major-falls-back instead"
+summary: "An actor's combat_grid_blueprint seat is normally snapped from its authored"
+kind: repair
+tags: [repair, troubleshooting, gotcha, grid, anchor, kill-zone, session]
+audience: author
+---
+
 # Placing an actor's manifest position on a session's grid ANCHOR node forfeits its authored kill-zone cell — it row-major-falls-back instead
 
 An actor's `combat_grid_blueprint` seat is normally snapped from its authored

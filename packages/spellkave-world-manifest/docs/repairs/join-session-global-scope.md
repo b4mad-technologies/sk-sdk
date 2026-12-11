@@ -1,3 +1,11 @@
+---
+title: "`JoinSession`/`LeaveSession` read a GLOBAL `turn_state.scope_session_id` — the acting entity does not need to be a participant, but the room-alarm gate it often pairs with is a `spatial_environment_state`, not an `object_state`"
+summary: "A JoinSession { participant_ref: \"Actor\" } frame-write (mid-combat"
+kind: repair
+tags: [repair, troubleshooting, gotcha, joinsession, leavesession, scope_session_id, spatial_environment_state]
+audience: author
+---
+
 # `JoinSession`/`LeaveSession` read a GLOBAL `turn_state.scope_session_id` — the acting entity does not need to be a participant, but the room-alarm gate it often pairs with is a `spatial_environment_state`, not an `object_state`
 
 A `JoinSession { participant_ref: "Actor" }` frame-write (mid-combat

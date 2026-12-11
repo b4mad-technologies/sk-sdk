@@ -1,3 +1,11 @@
+---
+title: "Actor-carried feature verb (a class feature the hero carries everywhere)"
+summary: "A granted class feature (Second Wind, Rage, Channel Divinity) must be usable wherever the hero is — in the tomb, not only at the room where it was granted — and spend its own uses."
+kind: pattern
+tags: [patterns, actor, carried, feature, verb]
+audience: author
+---
+
 # Actor-carried feature verb (a class feature the hero carries everywhere)
 
 ## Name

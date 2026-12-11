@@ -1,3 +1,11 @@
+---
+title: "Watch reader-manifest closure"
+summary: "An NPC watch runs on one connection and declares that connection's tables once, in its own `subscribeReaders` call. Hosts then inject callbacks — \"who is the hero\", \"who is presen…"
+kind: pattern
+tags: [patterns, watch, reader, manifest, closure]
+audience: author
+---
+
 # Watch reader-manifest closure
 
 ## Name

@@ -1,3 +1,11 @@
+---
+title: "Any consequence containing `ApplyStatus` acquires a 10-tick claim-lock on its target — a second actor's manipulate against that same target can hit `claim_contended`"
+summary: "r_manipulate classifies a resolved action's consequence as *steering-shaped*"
+kind: repair
+tags: [repair, troubleshooting, gotcha, applystatus, claim_contended, claim-lock]
+audience: author
+---
+
 # Any consequence containing `ApplyStatus` acquires a 10-tick claim-lock on its target — a second actor's manipulate against that same target can hit `claim_contended`
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

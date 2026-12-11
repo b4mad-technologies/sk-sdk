@@ -8,6 +8,7 @@
 
 Entry point: `packages/spellkave-author-tools/src/docs-corpus.ts`
 
+- [`AUTHOR_DOCS_COLLECTION_ID`](#export-author_docs_collection_id)
 - [`CorpusQueryResult`](#export-corpusqueryresult)
 - [`DOC_LINK_BYTES`](#export-doc_link_bytes)
 - [`DOC_LINK_LIMIT`](#export-doc_link_limit)
@@ -17,12 +18,27 @@ Entry point: `packages/spellkave-author-tools/src/docs-corpus.ts`
 - [`authoringDocMetadata`](#export-authoringdocmetadata)
 - [`authoringDocSourcePath`](#export-authoringdocsourcepath)
 - [`getAuthoringDoc`](#export-getauthoringdoc)
+- [`getAuthoringExample`](#export-getauthoringexample)
 - [`isIndexedAuthoringDoc`](#export-isindexedauthoringdoc)
 - [`isServerAuthoringDoc`](#export-isserverauthoringdoc)
 - [`listAuthoringDocs`](#export-listauthoringdocs)
+- [`listAuthoringExamples`](#export-listauthoringexamples)
 - [`queryAuthoringDocs`](#export-queryauthoringdocs)
+- [`queryAuthoringExamples`](#export-queryauthoringexamples)
 
 ## Export declarations
+
+<a id="export-author_docs_collection_id"></a>
+
+### `AUTHOR_DOCS_COLLECTION_ID`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+`document_id` of an author answer about the whole collection; no page has this id.
+
+```ts
+const AUTHOR_DOCS_COLLECTION_ID = "index";
+```
 
 <a id="export-corpusqueryresult"></a>
 
@@ -82,9 +98,7 @@ const PLAYER_DOCS_COLLECTION_ID = "player-help";
 [Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
 
 Metadata for an answer about the collection rather than one page (index, hits,
-unknown id), with the collection's own status. The author view names the
-`index` collection; the player view its own, so it points at no page the
-player cannot open.
+unknown id). It names the collection of the caller's view, never a page.
 
 ```ts
 function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;
@@ -126,7 +140,8 @@ function authoringDocMetadata(id: string, deliveredBody?: string, audience?: Doc
 Where an installed package ships a page's Markdown, as a specifier for
 `import.meta.resolve`, e.g. `@spellkave/author-tools/docs/first-place.md`;
 a server page names its file in the pinned bindings package, e.g.
-`@spellkave/bindings/docs/client/topics/first-place.md`. `undefined` for an
+`@spellkave/bindings/docs/client/topics/first-place.md`; a language reference
+page names its file in `@spellkave/validate-wasm`. `undefined` for an
 unknown id and for guides kept only in the repository's `docs/` folder.
 
 ```ts
@@ -143,6 +158,18 @@ One served page by id, or `undefined` for an unknown id.
 
 ```ts
 function getAuthoringDoc(id: string): AuthoringDoc | undefined;
+```
+
+<a id="export-getauthoringexample"></a>
+
+### `getAuthoringExample`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+One worked example by id, or `undefined`.
+
+```ts
+function getAuthoringExample(id: string): AuthoringExample | undefined;
 ```
 
 <a id="export-isindexedauthoringdoc"></a>
@@ -181,6 +208,18 @@ Every served page, with its publication verdict; unverified pages included.
 function listAuthoringDocs(): AuthoringDoc[];
 ```
 
+<a id="export-listauthoringexamples"></a>
+
+### `listAuthoringExamples`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+Every worked example, sorted by id.
+
+```ts
+function listAuthoringExamples(): AuthoringExample[];
+```
+
 <a id="export-queryauthoringdocs"></a>
 
 ### `queryAuthoringDocs`
@@ -193,4 +232,16 @@ that names a tag exactly counts like a title word.
 
 ```ts
 function queryAuthoringDocs(query: string, limit?: number, candidate?: (doc: AuthoringDoc) => boolean): CorpusQueryResult<AuthoringDoc>[];
+```
+
+<a id="export-queryauthoringexamples"></a>
+
+### `queryAuthoringExamples`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+Rank worked examples by how many query terms their id, intent and tags hold.
+
+```ts
+function queryAuthoringExamples(query: string, limit?: number): CorpusQueryResult<AuthoringExample>[];
 ```

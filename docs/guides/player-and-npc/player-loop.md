@@ -1,3 +1,11 @@
+---
+title: "Observe, attempt and recover through offered gameplay tools"
+summary: "Orient a connected actor, use offered observation and attempt tools, then recover a refusal without guessing hidden targets or broader credentials."
+kind: guide
+tags: [player, dm, workflow, observation, recovery]
+audience: [player, author]
+---
+
 # Observe, attempt and recover through offered gameplay tools
 
 ## Orient

@@ -1,3 +1,11 @@
+---
+title: "Companion combat seat"
+summary: "A friendly companion should follow the hero out of combat, fight with a named combat role when a scene session opens, never target the hero, and optionally spend a healing consuma…"
+kind: pattern
+tags: [patterns, companion, combat]
+audience: author
+---
+
 # Companion combat seat
 
 ## Name

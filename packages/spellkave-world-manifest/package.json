@@ -56,8 +56,7 @@
 		"@spellkave/live-test-kit": "workspace:*",
 		"@types/node": "^24.12.4",
 		"tsx": "^4.19.2",
-		"vitest": "^3.2.6",
-		"@spellkave/tool-contracts": "workspace:*"
+		"vitest": "^3.2.6"
 	},
 	"license": "PolyForm-Shield-1.0.0"
 }

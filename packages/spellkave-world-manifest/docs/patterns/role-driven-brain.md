@@ -1,3 +1,11 @@
+---
+title: "Role-driven brain (fight behavior selected by an instance tag)"
+summary: "I have many enemies in many encounters and need each to fight sensibly (archers keep range, brutes charge, leaders hang back) without writing a bespoke seat per creature."
+kind: pattern
+tags: [patterns, role, driven, brain]
+audience: author
+---
+
 # Role-driven brain (fight behavior selected by an instance tag)
 
 ## Name

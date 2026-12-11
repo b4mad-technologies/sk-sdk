@@ -1,3 +1,11 @@
+---
+title: "Offer gate / consume guard parity"
+summary: "An authored action is offered behind a gate (a phase state, a tag, a predicate on the world) and consumed by code that re-checks whether the thing is really ready. Two lists, two …"
+kind: pattern
+tags: [patterns, offer, gate, consume, guard, parity]
+audience: author
+---
+
 # Offer gate / consume guard parity
 
 ## Name

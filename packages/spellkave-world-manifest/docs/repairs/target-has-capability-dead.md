@@ -1,3 +1,11 @@
+---
+title: "`target.has_capability(...)` is dead — capability facts are Actor-only; gate a TARGET's kind via `target.has_niche(...)` (an entity-def tag) instead"
+summary: "**Gotcha — target.has_capability(...) parses and seeds cleanly, then never"
+kind: repair
+tags: [repair, troubleshooting, gotcha, has_capability, has_niche, dead]
+audience: author
+---
+
 # `target.has_capability(...)` is dead — capability facts are Actor-only; gate a TARGET's kind via `target.has_niche(...)` (an entity-def tag) instead
 
 (The `ambush-loot.toml` worked example is from the retired, deleted Phandelver bundle; the rule still holds.)

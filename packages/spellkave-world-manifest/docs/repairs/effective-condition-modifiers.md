@@ -1,3 +1,11 @@
+---
+title: "Numeric condition modifiers need explicit `effective(...)` consumers"
+summary: "actor.stat(\"my/state\") and target.stat(\"my/state\") always read the authored"
+kind: repair
+tags: [repair, troubleshooting, gotcha, effective, modifier, condition]
+audience: author
+---
+
 # Numeric condition modifiers need explicit `effective(...)` consumers
 
 `actor.stat("my/state")` and `target.stat("my/state")` always read the authored

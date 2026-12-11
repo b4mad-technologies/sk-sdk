@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { markdownPages } from "../lib/docs-links.mjs";
-import { documentationSidebars } from "../lib/docs-sidebar.mjs";
+import { documentationSidebars, kindListedPages } from "../lib/docs-sidebar.mjs";
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "sk-sidebar-"));
@@ -87,8 +87,10 @@ test("pages outside the indexes are placed by their path, before the named group
   write("adr/0002-second.md", "# Second `choice` (superseded)\n");
   write("adr/README.md", "# Decision records\n");
   write("adr/0001-first.md", "No heading here.\n");
-  write("packages/spellkave-world-manifest/docs/zeta.md", "# Zeta\n");
-  write("packages/spellkave-world-manifest/docs/patterns/one.md", "# One\n");
+  write("packages/spellkave-world-manifest/docs/zeta.md", '---\ntitle: "Zeta \\"z\\""\nkind: guide\n---\n\n# Zeta\n');
+  write("packages/spellkave-world-manifest/docs/patterns/one.md", "---\ntitle: One\nkind: pattern\n---\n\n# One\n");
+  write("packages/spellkave-author-tools/docs/alpha.md", "---\ntitle: Alpha\nkind: guide\n---\n\n# Alpha\n");
+  write("packages/spellkave-world-manifest/docs/bare.md", "# Bare\n");
   const groups = documentationSidebars(root, pages, route)["/"];
   assert.deepEqual(groups.map(({ text }) => text),
     ["Products", "Reference", "Language", "Decisions", "Maintainers"]);
@@ -97,27 +99,20 @@ test("pages outside the indexes are placed by their path, before the named group
     { text: "0001-first", link: "/adr/0001-first" },
     { text: "Second choice", link: "/adr/0002-second" },
   ]);
+  // Authoring pages are grouped by the kind in their front matter, by title within a group.
   assert.deepEqual(groups[2].items, [
-    { text: "Zeta", link: "/packages/spellkave-world-manifest/docs/zeta" },
-    { text: "Patterns", collapsed: true, items: [{ text: "One", link: "/packages/spellkave-world-manifest/docs/patterns/one" }] },
-  ]);
-});
-
-test("a path section with its own index takes the groups and order of that index", (t) => {
-  const { root, pages, write, route } = fixture(t);
-  const corpus = "packages/spellkave-world-manifest/docs/";
-  write(corpus + "index.md", "# Corpus index\n\n### Guides — read first\n\n| Doc | Summary |\n|---|---|\n| [`b`](./b.md) | B. |\n| [`a`](./patterns/a.md) | A. |\n\n### Empty (`none`)\n\n### Reference\n\n| Doc | Summary |\n|---|---|\n| [`b`](./b.md) | Again. |\n| [`gone`](./gone.md) | Not a page. |\n");
-  write(corpus + "b.md", "# Bee\n");
-  write(corpus + "patterns/a.md", "# Ay\n");
-  write(corpus + "stray.md", "# Stray\n");
-  const group = documentationSidebars(root, pages, route)["/"].find(({ text }) => text === "Language");
-  assert.deepEqual(group.items, [
-    { text: "Corpus index", link: "/" + corpus },
     { text: "Guides", collapsed: true, items: [
-      { text: "b", link: "/" + corpus + "b" },
-      { text: "a", link: "/" + corpus + "patterns/a" },
+      { text: "Alpha", link: "/packages/spellkave-author-tools/docs/alpha" },
+      { text: 'Zeta "z"', link: "/packages/spellkave-world-manifest/docs/zeta" },
     ] },
-    { text: "Not in the index", collapsed: true, items: [{ text: "Stray", link: "/" + corpus + "stray" }] },
+    { text: "Patterns", collapsed: true, items: [{ text: "One", link: "/packages/spellkave-world-manifest/docs/patterns/one" }] },
+    { text: "Other", collapsed: true, items: [{ text: "Bare", link: "/packages/spellkave-world-manifest/docs/bare" }] },
+  ]);
+  assert.deepEqual(kindListedPages(pages).sort(), [
+    "packages/spellkave-author-tools/docs/alpha.md",
+    "packages/spellkave-world-manifest/docs/bare.md",
+    "packages/spellkave-world-manifest/docs/patterns/one.md",
+    "packages/spellkave-world-manifest/docs/zeta.md",
   ]);
 });
 

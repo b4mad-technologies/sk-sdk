@@ -1,3 +1,11 @@
+---
+title: "Ordered resource grants can read earlier frame writes"
+summary: "consequence_frame_writes execute by ascending ordinal, and each"
+kind: repair
+tags: [repair, troubleshooting, gotcha, frame_write, ordinal, resource]
+audience: author
+---
+
 # Ordered resource grants can read earlier frame writes
 
 `consequence_frame_writes` execute by ascending `ordinal`, and each

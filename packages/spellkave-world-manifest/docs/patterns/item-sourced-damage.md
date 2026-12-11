@@ -1,3 +1,11 @@
+---
+title: "Item-sourced damage (weapon slot read by a shared attack)"
+summary: "I need to give a weapon — manufactured or a monster's Bite/Slam — its own damage so ONE shared attack verb deals the right amount, without a bespoke action per weapon or per creat…"
+kind: pattern
+tags: [patterns, item, sourced, damage]
+audience: author
+---
+
 # Item-sourced damage (weapon slot read by a shared attack)
 
 ## Name

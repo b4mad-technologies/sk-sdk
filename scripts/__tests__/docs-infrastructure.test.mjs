@@ -36,6 +36,17 @@ test("umbrella reachability rejects disconnected cycles, then accepts a transiti
   assert.deepEqual(checkLinks(root, pages, markdown), []);
 });
 
+test("a page another index lists starts the reachability walk too", async (t) => {
+  const { root, write } = fixture(t);
+  const pages = new Set(["docs/README.md", "docs/a.md", "docs/b.md"]);
+  write("docs/README.md", "# Docs\n");
+  write("docs/a.md", "# A\n\n[B](b.md)\n");
+  write("docs/b.md", "# B\n");
+  const markdown = await createMarkdownRenderer(root, { anchor: { slugify: githubSlug }, highlight: () => "" });
+  assert.deepEqual(checkLinks(root, pages, markdown, ["docs/a.md"]), []);
+  assert.deepEqual(checkLinks(root, pages, markdown, ["docs/b.md"]), ["docs/a.md: unreachable from docs/README.md"]);
+});
+
 test("adjacent TSDoc is rejected while context comments and declarations separate blocks", (t) => {
   const { root, write } = fixture(t);
   write("packages/example/src/index.ts", "/** File context. */\n\n/** Export description. */\nexport const value = 1;\n");

@@ -1,3 +1,11 @@
+---
+title: "Opting ONE weapon copy into a stricter affordance variant without regressing its siblings"
+summary: "Two entity_definitions can represent \"the same\" item (e.g. srd/item/shortbow"
+kind: repair
+tags: [repair, troubleshooting, gotcha, weapon, affordance, variant]
+audience: author
+---
+
 # Opting ONE weapon copy into a stricter affordance variant without regressing its siblings
 
 (The worked example below — duplicate shortbow ids, `weapon.requires_ammunition`,

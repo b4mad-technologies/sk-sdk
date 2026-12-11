@@ -1,3 +1,11 @@
+---
+title: "`adjacentMoves()` lists raw graph geometry, not gated traversability; to prove an edge now rejects, attempt `.move()` and check the status"
+summary: "listAdjacentMoves (packages/spellkave-world-client/src/core/movement.ts) iterates"
+kind: repair
+tags: [repair, troubleshooting, gotcha, adjacentmoves, traversability, move]
+audience: author
+---
+
 # Gotcha — `adjacentMoves()` lists raw graph geometry, not gated traversability; to prove an edge now rejects, attempt `.move()` and check the status
 
 `listAdjacentMoves` (`packages/spellkave-world-client/src/core/movement.ts`) iterates

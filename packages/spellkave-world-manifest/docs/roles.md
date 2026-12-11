@@ -1,3 +1,11 @@
+---
+title: "Roles as authored content"
+summary: "Define and aggregate capability vocabulary, bind roles to principals through presences, and inspect composition and realised or inert bindings with explain."
+kind: guide
+tags: [role, binding, presence, capability, aggregation, explain, authority]
+audience: author
+---
+
 # Roles as authored content
 
 Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

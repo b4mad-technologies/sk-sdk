@@ -10,9 +10,10 @@ import { localLink } from "./docs-links.mjs";
  * also links them does not list them again.
  */
 export const pathSections = [
-  // The corpus has its own generated index, which groups the pages by kind.
-  { text: "Language", prefixes: ["packages/spellkave-world-manifest/docs/"], before: "Maintainers",
-    index: "packages/spellkave-world-manifest/docs/index.md" },
+  // Authoring pages carry front matter; the sidebar groups them by its kind.
+  { text: "Language", before: "Maintainers", byKind: true, prefixes: [
+    "packages/spellkave-author-tools/docs/", "packages/spellkave-world-manifest/docs/", "docs/server/validate-wasm/",
+  ] },
   // Guides and reports that the behaviour tests generate.
   { text: "Behaviour", exclusive: true, before: "Maintainers", prefixes: [
     "packages/spellkave-cli/docs/", "packages/spellkave-player-mcp/docs/", "packages/spellkave-player-mcp/behaviour/",
@@ -24,6 +25,11 @@ export const pathSections = [
 ];
 const prefixOf = (section, file) => section.prefixes.find((prefix) => file.startsWith(prefix));
 
+/** Pages the sidebar lists by their front matter kind: the index of authoring pages. */
+export function kindListedPages(pages) {
+  return [...pages].filter((file) => pathSections.some((section) => section.byKind && prefixOf(section, file)));
+}
+
 function pageTitle(root, file) {
   const heading = /^# (.+)$/m.exec(readFileSync(join(root, file), "utf8"));
   if (!heading) return posix.basename(file, ".md");
@@ -31,46 +37,46 @@ function pageTitle(root, file) {
   return heading[1].replace(/`/g, "").replace(/\s+\([^()]*\)$/, "").trim();
 }
 
-/** The groups of a section index: one per `### ` heading, pages in table order. */
-function indexedGroup(root, pages, route, section) {
-  const { text, index } = section;
-  const groups = [];
-  const placed = new Set([index]);
-  for (const line of readFileSync(join(root, index), "utf8").split("\n")) {
-    const heading = /^### (.+)$/.exec(line);
-    if (heading) {
-      // The sidebar keeps the kind; the index explains it after a dash or in parentheses.
-      const kind = heading[1].replace(/`/g, "").replace(/\s+(?:—|\().*$/, "");
-      groups.push({ text: kind, collapsed: true, items: [] });
-      continue;
-    }
-    const row = /^\| \[`?([^\]`]+)`?\]\(([^)#]+)\)/.exec(line);
-    if (!row || !groups.length) continue;
-    const file = posix.join(posix.dirname(index), row[2]);
-    if (!pages.has(file) || placed.has(file)) continue;
-    placed.add(file);
-    // The index names each page by its short id, which is also what a reader types to fetch it.
-    groups.at(-1).items.push({ text: row[1], link: route(file) });
-  }
-  const rest = [...pages].filter((file) => prefixOf(section, file) && !placed.has(file)).sort();
-  // Pages the index does not list still need a place.
-  if (rest.length) {
-    groups.push({
-      text: "Not in the index",
-      collapsed: true,
-      items: rest.map((file) => ({ text: pageTitle(root, file), link: route(file) })),
-    });
-  }
-  return {
+/** Sidebar group of each front-matter kind, in the order of the agents' docs index. */
+const kindGroups = [
+  ["Start here", ["overview", "tutorial"]],
+  ["Recipes", ["recipe"]],
+  ["Guides", ["guide"]],
+  ["Patterns", ["pattern"]],
+  ["Troubleshooting", ["repair"]],
+  ["Worked examples", ["example"]],
+  ["Reference", ["reference"]],
+];
+
+/** `title` and `kind` from a page's front matter; the generator checks the rest. */
+function frontMatter(root, file) {
+  const text = readFileSync(join(root, file), "utf8");
+  const block = text.startsWith("---\n") ? text.slice(4, text.indexOf("\n---\n", 3)) : "";
+  const value = (key) => new RegExp(`^${key}: (.+)$`, "m").exec(block)?.[1].replace(/^"(.*)"$/, "$1").replace(/\\(["\\])/g, "$1");
+  return { title: value("title"), kind: value("kind") };
+}
+
+/** Pages grouped by the kind in their front matter, sorted by title in each group. */
+function kindGroup(root, pages, route, section) {
+  const files = [...pages].filter((file) => prefixOf(section, file));
+  const meta = new Map(files.map((file) => [file, frontMatter(root, file)]));
+  const groups = kindGroups.map(([text, kinds]) => ({
     text,
     collapsed: true,
-    items: [{ text: pageTitle(root, index), link: route(index) }, ...groups.filter(({ items }) => items.length)],
-  };
+    items: files
+      .filter((file) => kinds.includes(meta.get(file).kind))
+      .map((file) => ({ text: meta.get(file).title ?? pageTitle(root, file), link: route(file) }))
+      .sort((a, b) => a.text.localeCompare(b.text)),
+  }));
+  const known = new Set(kindGroups.flatMap(([, kinds]) => kinds));
+  const rest = files.filter((file) => !known.has(meta.get(file).kind)).sort();
+  if (rest.length) groups.push({ text: "Other", collapsed: true, items: rest.map((file) => ({ text: pageTitle(root, file), link: route(file) })) });
+  return { text: section.text, collapsed: true, items: groups.filter(({ items }) => items.length) };
 }
 
 /** Indexes first, then pages by path; each folder becomes a nested group. */
 function pathGroup(root, pages, route, section) {
-  if (section.index && pages.has(section.index)) return indexedGroup(root, pages, route, section);
+  if (section.byKind) return kindGroup(root, pages, route, section);
   const { text } = section;
   const rank = (name) => name === "README.md" ? 0 : name === "index.md" ? 1 : 2;
   const files = [...pages].filter((file) => prefixOf(section, file)).sort((a, b) => {

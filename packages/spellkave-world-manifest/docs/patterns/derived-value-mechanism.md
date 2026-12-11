@@ -1,3 +1,11 @@
+---
+title: "Derived value mechanism (macro vs baked stat vs effective vs literal)"
+summary: "I have a number that is computed rather than stored (a proficiency bonus, an ability modifier, a DC) — which mechanism do I author it with, and where is each one illegal?"
+kind: pattern
+tags: [patterns, derived, value, mechanism]
+audience: author
+---
+
 # Derived value mechanism (macro vs baked stat vs effective vs literal)
 
 ## Name
@@ -112,7 +120,7 @@ resolution_predicate_source = "let attack_roll = d20; macro('srd/attack_roll_hit
 
 ## Related
 
-[`dsl-grammar`](../dsl-grammar.md) (`cond`, `let`, `macro`, `stat`,
+[`dsl-grammar`](../../../../docs/server/validate-wasm/dsl-grammar.md) (`cond`, `let`, `macro`, `stat`,
 `effective`), [`computed-literal`](./computed-literal.md) (a number
 computed outside the DSL entirely),
 [`effective-condition-modifiers`](../repairs/effective-condition-modifiers.md),

@@ -31,7 +31,6 @@ function createFixture(): string {
 		"docs/guides",
 		"docs/maintainers",
 		"packages/spellkave-world-manifest/docs",
-		"packages/spellkave-world-manifest/src/corpus.ts",
 		"packages/spellkave-author-tools/docs",
 		"packages/spellkave-author-tools/package.json",
 		"packages/spellkave-author-tools/src/node/bindings-docs.ts",
@@ -79,17 +78,17 @@ it("corpus revision changes when only curated metadata changes", () => {
 			);
 			expect(result.status, result.stderr).toBe(0);
 			const generated = readFileSync(
-				join(fixture, "packages/spellkave-world-manifest/src/corpus.generated.ts"),
+				join(fixture, "packages/spellkave-author-tools/src/docs-pages.generated.ts"),
 				"utf8",
 			);
-			return /GENERATED_CORPUS_REVISION = "([^"]+)"/.exec(generated)?.[1];
+			return /DOCS_CORPUS_REVISION = "([^"]+)"/.exec(generated)?.[1];
 		};
 		const before = generate();
-		const sourcePath = join(fixture, "packages/spellkave-world-manifest/src/corpus.ts");
+		const sourcePath = join(fixture, "packages/spellkave-world-manifest/docs/fixture-correctness.md");
 		const source = readFileSync(sourcePath, "utf8");
 		const changed = source.replace(
-			"Authoring docs — corpus index",
-			"Authoring docs — changed title only",
+			'title: "Fixture correctness — the catalog"',
+			'title: "Fixture correctness — changed title only"',
 		);
 		expect(changed).not.toBe(source);
 		writeFileSync(sourcePath, changed);
@@ -104,7 +103,7 @@ it("corpus revision changes when only curated metadata changes", () => {
 
 it("prepares an absent corpus and rejects missing or stale output without repairing it in check mode", () => {
 	const fixture = createFixture();
-	const output = join(fixture, "packages/spellkave-world-manifest/src/corpus.generated.ts");
+	const output = join(fixture, "packages/spellkave-author-tools/src/docs-pages.generated.ts");
 	const invoke = (...flags: string[]) =>
 		spawnSync(process.execPath, ["scripts/generate-authoring-corpus.ts", ...flags], {
 			cwd: fixture,
@@ -136,7 +135,7 @@ it("prepares an absent corpus and rejects missing or stale output without repair
 
 it("preserves reviewed diagnostics until an explicit update and never updates in check mode", () => {
 	const fixture = createFixture();
-	const output = join(fixture, "packages/spellkave-world-manifest/src/corpus.generated.ts");
+	const output = join(fixture, "packages/spellkave-author-tools/src/docs-pages.generated.ts");
 	const invoke = (...flags: string[]) =>
 		spawnSync(process.execPath, ["scripts/generate-authoring-corpus.ts", ...flags], {
 			cwd: fixture,

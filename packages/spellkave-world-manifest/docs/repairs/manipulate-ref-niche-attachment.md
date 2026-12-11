@@ -1,3 +1,11 @@
+---
+title: "An item-scoped place niche needs a `spatial_niche_attachment` (or `provider = \"entity\"`), however the manipulate ref is built"
+summary: "**Gotcha — the generic (entity:<id>/item:<id>) manipulate-target"
+kind: repair
+tags: [repair, troubleshooting, gotcha, entity, item, spatial_niche_attachment, target_ref]
+audience: author
+---
+
 # An item-scoped place niche needs a `spatial_niche_attachment` (or `provider = "entity"`), however the manipulate ref is built
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

@@ -1,3 +1,11 @@
+---
+title: "An affordance `niche_id` needs a `spatial_niche_attachment` only when its niche is place-provided — pick the niche's `provider` deliberately"
+summary: "**Gotcha — granting a capability via actor_capabilities does not, by"
+kind: repair
+tags: [repair, troubleshooting, gotcha, niche_id, spatial_niche_attachment, self_eligible]
+audience: author
+---
+
 # An affordance `niche_id` needs a `spatial_niche_attachment` only when its niche is place-provided — pick the niche's `provider` deliberately
 
 **Symptom — a granted capability yields no affordance at the actor's node.**

@@ -1,3 +1,12 @@
+---
+title: "Define a DM that sees a region's hidden state"
+summary: "Author a game-master body that sees the Hidden rows of every body inside a bounded, authored region — without any DM type in the substrate."
+kind: example
+tags: [dm, visibility, hidden, extent, place-graph, capability, oversight]
+audience: author
+example: dm-oversight.toml
+---
+
 # Example - define a DM that sees a region's hidden state
 
 How to author a game-master ("DM") body that sees the **Hidden** rows of every

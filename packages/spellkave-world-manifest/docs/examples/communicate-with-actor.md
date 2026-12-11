@@ -1,3 +1,12 @@
+---
+title: "Communicate with a co-located actor"
+summary: "Add a co-located NPC that can be addressed with core communication."
+kind: example
+tags: [communication, actor, entity-definition, affordance, npc]
+audience: author
+example: communicate-with-actor.toml
+---
+
 # Example — communicate with a co-located actor
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

@@ -1,3 +1,11 @@
+---
+title: "Quest XP grant"
+summary: "When a quest terminal fires I need to grant a fixed XP reward to the present party (not the killer)."
+kind: pattern
+tags: [patterns, quest, xp, grant]
+audience: author
+---
+
 # Quest XP grant
 
 ## Name

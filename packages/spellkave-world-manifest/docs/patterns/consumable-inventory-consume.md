@@ -1,3 +1,11 @@
+---
+title: "Consumable inventory consume"
+summary: "A stackable inventory item (potion, scroll dose) must apply its own effect to the carrier and remove one unit from the stack when used, and must fail cleanly when the carrier does…"
+kind: pattern
+tags: [patterns, consumable, inventory, consume]
+audience: author
+---
+
 # Consumable inventory consume
 
 ## Name
