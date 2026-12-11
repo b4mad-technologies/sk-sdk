@@ -116,7 +116,7 @@ repository, source path and exact commit in `brain-v2.pin.json` beside it. Refre
 only from a local checkout, using committed bytes (no network or host execution):
 
 ```sh
-node scripts/refresh-host-contract.mjs /path/to/sk-npc-host [git-ref]
+node scripts/refresh-host-contract.mjs /path/to/host-checkout [git-ref]
 ```
 
 The default ref is `origin/main`; tests never read the sibling checkout. The pin

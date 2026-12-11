@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_capability",
 	"label": "Define Capability (verb)",
-	"description": "Write one capability definition '<bundle>/<id>' with its tags; it grants the capability to nobody. Use it before spellkave_define_action, spellkave_define_action_verb or spellkave_define_affordance, which refuse a capability id that does not exist yet; spellkave_define_behavior writes and grants its own capability, spellkave_bind_actor grants an existing one to a placed actor, and spellkave_write_rows writes single rows of any kind. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace; a successful answer names `capability_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.",
+	"description": "Write one capability definition '<bundle>/<id>' with its tags; it grants the capability to nobody. Use it before spellkave_define_action, spellkave_define_action_verb or spellkave_define_affordance, which refuse a capability id that does not exist yet. To grant one to a placed actor, spellkave_bind_actor also writes the actor's identity row, by default binding the caller as 'primary', while spellkave_write_rows with kind 'actor_capabilities' grants without it; spellkave_define_behavior writes its own capability, or reuses one with `emit_capability: false`, and grants it. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `capability_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -20,7 +20,7 @@
 			},
 			"actor_kind": {
 				"type": "string",
-				"description": "Free-text actor kind stored on the definition, e.g. 'entity'; '' passes validation too."
+				"description": "Actor kind stored on the definition as given, e.g. 'entity'; no value is checked, and '' passes too."
 			},
 			"display_name": {
 				"type": "string",
@@ -32,14 +32,14 @@
 			},
 			"default_visibility": {
 				"type": "string",
-				"description": "Read visibility of grants of this capability whose actor_capabilities row sets none: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337)."
+				"description": "Default visibility class stored on the definition: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337). spellkave_docs doc=interaction-dsl-and-world-authoring explains the classes and the per-grant override."
 			},
 			"tags": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298."
+				"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298."
 			}
 		},
 		"additionalProperties": false

@@ -1069,7 +1069,7 @@ Flags:
 ### `sk spellkave_define_action`
 
 ```text
-Write one action definition '<bundle>/<id>' with its tags, naming the capability it requires and its consequence ids; it grants nothing and writes no affordance. Use it for an action that spellkave_define_affordance names in `manipulation_action_id`; spellkave_define_action_verb writes an action with its outcome, affordance and success consequence, and spellkave_define_behavior writes a whole ability and grants it. `required_capability` must already exist in the scratch workspace, the live world or the active target; the consequence ids are not checked, so write them with spellkave_define_consequence. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace; a successful answer names `action_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+Write one action definition '<bundle>/<id>' with its tags, naming the capability it requires and its consequence ids; it grants nothing and writes no affordance. Use it for an action that spellkave_define_affordance names in `manipulation_action_id`, or for a reaction, which needs no affordance; spellkave_define_action_verb writes an action with its outcome, affordance and success consequence, and spellkave_define_behavior writes a whole ability and grants it. `required_capability` must already exist in the scratch workspace, the live world or the active target; the consequence ids are not checked, so write them with spellkave_define_consequence. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1077,7 +1077,7 @@ Flags:
   --id <string>  (required)
       Local part of the action id: the call writes '<bundle>/<id>', e.g. 'trigger_plate' gives 'aoe_blast/trigger_plate'.
   --required-capability <string>  (required)
-      Capability the action requires, e.g. 'aoe_blast/trigger/plate'. It must already exist in the scratch workspace, the live world or the active target, or the call is refused (create it with spellkave_define_capability).
+      Capability the action requires, e.g. 'aoe_blast/trigger/plate'. It must be non-empty and already exist in the scratch workspace, the live world or the active target, or the call is refused; spellkave_define_action_verb writes an action without one.
   --on-success <string>  (required)
       Consequence template id for a success, e.g. 'aoe_blast/trap/plate/success'; the call does not check that it exists, so write it with spellkave_define_consequence.
   --on-failure <string>
@@ -1089,49 +1089,49 @@ Flags:
   --resolution-mode <Deterministic|Stochastic|Deferred>
       Default 'Deterministic'. 'Stochastic' requires a non-empty `resolution_predicate_source` and an `on_failure` (MF-VAL-348).
   --resolution-predicate-source <string>
-      Bool DSL expression evaluated once when a 'Stochastic' action resolves, e.g. 'd20 >= 13'; default ''.
+      Bool DSL roll expression stored for a 'Stochastic' action, e.g. 'd20 >= 13'; default ''. spellkave_docs doc=patterns/offer-vs-resolution-roll explains why the roll belongs here, not in the predicate.
   --resolution-scope <string>
-      Scope id for actor-side resolution modifiers that apply to this action beyond those for every action of the actor; omit for none.
+      Resolution scope id stored on the action, e.g. 'srd/attack_roll'; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate shows a modifier target that a matching scope selects.
   --non-steering
-      true asserts that the action's writes on its target are non-steering, so it takes no claim on the target; default false leaves the runtime classifier in charge. Never set it for a hostile effect.
+      true marks the action's writes on its target as non-steering; default false. spellkave_docs doc=patterns/operable-door sets it on cooperative world-state actions; never set it for a hostile effect.
   --session-def-id <string>
       Session definition id, required when `cost_time_ms` is above 5000 (MF-VAL-395); write it with spellkave_define_session. Default ''.
   --resumable
-      true lets interrupted progress be credited on the next matching promotion to a session; default false. See spellkave_docs doc=long-running-actions.
+      Stored on the action, default false; spellkave_docs doc=long-running-actions explains how true credits an interrupted session's progress to the next one.
   --self-eligible
-      true lets the acting actor be its own reactor when the action is a reaction; default false.
+      true lets the acting actor target itself; default false. On a reaction it also makes the actor a candidate reactor, and the success consequence then needs a ModifyResource budget or the action a `spends_channel` (MF-VAL-263; spellkave_docs doc=repairs/self-eligible-reaction-budget).
   --self-only
-      true makes the action target only the acting actor, which admits the actor without `self_eligible`; default false.
+      true refuses every target but the acting actor; default false. Set `self_eligible` too: the SDK's NPC brain lets an actor target itself only with `self_eligible`.
   --spends-channel <string>
-      Economy channel id the action spends, e.g. 'srd/economy_channel/primary'; without it a reaction through this action is unmetered. Affordances carry their own copy; spellkave_docs doc=action-economy explains both.
+      Economy channel id stored on the action, e.g. 'srd/economy_channel/primary'; omit for none. spellkave_docs doc=action-economy keeps the same id on the affordance, which spellkave_define_action_verb or spellkave_write_rows writes.
   --reaction-eligibility <string>
-      Bool DSL expression over a candidate reactor that makes the action a reaction, e.g. "actor.has_capability('aoe_blast/trigger/plate')"; omit for an action that is no reaction.
+      Bool DSL expression over a candidate reactor, e.g. "actor.has_capability('aoe_blast/trigger/plate')". With it or `reaction_trigger` the action is a reaction (spellkave_docs doc=patterns/post-commit-hit-reaction); omit both for an ordinary action.
   --reaction-window-ms <integer>
-      How long the reaction window stays open, in milliseconds; omitted while `reaction_eligibility` is set, a default applies.
+      Reaction window length in milliseconds stored on the action, e.g. 3000; omit to store none.
   --reaction-trigger <string>
-      Bool DSL expression over the triggering event, e.g. "$event.kind == 'r_move'"; omit to react to every trigger at the same place. Reading world.* or session.* is refused (MF-VAL-239).
+      Bool DSL expression over the triggering event, e.g. "$event.kind == 'r_move'"; omit for none. Reading world.* or session.* is refused (MF-VAL-239).
   --description <string>
       Free-text description stored on the row.
   --tags <string-list>
-      One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
+      One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
 ```
 
 ### `sk spellkave_define_action_verb`
 
 ```text
-Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on an existing capability, or none, with your own frame writes; use spellkave_define_behavior for an ability with a generated effect granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, and spellkave_define_action or spellkave_define_consequence for one row of either kind. A non-empty `required_capability` or `affordance_capability_id` must already exist in the scratch workspace, the live world or the active target. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same. Rows go to the scratch workspace; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. A non-empty `required_capability` or `affordance_capability_id` must already exist in the scratch workspace, the live world or the active target. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
-      Local part of the action id '<bundle>/<id>'; the outcome, affordance and consequence ids extend it, e.g. 'trap/plate/inspect' gives affordance 'aoe_blast/trap/plate/inspect/affordance'.
+      Local part of the action id '<bundle>/<id>'; the outcome, affordance and consequence ids extend it, e.g. 'trap/plate/inspect' gives affordance 'aoe_blast/trap/plate/inspect/affordance'. With the default `outcome_id_suffix`, spellkave_define_affordance with the same `bundle` and `id` writes the same outcome and affordance ids, so each call replaces the other's rows.
   --required-capability <string>
       Capability the action requires, and the affordance unless `affordance_capability_id` is set, e.g. 'aoe_blast/trigger/plate'. Omit or pass '' for none; a non-empty id must already exist in the scratch workspace, the live world or the active target, or the call is refused.
   --affordance-capability-id <string>
-      Capability the affordance requires instead of `required_capability`, e.g. one only a single creature holds while the action keeps a shared one. A non-empty id must already exist like `required_capability`.
+      Capability the affordance requires instead of `required_capability`, e.g. one only a single creature holds while the action keeps a shared one; '' leaves the affordance without one. A non-empty id must already exist like `required_capability`.
   --niche-id <string>  (required)
-      Niche the affordance sits at; the call does not check that it exists. For 'capability:<capability id>' it also writes that niche with provider 'actor' when the scratch workspace has none. Give any other niche its own niche_definitions row: a place niche with spellkave_define_niche, an entity niche with spellkave_write_rows (provider 'entity').
+      Niche the affordance sits at; the call does not check that it exists. For 'capability:<capability id>' it writes that niche with provider 'actor' when the scratch workspace has none, without looking in the live world or target; a scratch row that names a provider, such as 'place' from spellkave_define_behavior, keeps it. Give any other niche its own row with spellkave_define_niche (place) or spellkave_write_rows (entity); spellkave_docs doc=getting-started-with-verbs explains providers.
   --display-name <string>
       Name of the action, outcome and affordance, default the id in title case, e.g. 'Trap Plate Inspect'.
   --description <string>
@@ -1139,9 +1139,9 @@ Flags:
   --predicate-source <string>
       Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. A condition reading world-wide state, such as world.tick, needs `accepts_global_storm` (MF-VAL-202).
   --range-m <number>
-      Reach in metres, default 0 (the same place node); e.g. 1.524 for 5 feet.
+      Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates.
   --accepts-global-storm
-      true acknowledges that `predicate_source` reads world-wide state and may re-check every actor holding the capability; without it such a predicate is refused (MF-VAL-202). Default false.
+      true acknowledges that `predicate_source` reads world-wide state, such as world.tick; without it such a predicate is refused (MF-VAL-202). Default false.
   --cost-time-ms <integer>
       Fiction time the action costs in milliseconds, default 0. Above 5000 validation requires `session_def_id` (MF-VAL-395); spellkave_docs doc=action-economy and doc=long-running-actions explain how the time is spent.
   --on-failure <string>
@@ -1151,27 +1151,27 @@ Flags:
   --resolution-mode <Deterministic|Stochastic|Deferred>
       Default 'Deterministic'. 'Stochastic' requires a non-empty `resolution_predicate_source` and an `on_failure` (MF-VAL-348).
   --resolution-predicate-source <string>
-      Bool DSL expression evaluated once when a 'Stochastic' action resolves, e.g. 'd20 >= 13'; default ''.
+      Bool DSL roll expression stored for a 'Stochastic' action, e.g. 'd20 >= 13'; default ''. spellkave_docs doc=patterns/offer-vs-resolution-roll explains why the roll belongs here, not in the predicate.
   --resolution-scope <string>
-      Scope id for actor-side resolution modifiers that apply to this action beyond those for every action of the actor; omit for none.
+      Resolution scope id stored on the action, e.g. 'srd/attack_roll'; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate shows a modifier target that a matching scope selects.
   --non-steering
-      true asserts that the action's writes on its target are non-steering, so it takes no claim on the target; default false leaves the runtime classifier in charge. Never set it for a hostile effect.
+      true marks the action's writes on its target as non-steering; default false. spellkave_docs doc=patterns/operable-door sets it on cooperative world-state actions; never set it for a hostile effect.
   --session-def-id <string>
       Session definition id, required when `cost_time_ms` is above 5000 (MF-VAL-395); write it with spellkave_define_session. Default ''.
   --self-eligible
-      true lets the acting actor be its own reactor when the action is a reaction; default false.
+      true lets the acting actor target itself; default false. On a reaction it also makes the actor a candidate reactor, and the success consequence then needs a ModifyResource budget or the action a `spends_channel` (MF-VAL-263; spellkave_docs doc=repairs/self-eligible-reaction-budget).
   --self-only
-      true makes the action target only the acting actor, which admits the actor without `self_eligible`; default false.
+      true refuses every target but the acting actor; default false. Set `self_eligible` too: the SDK's NPC brain lets an actor target itself only with `self_eligible`.
   --spends-channel <string>
-      Economy channel id, e.g. 'srd/economy_channel/primary', written to the rows `spends_channel_placement` names; omit for none. See spellkave_docs doc=action-economy.
+      Economy channel id, e.g. 'srd/economy_channel/primary', written to the rows `spends_channel_placement` names; omit for none. spellkave_docs doc=action-economy explains channels.
   --reaction-eligibility <string>
-      Bool DSL expression over a candidate reactor that makes the action a reaction, e.g. "actor.has_capability('aoe_blast/trigger/plate')"; omit for an action that is no reaction.
+      Bool DSL expression over a candidate reactor, e.g. "actor.has_capability('aoe_blast/trigger/plate')". With it or `reaction_trigger` the action is a reaction (spellkave_docs doc=patterns/post-commit-hit-reaction); omit both for an ordinary action.
   --reaction-window-ms <integer>
-      How long the reaction window stays open, in milliseconds; omitted while `reaction_eligibility` is set, a default applies.
+      Reaction window length in milliseconds stored on the action, e.g. 3000; omit to store none.
   --reaction-trigger <string>
-      Bool DSL expression over the triggering event, e.g. "$event.kind == 'r_move'"; omit to react to every trigger at the same place. Reading world.* or session.* is refused (MF-VAL-239).
+      Bool DSL expression over the triggering event, e.g. "$event.kind == 'r_move'"; omit for none. Reading world.* or session.* is refused (MF-VAL-239).
   --tags <string-list>
-      One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
+      One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
   --consequence <json>
       The success consequence '<action>/<consequence_id_suffix>' the action's on_success names; omit for one without frame writes or effect.
       Structured — pass JSON, or supply the whole payload with --json.
@@ -1180,9 +1180,9 @@ Flags:
   --consequence-id-suffix <string>
       Last segment of the success consequence id '<action>/<suffix>', which the action's on_success names; default 'success', e.g. 'consequence'.
   --spends-channel-placement <affordance|action|both>
-      Rows that get `spends_channel`: 'both' (default), 'affordance' or 'action'. The affordance's copy is the per-round budget an ordinary use draws from, the action's copy the one a reaction spends; a reaction whose action row has none spends nothing. Ignored without `spends_channel`.
+      Rows that get `spends_channel`: 'both' (default), 'affordance' or 'action'; spellkave_docs doc=action-economy keeps the same id on both. Ignored without `spends_channel`.
   --composes <string-list>
-      Affordance template ids the affordance unrolls into, in order, e.g. ['aoe_blast/claw/affordance', 'aoe_blast/bite/affordance'] for a multiattack; omit for none. A listed template must not compose others itself (MF-VAL-237).
+      Affordance template ids stored in order as this affordance's composition, e.g. ['aoe_blast/claw/affordance', 'aoe_blast/bite/affordance'] for a multiattack; omit for none. A listed template must not compose others itself (MF-VAL-237).
   --communication-speech-act-id <string>
       Speech act the outcome is marked with, e.g. 'srd/speech_act/persuasion_directive'; omit for none.
 
@@ -1196,13 +1196,13 @@ Writes action aoe_blast/trap/plate/disarm, niche capability:aoe_blast/trigger/pl
 ### `sk spellkave_define_affordance`
 
 ```text
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of an existing capability (both looked up in the scratch workspace, the live world or the active target), such as a pressure plate; it grants nothing. The outcome names an existing action in `manipulation_action_id` or an expression in `outcome_expression_source`: set exactly one, or the call is refused. Use spellkave_define_action_verb to write the action, outcome, affordance and success consequence together, and spellkave_define_behavior for an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of an existing capability (both looked up in the scratch workspace, the live world or the active target), such as a pressure plate; it grants nothing. The outcome names an action in `manipulation_action_id`, which is not checked, or an expression in `outcome_expression_source`: set exactly one, or the call is refused. It cannot set the affordance's `spends_channel`, `accepts_global_storm` or `composes`; spellkave_define_action_verb writes those with the action, outcome and success consequence, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
-      Key stem of both rows: outcome '<bundle>/<id>/outcome' and affordance '<bundle>/<id>/affordance', e.g. 'trap/plate'.
+      Key stem of both rows: outcome '<bundle>/<id>/outcome' and affordance '<bundle>/<id>/affordance', e.g. 'trap/plate'. spellkave_define_action_verb with the same `bundle` and `id` writes the same two ids, so each call replaces the other's rows.
   --niche-id <string>  (required)
       Niche the affordance sits at, e.g. 'aoe_blast/trap/plate' from spellkave_define_niche. It needs a niche_definitions row in the scratch workspace, the live world or the active target, or the call is refused.
   --capability-id <string>  (required)
@@ -1210,13 +1210,13 @@ Flags:
   --display-name <string>
       Name of the outcome and the affordance, default the id in title case, e.g. 'Trap Plate'.
   --predicate-source <string>
-      Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. A condition reading world-wide state, such as world.tick, needs accepts_global_storm, which only spellkave_define_action_verb sets (MF-VAL-202).
+      Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. A condition reading world-wide state, such as world.tick, needs `accepts_global_storm` (MF-VAL-202), which this call cannot set: use spellkave_define_action_verb or spellkave_write_rows.
   --range-m <number>
-      Reach in metres, default 0 (the same place node); e.g. 1.524 for 5 feet.
+      Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates.
   --outcome-expression-source <string>
       DSL outcome expression stored on the outcome, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')". Set this or `manipulation_action_id`, not both.
   --manipulation-action-id <string>
-      Existing action the outcome names, e.g. 'aoe_blast/trigger_plate' from spellkave_define_action; the outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both.
+      Action the outcome names, e.g. 'aoe_blast/trigger_plate'; the call does not check that it exists, so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both.
 ```
 
 ### `sk spellkave_define_behavior`
@@ -1298,7 +1298,7 @@ Flags:
 ### `sk spellkave_define_capability`
 
 ```text
-Write one capability definition '<bundle>/<id>' with its tags; it grants the capability to nobody. Use it before spellkave_define_action, spellkave_define_action_verb or spellkave_define_affordance, which refuse a capability id that does not exist yet; spellkave_define_behavior writes and grants its own capability, spellkave_bind_actor grants an existing one to a placed actor, and spellkave_write_rows writes single rows of any kind. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace; a successful answer names `capability_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+Write one capability definition '<bundle>/<id>' with its tags; it grants the capability to nobody. Use it before spellkave_define_action, spellkave_define_action_verb or spellkave_define_affordance, which refuse a capability id that does not exist yet. To grant one to a placed actor, spellkave_bind_actor also writes the actor's identity row, by default binding the caller as 'primary', while spellkave_write_rows with kind 'actor_capabilities' grants without it; spellkave_define_behavior writes its own capability, or reuses one with `emit_capability: false`, and grants it. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `capability_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1306,21 +1306,21 @@ Flags:
   --id <string>  (required)
       Local part of the capability id: the call writes '<bundle>/<id>', e.g. 'trigger/plate' gives 'aoe_blast/trigger/plate'. Write an id without that prefix, such as 'frontier.apply_manifest', with spellkave_write_rows.
   --actor-kind <string>  (required)
-      Free-text actor kind stored on the definition, e.g. 'entity'; '' passes validation too.
+      Actor kind stored on the definition as given, e.g. 'entity'; no value is checked, and '' passes too.
   --display-name <string>
       Name of the capability, default the id in title case, e.g. 'Trigger Plate' for 'trigger/plate'.
   --description <string>  (required)
       Description stored on the definition, e.g. 'Can trip the arena pressure plate.'; the row needs one, but '' is accepted.
   --default-visibility <string>
-      Read visibility of grants of this capability whose actor_capabilities row sets none: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337).
+      Default visibility class stored on the definition: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337). spellkave_docs doc=interaction-dsl-and-world-authoring explains the classes and the per-grant override.
   --tags <string-list>
-      One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
+      One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
 ```
 
 ### `sk spellkave_define_condition`
 
 ```text
-Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before spellkave_define_behavior's ApplyStatus or RemoveCondition effect or an entity type's `initial_conditions` names it, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before spellkave_define_behavior's ApplyStatus or RemoveCondition effect or an entity type's `initial_conditions` names it, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1332,7 +1332,7 @@ Flags:
   --description <string>
       Free-text description stored on the row.
   --tags <string-list>
-      One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
+      One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
   --gate-predicate-source <string>
       Bool DSL gate stored on the condition, e.g. "actor.has_capability('aoe_blast/true_sight') == false"; default '' for none. A non-Bool expression is refused (MF-VAL-201).
   --observable
@@ -1369,7 +1369,7 @@ Writes condition aoe_blast/blinded and modifier aoe_blast/blinded/attack_penalty
 ### `sk spellkave_define_consequence`
 
 ```text
-Write one consequence template '<bundle>/<id>' with its frame writes, for the ids that spellkave_define_action's `on_success` and `on_failure` name. spellkave_define_action_verb and spellkave_define_behavior write their own success consequence, and spellkave_write_rows appends frame writes without replacing the earlier ones. Calling again with the same `bundle` and `id` replaces the template and all its frame writes. Rows go to the scratch workspace; a successful answer names `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+Write one consequence template '<bundle>/<id>' with its frame writes, for the ids that spellkave_define_action's `on_success` and `on_failure` name. To change only an existing action's consequence, call it with that template's bundle and local id, e.g. 'trap/plate/inspect/success'; a later spellkave_define_action_verb or spellkave_define_behavior run for the action writes its own again. spellkave_write_rows appends frame writes without replacing the earlier ones. Calling again with the same `bundle` and `id` replaces the template and all its frame writes. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1381,7 +1381,7 @@ Flags:
   --description <string>
       Free-text description stored on the row.
   --frame-writes <json>
-      Frame writes in order, the array index becoming each row's ordinal: an object keyed by the operation, e.g. {"Inscribe": {...}} or {"ModifyResource": {...}}, or the string 'BreakPlaceSeal'. Copy each operation's fields from an existing row (spellkave_query, kind 'consequence_frame_writes') or a docs example. Omit for a consequence without frame writes.
+      Frame writes in order, the array index becoming each row's ordinal: an object keyed by the operation, e.g. {"Inscribe": {...}} or {"ModifyResource": {...}}, or the string 'BreakPlaceSeal'. Copy each operation's fields from a docs example, such as the Inscribe writes in spellkave_docs doc=interaction-dsl-and-world-authoring. Omit for a consequence without frame writes.
       Structured — pass JSON, or supply the whole payload with --json.
 
 sk define_consequence --bundle aoe_blast --id trap/plate/success --frame-writes '[{"Inscribe":{"kind":"trap_triggered","location_kind":"binding","location_ref":"ActorSpatialRef","payload_json":"{\"trap\":\"plate\"}"}}]'
@@ -1391,7 +1391,7 @@ Writes consequence aoe_blast/trap/plate/success with one Inscribe frame write of
 ### `sk spellkave_define_entity_type`
 
 ```text
-Write one entity definition '<bundle>/<id>', the type an instance names in `entity_def`, with its tags and starting rows: states, capabilities, conditions, contents and equipment. It writes no instance; spellkave_place places instances of the type, and spellkave_define_behavior's Spawn effect needs it to exist. Calling again with the same `bundle` and `id` replaces the row, its tags and all its starting rows. Rows go to the scratch workspace; a successful answer names `entity_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+Write one entity definition '<bundle>/<id>', the type an instance names in `entity_def`, with its tags and starting rows: states, capabilities, conditions, contents and equipment. It writes no instance; spellkave_place places instances of the type, and spellkave_define_behavior's Spawn effect needs it to exist. Calling again with the same `bundle` and `id` replaces the row, its tags and all its starting rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `entity_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1403,7 +1403,7 @@ Flags:
   --description <string>
       Text stored on the definition. spellkave_item_detail can show it to players, so keep rules and hidden facts out; spellkave_docs doc=metadata-attachments shows where rules text goes.
   --tags <string-list>
-      One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
+      One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
   --stackable
       true lets an instance carry a quantity above 1, such as a stack of coins; with the default false, validation refuses spellkave_place `quantity` above 1 (MF-VAL-339).
   --lineage-id <string>
@@ -1440,7 +1440,7 @@ Flags:
 ### `sk spellkave_define_modifier_target`
 
 ```text
-Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1458,7 +1458,7 @@ Flags:
 ### `sk spellkave_define_niche`
 
 ```text
-Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and all its attachments. Rows go to the scratch workspace; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and all its attachments. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1470,7 +1470,7 @@ Flags:
   --description <string>  (required)
       Description stored on the niche, e.g. 'A pressure plate in the floor.'; '' is accepted.
   --tags <string-list>
-      One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
+      One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
   --predicate-source <string>
       Bool DSL predicate stored on the niche, e.g. "target.has_tag('aoe_blast.trap')"; default '' for none. A non-Bool expression is refused (MF-VAL-201).
   --attachments <json>
@@ -1509,7 +1509,7 @@ Flags:
 ### `sk spellkave_define_roll_table`
 
 ```text
-Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each entry; spellkave_docs doc=patterns/loot-table-drop shows a table in use. An empty `entries` is refused before anything is written. Calling again with the same `bundle` and `id` replaces the table, all its entries and all their tags. Rows go to the scratch workspace; a successful answer names `roll_table_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each entry; spellkave_docs doc=patterns/loot-table-drop shows a table in use. An empty `entries` is refused before anything is written. Calling again with the same `bundle` and `id` replaces the table, all its entries and all their tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `roll_table_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1523,7 +1523,7 @@ Flags:
   --description <string>
       Free-text description stored on the row.
   --tags <string-list>
-      One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
+      One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
   --entries <json>  (required)
       Entries in array order; entry n gets authored_order n and the id '<roll_table_id>:<n>'. An 'int' table whose entries are 1 to n, all of weight 1, is refused unless tagged 'die' (MF-VAL-317).
       Structured — pass JSON, or supply the whole payload with --json.
@@ -1532,7 +1532,7 @@ Flags:
 ### `sk spellkave_define_session`
 
 ```text
-Write one session definition '<bundle>/<id>', the `session_def_id` that spellkave_define_action and spellkave_define_action_verb require for an action whose `cost_time_ms` is above 5000 (MF-VAL-395). spellkave_docs doc=long-running-actions explains how its predicates and round duration shape such a session. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred`; the other fields are stored as given. Calling again with the same `bundle` and `id` replaces the row, so a field left out returns to its default. Rows go to the scratch workspace; a successful answer names `session_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+Write one session definition '<bundle>/<id>', the `session_def_id` that spellkave_define_action and spellkave_define_action_verb require for an action whose `cost_time_ms` is above 5000 (MF-VAL-395). spellkave_docs doc=long-running-actions explains how its predicates and round duration shape such a session. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred`; the other fields are stored as given. Calling again with the same `bundle` and `id` replaces the row, so a field left out returns to its default. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `session_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1578,7 +1578,7 @@ Flags:
 ### `sk spellkave_define_trace_kind`
 
 ```text
-Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place nodes. spellkave_define_behavior's Inscribe effect names a trace kind without needing this row; write one to record where traces of the kind may attach, their payload schema and how long they can be perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces row of that kind. Rows go to the scratch workspace; a successful answer names `kind_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place nodes. spellkave_define_behavior's Inscribe effect names a trace kind without needing this row; write one to record where traces of the kind may attach, their payload schema and how long they can be perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces row of that kind. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `kind_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>

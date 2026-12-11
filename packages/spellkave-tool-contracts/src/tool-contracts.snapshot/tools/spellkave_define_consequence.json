@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_consequence",
 	"label": "Define Consequence (verb)",
-	"description": "Write one consequence template '<bundle>/<id>' with its frame writes, for the ids that spellkave_define_action's `on_success` and `on_failure` name. spellkave_define_action_verb and spellkave_define_behavior write their own success consequence, and spellkave_write_rows appends frame writes without replacing the earlier ones. Calling again with the same `bundle` and `id` replaces the template and all its frame writes. Rows go to the scratch workspace; a successful answer names `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.",
+	"description": "Write one consequence template '<bundle>/<id>' with its frame writes, for the ids that spellkave_define_action's `on_success` and `on_failure` name. To change only an existing action's consequence, call it with that template's bundle and local id, e.g. 'trap/plate/inspect/success'; a later spellkave_define_action_verb or spellkave_define_behavior run for the action writes its own again. spellkave_write_rows appends frame writes without replacing the earlier ones. Calling again with the same `bundle` and `id` replaces the template and all its frame writes. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -40,7 +40,7 @@
 						}
 					]
 				},
-				"description": "Frame writes in order, the array index becoming each row's ordinal: an object keyed by the operation, e.g. {\"Inscribe\": {...}} or {\"ModifyResource\": {...}}, or the string 'BreakPlaceSeal'. Copy each operation's fields from an existing row (spellkave_query, kind 'consequence_frame_writes') or a docs example. Omit for a consequence without frame writes."
+				"description": "Frame writes in order, the array index becoming each row's ordinal: an object keyed by the operation, e.g. {\"Inscribe\": {...}} or {\"ModifyResource\": {...}}, or the string 'BreakPlaceSeal'. Copy each operation's fields from a docs example, such as the Inscribe writes in spellkave_docs doc=interaction-dsl-and-world-authoring. Omit for a consequence without frame writes."
 			}
 		},
 		"additionalProperties": false

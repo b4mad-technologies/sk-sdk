@@ -120,9 +120,8 @@ The definition tool refuses a visible target ID owned by another bundle and
 names that owner: add it to `depends_on` and reuse its definition, or pick
 another ID. Offline checks see the workspace and loaded dependency manifests;
 unrelated bundles in a live world are not visible offline. Apply checks visible
-ownership again. The server documents replacement of an existing target ID in
-[modifier_target_definition](https://github.com/b4mad-technologies/sk-server/blob/main/docs/client/reference/tables/modifier_target_definition.md);
-live cross-bundle replacement behavior is not verified here.
+ownership again. Live replacement of an existing target ID across bundles is
+not verified here.
 
 ## Proof
 

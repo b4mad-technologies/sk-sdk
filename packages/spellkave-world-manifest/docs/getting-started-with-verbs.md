@@ -306,10 +306,17 @@ target shapes.
 
 `spellkave_define_behavior` writes a whole ability and grants it. When you
 want no grant, or your own frame writes, write the chain with the smaller
-verbs instead. None of them grants a capability to an actor; use
-`spellkave_bind_actor` for that. Like every write verb they write to the
-scratch workspace, block the save only on fatal diagnostics, and leave the
-rows for `spellkave_apply_manifest_delta`.
+verbs instead. None of them grants a capability to an actor.
+`spellkave_bind_actor` grants one, but it always writes the actor's identity
+row as well, by default binding the caller as `primary`; a
+`spellkave_write_rows` call with kind `actor_capabilities` grants without it.
+
+These five verbs write to the scratch workspace and leave the rows for
+`spellkave_apply_manifest_delta`. They block the save only on fatal
+diagnostics; `spellkave_define_behavior` and `spellkave_bind_actor` block on
+any diagnostic when no target is set. The `diagnostics` of an answer cover
+the whole scratch workspace, so a warning or a fatal from an earlier call's
+rows shows up, and blocks, here too.
 
 | Tool | Rows it writes | Ids |
 | --- | --- | --- |
@@ -324,53 +331,92 @@ rows for `spellkave_apply_manifest_delta`.
 non-empty `required_capability` or `affordance_capability_id` refuse a
 capability id that is in none of the scratch workspace, the live world or
 the active target. `spellkave_define_affordance` refuses its `niche_id` the
-same way when it has no niche definition. The consequence ids an action
-names in `on_success` and `on_failure` are not checked; write them with
-`spellkave_define_consequence`.
+same way when it has no niche definition. `spellkave_define_action` refuses
+an empty `required_capability`; write an action without a capability with
+`spellkave_define_action_verb` or `spellkave_write_rows`. Not checked: the
+consequence ids an action names in `on_success` and `on_failure`, and the
+action `spellkave_define_affordance` names in `manipulation_action_id`. Write
+them with `spellkave_define_consequence` and `spellkave_define_action`.
 
 **Niches.** `spellkave_define_action_verb` does not check `niche_id`. For a
 `capability:<capability id>` niche it writes the niche definition itself,
-with provider `actor`, when the scratch workspace has none. Every other
-niche needs its own definition: `spellkave_define_niche` writes one with
-provider `place` and its node or edge attachments, and
-`spellkave_write_rows` writes one with any other provider, such as
-`entity`.
+with provider `actor`, when the scratch workspace has none; it does not look
+in the live world or the active target, so a niche that exists only there
+gets a second definition in your bundle. A scratch definition that already
+names a provider keeps it. `spellkave_define_behavior` writes the same
+`capability:<capability id>` niche with provider `place` and attaches it at
+each grantee's node, so on one capability the verb that runs first decides
+the provider. Every other niche needs its own definition:
+`spellkave_define_niche` writes one with provider `place` and its node or
+edge attachments, and `spellkave_write_rows` writes one with any other
+provider, such as `entity`.
 
 **Frame writes.** Each entry of `frame_writes` is an object keyed by the
 operation, such as `{ "Inscribe": { ... } }`, or the string
 `BreakPlaceSeal`; its array index becomes the row's `ordinal`. Copy an
-operation's fields from an existing row (`spellkave_query` with kind
-`consequence_frame_writes`) or from an example in
-[interaction-dsl-and-world-authoring](./interaction-dsl-and-world-authoring.md).
+operation's fields from an example in
+[interaction-dsl-and-world-authoring](./interaction-dsl-and-world-authoring.md);
+`spellkave_query` does not list frame writes.
 `spellkave_write_rows` only appends frame writes; the two consequence
 verbs replace the whole list.
 
-**Re-running a call.** `spellkave_define_capability`,
+**Re-running a call.** A repeat call replaces rows in the scratch
+workspace only. `spellkave_define_capability`,
 `spellkave_define_consequence` and `spellkave_define_action` replace their
 row and all its tags or frame writes; `spellkave_define_affordance`
 replaces both its rows. `spellkave_define_action_verb` derives the outcome
 and consequence ids from `outcome_id_suffix` and `consequence_id_suffix`:
-while they stay the same a second call replaces all its rows, but after a
-change the rows under the old suffix stay in the scratch workspace. The
-`capability:` niche definition it wrote is never removed.
+while they stay the same a second call replaces its action, outcome,
+affordance and consequence rows, but after a change the rows under the old
+suffix stay in the scratch workspace. The `capability:` niche definition it
+wrote is never removed. With the default suffix, `spellkave_define_affordance`
+and `spellkave_define_action_verb` called with the same `bundle` and `id`
+write the same outcome and affordance ids and replace each other's rows.
 
 **Channels.** `spends_channel` exists on both the action and the
-affordance. The affordance's copy is the per-round budget an ordinary use
-draws from; the action's copy is the channel a reaction spends, and a
-reaction whose action row has none is unmetered.
+affordance; [action economy](./action-economy.md) keeps the same id on both
+and explains what a channel meters. `spellkave_define_action` writes the
+action's copy and `spellkave_define_affordance` writes none.
 `spellkave_define_action_verb` writes both copies unless
-`spends_channel_placement` says `affordance` or `action`; see
-[action economy](./action-economy.md).
+`spends_channel_placement` says `affordance` or `action`.
 
 **World-wide predicates.** An affordance predicate that reads world-wide
 state, such as `world.tick`, is refused with MF-VAL-202 unless the
-affordance sets `accepts_global_storm`. Only `spellkave_define_action_verb`
-has that field.
+affordance sets `accepts_global_storm`. Of these five verbs only
+`spellkave_define_action_verb` has that field; `spellkave_write_rows` can
+set it on any affordance row.
 
-The statements in this section are checked offline in
+**A reaction.** Write the capability, the success consequence with
+`spellkave_define_consequence`, then the action with
+`spellkave_define_action`, setting `reaction_eligibility`,
+`reaction_trigger` and `reaction_window_ms`. A reaction needs no
+affordance. With `self_eligible` the success consequence also needs a
+budget (MF-VAL-263; see
+[self-eligible reaction budget](./repairs/self-eligible-reaction-budget.md)),
+and [post-commit hit reaction](./patterns/post-commit-hit-reaction.md)
+explains the trigger.
+
+**Changing only a consequence.** Call `spellkave_define_consequence` with
+the consequence's own bundle and local id, such as
+`trap/plate/inspect/success` for the action `aoe_blast/trap/plate/inspect`.
+It replaces that template and all its frame writes and leaves the action,
+outcome and affordance alone. A later run of the verb that wrote the
+action, such as `spellkave_define_action_verb`, writes its own consequence
+again.
+
+**A lever anyone can pull.** Not shown here.
+`spellkave_define_affordance` requires a capability, and nothing in this
+repository shows whether an affordance that `spellkave_define_action_verb`
+writes without one (`capability_id` `''`) is offered to every actor. Give
+the lever a capability and grant it to the actors who may pull it.
+
+The refusals, defaults, replacements and the two worked routes in this
+section are checked offline in
 `packages/spellkave-author-tools/src/__tests__/action-chain-text.test.ts`
 and the `spellkave_define_*` cases of
 `packages/spellkave-host/src/player-tools/__tests__/authoring-verbs.test.ts`.
+What a channel, a reaction window or a niche provider does at run time is
+described in the linked pages and not checked there.
 
 ## `spellkave_write_rows` and spatial niche attachments
 
