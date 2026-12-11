@@ -17,9 +17,11 @@ const header = (bundle_id: string, depends_on: string[], extra: Rows = {}) => ({
 });
 // The header the write tools scaffold into a fresh scratch; the apply tool strips it when the
 // target already defines the bundle.
-const scaffold = header("w", ["core"], {
-	description: "Bundle scaffolded by the verb-authoring tools on first write to 'w'.",
-});
+const scaffoldOf = (bundle: string) =>
+	header(bundle, ["core"], {
+		description: `Bundle scaffolded by the verb-authoring tools on first write to '${bundle}'.`,
+	});
+const scaffold = scaffoldOf("w");
 const npc = (key: string): Rows => ({
 	entities: [{ entity_key: key, bundle_id: "w", name: "Npc", kind: "npc", place_node_id: "" }],
 	actors: [{ entity_key: key, bundle_id: "w", name: "Npc" }],
@@ -54,7 +56,7 @@ afterEach(() => {
 });
 
 /** A fixtures folder with root 'w' and optional dependency manifests beside it. */
-function world(root: Rows, dependencies: Record<string, Rows> = {}) {
+function world(root: Rows, dependencies: Record<string, Rows> = {}, dependencyManifests?: Record<string, string>) {
 	dir = mkdtempSync(join(tmpdir(), "sk-remove-apply-path-"));
 	mkdirSync(join(dir, "w"));
 	const rootText = renderSchemaManifest({ schema_version: "1.0.0", ...root });
@@ -63,13 +65,23 @@ function world(root: Rows, dependencies: Record<string, Rows> = {}) {
 		mkdirSync(join(dir, id));
 		writeFileSync(join(dir, id, "manifest.toml"), renderSchemaManifest({ schema_version: "1.0.0", ...rows }));
 	}
-	return { target: createLocalAuthorTarget(join(dir, "w")), rootText, rootPath: join(dir, "w", "manifest.toml") };
+	return {
+		target: createLocalAuthorTarget(join(dir, "w"), dependencyManifests ? { dependencyManifests } : {}),
+		rootText,
+		rootPath: join(dir, "w", "manifest.toml"),
+	};
 }
 
-async function remove(target: ReturnType<typeof world>["target"], key: string, scratchRows: Rows) {
+async function remove(
+	target: ReturnType<typeof world>["target"],
+	key: string,
+	scratchRows: Rows,
+	filePath?: string,
+) {
 	let scratch = renderSchemaManifest({ schema_version: "1.0.0", bundles: [scaffold], ...scratchRows } as never);
 	const initial = scratch;
 	const result = await target.removeEntity!(key, {
+		...(filePath === undefined ? {} : { filePath: () => filePath }),
 		readToml: () => scratch,
 		writeToml: (next) => {
 			scratch = next;
@@ -95,6 +107,70 @@ describe("a local removal is judged by the apply path", () => {
 		expect(result.ok, result.detail).toBe(false);
 		expect(result.detail).toContain("MF-VAL-370");
 		expect(scratch).toBe(initial);
+		expect(readFileSync(rootPath, "utf8")).toBe(rootText);
+	});
+
+	// keep(K2): an edit of the root after the closure was cached is read before the removal.
+	it("reads the closure afresh when the root changed after a cached read", async () => {
+		const { target, rootPath } = world(
+			{ bundles: [header("w", [])] },
+			{ dep: { bundles: [header("dep", [])], role_definitions: [role("dep")], role_bindings: [binding("dep", "w/hero")] } },
+		);
+		expect(target.resolveRef("bundles", "dep")).toBe(false);
+		writeFileSync(rootPath, renderSchemaManifest({ schema_version: "1.0.0", bundles: [header("w", ["dep"])] }));
+		const { result, scratch, initial } = await remove(target, "w/hero", {
+			bundles: [scaffold, scaffoldOf("dep")],
+			entities: [{ entity_key: "w/hero", bundle_id: "dep", name: "Npc", kind: "npc", place_node_id: "" }],
+			actors: [{ entity_key: "w/hero", bundle_id: "dep", name: "Npc" }],
+		});
+		expect(result.ok, result.detail).toBe(false);
+		expect(result.detail).toContain("MF-VAL-370");
+		expect(scratch).toBe(initial);
+	});
+
+	// keep(K2): the apply tool strips scaffold headers with the target's closure; it is fresh too.
+	it("resolves bundles against the current root after a cached read", () => {
+		const { target, rootPath } = world({ bundles: [header("w", [])] }, { dep: { bundles: [header("dep", [])] } });
+		expect(target.resolveRef("bundles", "dep")).toBe(false);
+		writeFileSync(rootPath, renderSchemaManifest({ schema_version: "1.0.0", bundles: [header("w", ["dep"])] }));
+		expect(target.resolveRef("bundles", "dep")).toBe(true);
+	});
+
+	// keep(K2): a write target that is also a closure input would be previewed with old bytes.
+	it("refuses when the scratch file is also a dependency manifest", async () => {
+		const scratchPath = join(tmpdir(), `sk-remove-alias-${process.pid}-${Date.now()}.toml`);
+		const scratchRows = {
+			bundles: [header("dep", [])],
+			entities: [{ entity_key: "w/hero", bundle_id: "dep", name: "Npc", kind: "npc", place_node_id: "" }],
+			actors: [{ entity_key: "w/hero", bundle_id: "dep", name: "Npc" }],
+		};
+		writeFileSync(scratchPath, renderSchemaManifest({ schema_version: "1.0.0", ...scratchRows } as never));
+		try {
+			const { target } = world({ bundles: [header("w", ["dep"])] }, {}, { dep: scratchPath });
+			const { result, scratch, initial } = await remove(target, "w/hero", scratchRows, scratchPath);
+			expect(result.ok).toBe(false);
+			expect(result.detail).toContain(`'${scratchPath}' would be written and is also read as an include or dependency`);
+			expect(scratch).toBe(initial);
+		} finally {
+			rmSync(scratchPath, { force: true });
+		}
+	});
+
+	// keep(K2): a reference refuses only when the planned closure loses the entity.
+	it("removes a scratch copy of an NPC that a dependency still supplies to a root binding", async () => {
+		const { target, rootText, rootPath } = world(
+			{ bundles: [header("w", ["dep"])], role_definitions: [role("w")], role_bindings: [binding("w", "w/hero")] },
+			{
+				dep: {
+					bundles: [header("dep", [])],
+					entities: [{ entity_key: "w/hero", bundle_id: "dep", name: "Npc", kind: "npc", place_node_id: "" }],
+					actors: [{ entity_key: "w/hero", bundle_id: "dep", name: "Npc" }],
+				},
+			},
+		);
+		const { result, scratch } = await remove(target, "w/hero", npc("w/hero"));
+		expect(result, result.detail).toMatchObject({ ok: true, removed: { workspace: { entities: 1, actors: 1 } } });
+		expect(scratch).not.toContain('"w/hero"');
 		expect(readFileSync(rootPath, "utf8")).toBe(rootText);
 	});
 

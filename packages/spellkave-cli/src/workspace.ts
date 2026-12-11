@@ -4,7 +4,7 @@
 // while rejecting the core profile to avoid poisoning it.
 
 import { mkdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 import type { AuthorWorkspace } from "@spellkave/author-tools";
 import { writeFileAtomically } from "@spellkave/author-tools/node";
@@ -42,6 +42,7 @@ export function createFileAuthorWorkspace(dir: string): AuthorWorkspace {
 				return null;
 			}
 		},
+		filePath: () => resolve(scratchManifestPath(dir)),
 		writeToml(toml: string): string {
 			assertNotCoreProfile(toml);
 			const path = scratchManifestPath(dir);

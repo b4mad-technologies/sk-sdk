@@ -1,5 +1,6 @@
 // embedded-manifest: {"category": "production_manifest_constructor", "rationale": "Local persistence constructs schema envelopes for bundle headers, fragments and empty workspaces."}
 /** Node-owned local-folder implementation of the transport-neutral AUTHOR target. */
+import { realpathSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import {
 	type AuthorTarget,
@@ -123,10 +124,43 @@ export function createLocalAuthorTarget(
 		}
 		return dependencyPath;
 	};
+	// The closure cache is reused only while every file it was read from is unchanged, so a
+	// root or dependency edited between calls is read again before anything relies on it.
 	let pendingBundles: string | undefined;
+	let cacheInputs: string[] = [];
+	let cacheStamp = "";
+	const stampOf = (paths: string[]) =>
+		paths
+			.map((path) => {
+				try {
+					const stat = statSync(path);
+					return `${path}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`;
+				} catch {
+					return `${path}:missing`;
+				}
+			})
+			.join("\n");
+	const load = (rootManifestText?: string) => {
+		const loaded = loadBundleChainDetailed({
+			rootManifestPath: rootPath,
+			...(rootManifestText === undefined ? {} : { rootManifestText }),
+			resolveDependency,
+		});
+		cacheInputs = loaded.sources.flatMap((source) => [
+			source.manifestPath,
+			...source.includes.map((include) => include.resolvedPath),
+		]);
+		cacheStamp = stampOf(cacheInputs);
+		return loaded.manifest;
+	};
 	const chain = () => {
+		if (cache !== undefined && stampOf(cacheInputs) !== cacheStamp) cache = undefined;
 		if (filesystem.exists(rootPath)) {
-			cache ??= loadBundleChainDetailed({ rootManifestPath: rootPath, resolveDependency }).manifest;
+			if (pendingBundles !== undefined) {
+				cache = undefined;
+				pendingBundles = undefined;
+			}
+			cache ??= load();
 			return cache;
 		}
 		const pending = options.readPendingManifest?.();
@@ -141,14 +175,11 @@ export function createLocalAuthorTarget(
 			cache = undefined;
 			pendingBundles = headerText;
 		}
-		cache ??=
-			headers.length === 0
-				? { schema_version: "1.0.0" }
-				: loadBundleChainDetailed({
-						rootManifestPath: rootPath,
-						rootManifestText: headerText,
-						resolveDependency,
-					}).manifest;
+		if (cache === undefined && headers.length === 0) {
+			cacheInputs = [];
+			cacheStamp = "";
+		}
+		cache ??= headers.length === 0 ? { schema_version: "1.0.0" } : load(headerText);
 		return cache;
 	};
 	const ownManifest = () =>
@@ -277,7 +308,15 @@ export function createLocalAuthorTarget(
 	const validateLocal = (
 		merged: Record<string, unknown>,
 		applyset?: string,
-	): { rendered: string; detail?: string; fatal: Diagnostic[] } => {
+	): {
+		rendered: string;
+		detail?: string;
+		fatal: Diagnostic[];
+		/** The merged closure that was validated, when it could be built. */
+		closure?: Record<string, unknown>;
+		/** Files read besides the root itself: dependency manifests and includes. */
+		inputs: string[];
+	} => {
 		const rendered =
 			applyset === undefined
 				? renderSchemaManifest(merged)
@@ -286,14 +325,20 @@ export function createLocalAuthorTarget(
 		// writing. A missing dependency keeps the local-bundle diagnostic fallback
 		// for the validator's implicit core exemption.
 		let closure = rendered;
+		let closureManifest: Record<string, unknown>;
+		let inputs: string[] = [];
 		try {
-			closure = renderSchemaManifest(
-				loadBundleChainDetailed({
-					rootManifestPath: rootPath,
-					rootManifestText: rendered,
-					resolveDependency,
-				}).manifest,
-			);
+			const loaded = loadBundleChainDetailed({
+				rootManifestPath: rootPath,
+				rootManifestText: rendered,
+				resolveDependency,
+			});
+			closureManifest = loaded.manifest;
+			inputs = loaded.sources.flatMap((source, index) => [
+				...(index === loaded.sources.length - 1 ? [] : [source.manifestPath]),
+				...source.includes.map((include) => include.resolvedPath),
+			]);
+			closure = renderSchemaManifest(closureManifest);
 		} catch (error) {
 			// Only `core` may be absent: the validator carries its vocabulary.
 			// World epoch 3 validation treats any other unknown dependency as an
@@ -302,16 +347,22 @@ export function createLocalAuthorTarget(
 				return {
 					rendered,
 					fatal: [],
+					inputs,
 					detail: `local target: ${error instanceof Error ? error.message : String(error)}`,
 				};
 			// Local includes must still participate in the fallback check.
 			const local = { ...merged };
-			for (const { manifest } of readIncludes(merged)) {
+			const includes = readIncludes(merged);
+			inputs = rowsOfKind(merged, "include").map((include) =>
+				filesystem.resolve(bundleDir, String(include.path)),
+			);
+			for (const { manifest } of includes) {
 				for (const [kind, rows] of Object.entries(manifest)) {
 					if (Array.isArray(rows) && kind !== "include")
 						local[kind] = [...rowsOfKind(local, kind), ...rows];
 				}
 			}
+			closureManifest = local;
 			closure = renderSchemaManifest(local);
 		}
 		const fatal = validateManifestToml(closure).filter(
@@ -321,9 +372,11 @@ export function createLocalAuthorTarget(
 			return {
 				rendered,
 				fatal,
+				closure: closureManifest,
+				inputs,
 				detail: fatal.map((d) => `${d.code}: ${d.message} (${d.path})`).join("; "),
 			};
-		return { rendered, fatal };
+		return { rendered, fatal, closure: closureManifest, inputs };
 	};
 	/**
 	 * The local apply without its write: parse `toml`, merge it into `base` the way an apply
@@ -334,12 +387,23 @@ export function createLocalAuthorTarget(
 	const previewApply = (
 		base: Record<string, unknown>,
 		toml: string,
-	): { rendered?: string; applyset?: string; fatal: Diagnostic[]; detail?: string } => {
+	): {
+		rendered?: string;
+		applyset?: string;
+		fatal: Diagnostic[];
+		detail?: string;
+		closure?: Record<string, unknown>;
+		inputs: string[];
+	} => {
 		let delta: Record<string, unknown>;
 		try {
 			delta = inspectManifest(toml).manifest as Record<string, unknown>;
 		} catch (error) {
-			return { fatal: [], detail: `local target: could not parse delta TOML: ${String(error)}` };
+			return {
+				fatal: [],
+				inputs: [],
+				detail: `local target: could not parse delta TOML: ${String(error)}`,
+			};
 		}
 		// Only the root is rewritten. Preserve fragment bytes and refuse an edit
 		// to an include-owned row rather than writing a second copy in the root.
@@ -347,10 +411,10 @@ export function createLocalAuthorTarget(
 		try {
 			fragments = readIncludes(base);
 		} catch (error) {
-			return { fatal: [], detail: `local target: could not read include: ${String(error)}` };
+			return { fatal: [], inputs: [], detail: `local target: could not read include: ${String(error)}` };
 		}
 		const mergedDelta = mergeDelta(base, delta, fragments);
-		if ("detail" in mergedDelta) return { fatal: [], detail: mergedDelta.detail };
+		if ("detail" in mergedDelta) return { fatal: [], inputs: [], detail: mergedDelta.detail };
 		// A new root is named after its single bundle (ADR-0145 D-1), as every
 		// generator names its root, so a caller can resolve the fixture paths.
 		// An existing root keeps whatever applyset it has, or none.
@@ -397,23 +461,10 @@ export function createLocalAuthorTarget(
 						detail:
 							"local target: remove_entity requires a flat scratch; its include files were left unchanged.",
 					};
-				const fragments = readIncludes(root);
-				for (const fragment of fragments) {
-					for (const [kind, rows] of Object.entries(fragment.manifest)) {
-						if (
-							Array.isArray(rows) &&
-							rows.some((row) => entityMentionFields(kind, row, entityKey).length > 0)
-						)
-							return {
-								ok: false,
-								detail: `local target: '${entityKey}' is owned or referenced by include '${fragment.path}'; edit that file. No files were written.`,
-							};
-					}
-				}
-				const rootPlan = planEntityRemoval(root, entityKey);
-				const scratchPlan = planEntityRemoval(scratch, entityKey);
-				const detail = rootPlan.detail ?? scratchPlan.detail;
-				if (detail !== undefined) return { ok: false, detail };
+				// Plan without the reference refusals first: they matter only when the entity is
+				// really gone afterwards, which the planned closure answers.
+				const rootPlan = planEntityRemoval(root, entityKey, { refuseReferences: false });
+				const scratchPlan = planEntityRemoval(scratch, entityKey, { refuseReferences: false });
 				const rootChanged = Object.keys(rootPlan.removed).length > 0;
 				const scratchChanged = Object.keys(scratchPlan.removed).length > 0;
 				const ownsEntity = [
@@ -425,15 +476,75 @@ export function createLocalAuthorTarget(
 						ok: false,
 						detail: `local target: entity '${entityKey}' is not authored in the root or scratch; dependent rows were left unchanged.`,
 					};
+				const fragments = readIncludes(root);
+				const owningInclude = fragments.find((fragment) =>
+					rowsOfKind(fragment.manifest, "entities").some((row) => row.entity_key === entityKey),
+				);
+				if (owningInclude !== undefined)
+					return {
+						ok: false,
+						detail: `local target: '${entityKey}' is owned by include '${owningInclude.path}'; edit that file. No files were written.`,
+					};
 				// The authority on what would dangle is the apply itself: the scratch, stripped of
-				// scaffold headers the target already has as the apply tool strips them, merged
-				// into the root, its includes and dependencies, before and after the removal.
+				// scaffold headers the target has as the apply tool strips them, merged into the
+				// root, its includes and dependencies, before and after the removal. The closure is
+				// read afresh, as the next apply reads it.
+				cache = undefined;
 				const asApplied = (manifest: Record<string, unknown>) =>
 					withoutRedundantScaffoldBundles(renderSchemaManifest(manifest), self);
 				const before = previewApply(root, asApplied(scratch));
 				const after = previewApply(rootPlan.manifest, asApplied(scratchPlan.manifest));
+				// A file this removal writes must not also be read as an include or dependency:
+				// the previews read its old bytes there.
+				const canonical = (path: string) => {
+					try {
+						return realpathSync(path);
+					} catch {
+						return filesystem.resolve(path);
+					}
+				};
+				let rootClosureInputs: string[] = [];
+				try {
+					chain();
+					rootClosureInputs = cacheInputs.filter((path) => canonical(path) !== canonical(rootPath));
+				} catch {
+					// The previews report a closure that cannot be loaded.
+				}
+				const read = new Set(
+					[...before.inputs, ...after.inputs, ...rootClosureInputs].map(canonical),
+				);
+				const written = [
+					...(rootChanged ? [rootPath] : []),
+					...(scratchChanged ? [workspace.filePath?.()].filter((path) => path !== undefined) : []),
+				];
+				const aliased = written.find((path) => read.has(canonical(path)));
+				if (aliased !== undefined)
+					return {
+						ok: false,
+						detail: `local target: cannot remove '${entityKey}': '${aliased}' would be written and is also read as an include or dependency; no files were written.`,
+					};
 				if (after.detail !== undefined && after.fatal.length === 0)
 					return { ok: false, detail: `${after.detail} Nothing was removed.` };
+				const stillDefined = rowsOfKind(after.closure ?? {}, "entities").some(
+					(row) => row.entity_key === entityKey,
+				);
+				if (!stillDefined) {
+					for (const fragment of fragments) {
+						const referenced = Object.entries(fragment.manifest).some(
+							([kind, rows]) =>
+								Array.isArray(rows) &&
+								rows.some((row) => entityMentionFields(kind, row, entityKey).length > 0),
+						);
+						if (referenced)
+							return {
+								ok: false,
+								detail: `local target: '${entityKey}' is referenced by include '${fragment.path}'; edit that file. No files were written.`,
+							};
+					}
+					const detail =
+						planEntityRemoval(root, entityKey).detail ?? planEntityRemoval(scratch, entityKey).detail;
+					if (detail !== undefined) return { ok: false, detail };
+				}
 				const added = newFatalDiagnostics(before.fatal, after.fatal);
 				if (added.length > 0)
 					return {
@@ -485,6 +596,7 @@ export function createLocalAuthorTarget(
 			}
 		},
 		async applyBatch(toml) {
+			cache = undefined;
 			const { rendered, applyset, detail } = previewApply(ownManifest(), toml);
 			if (detail !== undefined || rendered === undefined)
 				return { ok: false, detail: detail ?? "local target: nothing to write." };

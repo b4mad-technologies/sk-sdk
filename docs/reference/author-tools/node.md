@@ -542,6 +542,8 @@ interface AuthorTarget {
     removeEntity?(entityKey: string, workspace: {
         readToml(): string | null;
         writeToml(toml: string): string;
+        /** The file the scratch is stored in, when it is one. */
+        filePath?(): string | undefined;
     }): Promise<AuthorTargetRemoveResult>;
 }
 ```
@@ -747,6 +749,11 @@ interface AuthorWorkspace {
      * as a rejection rather than writing a poisoned bundle.
      */
     writeToml(toml: string): string;
+    /**
+     * The file the scratch is stored in, when it is one. A local target refuses a removal that
+     * would write a file it also reads as an include or dependency.
+     */
+    filePath?(): string | undefined;
 }
 ```
 
@@ -4797,7 +4804,9 @@ entity through a field of ENTITY_REFERENCE_RULES refuses the plan without mutati
 and names that row's kind and key; other references are caught by validating the result.
 
 ```ts
-function planEntityRemoval(manifest: Record<string, unknown>, entityKey: string): {
+function planEntityRemoval(manifest: Record<string, unknown>, entityKey: string, options?: {
+    refuseReferences?: boolean;
+}): {
     manifest: Record<string, unknown>;
     removed: Record<string, number>;
     detail?: string;

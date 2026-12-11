@@ -40,7 +40,12 @@ export interface AuthorTarget {
 	/** Local file edit, including staged rows that would otherwise resurrect the entity. */
 	removeEntity?(
 		entityKey: string,
-		workspace: { readToml(): string | null; writeToml(toml: string): string },
+		workspace: {
+			readToml(): string | null;
+			writeToml(toml: string): string;
+			/** The file the scratch is stored in, when it is one. */
+			filePath?(): string | undefined;
+		},
 	): Promise<AuthorTargetRemoveResult>;
 }
 /**

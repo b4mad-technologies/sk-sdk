@@ -130,6 +130,7 @@ function rowLabel(kind: string, row: ManifestRow, index: number): string {
 export function planEntityRemoval(
 	manifest: Record<string, unknown>,
 	entityKey: string,
+	options: { refuseReferences?: boolean } = {},
 ): {
 	manifest: Record<string, unknown>;
 	removed: Record<string, number>;
@@ -157,7 +158,8 @@ export function planEntityRemoval(
 				removed[kind] = (removed[kind] ?? 0) + 1;
 				continue;
 			}
-			const mentions = entityMentionFields(kind, row, entityKey);
+			const mentions =
+				options.refuseReferences === false ? [] : entityMentionFields(kind, row, entityKey);
 			if (mentions.length > 0)
 				return {
 					manifest,

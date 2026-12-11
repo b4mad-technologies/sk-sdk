@@ -972,6 +972,11 @@ export interface AuthorWorkspace {
 	 * as a rejection rather than writing a poisoned bundle.
 	 */
 	writeToml(toml: string): string;
+	/**
+	 * The file the scratch is stored in, when it is one. A local target refuses a removal that
+	 * would write a file it also reads as an include or dependency.
+	 */
+	filePath?(): string | undefined;
 }
 
 /**
