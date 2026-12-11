@@ -14,6 +14,11 @@ class DecodeFailure extends Error {
 	}
 }
 
+/** Decoded rows of one statement. `columns` (not enumerable) names the statement's
+ * schema columns in order, duplicates included, so a caller can check the shape even
+ * when no row came back. */
+export type PublisherSqlRows = Record<string, unknown>[] & { readonly columns: readonly string[] };
+
 /** Publisher HTTP SQL reader; never registers WebSocket tables.
  * Wire contract (pinned 2.16.3): crates/client-api/src/routes/database.rs::sql
  * returns Json<Vec<SqlStmtResult<ProductValue>>>; SqlStmtResult is in
@@ -35,7 +40,7 @@ export function createPublisherSqlReader(args: {
 	db: string;
 	token: string;
 	fetch?: typeof fetch;
-}): (sql: string) => Promise<Record<string, unknown>[]> {
+}): (sql: string) => Promise<PublisherSqlRows> {
 	if (!args.token) throw new Error("publisher SQL requires an authenticated token");
 	const endpoint = new URL(args.url.replace(/^ws:/, "http:").replace(/^wss:/, "https:"));
 	endpoint.pathname = `/v1/database/${encodeURIComponent(args.db)}/sql`;
@@ -73,7 +78,11 @@ export function createPublisherSqlReader(args: {
 		if (!Array.isArray(statement?.schema?.elements) || !Array.isArray(statement.rows))
 			throw new DecodeFailure("schema/rows", "statement[0]");
 		try {
-			return statement.rows.map((row, i) => product(statement.schema!.elements!, row, `row[${i}]`));
+			const elements = statement.schema.elements;
+			const rows = statement.rows.map((row, i) => product(elements, row, `row[${i}]`));
+			// An unnamed column is reported as "" so an empty answer keeps decoding as before.
+			const columns = elements.map((element) => typeof element?.name?.some === "string" ? element.name.some : "");
+			return Object.defineProperty(rows, "columns", { value: Object.freeze(columns), enumerable: false }) as PublisherSqlRows;
 		} catch (error) {
 			if (error instanceof DecodeFailure) throw error;
 			throw new DecodeFailure("schema/type", "statement[0]");

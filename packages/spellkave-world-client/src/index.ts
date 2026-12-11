@@ -259,6 +259,6 @@ export {
 
 export * from "./live-connection";
 
-export { createPublisherSqlReader } from "./publisher-sql";
+export { createPublisherSqlReader, type PublisherSqlRows } from "./publisher-sql";
 
 export type { ShapeMismatchFields, ShapeMismatchEmitter } from "./core/shape_telemetry";

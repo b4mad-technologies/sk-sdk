@@ -15,6 +15,7 @@ Entry point: `packages/spellkave-host/src/index.ts`
 - [`ActorlessSeatPorts`](#export-actorlessseatports)
 - [`AdmittedMapAsset`](#export-admittedmapasset)
 - [`AuthenticatedWorldKey`](#export-authenticatedworldkey)
+- [`AuthoredEntityKeysRead`](#export-authoredentitykeysread)
 - [`BINDING_HASH_LENGTH`](#export-binding_hash_length)
 - [`BuiltMapExport`](#export-builtmapexport)
 - [`CanonicalBinding`](#export-canonicalbinding)
@@ -36,6 +37,7 @@ Entry point: `packages/spellkave-host/src/index.ts`
 - [`PLAY_CONNECT_PHASE_TIMEOUT_MS`](#export-play_connect_phase_timeout_ms)
 - [`PUBLISHER_MAP_TTL_MS`](#export-publisher_map_ttl_ms)
 - [`SEAT_READER_MANIFEST`](#export-seat_reader_manifest)
+- [`SEED_READ_PATH_PREFIX_REASON`](#export-seed_read_path_prefix_reason)
 - [`SeatClaimRefusedError`](#export-seatclaimrefusederror)
 - [`SeatReadOptions`](#export-seatreadoptions)
 - [`SessionAuthenticationError`](#export-sessionauthenticationerror)
@@ -80,6 +82,7 @@ Entry point: `packages/spellkave-host/src/index.ts`
 - [`openSession`](#export-opensession)
 - [`openWorldAuthorBinding`](#export-openworldauthorbinding)
 - [`openWorldBinding`](#export-openworldbinding)
+- [`readAuthoredEntityKeys`](#export-readauthoredentitykeys)
 - [`requireSessionCredential`](#export-requiresessioncredential)
 - [`webCryptoSha256Hex`](#export-webcryptosha256hex)
 
@@ -192,6 +195,24 @@ handshake.
 interface AuthenticatedWorldKey extends WorldTarget {
     readonly identity: string;
 }
+```
+
+<a id="export-authoredentitykeysread"></a>
+
+### `AuthoredEntityKeysRead`
+
+[Source](../../../packages/spellkave-host/src/world-manifest.ts)
+
+Authored entity keys the world holds per asked bundle, or why they could not be read.
+
+```ts
+type AuthoredEntityKeysRead = {
+    readonly available: true;
+    readonly keys: ReadonlyMap<string, readonly string[]>;
+} | {
+    readonly available: false;
+    readonly reason: string;
+};
 ```
 
 <a id="export-binding_hash_length"></a>
@@ -451,7 +472,7 @@ registry-owned map exports.
 interface MapProjectorOptions {
     project: MapProjectionPort;
     /** Contract-test port, also used to verify handshake-token propagation. No recordings. */
-    publisherSql?: typeof createPublisherSqlReader;
+    publisherSql?: PublisherSqlReaderFactory;
     now?: () => number;
 }
 ```
@@ -641,6 +662,18 @@ capability navigation adds its own reader set.
 
 ```ts
 const SEAT_READER_MANIFEST: ReaderManifest;
+```
+
+<a id="export-seed_read_path_prefix_reason"></a>
+
+### `SEED_READ_PATH_PREFIX_REASON`
+
+[Source](../../../packages/spellkave-host/src/world-manifest.ts)
+
+Read refusal when the world URL has a path the SQL route may not share with the websocket.
+
+```ts
+const SEED_READ_PATH_PREFIX_REASON = "the world URL has a path prefix; the entity check cannot be sure it reads the same world";
 ```
 
 <a id="export-seatclaimrefusederror"></a>
@@ -1326,8 +1359,8 @@ read in world.run(); fetch itself is cancelled by the owner's lifetime.
 ```ts
 function createWorldPublisherSqlReader(world: WorldBinding, options: WorldTarget & {
     token: string;
-    reader?: typeof createPublisherSqlReader;
-}): (sql: string) => Promise<Record<string, unknown>[]>;
+    reader?: PublisherSqlReaderFactory;
+}): (sql: string) => Promise<PublisherSqlAnswer>;
 ```
 
 <a id="export-createworldseedport"></a>
@@ -1337,9 +1370,19 @@ function createWorldPublisherSqlReader(world: WorldBinding, options: WorldTarget
 [Source](../../../packages/spellkave-host/src/world-manifest.ts)
 
 Whole-manifest apply over an actorless owner's guarded cache and update stream.
+`url` must be the exact address the connection was opened with and `token` its
+credential; the authored-entity read judges that URL and sends its publisher SQL
+there. Without `url` the read is unavailable: the binding's canonical URL may have
+lost part of the path the websocket uses.
 
 ```ts
-function createWorldSeedPort(world: WorldBinding): Promise<{
+function createWorldSeedPort(world: WorldBinding, options?: {
+    url?: string;
+    token?: string;
+}): Promise<{
+    readAuthoredEntityKeys: (bundleIds: readonly string[], read?: {
+        signal?: AbortSignal;
+    }) => Promise<AuthoredEntityKeysRead>;
     applyWorldManifest: (toml: string, options: SeedApplyOptions) => Promise<import("@spellkave/world-client").ManifestApplyResult>;
     close: () => void;
 }>;
@@ -1477,6 +1520,29 @@ refresh and additional daemon operations are deliberately separate from this cor
 
 ```ts
 function openWorldBinding(target: WorldTarget, deps: WorldBindingDeps): Promise<WorldBinding>;
+```
+
+<a id="export-readauthoredentitykeys"></a>
+
+### `readAuthoredEntityKeys`
+
+[Source](../../../packages/spellkave-host/src/world-manifest.ts)
+
+Read which authored entities (players, npcs, items) the world holds for each
+asked bundle. The full mapping is publisher-only, so it is read with one
+authenticated publisher SQL statement; the caller-filtered view may omit rows.
+`url` is the world URL the read would use: with a path prefix the SQL route may
+reach another world than the websocket, so nothing is read. Any failure, an
+answer whose schema lacks the `manifest_key` and `bundle_id` columns (even with
+no rows) or names a column twice makes the read unavailable. Cancellation rejects
+with the signal's reason and stops waiting for the HTTP request; the request
+itself ends with the world's lifetime or its own timeout.
+
+```ts
+function readAuthoredEntityKeys(world: WorldBinding, bundleIds: readonly string[], query: () => SqlQuery, options: {
+    url: string;
+    signal?: AbortSignal;
+}): Promise<AuthoredEntityKeysRead>;
 ```
 
 <a id="export-requiresessioncredential"></a>

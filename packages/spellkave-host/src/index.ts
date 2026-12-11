@@ -57,7 +57,7 @@ export { normalizeMapAsset, type MapAssetReference, type AdmittedMapAsset } from
 export { guardWorldPort } from "./world-ports";
 export { createWorldPublisherSqlReader } from "./world-publisher";
 export { createWorldManifestApplyPort, observeWorldManifestApply, createWorldSeedPort,
-	type WorldManifestApplyResult } from "./world-manifest";
+	readAuthoredEntityKeys, SEED_READ_PATH_PREFIX_REASON, type AuthoredEntityKeysRead, type WorldManifestApplyResult } from "./world-manifest";
 export { openWorldAuthorBinding, createWorldAuthorManifestPort, createWorldDisclosurePort } from "./world-author-ports";
 export { WORLD_CREDENTIAL_EXPIRED_MESSAGE } from "./world-binding";
 
