@@ -61,6 +61,7 @@ try {
 
 		if (name === "@spellkave/world-manifest") checkAuthoringDocs(consumer, tarballs, artifacts);
 		if (name === "@spellkave/host") checkMapWorker(consumer);
+		if (name === "@spellkave/author-tools") checkBindingsData(consumer);
 
 		const terminalEntry = "@spellkave/world-map/node/terminal";
 		const vitestEntries = name === "@spellkave/scenario-kit"
@@ -122,6 +123,27 @@ const path = fileURLToPath(import.meta.resolve("@spellkave/world-manifest/docs/$
 assert.ok(readFileSync(path, "utf8").length > 0);
 `], { cwd: consumer, stdio: "inherit" });
 	console.log(`@spellkave/world-manifest: ${patterns.length} docs/patterns pages packed and resolvable`);
+}
+
+// author-tools reads data files of @spellkave/bindings through its two reader
+// modules. The installed dependency must resolve from the packed dist.
+function checkBindingsData(consumer) {
+	execFileSync(process.execPath, ["--input-type=module", "--eval", `
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = dirname(fileURLToPath(import.meta.resolve("@spellkave/author-tools")));
+const data = await import(join(root, "bindings-data.js"));
+assert.ok(Object.keys((await data.loadWorldDocs()).reducers).length > 0);
+assert.ok(Object.keys((await data.loadWorldSchema()).tables).length > 0);
+const docs = await import("@spellkave/author-tools/node");
+const topics = await docs.listBindingsTopics();
+assert.ok(topics.length > 0);
+assert.ok(readFileSync(docs.resolveBindingsDoc(topics[0]), "utf8").length > 0);
+assert.ok((await docs.listBindingsDocs("client/topics")).some((file) => file.path.endsWith(".toml")));
+`], { cwd: consumer, stdio: "inherit" });
+	console.log("@spellkave/author-tools: bindings data files resolve from the installed package");
 }
 
 function importStatements(entries) {

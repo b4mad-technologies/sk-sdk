@@ -9,7 +9,7 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | Package manifest | Version or range |
 | --- | --- |
 | [`@spellkave/agent-observability`](../../packages/spellkave-agent-observability/package.json) | — |
-| [`@spellkave/author-tools`](../../packages/spellkave-author-tools/package.json) | — |
+| [`@spellkave/author-tools`](../../packages/spellkave-author-tools/package.json) | `3.0.1` (`dependencies`) |
 | [`@spellkave/cli`](../../packages/spellkave-cli/package.json) | — |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/package.json) | — |
 | [`@spellkave/host`](../../packages/spellkave-host/package.json) | — |

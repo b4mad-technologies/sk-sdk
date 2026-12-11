@@ -37,6 +37,7 @@
 	},
 	"dependencies": {
 		"@spellkave/agent-observability": "workspace:*",
+		"@spellkave/bindings": "3.0.1",
 		"@spellkave/tool-contracts": "workspace:*",
 		"@spellkave/world-manifest": "workspace:*",
 		"@spellkave/world-map": "workspace:*",
