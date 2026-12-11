@@ -3,7 +3,6 @@
 // Offline: fresh temp state directories, no world, no network.
 import { execFile } from "node:child_process";
 import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -154,8 +153,9 @@ describe("createAuthorFindingRecorder", () => {
 
 	it("serialises writers in separate processes: no lost, glued or deleted lines", async () => {
 		const path = join(home, "shared", "log.jsonl");
-		const require = createRequire(import.meta.url);
-		const tsx = require.resolve("tsx");
+		// Children load the TypeScript module through the tsx loader, resolved from
+		// this package, as map-project.ts does for its source-mode workers.
+		const cwd = new URL("../../../", import.meta.url).pathname;
 		const module = new URL("../author-findings.ts", import.meta.url).pathname;
 		const child = join(home, "writer.ts");
 		writeFileSync(child, [
@@ -165,7 +165,7 @@ describe("createAuthorFindingRecorder", () => {
 			"  appendFindingLine(path!, JSON.stringify({ id, i, pad: 'x'.repeat(200) }) + '\\n', { maxBytes: Number(max) });",
 		].join("\n"));
 		const run = (id: string, max: number) => new Promise<void>((resolve, reject) =>
-			execFile(process.execPath, ["--import", tsx, child, path, id, String(max)], (error) => (error ? reject(error) : resolve())));
+			execFile(process.execPath, ["--import", "tsx", child, path, id, String(max)], { cwd }, (error) => (error ? reject(error) : resolve())));
 		const lines = (file: string) => readFileSync(file, "utf8").split("\n").filter((line) => line !== "");
 
 		// No rotation: every line of every writer is there, whole.
