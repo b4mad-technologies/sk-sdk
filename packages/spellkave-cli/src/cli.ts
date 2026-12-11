@@ -172,6 +172,7 @@ import {
 	type AuthorTarget,
 	type AuthorToolContext,
 	authorFacingToolDefinitions,
+	composeExplorationPort,
 	connectedAuthorAnswer,
 	type ExplorationPort,
 	type ManifestExportRow,
@@ -191,7 +192,7 @@ import {
 import { nodeToolCapability } from "@spellkave/author-tools/node";
 import {
 	applysetRootPath,
-	createFileExplorationPort,
+	createFileExplorationReaders,
 	LocalAuthorTargetDirectoryError,
 	resolveLocalAuthorTarget,
 } from "@spellkave/author-tools/node/authoring";
@@ -1219,21 +1220,6 @@ function sessionDaemonCommand(): DaemonCommand {
  * `--target ""` used to silently resolve to the current working directory;
  * it now surfaces as a `UsageError` instead.
  */
-/** Each source is served by exactly one port; no source falls back to another. */
-function composeExplorationPorts(
-	files: ExplorationPort,
-	live: ExplorationPort | undefined,
-): ExplorationPort {
-	return {
-		get readsAsPublisher() { return live?.readsAsPublisher === true; },
-		snapshot: (source) => {
-			if (source !== "live") return files.snapshot(source);
-			if (live === undefined) throw new Error("reader_unavailable: no live connection");
-			return live.snapshot(source);
-		},
-	};
-}
-
 function configuredDependencies(options: GlobalOptions, io: RecordIo): Record<string, string> {
 	// An explicit fixture-root retains the legacy per-call override.
 	if (options.fixturesRoot !== undefined && Object.keys(options.config.dependencies).length > 0) {
@@ -1279,16 +1265,19 @@ function buildContext(
 	return {
 		workspace,
 		...(grants === undefined ? {} : { grants }),
-		exploration: composeExplorationPorts(
-			createFileExplorationPort({
+		// Without a live connection the live source is not served: it answers which ones are.
+		exploration: composeExplorationPort({
+			...createFileExplorationReaders({
 				workspace,
 				workspacePath: resolve(options.workspaceDir),
 				localPath: options.targetDir,
 				fixturesRoot: options.fixturesRoot,
 				dependencyManifests,
 			}),
-			liveExploration,
-		),
+			...(liveExploration === undefined ? {} : { live: liveExploration }),
+		}, {
+			live: "Put --live (and --profile <name> if needed) before the command to read the connected world.",
+		}),
 		...(scenes === undefined ? {} : { scenes }),
 		// Findings are a first-class result of an authoring run, not a log
 		// line — `spellkave_declare_inexpressible` reporting "the substrate

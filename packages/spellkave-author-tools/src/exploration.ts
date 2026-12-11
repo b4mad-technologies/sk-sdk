@@ -92,6 +92,23 @@ export class ExplorationSourceError extends Error {
 		this.hint = hint;
 	}
 }
+/**
+ * This host has no reader for the selected source at all (for example a local target in a
+ * session without file access). Retrying cannot help; the refusal names the sources served.
+ */
+export class ExplorationSourceNotServedError extends Error {
+	readonly source: ExplorationSourceKind;
+	readonly served: readonly ExplorationSourceKind[];
+	/** The host's own route to this source, when it has one (e.g. a flag that connects it). */
+	readonly hint: string | undefined;
+	constructor(source: ExplorationSourceKind, served: readonly ExplorationSourceKind[], hint?: string) {
+		super(`source '${source}' has no reader on this host`);
+		this.name = "ExplorationSourceNotServedError";
+		this.source = source;
+		this.served = served;
+		this.hint = hint;
+	}
+}
 const CAUSE_CODE_POINTS = 300;
 const oneLine = (text: string, max: number) => {
 	const all = Array.from(text.replace(/\s+/g, " ").trim());
@@ -509,6 +526,25 @@ export async function explore(
 				{
 					cause: oneLine(error.message, CAUSE_CODE_POINTS),
 					hint: oneLine(error.hint, CAUSE_CODE_POINTS),
+				},
+			);
+		// A source this host never serves will not appear on a repeat: name the served ones.
+		if (error instanceof ExplorationSourceNotServedError)
+			return refusal(
+				base(unavailableSource(sourceKind), request.operation),
+				"unavailable",
+				"reader_unavailable",
+				[],
+				[...error.served],
+				{
+					cause: error.message,
+					hint: oneLine(
+						error.hint ??
+							(error.served.length
+								? `Pick a served source: ${error.served.join(", ")}.`
+								: "This host serves no exploration source; use flat mode or spellkave_get."),
+						CAUSE_CODE_POINTS,
+					),
 				},
 			);
 		// An unreachable reader is transient infrastructure: repeating the call is the supported route.

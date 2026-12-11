@@ -4,6 +4,7 @@ import { openSession } from "../../session.ts";
 import { openWorldAuthorBinding } from "../../world-author-ports.ts";
 import { createCallerPiTools, createLocalPublisherPiTools } from "../index.ts";
 import { SeatUnavailable } from "../profile.ts";
+import { explore } from "@spellkave/author-tools";
 
 vi.mock("../../session.ts", () => ({ openSession: vi.fn() }));
 vi.mock("../../world-author-ports.ts", () => ({ openWorldAuthorBinding: vi.fn(), createWorldAuthorManifestPort: () => ({ applyDelta: vi.fn(), exportManifest: vi.fn() }) }));
@@ -64,6 +65,17 @@ describe("host connection composition (offline fakes)", () => {
 		vi.mocked(createLocalPublisherPiTools).mockImplementationOnce(() => { throw new Error("publisher_required"); });
 		await expect(openPiConnection(f.pi, { ...f.options, role: "AUTHOR", localPublisher: true })).rejects.toThrow("publisher_required");
 		expect(f.close).toHaveBeenCalled();
+	});
+	it("gives the local publisher the shared explore builder: live, the session scratch, no local target", async () => {
+		const f = fixture();
+		const connection = await openPiConnection(f.pi, { ...f.options, role: "AUTHOR", localPublisher: true });
+		const { exploration } = vi.mocked(createLocalPublisherPiTools).mock.calls[0]![1].author;
+		const scratch = await explore(exploration, { operation: "summary", source: "workspace" });
+		expect(scratch).toMatchObject({ ok: true, source: { source: "workspace" } });
+		const local = await explore(exploration, { operation: "summary", source: "local" });
+		expect(local).toMatchObject({ ok: false, reason: "reader_unavailable", valid: ["live", "workspace"] });
+		expect(local.recovery).toBeUndefined();
+		connection.close();
 	});
 	it("reports an absent live body as no seat and closes when cancelled during open", async () => {
 		const f = fixture();

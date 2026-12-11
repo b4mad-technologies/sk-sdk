@@ -5,7 +5,7 @@ const sources = Type.Union(
 	[Type.Literal("live"), Type.Literal("workspace"), Type.Literal("local")],
 	{
 		description:
-			"Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace, 'local' the local folder target or manifest file. 'workspace' and 'local' need a host that reads files.",
+			"Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace, 'local' the local folder target or manifest file, only on a host that reads files.",
 	},
 );
 const collections = Type.Union([
@@ -152,7 +152,7 @@ export const EXPLORE_PARAMS = Type.Object(
 		additionalProperties: false,
 		description:
 			"Explore mode, without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page`, and up to four requests in `next` to send as `explore`. " +
-			"A refusal is ok false with status, reason and error_class; reason 'reader_unavailable' means this host has no reader for that source: use flat mode or spellkave_get, not a repeat. " +
+			"A refusal is ok false with status, reason and error_class; reason 'reader_unavailable' with `valid` means this host does not serve that source: pick one from `valid`, not a repeat. " +
 			"An argument the operation does not take (`fields` with summary or neighbors, `view` 'objects' with `kind`, an undeclared field name) is a thrown argument error naming the valid choices. Only rows this connection may read are shown.",
 	},
 );

@@ -8,6 +8,8 @@ import { observeWorldManifestApply } from "../world-manifest.ts";
 import { createWorldPublisherSqlReader } from "../world-publisher.ts";
 import { createLiveAuthorTarget } from "../authoring/live-author-target.ts";
 import { createLiveExplorationPort } from "../authoring/live-exploration-port.ts";
+import { sessionScratchExplorationReader } from "../authoring/session-scratch-exploration.ts";
+import { composeExplorationPort } from "@spellkave/author-tools";
 import { createLiveCanIPort } from "../authoring/live-can-i-port.ts";
 import { localCredentialLeaseDeadline } from "../node/local-credential.ts";
 import { createCallerPiTools, createLocalPublisherPiTools, type CallerPiApi, type CallerPiOptions } from "./index.ts";
@@ -56,13 +58,14 @@ async function openPiTransport(pi: CallerPiApi, options: PiConnectionOptions, sc
 			const refresh = async () => { snapshot = await readPublisherSnapshot(sql); };
 			const read = createOwnerInstanceRead({ snapshot: () => snapshot, worldTick: () => world.session.currentWorldTick(), readsAsPublisher: true });
 			exploration = createLiveExplorationPort({ session: () => world.session, world: target, publisher: { snapshot: () => snapshot, query: sql } });
+			const workspace = { readToml: () => scratch.toml, writeToml: (text: string) => { scratch.toml = text; return "session-scratch"; } };
 			const adapter = createLocalPublisherPiTools(pi, { enabled: true, world, invocation, measure, author: {
-				workspace: { readToml: () => scratch.toml, writeToml: text => { scratch.toml = text; return "session-scratch"; } },
+				workspace,
 				target: createLiveAuthorTarget({ db: () => world.snapshot(), readsAsPublisher: () => world.session.readsAsPublisher,
 					applyDelta: async toml => { const result = await ports.applyDelta(toml); await refresh(); return result; } }),
 				db: () => world.snapshot(), exportManifest: ports.exportManifest,
 				readInstance: { get: async input => { await refresh(); return read.get(input); }, describe: async input => { await refresh(); return read.describe(input); } },
-				exploration, canI: createLiveCanIPort({ conn: world.session.conn as never, db: () => world.snapshot() }),
+				exploration: composeExplorationPort({ live: exploration, workspace: sessionScratchExplorationReader(workspace) }), canI: createLiveCanIPort({ conn: world.session.conn as never, db: () => world.snapshot() }),
 			} });
 			return { ...lease, refresh: adapter.refresh, close() { adapter.close(); exploration?.close(); signal.removeEventListener("abort", abort); world.close(); } };
 		} catch (error) { exploration?.close(); signal.removeEventListener("abort", abort); world.close(); throw error; }

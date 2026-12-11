@@ -8,7 +8,10 @@ import {
 	manifestApplyHandles,
 	readLiveRows,
 } from "@spellkave/world-client";
-import { type AuthorToolContext } from "@spellkave/author-tools";
+import {
+	type AuthorToolContext,
+	composeExplorationPort,
+} from "@spellkave/author-tools";
 import { toolContractsForAuthority } from "@spellkave/tool-contracts";
 import {
 	playerArgumentRefusal,
@@ -29,6 +32,8 @@ import type { LiveSession } from "../session";
 import { createLiveApplysetPort } from "./live-applyset-port";
 import { createLiveAuthorTarget } from "./live-author-target";
 import { createLiveCanIPort } from "./live-can-i-port";
+import { createLiveExplorationPort } from "./live-exploration-port";
+import { sessionScratchExplorationReader } from "./session-scratch-exploration";
 import { createLiveGrantsPort } from "./live-grants-port";
 import { createLiveScenesPort } from "./live-scenes-port";
 import { createLiveScopedSnapshotPort } from "./live-scoped-instance-port";
@@ -78,14 +83,26 @@ function createCallerTools(
 			return applysetBackend.applyBundle(call);
 		},
 	};
-	const author: AuthorToolContext = {
-		workspace: {
-			readToml: () => scratch,
-			writeToml: (text) => {
-				scratch = text;
-				return "session-scratch";
-			},
+	const workspace = {
+		readToml: () => scratch,
+		writeToml: (text: string) => {
+			scratch = text;
+			return "session-scratch";
 		},
+	};
+	// Live through this session's caller-scoped views, and the session scratch. A local
+	// target needs file access this session does not have, so that source is not served.
+	const liveExploration = createLiveExplorationPort({
+		session,
+		world: live.binding,
+		callerScoped: true,
+	});
+	const author: AuthorToolContext = {
+		workspace,
+		exploration: composeExplorationPort({
+			live: liveExploration,
+			workspace: sessionScratchExplorationReader(workspace),
+		}),
 		applyDelta: apply,
 		applyset,
 		canI: createLiveCanIPort({
@@ -228,7 +245,13 @@ function createCallerTools(
 			];
 		});
 	}
-	return { tools, close: () => scoped.close() };
+	return {
+		tools,
+		close: () => {
+			scoped.close();
+			liveExploration.close();
+		},
+	};
 }
 
 

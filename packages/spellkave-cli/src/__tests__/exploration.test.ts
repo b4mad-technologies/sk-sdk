@@ -2,7 +2,7 @@
 // reference a search returned) beside its older list form. This test drives
 // both through the real CLI against an SDK test catalogue.
 // checks that the old form still answers as before, that a live request
-// without a world is "unavailable" with a recovery hint, and that bad input
+// without a world is "unavailable" naming the served sources and --live, and that bad input
 // exits with the right class. Offline.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -65,7 +65,10 @@ describe("CLI shared exploration contract", () => {
 			expect(legacy.details.items).toContainEqual(expect.objectContaining({ id: "demo/torch" }));
 			const live = await call({ explore: { operation: "search" } });
 			expect(live.details.status).toBe("unavailable");
-			expect(live.details.recovery).toHaveLength(1);
+			// Not connected is not transient: no repeat, but the served sources and --live.
+			expect(live.details.recovery).toBeUndefined();
+			expect(live.details.valid).toEqual(["workspace", "local"]);
+			expect(live.details.hint).toContain("--live");
 			expect(live.details.items).toEqual([]);
 			// Interim ADR-0144 D-3 deviation (sk-jay0.7.214): every ok:false envelope
 			// takes the in-world exit; error_class is the authoritative signal.

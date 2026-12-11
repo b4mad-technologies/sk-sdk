@@ -15,6 +15,7 @@ import {
 	EXPLORATION_EXAMINED_ROW_LIMIT,
 	projectExplorationManifest,
 } from "../exploration-manifest";
+import { composeExplorationPort, createWorkspaceExplorationReader } from "../exploration-sources";
 
 const identity = {
 	source: "local" as const,
@@ -1281,6 +1282,35 @@ describe("Compact response: identity once, only what an agent needs", () => {
 		expect((await failure(`reader_unavailable: ${diagnostic}: secret row`)).cause).toBe("live exploration reader unavailable");
 	});
 
+	it("routes each source to its one reader and names the served ones for any other", async () => {
+		const scratch = createWorkspaceExplorationReader({
+			workspace: { readToml: () => null },
+			sourceId: "scratch",
+			name: "the scratch",
+			hint: "rewrite it",
+		});
+		const port = composeExplorationPort({ workspace: scratch });
+		expect((await explore(port, request({ operation: "summary", source: "workspace" }))).ok).toBe(true);
+		const local = await explore(port, request({ operation: "summary", source: "local" }));
+		expect([local.ok, local.status, local.reason, local.error_class]).toEqual([false, "unavailable", "reader_unavailable", "infra"]);
+		expect([local.valid, local.cause, local.hint, local.recovery]).toEqual([
+			["workspace"],
+			"source 'local' has no reader on this host",
+			"Pick a served source: workspace.",
+			undefined,
+		]);
+		const hinted = composeExplorationPort({ workspace: scratch }, { live: "Connect first." });
+		expect((await explore(hinted, request({ operation: "summary", source: "live" }))).hint).toBe("Connect first.");
+		const broken = createWorkspaceExplorationReader({
+			workspace: { readToml: () => "not = [valid" },
+			sourceId: "scratch",
+			name: "the scratch",
+			hint: "rewrite it",
+		});
+		const unreadable = await explore(composeExplorationPort({ workspace: broken }), request({ operation: "summary", source: "workspace" }));
+		expect([unreadable.reason, unreadable.hint]).toEqual(["source_unreadable", "rewrite it"]);
+		expect(unreadable.cause).toMatch(/^the scratch is not readable: /);
+	});
 	it("says why a file source cannot be read, and never retries it", async () => {
 		const q = request({ operation: "search", source: "local", text: "x" });
 		const bad = await explore(

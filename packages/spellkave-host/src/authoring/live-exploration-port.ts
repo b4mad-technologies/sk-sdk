@@ -198,17 +198,24 @@ export function createLiveExplorationPort(deps: {
 		snapshot(): OwnerSnapshot;
 		query(sql: string): Promise<Record<string, unknown>[]>;
 	};
+	/**
+	 * Read through the caller-scoped views even on a publisher session, as a hosted caller
+	 * session does for every other read. Never combined with `publisher`.
+	 */
+	callerScoped?: true;
 }): ExplorationPort & { close(): void } {
+	if (deps.callerScoped && deps.publisher)
+		throw new Error("live exploration: callerScoped excludes publisher inspection");
 	const scoped = createLiveScopedSnapshotPort({ ...deps, extraTables: extraTables() });
 	const publisherEpoch = ++nextPublisherEpoch;
 	let closed = false;
 	const session = () => typeof deps.session === "function" ? deps.session() : deps.session;
 	return {
-		get readsAsPublisher() { return session().readsAsPublisher === true; },
+		get readsAsPublisher() { return !deps.callerScoped && session().readsAsPublisher === true; },
 		async snapshot(source): Promise<ExplorationSnapshot> {
 			if (closed) throw new Error("reader_unavailable: exploration reader is closed");
 			if (source !== "live") throw new Error("live exploration port serves only the live source");
-			const publisher = session().readsAsPublisher === true;
+			const publisher = !deps.callerScoped && session().readsAsPublisher === true;
 			if (publisher && !deps.publisher)
 				throw new Error("reader_unavailable: publisher inspection unavailable");
 			const captured = publisher ? undefined : await scoped.read();
