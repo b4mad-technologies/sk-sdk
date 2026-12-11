@@ -250,6 +250,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`stripManifestHeaders`](#export-stripmanifestheaders)
 - [`tagEntityToolDef`](#export-tagentitytooldef)
 - [`validateManifestToml`](#export-validatemanifesttoml)
+- [`validateScratchAgainstTarget`](#export-validatescratchagainsttarget)
 - [`withoutRedundantScaffoldBundles`](#export-withoutredundantscaffoldbundles)
 - [`worldRowSnapshotAccessors`](#export-worldrowsnapshotaccessors)
 - [`writeBundle`](#export-writebundle)
@@ -4681,9 +4682,10 @@ const placeToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContex
 
 [Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
 
-Plan the removal of one entity from a manifest: its own rows (identity fields such as
-entity_key or actor_entity_key) and dependent placed-item references. A surviving row that
-names the entity elsewhere refuses the plan without mutating the input.
+Plan the removal of one entity from a manifest: rows it owns (identity fields entity_key or
+actor_entity_key) and dependent placed-item references go. A surviving row of anything else
+that names the entity, in any field and at any depth, refuses the plan without mutating the
+input and names that row's kind and key.
 
 ```ts
 function planEntityRemoval(manifest: Record<string, unknown>, entityKey: string): {
@@ -5369,6 +5371,19 @@ to the wasm validate call it protects).
 
 ```ts
 function validateManifestToml(toml: string, containmentContextJson?: string): Diagnostic[];
+```
+
+<a id="export-validatescratchagainsttarget"></a>
+
+### `validateScratchAgainstTarget`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
+
+Validate a scratch manifest the way the write verbs do: against (target ∪ scratch) when a
+target is wired, closed-world otherwise, with target-deferred diagnostics dropped.
+
+```ts
+function validateScratchAgainstTarget(manifest: Record<string, unknown>, target: AuthorTarget | undefined, toml?: string): Diagnostic[];
 ```
 
 <a id="export-withoutredundantscaffoldbundles"></a>

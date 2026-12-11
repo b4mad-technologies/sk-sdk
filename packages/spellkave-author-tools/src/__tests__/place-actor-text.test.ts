@@ -13,6 +13,7 @@ import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest
 import { describe, expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
 import type { AuthorToolContext } from "../authoring";
+import { planEntityRemoval, removalValidationDetail, removeEntityFromScratch } from "../remove-entity";
 import { createLocalAuthorTarget } from "../node/authoring/local-target.ts";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 
@@ -119,10 +120,11 @@ function setup(options: { target?: AuthorTarget; size?: { width: number; height:
 	const rows = (kind: string) =>
 		((toml === null ? {} : (inspectManifest(toml).manifest as Record<string, unknown>))[kind] ?? []) as Rows;
 	const codes = (details: Details) => (details.diagnostics ?? []).map((d) => `${d.severity}:${d.code}`);
+	const current = () => toml;
 	const seed = (seeded: Record<string, unknown>) => {
 		toml = renderSchemaManifest({ schema_version: "1.0.0", ...seeded } as never);
 	};
-	return { call, rows, codes, seed };
+	return { call, rows, codes, seed, toml: current };
 }
 
 type Setup = ReturnType<typeof setup>;
@@ -674,6 +676,101 @@ describe("spellkave_remove_entity", () => {
 		} finally {
 			root.done();
 		}
+	});
+
+	/** A valid scratch: actor w/npc bound by a role binding whose `subject` is its key. */
+	async function boundNpc(s: Setup) {
+		await s.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/g/a" }], edges: [] });
+		await s.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/g/a", entity_key: "w/npc" });
+		await s.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/g/a", entity_key: "w/npc2" });
+		await s.call("spellkave_write_rows", {
+			bundle: "w",
+			kind: "role_definitions",
+			rows: [{ role_id: "w/warden", bundle_id: "w", display_name: "Warden", description: "", capability_ids: [] }],
+		});
+		const bound = await s.call("spellkave_write_rows", {
+			bundle: "w",
+			kind: "role_bindings",
+			rows: [{ binding_id: "w/b", bundle_id: "w", description: "", role_id: "w/warden", subject: "w/npc", extent_kind_ref: "bundle", extent_ref: "w" }],
+		});
+		expect(bound.ok, JSON.stringify(bound)).toBe(true);
+	}
+
+	it("refuses an entity another row names in a field the key scan reads, and persists nothing", async () => {
+		const s = setup({ target: target() });
+		await boundNpc(s);
+		const before = s.rows("entities");
+		const refused = await s.call("spellkave_remove_entity", { entity_key: "w/npc" });
+		expect(refused).toMatchObject({ ok: false });
+		expect(refused.detail).toContain("surviving role_bindings row 'w/b' refers to it through 'subject'");
+		expect(s.rows("entities")).toEqual(before);
+		expect(s.rows("role_bindings")).toHaveLength(1);
+		// A key that is a prefix of another is not a reference to it.
+		const sibling = await s.call("spellkave_remove_entity", { entity_key: "w/npc2" });
+		expect(sibling).toMatchObject({ ok: true, removed: { workspace: { entities: 1, actors: 1, actor_spatial_locations: 1 } } });
+		expect(s.rows("entities").map((row) => row.entity_key)).toEqual(["w/npc"]);
+		expect(s.rows("role_bindings")).toHaveLength(1);
+		const valid = await s.call("spellkave_tag_entity", { bundle: "w", entity_key: "w/npc", tags: ["w.calm"] });
+		expect(valid, JSON.stringify(valid)).toMatchObject({ ok: true });
+	});
+
+	it("names nested references in lists and in strings such as 'machine_port_key:<key>'", () => {
+		const entities = [{ entity_key: "w/hero" }, { entity_key: "w/hero2" }];
+		expect(planEntityRemoval({ entities, metadata_attachments: [{ target_kind: "place", target_ref: "w/g", namespace: "w.party", value: { actor_keys: ["w/hero2", "w/hero"] } }] }, "w/hero").detail)
+			.toContain("metadata_attachments row");
+		expect(planEntityRemoval({ entities, consequence_frame_writes: [{ template_id: "w/t", ordinal: 0, frame_write: { Inscribe: { target: "machine_port_key:w/hero" } } }] }, "w/hero").detail)
+			.toMatch(/surviving consequence_frame_writes row '[^']+' refers to it through 'frame_write'/);
+		expect(planEntityRemoval({ entities, consequence_frame_writes: [{ template_id: "w/t", ordinal: 0, frame_write: { Inscribe: { target: "machine_port_key:w/hero2" } } }] }, "w/hero"))
+			.toMatchObject({ removed: { entities: 1 } });
+	});
+
+	it("validates the planned scratch before persisting and refuses a removal that adds a fatal", async () => {
+		const s = setup({ target: target() });
+		await boundNpc(s);
+		let toml = "";
+		await s.call("spellkave_tag_entity", { bundle: "w", entity_key: "w/npc", tags: ["w.calm"] });
+		const workspace = { readToml: () => s.toml(), writeToml: (next: string) => { toml = next; return "x"; } };
+		// A planner that misses the binding leaves a dangling subject: validation catches it.
+		const blind = (manifest: Record<string, unknown>, key: string) => {
+			const plan = planEntityRemoval({ ...manifest, role_bindings: [] }, key);
+			return { ...plan, manifest: { ...plan.manifest, role_bindings: manifest.role_bindings } };
+		};
+		const detail = removalValidationDetail("w/npc", workspace, undefined, blind);
+		expect(detail).toContain("would fail validation without it; nothing was removed");
+		expect(detail).toContain("MF-VAL-370");
+		expect(toml).toBe("");
+		expect(removalValidationDetail("w/npc2", workspace, undefined)).toBeUndefined();
+	});
+
+	it("restores the scratch when its writer saves part of the text and fails", () => {
+		let scratch = renderSchemaManifest({
+			schema_version: "1.0.0",
+			entities: [rootEntity("v/torch")],
+			entity_tag: [{ entity_key: "v/torch", tag: "v.lit", bundle_id: "v" }],
+		} as never);
+		const original = scratch;
+		let writes = 0;
+		const truncating = (failRestore: boolean) => ({
+			readToml: () => scratch,
+			writeToml: (next: string) => {
+				writes++;
+				if (writes === 1 || failRestore) {
+					scratch = next.slice(0, 20);
+					throw new Error("disk full");
+				}
+				scratch = next;
+				return "x";
+			},
+		});
+		expect(removeEntityFromScratch("v/torch", truncating(false))).toEqual({
+			ok: false,
+			detail: "scratch write failed: Error: disk full; the previous scratch was restored",
+		});
+		expect(scratch).toBe(original);
+		writes = 0;
+		expect(removeEntityFromScratch("v/torch", truncating(true)).detail).toContain(
+			"restoring the previous scratch also failed: Error: disk full",
+		);
 	});
 
 	it("refuses dependent rows without an entities row, and a scratch workspace with include rows", async () => {

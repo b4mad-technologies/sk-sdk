@@ -4095,14 +4095,15 @@ declareTool({
 	label: "Remove Entity",
 	description:
 		"Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment, " +
-		"actor, identity, capability and entity metadata rows, from the scratch workspace and, with an active local " +
-		"target, from its root manifest file, so a later apply cannot write it back. It never writes to a live " +
-		"world, where spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its " +
-		"files no longer name. Definitions, bundle headers and other rows stay. It refuses, writing nothing, when " +
-		"an include file of the root names the entity, another row names it in a key field, such as an item stored " +
-		"inside it, the scratch has include rows, rows hang on the key without an entities row, or the root would " +
-		"fail validation; a failed write is restored unless the refusal says otherwise. There is no undo. The " +
-		"answer names `target` ('local' or 'scratch') and counts deleted rows per kind in `removed.root` and " +
+		"actor, location, identity, capability and entity metadata rows, from the scratch workspace and, with an " +
+		"active local target, from its root manifest file, so a later apply cannot write it back. It never writes " +
+		"to a live world: an entity already applied there stays, even when the answer is ok with target 'scratch'; " +
+		"spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files no longer " +
+		"name. It refuses, writing nothing, when another row names " +
+		"the entity in any field, such as a role binding's `subject` or an item stored inside it, an include file " +
+		"of the root names it, the scratch has include rows, rows hang on the key without an entities row, or the " +
+		"scratch or root would gain a fatal diagnostic; a failed write is restored unless the refusal says " +
+		"otherwise. There is no undo. The answer counts deleted rows per kind in `removed.root` and " +
 		"`removed.workspace`; a key no row names answers ok false.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],

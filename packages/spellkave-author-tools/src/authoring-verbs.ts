@@ -1264,6 +1264,39 @@ function setNamespaceRow(
 	return { added: 0, replaced: 1 };
 }
 
+/**
+ * Validate a scratch manifest the way the write verbs do: against (target ∪ scratch) when a
+ * target is wired, closed-world otherwise, with target-deferred diagnostics dropped.
+ */
+export function validateScratchAgainstTarget(
+	manifest: Record<string, unknown>,
+	target: AuthorTarget | undefined,
+	toml: string = renderSchemaManifest(manifest),
+): Diagnostic[] {
+	let validationToml = toml;
+	if (target !== undefined) {
+		try {
+			const augmented = sanitizeForSchemaRender(augmentForValidation(manifest, target)) as Record<
+				string,
+				unknown
+			>;
+			validationToml = renderSchemaManifest(augmented);
+		} catch (err) {
+			// Live projection may still carry non-round-trippable shapes; fall back to
+			// workspace-only validation (depends_on fatals still deferred when target set).
+			validationToml = toml;
+			void err;
+		}
+	}
+	const diagnostics = validateManifestToml(
+		validationToml,
+		containmentValidationContext(manifest, target),
+	);
+	return target !== undefined
+		? dropTargetDeferredDiagnostics(diagnostics, manifest, target)
+		: diagnostics;
+}
+
 function commitOrReport(
 	context: AuthorToolContext,
 	manifest: Record<string, unknown>,
@@ -1284,27 +1317,7 @@ function commitOrReport(
 	const target = resolveAuthorTarget(context.target);
 	assertLiveScaffoldPrerequisites(manifest, target);
 	assertModifierTargetAdmission(manifest, target, toolName);
-	let validationToml = toml;
-	if (target !== undefined) {
-		try {
-			const augmented = sanitizeForSchemaRender(augmentForValidation(manifest, target)) as Record<
-				string,
-				unknown
-			>;
-			validationToml = renderSchemaManifest(augmented);
-		} catch (err) {
-			// Live projection may still carry non-round-trippable shapes; fall back to
-			// workspace-only validation (depends_on fatals still deferred when target set).
-			validationToml = toml;
-			void err;
-		}
-	}
-	let diagnostics = validateManifestToml(
-		validationToml,
-		containmentValidationContext(manifest, target),
-	);
-	if (target !== undefined)
-		diagnostics = dropTargetDeferredDiagnostics(diagnostics, manifest, target);
+	const diagnostics = validateScratchAgainstTarget(manifest, target, toml);
 	// A target's own already-committed content may carry pre-existing, accepted
 	// WARNINGS (the SAME "empirically confirmed... every one of them" posture
 	// `spellkave_write_rows`'s own `blockOn: "fatal"` doc comment names for

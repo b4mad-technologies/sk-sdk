@@ -89,8 +89,8 @@ import { type OperationContext } from "@spellkave/tool-contracts/operation";
 import { createAuthorFacingOperations } from "./operations.ts";
 import type { Static, TSchema } from "typebox";
 import { type ApplysetPort, applysetApplyToolDef } from "./applyset-tools";
-import { type AuthorTargetRef, resolveAuthorTarget } from "./author-target";
-import { removeEntityFromScratch } from "./remove-entity.ts";
+import { type AuthorTargetRef, type AuthorTargetRemoveResult, resolveAuthorTarget } from "./author-target";
+import { removalValidationDetail, removeEntityFromScratch } from "./remove-entity.ts";
 import {
 	ATTACH_MAP_LAYER_TOOL,
 	AUTHOR_PLACE_TOOL,
@@ -1140,9 +1140,11 @@ const removeEntityToolDef = defineTool({
 		// (live target or none) edits the scratch workspace alone and never sends rows.
 		const removeLocal = target?.kind === "local" ? target.removeEntity : undefined;
 		const local = removeLocal !== undefined;
-		const result = local
-			? await removeLocal.call(target, params.entity_key, context.workspace)
-			: removeEntityFromScratch(params.entity_key, context.workspace);
+		const invalid = removalValidationDetail(params.entity_key, context.workspace, target);
+		let result: AuthorTargetRemoveResult;
+		if (invalid !== undefined) result = { ok: false, detail: invalid };
+		else if (local) result = await removeLocal.call(target, params.entity_key, context.workspace);
+		else result = removeEntityFromScratch(params.entity_key, context.workspace);
 		const where = local ? "local" : "scratch";
 		const found =
 			result.removed === undefined ||
