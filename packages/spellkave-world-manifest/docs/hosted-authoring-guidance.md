@@ -26,7 +26,7 @@ not certify these compound workflows or confer any role.
 
 ## Evidence status
 
-AUTH-56-02 requires an unexecuted story to retain its planned status. CLI, MCP and
+An unexecuted story retains its planned status. CLI, MCP and
 web readers can open this combined reference, but supported search does not
 advertise its remaining hand-over story as a usable workflow. Retrieve the scene
 guide for the implemented local operation and inspect the tools actually offered

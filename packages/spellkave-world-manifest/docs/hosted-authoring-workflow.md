@@ -62,7 +62,7 @@ captures predate private baselines. The current presence-only HTTP and local std
 require typed baseline refusal and unchanged publisher reconciliation and role
 inventories. The paused-revoke case owns its retained viewer binding through
 publisher setup, preserving its revocation assertions independently of payload
-apply. AUTH-56-01/02 extend that consumer route with public-docs search,
+apply. The public-guidance cases extend that consumer route with public-docs search,
 no-authority/presence-only/DM retrieval, private-state absence, planned status and
 refusal recovery. These native transport proofs do not certify a deployed
 connector, live WorkOS login, external Claude application or unaided discovery.
@@ -77,7 +77,7 @@ operation.
 
 ## Scenario evidence
 
-AUTH-56-01/02 cover public discovery, caller-owned context, planned stories and
+The public-guidance cases cover public discovery, caller-owned context, planned stories and
 refusal/recovery through the native real-caller route. Retrieve
 `evidence/auth-56-hosted-mcp` for its named implementation and surface, independent
 assertions and complete journey cost; `evidence/auth-56-hosted-mcp-transcript`
