@@ -42,7 +42,10 @@ async function openPiTransport(pi: CallerPiApi, options: PiConnectionOptions, sc
 	onFinding: ReturnType<typeof createAuthorFindingRecorder>): Promise<PiTransport> {
 	const { profile, signal, role, measure } = options;
 	const target = { url: profile.url, db: profile.db };
-	const invocation = { host: createNodeOperationHost(process.env, process.cwd()), config: {}, signal };
+	const host = createNodeOperationHost(process.env, process.cwd());
+	// Pi invocations do not own the user's terminal, even when Pi itself has one.
+	delete host.runInteractive;
+	const invocation = { host, config: {}, signal };
 	const expiry = credentialExpiry(profile.token);
 	if (expiry !== undefined && expiry <= Date.now()) throw new PiConnectionError("credential_expired");
 	const deps = { token: profile.token, leaseExpiresAt: localCredentialLeaseDeadline(profile.token), readyTimeoutMs: 20_000, onDiagnostic: reportConnectionDiagnostic };

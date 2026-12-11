@@ -40,6 +40,16 @@ export interface OperationHost {
 	mkdir(path: string, options?: { readonly mode?: number }): void;
 	now(): number;
 	run(command: string, args: readonly string[], options: { readonly cwd?: string; readonly env?: Readonly<Record<string, string | undefined>>; readonly signal: AbortSignal }): Promise<OperationProcessResult>;
+	/**
+	 * Run a child on the user's terminal: stdio inherited, nothing captured, the child is killed
+	 * on abort. Present only when the host has an interactive terminal; hosts without one omit it.
+	 * As with run, env replaces the whole child environment; omission uses the host environment.
+	 */
+	runInteractive?(command: string, args: readonly string[], options: {
+		readonly cwd?: string;
+		readonly env?: Readonly<Record<string, string | undefined>>;
+		readonly signal: AbortSignal;
+	}): Promise<{ readonly exitCode: number | null; readonly signal: string | null }>;
 	/** Own process group, append-only log files, unref; no cancellation or automatic cleanup. */
 	spawnDetached(command: string, args: readonly string[], options: {
 		readonly cwd?: string; readonly env?: Readonly<Record<string, string | undefined>>;
@@ -53,6 +63,16 @@ export interface OperationHost {
 		readonly method?: string; readonly headers?: Readonly<Record<string, string>>; readonly body?: string;
 		readonly timeoutMs: number; readonly signal: AbortSignal;
 	}): Promise<{ readonly status: number; readonly body: string }>;
+}
+
+/** Require terminal capability before an operation starts interactive work. */
+export function requireInteractive(host: OperationHost, what: string): NonNullable<OperationHost["runInteractive"]> {
+	if (!host.runInteractive) {
+		const error = new ToolCapabilityUnavailableError(what, "tty");
+		error.message = `${what} needs an interactive terminal.`;
+		throw error;
+	}
+	return host.runInteractive.bind(host);
 }
 
 /** Resolved connection data, without opening a world or owning its lifetime. */
