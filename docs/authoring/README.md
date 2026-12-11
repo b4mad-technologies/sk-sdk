@@ -11,8 +11,8 @@ validate, or visualize world content.
 
 - [Write your first verb](../../packages/spellkave-world-manifest/docs/getting-started-with-verbs.md)
 - [Render a world manifest](render-manifest.md)
-- [Send manifest content to an authoring tool](../guides/build-tools/authoring-tools.md)
-- [Supply a filesystem adapter from Node](node-adapters.md)
+- [Use authoring tools](../guides/build-tools/authoring-tools.md)
+- [Node filesystem adapter](node-adapters.md)
 - [Render a world map](world-map.md)
 - [Grant DM oversight](../../packages/spellkave-world-manifest/docs/examples/dm-oversight.md)
 

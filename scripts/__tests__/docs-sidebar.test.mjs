@@ -114,11 +114,29 @@ test("a path section with its own index takes the groups and order of that index
   assert.deepEqual(group.items, [
     { text: "Corpus index", link: "/" + corpus },
     { text: "Guides", collapsed: true, items: [
-      { text: "Bee", link: "/" + corpus + "b" },
-      { text: "Ay", link: "/" + corpus + "patterns/a" },
+      { text: "b", link: "/" + corpus + "b" },
+      { text: "a", link: "/" + corpus + "patterns/a" },
     ] },
     { text: "Not in the index", collapsed: true, items: [{ text: "Stray", link: "/" + corpus + "stray" }] },
   ]);
+});
+
+test("an entry point is named by its subpath under its package", (t) => {
+  const { root, pages, write, route } = fixture(t);
+  write("docs/reference/index.md", "# Reference\n\n## Packages on npm\n\n- [`@spellkave/sample`](sample.md)\n");
+  write("docs/reference/sample.md", "# Sample\n\n## Entry points\n\n- [`@spellkave/sample`](sample/index.md)\n- [`@spellkave/sample/node`](sample/node.md)\n");
+  write("docs/reference/sample/node.md", "# Node\n");
+  const sample = documentationSidebars(root, pages, route)["/"][1].items
+    .find(({ link }) => link === "/docs/reference/").items[0];
+  assert.equal(sample.text, "sample");
+  assert.deepEqual(sample.items.map(({ text }) => text), ["main entry", "/node"]);
+});
+
+test("a hand-written sidebar label that does not fit one line is refused", (t) => {
+  const { root, pages, write, route } = fixture(t);
+  write("docs/sdk/README.md", "# SDK\n\n## Guides\n\n- [A guide whose link text runs on](guide.md)\n");
+  assert.throws(() => documentationSidebars(root, pages, route),
+    /docs\/sdk\/README.md: link text "A guide whose link text runs on" has 31 characters; the sidebar shows at most 26/);
 });
 
 test("a page that no index links and no path section places stops the viewer", (t) => {

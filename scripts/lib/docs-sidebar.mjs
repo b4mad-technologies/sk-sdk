@@ -42,12 +42,13 @@ function indexedGroup(root, pages, route, section) {
       groups.push({ text: kind, collapsed: true, items: [] });
       continue;
     }
-    const row = /^\| \[[^\]]+\]\(([^)#]+)\)/.exec(line);
+    const row = /^\| \[`?([^\]`]+)`?\]\(([^)#]+)\)/.exec(line);
     if (!row || !groups.length) continue;
-    const file = posix.join(posix.dirname(index), row[1]);
+    const file = posix.join(posix.dirname(index), row[2]);
     if (!pages.has(file) || placed.has(file)) continue;
     placed.add(file);
-    groups.at(-1).items.push({ text: pageTitle(root, file), link: route(file) });
+    // The index names each page by its short id, which is also what a reader types to fetch it.
+    groups.at(-1).items.push({ text: row[1], link: route(file) });
   }
   const rest = [...pages].filter((file) => prefixOf(section, file) && !placed.has(file)).sort();
   // Pages the index does not list still need a place.
@@ -89,8 +90,18 @@ function pathGroup(root, pages, route, section) {
   return { text, collapsed: true, items: [...items, ...nested] };
 }
 
+/** A hand-written sidebar label fits one line of the sidebar, also when nested. */
+export const labelLimit = 26;
+
 /** Index link order is the reading order, including generated package entry points. */
 export function documentationSidebars(root, pages, route) {
+  const longLabels = [];
+  function short(file, item) {
+    if (item.text.length > labelLimit) {
+      longLabels.push(`${file}: link text "${item.text}" has ${item.text.length} characters; the sidebar shows at most ${labelLimit}`);
+    }
+    return item;
+  }
   function entries(file, section) {
     let heading;
     return readFileSync(join(root, file), "utf8").split("\n").flatMap((line) => {
@@ -134,12 +145,17 @@ export function documentationSidebars(root, pages, route) {
       if (heading === "Background" || elsewhere(target) || seen.has(item.link)) return false;
       seen.add(item.link);
       return true;
-    }).map(({ item }) => item);
+    }).map(({ item }) => short(page, item));
     return items.length ? { ...item, collapsed: true, items } : item;
   }
 
+  // Under its package an entry point is named by its subpath alone.
   const packages = entries("docs/reference/index.md", "Packages on npm").map(({ page, item }) =>
-    packageNode(page, item, entries(page, "Entry points").map(({ item }) => item)));
+    packageNode(page, { ...item, text: item.text.replace(/^@[^/]+\//, "") },
+      entries(page, "Entry points").map(({ item: entry }) => ({
+        ...entry,
+        text: entry.text.startsWith(item.text) ? entry.text.slice(item.text.length) || "main entry" : entry.text,
+      }))));
   if (!packages.length) throw new Error("docs/reference/index.md: reference sidebar package list is empty");
   const programs = entries("docs/reference/index.md", "Programs").map(({ page, item }) =>
     packageNode(page, item, entries(page, "Commands").map(({ item }) => item)));
@@ -151,6 +167,7 @@ export function documentationSidebars(root, pages, route) {
       text,
       collapsed: true,
       items: entries(start, text).map(({ page, item }) => {
+        if (!page.startsWith("docs/reference/")) short(start, item);
         if (page === "docs/reference/index.md") return { ...item, collapsed: true, items: [...programs, ...packages] };
         // A multi-page generated reference lists its pages under "## Pages" in its index.
         if (/^docs\/reference\/.+\/index\.md$/.test(page)) {
@@ -181,6 +198,7 @@ export function documentationSidebars(root, pages, route) {
       return count === 1 ? [] : [`${file}: reference sidebar has ${count} entries; expected exactly one`];
     });
   if (problems.length) throw new Error(problems.join("\n"));
+  if (longLabels.length) throw new Error(longLabels.join("\n"));
   for (const section of pathSections) {
     const group = pathGroup(root, pages, route, section);
     if (!group.items.length) continue;
