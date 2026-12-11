@@ -63,14 +63,26 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`DEFINE_SESSION_TOOL`](#export-define_session_tool)
 - [`DEFINE_TRACE_KIND_TOOL`](#export-define_trace_kind_tool)
 - [`DIFF_MANIFEST_TOOL`](#export-diff_manifest_tool)
+- [`DOCS_ECHO_CHARS`](#export-docs_echo_chars)
+- [`DOCS_ID_CHARS`](#export-docs_id_chars)
+- [`DOCS_ID_PATTERN`](#export-docs_id_pattern)
+- [`DOCS_LINE_SUMMARY_CHARS`](#export-docs_line_summary_chars)
+- [`DOCS_LIST_ENVELOPE_CHARS`](#export-docs_list_envelope_chars)
+- [`DOCS_QUERY_LIMIT_MAX`](#export-docs_query_limit_max)
+- [`DOCS_TITLE_CHARS`](#export-docs_title_chars)
 - [`DOCS_TOOL`](#export-docs_tool)
-- [`DOC_OVERSIZE_CHARS`](#export-doc_oversize_chars)
+- [`DOC_FETCH_ENVELOPE_CHARS`](#export-doc_fetch_envelope_chars)
+- [`DOC_SECTION_CHARS`](#export-doc_section_chars)
 - [`DefinitionSeeds`](#export-definitionseeds)
 - [`Diagnostic`](#export-diagnostic)
-- [`DocFetchResult`](#export-docfetchresult)
+- [`DocFetchDetails`](#export-docfetchdetails)
 - [`DocIndexEntry`](#export-docindexentry)
 - [`DocQueryHit`](#export-docqueryhit)
 - [`DocQueryOptions`](#export-docqueryoptions)
+- [`DocsAnswer`](#export-docsanswer)
+- [`DocsIndexDetails`](#export-docsindexdetails)
+- [`DocsIndexForm`](#export-docsindexform)
+- [`DocsIndexPage`](#export-docsindexpage)
 - [`DocsResult`](#export-docsresult)
 - [`EQUIP_ITEM_TOOL`](#export-equip_item_tool)
 - [`EVAL_TOOL`](#export-eval_tool)
@@ -108,6 +120,8 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`MemoryEntry`](#export-memoryentry)
 - [`NOTE_DOC_GAP_TOOL`](#export-note_doc_gap_tool)
 - [`NO_WRITE_BUNDLE_MESSAGE`](#export-no_write_bundle_message)
+- [`OUTLINE_SECTIONS_CHARS`](#export-outline_sections_chars)
+- [`OutlineSection`](#export-outlinesection)
 - [`PLACED_INSTANCE_READ_TOOLS`](#export-placed_instance_read_tools)
 - [`PLACE_TOOL`](#export-place_tool)
 - [`PLAYER_DOCS_COLLECTION_ID`](#export-player_docs_collection_id)
@@ -127,7 +141,6 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`RefTagFamily`](#export-reftagfamily)
 - [`RestorePreview`](#export-restorepreview)
 - [`ReviewedScenePlan`](#export-reviewedsceneplan)
-- [`SECTION_OUTLINE_CHARS`](#export-section_outline_chars)
 - [`SET_METADATA_TOOL`](#export-set_metadata_tool)
 - [`SET_MOVEMENT_DEFAULT_TOOL`](#export-set_movement_default_tool)
 - [`STOW_ITEM_TOOL`](#export-stow_item_tool)
@@ -143,6 +156,7 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`SnapshotLike`](#export-snapshotlike)
 - [`TAG_ENTITY_TOOL`](#export-tag_entity_tool)
 - [`VerbResult`](#export-verbresult)
+- [`WORKED_EXAMPLE_SECTION`](#export-worked_example_section)
 - [`WRITE_ROWS_TOOL`](#export-write_rows_tool)
 - [`WorldAddedHeading`](#export-worldaddedheading)
 - [`WorldAddedOnEntity`](#export-worldaddedonentity)
@@ -150,6 +164,7 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`WorldRowRef`](#export-worldrowref)
 - [`WorldRowsOnEntity`](#export-worldrowsonentity)
 - [`WriteRowsExtra`](#export-writerowsextra)
+- [`answerDocs`](#export-answerdocs)
 - [`assertLiveScaffoldPrerequisites`](#export-assertlivescaffoldprerequisites)
 - [`assertModifierTargetAdmission`](#export-assertmodifiertargetadmission)
 - [`attachMapLayerToolDef`](#export-attachmaplayertooldef)
@@ -174,6 +189,7 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`createBrowserAuthorFacingBoundTools`](#export-createbrowserauthorfacingboundtools)
 - [`createDocsTool`](#export-createdocstool)
 - [`createWorkspaceExplorationReader`](#export-createworkspaceexplorationreader)
+- [`cutLine`](#export-cutline)
 - [`defineActionToolDef`](#export-defineactiontooldef)
 - [`defineActionVerbToolDef`](#export-defineactionverbtooldef)
 - [`defineAffordanceToolDef`](#export-defineaffordancetooldef)
@@ -191,6 +207,14 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`defineTraceKindToolDef`](#export-definetracekindtooldef)
 - [`discoverDocs`](#export-discoverdocs)
 - [`docIndex`](#export-docindex)
+- [`docSectionNames`](#export-docsectionnames)
+- [`docsEnvelopeChars`](#export-docsenvelopechars)
+- [`docsIndexAnswer`](#export-docsindexanswer)
+- [`docsLine`](#export-docsline)
+- [`docsPageProblem`](#export-docspageproblem)
+- [`docsPathBase`](#export-docspathbase)
+- [`docsToolResult`](#export-docstoolresult)
+- [`echo`](#export-echo)
 - [`entityMentionFields`](#export-entitymentionfields)
 - [`entityReferenceFields`](#export-entityreferencefields)
 - [`equipItemToolDef`](#export-equipitemtooldef)
@@ -203,6 +227,7 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`exportGrants`](#export-exportgrants)
 - [`exportGrantsToolDef`](#export-exportgrantstooldef)
 - [`fetchDoc`](#export-fetchdoc)
+- [`flatText`](#export-flattext)
 - [`getAuthoringDoc`](#export-getauthoringdoc)
 - [`grantRole`](#export-grantrole)
 - [`grantRoleToolDef`](#export-grantroletooldef)
@@ -210,6 +235,7 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`handOverRole`](#export-handoverrole)
 - [`handOverRoleToolDef`](#export-handoverroletooldef)
 - [`initializeBrowserAuthorTools`](#export-initializebrowserauthortools)
+- [`insertAfter`](#export-insertafter)
 - [`isIndexedAuthoringDoc`](#export-isindexedauthoringdoc)
 - [`linkPlacesToolDef`](#export-linkplacestooldef)
 - [`listAuthoringDocs`](#export-listauthoringdocs)
@@ -217,8 +243,11 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`loadAuthoringDocs`](#export-loadauthoringdocs)
 - [`mapGraphToolDef`](#export-mapgraphtooldef)
 - [`memoryViewFromEntries`](#export-memoryviewfromentries)
+- [`mismatchLine`](#export-mismatchline)
 - [`newFatalDiagnostics`](#export-newfataldiagnostics)
 - [`offeredGrantTools`](#export-offeredgranttools)
+- [`outlineSectionLines`](#export-outlinesectionlines)
+- [`parsePartSelector`](#export-parsepartselector)
 - [`parseToolReferenceCatalog`](#export-parsetoolreferencecatalog)
 - [`placeToolDef`](#export-placetooldef)
 - [`planEntityRemoval`](#export-planentityremoval)
@@ -250,7 +279,9 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`routeDamageMagnitude`](#export-routedamagemagnitude)
 - [`sceneDigest`](#export-scenedigest)
 - [`sceneTextDigest`](#export-scenetextdigest)
+- [`sectionPart`](#export-sectionpart)
 - [`seedsFromCollected`](#export-seedsfromcollected)
+- [`selectDocsPages`](#export-selectdocspages)
 - [`setMetadataToolDef`](#export-setmetadatatooldef)
 - [`setMovementDefaultToolDef`](#export-setmovementdefaulttooldef)
 - [`snapshotAccessorName`](#export-snapshotaccessorname)
@@ -1184,29 +1215,124 @@ Compare two manifest TOML files, matching rows by identity and ignoring order: g
 const DIFF_MANIFEST_TOOL = "spellkave_diff";
 ```
 
+<a id="export-docs_echo_chars"></a>
+
+### `DOCS_ECHO_CHARS`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Caller text (an id, query, section or path) is echoed cut to this many characters.
+
+```ts
+const DOCS_ECHO_CHARS = 80;
+```
+
+<a id="export-docs_id_chars"></a>
+
+### `DOCS_ID_CHARS`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Longest page id.
+
+```ts
+const DOCS_ID_CHARS = 80;
+```
+
+<a id="export-docs_id_pattern"></a>
+
+### `DOCS_ID_PATTERN`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+A page id: lowercase letters and digits in runs joined by '-' or '/'.
+
+```ts
+const DOCS_ID_PATTERN: RegExp;
+```
+
+<a id="export-docs_line_summary_chars"></a>
+
+### `DOCS_LINE_SUMMARY_CHARS`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+A page summary on an index or hit line is cut to this many characters.
+
+```ts
+const DOCS_LINE_SUMMARY_CHARS = 90;
+```
+
+<a id="export-docs_list_envelope_chars"></a>
+
+### `DOCS_LIST_ENVELOPE_CHARS`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Characters an index, hit list or unknown-id answer may take, as a host sends it.
+
+```ts
+const DOCS_LIST_ENVELOPE_CHARS = 6000;
+```
+
+<a id="export-docs_query_limit_max"></a>
+
+### `DOCS_QUERY_LIMIT_MAX`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Most hits one query returns.
+
+```ts
+const DOCS_QUERY_LIMIT_MAX = 10;
+```
+
+<a id="export-docs_title_chars"></a>
+
+### `DOCS_TITLE_CHARS`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Longest page title.
+
+```ts
+const DOCS_TITLE_CHARS = 120;
+```
+
 <a id="export-docs_tool"></a>
 
 ### `DOCS_TOOL`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with each page's summary; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index: one 'id | title | kind | summary' line per page, or shorter forms (shape 'index'); `query` returns up to 10 ranked hits the same way (shape 'hits'). `doc` returns a short page whole, else an outline naming its sections; `section` opens one, past 8,000 characters in parts ('Heading (part 2)') unless `full` is set. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
 
 ```ts
 const DOCS_TOOL = "spellkave_docs";
 ```
 
-<a id="export-doc_oversize_chars"></a>
+<a id="export-doc_fetch_envelope_chars"></a>
 
-### `DOC_OVERSIZE_CHARS`
+### `DOC_FETCH_ENVELOPE_CHARS`
 
-[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
 
-Full-doc body over this size defaults to outline unless `section` or `full`
-is set (~2k tokens at 4 chars/token).
+Characters a default page fetch (no `section`, no `full`) may take, as a host sends it.
 
 ```ts
-const DOC_OVERSIZE_CHARS = 8000;
+const DOC_FETCH_ENVELOPE_CHARS = 4000;
+```
+
+<a id="export-doc_section_chars"></a>
+
+### `DOC_SECTION_CHARS`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+A section text longer than this comes back in parts unless `full` is set.
+
+```ts
+const DOC_SECTION_CHARS = 8000;
 ```
 
 <a id="export-definitionseeds"></a>
@@ -1249,51 +1375,39 @@ interface Diagnostic {
 }
 ```
 
-<a id="export-docfetchresult"></a>
+<a id="export-docfetchdetails"></a>
 
-### `DocFetchResult`
+### `DocFetchDetails`
 
 [Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
-One doc fetched by id (#1983). Default progressive path for large docs is
-outline (headings) unless `section` or `full` is set.
+Structured facts of one fetched page; its text travels in the answer's content.
 
 ```ts
-interface DocFetchResult {
-    /** Additive provenance; absent server evidence stays explicitly unknown. */
+interface DocFetchDetails {
     metadata?: DocsMetadata;
     rel: string;
-    title: string;
     kind: string;
-    summary: string;
+    /** General-to-specific navigation group, as in the index order. */
+    topic: string;
     tags: string[];
-    body: string;
-    /** Present when the caller requested a single section. */
+    /** Characters of the whole page body. */
+    body_chars: number;
+    /** Whether the page has a worked example, opened with section {@link WORKED_EXAMPLE_SECTION}. */
+    has_example: boolean;
+    /** Characters of the worked example text. */
+    example_chars?: number;
+    /** The heading answered, when `section` was set: a name `section` accepts. */
     section?: string;
     section_anchor?: string;
-    /** True when this payload is headings-only (oversized doc without section/full). */
+    /** True when the text is the page outline rather than its body. */
     outline?: boolean;
-    /** Heading outline for navigation (always present on outline; often on oversized full too). */
-    headings?: string[];
-    /** Full body character count before any truncation/outline substitution. */
-    body_chars?: number;
-    /** True when the full body exceeds {@link DOC_OVERSIZE_CHARS} and was not force-fetched. */
-    oversized?: boolean;
-    /** Next-step hint when outline/oversized gates fire. */
-    hint?: string;
-    /**
-     * Structured tool index for `tool-reference` outlines — name/label/summary
-     * and group per AUTHOR verb, listed by group (not nested heading spam).
-     */
-    tools?: Array<{
-        name: string;
-        label: string;
-        summary: string;
-        group?: string;
-    }>;
-    walkthrough?: string;
-    toml?: string;
-    expectedDiagnostics?: string[];
+    /** True when a long section came in parts; `section_chars` gives its whole size. */
+    truncated?: boolean;
+    section_chars?: number;
+    /** The part answered and the number of parts, when `truncated`. */
+    part?: number;
+    parts?: number;
 }
 ```
 
@@ -1347,10 +1461,6 @@ interface DocQueryHit {
     summary: string;
     /** Relevance score (higher = more keyword/heading matches). */
     score: number;
-    /** The page summary, kept under its older name for callers that read it. */
-    excerpt: string;
-    /** The page summary, kept under its older name — NOT the packaged body. */
-    body: string;
     /** Full packaged body size in characters (so callers know the cost of `--doc`). */
     body_chars: number;
     /** See {@link DocIndexEntry.has_example}. */
@@ -1375,39 +1485,105 @@ interface DocQueryOptions {
 }
 ```
 
+<a id="export-docsanswer"></a>
+
+### `DocsAnswer`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+A docs answer before transport: the text a model reads and the structure beside it.
+
+```ts
+interface DocsAnswer<T> {
+    text: string;
+    details: T;
+}
+```
+
+<a id="export-docsindexdetails"></a>
+
+### `DocsIndexDetails`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Details of an index answer: which form it took and how many pages there are.
+
+```ts
+interface DocsIndexDetails {
+    metadata?: DocsMetadata;
+    /** The ids listed in the text, in order; none in the `groups` form. */
+    ids: string[];
+    /** In the `groups` form: the `doc_paths` value of each group line, in order. */
+    groups?: string[];
+    index_form: DocsIndexForm;
+    /** Pages in the index (or in the `doc_paths` selection). */
+    total: number;
+}
+```
+
+<a id="export-docsindexform"></a>
+
+### `DocsIndexForm`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+How much an index answer could show, best first: whole lines; lines with the
+summary cut to one common length; `id | title`; the ids alone; groups of
+pages by id prefix, each listed by a second call with `doc_paths`; or, as a
+last guard when nothing else fits, only the page count.
+
+```ts
+type DocsIndexForm = "full" | "short" | "titles" | "ids" | "groups" | "count";
+```
+
+<a id="export-docsindexpage"></a>
+
+### `DocsIndexPage`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+One page as an index or hit line sees it.
+
+```ts
+interface DocsIndexPage {
+    id: string;
+    title: string;
+    kind: string;
+    summary: string;
+}
+```
+
 <a id="export-docsresult"></a>
 
 ### `DocsResult`
 
 [Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
-The merged tool's three shapes: the bounded index, ranked hits, or one whole doc.
+Structure of a `spellkave_docs` answer; the text a model reads travels beside
+it (see `answerDocs`). Nothing the text carries is repeated here except
+the selectors a program passes back: `ids`, `groups` and `matches`.
 
 ```ts
 type DocsResult = {
     metadata?: DocsMetadata;
-} & ({
+} & (({
     shape: "index";
-    index: DocIndexEntry[];
-} | {
+} & DocsIndexDetails) | {
     shape: "hits";
-    hits: DocQueryHit[];
+    ids: string[];
 } | {
     shape: "doc";
-    doc: DocFetchResult;
-} | {
-    shape: "doc";
-    ok: false;
-    doc: null;
-    unknown_id: string;
-    index: DocIndexEntry[];
-} | {
+    doc: Omit<DocFetchDetails, "metadata">;
+} | ({
     shape: "doc";
     ok: false;
     doc: null;
-    unknown_section: string;
-    doc_id: string;
-    headings: string[];
+    error: "unknown_doc";
+} & DocsIndexDetails) | {
+    shape: "doc";
+    ok: false;
+    doc: null;
+    error: "unknown_section";
     matches?: string[];
 });
 ```
@@ -1994,6 +2170,34 @@ The refusal when neither the call nor the host names a write bundle.
 const NO_WRITE_BUNDLE_MESSAGE: string;
 ```
 
+<a id="export-outline_sections_chars"></a>
+
+### `OUTLINE_SECTIONS_CHARS`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Section names an outline lists, at most this many characters.
+
+```ts
+const OUTLINE_SECTIONS_CHARS = 1500;
+```
+
+<a id="export-outlinesection"></a>
+
+### `OutlineSection`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+One heading of a page, as the outline names it.
+
+```ts
+interface OutlineSection {
+    /** The name `section` accepts for this heading. */
+    name: string;
+    level: number;
+}
+```
+
 <a id="export-placed_instance_read_tools"></a>
 
 ### `PLACED_INSTANCE_READ_TOOLS`
@@ -2314,20 +2518,6 @@ interface ReviewedScenePlan extends ScenePlan {
 }
 ```
 
-<a id="export-section_outline_chars"></a>
-
-### `SECTION_OUTLINE_CHARS`
-
-[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
-
-A `section` answer over this size becomes the section's own text plus a list of its
-subsections unless `full` is set. The largest tool entry in `tool-reference` is about
-18,000 characters and must still come back whole.
-
-```ts
-const SECTION_OUTLINE_CHARS = 20000;
-```
-
 <a id="export-set_metadata_tool"></a>
 
 ### `SET_METADATA_TOOL`
@@ -2610,6 +2800,18 @@ interface VerbResult {
 }
 ```
 
+<a id="export-worked_example_section"></a>
+
+### `WORKED_EXAMPLE_SECTION`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+The section name that opens a page's worked example (its TOML manifest).
+
+```ts
+const WORKED_EXAMPLE_SECTION = "Worked example";
+```
+
 <a id="export-write_rows_tool"></a>
 
 ### `WRITE_ROWS_TOOL`
@@ -2705,6 +2907,23 @@ interface WriteRowsExtra {
     attachment_warnings?: string[];
     [extra: string]: unknown;
 }
+```
+
+<a id="export-answerdocs"></a>
+
+### `answerDocs`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+Answer one `spellkave_docs` call: `doc` => one page, else `query` => ranked
+hits, else the index (or, with `doc_paths`, the docs it selects). Index and
+hits are one `id | title | kind | summary` line per page in the text, with
+only the ids in the details; a large index degrades (see `docsIndexAnswer`).
+
+```ts
+function answerDocs(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>,
+/** Fixed by the host from the role it serves; never a model argument. */
+audience?: DocsAudience): DocsAnswer<DocsResult>;
 ```
 
 <a id="export-assertlivescaffoldprerequisites"></a>
@@ -3594,8 +3813,9 @@ const authorPlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
 [Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
 
 Metadata for an answer about the collection rather than one page (index, hits,
-unknown id). The author view names its `index` page; the player view names the
-collection itself, so it points at no page the player cannot open.
+unknown id), with the collection's own status. The author view names the
+`index` collection; the player view its own, so it points at no page the
+player cannot open.
 
 ```ts
 function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;
@@ -3883,6 +4103,18 @@ function createWorkspaceExplorationReader(options: {
     name: string;
     hint: string;
 }): ExplorationPort;
+```
+
+<a id="export-cutline"></a>
+
+### `cutLine`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+`text` flattened and cut to `chars`, with '…' when cut.
+
+```ts
+function cutLine(text: string, chars: number): string;
 ```
 
 <a id="export-defineactiontooldef"></a>
@@ -4415,6 +4647,132 @@ entries remain alphabetical within each topic.
 function docIndex(_root?: string, audience?: DocsAudience): DocIndexEntry[];
 ```
 
+<a id="export-docsectionnames"></a>
+
+### `docSectionNames`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+Every heading of a page under the name `section` accepts for it: its own
+text, or `Parent > Heading` when that text is not unique.
+
+```ts
+function docSectionNames(body: string): OutlineSection[];
+```
+
+<a id="export-docsenvelopechars"></a>
+
+### `docsEnvelopeChars`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Size of a tool answer as hosts send it: the JSON of the MCP result
+(`content`, `structuredContent`, `isError`), in UTF-16 code units like
+`String.length`. The Pi result (`content`, `details`) is never larger.
+
+```ts
+function docsEnvelopeChars(answer: {
+    text: string;
+    details: unknown;
+}): number;
+```
+
+<a id="export-docsindexanswer"></a>
+
+### `docsIndexAnswer`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Index answer for a page list within `DOCS_LIST_ENVELOPE_CHARS`: the best
+form that fits, named in `details.index_form`. It degrades instead of
+failing, so a larger corpus never breaks the answer; in the `groups` form
+each group is listed again with `doc_paths` and its selector, and every group
+is smaller than the list it splits. When nothing fits, the `count` form says
+only how many pages there are and that search finds them.
+
+Work is linear in the page count n for a bounded id length L (at most
+`DOCS_ID_CHARS` for served pages): about 25 renderings of at most n
+lines, and group splits of O(n·L) each, at most 9 of them.
+
+```ts
+function docsIndexAnswer<E extends object = Record<never, never>>(pages: readonly DocsIndexPage[], options?: {
+    /** Words before the head line, e.g. `Unknown doc "x".` */
+    lead?: string;
+    /** A line above everything, e.g. the version-mismatch line; counted in the size. */
+    preface?: string;
+    metadata?: DocsMetadata;
+    extra?: E;
+    /** Prefix every page id shares, e.g. the folder `doc_paths` selected. */
+    base?: string;
+}): DocsAnswer<E & DocsIndexDetails>;
+```
+
+<a id="export-docsline"></a>
+
+### `docsLine`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+One index or hit line: `id | title | kind | summary`, each cell one line without '|'.
+
+```ts
+function docsLine(doc: DocsIndexPage, summaryChars?: number): string;
+```
+
+<a id="export-docspageproblem"></a>
+
+### `docsPageProblem`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Why a page cannot be served, or undefined. The docs build applies it to
+every page, so ids and titles stay short and plain: an id is a valid
+`doc_paths` value that selects only itself and its folder.
+
+```ts
+function docsPageProblem(page: {
+    id: string;
+    title: string;
+}, kinds: readonly string[]): string | undefined;
+```
+
+<a id="export-docspathbase"></a>
+
+### `docsPathBase`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+The id prefix every page of a one-path `doc_paths` selection shares: a folder or a '*' prefix.
+
+```ts
+function docsPathBase(docPaths: readonly string[]): string;
+```
+
+<a id="export-docstoolresult"></a>
+
+### `docsToolResult`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+A `spellkave_docs` answer as a tool result: the text in `content`, the
+structure in `details`, nothing in both. Every host serves this.
+
+```ts
+function docsToolResult(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>, audience?: DocsAudience): AuthorToolResult<DocsResult>;
+```
+
+<a id="export-echo"></a>
+
+### `echo`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Caller text as an answer quotes it: one line of at most `DOCS_ECHO_CHARS`.
+
+```ts
+function echo(text: string): string;
+```
+
 <a id="export-entitymentionfields"></a>
 
 ### `entityMentionFields`
@@ -4571,6 +4929,12 @@ const exportGrantsToolDef: import("./tool-registry").ToolDefinition<AuthorToolCo
 
 [Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
+Fetch ONE page by its exact corpus id: the whole body when the answer fits
+`DOC_FETCH_ENVELOPE_CHARS`, else its outline; one `section` (in parts of
+at most `DOC_SECTION_CHARS` unless `full`, the next one named
+`Heading (part 2)`); or with `full` the whole body and its worked example.
+The id is resolved against the packaged corpus only.
+
 ```ts
 function fetchDoc(id: string, opts?: {
     section?: string;
@@ -4579,14 +4943,19 @@ function fetchDoc(id: string, opts?: {
     versionEvidence?: Readonly<DocsVersionEvidence>;
     /** Host-fixed reader view; a doc outside it answers like an unknown id. */
     audience?: DocsAudience;
-}): DocFetchResult | undefined | {
-    error: "unknown_section";
-    id: string;
-    section: string;
-    headings: string[];
-    /** Set when more than one heading matches; each as `Parent > Heading`. */
-    matches?: string[];
-};
+}): DocsAnswer<DocFetchDetails> | undefined | UnknownSection;
+```
+
+<a id="export-flattext"></a>
+
+### `flatText`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+One line of text: whitespace runs become one space, '|' becomes '/'.
+
+```ts
+function flatText(text: string): string;
 ```
 
 <a id="export-getauthoringdoc"></a>
@@ -4749,6 +5118,18 @@ Initialize the web wasm owned by world-author behind the tool-authoring boundary
 const initializeBrowserAuthorTools: typeof loadBrowserAuthorTooling;
 ```
 
+<a id="export-insertafter"></a>
+
+### `insertAfter`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+`text` with `extra` inserted right after the first occurrence of `part`; no replacement patterns.
+
+```ts
+function insertAfter(text: string, part: string, extra: string): string;
+```
+
 <a id="export-isindexedauthoringdoc"></a>
 
 ### `isIndexedAuthoringDoc`
@@ -4854,6 +5235,18 @@ Applyset-memory entries that name `entityKey`, for D-8's expected set.
 function memoryViewFromEntries(entries: readonly MemoryEntry[], entityKey: string, bundleId?: string): MemoryEntityView;
 ```
 
+<a id="export-mismatchline"></a>
+
+### `mismatchLine`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+The one content line on a version mismatch, or nothing.
+
+```ts
+function mismatchLine(metadata: DocsMetadata | undefined): string | undefined;
+```
+
 <a id="export-newfataldiagnostics"></a>
 
 ### `newFatalDiagnostics`
@@ -4878,6 +5271,35 @@ Connected discovery uses caller-filtered server verdicts, never a preset.
 
 ```ts
 function offeredGrantTools(context: AuthorToolContext): Promise<string[]>;
+```
+
+<a id="export-outlinesectionlines"></a>
+
+### `outlineSectionLines`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+The outline's list of sections within `OUTLINE_SECTIONS_CHARS`: deeper
+levels are dropped first, then the list is cut with a count of the rest.
+Each line is one name, exactly as `section` accepts it.
+
+```ts
+function outlineSectionLines(sections: readonly OutlineSection[]): string[];
+```
+
+<a id="export-parsepartselector"></a>
+
+### `parsePartSelector`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+`Heading (part N)`: a section name asking for one part of a long section.
+
+```ts
+function parsePartSelector(section: string): {
+    section: string;
+    part: number;
+};
 ```
 
 <a id="export-parsetoolreferencecatalog"></a>
@@ -5300,12 +5722,10 @@ function resolveAuthoredEntityId(db: SnapshotLike, bundleId: string, entityKey: 
 
 [Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
-Resolve the merged tool's shape: `doc` => one doc, else `query` => hits, else index.
+The structure of a `spellkave_docs` answer, without its text.
 
 ```ts
-function resolveDocsResult(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>,
-/** Fixed by the host from the role it serves; never a model argument. */
-audience?: DocsAudience): DocsResult;
+function resolveDocsResult(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>, audience?: DocsAudience): DocsResult;
 ```
 
 <a id="export-resolvereftagvalue"></a>
@@ -5435,6 +5855,24 @@ Computes a SHA-256 hex digest of UTF-8 text without scene-data canonicalization.
 function sceneTextDigest(value: string): Promise<string>;
 ```
 
+<a id="export-sectionpart"></a>
+
+### `sectionPart`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Part `part` (from 1) of a section cut into pieces of at most `limit`
+characters each, or undefined past the last part. Parts are fixed by the
+text, so the same section and part number always give the same piece.
+
+```ts
+function sectionPart(text: string, part: number, limit: number): {
+    text: string;
+    parts: number;
+    last: boolean;
+} | undefined;
+```
+
 <a id="export-seedsfromcollected"></a>
 
 ### `seedsFromCollected`
@@ -5443,6 +5881,22 @@ function sceneTextDigest(value: string): Promise<string>;
 
 ```ts
 function seedsFromCollected(collected: WorldRowsOnEntity): DefinitionSeeds;
+```
+
+<a id="export-selectdocspages"></a>
+
+### `selectDocsPages`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+Pages one `doc_paths` list selects: an exact id, a folder ending in '/', a
+prefix ending in '*' (the groups a large index names), or a kind.
+
+```ts
+function selectDocsPages<T extends {
+    id: string;
+    kind: string;
+}>(pages: readonly T[], docPaths: readonly string[]): T[];
 ```
 
 <a id="export-setmetadatatooldef"></a>

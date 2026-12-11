@@ -18,16 +18,21 @@ Entry point: `packages/spellkave-host/src/public-docs.ts`
 
 [Source](../../../packages/spellkave-host/src/public-docs.ts)
 
-Public help port: validates a request and projects corpus details to text and status.
+Public help port: validates a request and answers with the docs text, its structure and status.
 It needs no world connection, character, or author grant. The host fixes `audience`
 from the role it serves; the default `author` view is the whole corpus.
 
 ```ts
 function readPublicDocs(args: unknown, evidence?: Readonly<DocsVersionEvidence>, audience?: DocsAudience): {
-    content: {
+    content: ({
         type: "text";
         text: string;
-    }[];
+    } | {
+        type: "image";
+        data: string;
+        mimeType: string;
+    })[];
+    structuredContent: Record<string, unknown>;
     isError: boolean;
 };
 ```

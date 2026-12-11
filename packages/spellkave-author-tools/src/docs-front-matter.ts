@@ -3,6 +3,7 @@
 // `key: "text"`, `key: [a, b]` or `key: word`. Server pages may use only the
 // server keys; SDK pages may also use the SDK-only keys below.
 import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
+import { docsPageProblem } from "./docs-answer.ts";
 
 /** The viewer shows the bindings package's docs/client tree here; ignored, never committed. */
 export const SERVER_VIEWER_DIR = "docs/server/client";
@@ -12,6 +13,14 @@ export const SERVER_PAGE_KINDS = ["overview", "recipe", "pattern", "repair", "gu
 /** SDK pages may also be tutorials or reference pages (reference is never a search hit). */
 export const SDK_PAGE_KINDS = [...SERVER_PAGE_KINDS, "tutorial", "reference"] as const;
 export type DocsPageKind = (typeof SDK_PAGE_KINDS)[number];
+/** Every kind a served page can have, including the worked-example pages. */
+export const SERVED_PAGE_KINDS: readonly string[] = [...SDK_PAGE_KINDS, "example"];
+
+/** Fail the docs build when a page's id or title breaks the served-page rule. */
+export function checkServedPage(id: string, title: string, where: string): void {
+	const problem = docsPageProblem({ id, title }, SERVED_PAGE_KINDS);
+	if (problem) throw new Error(`${where}: ${problem}`);
+}
 
 export type DocsPageSource = "server" | "sdk";
 
@@ -187,6 +196,7 @@ export function readServerPages(client: readonly BindingsDocsFile[], version = "
 			// A broken page names its path and the bindings version that shipped it.
 			const where = `server page docs/client/${file.path} (bindings package ${version})`;
 			const { meta, body } = parseDocsPage(file.text, where, "server");
+			checkServedPage(file.path.slice(0, -".md".length), meta.title, where);
 			const record: DocsPageRecord = {
 				id: file.path.slice(0, -".md".length),
 				source: "server",

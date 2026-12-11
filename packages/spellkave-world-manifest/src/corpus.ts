@@ -431,8 +431,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 	},
 	{
 		id: "condition-capability-grant-and-suppression",
-		title:
-			"`grants_capability_while_active` grants a capability while a condition holds \u2014 and `suppresses_capability_while_active` takes one away",
+		title: "Conditions grant and suppress capabilities while active",
 		kind: "repair",
 		summary: "Both fields on `[[condition_definitions]]` are lists of `capability_id`s, and",
 		tags: [

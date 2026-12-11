@@ -80,17 +80,18 @@ describe("PLAYER MCP HTTP service", () => {
 			const response = await responseJson(
 				await service!.fetch(request(rpc("tools/call", { name: DOCS_TOOL, arguments: args }))),
 			);
-			return response.result as { content: Array<{ text: string }>; isError?: boolean };
+			return response.result as { content: Array<{ text: string }>; structuredContent?: any; isError?: boolean };
 		};
 		const pattern = await call({ doc: "patterns/container-with-loot", full: true });
-		expect(JSON.parse(pattern.content[0]!.text).doc).toMatchObject({
-			rel: "patterns/container-with-loot",
+		expect(pattern.structuredContent).toMatchObject({
+			doc: { rel: "patterns/container-with-loot" },
 			metadata: { compatibility: "unknown" },
 		});
+		expect(pattern.content[0]!.text).toContain("container");
 		const refusal = await call({ doc: "file:///private/world.toml" });
 		expect(refusal.isError).toBe(true);
-		expect(JSON.parse(refusal.content[0]!.text)).toMatchObject({
-			unknown_id: "file:///private/world.toml",
+		expect(refusal.structuredContent).toMatchObject({
+			error: "unknown_doc",
 			doc: null,
 		});
 
@@ -101,26 +102,21 @@ describe("PLAYER MCP HTTP service", () => {
 				{ doc: "hosted-authoring-guidance", section: "missing" },
 			].map(call),
 		);
-		const full = JSON.parse(pattern.content[0]!.text);
-		const unknown = JSON.parse(refusal.content[0]!.text);
-		const [index, hits, section] = envelopes.map((result) => JSON.parse(result.content[0]!.text));
+		const full = pattern.structuredContent;
+		const unknown = refusal.structuredContent;
+		const [index, hits, section] = envelopes.map((result) => result.structuredContent);
 		for (const result of [full, unknown, index, hits, section]) {
 			expect(result.metadata).toMatchObject({
-				corpus_revision: full.doc.metadata.corpus_revision,
+				corpus_revision: full.metadata.corpus_revision,
 				compatibility: "unknown",
 			});
 			expect(result.metadata.links).toBeUndefined();
 		}
-		for (const row of [...index.index, ...hits.hits, ...unknown.index]) {
-			expect(row.metadata).toMatchObject({
-				document_id: row.rel,
-				corpus_revision: full.metadata.corpus_revision,
-			});
-			expect(row.metadata.links).toBeUndefined();
-		}
+		// Index, hits and an unknown id list ids; their lines are the text.
+		for (const result of [index, hits, unknown]) expect(result.ids.length).toBeGreaterThan(0);
 		expect(envelopes[2]!.isError).toBe(true);
 		expect(section).toMatchObject({
-			unknown_section: "missing",
+			error: "unknown_section",
 			doc: null,
 			metadata: { document_id: "hosted-authoring-guidance", content_status: "planned" },
 		});
@@ -161,16 +157,16 @@ describe("PLAYER MCP HTTP service", () => {
 				),
 			),
 		);
-		const result = answer.result as { content: Array<{ text: string }> };
-		const details = JSON.parse(result.content[0]!.text);
+		const result = answer.result as { content: Array<{ text: string }>; structuredContent?: any };
+		const details = result.structuredContent;
 		expect(details.doc.section).toBe("Problem");
 		expect(details.metadata).toMatchObject({
 			server_revision: "synthetic-authorized-revision",
 			compatibility: "mismatch",
 		});
-		// Existing clients can consume the unchanged content without metadata.
-		const { metadata: _metadata, ...legacy } = details.doc;
-		expect(legacy.body).toContain("container");
+		// The section text is the content; the details hold no copy of it.
+		expect(result.content[0]!.text).toContain("container");
+		expect(JSON.stringify(details)).not.toContain(result.content[0]!.text.slice(0, 60));
 		expect(toolNames).not.toHaveBeenCalled();
 		expect(invoke).not.toHaveBeenCalled();
 	});
@@ -200,7 +196,7 @@ describe("PLAYER MCP HTTP service", () => {
 		const answer = await responseJson(
 			await service.fetch(request(rpc("tools/call", { name: DOCS_TOOL, arguments: { doc: "tool-reference" } }))),
 		);
-		const details = JSON.parse((answer.result as { content: Array<{ text: string }> }).content[0]!.text);
+		const details = (answer.result as { structuredContent?: any }).structuredContent;
 		expect(details.doc.rel).toBe("tool-reference");
 		expect(toolNames).not.toHaveBeenCalled();
 	});

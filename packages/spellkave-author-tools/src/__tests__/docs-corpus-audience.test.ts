@@ -94,8 +94,9 @@ describe("corpus audience", () => {
 		expect(player?.links_truncated).toBeUndefined();
 	});
 
-	it("names no hidden page in the player collection metadata", () => {
-		expect(authoringCollectionMetadata("author")).toEqual(authoringDocMetadata("index", ""));
+	it("gives each collection its own status and names no hidden page for the player", () => {
+		// The index lists verified pages only, whatever the `index` page's own status.
+		expect(authoringCollectionMetadata("author")).toMatchObject({ document_id: "index", content_status: "implemented" });
 		const player = authoringCollectionMetadata("player");
 		expect(player?.document_id).not.toBe("index");
 		expect(listAuthoringDocs().some((doc) => doc.id === player?.document_id)).toBe(false);

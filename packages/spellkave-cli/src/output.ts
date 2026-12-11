@@ -358,26 +358,7 @@ function renderObject(record: StructuredRecord, level: number): string {
 		].filter(Boolean);
 		blocks.push(`${heading(level, title)}${headBits.length ? ` — ${headBits.join(" · ")}` : ""}`);
 		if (summary) blocks.push(`_${summary}_`);
-		if (
-			Array.isArray(record.tools) &&
-			record.tools.every(
-				(row) =>
-					isObject(row) &&
-					typeof (row as { name?: unknown }).name === "string" &&
-					typeof (row as { label?: unknown }).label === "string" &&
-					typeof (row as { summary?: unknown }).summary === "string",
-			)
-		) {
-			const tools = record.tools as Array<{ name: string; label: string; summary: string }>;
-			blocks.push(
-				table(
-					["Tool", "Label", "Summary"],
-					tools.map((tool) => [`\`${tool.name}\``, tool.label, tool.summary]),
-				),
-			);
-		} else {
-			blocks.push(String(record.body));
-		}
+		blocks.push(String(record.body));
 		for (const [key, value] of Object.entries(record)) {
 			if (
 				key === "body" ||
@@ -388,11 +369,7 @@ function renderObject(record: StructuredRecord, level: number): string {
 				key === "kind" ||
 				key === "section" ||
 				key === "section_anchor" ||
-				key === "tools" ||
-				key === "headings" ||
-				key === "hint" ||
 				key === "outline" ||
-				key === "oversized" ||
 				key === "body_chars"
 			) {
 				continue;

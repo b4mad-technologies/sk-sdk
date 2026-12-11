@@ -81,17 +81,17 @@ a different audience, not served through `spellkave_docs` — see
 
 **Modding Docs** — execution mode `parallel`.
 
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with each page's summary; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index: one 'id | title | kind | summary' line per page, or shorter forms (shape 'index'); `query` returns up to 10 ranked hits the same way (shape 'hits'). `doc` returns a short page whole, else an outline naming its sections; `section` opens one, past 8,000 characters in parts ('Heading (part 2)') unless `full` is set. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `doc` | no | string |  | Exact doc id: the `rel` of an index entry or a hit. |
-| `doc_paths` | no | array<string> |  | With `query`: search only docs whose id equals one of these strings, or starts with one ending in '/', e.g. ['patterns/']. |
-| `full` | no | boolean |  | With `doc`: the whole doc or `section`, whatever its size; `outline` wins over it unless `section` is set. |
-| `limit` | no | number |  | With `query`: most hits returned, default 3. |
-| `outline` | no | boolean |  | With `doc`: the body becomes title, summary and the list of headings, with the doc's worked example kept; `section` wins over it. |
+| `doc` | no | string |  | Exact doc id: the first column of an index or hit line. |
+| `doc_paths` | no | array<string> |  | Ids, folders ending '/', id prefixes ending '*', or kinds, e.g. ['patterns/']; narrows `query` or, alone, lists them. |
+| `full` | no | boolean |  | With `doc`: the whole page with its worked example, or the whole `section`, whatever its size. |
+| `limit` | no | number |  | With `query`: most hits returned, default 3, at most 10. |
+| `outline` | no | boolean |  | With `doc`: the outline (title, summary, sections) even for a short page; `section` and `full` win over it. |
 | `query` | no | string |  | Search text, e.g. 'reaction window'; docs that contain more of its words rank higher. Ignored when `doc` is set. |
-| `section` | no | string |  | With `doc`: heading text or anchor of one section, e.g. 'Fact shape', or 'Parent > Heading' for a repeated name; that heading with all its subheadings comes back. Ignored without `doc`. |
+| `section` | no | string |  | With `doc`: heading text or anchor of one section, e.g. 'Fact shape', 'Parent > Heading' for a repeated name, or 'Worked example'; with all its subheadings. Ignored without `doc`. |
 
 ### Example
 
@@ -109,7 +109,7 @@ Result:
   "metadata": {
     "document_id": "index",
     "corpus_revision": "<packaged-corpus-revision>",
-    "content_status": "unverified",
+    "content_status": "implemented",
     "supported_surfaces": [
       "cli",
       "local-mcp"
@@ -117,121 +117,40 @@ Result:
     "server_revision": "unknown",
     "compatibility": "unknown"
   },
-  "index": [
-    {
-      "metadata": {
-        "document_id": "first-place",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Start here",
-      "rel": "first-place",
-      "title": "Your first place with AUTHOR tools",
-      "kind": "tutorial",
-      "summary": "Build a playable clearing with AUTHOR tools in a runner-provided empty world and leave a mark as its player.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "first-world",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Start here",
-      "rel": "first-world",
-      "title": "From an empty world to DM and player agents",
-      "kind": "tutorial",
-      "summary": "Start from an empty world, let a DM agent author a place, then let a player agent act in it.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "topics/first-place",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Recipes",
-      "rel": "topics/first-place",
-      "title": "Your first place in an empty world",
-      "kind": "recipe",
-      "summary": "One manifest gives a new world a place with two spots and a path between them.",
-      "has_example": true
-    },
-    {
-      "metadata": {
-        "document_id": "behavior-composition",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "behavior-composition",
-      "title": "Behavior composition — the ActorBehavior layer",
-      "kind": "guide",
-      "summary": "Turn one declarative ActorBehavior object into the full capability/outcome/affordance/action/consequence chain.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "damage-type-routing",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "damage-type-routing",
-      "title": "Damage-type routing pattern",
-      "kind": "guide",
-      "summary": "Author typed damage via a delta_source DSL expression that reads target resistance/immunity tags.",
-      "has_example": true
-    },
-    {
-      "metadata": {
-        "document_id": "dm-oversight",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "dm-oversight",
-      "title": "Defining a DM: region oversight (see-as extent)",
-      "kind": "guide",
+  "ids": [
+    "first-place",
+    "first-world",
+    "topics/first-place",
+    "behavior-composition",
+    "damage-type-routing",
+    "dm-oversight",
+    "fixture-correctness",
+    "getting-started-with-verbs",
+    "interaction-dsl-and-world-authoring",
+    "metadata-attachments",
+    "patterns/consumable-inventory-consume",
+    "patterns/container-with-loot",
+    "patterns/cross-party-capability-gate",
+    "patterns/equip-gated-modifier",
+    "personas/access",
+    "player/workflows",
+    "rule-bench",
+    "spell-authoring-best-practices",
+    "actor-identity-bindings",
+    "condition-capability-grant-and-suppression",
+    "has-item-dead-in-manipulate",
+    "aoe-damage-spell",
+    "authored-dark-cave",
+    "communicate-with-actor",
+    "definition-seed-statblock",
+    "spatial-minimal-cell",
+    "spell-identity-minimal",
+    "weighted-int-roll-table"
+  ],
+  "index_form": "full",
+  "total": 28
+}
 ```
-
-Result shortened: the first 3,885 of 18,804 characters are shown.
 
 ## `spellkave_query`
 

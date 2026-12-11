@@ -3,6 +3,7 @@ import type { TSchema } from "typebox";
 import { DOCS_TOOL } from "./authoring-tool-names";
 import { getToolContract, type ToolContract } from "./metadata";
 import { modelToolDescription } from "./tool-examples";
+import { DOCS_MODES_TEXT, DOCS_UNKNOWN_TEXT } from "./authoring-schemas";
 
 export { DOCS_AUDIENCES, type DocsAudience } from "@spellkave/world-model/docs-metadata";
 
@@ -30,10 +31,11 @@ const PLAYER_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
 	query:
 		"Search text, e.g. 'refusal'; docs that contain more of its words rank higher. Ignored when `doc` is set.",
 	section:
-		"With `doc`: heading text or anchor of one section, e.g. 'Orient', or 'Parent > Heading' for a repeated name; that heading with all its subheadings comes back. Ignored without `doc`.",
-	outline: "With `doc`: the body becomes title, summary and the list of headings; `section` wins over it.",
+		"With `doc`: heading text or anchor of one section, e.g. 'Orient', or 'Parent > Heading' for a repeated name; with all its subheadings. Ignored without `doc`.",
+	outline: "With `doc`: the outline (title, summary, sections) even for a short page; `section` and `full` win over it.",
+	full: "With `doc`: the whole page or the whole `section`, whatever its size.",
 	doc_paths:
-		"With `query`: search only docs whose id equals or contains one of these strings, e.g. ['player/'].",
+		"Ids, folders ending '/', id prefixes ending '*', or kinds, e.g. ['player/']; narrows `query` or, alone, lists them.",
 };
 
 /** The AUTHOR schema as plain JSON with the player field texts; the contract stays untouched. */
@@ -56,11 +58,7 @@ const PLAYER_DOCS_TEXT = {
 	label: "Spellkave Help",
 	description:
 		"Read the packaged Spellkave help; reading needs no character or grant and changes nothing in the world, though the server offering this tool may itself need a world connection. " +
-		"Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); " +
-		"`query` returns ranked hits (shape 'hits') with each page's summary; " +
-		"`doc` returns that document (shape 'doc'). " +
-		"A document over 8,000 characters comes back as an outline unless `section` or `full` is set. " +
-		"An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings. " +
+		`${DOCS_MODES_TEXT} ${DOCS_UNKNOWN_TEXT} ` +
 		"To act in the world use the offered gameplay tools; doc 'player/workflows' explains the observe, attempt and recover loop.",
 };
 let playerPresentation: DocsToolPresentation | undefined;

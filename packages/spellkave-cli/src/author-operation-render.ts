@@ -22,11 +22,14 @@ export async function renderAuthorResult(result: AuthorToolResult<unknown>, reje
 	readonly projectRecord?: AuthorRecordProjection;
 }) {
 	const { definition: def, io, resultKind } = options;
-	if (def.name === DOCS_TOOL && !rejected && options.humanDocs && typeof result.details === "object" && result.details !== null && "doc" in result.details) {
-		const doc = result.details.doc as { body?: unknown } | undefined;
-		if (typeof doc?.body === "string" && io.withFormat) {
-			io.withFormat("human").rawHuman(doc.body.trimEnd()); return;
-		}
+	const emitNext = () => {
+		if (options.emitHints && !rejected && def.cli?.examples !== undefined) io.hint(["Next:", ...def.cli.examples.map(example => `  ${example.command} — ${example.description}`)].join("\n"));
+	};
+	// Docs answers carry their text in content; a person reads it as is.
+	if (def.name === DOCS_TOOL && options.humanDocs && io.withFormat) {
+		io.withFormat("human").rawHuman(resultText(result).trimEnd());
+		emitNext();
+		return;
 	}
 	const projectedDetails = resultKind !== undefined && typeof result.details === "object" && result.details !== null && !Array.isArray(result.details)
 		? result.details as Record<string, unknown> : undefined;
@@ -39,5 +42,5 @@ export async function renderAuthorResult(result: AuthorToolResult<unknown>, reje
 		? { kind: "tool_result", tool: def.name, ok: !rejected, text: resultText(result), details, ...options.publisher }
 		: { kind: resultKind, ok: !rejected, ...(projectedKind === undefined ? {} : { rowKind: projectedKind }), ...projectedBody, ...options.publisher };
 	io.record(options.projectRecord && projectedDetails !== undefined ? options.projectRecord(record, io.format, options.binding) : record);
-	if (options.emitHints && !rejected && def.cli?.examples !== undefined) io.hint(["Next:", ...def.cli.examples.map(example => `  ${example.command} — ${example.description}`)].join("\n"));
+	emitNext();
 }

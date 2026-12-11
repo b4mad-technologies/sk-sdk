@@ -10,22 +10,22 @@
 		},
 		"doc": {
 			"type": "string",
-			"description": "Exact doc id: the `rel` of an index entry or a hit.",
+			"description": "Exact doc id: the first column of an index or hit line.",
 			"x-source": "derived"
 		},
 		"section": {
 			"type": "string",
-			"description": "With `doc`: heading text or anchor of one section, e.g. 'Fact shape', or 'Parent > Heading' for a repeated name; that heading with all its subheadings comes back. Ignored without `doc`.",
+			"description": "With `doc`: heading text or anchor of one section, e.g. 'Fact shape', 'Parent > Heading' for a repeated name, or 'Worked example'; with all its subheadings. Ignored without `doc`.",
 			"x-source": "derived"
 		},
 		"outline": {
 			"type": "boolean",
-			"description": "With `doc`: the body becomes title, summary and the list of headings, with the doc's worked example kept; `section` wins over it.",
+			"description": "With `doc`: the outline (title, summary, sections) even for a short page; `section` and `full` win over it.",
 			"x-source": "derived"
 		},
 		"full": {
 			"type": "boolean",
-			"description": "With `doc`: the whole doc or `section`, whatever its size; `outline` wins over it unless `section` is set.",
+			"description": "With `doc`: the whole page with its worked example, or the whole `section`, whatever its size.",
 			"x-source": "derived"
 		},
 		"doc_paths": {
@@ -34,12 +34,12 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "With `query`: search only docs whose id equals one of these strings, or starts with one ending in '/', e.g. ['patterns/'].",
+			"description": "Ids, folders ending '/', id prefixes ending '*', or kinds, e.g. ['patterns/']; narrows `query` or, alone, lists them.",
 			"x-source": "derived"
 		},
 		"limit": {
 			"type": "number",
-			"description": "With `query`: most hits returned, default 3.",
+			"description": "With `query`: most hits returned, default 3, at most 10.",
 			"x-source": "derived"
 		}
 	},

@@ -66,6 +66,7 @@ import {
 	flattenManifestDiff,
 	inspectManifest,
 	type AuthoringDoc,
+	type AuthoringDocSection,
 	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
@@ -88,6 +89,7 @@ import { type OperationContext } from "@spellkave/tool-contracts/operation";
 import {
 	authoringCollectionMetadata,
 	authoringDocMetadata,
+	getAuthoringDoc,
 	isIndexedAuthoringDoc,
 	listAuthoringDocs,
 	queryAuthoringDocs,
@@ -162,6 +164,30 @@ import {
 	withoutRedundantScaffoldBundles,
 	writeRowsToolDef,
 } from "./authoring-verbs";
+import {
+	cutLine,
+	DOC_FETCH_ENVELOPE_CHARS,
+	DOC_SECTION_CHARS,
+	type DocsAnswer,
+	DOCS_ECHO_CHARS,
+	type DocsIndexDetails,
+	type DocsIndexPage,
+	DOCS_QUERY_LIMIT_MAX,
+	docsEnvelopeChars,
+	docsIndexAnswer,
+	docsLine,
+	docsPathBase,
+	echo,
+	insertAfter,
+	mismatchLine,
+	type OutlineSection,
+	outlineSectionLines,
+	parsePartSelector,
+	sectionPart,
+	selectDocsPages,
+	WORKED_EXAMPLE_SECTION,
+} from "./docs-answer";
+export * from "./docs-answer";
 import { canIToolDef } from "./can-i-tools";
 import { explainToolDef } from "./explain-tools";
 import { describeToolDef, getToolDef } from "./get-describe-tools";
@@ -354,50 +380,10 @@ export interface DocQueryHit {
 	summary: string;
 	/** Relevance score (higher = more keyword/heading matches). */
 	score: number;
-	/** The page summary, kept under its older name for callers that read it. */
-	excerpt: string;
-	/** The page summary, kept under its older name — NOT the packaged body. */
-	body: string;
 	/** Full packaged body size in characters (so callers know the cost of `--doc`). */
 	body_chars: number;
 	/** See {@link DocIndexEntry.has_example}. */
 	has_example: boolean;
-}
-
-/**
- * One doc fetched by id (#1983). Default progressive path for large docs is
- * outline (headings) unless `section` or `full` is set.
- */
-export interface DocFetchResult {
-	/** Additive provenance; absent server evidence stays explicitly unknown. */
-	metadata?: DocsMetadata;
-	rel: string;
-	title: string;
-	kind: string;
-	summary: string;
-	tags: string[];
-	body: string;
-	/** Present when the caller requested a single section. */
-	section?: string;
-	section_anchor?: string;
-	/** True when this payload is headings-only (oversized doc without section/full). */
-	outline?: boolean;
-	/** Heading outline for navigation (always present on outline; often on oversized full too). */
-	headings?: string[];
-	/** Full body character count before any truncation/outline substitution. */
-	body_chars?: number;
-	/** True when the full body exceeds {@link DOC_OVERSIZE_CHARS} and was not force-fetched. */
-	oversized?: boolean;
-	/** Next-step hint when outline/oversized gates fire. */
-	hint?: string;
-	/**
-	 * Structured tool index for `tool-reference` outlines — name/label/summary
-	 * and group per AUTHOR verb, listed by group (not nested heading spam).
-	 */
-	tools?: Array<{ name: string; label: string; summary: string; group?: string }>;
-	walkthrough?: string;
-	toml?: string;
-	expectedDiagnostics?: string[];
 }
 
 export interface DocQueryOptions {
@@ -410,18 +396,6 @@ export interface DocQueryOptions {
 }
 
 const DEFAULT_QUERY_LIMIT = 3;
-/**
- * Full-doc body over this size defaults to outline unless `section` or `full`
- * is set (~2k tokens at 4 chars/token).
- */
-export const DOC_OVERSIZE_CHARS = 8000;
-/**
- * A `section` answer over this size becomes the section's own text plus a list of its
- * subsections unless `full` is set. The largest tool entry in `tool-reference` is about
- * 18,000 characters and must still come back whole.
- */
-export const SECTION_OUTLINE_CHARS = 20_000;
-
 const DOC_TOPIC_ORDER = [
 	"Start here",
 	"Recipes",
@@ -559,26 +533,130 @@ function groupToolCatalog(tools: ReadonlyArray<{ name: string; label: string; su
 }
 
 function renderToolReferenceIndex(tools: readonly ToolCatalogEntry[]): string {
-	const rows = tools
-		.map((tool) => `| ${tool.group === undefined ? "" : `\`${tool.group}\``} | \`${tool.name}\` | ${tool.label} | ${tool.summary.replace(/\|/g, "\\|")} |`)
-		.join("\n");
+	const names = (group: string | undefined) => tools.filter((tool) => tool.group === group).map((tool) => tool.name);
+	const ungrouped = names(undefined);
 	return [
 		"# Tool reference — AUTHOR verbs",
 		"",
-		`${tools.length} tools. Open one tool's whole entry (description, every parameter table, examples) by passing its name as \`section\` (e.g. section \`spellkave_define_session\`).`,
+		`${tools.length} tools by group. Open one tool's whole entry (description, parameters, examples) with its name as section, e.g. section "spellkave_define_session"; full:true gives the whole reference.`,
 		"",
-		"Tools are listed by group; a group gathers tools that are used together:",
-		"",
-		...TOOL_GROUPS.map(({ id, purpose }) => `- \`${id}\`: ${purpose}`),
-		"",
-		"| Group | Tool | Label | Summary |",
-		"|---|---|---|---|",
-		rows,
-		"",
-		"_Parameter tables and executed examples live on each tool page — not in this index._",
+		...TOOL_GROUPS.flatMap(({ id, purpose }) => {
+			const group = names(id);
+			return group.length ? [`- ${id} (${purpose.replace(/\.$/, "")}): ${group.join(", ")}`] : [];
+		}),
+		...(ungrouped.length ? [`- other: ${ungrouped.join(", ")}`] : []),
 	].join("\n");
 }
 
+/** Structured facts of one fetched page; its text travels in the answer's content. */
+export interface DocFetchDetails {
+	metadata?: DocsMetadata;
+	rel: string;
+	kind: string;
+	/** General-to-specific navigation group, as in the index order. */
+	topic: string;
+	tags: string[];
+	/** Characters of the whole page body. */
+	body_chars: number;
+	/** Whether the page has a worked example, opened with section {@link WORKED_EXAMPLE_SECTION}. */
+	has_example: boolean;
+	/** Characters of the worked example text. */
+	example_chars?: number;
+	/** The heading answered, when `section` was set: a name `section` accepts. */
+	section?: string;
+	section_anchor?: string;
+	/** True when the text is the page outline rather than its body. */
+	outline?: boolean;
+	/** True when a long section came in parts; `section_chars` gives its whole size. */
+	truncated?: boolean;
+	section_chars?: number;
+	/** The part answered and the number of parts, when `truncated`. */
+	part?: number;
+	parts?: number;
+}
+
+type UnknownSection = {
+	error: "unknown_section";
+	id: string;
+	section: string;
+	/** Section names as `section` accepts them. */
+	sections: OutlineSection[];
+	/** Set when more than one heading matches; each as `Parent > Heading`. */
+	matches?: string[];
+	/** Set when the section exists but has fewer parts than asked. */
+	heading?: string;
+	parts?: number;
+};
+
+/** The worked example as text: walkthrough, the manifest, and the diagnostics it is checked against. */
+function workedExampleText(doc: AuthoringDoc): string | undefined {
+	if (doc.toml === undefined) return undefined;
+	return [
+		...(doc.walkthrough ? [doc.walkthrough.trim(), ""] : []),
+		"```toml",
+		doc.toml.trimEnd(),
+		"```",
+		...(doc.expectedDiagnostics?.length ? ["", `Expected diagnostics: ${doc.expectedDiagnostics.join(", ")}`] : []),
+	].join("\n");
+}
+
+/** A fetched page as the answer's details: its metadata once, at the top. */
+function docDetails(details: DocFetchDetails): DocsResult {
+	const { metadata, ...doc } = details;
+	return { shape: "doc", ...(metadata === undefined ? {} : { metadata }), doc };
+}
+
+/**
+ * Every heading of a page under the name `section` accepts for it: its own
+ * text, or `Parent > Heading` when that text is not unique.
+ */
+export function docSectionNames(body: string): OutlineSection[] {
+	const sections = listAuthoringDocSections(body);
+	const parents: (number | undefined)[] = [];
+	const stack: number[] = [];
+	sections.forEach((section, index) => {
+		while (stack.length > 0 && (sections[stack[stack.length - 1] as number]?.level ?? 0) >= section.level) stack.pop();
+		parents.push(stack[stack.length - 1]);
+		stack.push(index);
+	});
+	// A heading's name is its own text when no other heading has the same
+	// text; else it is prefixed by as many ancestors as make it unique
+	// ('Parent > Heading', 'Grand > Parent > Heading'). A test resolves every name.
+	const chains = sections.map((section, index) => {
+		const chain = [section.heading];
+		for (let up = parents[index]; up !== undefined; up = parents[up]) chain.unshift((sections[up] as AuthoringDocSection).heading);
+		return chain;
+	});
+	const counts = new Map<string, number>();
+	const key = (chain: readonly string[], depth: number) => chain.slice(-depth - 1).join(" > ").toLowerCase();
+	for (const chain of chains) for (let depth = 0; depth < chain.length; depth += 1) {
+		counts.set(key(chain, depth), (counts.get(key(chain, depth)) ?? 0) + 1);
+	}
+	return sections.map((section, index) => {
+		const chain = chains[index] as string[];
+		let depth = 0;
+		while (depth < chain.length - 1 && (counts.get(key(chain, depth)) ?? 0) > 1) depth += 1;
+		return { name: chain.slice(-depth - 1).join(" > "), level: section.level };
+	});
+}
+
+/** Whether `section` names the worked example. */
+function isWorkedExample(section: string): boolean {
+	return section.trim().toLowerCase() === WORKED_EXAMPLE_SECTION.toLowerCase();
+}
+
+/** Room a section part leaves for its own note at the top. */
+const PART_NOTE_CHARS = 600;
+/** Subsection names a part's note lists, at most this many characters. */
+const PART_SUBSECTIONS_CHARS = 300;
+
+/**
+ * Fetch ONE page by its exact corpus id: the whole body when the answer fits
+ * {@link DOC_FETCH_ENVELOPE_CHARS}, else its outline; one `section` (in parts of
+ * at most {@link DOC_SECTION_CHARS} unless `full`, the next one named
+ * `Heading (part 2)`); or with `full` the whole body and its worked example.
+ * The id is resolved against the packaged corpus only.
+ */
 export function fetchDoc(
 	id: string,
 	opts: {
@@ -589,158 +667,150 @@ export function fetchDoc(
 		/** Host-fixed reader view; a doc outside it answers like an unknown id. */
 		audience?: DocsAudience;
 	} = {},
-):
-	| DocFetchResult
-	| undefined
-	| {
-			error: "unknown_section";
-			id: string;
-			section: string;
-			headings: string[];
-			/** Set when more than one heading matches; each as `Parent > Heading`. */
-			matches?: string[];
-	  } {
+): DocsAnswer<DocFetchDetails> | undefined | UnknownSection {
+	const audience = opts.audience ?? "author";
 	const doc = listAuthoringDocs().find(
-		(candidate) =>
-			candidate.id === id && isAuthoringDocForAudience(candidate, opts.audience ?? "author"),
+		(candidate) => candidate.id === id && isAuthoringDocForAudience(candidate, audience),
 	);
 	if (doc === undefined) return undefined;
-	const withPublicationNote = (body: string) => doc.publication?.content_status === "unverified"
-		? `Unverified: Not yet verified against the current world; may be wrong.\n\n${body}`
-		: body;
-	const headings = listAuthoringDocSections(doc.body).map((s) => s.heading);
-	const bodyChars = doc.body.length;
-	const oversized = bodyChars > DOC_OVERSIZE_CHARS;
-	const metadataFor = (body: string) =>
-		withDocsVersionEvidence(
-			authoringDocMetadata(id, body, opts.audience ?? "author"),
-			opts.versionEvidence,
-		);
-
-	// Explicit section always wins. It returns the heading's whole subtree, so
-	// a tool name in tool-reference brings every nested parameter table and
-	// the tool's examples. A subtree over SECTION_OUTLINE_CHARS (a document's
-	// title, a long chapter) answers with its own text and its subsections
-	// unless `full` is set.
-	if (opts.section !== undefined && opts.section.trim() !== "") {
-		const lookup = findAuthoringDocSection(doc.body, opts.section);
-		if (lookup.kind !== "found") {
-			return {
-				error: "unknown_section",
-				id,
-				section: opts.section,
-				headings,
-				...(lookup.kind === "ambiguous" ? { matches: lookup.matches } : {}),
-			};
-		}
-		const hit = lookup.section;
-		const sectionOutline = hit.body.length > SECTION_OUTLINE_CHARS && opts.full !== true;
-		const body = sectionOutline
-			? [
-					lookup.ownBody.trimEnd(),
-					"",
-					"Subsections:",
-					...lookup.subsections.map((subsection) => `- ${subsection}`),
-					"",
-					`_The whole section is ${hit.body.length} chars. Open one subsection with \`section\`, or set \`full\` for all of it._`,
-				].join("\n")
-			: hit.body;
-		return {
-			rel: doc.id,
-			metadata: metadataFor(body),
-			title: doc.title,
-			kind: doc.kind,
-			summary: doc.summary,
-			tags: doc.tags,
-			body: withPublicationNote(body),
-			section: hit.heading,
-			section_anchor: hit.anchor,
-			body_chars: bodyChars,
-			headings,
-			...(sectionOutline
-				? {
-						outline: true,
-						oversized: true,
-						hint: "Pass one subsection as section, or set full for the whole section.",
-					}
-				: {}),
-		};
-	}
-
-	// Outline-only (explicit, or default for oversized docs without --full).
-	const wantOutline = opts.outline === true || (oversized && opts.full !== true);
-	if (wantOutline) {
-		// tool-reference: clean verb index (name/label/summary), not nested heading spam.
-		if (doc.id === "tool-reference") {
-			const tools = groupToolCatalog(parseToolReferenceCatalog(doc.body));
-			return {
-				rel: doc.id,
-				metadata: metadataFor(""),
-				title: doc.title,
-				kind: doc.kind,
-				summary: doc.summary,
-				tags: doc.tags,
-				body: renderToolReferenceIndex(tools),
-				outline: true,
-				tools,
-				headings: tools.map((tool) => tool.name),
-				body_chars: bodyChars,
-				oversized: true,
-				hint: "Pass a tool name as section, e.g. section 'spellkave_define_session'.",
-			};
-		}
-		const outlineBody = [
-			`# ${doc.title}`,
-			"",
-			doc.summary,
-			"",
-			"## Headings",
-			...headings.map((h) => `- ${h}`),
-			"",
-			`_Full body is ${bodyChars} chars. Open one heading with \`section\`, or set \`full\` only if you need the entire document._`,
-		].join("\n");
-		return {
-			rel: doc.id,
-			metadata: metadataFor(""),
-			title: doc.title,
-			kind: doc.kind,
-			summary: doc.summary,
-			tags: doc.tags,
-			body: withPublicationNote(outlineBody),
-			outline: true,
-			headings,
-			body_chars: bodyChars,
-			oversized: oversized || undefined,
-			hint: `Pass one heading as section, or set full for the whole document.`,
-			// Worked manifests stay on the doc payload even in outline mode (#1983).
-			...(doc.walkthrough === undefined ? {} : { walkthrough: doc.walkthrough }),
-			...(doc.toml === undefined ? {} : { toml: doc.toml }),
-			...(doc.expectedDiagnostics === undefined
-				? {}
-				: { expectedDiagnostics: doc.expectedDiagnostics }),
-		};
-	}
-
-	// Full body (small docs, or oversized with explicit --full).
-	return {
+	const metadata = withDocsVersionEvidence(authoringDocMetadata(id, "", audience), opts.versionEvidence);
+	// What a reader must see first: the page is unverified, or the server differs.
+	const notes = [
+		...(doc.publication?.content_status === "unverified"
+			? ["Unverified: Not yet verified against the current world; may be wrong."]
+			: []),
+		...(mismatchLine(metadata) ? [mismatchLine(metadata) as string] : []),
+	];
+	const noted = (text: string) => (notes.length ? `${notes.join("\n")}\n\n${text}` : text);
+	const example = workedExampleText(doc);
+	// A page may have its own 'Worked example' heading; the example file then joins that section.
+	const ownExample = listAuthoringDocSections(doc.body).some((section) => isWorkedExample(section.heading));
+	const sectionNames = (): OutlineSection[] => {
+		const named = docSectionNames(doc.body);
+		return example === undefined || ownExample ? named : [...named, { name: WORKED_EXAMPLE_SECTION, level: 2 }];
+	};
+	const details = (extra: Partial<DocFetchDetails> = {}): DocFetchDetails => ({
+		// The page's links are in its text; the metadata does not list them again.
+		metadata,
 		rel: doc.id,
-		metadata: metadataFor(doc.body),
-		title: doc.title,
 		kind: doc.kind,
-		summary: doc.summary,
+		topic: docTopic(doc),
 		tags: doc.tags,
-		body: withPublicationNote(doc.body),
-		body_chars: bodyChars,
-		headings: oversized ? headings : undefined,
-		oversized: oversized || undefined,
-		hint: oversized
-			? `Large doc (${bodyChars} chars). Prefer section; full was set.`
-			: undefined,
-		...(doc.walkthrough === undefined ? {} : { walkthrough: doc.walkthrough }),
-		...(doc.toml === undefined ? {} : { toml: doc.toml }),
-		...(doc.expectedDiagnostics === undefined
-			? {}
-			: { expectedDiagnostics: doc.expectedDiagnostics }),
+		body_chars: doc.body.length,
+		has_example: example !== undefined,
+		...(example === undefined ? {} : { example_chars: example.length }),
+		...extra,
+	});
+
+	if (opts.section !== undefined && opts.section.trim() !== "") {
+		// The whole name first: a real heading may read 'Migration (part 2)'.
+		const whole_ = findAuthoringDocSection(doc.body, opts.section);
+		const wantsExampleWhole = example !== undefined && !ownExample && isWorkedExample(opts.section);
+		const asked = whole_.kind === "found" || wantsExampleWhole ? { section: opts.section, part: 1 } : parsePartSelector(opts.section);
+		let text: string;
+		let heading: string;
+		let anchor: string | undefined;
+		let subsections: string[] = [];
+		if (example !== undefined && !ownExample && isWorkedExample(asked.section)) {
+			text = example;
+			heading = WORKED_EXAMPLE_SECTION;
+		} else {
+			const lookup = asked.section === opts.section ? whole_ : findAuthoringDocSection(doc.body, asked.section);
+			if (lookup.kind !== "found") {
+				return {
+					error: "unknown_section",
+					id,
+					section: opts.section,
+					sections: sectionNames(),
+					...(lookup.kind === "ambiguous" ? { matches: lookup.matches } : {}),
+				};
+			}
+			heading = lookup.section.heading;
+			anchor = lookup.section.anchor;
+			subsections = lookup.subsections;
+			text = example !== undefined && isWorkedExample(heading)
+				? `${lookup.section.body.trimEnd()}\n\n${example}`
+				: lookup.section.body;
+		}
+		const whole = text.length;
+		const room = DOC_SECTION_CHARS - noted("").length;
+		if (opts.full === true || (whole <= room && asked.part === 1)) {
+			return {
+				text: noted(text),
+				details: details({ section: heading, ...(anchor === undefined ? {} : { section_anchor: anchor }) }),
+			};
+		}
+		const piece = sectionPart(text, asked.part, room - PART_NOTE_CHARS);
+		if (piece === undefined) {
+			const parts = sectionPart(text, 1, room - PART_NOTE_CHARS)?.parts ?? 1;
+			return { error: "unknown_section", id, section: opts.section, sections: sectionNames(), heading, parts };
+		}
+		const name = cutLine(heading, DOCS_ECHO_CHARS);
+		const listed: string[] = [];
+		for (const subsection of subsections) {
+			const quoted = `"${cutLine(subsection, DOCS_ECHO_CHARS)}"`;
+			if ([...listed, quoted].join(", ").length > PART_SUBSECTIONS_CHARS) break;
+			listed.push(quoted);
+		}
+		const more = subsections.length - listed.length;
+		const note = [
+			`_Part ${asked.part} of ${piece.parts} of section "${name}" (${whole} chars)`,
+			piece.last ? "" : `; next: section "${name} (part ${asked.part + 1})"`,
+			"; full:true gives all of it",
+			listed.length ? `; or open a subsection: ${listed.join(", ")}${more ? ` and ${more} more` : ""}` : "",
+			"._",
+		].join("");
+		return {
+			text: noted(`${note}\n\n${piece.text}`),
+			details: details({
+				section: heading,
+				...(anchor === undefined ? {} : { section_anchor: anchor }),
+				truncated: true,
+				section_chars: whole,
+				part: asked.part,
+				parts: piece.parts,
+			}),
+		};
+	}
+
+	if (opts.full === true) {
+		let text = doc.body;
+		if (example !== undefined) {
+			const own = ownExample ? findAuthoringDocSection(doc.body, WORKED_EXAMPLE_SECTION) : undefined;
+			text = own?.kind === "found"
+				? insertAfter(doc.body, own.section.body, example)
+				: `${doc.body.trimEnd()}\n\n## ${WORKED_EXAMPLE_SECTION}\n\n${example}`;
+		}
+		return { text: noted(text), details: details() };
+	}
+
+	if (opts.outline !== true) {
+		const whole = { text: noted(doc.body), details: details() };
+		if (docsEnvelopeChars({ text: whole.text, details: docDetails(whole.details) }) <= DOC_FETCH_ENVELOPE_CHARS) return whole;
+	}
+
+	// tool-reference: the verb catalog by group, not its nested headings.
+	if (doc.id === "tool-reference") {
+		return {
+			text: noted(renderToolReferenceIndex(groupToolCatalog(parseToolReferenceCatalog(doc.body)))),
+			details: details({ outline: true }),
+		};
+	}
+	return {
+		text: noted(
+			[
+				`# ${doc.title}`,
+				"",
+				doc.summary,
+				"",
+				"Sections (pass one as section):",
+				...outlineSectionLines(sectionNames()),
+				"",
+				`full:true gives the whole page, ${doc.body.length} chars` +
+					(example === undefined ? "." : `, with the worked example (${example.length} chars, also section "${WORKED_EXAMPLE_SECTION}").`),
+			].join("\n"),
+		),
+		details: details({ outline: true }),
 	};
 }
 
@@ -764,11 +834,11 @@ export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHi
 	// applies to the candidate set, not to an already-truncated result page.
 	// Naming a reference page (e.g. 'dsl-grammar') searches it, though plain
 	// search leaves reference pages out. A path ending in '/' names a folder.
-	const named = (id: string) =>
-		opts.docPaths?.some((p) => id === p || (p.endsWith("/") && id.startsWith(p))) ?? false;
 	const candidate = opts.docPaths
 		? (doc: AuthoringDoc) =>
-				named(doc.id) && isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience)
+				selectDocsPages([doc], opts.docPaths ?? []).length > 0 &&
+				isSupportedAuthoringDoc(doc) &&
+				isAuthoringDocForAudience(doc, audience)
 		: (doc: AuthoringDoc) => visible.has(doc.id);
 	return queryAuthoringDocs(query, Number.MAX_SAFE_INTEGER, candidate)
 		.slice(0, limit)
@@ -779,47 +849,51 @@ export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHi
 			kind: item.kind,
 			summary: item.summary,
 			score,
-			excerpt: item.summary,
-			body: item.summary,
 			body_chars: item.body.length,
 			has_example: item.toml !== undefined,
 		}));
 }
 
-/** The merged tool's three shapes: the bounded index, ranked hits, or one whole doc. */
+/**
+ * Structure of a `spellkave_docs` answer; the text a model reads travels beside
+ * it (see {@link answerDocs}). Nothing the text carries is repeated here except
+ * the selectors a program passes back: `ids`, `groups` and `matches`.
+ */
 export type DocsResult = { metadata?: DocsMetadata } & (
-	| { shape: "index"; index: DocIndexEntry[] }
-	| { shape: "hits"; hits: DocQueryHit[] }
-	| { shape: "doc"; doc: DocFetchResult }
-	| { shape: "doc"; ok: false; doc: null; unknown_id: string; index: DocIndexEntry[] }
-	| {
-			shape: "doc";
-			ok: false;
-			doc: null;
-			unknown_section: string;
-			doc_id: string;
-			headings: string[];
-			matches?: string[];
-	  }
+	| ({ shape: "index" } & DocsIndexDetails)
+	| { shape: "hits"; ids: string[] }
+	| { shape: "doc"; doc: Omit<DocFetchDetails, "metadata"> }
+	| ({ shape: "doc"; ok: false; doc: null; error: "unknown_doc" } & DocsIndexDetails)
+	| { shape: "doc"; ok: false; doc: null; error: "unknown_section"; matches?: string[] }
 );
 
-/** Resolve the merged tool's shape: `doc` => one doc, else `query` => hits, else index. */
-export function resolveDocsResult(
+/** Closest names to `wanted` among `names`: shared start first, then shared characters. */
+function nearestDocNames(wanted: string, names: readonly string[], count = 5): string[] {
+	const shared = (name: string) => {
+		let prefix = 0;
+		while (prefix < Math.min(name.length, wanted.length) && name[prefix] === wanted[prefix]) prefix += 1;
+		const letters = [...new Set(wanted.toLowerCase())].filter((c) => name.toLowerCase().includes(c)).length;
+		return prefix * 100 + letters;
+	};
+	return [...names].sort((a, b) => shared(b) - shared(a) || a.localeCompare(b)).slice(0, count);
+}
+
+/**
+ * Answer one `spellkave_docs` call: `doc` => one page, else `query` => ranked
+ * hits, else the index (or, with `doc_paths`, the docs it selects). Index and
+ * hits are one `id | title | kind | summary` line per page in the text, with
+ * only the ids in the details; a large index degrades (see {@link docsIndexAnswer}).
+ */
+export function answerDocs(
 	params: Static<typeof DOCS_PARAMS>,
 	versionEvidence?: Readonly<DocsVersionEvidence>,
 	/** Fixed by the host from the role it serves; never a model argument. */
 	audience: DocsAudience = "author",
-): DocsResult {
-	const envelopeMetadata = (id?: string) =>
-		withDocsVersionEvidence(
-			id === undefined ? authoringCollectionMetadata(audience) : authoringDocMetadata(id, "", audience),
-			versionEvidence,
-		);
-	const index = () =>
-		docIndex(undefined, audience).map((entry) => ({
-			...entry,
-			metadata: withDocsVersionEvidence(entry.metadata, versionEvidence),
-		}));
+): DocsAnswer<DocsResult> {
+	const collection = withDocsVersionEvidence(authoringCollectionMetadata(audience), versionEvidence);
+	const preface = mismatchLine(collection);
+	const indexPages = (): DocsIndexPage[] =>
+		docIndex(undefined, audience).map(({ rel, title, kind, summary }) => ({ id: rel, title, kind, summary }));
 	if (params.doc !== undefined) {
 		const doc = fetchDoc(params.doc, {
 			section: params.section,
@@ -828,45 +902,128 @@ export function resolveDocsResult(
 			versionEvidence,
 			audience,
 		});
-		// An unknown id answers WITH the bounded index — the caller's next move
-		// is always "which ids exist", and making them ask again for it is a
-		// wasted round trip. It still reports `ok: false`, because being helpful
-		// about a miss must not make the miss look like a hit: a shell caller
-		// gating on `$?` (and the `sk` exit-code mapping) has to see a failure.
+		// An unknown id answers WITH the index: the caller's next move is always
+		// "which ids exist". It still reports `ok: false`, so a shell caller gating
+		// on `$?` (and the `sk` exit-code mapping) sees a failure.
 		if (doc === undefined) {
+			return docsIndexAnswer(indexPages(), {
+				lead: `Unknown doc "${echo(params.doc)}".`,
+				...(preface ? { preface } : {}),
+				metadata: collection,
+				extra: { shape: "doc" as const, ok: false as const, doc: null, error: "unknown_doc" as const },
+			});
+		}
+		if ("error" in doc) {
+			const choices = doc.matches
+				? outlineSectionLines(doc.matches.map((name) => ({ name, level: 1 })))
+				: outlineSectionLines(doc.sections);
+			if (doc.parts !== undefined && doc.heading !== undefined) {
+				const name = cutLine(doc.heading, DOCS_ECHO_CHARS);
+				const metadata = withDocsVersionEvidence(authoringDocMetadata(params.doc, "", audience), versionEvidence);
+				const mismatch = mismatchLine(metadata);
+				return {
+					text: [
+						...(mismatch ? [mismatch] : []),
+						`Section "${name}" has ${doc.parts} part${doc.parts === 1 ? "" : "s"}: pass "${name} (part 1)" to "${name} (part ${doc.parts})", or full:true.`,
+					].join("\n"),
+					details: { shape: "doc", metadata, ok: false, doc: null, error: "unknown_section" },
+				};
+			}
+			const head = doc.matches
+				? `Section "${echo(doc.section)}" matches several headings in ${doc.id}; pass one of:`
+				: `No section "${echo(doc.section)}" in ${doc.id}; pass one of:`;
+			const metadata = withDocsVersionEvidence(authoringDocMetadata(params.doc, "", audience), versionEvidence);
+			const mismatch = mismatchLine(metadata);
 			return {
-				shape: "doc",
-				metadata: envelopeMetadata(),
-				ok: false,
-				doc: null,
-				unknown_id: params.doc,
-				index: index(),
+				text: [...(mismatch ? [mismatch] : []), head, ...choices].join("\n"),
+				details: {
+					shape: "doc",
+					metadata,
+					ok: false,
+					doc: null,
+					error: "unknown_section",
+					...(doc.matches === undefined ? {} : { matches: doc.matches }),
+				},
 			};
 		}
-		if ("error" in doc && doc.error === "unknown_section") {
-			return {
-				shape: "doc",
-				metadata: envelopeMetadata(params.doc),
-				ok: false,
-				doc: null,
-				unknown_section: doc.section,
-				doc_id: doc.id,
-				headings: doc.headings,
-				...(doc.matches === undefined ? {} : { matches: doc.matches }),
-			};
-		}
-		return { shape: "doc", metadata: envelopeMetadata(params.doc), doc: doc as DocFetchResult };
+		return { text: doc.text, details: docDetails(doc.details) };
 	}
 	if (params.query === undefined) {
-		return { shape: "index", metadata: envelopeMetadata(), index: index() };
+		if (!params.doc_paths?.length) {
+			return docsIndexAnswer(indexPages(), {
+				...(preface ? { preface } : {}),
+				metadata: collection,
+				extra: { shape: "index" as const },
+			});
+		}
+		// `doc_paths` alone lists what it selects among the index pages, so a
+		// group's count is what this call lists; a reference page (never in the
+		// index) is listed when named by its exact id. Never an unverified page.
+		const listable = indexPages();
+		const references = listAuthoringDocs()
+			.filter((doc) => isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
+			.filter((doc) => params.doc_paths?.includes(doc.id) && !listable.some((page) => page.id === doc.id))
+			.map(({ id, title, kind, summary }) => ({ id, title, kind, summary }));
+		const pages = [...selectDocsPages(listable, params.doc_paths), ...references];
+		const paths = echo(params.doc_paths.join(", "));
+		if (pages.length === 0) {
+			const folders = [...new Set(listable.flatMap(({ id }) => (id.includes("/") ? [id.slice(0, id.indexOf("/") + 1)] : [])))];
+			const nearest = nearestDocNames(params.doc_paths[0] ?? "", [...folders, ...listable.map(({ id }) => id)]);
+			return {
+				text: [
+					...(preface ? [preface] : []),
+					`No docs in ${paths}. Nearest: ${nearest.join(", ")}. A folder ends in '/', a prefix in '*'.`,
+				].join("\n"),
+				details: { shape: "index", metadata: collection, ids: [], index_form: "full", total: 0 },
+			};
+		}
+		return docsIndexAnswer(pages, {
+			lead: `Docs in ${paths}:`,
+			...(preface ? { preface } : {}),
+			metadata: collection,
+			extra: { shape: "index" as const },
+			base: docsPathBase(params.doc_paths),
+		});
 	}
+	// Hits always keep their summaries: at most ten lines fit the list ceiling.
+	const limit = Math.min(params.limit && params.limit > 0 ? Math.trunc(params.limit) : DEFAULT_QUERY_LIMIT, DOCS_QUERY_LIMIT_MAX);
+	const hits = queryDocs(params.query, { docPaths: params.doc_paths, limit, audience });
+	const query = echo(params.query);
 	return {
-		shape: "hits",
-		metadata: envelopeMetadata(),
-		hits: queryDocs(params.query, { docPaths: params.doc_paths, limit: params.limit, audience }).map(
-			(hit) => ({ ...hit, metadata: withDocsVersionEvidence(hit.metadata, versionEvidence) }),
-		),
+		text: [
+			...(preface ? [preface] : []),
+			...(hits.length
+				? [
+						`${hits.length} hits for "${query}". Open one with doc "<id>".`,
+						"id | title | kind | summary",
+						...hits.map((hit) => docsLine({ id: hit.rel, title: hit.title, kind: hit.kind, summary: hit.summary })),
+					]
+				: [`No hits for "${query}". Call without query for the index.`]),
+		].join("\n"),
+		details: { shape: "hits", metadata: collection, ids: hits.map((hit) => hit.rel) },
 	};
+}
+
+/** The structure of a `spellkave_docs` answer, without its text. */
+export function resolveDocsResult(
+	params: Static<typeof DOCS_PARAMS>,
+	versionEvidence?: Readonly<DocsVersionEvidence>,
+	audience: DocsAudience = "author",
+): DocsResult {
+	return answerDocs(params, versionEvidence, audience).details;
+}
+
+/**
+ * A `spellkave_docs` answer as a tool result: the text in `content`, the
+ * structure in `details`, nothing in both. Every host serves this.
+ */
+export function docsToolResult(
+	params: Static<typeof DOCS_PARAMS>,
+	versionEvidence?: Readonly<DocsVersionEvidence>,
+	audience: DocsAudience = "author",
+): AuthorToolResult<DocsResult> {
+	const { text, details } = answerDocs(params, versionEvidence, audience);
+	return { content: [{ type: "text", text }], details };
 }
 
 /**
@@ -903,7 +1060,7 @@ const docsToolDef = defineTool({
 	schema: DOCS_PARAMS,
 	exampleParams: {},
 	run: async (_root: string, params: Static<typeof DOCS_PARAMS>) =>
-		authoringToolResult(resolveDocsResult(params)),
+		docsToolResult(params),
 });
 
 /**
@@ -1183,7 +1340,7 @@ const authorDocsToolDef = defineTool({
 	schema: DOCS_PARAMS,
 	exampleParams: docsToolDef.exampleParams,
 	run: async (_context: AuthorToolContext, params: Static<typeof DOCS_PARAMS>) =>
-		authoringToolResult(resolveDocsResult(params)),
+		docsToolResult(params),
 });
 
 const declareInexpressibleToolDef = defineTool({

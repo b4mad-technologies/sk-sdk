@@ -251,13 +251,15 @@ export const PLAYER_DOCS_COLLECTION_ID = "player-help";
 
 /**
  * Metadata for an answer about the collection rather than one page (index, hits,
- * unknown id). The author view names its `index` page; the player view names the
- * collection itself, so it points at no page the player cannot open.
+ * unknown id), with the collection's own status. The author view names the
+ * `index` collection; the player view its own, so it points at no page the
+ * player cannot open.
  */
 export function authoringCollectionMetadata(audience: DocsAudience = "author"): DocsMetadata | undefined {
-	if (audience === "author") return authoringDocMetadata("index", "");
+	// The collection has its own status: the index lists verified pages only,
+	// whatever the status of the `index` page itself.
 	return {
-		document_id: PLAYER_DOCS_COLLECTION_ID,
+		document_id: audience === "author" ? "index" : PLAYER_DOCS_COLLECTION_ID,
 		corpus_revision: authoringCorpusRevision,
 		content_status: "implemented",
 		supported_surfaces: ["cli", "local-mcp"],

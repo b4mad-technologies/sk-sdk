@@ -82,8 +82,9 @@ const PLAYER_DOCS_COLLECTION_ID = "player-help";
 [Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
 
 Metadata for an answer about the collection rather than one page (index, hits,
-unknown id). The author view names its `index` page; the player view names the
-collection itself, so it points at no page the player cannot open.
+unknown id), with the collection's own status. The author view names the
+`index` collection; the player view its own, so it points at no page the
+player cannot open.
 
 ```ts
 function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;

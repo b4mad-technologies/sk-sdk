@@ -1,4 +1,4 @@
-# `grants_capability_while_active` grants a capability while a condition holds — and `suppresses_capability_while_active` takes one away
+# Conditions grant and suppress capabilities while active
 
 Both fields on `[[condition_definitions]]` are lists of `capability_id`s, and
 both are enforced at one site: `capability_ids_for_actor`

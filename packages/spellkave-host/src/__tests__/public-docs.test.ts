@@ -1,22 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { readPublicDocs } from "../public-docs.ts";
 
-const details = (result: ReturnType<typeof readPublicDocs>) => JSON.parse(result.content[0]!.text);
+const details = (result: ReturnType<typeof readPublicDocs>) => result.structuredContent as Record<string, unknown> & { ids?: string[] };
 
 describe("readPublicDocs", () => {
 	it("serves verified discovery by default and only player pages to a player", () => {
-		const whole = details(readPublicDocs({}));
-		expect(whole.index.length).toBe(28);
-		expect(details(readPublicDocs({}, undefined, "author"))).toEqual(whole);
+		const answer = readPublicDocs({});
+		const whole = details(answer);
+		expect(whole.ids).toHaveLength(28);
+		// A client reads one line per page; the structure holds only the ids.
+		expect((answer.content[0] as { text: string }).text).toMatch(/^28 docs\. .*\nid \| title \| kind \| summary\nfirst-place \| /);
+		expect(readPublicDocs({}, undefined, "author")).toEqual(answer);
 
 		const player = details(readPublicDocs({}, undefined, "player"));
-		expect(player.index.map((entry: { rel: string }) => entry.rel).sort()).toEqual(["player/workflows"]);
+		expect(player.ids).toEqual(["player/workflows"]);
 	});
 
 	it("answers a player's fetch of an author-only page as an unknown id", () => {
 		const hidden = readPublicDocs({ doc: "onramp" }, undefined, "player");
 		expect(hidden.isError).toBe(true);
-		expect(details(hidden)).toMatchObject({ unknown_id: "onramp", doc: null });
+		expect(details(hidden)).toMatchObject({ error: "unknown_doc", doc: null });
 		expect(readPublicDocs({ doc: "onramp" }).isError).toBe(false);
 	});
 });

@@ -1817,7 +1817,7 @@ compare a created candidate export to Renn without key-prefix noise
 ### `sk spellkave_docs`
 
 ```text
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with each page's summary; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index: one 'id | title | kind | summary' line per page, or shorter forms (shape 'index'); `query` returns up to 10 ranked hits the same way (shape 'hits'). `doc` returns a short page whole, else an outline naming its sections; `section` opens one, past 8,000 characters in parts ('Heading (part 2)') unless `full` is set. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
 
 Positional parameters: doc, section
 
@@ -1825,17 +1825,17 @@ Flags:
   --query <string>
       Search text, e.g. 'reaction window'; docs that contain more of its words rank higher. Ignored when `doc` is set.
   --doc <string>
-      Exact doc id: the `rel` of an index entry or a hit.
+      Exact doc id: the first column of an index or hit line.
   --section <string>
-      With `doc`: heading text or anchor of one section, e.g. 'Fact shape', or 'Parent > Heading' for a repeated name; that heading with all its subheadings comes back. Ignored without `doc`.
+      With `doc`: heading text or anchor of one section, e.g. 'Fact shape', 'Parent > Heading' for a repeated name, or 'Worked example'; with all its subheadings. Ignored without `doc`.
   --outline
-      With `doc`: the body becomes title, summary and the list of headings, with the doc's worked example kept; `section` wins over it.
+      With `doc`: the outline (title, summary, sections) even for a short page; `section` and `full` win over it.
   --full
-      With `doc`: the whole doc or `section`, whatever its size; `outline` wins over it unless `section` is set.
+      With `doc`: the whole page with its worked example, or the whole `section`, whatever its size.
   --doc-paths <string-list>
-      With `query`: search only docs whose id equals one of these strings, or starts with one ending in '/', e.g. ['patterns/'].
+      Ids, folders ending '/', id prefixes ending '*', or kinds, e.g. ['patterns/']; narrows `query` or, alone, lists them.
   --limit <number>
-      With `query`: most hits returned, default 3.
+      With `query`: most hits returned, default 3, at most 10.
 
 sk docs first-place
 open the start-here guide
@@ -1853,7 +1853,7 @@ sk docs --query has_item
 find a troubleshooting repair by symptom
 
 sk docs tool-reference
-AUTHOR verb index (name + label + summary)
+AUTHOR verb names by group
 
 sk docs tool-reference spellkave_define_session
 one verb's full parameter reference
