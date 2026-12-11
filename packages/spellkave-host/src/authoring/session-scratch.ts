@@ -14,6 +14,7 @@ export interface SessionScratch {
 	readonly exploration: ExplorationPort;
 }
 
+/** A fresh, empty session scratch with its own stable `workspace` source identity. */
 export function createSessionScratch(): SessionScratch {
 	let toml: string | null = null;
 	const workspace: AuthorWorkspace = {

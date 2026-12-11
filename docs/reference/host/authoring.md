@@ -132,6 +132,7 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`SceneValues`](#export-scenevalues)
 - [`ScenesPort`](#export-scenesport)
 - [`SessionLiveAuthorTargetDeps`](#export-sessionliveauthortargetdeps)
+- [`SessionScratch`](#export-sessionscratch)
 - [`SetMetadataParams`](#export-setmetadataparams)
 - [`SetMetadataUpdate`](#export-setmetadataupdate)
 - [`SnapshotHandle`](#export-snapshothandle)
@@ -170,6 +171,7 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`createLiveGrantsPort`](#export-createlivegrantsport)
 - [`createLiveScenesPort`](#export-createlivescenesport)
 - [`createLiveScopedSnapshotPort`](#export-createlivescopedsnapshotport)
+- [`createSessionScratch`](#export-createsessionscratch)
 - [`createWorkspaceExplorationReader`](#export-createworkspaceexplorationreader)
 - [`defineActionToolDef`](#export-defineactiontooldef)
 - [`defineActionVerbToolDef`](#export-defineactionverbtooldef)
@@ -2419,6 +2421,23 @@ interface SessionLiveAuthorTargetDeps extends Omit<LiveAuthorTargetDeps, "db"> {
 }
 ```
 
+<a id="export-sessionscratch"></a>
+
+### `SessionScratch`
+
+[Source](../../../packages/spellkave-host/src/authoring/session-scratch.ts)
+
+The in-memory author scratch of one hosted session, owned by the session rather than by a
+transport: a renewed connection keeps both its text and its `workspace` exploration identity,
+so references from earlier answers stay valid while the scratch is unchanged.
+
+```ts
+interface SessionScratch {
+    readonly workspace: AuthorWorkspace;
+    readonly exploration: ExplorationPort;
+}
+```
+
 <a id="export-setmetadataparams"></a>
 
 ### `SetMetadataParams`
@@ -3622,7 +3641,9 @@ side-effect/config/cancellation ports; this factory never opens a connection.
 Tool envelopes and agent malformed_args receipts retain their delivery shapes.
 
 ```ts
-function createCallerSessionOperationTools(live: LiveSession, playerContext: SpellkaveToolContext, invocation: OperationContextBase): {
+function createCallerSessionOperationTools(live: LiveSession, playerContext: SpellkaveToolContext, invocation: OperationContextBase,
+/** Session-owned author scratch that outlives this binding (e.g. across a lease renewal). */
+scratch?: SessionScratch): {
     close(): void;
     tools: () => {
         execute(id: string, args: never): Promise<ToolResult<unknown>>;
@@ -3848,6 +3869,18 @@ function createLiveScopedSnapshotPort(deps: {
      */
     extraTables?: Readonly<Record<string, string>>;
 }): ScopedSnapshotPort;
+```
+
+<a id="export-createsessionscratch"></a>
+
+### `createSessionScratch`
+
+[Source](../../../packages/spellkave-host/src/authoring/session-scratch.ts)
+
+A fresh, empty session scratch with its own stable `workspace` source identity.
+
+```ts
+function createSessionScratch(): SessionScratch;
 ```
 
 <a id="export-createworkspaceexplorationreader"></a>
