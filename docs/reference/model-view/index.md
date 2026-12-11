@@ -51,8 +51,8 @@ By default every host offers the whole roster its caller may use. In the opt-in 
 
 | First request | Tools | Characters | Est. tokens |
 | --- | ---: | ---: | ---: |
-| `all` (default): whole AUTHOR roster | 50 | 161,218 | ≈ 64.5k |
-| `on-demand`: `core` plus the loader | 12 | 37,452 | ≈ 15.0k |
+| `all` (default): whole AUTHOR roster | 50 | 161,213 | ≈ 64.5k |
+| `on-demand`: `core` plus the loader | 12 | 37,930 | ≈ 15.2k |
 | the loader alone | 1 | 1,860 | ≈ 740 |
 
 ## Open findings
