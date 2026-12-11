@@ -1,6 +1,6 @@
 {
 	"name": "spellkave_define_resource",
-	"label": "Define Resource (verb PoC)",
+	"label": "Define Resource",
 	"description": "Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",

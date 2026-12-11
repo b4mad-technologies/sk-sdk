@@ -382,4 +382,16 @@ describe("authoring corpus single-source guards", () => {
 		}
 		expect(bad, `repo-path doc links in: ${bad.join(", ")}`).toEqual([]);
 	});
+
+	it("packaged bodies name no source path outside the public language crates", () => {
+		// Crate paths are allowed only for the crates of the public language
+		// repository the reference pages are synced from; any other crate is private.
+		const forbidden = [
+			/crates\/spellkave-(?!(?:authoring|authoring-wasm|dsl|format|reference-docs|schema|test-data|validate|validate-wasm)(?![\w-]))/,
+		];
+		const bad = listAuthoringDocs()
+			.filter((doc) => forbidden.some((re) => re.test(doc.body) || re.test(doc.walkthrough ?? "")))
+			.map((doc) => doc.id);
+		expect(bad, `private source paths in: ${bad.join(", ")}`).toEqual([]);
+	});
 });

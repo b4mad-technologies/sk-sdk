@@ -45,7 +45,7 @@ remembering anything itself.
 
    A step takes exactly one of `source`, `options`, `input`. A source belongs
    to one step. A step with nothing to ask is skipped.
-2. **Let the engine walk it.** `crates/spellkave-npc-host/src/guide.rs` finds
+2. **Let the engine walk it.** The native host's guide walker finds
    the open question, the answered ones, the draft before a step, and the
    answers that hang on a changed step. It knows no step and no ruleset. The
    kind supplies where a source's options come from and where answers are
@@ -113,11 +113,11 @@ steps of the DM's creation guide:
 
 ## Proof
 
-- `crates/spellkave-npc-host/src/guide.rs` (inline tests): the walk follows
+- the native host's guide walker tests: the walk follows
   the data order, a hidden step is skipped, a paged step leaves a slot for the
   page turn, a changed answer drops what hangs on it, the outline lists the
   draft and the way ahead and is cut at its bound.
-- `crates/spellkave-npc-host/src/dm/engine/creation_tests.rs`:
+- the native host's DM creation tests:
   `native_creation_asks_in_the_order_the_guide_holds` (swapping two steps in
   the data swaps the questions, forward and back),
   `native_creation_drops_dependent_answers_by_the_guide`,

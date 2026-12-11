@@ -214,7 +214,7 @@ async function computeApplyset(
 	if (root.applyset === null) {
 		throw new Error(
 			`${tool}: MF-APPLYSET-LOAD: '${root.file}' declares no applyset; ` +
-				'add a top-level `applyset = "<name>"` to the root manifest (ADR-0145).',
+				'add a top-level `applyset = "<name>"` to the root manifest.',
 		);
 	}
 	const dependencies = (params.dep ?? []).map((dep) => {
