@@ -72,10 +72,15 @@ it("kills on abort and waits until the child has closed", async () => {
 	const controller = new AbortController();
 	const result = run(process.execPath, ["-e", `require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000)`], { signal: controller.signal });
 	try {
-		await vi.waitFor(() => expect(host.exists(pidFile)).toBe(true));
+		const pid = await vi.waitFor(() => {
+			const pid = Number(host.readFile(pidFile));
+			expect(Number.isInteger(pid)).toBe(true);
+			expect(pid).toBeGreaterThan(0);
+			return pid;
+		});
 		controller.abort();
 		expect(await result).toEqual({ exitCode: null, signal: "SIGTERM" });
-		expect(host.kill(Number(host.readFile(pidFile)), 0)).toBe(false);
+		expect(host.kill(pid, 0)).toBe(false);
 	} finally { controller.abort(); await result; }
 });
 
