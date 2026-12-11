@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import { createLocalAuthorTarget } from "../authoring/local-target.ts";
-import { planEntityRemoval } from "../authoring/remove-entity.ts";
+import { planEntityRemoval } from "@spellkave/author-tools";
 import { nodeFilesystem } from "../filesystem.ts";
 
 describe("local entity removal plan", () => {

@@ -585,22 +585,62 @@ describe("spellkave_stow_item and spellkave_equip_item write what their texts st
 });
 
 describe("spellkave_remove_entity", () => {
-	it("refuses without a local target, naming no CLI flag", async () => {
-		const s = setup();
-		const answer = await s.call("spellkave_remove_entity", { entity_key: "w/sword" });
-		expect(answer.ok).toBe(false);
-		expect(answer.detail).toContain("local target");
-		expect(answer.detail).not.toContain("--");
+	async function staged(s: Setup) {
+		await s.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/g/a" }], edges: [] });
+		await s.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/g/a", entity_key: "w/hero" });
+		await s.call("spellkave_place", { as: "entity", bundle: "w", kind: "item", at: "w/g/a", entity_key: "w/sword" });
+		await s.call("spellkave_write_rows", {
+			bundle: "w",
+			kind: "capability_definitions",
+			rows: [{ capability_id: "w/walk", bundle_id: "w", actor_kind: "any", display_name: "Walk", description: "" }],
+		});
+		await s.call("spellkave_write_rows", { bundle: "w", kind: "equipment_slot_definitions", rows: [{ slot_id: "w/hand", bundle_id: "w", label: "Hand" }] });
+		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", capabilities: [{ capability_id: "w/walk" }] })).toMatchObject({ ok: true });
+		expect(await s.call("spellkave_tag_entity", { bundle: "w", entity_key: "w/hero", tags: ["w.brave"] })).toMatchObject({ ok: true });
+		expect(await s.call("spellkave_stow_item", { bundle: "w", actor_entity_key: "w/hero", item_entity_key: "w/sword" })).toMatchObject({ ok: true });
+		expect(await s.call("spellkave_equip_item", { bundle: "w", actor_entity_key: "w/hero", item_entity_key: "w/sword", slot_id: "w/hand" })).toMatchObject({ ok: true });
+	}
+
+	it.each([
+		["no target", undefined],
+		["a live target", liveTarget()],
+	] as const)("with %s removes scratch rows the place, bind, tag, stow and equip tools wrote", async (_, t) => {
+		const s = setup({ target: t });
+		await staged(s);
+		const actor = await s.call("spellkave_remove_entity", { entity_key: "w/hero" });
+		expect(actor).toMatchObject({ ok: false, target: "scratch", sent: false });
+		expect(actor.detail).toContain("surviving entity_containment row");
+		const sword = await s.call("spellkave_remove_entity", { entity_key: "w/sword" });
+		expect(sword).toMatchObject({
+			ok: true,
+			target: "scratch",
+			sent: false,
+			removed: { root: {}, workspace: { entities: 1, entity_containment: 1, actor_equipment_slots: 1 } },
+		});
+		const hero = await s.call("spellkave_remove_entity", { entity_key: "w/hero" });
+		expect(hero).toMatchObject({
+			ok: true,
+			removed: {
+				root: {},
+				workspace: { entities: 1, actors: 1, actor_spatial_locations: 1, actor_identities: 1, actor_capabilities: 1, entity_tag: 1 },
+			},
+		});
+		for (const kind of ["entities", "actors", "actor_spatial_locations", "actor_identities", "actor_capabilities", "entity_tag", "entity_containment", "actor_equipment_slots"])
+			expect(s.rows(kind)).toEqual([]);
+		expect(s.rows("capability_definitions")).toHaveLength(1);
+		expect(s.rows("place_nodes")).toHaveLength(1);
 	});
 
-	it("an unknown key deletes nothing and answers ok with empty counts", async () => {
-		const root = localRoot({ entities: [rootEntity("v/torch")] });
+	it.each([
+		["no target", () => ({ target: undefined, done: () => {} }), "in the scratch workspace"],
+		["a local target", () => localRoot({ entities: [rootEntity("v/torch")] }), "in the local target or the scratch workspace"],
+	] as const)("an unknown key with %s deletes nothing and answers ok false", async (_, make, where) => {
+		const root = make();
 		try {
 			const s = setup({ target: root.target });
-			expect(await s.call("spellkave_remove_entity", { entity_key: "v/torhc" })).toMatchObject({
-				ok: true,
-				removed: { root: {}, workspace: {} },
-			});
+			const answer = await s.call("spellkave_remove_entity", { entity_key: "v/torhc" });
+			expect(answer).toMatchObject({ ok: false, removed: { root: {}, workspace: {} } });
+			expect(answer.detail).toContain(`no rows name entity_key 'v/torhc' ${where}; nothing was removed`);
 		} finally {
 			root.done();
 		}

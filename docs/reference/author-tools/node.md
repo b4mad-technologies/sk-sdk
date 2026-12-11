@@ -185,6 +185,7 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`discoverDocs`](#export-discoverdocs)
 - [`docIndex`](#export-docindex)
 - [`driveManifestScene`](#export-drivemanifestscene)
+- [`entityReferenceFields`](#export-entityreferencefields)
 - [`equipItemToolDef`](#export-equipitemtooldef)
 - [`equipmentSlotsFromEntries`](#export-equipmentslotsfromentries)
 - [`evalToolDef`](#export-evaltooldef)
@@ -214,6 +215,7 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`offeredGrantTools`](#export-offeredgranttools)
 - [`parseToolReferenceCatalog`](#export-parsetoolreferencecatalog)
 - [`placeToolDef`](#export-placetooldef)
+- [`planEntityRemoval`](#export-planentityremoval)
 - [`prepareHandOver`](#export-preparehandover)
 - [`prepareHandOverToolDef`](#export-preparehandovertooldef)
 - [`previewRestore`](#export-previewrestore)
@@ -222,6 +224,7 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`queryDocs`](#export-querydocs)
 - [`queryToolDef`](#export-querytooldef)
 - [`refTagOutboundRefs`](#export-reftagoutboundrefs)
+- [`removeEntityFromScratch`](#export-removeentityfromscratch)
 - [`renderDocIndex`](#export-renderdocindex)
 - [`renderManifestInclude`](#export-rendermanifestinclude)
 - [`renderManifestIncludeRoot`](#export-rendermanifestincluderoot)
@@ -3378,7 +3381,18 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     toml: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     entity_key: import("typebox").TString;
-}>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, {
+    entity_key: string;
+    target: string;
+    sent: boolean;
+    ok: boolean;
+    detail?: string;
+    removed?: {
+        root: Record<string, number>;
+        workspace: Record<string, number>;
+    };
+    applyset?: string;
+}, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TString;
     actor: import("typebox").TOptional<import("typebox").TString>;
     out: import("typebox").TOptional<import("typebox").TString>;
@@ -4228,6 +4242,18 @@ accumulated manifest TOML.
 function driveManifestScene(calls: readonly VerbCall[], invocation: OperationContext<"none" | "per-call">, target?: AuthorTarget): Promise<string>;
 ```
 
+<a id="export-entityreferencefields"></a>
+
+### `entityReferenceFields`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Fields of `row` that name `entityKey` as an entity reference.
+
+```ts
+function entityReferenceFields(row: ManifestRow, entityKey: string): string[];
+```
+
 <a id="export-equipitemtooldef"></a>
 
 ### `equipItemToolDef`
@@ -4721,6 +4747,24 @@ const placeToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContex
 }>, VerbResult, NodeToolCapabilities>;
 ```
 
+<a id="export-planentityremoval"></a>
+
+### `planEntityRemoval`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Plan the removal of one entity from a manifest: its own rows (identity fields such as
+entity_key or actor_entity_key) and dependent placed-item references. A surviving row that
+names the entity elsewhere refuses the plan without mutating the input.
+
+```ts
+function planEntityRemoval(manifest: Record<string, unknown>, entityKey: string): {
+    manifest: Record<string, unknown>;
+    removed: Record<string, number>;
+    detail?: string;
+};
+```
+
 <a id="export-preparehandover"></a>
 
 ### `prepareHandOver`
@@ -4912,6 +4956,23 @@ proposed via OpenSpec) gets no ref-tag resolution, not a crash.
 
 ```ts
 function refTagOutboundRefs(manifest: Record<string, unknown>, row: Record<string, unknown>, refTagFamilies?: readonly RefTagFamily[]): OutboundRowRef[];
+```
+
+<a id="export-removeentityfromscratch"></a>
+
+### `removeEntityFromScratch`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Remove one entity's rows from the scratch workspace alone, for hosts without a local
+target. Refusals write nothing; a scratch without the entity answers ok with empty counts,
+which the tool reports as nothing found.
+
+```ts
+function removeEntityFromScratch(entityKey: string, workspace: {
+    readToml(): string | null;
+    writeToml(toml: string): string;
+}): AuthorTargetRemoveResult;
 ```
 
 <a id="export-renderdocindex"></a>

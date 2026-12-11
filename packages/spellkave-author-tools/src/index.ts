@@ -11,6 +11,11 @@ export { EXPLAIN_VOCABULARY_TABLES } from "./explain-tools";
 export * from "./exploration";
 export * from "./exploration-manifest";
 export * from "./grant-tools";
+export {
+	entityReferenceFields,
+	planEntityRemoval,
+	removeEntityFromScratch,
+} from "./remove-entity.ts";
 export * from "./write-bundle.ts";
 
 export * from "./hand-over-tools";

@@ -1,7 +1,12 @@
 // embedded-manifest: {"category": "production_manifest_constructor", "rationale": "Local persistence constructs schema envelopes for bundle headers, fragments and empty workspaces."}
 /** Node-owned local-folder implementation of the transport-neutral AUTHOR target. */
 import { isDeepStrictEqual } from "node:util";
-import type { AuthorTarget, ManifestRow } from "@spellkave/author-tools";
+import {
+	type AuthorTarget,
+	entityReferenceFields,
+	type ManifestRow,
+	planEntityRemoval,
+} from "@spellkave/author-tools";
 import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 import {
 	inspectManifest,
@@ -12,7 +17,6 @@ import {
 	withRootApplyset,
 } from "@spellkave/world-manifest";
 import { nodeFilesystem } from "../filesystem.ts";
-import { entityReferenceFields, planEntityRemoval } from "./remove-entity.ts";
 
 export interface LocalAuthorTargetOptions {
 	fixturesRoot?: string;

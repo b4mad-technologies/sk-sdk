@@ -90,6 +90,7 @@ import { createAuthorFacingOperations } from "./operations.ts";
 import type { Static, TSchema } from "typebox";
 import { type ApplysetPort, applysetApplyToolDef } from "./applyset-tools";
 import { type AuthorTargetRef, resolveAuthorTarget } from "./author-target";
+import { removeEntityFromScratch } from "./remove-entity.ts";
 import {
 	ATTACH_MAP_LAYER_TOOL,
 	AUTHOR_PLACE_TOOL,
@@ -1130,28 +1131,32 @@ const noteDocGapToolDef = defineTool({
 	},
 });
 
-const removeEntityToolDef = defineTool<
-	AuthorToolContext,
-	typeof REMOVE_ENTITY_PARAMS,
-	unknown,
-	NodeToolCapabilities
->({
+const removeEntityToolDef = defineTool({
 	contract: REMOVE_ENTITY_TOOL,
 	schema: REMOVE_ENTITY_PARAMS,
-	requiredCapabilities: ["node"],
-	run: async (context, params) => {
+	run: async (context: AuthorToolContext, params: Static<typeof REMOVE_ENTITY_PARAMS>) => {
 		const target = resolveAuthorTarget(context.target);
-		if (target?.kind !== "local" || target.removeEntity === undefined)
-			return authoringToolResult({
-				ok: false,
-				detail:
-					"spellkave_remove_entity needs an active local target; no world or file changes were sent.",
-			});
-		const result = await target.removeEntity(params.entity_key, context.workspace);
+		// A local target edits its root file and the scratch together; every other host
+		// (live target or none) edits the scratch workspace alone and never sends rows.
+		const removeLocal = target?.kind === "local" ? target.removeEntity : undefined;
+		const local = removeLocal !== undefined;
+		const result = local
+			? await removeLocal.call(target, params.entity_key, context.workspace)
+			: removeEntityFromScratch(params.entity_key, context.workspace);
+		const where = local ? "local" : "scratch";
+		const found =
+			result.removed === undefined ||
+			Object.keys(result.removed.root).length + Object.keys(result.removed.workspace).length > 0;
 		return authoringToolResult({
 			...result,
+			...(result.ok && !found
+				? {
+						ok: false,
+						detail: `${REMOVE_ENTITY_TOOL}: no rows name entity_key '${params.entity_key}' in the ${local ? "local target or the " : ""}scratch workspace; nothing was removed.`,
+					}
+				: {}),
 			entity_key: params.entity_key,
-			target: "local",
+			target: where,
 			sent: false,
 		});
 	},
@@ -1529,7 +1534,6 @@ export const AUTHOR_FACING_TOOL_NAMES: readonly string[] = AUTHOR_TOOL_NAMES;
  */
 export const AUTHOR_CONNECTED_TOOL_NAMES: readonly string[] = [
 	stageSceneToolDef.name,
-	REMOVE_ENTITY_TOOL,
 	APPLY_MANIFEST_DELTA_TOOL,
 	EXPORT_MANIFEST_TOOL,
 	APPLYSET_APPLY_TOOL,
@@ -1556,7 +1560,6 @@ export const AUTHOR_OFFLINE_TOOL_NAMES: readonly string[] = authorFacingToolDefi
 		): def is Exclude<
 			AuthorFacingToolDefinition,
 			| typeof applyManifestDeltaToolDef
-			| typeof removeEntityToolDef
 			| typeof exportManifestToolDef
 			| typeof applysetApplyToolDef
 			| typeof canIToolDef

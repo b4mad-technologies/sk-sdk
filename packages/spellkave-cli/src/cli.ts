@@ -15,7 +15,6 @@ import {
 import {
 	EXPORT_GRANTS_TOOL,
 	LIST_GRANTS_TOOL,
-	REMOVE_ENTITY_TOOL,
 	REVOKE_ROLE_TOOL,
 	STAGE_SCENE_TOOL,
 } from "@spellkave/tool-contracts/schemas";
@@ -551,7 +550,6 @@ function parseGlobals(argv: string[], config: ResolvedSkConfig): { options: Glob
 /**
  * Whether a tool can run given what this invocation has wired. Derived from
  * the registry's own offline/connected split rather than a curated list:
- * `spellkave_remove_entity` requires a local target.
  * `spellkave_apply_manifest_delta` needs a flush
  * destination, and either a local `--target` folder (`createLocalAuthorTarget`
  * merges the delta into that folder's `manifest.toml`) or `--live` (a per-call
@@ -564,7 +562,6 @@ function connectsOnItsOwn(name: string): boolean {
 }
 
 function isAvailable(name: string, options: GlobalOptions): boolean {
-	if (name === REMOVE_ENTITY_TOOL) return options.targetDir !== undefined && !options.live;
 	if ((AUTHOR_OFFLINE_TOOL_NAMES as readonly string[]).includes(name)) return true;
 	if (name === APPLY_MANIFEST_DELTA_TOOL) {
 		return options.targetDir !== undefined || options.live;
@@ -584,8 +581,6 @@ function isAvailable(name: string, options: GlobalOptions): boolean {
 }
 
 function unavailableReason(name: string): string {
-	if (name === REMOVE_ENTITY_TOOL)
-		return `${name} needs a local --target <bundle-dir>; it edits author files without connecting to a world.`;
 	if (name === STAGE_SCENE_TOOL)
 		return `${name} needs --live and a reviewed source on the selected caller connection.`;
 	if (name === EXPORT_MANIFEST_TOOL) {

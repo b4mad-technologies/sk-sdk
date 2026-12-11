@@ -78,7 +78,6 @@ describe("AUTHOR-facing subset membership (ADR-0074: exported, never curated)", 
 	it("the offline subset excludes tools requiring a live or local destination", () => {
 		const connected = [
 			"spellkave_stage_scene",
-			"spellkave_remove_entity",
 			APPLY_MANIFEST_DELTA_TOOL,
 			EXPORT_MANIFEST_TOOL,
 					APPLYSET_APPLY_TOOL,
