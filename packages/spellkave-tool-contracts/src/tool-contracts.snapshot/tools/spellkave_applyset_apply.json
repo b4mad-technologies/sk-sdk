@@ -90,6 +90,7 @@
 			}
 		]
 	},
+	"group": "release",
 	"roles": [
 		"AUTHOR"
 	],

@@ -1178,12 +1178,13 @@ interface DocFetchResult {
     hint?: string;
     /**
      * Structured tool index for `tool-reference` outlines — name/label/summary
-     * per AUTHOR verb (not nested heading spam).
+     * and group per AUTHOR verb, listed by group (not nested heading spam).
      */
     tools?: Array<{
         name: string;
         label: string;
         summary: string;
+        group?: string;
     }>;
     walkthrough?: string;
     toml?: string;
@@ -3571,6 +3572,7 @@ function createCallerSessionOperationTools(live: LiveSession, playerContext: Spe
         promptGuidelines?: readonly string[] | undefined;
         cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
         examples?: readonly import("@spellkave/tool-contracts").ToolExample[] | undefined;
+        group?: import("@spellkave/tool-contracts").ToolGroup | undefined;
         roles: readonly import("@spellkave/tool-contracts").ToolRole[];
     }[];
 };

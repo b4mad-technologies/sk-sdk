@@ -3,7 +3,7 @@
 // optional prompt snippet and guidelines. Rendered from the canonical role rosters so that
 // tool documentation can be reviewed and rewritten tool by tool.
 import { readFileSync } from "node:fs";
-import { TOOL_CONTRACTS } from "../../packages/spellkave-tool-contracts/src/metadata.ts";
+import { TOOL_CONTRACTS, TOOL_GROUPS, toolContractsForGroups } from "../../packages/spellkave-tool-contracts/src/metadata.ts";
 import {
   AUTHOR_TOOL_CONTRACTS, DM_TOOL_CONTRACTS, PLAYER_TOOL_CONTRACTS,
 } from "../../packages/spellkave-tool-contracts/src/roster.ts";
@@ -172,6 +172,24 @@ function roleSummary(entries) {
   ];
 }
 
+// AUTHOR tool groups: what "core only" and "core plus one group" would cost.
+function groupSummary(entries) {
+  const size = (tools) => tools.reduce((total, { name }) => total + entries.get(name).sizes.total, 0);
+  const core = size(toolContractsForGroups("AUTHOR", ["core"]));
+  const rows = TOOL_GROUPS.map(({ id, purpose }) => {
+    const tools = toolContractsForGroups("AUTHOR", [id]);
+    const own = size(tools);
+    const withCore = id === "core" ? own : core + own;
+    return `| \`${id}\` | ${inline(purpose)} | ${tools.length} | ${number(own)} | ${number(withCore)} | ${tokens(withCore)} |`;
+  });
+  return [
+    "Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packages/spellkave-tool-contracts/src/contract-data.ts`). No host filters its roster by group yet; the last two columns show what a roster of `core` plus that group would total.", "",
+    "| Group | Purpose | Tools | Characters | With core | Est. tokens with core |",
+    "| --- | --- | ---: | ---: | ---: | ---: |",
+    ...rows,
+  ];
+}
+
 // Findings per roster and rule. Tools outside every roster are checked too
 // but have no page, so their findings are listed here.
 function findingSummary(entries) {
@@ -213,6 +231,8 @@ function indexPage(entries) {
     "## Roles", "",
     `Ceiling is the most characters the roster may total; it is stored in \`${TOOL_TEXT_CEILINGS_FILE}\`, lowered only by \`${TOOL_TEXT_UPDATE_COMMAND} ${TOOL_TEXT_LOWER_CEILINGS_FLAG}\` and raised only by a reviewed hand edit.`, "",
     ...roleSummary(entries), "",
+    "## AUTHOR tool groups", "",
+    ...groupSummary(entries), "",
     "## Open findings", "",
     `The [tool-text rules](${rulesPage}) explain each rule. Fix a finding in the text, then remove its line with \`${TOOL_TEXT_UPDATE_COMMAND}\`.`, "",
     ...findingSummary(entries), "",

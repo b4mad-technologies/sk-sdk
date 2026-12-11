@@ -33,6 +33,7 @@
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Set the default movement affordance of a bundle's or graph's edges",
+	"group": "map",
 	"roles": [
 		"AUTHOR"
 	],

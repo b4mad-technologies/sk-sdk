@@ -26,6 +26,7 @@
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "feedback",
 	"roles": [
 		"AUTHOR"
 	],

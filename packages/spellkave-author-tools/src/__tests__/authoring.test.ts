@@ -4,6 +4,7 @@
 // The load-bearing property: the Author's reference doc set comes from the
 // packaged @spellkave/world-manifest corpus, not from filesystem globbing.
 
+import { getToolContract, TOOL_GROUPS, toolContractsForRole } from "@spellkave/tool-contracts";
 import { describe, expect, it } from "vitest";
 import {
 	AUTHORING_FACET_STEPS,
@@ -529,6 +530,22 @@ describe("progressive doc exposure — outline / full / excerpt", () => {
 			expect(doc.body).not.toMatch(/^- Example$/m);
 			expect(doc.body_chars ?? 0).toBeGreaterThan(50_000);
 		}
+	});
+
+	it("lists the tool-reference index by contract group", () => {
+		const doc = fetchDoc("tool-reference");
+		if (!doc || "error" in doc) throw new Error("expected the index");
+		const tools = doc.tools ?? [];
+		const groups = TOOL_GROUPS.map(({ id }) => id as string);
+		expect(tools.map((tool) => tool.name).sort()).toEqual(
+			toolContractsForRole("AUTHOR").map((tool) => tool.name).sort(),
+		);
+		expect(tools.map((tool) => tool.group)).toEqual(
+			tools.map((tool) => tool.group).sort((a, b) => groups.indexOf(a ?? "") - groups.indexOf(b ?? "")),
+		);
+		for (const tool of tools) expect(tool.group).toBe(getToolContract(tool.name).group);
+		expect(doc.body).toContain("| Group | Tool | Label | Summary |");
+		expect(doc.body).toContain("| `core` | `spellkave_docs` |");
 	});
 
 	it("opens one tool page via section / second positional name", () => {

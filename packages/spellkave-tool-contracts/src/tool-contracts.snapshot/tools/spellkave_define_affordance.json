@@ -50,6 +50,7 @@
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "actions",
 	"roles": [
 		"AUTHOR"
 	],

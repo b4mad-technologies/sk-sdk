@@ -29,6 +29,22 @@ Ceiling is the most characters the roster may total; it is stored in `packages/s
 | [DM](dm.md) | 17 | 7,939 | 7,939 | 3,035 | 1,726 | 3,178 | 0 | 0 | ≈ 3.2k | 23 |
 | [AUTHOR](author.md) | 50 | 161,239 | 161,239 | 40,639 | 72,964 | 42,181 | 1,516 | 3,939 | ≈ 64.5k | 0 |
 
+## AUTHOR tool groups
+
+Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packages/spellkave-tool-contracts/src/contract-data.ts`). No host filters its roster by group yet; the last two columns show what a roster of `core` plus that group would total.
+
+| Group | Purpose | Tools | Characters | With core | Est. tokens with core |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `core` | Read docs and the manifest, write rows, build and link places, place entities, bind actors and apply a delta. | 11 | 35,613 | 35,613 | ≈ 14.2k |
+| `inventory` | Stow, equip, tag, remove and describe placed entities. | 5 | 7,925 | 43,538 | ≈ 17.4k |
+| `catalog` | Define entity types, resources, capabilities, conditions, modifier targets, roll tables, trace kinds and niches. | 8 | 32,141 | 67,754 | ≈ 27.1k |
+| `actions` | Define behaviors, action verbs, actions, affordances, consequences and sessions, and evaluate DSL expressions. | 7 | 47,955 | 83,568 | ≈ 33.4k |
+| `map` | Draw the place graph, attach map layers, write metadata, bind edge affordances and set movement defaults. | 5 | 17,949 | 53,562 | ≈ 21.4k |
+| `release` | Diff, export and apply manifests. | 3 | 6,876 | 42,489 | ≈ 17.0k |
+| `access` | Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do. | 7 | 8,653 | 44,266 | ≈ 17.7k |
+| `scenes` | Render and stage scenes. | 2 | 2,899 | 38,512 | ≈ 15.4k |
+| `feedback` | Report a documentation gap or something the manifest cannot express. | 2 | 1,228 | 36,841 | ≈ 14.7k |
+
 ## Open findings
 
 The [tool-text rules](../../maintainers/tool-descriptions.md) explain each rule. Fix a finding in the text, then remove its line with `pnpm --filter @spellkave/tool-contracts run tool-text:update`.

@@ -39,6 +39,7 @@ export interface SerialisedContract {
 	promptGuidelines?: readonly string[];
 	cli?: Record<string, unknown>;
 	examples?: readonly { args: Record<string, unknown>; description: string }[];
+	group?: string;
 	roles: readonly ToolRole[];
 }
 
@@ -63,6 +64,7 @@ const KNOWN_CONTRACT_KEYS = new Set([
 	"promptGuidelines",
 	"cli",
 	"examples",
+	"group",
 	"roles",
 	"authority",
 	"admission",
@@ -87,6 +89,7 @@ export function serialiseContract(contract: {
 	promptGuidelines?: readonly string[];
 	cli?: object;
 	examples?: readonly { args: object; description: string }[];
+	group?: string;
 	authority?: object;
 	admission?: object;
 	roles: readonly ToolRole[];
@@ -107,6 +110,7 @@ export function serialiseContract(contract: {
 		...(contract.examples === undefined
 			? {}
 			: { examples: JSON.parse(JSON.stringify(contract.examples)) as NonNullable<SerialisedContract["examples"]> }),
+		...(contract.group === undefined ? {} : { group: contract.group }),
 		roles: [...contract.roles],
 		...(contract.authority === undefined ? {} : { authority: contract.authority }),
 		...(contract.admission === undefined ? {} : { admission: contract.admission }),

@@ -84,6 +84,20 @@ an example whose `args` cannot be typed as flags gets no line.
   creates (`aoe_blast/caster_1`, `aoe_blast/lever`). `exampleParams` remains
   only for tools without contract examples.
 
+## Tool groups
+
+Every AUTHOR tool declares one `group` beside its schema: a set of tools
+that are used together, such as core or catalog. The closed list of
+groups, each with a one-line purpose, is `TOOL_GROUPS` in
+`packages/spellkave-tool-contracts/src/contract-data.ts`, and
+`toolContractsForGroups(role, groups)` selects a roster's tools by group.
+The group is metadata: no host filters its roster by it yet, and a model never
+sees it; it feeds the per-group sizes on the
+[model-view page](../reference/model-view/index.md) and the index of the
+`tool-reference` doc. To add an AUTHOR tool, give it the group whose purpose
+fits; a test fails when an AUTHOR tool has no group or a PLAYER or DM tool
+has one.
+
 ## Snippet and guidelines
 
 - The prompt snippet is one line.
