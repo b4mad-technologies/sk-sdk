@@ -8,6 +8,15 @@ import { expect, it } from "vitest";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { createLocalAuthorTarget } from "../node/authoring/local-target";
 
+/** Every `kind` of an Inscribe effect anywhere in the manifest. */
+function inscribedTraceKinds(value: unknown): string[] {
+	if (typeof value !== "object" || value === null) return [];
+	return Object.entries(value).flatMap(([key, child]) =>
+		key === "Inscribe" ? [(child as { kind: string }).kind] : inscribedTraceKinds(child));
+}
+
+// Local only: the page's live play steps (create the player, look, move, mark)
+// need a running world, which CI does not have.
 it("runs every first-place recipe call from an empty workspace and applies locally", async () => {
 	const page = readFileSync(new URL("../../../spellkave-world-manifest/docs/first-place.md", import.meta.url), "utf8");
 	const workspace = memoryWorkspace();
@@ -29,6 +38,12 @@ it("runs every first-place recipe call from an empty workspace and applies local
 	expect(manifest.movement_defaults).toMatchObject([{ bundle_id: "garden", affordance_template_id: "garden/step" }]);
 	expect(manifest.actor_capabilities).toMatchObject([{ capability_id: "garden/walk" }]);
 	expect(manifest.action_definitions).toMatchObject([{ action_id: "garden/mark" }]);
+	// The world refuses a mark of an undefined kind only at play time.
+	const defined = ((manifest.trace_kind_definitions ?? []) as { kind_id: string }[]).map(row => row.kind_id);
+	const inscribed = inscribedTraceKinds(manifest);
+	expect(inscribed.length).toBeGreaterThan(0);
+	expect(inscribed.filter(kind => !defined.includes(kind)), "inscribed but undefined trace kinds").toEqual([]);
+	expect(manifest.trace_kind_definitions).toMatchObject([{ kind_id: "garden/mark", location_kinds: "place_node" }]);
 	// Extending the same empty-world recipe can use its own shape in behavior tools.
 	const call = async (name: string, params: object) => tools.find(tool => tool.name === name)!.execute(name, params);
 	await call("spellkave_write_rows", { bundle: "garden", kind: "bundles", rows: [(manifest.bundles as Record<string, unknown>[]).map(row => ({ ...row, tag_prefixes: [{ prefix: "garden" }] }))[0]] });
