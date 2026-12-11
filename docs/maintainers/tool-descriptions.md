@@ -91,10 +91,13 @@ that are used together, such as core or catalog. The closed list of
 groups, each with a one-line purpose, is `TOOL_GROUPS` in
 `packages/spellkave-tool-contracts/src/contract-data.ts`, and
 `toolContractsForGroups(role, groups)` selects a roster's tools by group.
-The group is metadata: no host filters its roster by it yet, and a model never
-sees it; it feeds the per-group sizes on the
-[model-view page](../reference/model-view/index.md) and the index of the
-`tool-reference` doc. To add an AUTHOR tool, give it the group whose purpose
+The group is metadata: no host filters its roster by it yet, and it is not
+part of a tool's model-visible text: the tool descriptors on MCP and Pi and the
+daemon's tool listing do not carry it. A model reading the `tool-reference` doc
+through `spellkave_docs` does see it, players included: the doc's index lists
+the tools by group with each group's purpose, and its structured tool list
+gives each tool's group. It also feeds the per-group sizes on the
+[model-view page](../reference/model-view/index.md). To add an AUTHOR tool, give it the group whose purpose
 fits; a test fails when an AUTHOR tool has no group or a PLAYER or DM tool
 has one.
 
