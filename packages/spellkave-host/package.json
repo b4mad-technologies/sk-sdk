@@ -46,6 +46,10 @@
 		"./pi-tools/dm": {
 			"types": "./src/pi-tools/dm.ts",
 			"default": "./src/pi-tools/dm.ts"
+		},
+		"./pi-tools/tester": {
+			"types": "./src/pi-tools/tester.ts",
+			"default": "./src/pi-tools/tester.ts"
 		}
 	},
 	"files": [

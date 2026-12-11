@@ -22,10 +22,7 @@ The legacy @spellkave/sdk name is outside this release set.
    on PRs, main and tags, without a token or OIDC permission in the build job.
    Only `v*` tag pushes can reach real publishing, after all checks pass.
    The publish matrix uses OIDC and `--provenance --access public`.
-4. Check every matrix job, then run
-   `npm view @spellkave/cli@X.Y.Z version dist.integrity dist.attestations --json`
-   and `npm view @spellkave/cli dist-tags --json` for every packed name (replace the CLI name in these examples).
-   Confirm latest and inspect the provenance link on each npm package page.
+4. Check every matrix job, then [verify the published release](#post-publish-verification).
 
 Dry-runs validate artifacts, not package ownership, version availability or
 Trusted Publisher authentication. Only an owner-authorized real release proves OIDC.
@@ -40,6 +37,25 @@ direnv exec . node scripts/dry-run-sdk-npm.mjs 0.1.3 /tmp/sdk-npm-0.1.3
 ```
 
 Use a fresh output directory and substitute the root version.
+
+## Post-publish verification
+
+From a checkout of the release tag, with dependencies installed:
+
+```sh
+direnv exec . node scripts/check-packed-sdk-npm.mjs --published X.Y.Z
+```
+
+It first looks up every packed name at exactly `X.Y.Z` and fails, listing the
+names, if any is missing. For each package it prints whether npm reports
+integrity and provenance data, and which version the latest tag points to; these
+three are reports, not failures, so read them. Confirm the latest tag is `X.Y.Z`
+and inspect the provenance link on each npm package page.
+
+It then installs the packages from `https://registry.npmjs.org/` into fresh
+temporary projects and runs the same consumer checks as for local tarballs. It
+needs no login: npm gets a temporary cache and empty config files, and your npm
+settings and token variables are not passed on.
 
 ## Owner setup on npmjs.com
 

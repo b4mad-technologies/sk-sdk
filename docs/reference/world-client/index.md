@@ -160,6 +160,7 @@ Entry point: `packages/spellkave-world-client/src/index.ts`
 - [`ProfileSource`](#export-profilesource)
 - [`ProvenanceRow`](#export-provenancerow)
 - [`ProvenanceWatermark`](#export-provenancewatermark)
+- [`PublisherSqlRows`](#export-publishersqlrows)
 - [`RActorWakeUpFn`](#export-ractorwakeupfn)
 - [`RAdvanceTurnFn`](#export-radvanceturnfn)
 - [`READER_SCOPED_TABLES`](#export-reader_scoped_tables)
@@ -3355,6 +3356,22 @@ interface ProvenanceWatermark {
 }
 ```
 
+<a id="export-publishersqlrows"></a>
+
+### `PublisherSqlRows`
+
+[Source](../../../packages/spellkave-world-client/src/publisher-sql.ts)
+
+Decoded rows of one statement. `columns` (not enumerable) names the statement's
+schema columns in order, duplicates included, so a caller can check the shape even
+when no row came back.
+
+```ts
+type PublisherSqlRows = Record<string, unknown>[] & {
+    readonly columns: readonly string[];
+};
+```
+
 <a id="export-ractorwakeupfn"></a>
 
 ### `RActorWakeUpFn`
@@ -4899,7 +4916,7 @@ function createPublisherSqlReader(args: {
     db: string;
     token: string;
     fetch?: typeof fetch;
-}): (sql: string) => Promise<Record<string, unknown>[]>;
+}): (sql: string) => Promise<PublisherSqlRows>;
 ```
 
 <a id="export-createrejectionledger"></a>

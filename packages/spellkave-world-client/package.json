@@ -62,7 +62,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@spellkave/bindings": "3.0.0",
+		"@spellkave/bindings": "3.0.1",
 		"@spellkave/world-model": "workspace:*",
 		"h3-js": "^4.5.0",
 		"smol-toml": "^1.9.1",

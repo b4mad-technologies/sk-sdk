@@ -1,5 +1,5 @@
 export { deriveFlags, type FlagKind, type FlagSpec, parseToolArgs, UsageError } from "./args.ts";
-export { buildAgentArgv, resolveAgentExtension, type AgentRole, type AgentArgvOptions } from "./agent.ts";
+export { buildAgentArgv, resolveAgentExtension, type AgentRole, type AgentCut, type AgentArgvOptions } from "./agent.ts";
 export {
 	type InspectResult,
 	inspectBundle,
@@ -37,6 +37,8 @@ export {
 	connectSeedTarget,
 	type FlattenedSeedRoot,
 	flattenSeedRoot,
+	SEED_ENTITIES_MISSING,
+	SEED_LOSS_CHECK_UNAVAILABLE,
 	type SeedRootRecord,
 	type SeedRunResult,
 	type SeedTarget,
