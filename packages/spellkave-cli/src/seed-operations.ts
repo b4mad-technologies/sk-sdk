@@ -4,7 +4,9 @@ import type { FlattenedSeedRoot, SeedRootRecord, SeedRunResult, SeedTarget, appl
 import type { FileOperationOutcome } from "./file-operations.ts";
 import { UsageError } from "./args.ts";
 
-const parameters = Type.Object({ roots: Type.Array(Type.String(), { minItems: 1 }), tolerateApplied: Type.Boolean() });
+const parameters = Type.Object({ roots: Type.Array(Type.String(), { minItems: 1 }), tolerateApplied: Type.Boolean(),
+	/** Skip the check that refuses a root which would delete authored entities. */
+	replace: Type.Optional(Type.Boolean()) });
 /** Explicit input/apply services; opening and closing the target belong to the host. */
 export interface SeedServices {
 	flatten(root: string, signal: AbortSignal): Promise<FlattenedSeedRoot>;
@@ -65,7 +67,7 @@ export function createSeedOperations(services: SeedServices) {
 			if (invocation.roots.length !== params.roots.length || invocation.roots.some((root, index) => root.root !== params.roots[index]))
 				throw new OperationError("configuration", "Seed grant does not match the requested roots.");
 			try {
-				const result = await services.apply(invocation.target, invocation.roots, { tolerateApplied: params.tolerateApplied, signal: context.signal,
+				const result = await services.apply(invocation.target, invocation.roots, { tolerateApplied: params.tolerateApplied, replace: params.replace === true, signal: context.signal,
 					onRoot(record) {
 						invocation.records.push(record);
 						context.progress?.({ message: `Seed root ${record.root}: ${record.status}${record.detail ? ` — ${record.detail}` : ""}` });

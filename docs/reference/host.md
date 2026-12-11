@@ -16,3 +16,4 @@
 - [`@spellkave/host/pi-tools`](host/pi-tools.md)
 - [`@spellkave/host/pi-tools/player`](host/pi-tools--player.md)
 - [`@spellkave/host/pi-tools/dm`](host/pi-tools--dm.md)
+- [`@spellkave/host/pi-tools/tester`](host/pi-tools--tester.md)

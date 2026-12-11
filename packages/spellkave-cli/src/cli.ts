@@ -1,13 +1,13 @@
 import { reportConnectionDiagnostic } from "@spellkave/host/node";
 import { grantRestoreOperation, grantRestoreValue, playerRequestOperation, type PlayerInvocation, type PlayerSessionAttachment } from "./orchestration-operations.ts";
 import { CliUsageError, projectCliFailure } from "./cli-errors.ts";
-import { AGENT_HELP, runAgentCommand, type AgentLaunchPorts } from "./agent.ts";
+import { AGENT_HELP, AGENT_ROLES, runAgentCommand, type AgentLaunchPorts } from "./agent.ts";
 import { pluginConfigRegistry, NO_PLUGIN_CONFIG, type PluginConfigRegistry } from "./plugin-config.ts";
 import { runAuthorOperation, authorUsageResult, type AuthorInvocationPorts } from "./author-operation-dispatch.ts";
 import { renderAuthorResult, resultText } from "./author-operation-render.ts";
 import {
 	openWorldAuthorBinding, guardWorldPort, createWorldPublisherSqlReader, createWorldManifestApplyPort,
-	observeWorldManifestApply, createWorldAuthorManifestPort, createWorldDisclosurePort,
+	observeWorldManifestApply, createWorldAuthorManifestPort, createWorldDisclosurePort, SEED_READ_PATH_PREFIX_REASON,
 } from "@spellkave/host";
 import {
 	AUTHOR_CONNECTED_TOOL_NAMES,
@@ -159,6 +159,7 @@ import {
 } from "@spellkave/host/player-tools";
 import { createConfigOperations, type ConfigManagementServices } from "./config-operations.ts";
 import { createMetadataOperations, type MetadataServices } from "./metadata-operations.ts";
+import { runTutorialCommand, TUTORIAL_HELP, type OpenTutorialReader } from "./tutorial-command.ts";
 import { renderMetadata } from "./metadata-render.ts";
 import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionSocket, type SessionEventsAttachment } from "./session-operations.ts";
 import { createNodeSessionServices, openNodeSessionEvents, openNodePlayerSession } from "./session-services.ts";
@@ -220,6 +221,8 @@ import {
 	type ConnectSeed,
 	connectSeedTarget,
 	parseSeedArgs,
+	SEED_ENTITIES_MISSING,
+	SEED_LOSS_CHECK_UNAVAILABLE,
 	SEED_USAGE,
 } from "./seed.ts";
 import type { AuthoringPreparationPorts, AuthoringPreparationResult } from "./authoring-prepare.ts";
@@ -1418,7 +1421,7 @@ function renderBuiltinHelp(
 	registry: PluginConfigRegistry = NO_PLUGIN_CONFIG,
 ): boolean {
 	if (toolName === "agent") {
-		if (subcommand !== undefined && subcommand !== "dm" && subcommand !== "player") throw new UsageError(AGENT_HELP);
+		if (subcommand !== undefined && !Object.hasOwn(AGENT_ROLES, subcommand)) throw new UsageError(AGENT_HELP);
 		io.err(AGENT_HELP);
 		return true;
 	}
@@ -1493,6 +1496,10 @@ function renderBuiltinHelp(
 	if (toolName === "grants" && subcommand === "restore") {
 		io.err("sk grants restore — preview a grant artifact; --apply commits the reviewed restore");
 		io.err("Usage: sk grants restore <artifact.json> [--rebase-expiry] [--apply]");
+		return true;
+	}
+	if (toolName === "tutorial") {
+		for (const line of TUTORIAL_HELP) io.err(line);
 		return true;
 	}
 	if (toolName === "events") {
@@ -1573,6 +1580,7 @@ function renderHelp(
 			io.err("");
 		}
 		io.err("Core: sk plugin list · sk tool <registry-name> (explicit form of any registry tool)");
+		io.err("      sk tutorial check <id> (did a world reach a tutorial's end state)");
 		io.err("");
 		io.err("Agents: run 'sk skill path' and load that file.");
 		return;
@@ -1668,6 +1676,7 @@ export const CORE_COMMANDS: readonly string[] = [
 	"grant",
 	"grants",
 	"revoke",
+	"tutorial",
 ];
 
 /** Every non-plugin root name, mapped to a label naming its owner. */
@@ -2409,7 +2418,7 @@ const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOpe
 		summary: "Load compiled world manifests into a running world over websocket",
 		usage: SEED_USAGE,
 		prepare(argv, options, operations, _presentation, extras) {
-			const args = parseSeedArgs(argv), params = { roots: args.roots, tolerateApplied: args.tolerateApplied };
+			const args = parseSeedArgs(argv), params = { roots: args.roots, tolerateApplied: args.tolerateApplied, ...(args.replace ? { replace: true } : {}) };
 			let acquired: { client: SeedInvocation; signal: AbortSignal } | undefined;
 			const render = (outcome: OperationOutcome<SeedOperationValue, "seed_refused">, { out: io }: SkContext) => {
 				const result = fileOperationResult(outcome);
@@ -2418,7 +2427,21 @@ const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOpe
 				io.record({ kind: "seed_result", ok: result.ok, db: result.db, roots: result.total,
 					applied: result.roots.filter(root => root.status === "applied").length,
 					already_applied: result.roots.filter(root => root.status === "already_applied").length });
-				if (!result.ok) io.hint("Next:\n  sk validate <root> --bundle --dep <dependency>... — check the refused root offline\n" +
+				// A rerun meets every root this run found sealed, whether it sealed it now (applied) or
+				// it was sealed before (already_applied); without --tolerate-applied the world refuses both.
+				const sealed = result.roots.some(root => root.status === "applied" || root.status === "already_applied");
+				const tolerate = sealed ? " --tolerate-applied" : "";
+				if (!result.ok && result.roots.some(root => root.code === SEED_LOSS_CHECK_UNAVAILABLE && root.detail?.includes(SEED_READ_PATH_PREFIX_REASON)))
+					io.hint("Next:\n  the world URL has a path, so its entities cannot be checked\n" +
+						`  sk seed <roots...>${tolerate} --replace — skip the check and seed anyway`);
+				else if (!result.ok && result.roots.some(root => root.code === SEED_LOSS_CHECK_UNAVAILABLE))
+					io.hint("Next:\n  sk could not read the world's entities as the publisher; connect with the publishing identity and rerun" +
+						(sealed ? " with --tolerate-applied" : "") + "\n" +
+						`  sk seed <roots...>${tolerate} --replace — skip the check and seed anyway`);
+				else if (!result.ok && result.roots.some(root => root.code === SEED_ENTITIES_MISSING))
+					io.hint("Next:\n  add the listed entities to the root, then rerun" + (sealed ? " with --tolerate-applied" : "") + "\n" +
+						`  sk seed <roots...>${tolerate} --replace — seed anyway and delete what the root does not list`);
+				else if (!result.ok) io.hint("Next:\n  sk validate <root> --bundle --dep <dependency>... — check the refused root offline\n" +
 					"  sk seed <roots...> --tolerate-applied — rerun after a fix; sealed roots are skipped");
 			};
 			const renderError = (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, { out }: SkContext) => {
@@ -2939,6 +2962,7 @@ Usage:
   sk [global options] <tool> --json '{"param": "value"}'
   sk <file command> <manifest.toml> [...]
   sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
+  sk agent tester [--cut <strict|wide>] [--headless --brief <file>]   a fresh agent that only knows sk
   sk explain <role|binding|capability|extent-kind|place|verb|persona> <id> [--source files|live] [--human]
   sk explore <search|detail|neighbors|references|field> ...   find and inspect world rows
   sk session list                session-daemon inventory
@@ -2989,7 +3013,7 @@ const CORE_REFERENCE_USAGE: Readonly<Record<string, string>> = {
 /** Static command reference from current help and registries; reads no user config or plugins. */
 export function cliReference() {
 	const variants: Record<string, readonly string[]> = {
-		agent: ["", "dm", "player"],
+		agent: ["", "dm", "player", "tester"],
 		explore: ["", ...EXPLORE_VERBS.map((verb) => verb.name)],
 		player: ["create"],
 		session: ["", "list", "stop"],
@@ -3136,6 +3160,8 @@ export interface CliExtras {
 	agentLaunch?: AgentLaunchPorts;
 	/** Host-owned local PLAYER request attachment; disposal must leave the daemon alive. */
 	openPlayerSession?: (binding: SessionBinding, signal: AbortSignal) => Promise<PlayerSessionAttachment>;
+	/** Publisher reader for `sk tutorial check`; offline tests supply a fake. */
+	openTutorialReader?: OpenTutorialReader;
 	/** Read-only metadata ports; help discovery must never execute a target verb. */
 	metadataServices?: MetadataServices;
 	/** Profile/file services use the resolved config snapshot; no second configuration load. */
@@ -3528,6 +3554,11 @@ async function runCliDispatch(
 					else output.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", message: error.message });
 				},
 			});
+		}
+		if (command === "tutorial") {
+			const context: SkContext = { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
+				config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
+			return await runTutorialCommand(rest.slice(1), context, options.profileName, extras.openTutorialReader);
 		}
 		if (command === "session") return await runSessionCommand(output, options, rest.slice(1), extras);
 		if (command === "events") {
