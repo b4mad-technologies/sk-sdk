@@ -103,6 +103,24 @@ test("pages outside the indexes are placed by their path, before the named group
   ]);
 });
 
+test("a path section with its own index takes the groups and order of that index", (t) => {
+  const { root, pages, write, route } = fixture(t);
+  const corpus = "packages/spellkave-world-manifest/docs/";
+  write(corpus + "index.md", "# Corpus index\n\n### Guides — read first\n\n| Doc | Summary |\n|---|---|\n| [`b`](./b.md) | B. |\n| [`a`](./patterns/a.md) | A. |\n\n### Empty (`none`)\n\n### Reference\n\n| Doc | Summary |\n|---|---|\n| [`b`](./b.md) | Again. |\n| [`gone`](./gone.md) | Not a page. |\n");
+  write(corpus + "b.md", "# Bee\n");
+  write(corpus + "patterns/a.md", "# Ay\n");
+  write(corpus + "stray.md", "# Stray\n");
+  const group = documentationSidebars(root, pages, route)["/"].find(({ text }) => text === "World authoring corpus");
+  assert.deepEqual(group.items, [
+    { text: "Corpus index", link: "/" + corpus },
+    { text: "Guides", collapsed: true, items: [
+      { text: "Bee", link: "/" + corpus + "b" },
+      { text: "Ay", link: "/" + corpus + "patterns/a" },
+    ] },
+    { text: "Not in the index", collapsed: true, items: [{ text: "Stray", link: "/" + corpus + "stray" }] },
+  ]);
+});
+
 test("a page that no index links and no path section places stops the viewer", (t) => {
   const { root, pages, write, route } = fixture(t);
   write("packages/elsewhere/notes.md", "# Notes\n");

@@ -8,7 +8,9 @@ import { localLink } from "./docs-links.mjs";
  * group named by `before`, and lists every page under its prefix.
  */
 export const pathSections = [
-  { text: "World authoring corpus", prefix: "packages/spellkave-world-manifest/docs/", before: "Maintainers" },
+  // The corpus has its own generated index, which groups the pages by kind.
+  { text: "World authoring corpus", prefix: "packages/spellkave-world-manifest/docs/", before: "Maintainers",
+    index: "packages/spellkave-world-manifest/docs/index.md" },
   { text: "Decisions", prefix: "adr/", before: "Maintainers" },
   { text: "Agent skills", prefix: "packages/spellkave-cli/skill/", before: "Maintainers" },
 ];
@@ -20,8 +22,45 @@ function pageTitle(root, file) {
   return heading[1].replace(/`/g, "").replace(/\s+\([^()]*\)$/, "").trim();
 }
 
+/** The groups of a section index: one per `### ` heading, pages in table order. */
+function indexedGroup(root, pages, route, { text, prefix, index }) {
+  const groups = [];
+  const placed = new Set([index]);
+  for (const line of readFileSync(join(root, index), "utf8").split("\n")) {
+    const heading = /^### (.+)$/.exec(line);
+    if (heading) {
+      // The sidebar keeps the kind; the index explains it after a dash or in parentheses.
+      const kind = heading[1].replace(/`/g, "").replace(/\s+(?:—|\().*$/, "");
+      groups.push({ text: kind, collapsed: true, items: [] });
+      continue;
+    }
+    const row = /^\| \[[^\]]+\]\(([^)#]+)\)/.exec(line);
+    if (!row || !groups.length) continue;
+    const file = posix.join(posix.dirname(index), row[1]);
+    if (!pages.has(file) || placed.has(file)) continue;
+    placed.add(file);
+    groups.at(-1).items.push({ text: pageTitle(root, file), link: route(file) });
+  }
+  const rest = [...pages].filter((file) => file.startsWith(prefix) && !placed.has(file)).sort();
+  // Pages the index does not list still need a place.
+  if (rest.length) {
+    groups.push({
+      text: "Not in the index",
+      collapsed: true,
+      items: rest.map((file) => ({ text: pageTitle(root, file), link: route(file) })),
+    });
+  }
+  return {
+    text,
+    collapsed: true,
+    items: [{ text: pageTitle(root, index), link: route(index) }, ...groups.filter(({ items }) => items.length)],
+  };
+}
+
 /** Indexes first, then pages by path; each folder becomes a nested group. */
-function pathGroup(root, pages, route, { text, prefix }) {
+function pathGroup(root, pages, route, section) {
+  if (section.index && pages.has(section.index)) return indexedGroup(root, pages, route, section);
+  const { text, prefix } = section;
   const rank = (name) => name === "README.md" ? 0 : name === "index.md" ? 1 : 2;
   const files = [...pages].filter((file) => file.startsWith(prefix)).sort((a, b) => {
     const [left, right] = [a, b].map((file) => posix.basename(file));
