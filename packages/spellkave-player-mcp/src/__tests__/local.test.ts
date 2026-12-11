@@ -194,13 +194,10 @@ describe("createLocalPlayerMcp", () => {
 		const docs = async (roster: readonly string[] | undefined, args: unknown) => {
 			const result = (await serve(roster, "tools/call", { name: DOCS_TOOL, arguments: args })) as {
 				content: Array<{ text: string }>;
+				structuredContent?: Record<string, unknown>;
 				isError?: boolean;
 			};
-			let details: Record<string, unknown> & { index?: Array<{ rel: string }> } = {};
-			try {
-				details = JSON.parse(result.content[0]!.text);
-			} catch {}
-			return { isError: result.isError === true, text: result.content[0]!.text, details: details as any };
+			return { isError: result.isError === true, text: result.content[0]!.text, details: (result.structuredContent ?? {}) as any };
 		};
 		type Listed = {
 			name: string;
@@ -224,9 +221,9 @@ describe("createLocalPlayerMcp", () => {
 			description: docsToolPresentation("player").description,
 		});
 		const noRoster = await docs(undefined, {});
-		expect(noRoster.details.index.map((entry: { rel: string }) => entry.rel)).toEqual(["player/workflows"]);
+		expect(noRoster.details.ids).toEqual(["player/workflows"]);
 		expect((await docs(undefined, { doc: "tool-reference" })).details).toMatchObject({
-			unknown_id: "tool-reference",
+			error: "unknown_doc",
 		});
 
 		// A forged audience in the arguments changes nothing.
@@ -237,17 +234,17 @@ describe("createLocalPlayerMcp", () => {
 		expect(forgedFetch.text).not.toContain("AUTHOR verbs");
 
 		const playerIndex = await docs(player, {});
-		expect(playerIndex.details.index.map((entry: { rel: string }) => entry.rel)).toEqual(["player/workflows"]);
+		expect(playerIndex.details.ids).toEqual(["player/workflows"]);
 		const hidden = await docs(player, { doc: "tool-reference" });
 		expect(hidden.isError).toBe(true);
-		expect(hidden.details).toMatchObject({ unknown_id: "tool-reference", doc: null });
+		expect(hidden.details).toMatchObject({ error: "unknown_doc", doc: null });
 		expect((await docs(player, { doc: "player/workflows", section: "Orient" })).details.doc.section).toBe("Orient");
-		for (const hit of (await docs(player, { query: "manifest tool reference", limit: 20 })).details.hits) {
-			expect(hit.rel).toBe("player/workflows");
+		for (const id of (await docs(player, { query: "manifest tool reference", limit: 20 })).details.ids) {
+			expect(id).toBe("player/workflows");
 		}
 
 		const authorIndex = await docs(author, {});
-		expect(authorIndex.details.index.length).toBe(28);
+		expect(authorIndex.details.ids).toHaveLength(28);
 		expect((await docs(author, { doc: "tool-reference", section: "spellkave_docs" })).details.doc.section).toBe(
 			"`spellkave_docs`",
 		);

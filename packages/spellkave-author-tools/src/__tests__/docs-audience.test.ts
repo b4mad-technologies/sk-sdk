@@ -29,8 +29,8 @@ describe("docs audience", () => {
 	it("keeps the verified author index and ranking", () => {
 		const index = resolveDocsResult({});
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(index.index).toHaveLength(28);
-		expect(index.index.slice(0, 6).map((entry) => entry.rel)).toEqual([
+		expect(index.ids).toHaveLength(28);
+		expect(index.ids.slice(0, 6)).toEqual([
 			"first-place",
 			"first-world",
 			"topics/first-place",
@@ -42,7 +42,7 @@ describe("docs audience", () => {
 		const top = (query: string) => {
 			const hits = resolveDocsResult({ query });
 			if (hits.shape !== "hits") throw new Error("expected hits");
-			return hits.hits.map((hit) => hit.rel);
+			return hits.ids;
 		};
 		// Reference pages are fetched by id, never hits.
 		expect(top("manifest format schema version")).not.toContain("manifest-format");
@@ -59,9 +59,6 @@ describe("docs audience", () => {
 		for (const params of [{}, { query: "refusal" }, { doc: "tool-reference" }]) {
 			const result = resolveDocsResult(params, undefined, "player");
 			expect(result.metadata?.document_id).toBe(PLAYER_DOCS_COLLECTION_ID);
-			if ("index" in result) {
-				for (const entry of result.index) expect(entry.metadata?.document_id).toBe(entry.rel);
-			}
 		}
 	});
 
@@ -69,16 +66,16 @@ describe("docs audience", () => {
 		const forged = { audience: "author" } as Record<string, unknown>;
 		const index = resolveDocsResult(forged as never, undefined, "player");
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(index.index.map((entry) => entry.rel)).toEqual(PLAYER_DOC_IDS);
+		expect(index.ids).toEqual(PLAYER_DOC_IDS);
 		const hidden = resolveDocsResult({ doc: "tool-reference", ...forged } as never, undefined, "player");
-		expect(hidden).toMatchObject({ ok: false, unknown_id: "tool-reference" });
+		expect(hidden).toMatchObject({ ok: false, error: "unknown_doc" });
 	});
 
 	it("indexes only player pages for a player", () => {
 		const result = resolveDocsResult({}, undefined, "player");
 		expect(result.shape).toBe("index");
 		if (result.shape !== "index") return;
-		expect(result.index.map((entry) => entry.rel).sort()).toEqual(PLAYER_DOC_IDS);
+		expect(result.ids.sort()).toEqual(PLAYER_DOC_IDS);
 		expect(discoverDocs(undefined, "player")).toEqual(PLAYER_DOC_IDS);
 	});
 
@@ -100,9 +97,9 @@ describe("docs audience", () => {
 
 	it("answers a player's fetch of an author-only page like an unknown id, with the player index", () => {
 		const result = resolveDocsResult({ doc: "tool-reference" }, undefined, "player");
-		expect(result).toMatchObject({ shape: "doc", ok: false, doc: null, unknown_id: "tool-reference" });
-		if (!("unknown_id" in result)) return;
-		expect(result.index.map((entry) => entry.rel).sort()).toEqual(PLAYER_DOC_IDS);
+		expect(result).toMatchObject({ shape: "doc", ok: false, doc: null, error: "unknown_doc" });
+		if (!("ids" in result)) return;
+		expect(result.ids.sort()).toEqual(PLAYER_DOC_IDS);
 		expect(fetchDoc("onramp", { audience: "player" })).toBeUndefined();
 		expect(fetchDoc("tool-reference", { section: "spellkave_docs", audience: "player" })).toBeUndefined();
 		// The answer to a missing page and to a hidden page has the same shape.
@@ -116,7 +113,7 @@ describe("docs audience", () => {
 		const section = resolveDocsResult({ doc: "player/workflows", section: "Orient" }, undefined, "player");
 		expect(section).toMatchObject({ shape: "doc", doc: { rel: "player/workflows", section: "Orient" } });
 		const unknown = resolveDocsResult({ doc: "player/workflows", section: "Fact shape" }, undefined, "player");
-		expect(unknown).toMatchObject({ shape: "doc", ok: false, unknown_section: "Fact shape", doc_id: "player/workflows" });
+		expect(unknown).toMatchObject({ shape: "doc", ok: false, error: "unknown_section", metadata: { document_id: "player/workflows" } });
 	});
 
 	it("names no AUTHOR-only tool on a player page", () => {
@@ -129,7 +126,7 @@ describe("docs audience", () => {
 		for (const id of PLAYER_DOC_IDS) {
 			const doc = fetchDoc(id, { full: true, audience: "player" });
 			expect(doc).toBeDefined();
-			const body = doc && "body" in doc ? doc.body : "";
+			const body = doc && "text" in doc ? doc.text : "";
 			for (const name of authorOnly) expect(body.includes(name), `${id} names ${name}`).toBe(false);
 		}
 	});

@@ -6,6 +6,83 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+### Breaking: `spellkave_docs` answers are text plus ids
+
+One answer used to carry every index entry or hit twice: as JSON text in
+`content` and again in `details`, each entry with its own metadata block. Now
+the text a model reads is in `content` and the structure in `details`. Only
+the selectors a program passes back (`ids`, `groups`, `matches`, `section`)
+are in both. Same on CLI, MCP and Pi. The player MCP no longer repeats the
+structured result as JSON text: `content` is the text, `structuredContent` the
+structure, so a client that shows the model only `content` gets the text.
+
+- Index and hits: the text holds one `id | title | kind | summary` line per page
+  (summary cut at 90 characters; `|` and line breaks in a cell are flattened);
+  `details` is `{shape, metadata, ids}`. Removed from `details`: `index[]` and
+  `hits[]` with their `metadata`, `topic`, `rel`, `title`, `kind`, `summary`,
+  `has_example`, `score`, `excerpt`, `body`, `body_chars`.
+- The index stays within 6,000 characters as the corpus grows. It takes the
+  first form that fits, named in `details.index_form` with the page count in
+  `details.total`: `full` lines, `short` (summaries cut to one common length),
+  `titles` (`id | title`), `ids`, `groups`, or `count`. A `groups` answer lists
+  id prefixes, cut at a folder (`topics/`) before inside a name
+  (`topics/subject-1*`), each with its page count and example titles, every
+  group smaller than the list; `details.groups` holds them and `ids` is empty.
+  Every page is listed within three calls, tested to 5,000 pages. When nothing
+  fits, `count` gives only the page count and points to search. The work is
+  linear in the page count.
+- The docs build rejects a page whose id is not lowercase letters and digits
+  joined by `-` or `/`, is longer than 80 characters or equals a page kind,
+  and a listable page whose title is longer than 120 characters; the error
+  names the page (and, for a server page, the bindings version).
+- `doc_paths` also matches a kind and an id prefix ending in `*`. Without
+  `query` it lists the index pages it selects, so a group's count is what the
+  call lists; a reference page is listed when named by its exact id; never an
+  unverified page. An unknown folder answers with the nearest names.
+- `limit` returns at most 10 hits; hits keep their summaries whatever form the
+  index takes.
+- An unknown `doc` answers `{ok: false, error: "unknown_doc", doc: null}` with
+  the index fields (`ids`, `index_form`, `total`); `unknown_id` is removed. An
+  unknown or ambiguous `section` answers `{ok: false, error:
+  "unknown_section", doc: null, matches?}`; `unknown_section`, `doc_id` and
+  `headings` are removed, and the names to choose from are lines in the text.
+  Caller text is quoted in the text only, cut at 80 characters.
+- `doc`: the page text is in `content`. `details.doc` keeps `rel`, `kind`,
+  `tags`, `body_chars`, `section`, `section_anchor`, adds `topic`,
+  `has_example`, `example_chars`, `truncated`, `section_chars`, `part`,
+  `parts`, and drops `title`, `summary`, `body`, `headings`, `oversized`,
+  `hint`, `tools`, `toml`, `walkthrough`, `expectedDiagnostics` and its own
+  `metadata` (kept once at the top, without `links`). A page comes whole when
+  the answer stays within 4,000 characters, else as an outline: title,
+  summary, one line per section name (exactly as `section` accepts it; deeper
+  headings left out first, then the rest counted), and the size of the whole
+  page and its worked example.
+- The worked example (walkthrough, TOML, expected diagnostics) leaves the
+  default fetch: `section: "Worked example"` opens it (on a page with its own
+  "Worked example" heading, after that section's text), `full: true` adds it.
+- A `section` over 8,000 characters comes in parts unless `full` is set (it
+  used to be outlined past 20,000): the first line of each part names the part,
+  the next one (`section: "Heading (part 2)"`), `full` and the subsections; a
+  heading that itself reads "… (part 2)" still wins, and a part past the last
+  says how many there are.
+  Parts are cut at a line break, keep code fences whole and split no
+  character. `outline` no longer wins over `full`.
+- A version mismatch, and an unverified page, are said in one line at the top
+  of the text, not only in the metadata.
+- The collection metadata of index and hits has its own status (`implemented`).
+- Sizes are counted as hosts send them: UTF-16 units of the JSON of the MCP
+  result (`docsEnvelopeChars`).
+- `@spellkave/author-tools`: new `answerDocs`, `docsToolResult`,
+  `docsIndexAnswer`, `docsLine`, `docsEnvelopeChars`, `docSectionNames`,
+  `selectDocsPages`, `sectionPart` and the ceiling constants
+  (`DOCS_LIST_ENVELOPE_CHARS`, `DOC_FETCH_ENVELOPE_CHARS`, `DOC_SECTION_CHARS`,
+  `DOCS_QUERY_LIMIT_MAX`, `DOCS_ECHO_CHARS`); `fetchDoc` returns
+  `{text, details}`; `DocFetchResult` is removed (see `DocFetchDetails`);
+  `DOC_OVERSIZE_CHARS` and `SECTION_OUTLINE_CHARS` are removed; `DocQueryHit`
+  loses `excerpt` and `body`.
+- `sk` renders docs answers as their text; its output no longer special-cases
+  the removed `tools`, `headings`, `hint` and `oversized` fields.
+
 ### Breaking: the docs corpus moves to `@spellkave/author-tools/docs`
 
 The served authoring docs are built from page front matter in

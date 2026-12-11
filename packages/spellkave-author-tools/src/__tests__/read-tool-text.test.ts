@@ -451,51 +451,56 @@ describe("spellkave_docs answers as its text states", () => {
 		expect(await s.call("spellkave_docs", { doc: "rule-bench", query: "anything" })).toMatchObject({ shape: "doc", doc: { rel: "rule-bench" } });
 	});
 
-	it("returns a hit excerpt of about 600 characters and three hits by default", async () => {
-		const hits = (await setup().call("spellkave_docs", { query: "place graph" })).hits as { excerpt: string }[];
-		expect(hits.length).toBeLessThanOrEqual(3);
-		expect(hits.length).toBeGreaterThan(0);
-		// 600 characters, plus an ellipsis when the body is cut.
-		for (const hit of hits) expect(hit.excerpt.length).toBeLessThanOrEqual(601);
+	it("returns three hit lines by default and at most ten", async () => {
+		const s = setup();
+		const text = async (args: object) => {
+			const result = await s.content("spellkave_docs", args);
+			return result.content[0]?.type === "text" ? result.content[0].text : "";
+		};
+		const lines = (answer: string) => answer.split("\n").filter((line) => / \| .* \| /.test(line) && !line.startsWith("id |"));
+		const three = lines(await text({ query: "place graph" }));
+		expect(three.length).toBeLessThanOrEqual(3);
+		expect(three.length).toBeGreaterThan(0);
+		expect(lines(await text({ query: "the a world place", limit: 50 })).length).toBe(10);
 	});
 
 	it("gives hints in parameter names, never CLI flags or commands", async () => {
 		const s = setup();
 		for (const doc of ["tool-reference", "dm-oversight"]) {
-			const answer = (await s.call("spellkave_docs", { doc })).doc as { hint?: string; body: string; outline?: boolean };
-			expect(answer.outline).toBe(true);
-			const pointer = answer.body.split("\n").filter((line) => /Open one|Full body is/.test(line));
-			expect(pointer).toHaveLength(1);
-			expect(`${answer.hint}\n${pointer.join("\n")}`).not.toMatch(/--|sk docs/);
+			const answer = await s.content("spellkave_docs", { doc });
+			const text = answer.content[0]?.type === "text" ? answer.content[0].text : "";
+			expect((answer.details as { doc: { outline?: boolean } }).doc.outline).toBe(true);
+			expect(text).toMatch(/full:true/);
+			expect(text).not.toMatch(/--|sk docs/);
 		}
-		const forced = (await s.call("spellkave_docs", { doc: "dm-oversight", full: true })).doc as { hint?: string };
-		expect(forced.hint).not.toMatch(/--/);
 	});
 
-	it("lets outline win over full, and section return the heading with all its subheadings", async () => {
+	it("lets section and full win over outline, and section return the heading with all its subheadings", async () => {
 		const s = setup();
-		expect(((await s.call("spellkave_docs", { doc: "dm-oversight", outline: true, full: true })).doc as { outline?: boolean }).outline).toBe(true);
-		const section = (await s.call("spellkave_docs", { doc: "tool-reference", section: "spellkave_query" })).doc as { body: string };
+		expect(((await s.call("spellkave_docs", { doc: "dm-oversight", outline: true, full: true })).doc as { outline?: boolean }).outline).toBeUndefined();
+		const section = await s.content("spellkave_docs", { doc: "tool-reference", section: "spellkave_query", full: true });
+		const body = section.content[0]?.type === "text" ? section.content[0].text : "";
 		// The whole entry: every parameter table and its examples, up to the next tool.
-		expect(section.body).toContain("#### `explore`");
-		expect(section.body).toContain("### Example");
-		expect(section.body).not.toContain("## `spellkave_eval`");
+		expect(body).toContain("#### `explore`");
+		expect(body).toContain("### Example");
+		expect(body).not.toContain("## `spellkave_eval`");
 	});
 
-	it("outlines a section over 20,000 characters unless full is set, which outline does not override with a section", async () => {
+	it("cuts a section over 8,000 characters unless full is set", async () => {
 		const s = setup();
 		const title = "Tool reference — AUTHOR surface";
-		const outlined = (await s.call("spellkave_docs", { doc: "tool-reference", section: title })).doc as { outline?: boolean; body: string };
-		expect(outlined.outline).toBe(true);
-		const whole = (await s.call("spellkave_docs", { doc: "tool-reference", section: title, full: true, outline: true })).doc as { outline?: boolean; body: string };
-		expect(whole.outline).toBeUndefined();
-		expect(whole.body.length).toBeGreaterThan(20_000);
+		const cut = (await s.call("spellkave_docs", { doc: "tool-reference", section: title })).doc as { truncated?: boolean; section_chars?: number };
+		expect(cut.truncated).toBe(true);
+		expect(cut.section_chars).toBeGreaterThan(8_000);
+		const whole = await s.content("spellkave_docs", { doc: "tool-reference", section: title, full: true, outline: true });
+		expect((whole.details as { doc: { truncated?: boolean } }).doc.truncated).toBeUndefined();
+		expect(whole.content[0]?.type === "text" && whole.content[0].text.length).toBe(cut.section_chars);
 	});
 
 	it("takes 'Parent > Heading' for a repeated name", async () => {
-		const answer = (await setup().call("spellkave_docs", { doc: "tool-reference", section: "spellkave_define_behavior > Example 2" })).doc as { section: string; body: string };
-		expect(answer.section).toBe("Example 2");
-		expect(answer.body).toContain("aoe_blast");
+		const answer = await setup().content("spellkave_docs", { doc: "tool-reference", section: "spellkave_define_behavior > Example 2" });
+		expect((answer.details as { doc: { section: string } }).doc.section).toBe("Example 2");
+		expect(answer.content[0]?.type === "text" && answer.content[0].text).toContain("aoe_blast");
 	});
 
 	it("answers ok false for an unknown or ambiguous section", async () => {

@@ -35,6 +35,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validate_manifest_toml } from "@spellkave/validate-wasm";
 import { bindingsVersion, listBindingsDocs } from "../packages/spellkave-author-tools/src/node/bindings-docs.ts";
+import { docsPageProblem } from "../packages/spellkave-author-tools/src/docs-answer.ts";
+import { SERVED_PAGE_KINDS } from "../packages/spellkave-author-tools/src/docs-front-matter.ts";
 import {
 	type BindingsDocsFile,
 	readSdkPages,
@@ -430,7 +432,15 @@ async function main(): Promise<void> {
 	if (check && process.argv.includes("--update-diagnostics")) {
 		throw new Error("--check cannot update diagnostics");
 	}
-	const content = render(build(), buildProseBodies());
+	const examples = build();
+	const proseBodies = buildProseBodies();
+	// Served ids stay plain and short (titles of these older pages are checked
+	// by a corpus test, for the pages an index lists).
+	for (const id of [...examples.map((example) => example.id), ...Object.keys(proseBodies)]) {
+		const problem = docsPageProblem({ id, title: "" }, SERVED_PAGE_KINDS);
+		if (problem) throw new Error(`packaged docs page ${id}: ${problem}`);
+	}
+	const content = render(examples, proseBodies);
 	const legacyRevision = /GENERATED_CORPUS_REVISION = "([^"]+)"/.exec(content)?.[1] ?? "";
 	const client = await bindingsClientDocs();
 	const outputs = new Map([

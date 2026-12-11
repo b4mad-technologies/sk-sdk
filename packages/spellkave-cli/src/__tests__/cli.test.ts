@@ -472,8 +472,7 @@ describe("sk docs shell ergonomics", () => {
 
 		expect(code).toBe(EXIT_OK);
 		const text = io.out.join("\n");
-		expect(text).toContain("Start here");
-		expect(text).toContain("Worked examples");
+		expect(text).toContain("\nfirst-place | Your first place with AUTHOR tools | tutorial | ");
 		expect(text).toContain("Next:");
 		expect(text).toContain("sk docs first-place");
 	});

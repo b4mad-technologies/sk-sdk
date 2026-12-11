@@ -581,9 +581,10 @@ Then("the tool's only text is {string}", (world: World, text: string) => {
 Then(
 	"the docs answer names the document {string} with compatibility {string}",
 	(world: World, rel: string, compatibility: string) => {
-		const docs = JSON.parse(toolResult(world).content[0]?.text ?? "{}");
-		expect(docs.doc).toMatchObject({
-			rel,
+		// The page text is the content; its structure rides along as structured content.
+		const docs = (toolResult(world) as { structuredContent?: Record<string, unknown> }).structuredContent;
+		expect(docs).toMatchObject({
+			doc: { rel },
 			metadata: { document_id: rel, compatibility },
 		});
 	},

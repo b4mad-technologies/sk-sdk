@@ -106,6 +106,10 @@ describe("AUTHOR-facing subset membership (ADR-0074: exported, never curated)", 
 	});
 });
 
+/** The text of a tool answer's first content part. */
+const textOf = (result: unknown) =>
+	(result as { content?: Array<{ text?: string }> }).content?.[0]?.text ?? "";
+
 describe("spellkave_docs — dual-shape doc orientation, bound through the AUTHOR context (#1968, precedent #1931)", () => {
 	it("without a query, returns the bounded index (shape: 'index')", async () => {
 		const tool = toolByName(contextWith(), DOCS_TOOL);
@@ -113,21 +117,20 @@ describe("spellkave_docs — dual-shape doc orientation, bound through the AUTHO
 		const result = await tool.execute("id", {});
 
 		expect((result.details as { shape: string }).shape).toBe("index");
-		const index = (result.details as { index: Array<{ rel: string; title: string }> }).index;
-		expect(index.length).toBeGreaterThan(0);
-		expect(index.every((e) => e.title.length > 0)).toBe(true);
+		const ids = (result.details as { ids: string[] }).ids;
+		expect(ids.length).toBeGreaterThan(0);
+		const text = textOf(result);
+		expect(ids.every((id) => text.includes(`\n${id} | `))).toBe(true);
 	});
 
-	it("with a query, returns ranked hits carrying the page summary (shape: 'hits')", async () => {
+	it("with a query, returns ranked hit lines with the page summary (shape: 'hits')", async () => {
 		const tool = toolByName(contextWith(), DOCS_TOOL);
 
 		const result = await tool.execute("id", { query: "dm oversight" });
 
 		expect((result.details as { shape: string }).shape).toBe("hits");
-		const hits = (result.details as { hits: Array<{ rel: string; body: string; summary: string; body_chars: number }> }).hits;
-		expect(hits[0]?.rel).toBe("dm-oversight");
-		expect(hits[0]?.body).toBe(hits[0]?.summary);
-		expect(hits[0]?.body_chars ?? 0).toBeGreaterThan(500);
+		expect((result.details as { ids: string[] }).ids[0]).toBe("dm-oversight");
+		expect(textOf(result)).toMatch(/\ndm-oversight \| [^\n]+ \| /);
 	});
 });
 

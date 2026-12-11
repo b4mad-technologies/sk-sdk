@@ -5,7 +5,7 @@
 // browser-safe and reads no files at run time.
 import { readFileSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
-import { type DocsPageRecord, parseDocsPage } from "../src/docs-front-matter.ts";
+import { checkServedPage, type DocsPageRecord, parseDocsPage } from "../src/docs-front-matter.ts";
 
 export {
 	type BindingsDocsFile,
@@ -31,6 +31,7 @@ export function readSdkPages(read: (path: string) => string = (path) => readFile
 		.map((file) => `${SDK_DOCS_DIR}/${file}`);
 	return [...files, ...SDK_EXTRA_PAGES].sort().map((path) => {
 		const { meta, body } = parseDocsPage(read(path), path, "sdk");
+		checkServedPage(sdkId(path), meta.title, path);
 		const record: DocsPageRecord = { id: sdkId(path), source: "sdk", source_path: path, meta, body };
 		if (meta.example) record.toml = read(posix.join(posix.dirname(path), meta.example));
 		return record;

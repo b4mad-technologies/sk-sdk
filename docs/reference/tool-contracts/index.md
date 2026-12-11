@@ -76,8 +76,10 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`DM_TOOL_CONTRACTS`](#export-dm_tool_contracts)
 - [`DM_TOOL_NAMES`](#export-dm_tool_names)
 - [`DOCS_AUDIENCES`](#export-docs_audiences)
+- [`DOCS_MODES_TEXT`](#export-docs_modes_text)
 - [`DOCS_PARAMS`](#export-docs_params)
 - [`DOCS_TOOL`](#export-docs_tool)
+- [`DOCS_UNKNOWN_TEXT`](#export-docs_unknown_text)
 - [`DOC_GAP_PARAMS`](#export-doc_gap_params)
 - [`DocsAudience`](#export-docsaudience)
 - [`DocsToolPresentation`](#export-docstoolpresentation)
@@ -1689,13 +1691,25 @@ from the role it serves; it is never a model-supplied argument.
 const DOCS_AUDIENCES: readonly ["player", "author"];
 ```
 
+<a id="export-docs_modes_text"></a>
+
+### `DOCS_MODES_TEXT`
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+How `spellkave_docs` answers, shared by the author and player descriptions.
+
+```ts
+const DOCS_MODES_TEXT: string;
+```
+
 <a id="export-docs_params"></a>
 
 ### `DOCS_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with each page's summary; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index: one 'id | title | kind | summary' line per page, or shorter forms (shape 'index'); `query` returns up to 10 ranked hits the same way (shape 'hits'). `doc` returns a short page whole, else an outline naming its sections; `section` opens one, past 8,000 characters in parts ('Heading (part 2)') unless `full` is set. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
 
 ```ts
 const DOCS_PARAMS: Type.TObject<{
@@ -1715,10 +1729,22 @@ const DOCS_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with each page's summary; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index: one 'id | title | kind | summary' line per page, or shorter forms (shape 'index'); `query` returns up to 10 ranked hits the same way (shape 'hits'). `doc` returns a short page whole, else an outline naming its sections; `section` opens one, past 8,000 characters in parts ('Heading (part 2)') unless `full` is set. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
 
 ```ts
 const DOCS_TOOL = "spellkave_docs";
+```
+
+<a id="export-docs_unknown_text"></a>
+
+### `DOCS_UNKNOWN_TEXT`
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+How `spellkave_docs` answers a miss, shared by the author and player descriptions.
+
+```ts
+const DOCS_UNKNOWN_TEXT = "An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.";
 ```
 
 <a id="export-doc_gap_params"></a>
