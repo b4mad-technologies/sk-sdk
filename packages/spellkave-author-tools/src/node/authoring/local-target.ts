@@ -7,6 +7,7 @@ import {
 	type ManifestRow,
 	newFatalDiagnostics,
 	planEntityRemoval,
+	withoutRedundantScaffoldBundles,
 } from "@spellkave/author-tools";
 import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 import {
@@ -324,7 +325,41 @@ export function createLocalAuthorTarget(
 			};
 		return { rendered, fatal };
 	};
-	return {
+	/**
+	 * The local apply without its write: parse `toml`, merge it into `base` the way an apply
+	 * does, and validate the root, its includes, its dependencies and the delta together.
+	 * applyBatch writes what this returns; removeEntity runs it on the state before and after
+	 * a planned removal. `detail` is set whenever the apply would refuse.
+	 */
+	const previewApply = (
+		base: Record<string, unknown>,
+		toml: string,
+	): { rendered?: string; applyset?: string; fatal: Diagnostic[]; detail?: string } => {
+		let delta: Record<string, unknown>;
+		try {
+			delta = inspectManifest(toml).manifest as Record<string, unknown>;
+		} catch (error) {
+			return { fatal: [], detail: `local target: could not parse delta TOML: ${String(error)}` };
+		}
+		// Only the root is rewritten. Preserve fragment bytes and refuse an edit
+		// to an include-owned row rather than writing a second copy in the root.
+		let fragments: { path: string; manifest: Record<string, unknown> }[];
+		try {
+			fragments = readIncludes(base);
+		} catch (error) {
+			return { fatal: [], detail: `local target: could not read include: ${String(error)}` };
+		}
+		const mergedDelta = mergeDelta(base, delta, fragments);
+		if ("detail" in mergedDelta) return { fatal: [], detail: mergedDelta.detail };
+		// A new root is named after its single bundle (ADR-0145 D-1), as every
+		// generator names its root, so a caller can resolve the fixture paths.
+		// An existing root keeps whatever applyset it has, or none.
+		const applyset = filesystem.exists(rootPath)
+			? undefined
+			: newRootApplyset(mergedDelta.merged);
+		return { ...validateLocal(mergedDelta.merged, applyset), applyset };
+	};
+	const self: AuthorTarget = {
 		kind: "local",
 		resolveRef(rowKind, id) {
 			const key = ROW_KIND_NATURAL_KEY[rowKind];
@@ -390,22 +425,24 @@ export function createLocalAuthorTarget(
 						ok: false,
 						detail: `local target: entity '${entityKey}' is not authored in the root or scratch; dependent rows were left unchanged.`,
 					};
-				const checked = rootChanged ? validateLocal(rootPlan.manifest) : undefined;
-				if (checked?.detail !== undefined) return { ok: false, detail: checked.detail };
-				// The authority on what would dangle: root, includes, dependencies and scratch
-				// merged as an apply sees them, before and after the removal.
-				const afterState = mergeDelta(rootPlan.manifest, scratchPlan.manifest, fragments);
-				if ("detail" in afterState) return { ok: false, detail: afterState.detail };
-				const beforeState = mergeDelta(root, scratch, fragments);
-				const baseline = validateLocal("merged" in beforeState ? beforeState.merged : root);
-				const added = newFatalDiagnostics(baseline.fatal, validateLocal(afterState.merged).fatal);
+				// The authority on what would dangle is the apply itself: the scratch, stripped of
+				// scaffold headers the target already has as the apply tool strips them, merged
+				// into the root, its includes and dependencies, before and after the removal.
+				const asApplied = (manifest: Record<string, unknown>) =>
+					withoutRedundantScaffoldBundles(renderSchemaManifest(manifest), self);
+				const before = previewApply(root, asApplied(scratch));
+				const after = previewApply(rootPlan.manifest, asApplied(scratchPlan.manifest));
+				if (after.detail !== undefined && after.fatal.length === 0)
+					return { ok: false, detail: `${after.detail} Nothing was removed.` };
+				const added = newFatalDiagnostics(before.fatal, after.fatal);
 				if (added.length > 0)
 					return {
 						ok: false,
 						detail:
-							`local target: cannot remove '${entityKey}': the root, its includes and the scratch would ` +
-							`fail validation together; no files were written. ${added.map((d) => `${d.code}: ${d.message} (${d.path})`).join("; ")}`,
+							`local target: cannot remove '${entityKey}': applying the scratch to the root, its includes and ` +
+							`dependencies would fail validation; no files were written. ${added.map((d) => `${d.code}: ${d.message} (${d.path})`).join("; ")}`,
 					};
+				const nextRoot = rootChanged ? renderSchemaManifest(rootPlan.manifest) : null;
 				const nextScratch = scratchChanged ? renderSchemaManifest(scratchPlan.manifest) : null;
 				// Validate both plans before persistence. Restore prior bytes if either
 				// host write fails; include files never enter this write set.
@@ -416,9 +453,9 @@ export function createLocalAuthorTarget(
 						scratchAttempted = true;
 						workspace.writeToml(nextScratch);
 					}
-					if (checked !== undefined) {
+					if (nextRoot !== null) {
 						rootAttempted = true;
-						filesystem.writeText(rootPath, checked.rendered);
+						filesystem.writeText(rootPath, nextRoot);
 					}
 				} catch (error) {
 					const failures: string[] = [];
@@ -448,36 +485,16 @@ export function createLocalAuthorTarget(
 			}
 		},
 		async applyBatch(toml) {
-			let delta: Record<string, unknown>;
-			try {
-				delta = inspectManifest(toml).manifest as Record<string, unknown>;
-			} catch (error) {
-				return { ok: false, detail: `local target: could not parse delta TOML: ${String(error)}` };
-			}
-			const merged = { ...ownManifest() } as Record<string, unknown>;
-			// Only the root is rewritten. Preserve fragment bytes and refuse an edit
-			// to an include-owned row rather than writing a second copy in the root.
-			let fragments: { path: string; manifest: Record<string, unknown> }[];
-			try {
-				fragments = readIncludes(merged);
-			} catch (error) {
-				return { ok: false, detail: `local target: could not read include: ${String(error)}` };
-			}
-			const mergedDelta = mergeDelta(merged, delta, fragments);
-			if ("detail" in mergedDelta) return { ok: false, detail: mergedDelta.detail };
-			Object.assign(merged, mergedDelta.merged);
-			// A new root is named after its single bundle (ADR-0145 D-1), as every
-			// generator names its root, so a caller can resolve the fixture paths.
-			// An existing root keeps whatever applyset it has, or none.
-			const applyset = filesystem.exists(rootPath) ? undefined : newRootApplyset(merged);
-			const { rendered, detail } = validateLocal(merged, applyset);
-			if (detail !== undefined) return { ok: false, detail };
+			const { rendered, applyset, detail } = previewApply(ownManifest(), toml);
+			if (detail !== undefined || rendered === undefined)
+				return { ok: false, detail: detail ?? "local target: nothing to write." };
 			filesystem.ensureDirectory(filesystem.dirname(rootPath));
 			filesystem.writeText(rootPath, rendered);
 			cache = undefined;
 			return applyset === undefined ? { ok: true } : { ok: true, applyset };
 		},
 	};
+	return self;
 }
 
 export function resolveLocalAuthorTarget(

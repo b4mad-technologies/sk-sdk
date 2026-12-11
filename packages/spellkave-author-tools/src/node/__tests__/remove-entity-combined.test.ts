@@ -44,7 +44,7 @@ describe("local target removal without the reference table", () => {
 			if (!remove) throw new Error("local removal missing");
 			const result = await remove("w/hero", { readToml: () => scratch, writeToml: (next) => { scratch = next; return "scratch"; } });
 			expect(result.ok).toBe(false);
-			expect(result.detail).toContain("would fail validation together");
+			expect(result.detail).toContain("would fail validation; no files were written");
 			expect(result.detail).toContain("MF-VAL-370");
 			expect(scratch).toBe(initial);
 			expect(readFileSync(join(dir, "manifest.toml"), "utf8")).toBe(rootText);

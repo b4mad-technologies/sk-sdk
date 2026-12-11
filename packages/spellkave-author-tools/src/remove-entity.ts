@@ -22,20 +22,6 @@ export function entityReferenceFields(row: ManifestRow, entityKey: string): stri
 	);
 }
 
-function listHolds(value: unknown, entityKey: string): boolean {
-	return Array.isArray(value) && value.includes(entityKey);
-}
-
-/** Every value under `field` names, at any depth of `value`. */
-function nestedValues(value: unknown, fields: ReadonlySet<string>): unknown[] {
-	if (Array.isArray(value)) return value.flatMap((item) => nestedValues(item, fields));
-	if (value === null || typeof value !== "object") return [];
-	return Object.entries(value).flatMap(([field, item]) => [
-		...(fields.has(field) ? [item] : []),
-		...nestedValues(item, fields),
-	]);
-}
-
 function nestedStrings(value: unknown): string[] {
 	if (typeof value === "string") return [value];
 	if (Array.isArray(value)) return value.flatMap(nestedStrings);
@@ -43,7 +29,41 @@ function nestedStrings(value: unknown): string[] {
 	return [];
 }
 
-const DM_ACTOR_KEY_LISTS: ReadonlySet<string> = new Set(["hostile_actor_keys", "actor_keys"]);
+/** The value at `path` in `value`, or undefined. */
+function at(value: unknown, path: readonly string[]): unknown {
+	let current = value;
+	for (const field of path) {
+		if (current === null || typeof current !== "object" || Array.isArray(current)) return undefined;
+		current = (current as Record<string, unknown>)[field];
+	}
+	return current;
+}
+
+// A subject of 64 hex digits is a login identity, as explain-core and the binding
+// disclosure read it; only another subject names an authored actor.
+const IDENTITY_SUBJECT = /^(?:0x)?[0-9a-f]{64}$/i;
+
+// Namespace of the DM duties document the NPC/DM compiler attaches as `payload_json`
+// (world-manifest npc-dm-documents), and the actor-key lists metadata-attachments documents in it.
+const DM_DUTIES_NAMESPACE = "npc/dm/duties/v1";
+const DM_DUTY_ACTOR_KEY_PATHS: readonly (readonly string[])[] = [
+	["watches", "initiative", "hostile_actor_keys"],
+	["watches", "initiative", "on_sight", "actor_keys"],
+];
+
+function dmDutyActorKeys(row: ManifestRow): unknown[] {
+	if (row.namespace !== DM_DUTIES_NAMESPACE || typeof row.payload_json !== "string") return [];
+	let duties: unknown;
+	try {
+		duties = JSON.parse(row.payload_json);
+	} catch {
+		return []; // An unreadable payload is the validator's to report.
+	}
+	return DM_DUTY_ACTOR_KEY_PATHS.flatMap((path) => {
+		const keys = at(duties, path);
+		return Array.isArray(keys) ? keys : [];
+	});
+}
 
 /**
  * Entity references the removal refuses on by itself. `entityReferenceFields` already reads the
@@ -64,14 +84,13 @@ const ENTITY_REFERENCE_RULES: readonly {
 		kind: "role_bindings",
 		field: "subject",
 		source: "manifest-format role_bindings; MF-VAL-370 names a non-playable authored actor subject",
-		refers: (row, key) => row.subject === key,
+		refers: (row, key) => row.subject === key && !IDENTITY_SUBJECT.test(key),
 	},
 	{
 		kind: "metadata_attachments",
-		field: "value.…hostile_actor_keys / actor_keys",
-		source: "metadata-attachments: DM duties initiative watch lists of actor keys",
-		refers: (row, key) =>
-			nestedValues(row.value, DM_ACTOR_KEY_LISTS).some((list) => listHolds(list, key)),
+		field: "payload_json watches.initiative hostile_actor_keys / on_sight.actor_keys",
+		source: "metadata-attachments: the DM duties initiative watch lists of actor keys",
+		refers: (row, key) => dmDutyActorKeys(row).includes(key),
 	},
 	{
 		kind: "consequence_frame_writes",

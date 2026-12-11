@@ -786,12 +786,24 @@ describe("spellkave_remove_entity", () => {
 		expect(plan({ role_bindings: [{ binding_id: "w/b", subject: "w/hero" }] }).detail).toContain(
 			"surviving role_bindings row 'w/b' refers to it through 'subject'",
 		);
-		expect(
-			plan({ metadata_attachments: [{ target_kind: "place", target_ref: "w/g", namespace: "w.dm", value: { watches: { initiative: { hostile_actor_keys: ["w/hero"] } } } }] }).detail,
-		).toContain("hostile_actor_keys / actor_keys");
-		expect(
-			plan({ metadata_attachments: [{ target_kind: "place", target_ref: "w/g", namespace: "w.dm", value: { on_sight: { actor_keys: ["w/hero2", "w/hero"] } } }] }).detail,
-		).toContain("hostile_actor_keys / actor_keys");
+		// The duties attachment as the NPC/DM compiler emits it: a bundle-targeted row whose
+		// document is canonical JSON in `payload_json`.
+		const duties = (initiative: Record<string, unknown>) => ({
+			metadata_attachments: [
+				{
+					bundle_id: "w",
+					target_kind: "bundle",
+					target_ref: "w",
+					namespace: "npc/dm/duties/v1",
+					payload_json: JSON.stringify({ watches: { initiative: { mode: "legacy", hostile_actor_keys: [], ...initiative } } }),
+					source: "manifest",
+				},
+			],
+		});
+		expect(plan(duties({ hostile_actor_keys: ["w/hero"] })).detail).toContain("hostile_actor_keys / on_sight.actor_keys");
+		expect(plan(duties({ hostile_actor_keys: ["w/hero2"], on_sight: { actor_keys: ["w/hero"] } })).detail).toContain(
+			"hostile_actor_keys / on_sight.actor_keys",
+		);
 		expect(
 			plan({ consequence_frame_writes: [{ template_id: "w/t", ordinal: 0, frame_write: { InsertItem: { destination: { MachinePort: { machine_port_ref: "machine_port_key:w/hero" } } } } }] }).detail,
 		).toContain("machine_port_key:<entity_key>");
@@ -800,9 +812,16 @@ describe("spellkave_remove_entity", () => {
 			{ metadata_attachments: [{ target_kind: "place", target_ref: "w/g", namespace: "w.note", value: "See w/hero here" }] },
 			{ role_definitions: [{ role_id: "w/r", capability_ids: ["w/hero"] }] },
 			{ capability_definitions: [{ capability_id: "w/hero" }] },
+			duties({ hostile_actor_keys: ["w/hero2"] }),
+			{ metadata_attachments: [{ namespace: "w.notes", payload_json: JSON.stringify({ watches: { initiative: { hostile_actor_keys: ["w/hero"] } } }) }] },
 			{ consequence_frame_writes: [{ template_id: "w/t", ordinal: 0, frame_write: { InsertItem: { destination: { MachinePort: { machine_port_ref: "machine_port_key:w/hero2" } } } } }] },
 		])
 			expect(plan(rows)).toMatchObject({ removed: { entities: 1 } });
+		// A 64-hex subject is a login identity, even when an entity has the same key.
+		const hexKey = login("ab");
+		expect(planEntityRemoval({ entities: [{ entity_key: hexKey }], role_bindings: [{ binding_id: "w/b", subject: hexKey }] }, hexKey)).toMatchObject({
+			removed: { entities: 1 },
+		});
 		expect(planEntityRemoval({ entities }, "")).toMatchObject({ removed: {}, detail: expect.stringContaining("empty") });
 	});
 
