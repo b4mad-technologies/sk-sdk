@@ -169,7 +169,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		title: "Authoring docs — corpus index",
 		kind: "reference",
 		summary:
-			"Generated index of every corpus doc, grouped by kind, with a one-line summary each (#1968 browsable docs).",
+			"Generated index of every corpus doc, grouped by kind, with a one-line summary each.",
 		tags: ["index", "navigation", "overview", "toc"],
 	},
 	{
@@ -531,7 +531,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		title:
 			"`has_item` works inside a manipulate predicate \u2014 RETIRED gotcha, kept for readers of old manifests",
 		kind: "repair",
-		summary: "**This gotcha no longer applies.** Since bead sk-vjh.7,",
+		summary: "**This gotcha no longer applies.**",
 		tags: [
 			"repair",
 			"troubleshooting",
@@ -680,7 +680,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		title:
 			"`RemoveItem` deletes a fully-consumed stack \u2014 it does not leave a zero-quantity row",
 		kind: "repair",
-		summary: "RemoveItem's quantity split (remove_item.rs::decide_quantity) has two",
+		summary: "`RemoveItem`'s quantity split has two",
 		tags: ["repair", "troubleshooting", "gotcha", "RemoveItem", "quantity", "stack"],
 	},
 	{
@@ -709,7 +709,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 	{
 		id: "self-eligible-reaction-budget",
 		title:
-			"MF-VAL-263's budget requirement narrowed to self-eligible REACTIONS (2026-08-01, PR #2079) — a plain self-target action needs no `spends_channel` or `ModifyResource`",
+			"MF-VAL-263's budget requirement narrowed to self-eligible REACTIONS (2026-08-01) — a plain self-target action needs no `spends_channel` or `ModifyResource`",
 		kind: "repair",
 		summary: "The rule, as it stands today. self_eligible = true has two independent",
 		tags: [
@@ -813,7 +813,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		title: "OSM mapping — how authored places become a map",
 		kind: "reference",
 		summary:
-			"What to author (origin cell, sheet positions, portal edges, floors, extents, map layers) for a place to appear on the OSM-native world map, and the tags external OSM tools see (ADR-0123).",
+			"What to author (origin cell, sheet positions, portal edges, floors, extents, map layers) for a place to appear on the OSM-native world map, and the tags external OSM tools see.",
 		tags: [
 			"osm",
 			"map",

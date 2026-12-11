@@ -10,7 +10,7 @@ I want every edge in my bundle's place graphs to be walkable with the standard s
 
 ## Forces
 
-- Ordinary walking needs zero per-edge rows (ADR-0101 A-1); a row per edge
+- Ordinary walking needs zero per-edge rows; a row per edge
   is generated noise that hides the few edges that really differ.
 - The kernel never names a bundle's ids: it resolves the reach resource
   and the long-running move session through binding keys.
@@ -61,9 +61,9 @@ the `srd/combat-grid/standard-10x10` preset.
 ## Proof
 
 - Kernel: the world API unit tests
-  `zero_edge_rows_inherits_bundle_default` (`:263`) and
-  `graph_default_beats_bundle_default` (`:340`).
-- Scoping (`selected_defaults`, `movement_modes.rs:145-165`): a
+  `zero_edge_rows_inherits_bundle_default` and
+  `graph_default_beats_bundle_default`.
+- Scoping: a
   graph-scoped default (non-empty `place_graph_id`) matches on the edge's
   graph from any bundle and replaces the whole bundle-scoped set; a
   bundle-scoped default (`place_graph_id = ""`) applies only to edges of

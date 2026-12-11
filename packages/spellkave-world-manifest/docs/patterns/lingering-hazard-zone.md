@@ -10,7 +10,7 @@ I need a Cloudkill / burning-room hazard that damages whoever stands in it each 
 
 ## Forces
 
-- The world clock must not kill actors without a subject (ADR-0004 / ADR-0041).
+- The world clock must not kill actors without a subject.
 - Pulses need caster (or fire-entity) attribution and a bounded `repeats_remaining`.
 - Cast-time Inscribe of a spatial marker is separate from the pulse body (autonomy fence).
 
@@ -60,7 +60,7 @@ Ambient world-clock damage with no subject. Unbounded `repeats_remaining`. Putti
 Calling `macro()` in the pulse's `ForEachActorInRadius.predicate_source`:
 offline validation accepts it, but the kernel parses that predicate without
 the macro table and disables the job at its first fire with
-`MF-DSL-MACRO-UNKNOWN` (sk-jay0.2.43). Inline the macro body instead.
+`MF-DSL-MACRO-UNKNOWN`. Inline the macro body instead.
 
 ## SRD features that use this
 
@@ -69,7 +69,7 @@ the macro table and disables the job at its first fire with
   in lingering-hazard-zones.md); the srd-cc Cloudkill is identity-only.
 - Generic **burning room** environmental hazard (mech_burning_room).
 - **Caltrops / Ball Bearings** (srd-cc `srd/item/caltrops/spread`,
-  `srd/item/ball-bearings/spill`, sk-jay0.3.19.6): a self-only Utilize verb
+  `srd/item/ball-bearings/spill`): a self-only Utilize verb
   spends the item, spares the creatures already on the node until their next
   turn start, and schedules a 10-round pulse on the user's node. The pulse
   predicate skips spared creatures and runs the occupant's Dexterity save; the

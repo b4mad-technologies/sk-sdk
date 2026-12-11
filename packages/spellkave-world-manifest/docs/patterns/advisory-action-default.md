@@ -2,8 +2,8 @@
 
 Use public `ui.affordance_defaults` metadata on one `affordance_template` to
 publish a bounded draft suggestion to clients. It is presentation data: it
-never makes an action eligible, supplies reducer arguments, or replaces an
-ADR-0142 prompt occurrence.
+never makes an action eligible, supplies reducer arguments, or replaces a
+prompt occurrence.
 
 ```toml
 [[metadata_attachments]]

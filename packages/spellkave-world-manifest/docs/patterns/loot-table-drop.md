@@ -27,8 +27,7 @@ rarity/CR guidance — without smuggling free-text item names into
    act — same class of solution as kill XP. **Not wired in kavemouth yet:**
    `watchForQuestLoot` (`packages/spellkave-adventure-runtime/src/dm/watches/quest-loot-watch.ts`) is exported but
    never started, and `decideBossLootDrop` (`author/loot-drop.ts:194`) is
-   called only from tests, so no loot drops at runtime (bug
-   `sk-jay0.3.4.11.6`).
+   called only from tests, so no loot drops at runtime.
 4. Emit a **party-visible trace** (`place_node_traces` / Inscribe) naming the
    drop so players can read it without operator SQL.
 
@@ -80,5 +79,5 @@ Host maps `20` → `srd/magic_item/longsword-plus-1` via `LOOT_CODE_CATALOG`.
 ## SRD features that use this
 
 - Magic item treasure by rarity (magic-items.md).
-- Kavemouth Q3/Q10 rewards and Q4 boss drop (sk-609b.13) — designed and
+- Kavemouth Q3/Q10 rewards and Q4 boss drop — designed and
   tabled, not yet dropped at runtime (see Solution step 3).

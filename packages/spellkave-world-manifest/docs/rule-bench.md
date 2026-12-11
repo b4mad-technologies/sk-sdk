@@ -19,8 +19,6 @@ identical values, stochastic draws, and execution traces.
 
 ### Exit codes
 
-Following ADR-0002:
-
 - **`0` (Success):** The expression evaluated successfully. For a predicate, both `true` and `false` are valid evaluation results with exit code `0`.
 - **`2` (In-world rejection):** The evaluation could not complete due to missing facts, exhausted dice, exceeded resource bounds, unknown macros, or unsupported server-only operators.
 - **`1` (Usage error):** Invalid CLI syntax or schema violations (e.g. unknown `--kind`).

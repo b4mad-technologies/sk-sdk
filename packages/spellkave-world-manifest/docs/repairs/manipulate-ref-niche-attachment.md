@@ -1,8 +1,7 @@
 # An item-scoped place niche needs a `spatial_niche_attachment` (or `provider = "entity"`), however the manipulate ref is built
 
 (The RH*/WE*/CC* worked examples on this page come from the retired
-Phandelver bundle and its walkthrough, deleted 2026-08-14 — recoverable only
-via `git log`/`git show`, see `archive/README.md`; the rules still hold.)
+Phandelver bundle and its walkthrough, deleted 2026-08-14; the rules still hold.)
 
 **Gotcha — an item-scoped niche on the explicit `place` provider needs its
 own `spatial_niche_attachment`** (`niche_id` = the item's own
@@ -23,7 +22,7 @@ niche with `provider = "entity"` so the item's own tags/state are the gate
 
 Do not hand-roll the target ref either: read it from the caller-scoped
 manipulation context — `spellkave manipulation-context targets
-<perceiver_entity_id>` (CLI, `client/src/cli/manipulation_context.rs`), the
+<perceiver_entity_id>` (CLI), the
 player tool `spellkave_manipulation_context`, or
 `readManipulationContext(db, perceiverEntityId).targets[].target_ref` in
 `@spellkave/world-client` (`packages/spellkave-world-client/src/core/readers/manipulation_context.ts`).
@@ -54,9 +53,9 @@ rather than one combined multi-enemy session — the reacting NPC gets a
 real, in-range window after each individual defeat.
 
 **Gotcha — a SECOND `combat_grid` session opened while an actor from the
-FIRST session is still seated still yields two disconnected grids**
-(#1814 ISS1814 / BL-76). `session_grid_<N>` is keyed by the OPENING session's
-own numeric id (`r_session_open.rs`, `format!("session_grid_{session_id}")`),
+FIRST session is still seated still yields two disconnected grids**.
+`session_grid_<N>` is keyed by the OPENING session's
+own numeric id (`session_grid_{session_id}`),
 so two DIFFERENT sessions get two DIFFERENT grid graphs even when they share
 the same `session_def_id`. Session-open no longer treats a leftover ephemeral
 grid cell as an authored declared seat: any current node whose
@@ -75,7 +74,7 @@ cross.
 
 **Gotcha — outside an active session, an actor's `action_budget_state` for
 a given action class does not refill from world-clock ticks alone** (WE9;
-`r_advance_turn.rs` + lazy window reset in `budget_gate.rs`): session turn
+turn advance plus lazy window reset in the budget gate): session turn
 advance is the practical refill path for combat-shaped channels. A plain
 retry loop of `hero.manipulate(...)` with no `sessionOpen` typically lands
 exactly ONE `core/action_class/primary` action — subsequent calls reject
@@ -85,7 +84,7 @@ same target should wrap the fight in a `combat_grid` session and drive
 `hero.advanceTurn(sessionId)` between attacks (WE6/WE7/CC5 precedent).
 (Some `turn_start`/`turn_end` channels also support lazy sessionless window
 reset — do not treat "only `r_advance_turn` ever deletes a budget row" as a
-universal kernel law without re-checking `budget_gate.rs`.)
+universal kernel law.)
 
 ---
 

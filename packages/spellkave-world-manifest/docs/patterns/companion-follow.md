@@ -26,7 +26,7 @@ co-located with the ally; otherwise it prefers a scene exit whose disclosed
 destination mentions the ally node's local name or full id, else a stable
 first exit.
 
-**Ordered follow under a companion policy** (Hesper, sk-jay0.1.23.12): the
+**Ordered follow under a companion policy** (Hesper): the
 NPC runs the host's shared player runtime (the TypeScript `buildPlayerRuntimeSeat` was deleted). The quest
 terminal installs a `CompanionPolicy` (`createTerminalCompanionPolicySwitch`,
 kavemouth `npcs/quests/terminal-companion.ts`); from then on strategic
@@ -71,5 +71,5 @@ createFollowBrain({ readAllyNodeId, readSelfNodeId });
 
 ## SRD features that use this
 
-- **Hesper of the Lodge** after Q6 (ordered follow, first sk-ruh companion slot).
+- **Hesper of the Lodge** after Q6 (ordered follow, first companion slot).
 - **Brother Caddoc** after Q10 and **Aldwin's Blade** at hero L2 (autonomous follow brain).

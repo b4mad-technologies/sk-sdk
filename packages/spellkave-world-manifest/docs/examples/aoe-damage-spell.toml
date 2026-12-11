@@ -7,8 +7,8 @@ schema_version = "1.0.0"
 # Worked example: an AREA-OF-EFFECT DAMAGE spell.
 # ForEachActorInRadius (select every co-located actor) + ModifyResource
 # (per-target read-modify-write), landing in one consequence_frame_writes row.
-# Full narrative + open #266 axes:
-# packages/spellkave-world-author/docs/examples/aoe-damage-spell.md
+# Full narrative + open axes:
+# the `aoe-damage-spell` doc (`sk docs aoe-damage-spell`)
 
 [[action_definition_tag]]
 action_id = "aoe_blast/cast_firebloom"
@@ -190,7 +190,7 @@ profile = "aoe-damage-spell"
 
 [[niche_definitions]]
 bundle_id = "aoe_blast"
-description = "WA-CAP-002 (sk-0m4.69): capability:* niches require an explicit provider."
+description = "WA-CAP-002: capability:* niches require an explicit provider."
 display_name = "Cast Firebloom (actor-carried)"
 niche_id = "capability:aoe_blast/spell/firebloom"
 predicate_source = ""

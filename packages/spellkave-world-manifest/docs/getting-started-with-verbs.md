@@ -133,8 +133,7 @@ so its place graph is `aoe_blast`, not the example's `aoe_blast/arena`.
 5. **`spellkave_apply_manifest_delta`** — **commit** the finished workspace
    scratch to the active connection-level [target](#the-target-model-stage-then-commit).
    Call with **no arguments** (do not paste TOML): the tool reads the scratch
-   pad. `live` dispatches through `r_apply_manifest_delta` (upsert semantics,
-   ADR-0085); `local` merges into a target folder's own `manifest.toml`.
+   pad. `live` dispatches through `r_apply_manifest_delta` (upsert semantics); `local` merges into a target folder's own `manifest.toml`.
    Optional `toml` is only an escape hatch for an external delta.
    On `live`, the tool **waits for a push**: a new digest seal (ok) or a
    `manifest_apply_outcome` row (the MF-APPLY code). Enqueue is not success.
@@ -232,13 +231,12 @@ Other defaults worth knowing before you pass a value you don't need to:
 See [`tool-reference.md`](./tool-reference.md) for the full, generated
 default/required table per parameter, per verb.
 
-## Authored observation prose (#1968 B-9)
+## Authored observation prose
 
 `spellkave_define_behavior`'s outcome body accepts an optional `observation`
 string — authored prose describing what a PLAYER perceives on a successful
 manipulate or sensing outcome (the `outcome_templates.description` column
-under the hood; #1921/#1923's `receipt`/`observation` split in the companion
-agent's act tools). Omit it and nothing changes: the tool result carries its
+under the hood). Omit it and nothing changes: the tool result carries its
 existing honest `observation: null` + `observation_gap` shape, exactly as it
 did before this field existed.
 
@@ -260,7 +258,7 @@ Two things worth knowing before you author one:
   which outcome fired — never in this text. If you want a conditional reveal
   (a hidden trap, a disguised NPC, "you now know the guard is lying"), that
   is a DIFFERENT, already-owned mechanism (the discovery-validated sensing
-  path, ADR-0081 G-2) — do not try to smuggle a reveal into authored prose by
+  path) — do not try to smuggle a reveal into authored prose by
   writing two outcome templates and hoping only one is ever selected.
 
 ## Idempotent re-authoring
@@ -282,8 +280,8 @@ rows only while the fields their ids derive from stay the same; see
 
 `spellkave_write_rows` — the generic escape hatch for any row kind the
 narrower verbs don't cover — upserts when the target `kind` has either a
-single-column natural key (`commit.rs`'s ADR-0085 upsert discipline) or a
-wider ordered composite key (ADR-0146: junction/satellite rows such as
+single-column natural key (the commit path's upsert discipline) or a
+wider ordered composite key (junction/satellite rows such as
 `*_tag`, `entity_definition_initial_*`, `actor_capabilities`, `object_state`,
 and more). A row whose full key already matches an existing row REPLACES it;
 a row that omits any key field can only append, never collide. The one kind
@@ -439,7 +437,7 @@ target will never be selected by `r_manipulate`. The rejection names the
 cause: its hint carries `niche_unresolved` (no niche resolved for the
 actor's node), not the `predicate_rejected` marker an ordinary attack-roll
 miss carries (the world API;
-tests in `selection/candidates/tests/turn_aware.rs`). Read the failure kind
+kernel turn-aware selection tests). Read the failure kind
 before assuming a bad roll. **Every niche must explicitly name its provider.**
 Epoch 3 refuses an empty or unknown provider at manifest apply (`MF-VAL-392`);
 there is no empty/place default. Author `provider = "actor"` for verbs that
@@ -451,7 +449,7 @@ non-blocking `WARNING` when an authored niche has no attachment. Today that
 warning fires for every such niche, including `provider = "actor"` niches
 that need no attachment (`missingNicheAttachmentWarnings` in
 `packages/spellkave-author-tools/src/authoring-verbs.ts` never reads
-`provider`; bug `sk-jay0.7.173.2`), so for an actor-provided niche it is
+`provider`, a known bug), so for an actor-provided niche it is
 noise. Otherwise treat either as a to-do — author the missing
 `niche_definitions` (and, for place-provided niches, the
 `spatial_niche_attachments`) row before relying on the action/affordance.
@@ -502,8 +500,8 @@ scratch to whichever **connection-level target** is active —
 - **Optional `toml`** — escape hatch for an external/ad-hoc delta string
   (`source: "toml"`), not the normal path after verbs.
 - `live` — dispatches through the `r_apply_manifest_delta` reducer (upsert
-  semantics, validated server-side against live world ∪ delta, ADR-0085).
-  Living roll tables are in that union (sk-3h5): a delta that never mentions
+  semantics, validated server-side against live world ∪ delta).
+  Living roll tables are in that union: a delta that never mentions
   a table still sees its published headers, entries, and die tags, so
   `MF-VAL-317` / `roll_table()` refs cannot skip the world that is already there;
 - `local` — renders/merges the batch into a target folder's own
@@ -529,7 +527,7 @@ of a root that is already on a world (a seeded root with an `applyset` line)
 is a different loop: `spellkave_applyset_apply` with `dry_run: true` /
 `sk apply -k <dir> --dry-run` shows what changed against the world's applyset
 memory, and `spellkave_applyset_apply` / `sk apply -k <dir>` sends only those rows — no
-hand-built delta, no wipe and reseed (ADR-0145; rules and limits in the `sk`
+hand-built delta, no wipe and reseed (rules and limits in the `sk`
 README, "Applyset diff and apply").
 
 To remove a placed entity from local author files, use
@@ -544,7 +542,7 @@ author files" for the local-file and failure contract.
 This comparison loop currently requires exact-publisher baseline access in CLI,
 HTTP MCP and local stdio MCP. A non-publisher receives `baseline_unavailable`
 before baseline subscription or enqueue, including a fresh root or `--force`.
-Regional baseline delivery is tracked in sk-jay0.3.24.160; see
+Regional baseline delivery is not available yet; see
 [reading a running world](./reading-a-world.md). Direct binding-only deltas and
 scoped instance reads retain their separate admission lanes.
 
@@ -570,12 +568,12 @@ Server ownership and extent checks still apply to adoption and forced writes.
 The seeded-adoption/refusal assertions live in
 `crates/spellkave-authoring/src/diff_apply.rs` and
 `packages/spellkave-author-tools/src/__tests__/applyset-tools.test.ts`.
-The captured AUTH-37 local journey (internal record, not in this repository)
+A captured local journey (internal record, not in this repository)
 also proves the actual CLI refusal, explicit recovery and independent world
 postconditions. It runs the workspace-installed CLI in an external temporary
 directory. The scoped reader evidence (internal record, not in this repository)
 also covers the bound author's source and unchecked-force refusal; hosted
-delivery and portable publication remain the `.45`/`.56` follow-up surfaces.
+delivery and portable publication remain open.
 
 ## Authority reconciliation during live apply
 
@@ -610,7 +608,7 @@ Persistent rollout uses two publishes: first publish this schema-compatible
 module with the binding table and defaulted queue/runtime fields while the
 publisher/genesis grant lane remains open. Apply migrated bundles as publisher
 on every catalog world, realising bindings and withdrawing the old reserved
-grants. Follow-up .67 supplies the second publish to close the bare-grant lane.
+grants. The second publish, after hosted migration, closes the bare-grant lane.
 Preserve existing authority and queued-state evidence during migration; this
 guide does not claim hosted rollout has been exercised.
 
@@ -630,7 +628,7 @@ before sending; placement remains "server decides" because it needs private
 live facts. `sk apply -k <dir>` uses the additive scoped applyset reducer.
 Raw delta consumers retain their existing signatures. The scoped and
 presence-held paths are active; deployed ordinary-body delta/bundle adapters
-remain transitional until `.67` and universal activation `.84`.
+remain transitional until hosted migration and universal activation.
 
 | Code | Reason |
 |---|---|
@@ -646,14 +644,14 @@ the live stamp. It still needs placement admission. Claiming memory, changing
 the stamp or retracting that satellite additionally requires all target owners
 inside the writer's Bundle extents, with at least one owner (`042`). Listed
 state rows retain ordinary ownership checks. Do not restamp runtime state to
-make a scoped request pass; `.91` supplies ownership at its actual cause.
+make a scoped request pass; separate runtime work assigns ownership at its actual cause.
 
 Aldwin has a publisher-authored Bundle binding over `kavemouth`. Its regional
 binding admits placed edits and its Bundle binding admits own-adventure
 prompt definitions. The interim prompt consumer claims one explicit adventure
 bundle per prompt root, supports identical retry and retirement, and refuses
-prompt IDs outside `<adventure>/prompt/runtime/`; `.92` owns its runtime-state
-replacement. Shared `dm` and foreign-adventure definition edits remain refused.
+prompt IDs outside `<adventure>/prompt/runtime/`; its runtime-state
+replacement is not built yet. Shared `dm` and foreign-adventure definition edits remain refused.
 
 The applier and publisher can read `applied_by` and `applied_via` through
 `manifest_apply_provenance` and existing manifest/applyset readers.
@@ -684,7 +682,7 @@ supply no live authority. `spellkave_bind_actor` directs `frontier.*` requests t
 `capabilities` defaults to `[]`: omit it for identity-only binding. A privileged
 role grant realizes a separate presence body; it does not attach authority to
 this playable character. The low-level publisher/genesis bare-grant adapter
-remains transitional until `.67`; the character tool uses role grants for
+remains transitional until hosted migration; the character tool uses role grants for
 privileged requests.
 
 A manifest-written identity binding has `connection_id: None` and survives

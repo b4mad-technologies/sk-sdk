@@ -5,17 +5,14 @@ Growth* — that damages whoever stands in it **each round on its own**, for a
 bounded duration, then fades. No player re-casts every turn; the zone pulses
 itself.
 
-> **Binding decision:** ADR-0054 — Caster-attributed autonomy jobs.
 > Substrate concept: autonomy jobs.
 > The worked example below is the **historical** `srd` Cloudkill — the prose
 > and TOML shape are still correct (ranged placement via `anchor_place_node_id`,
 > the liveness-policy choice), but every artifact it cites is now archived:
-> `packages/spellkave-srd` was retired to `archive/packages/spellkave-srd/`
-> (`world-fixtures-retirement`, 2026-08-11, `sk-mts`) and its Tier-3 live proof
-> (`archive/packages/spellkave-srd/src/test/live-preseeded/zones.ts`,
-> `cloudkill_schedules_a_bounded_self_pulsing_zone`) no longer runs against this
-> tree; the original Rust `client/tests/cloudkill_lingering_zone.rs` it was
-> ported from is gone outright (deleted per #1219, not merely archived). The
+> `packages/spellkave-srd` was retired (2026-08-11) and its Tier-3 live proof
+> (`cloudkill_schedules_a_bounded_self_pulsing_zone`) no longer runs against this
+> tree; the original Rust test it was ported from is gone outright (deleted,
+> not merely archived). The
 > live `srd-cc` Cloudkill (`packages/spellkave-srd-cc/fixtures/base/spells/level-5/cloudkill.toml`)
 > is identity-only — it does not author the self-pulsing shape this page
 > describes. **Live examples of the cast-scheduled shape** (a cast that
@@ -42,8 +39,7 @@ scheduler:
    expires.
 
 Why "caster-attributed"? The world clock has no acting subject of its own, so it
-may not reach actors (ADR-0004 / ADR-0041 — *"the clock killed the goblin"* is
-forbidden). The fix is **provenance**: the job stores its caster, fires in a
+may not reach actors (*"the clock killed the goblin"* is forbidden). The fix is **provenance**: the job stores its caster, fires in a
 *non-ambient* context, and every pulse is attributed to that caster. The fence is
 satisfied, not relaxed.
 
@@ -52,7 +48,7 @@ satisfied, not relaxed.
 Your cast action's success `consequence_template` references an
 `effect_definition` whose primitive is `ScheduleAutonomyJob`. At reducer time the
 scheduler captures the casting frame's actor into `autonomy_job.subject` **and**
-the cast's resolved target cell into `autonomy_job.anchor_place_node_id` (ADR-0055).
+the cast's resolved target cell into `autonomy_job.anchor_place_node_id`.
 
 The same `success` consequence ALSO inscribes the lingering marker
 (`Inscribe { kind = "spatial_environment_state" }`) — the marker write must stay
@@ -71,15 +67,15 @@ effect_def_id  = "srd/cast_cloudkill/schedule"
 primitives_csv = "ScheduleAutonomyJob"
 # repeats_remaining bounds the duration (10 rounds); requires_subject_alive picks
 # the liveness policy (see below). fires_at_ms is an ABSOLUTE fiction time
-# (ScheduleAutonomyJobParams, schedule_autonomy_job.rs), not an offset from the
+# (ScheduleAutonomyJobParams), not an offset from the
 # cast: 6000 is already past in any running world, so the first pulse fires on
 # the next world tick after the cast. The {Actor}/{tick} placeholders in `source`
-# are interpolated at cast time (ADR-0055 D-3) so two casters — or one caster
+# are interpolated at cast time so two casters — or one caster
 # re-casting — each get a distinct job_id instead of colliding on the PK.
 parameters_schema_json = '{"dsl_function":"srd/cast_cloudkill/pulse","fires_at_ms":6000,"payload_json":"{}","source":"srd/cloudkill/{Actor}/{tick}","frequency_ms":6000,"repeats_remaining":10,"requires_subject_alive":false,"priority":0}'
 ```
 
-> **Per-cast `source` (ADR-0055 D-3).** `job_id` is derived as
+> **Per-cast `source`.** `job_id` is derived as
 > `"<dsl_function>/<source>/<firing_key>"`, where the firing key is
 > `at-ms-<fires_at_ms>` (or `boundary-<boundary>-owner-<owner_actor>` for a
 > boundary-relative job) — `build_runtime_job` / `resolve_firing_mode` in
@@ -101,7 +97,7 @@ caster stays the responsible subject. **You choose where the zone centers** via
 
 | `center_ref` | Behaviour | Use for |
 |---|---|---|
-| `"TargetSpatialRef"` | the zone stays fixed on the **cast cell** (the captured anchor, ADR-0055), independent of where the caster moves | *Cloudkill* dropped on a distant cell |
+| `"TargetSpatialRef"` | the zone stays fixed on the **cast cell** (the captured anchor), independent of where the caster moves | *Cloudkill* dropped on a distant cell |
 | `"ActorSpatialRef"` | the zone **follows the caster** (re-centers on the caster's current cell each fire) | a mobile aura |
 
 The srd Cloudkill anchors on the cast cell with `"TargetSpatialRef"` — it resolves
@@ -128,8 +124,8 @@ frame_write = { ForEachActorInRadius = { center_ref = "TargetSpatialRef", shape_
 A subject-bound job may fire only a **minimal** actor-reaching set — `Damage`,
 `Heal`, `ApplyModifier` (as `EffectPrimitive`s) and the hazard
 `consequence_template` shape above: `ForEachActorInRadius` carriers with
-`ModifyResource` or `ApplyStatus` leaves. `ApplyStatus` was admitted by
-ADR-0064 (#958, noted in the ADR-0054 header) for per-round condition pulses;
+`ModifyResource` or `ApplyStatus` leaves. `ApplyStatus` is admitted
+for per-round condition pulses;
 the srd-cc Caltrops (Speed 0) and Ball Bearings (Prone) pulses rely on it, and
 so do their Monster Death / PC Unconscious carriers. A template may carry
 several such carriers. Where the check runs depends on who scheduled the job:
@@ -167,11 +163,11 @@ You choose what happens to the zone when its caster leaves:
 > `requires_subject_alive = true` dissipates the zone when the caster's `entity`
 > row is **despawned/removed**, *not* when its HP hits zero while the body
 > remains. Coupling dissipation to true HP-death needs a future authored liveness
-> predicate (ADR-0054 D-5, Known Gaps). For now, despawn the dead caster, or
+> predicate. For now, despawn the dead caster, or
 > accept that concentration zones outlive a downed-but-present caster.
 >
 > The first authored liveness predicate exists for **turn order**, not for
-> zones: a session's `turn_eligibility_pred` (ADR-0143) decides who is handed
+> zones: a session's `turn_eligibility_pred` decides who is handed
 > the turn, with a ruleset macro such as "not Dead"
 > ([`leave-session-relocates`](./repairs/leave-session-relocates.md)). It is
 > not wired to `requires_subject_alive`; that dispatcher still reads presence.
@@ -193,8 +189,8 @@ parameters_schema_json = '{"dsl_function":"srd/cast_stinking_cloud/pulse","fires
 ## A manifest-authored hazard (no cast)
 
 Everything above schedules the job **from a cast** — a `ScheduleAutonomyJob`
-effect captures the casting actor as `subject` at reducer time. But ADR-0054
-D-3 permits a manifest-authored `[[autonomy_jobs]]` row to set `subject`
+effect captures the casting actor as `subject` at reducer time. But a
+manifest-authored `[[autonomy_jobs]]` row may set `subject`
 directly, with **no cast at all**: a burning room, a cursed shrine, a rigged
 trap — any fixed, authored hazard that should pulse from world-start rather
 than from a player's action.
@@ -203,7 +199,7 @@ The one authoring gap this shape used to have: `AutonomyJobRow.subject` is a
 numeric `entity.entity_id`, which no TOML author can know for a
 manifest-spawned entity (every prior authored subject was cast-captured, so
 the numeric column was always filled by the reducer, never hand-typed).
-`authored-hazard-pulses` (sk-aao) closed it with `subject_entity_key`: the
+`subject_entity_key` closed it: the
 manifest names the responsible entity by its own `entity_key`, and apply
 resolves it into `subject` (an unresolvable key, or a row setting both
 `subject` and `subject_entity_key`, is rejected at apply).
@@ -247,7 +243,7 @@ resource = "mech_burning_room/hp"
 [[autonomy_jobs]]
 anchor_place_node_id = "mech_burning_room/room"
 bundle_id = "mech_burning_room"
-description = "Burning room hazard pulse (authored-hazard-pulses, sk-aao): damages every occupant of the room every 6s for 3 pulses, attributed to the fire entity, no cast involved."
+description = "Burning room hazard pulse: damages every occupant of the room every 6s for 3 pulses, attributed to the fire entity, no cast involved."
 dsl_function = "mech_burning_room/pulse"
 enabled = true
 fire_at_boundary = ""
@@ -267,9 +263,7 @@ subject_entity_key = "mech_burning_room/fire"
 The damage delta is a fixed literal (`-3`), not a dice expression — unlike
 the cast-based Cloudkill above, this fixture's live demo reads the occupant's
 hp before/after each pulse and needs a deterministic delta to compare against.
-That demo is a captured manual session,
-`openspec/specs/world-manifest-authoring/demos/sk-aao-burning-room-hazard-pulse.md`,
-not an automated test. A dice-based `delta_source` (the SRD save-for-half idiom
+That demo is a captured manual session, not an automated test. A dice-based `delta_source` (the SRD save-for-half idiom
 above) works identically here; the fixed value is a fixture-authoring choice
 for a legible demo, not a substrate limitation.
 
@@ -277,19 +271,18 @@ for a legible demo, not a substrate limitation.
 `anchor_place_node_id` — the SAME mechanism the cast-based Cloudkill uses —
 so the pulse stays fixed on the room regardless of whether the (stationary)
 fire entity ever moves. `repeats_remaining = 3` is a fixture-authoring choice
-(small, for a short live demo); any finite value satisfies ADR-0054 D-4.
+(small, for a short live demo); any finite value satisfies the bounded-repeats rule.
 
 ## Current authoring gaps
 
 Saving throws and dice damage **are** expressible in the pulse leaf (the Cloudkill
-example folds a CON save-for-half into `delta_source`, per ADR-0045). Condition/status
-payloads (poisoned, restrained) **are now also expressible**: ADR-0064 admitted
-`ApplyStatus` into the subject-bound frame-write allowlist alongside
+example folds a CON save-for-half into `delta_source`). Condition/status
+payloads (poisoned, restrained) **are now also expressible**: `ApplyStatus` is
+admitted into the subject-bound frame-write allowlist alongside
 `ForEachActorInRadius` and `ModifyResource`
 (`spellkave_validate::autonomy_jobs::AUTONOMY_ELIGIBLE_FRAME_WRITES`,
 `crates/spellkave-validate/src/autonomy_jobs.rs`, enforced identically at the
-kernel fire-time guard, the world API) — this section previously said
-otherwise; that was stale against ADR-0064 (`authored-hazard-pulses`, sk-aao).
+kernel fire-time guard, the world API).
 A `ForEachActorInRadius` → `ApplyStatus` pulse (a zone that poisons its
 occupants each round rather than damaging them) is the condition-hazard
 sibling of the `ModifyResource` shapes above (both the cast-based Cloudkill
@@ -306,28 +299,25 @@ What is still out of reach inside an autonomy pulse leaf:
 - **Macros in the pulse predicate** — `ForEachActorInRadius.predicate_source`
   is parsed at fire time without the manifest macro table, so `macro(...)`
   there disables the job with `MF-DSL-MACRO-UNKNOWN` although offline
-  validation accepts it (sk-jay0.2.43). Inline the macro body (srd-cc:
+  validation accepts it. Inline the macro body (srd-cc:
   `abilityModifierBodyFor`).
 
 The scheduling pattern itself is unchanged when these land.
 
 Ranged placement of the zone on a distant cell **is** now supported: the cast
 captures its target cell as the job's `anchor_place_node_id` and the pulse
-centers on it via `center_ref = "TargetSpatialRef"` (ADR-0055, #776). A moving or
+centers on it via `center_ref = "TargetSpatialRef"`. A moving or
 expanding zone (a cloud that drifts downwind) is still out of scope — the anchor
 is a single cell fixed at cast time.
 
 ## See also
 
-- ADR-0054 — the decision and its fences. ADR-0064 — admits `ApplyStatus`
-  into the subject-bound frame-write allowlist.
 - The autonomy jobs concept — the scheduling table and the eligibility fence.
 - `archive/packages/spellkave-srd/fixtures/base/spell-actions.toml` — the
   seeded `srd/cast_cloudkill/*` rows this guide's cast-based prose quotes.
   Historical: `packages/spellkave-srd` was retired to `archive/` and does not
   seed into any live node (the central `world-fixtures/` pile this page used
-  to cite no longer exists anywhere in the repo, `world-fixtures-retirement`,
-  2026-08-14).
+  to cite no longer exists anywhere in the repo, 2026-08-14).
 - `packages/spellkave-srd-cc/fixtures/base/spells/level-2/moonbeam.toml`,
   `spike-growth.toml` — live cast-scheduled examples (marker `Inscribe` on
   the cast, `ScheduleAutonomyJob` with a per-cast `source`, pulse template).

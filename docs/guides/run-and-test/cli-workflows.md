@@ -452,7 +452,7 @@ binding this invocation resolves:
    disconnects — the **daemon** keeps the live session open, not `sk`
    itself. Successive `sk` calls against the same binding (`sk scene`, then
    `sk move ...`, then `sk scene` again) reuse that one live session
-   instead of reconnecting each time. The daemon also holds one ADR-0093
+   instead of reconnecting each time. The daemon also holds one
    `WorldEventBuilder` for that lifetime and piggybacks pending world-push
    events (hits, XP, turn transitions) on every invoke; `sk` prints each as
    its own JSONL line (`kind: "push"`) after the `tool_result`.

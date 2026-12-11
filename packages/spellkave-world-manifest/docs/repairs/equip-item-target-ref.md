@@ -38,8 +38,7 @@ equip pattern (`srd/equip_dagger`) but with `UnequipItem`:
 `frame_write = { UnequipItem = { actor_ref = "Actor", slot_id = "<literal
 slot>", source = { TargetItem = {} } } }`. `UnequipItem`/`EquipItem`'s
 `source` only supports `TargetItem`/literal `Item{id}` — `ActorInventoryItem`
-is explicitly unit-tested as unsupported in
-`r_apply_consequence/equip_item.rs`, so the action must be item-targeted
+is explicitly unit-tested as unsupported by the `EquipItem` consequence, so the action must be item-targeted
 (`self_eligible = false`), not self-eligible with a fixed-id lookup.
 
 ---

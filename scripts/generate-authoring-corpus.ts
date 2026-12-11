@@ -235,20 +235,20 @@ function render(examples: BuiltExample[], proseBodies: Record<string, string>): 
 			body: readFileSync(`${sourcePath}.md`, "utf8"), source_path: `${sourcePath}.md` });
 	}
 	packageGuides.push({
-		id: "evidence/auth-56-installed-cli", title: "Installed CLI candidate evidence — AUTH-56-01", kind: "reference",
+		id: "evidence/auth-56-installed-cli", title: "Installed CLI candidate evidence", kind: "reference",
 		summary: "Historical partial installed-candidate capture; exact artifact, assertions, sanitized transcript and pinned text cost.",
-		tags: ["evidence", "AUTH-56-01", "installed-cli"],
+		tags: ["evidence", "installed-cli"],
 		body: readFileSync("docs/maintainers/installed-cli-evidence.md", "utf8"),
 		source_path: "docs/maintainers/installed-cli-evidence.md",
 		publication: { content_status: "historical", supported_surfaces: ["cli", "local-mcp"] },
 	});
 	for (const [id, title, summary] of [
-		["evidence/auth-56-hosted-mcp", "Caller MCP guidance evidence — AUTH-56-01/02", "Versioned native real-caller public guidance capture, independent postconditions and whole-journey cost; no deployed-service claim."],
-		["evidence/auth-56-hosted-mcp-transcript", "Historical caller MCP capture", "Identity, assertions and cost for the archived AUTH-56 integration run."],
+		["evidence/auth-56-hosted-mcp", "Caller MCP guidance evidence", "Versioned native real-caller public guidance capture, independent postconditions and whole-journey cost; no deployed-service claim."],
+		["evidence/auth-56-hosted-mcp-transcript", "Historical caller MCP capture", "Identity, assertions and cost for the archived integration run."],
 	] satisfies [string, string, string][]) {
 		const sourcePath = `packages/spellkave-world-manifest/docs/${id}.md`;
 		packageGuides.push({ id, title, kind: "reference", summary,
-			tags: ["evidence", "AUTH-56-01", "AUTH-56-02", "hosted-mcp"],
+			tags: ["evidence", "hosted-mcp"],
 			body: readFileSync(sourcePath, "utf8"), source_path: sourcePath,
 			publication: { content_status: "historical", supported_surfaces: ["cli", "local-mcp", "hosted-mcp", "web"] },
 		});

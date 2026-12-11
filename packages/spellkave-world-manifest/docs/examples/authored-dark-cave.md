@@ -122,8 +122,8 @@ content-neutral environmental fact that traversal and later systems can read.
 The darkness above is presence-only: it blocks until something rewrites the row.
 A *time-bounded* effect — darkness that fades after N ticks — used to require a
 hardcoded kernel freshness rule. It is now fully authorable, because the kernel
-surfaces each env-state's `updated_tick` as the int fact `<state_id>@updated_tick`
-(ADR-0056 D-4). The author reads it with `target.stat(...)` and compares against
+surfaces each env-state's `updated_tick` as the int fact `<state_id>@updated_tick`.
+The author reads it with `target.stat(...)` and compares against
 `world.tick`; the TTL and the allow/deny meaning are authored, not built in.
 
 ```toml

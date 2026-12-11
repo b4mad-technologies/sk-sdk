@@ -37,7 +37,7 @@ Equipped-item CSVs are folded on read from occupied `entity_equipment_slot`
 rows (same `capability_ids_for_actor` site as identity and conditions;
 suppression still wins). Unequip drops that item's ids. Do not re-encode a
 worn grant as a condition to work around a missing fold — that was the
-pre-sk-54d workaround. Weapon *eligibility* still uses item tags (see the
+old workaround. Weapon *eligibility* still uses item tags (see the
 SRD capabilities page), not this CSV.
 
 Rules of thumb:

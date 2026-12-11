@@ -46,8 +46,8 @@ describe("docs audience", () => {
 		};
 		expect(top("manifest format schema version")).toEqual([
 			"onramp",
-			"manipulate-ref-niche-attachment",
-			"can-i",
+			"manifest-format",
+			"parameterized-scenes",
 		]);
 		expect(top("reaction window")).toEqual([
 			"patterns/post-commit-hit-reaction",
