@@ -25,7 +25,7 @@
 // be self-contained within `src/` (ADR-0047 D-4). All single-sourcing happens
 // at generate/CI time, not import time.
 
-import type { DocsMetadata } from "@spellkave/world-model/docs-metadata";
+import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
 	GENERATED_CORPUS_REVISION,
 	GENERATED_EXAMPLE_DOCS,
@@ -51,6 +51,12 @@ export interface AuthoringDoc {
 	body: string;
 	/** Repository-relative build input for a guide owned by another product package. */
 	source_path?: string;
+	/**
+	 * Readers the page is true for. Absent means author-only. A page tagged
+	 * `player` is served to callers without the AUTHOR role; tag it only when
+	 * every statement holds for a reader who has no AUTHOR tools.
+	 */
+	audience?: DocsAudience[];
 	/** Authored publication facts; omitted for established corpus material. */
 	publication?: Pick<
 		DocsMetadata,
@@ -961,6 +967,11 @@ export function isSupportedAuthoringDoc(doc: AuthoringDoc): boolean {
 	return !doc.publication || doc.publication.content_status === "implemented";
 }
 
+/** The author view is the whole corpus; the player view holds only pages tagged `player`. */
+export function isAuthoringDocForAudience(doc: AuthoringDoc, audience: DocsAudience): boolean {
+	return audience === "author" || (doc.audience?.includes("player") ?? false);
+}
+
 /** Package-owned corpora cannot silently replace another package's document. */
 export function composePublicDocCorpora(
 	corpora: readonly (readonly AuthoringDoc[])[],
@@ -1000,7 +1011,15 @@ export function getAuthoringDoc(id: string): AuthoringDoc | undefined {
 export const DOC_LINK_LIMIT = 16;
 export const DOC_LINK_BYTES = 2000;
 
-export function authoringDocMetadata(id: string, deliveredBody?: string): DocsMetadata | undefined {
+/**
+ * Metadata for one page. `audience` limits structured links to pages that view
+ * serves, before they are counted or truncated.
+ */
+export function authoringDocMetadata(
+	id: string,
+	deliveredBody?: string,
+	audience: DocsAudience = "author",
+): DocsMetadata | undefined {
 	const doc = getAuthoringDoc(id);
 	if (!doc) return undefined;
 	const docSource = (entry: AuthoringDoc) =>
@@ -1025,7 +1044,12 @@ export function authoringDocMetadata(id: string, deliveredBody?: string): DocsMe
 				if (part === "..") parts.pop();
 				else if (part && part !== ".") parts.push(part);
 			}
-		const target = path ? DOCS.find((candidate) => docSource(candidate) === parts.join("/")) : doc;
+		const target = path
+			? DOCS.find(
+					(candidate) =>
+						docSource(candidate) === parts.join("/") && isAuthoringDocForAudience(candidate, audience),
+				)
+			: doc;
 		if (target) {
 			linksTotal += 1;
 			const link = { href, document_id: target.id, ...(section ? { section } : {}) };
@@ -1057,6 +1081,26 @@ export function authoringDocMetadata(id: string, deliveredBody?: string): DocsMe
 						"Retrieve a section by heading to resolve that section's links within the same budget.",
 				}
 			: {}),
+	};
+}
+
+/** Collection id of the player view's answers that are not about one page. */
+export const PLAYER_DOCS_COLLECTION_ID = "player-help";
+
+/**
+ * Metadata for an answer about the collection rather than one page (index, hits,
+ * unknown id). The author view names its `index` page; the player view names the
+ * collection itself, so it points at no page the player cannot open.
+ */
+export function authoringCollectionMetadata(audience: DocsAudience = "author"): DocsMetadata | undefined {
+	if (audience === "author") return authoringDocMetadata("index", "");
+	return {
+		document_id: PLAYER_DOCS_COLLECTION_ID,
+		corpus_revision: authoringCorpusRevision,
+		content_status: "implemented",
+		supported_surfaces: ["cli", "local-mcp"],
+		server_revision: "unknown",
+		compatibility: "unknown",
 	};
 }
 
