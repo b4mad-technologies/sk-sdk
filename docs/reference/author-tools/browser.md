@@ -890,7 +890,7 @@ const DEFINE_ACTION_TOOL = "spellkave_define_action";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. A non-empty `required_capability` or `affordance_capability_id` must already exist in the scratch workspace, the live world or the active target. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ACTION_VERB_TOOL = "spellkave_define_action_verb";
@@ -902,7 +902,7 @@ const DEFINE_ACTION_VERB_TOOL = "spellkave_define_action_verb";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche, such as a pressure plate, for holders of `capability_id`, or ungated with ''; it grants nothing. The outcome names an action in `manipulation_action_id`, which is not checked, or an expression in `outcome_expression_source`: set exactly one, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those with the action, outcome and success consequence, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those with the action, outcome and success consequence, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_AFFORDANCE_TOOL = "spellkave_define_affordance";
@@ -3120,7 +3120,8 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     niche_id: import("typebox").TString;
-    capability_id: import("typebox").TString;
+    capability_id: import("typebox").TOptional<import("typebox").TString>;
+    no_capability_gate: import("typebox").TOptional<import("typebox").TBoolean>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
     accepts_global_storm: import("typebox").TOptional<import("typebox").TBoolean>;
@@ -3188,6 +3189,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     id: import("typebox").TString;
     required_capability: import("typebox").TOptional<import("typebox").TString>;
     affordance_capability_id: import("typebox").TOptional<import("typebox").TString>;
+    no_capability_gate: import("typebox").TOptional<import("typebox").TBoolean>;
     niche_id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
@@ -3582,6 +3584,7 @@ const defineActionVerbToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     id: import("typebox").TString;
     required_capability: import("typebox").TOptional<import("typebox").TString>;
     affordance_capability_id: import("typebox").TOptional<import("typebox").TString>;
+    no_capability_gate: import("typebox").TOptional<import("typebox").TBoolean>;
     niche_id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
@@ -3627,7 +3630,8 @@ const defineAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     niche_id: import("typebox").TString;
-    capability_id: import("typebox").TString;
+    capability_id: import("typebox").TOptional<import("typebox").TString>;
+    no_capability_gate: import("typebox").TOptional<import("typebox").TBoolean>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
     accepts_global_storm: import("typebox").TOptional<import("typebox").TBoolean>;

@@ -1153,19 +1153,21 @@ Flags:
 ### `sk spellkave_define_action_verb`
 
 ```text
-Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. A non-empty `required_capability` or `affordance_capability_id` must already exist in the scratch workspace, the live world or the active target. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
-      Local part of the action id '<bundle>/<id>'; the outcome, affordance and consequence ids extend it, e.g. 'trap/plate/inspect' gives affordance 'aoe_blast/trap/plate/inspect/affordance'. With the default `outcome_id_suffix`, spellkave_define_affordance with the same `bundle` and `id` writes the same outcome and affordance ids, so each call replaces the other's rows.
+      Local part of the action id '<bundle>/<id>'; the outcome, affordance and consequence ids extend it, e.g. 'trap/plate/inspect' gives affordance 'aoe_blast/trap/plate/inspect/affordance'. With the default `outcome_id_suffix` it shares these ids with spellkave_define_affordance, so each call replaces the other's rows.
   --required-capability <string>
-      Capability the action requires, and the affordance unless `affordance_capability_id` is set, e.g. 'aoe_blast/trigger/plate'. Omit or pass '' for none; a non-empty id must already exist in the scratch workspace, the live world or the active target, or the call is refused.
+      Capability the action requires, and the affordance unless `affordance_capability_id` or `no_capability_gate` is set, e.g. 'aoe_blast/trigger/plate'; omit or '' for none. A non-empty id must exist in the scratch workspace, the live world or the active target, or the call is refused.
   --affordance-capability-id <string>
-      Capability the affordance requires instead of `required_capability`, e.g. one only a single creature holds while the action keeps a shared one; '' leaves the affordance without one. A non-empty id must already exist like `required_capability`.
+      Capability the affordance requires instead of `required_capability`, e.g. one only a single creature holds; '' leaves the affordance without one. A non-empty id must exist like `required_capability`.
+  --no-capability-gate
+      true writes the affordance without a capability gate of its own, as the answer reports; its action may still require one. Not with a capability id.
   --niche-id <string>  (required)
-      Niche the affordance sits at; the call does not check that it exists. For 'capability:<capability id>' it writes that niche with provider 'actor' when the scratch workspace has none, without looking in the live world or target; a scratch row that names a provider, such as 'place' from spellkave_define_behavior, keeps it. Give any other niche its own row with spellkave_define_niche (place) or spellkave_write_rows (entity); spellkave_docs doc=getting-started-with-verbs explains providers.
+      Niche the affordance sits at; not checked. For 'capability:<capability id>' it writes that niche with provider 'actor' when the scratch workspace has none, keeping a scratch row's provider such as 'place'. Give any other niche a row with spellkave_define_niche (place) or spellkave_write_rows (entity); spellkave_docs doc=getting-started-with-verbs explains providers.
   --display-name <string>
       Name of the action, outcome and affordance, default the id in title case, e.g. 'Trap Plate Inspect'.
   --description <string>
@@ -1230,7 +1232,7 @@ Writes action aoe_blast/trap/plate/disarm, niche capability:aoe_blast/trigger/pl
 ### `sk spellkave_define_affordance`
 
 ```text
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche, such as a pressure plate, for holders of `capability_id`, or ungated with ''; it grants nothing. The outcome names an action in `manipulation_action_id`, which is not checked, or an expression in `outcome_expression_source`: set exactly one, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those with the action, outcome and success consequence, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those with the action, outcome and success consequence, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1239,8 +1241,10 @@ Flags:
       Key stem of both rows, e.g. 'trap/plate'. spellkave_define_action_verb with the same `bundle` and `id` writes the same two ids, so each call replaces the other's rows.
   --niche-id <string>  (required)
       Niche the affordance sits at, e.g. 'aoe_blast/trap/plate' from spellkave_define_niche. It needs a niche_definitions row in the scratch workspace, the live world or the active target, or the call is refused.
-  --capability-id <string>  (required)
-      Capability the affordance requires, e.g. 'core/walk', granted to nobody by this call; a non-empty id must exist like `niche_id`. '' requires none, so no capability is checked when it is used (spellkave_docs doc=running-an-authored-act).
+  --capability-id <string>
+      Capability the affordance requires, e.g. 'core/walk', granted to nobody by this call; it must exist like `niche_id`. Required unless `no_capability_gate` is true; '' is refused.
+  --no-capability-gate
+      true writes the affordance without a capability gate of its own, as the answer reports; its action may still require one. Not with a capability id.
   --display-name <string>
       Name of the outcome and the affordance, default the id in title case, e.g. 'Trap Plate'.
   --predicate-source <string>
@@ -1252,7 +1256,7 @@ Flags:
   --outcome-expression-source <string>
       DSL outcome expression stored on the outcome, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')". Set this or `manipulation_action_id`, not both.
   --manipulation-action-id <string>
-      Action the outcome names, e.g. 'aoe_blast/trigger_plate'; the call does not check that it exists, so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both.
+      Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both.
 ```
 
 ### `sk spellkave_define_behavior`
@@ -1417,7 +1421,7 @@ Flags:
   --description <string>
       Free-text description stored on the row.
   --frame-writes <json>
-      Frame writes in order, the array index becoming each row's ordinal: an object keyed by the operation, e.g. {"Inscribe": {...}} or {"ModifyResource": {...}}, or the string 'BreakPlaceSeal'. Copy each operation's fields from a docs example, such as the Inscribe writes in spellkave_docs doc=interaction-dsl-and-world-authoring. Omit for a consequence without frame writes.
+      Frame writes in order, each index becoming its row's ordinal: an object keyed by the operation, e.g. {"Inscribe": {...}} or {"ModifyResource": {...}}, or the string 'BreakPlaceSeal'. Copy the fields from a docs example, such as spellkave_docs doc=interaction-dsl-and-world-authoring; omit for none.
       Structured — pass JSON, or supply the whole payload with --json.
 
 sk define_consequence --bundle aoe_blast --id trap/plate/success --frame-writes '[{"Inscribe":{"kind":"trap_triggered","location_kind":"binding","location_ref":"ActorSpatialRef","payload_json":"{\"trap\":\"plate\"}"}}]'

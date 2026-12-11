@@ -169,16 +169,22 @@ describe("spellkave_define_affordance writes what its text states", () => {
 		expect(rows("affordance_templates")).toMatchObject([{ predicate_source: "world.tick > 1", accepts_global_storm: true }]);
 	});
 
-	it("capability_id '' writes an affordance without a capability and skips the lookup", async () => {
+	it("refuses capability_id '', writes no gate only on no_capability_gate, and reports a replaced gate", async () => {
 		const { call, rows } = setup();
+		await call("spellkave_define_capability", capability);
 		await call("spellkave_define_niche", { bundle: "w", id: "lever", description: "A lever." });
-		const open = await call("spellkave_define_affordance", { bundle: "w", id: "lever", niche_id: "w/lever", capability_id: "", manipulation_action_id: "w/pull" });
-		expect(open).toMatchObject({ ok: true, template_id: "w/lever/affordance" });
-		expect(rows("affordance_templates")).toMatchObject([{ template_id: "w/lever/affordance", capability_id: "", predicate_bool: true }]);
-		expect(rows("capability_definitions")).toEqual([]);
+		const lever = { bundle: "w", id: "lever", niche_id: "w/lever", manipulation_action_id: "w/pull" };
+		await expect(call("spellkave_define_affordance", { ...lever, capability_id: "" })).rejects.toThrow(/no_capability_gate true/);
+		await expect(call("spellkave_define_affordance", lever)).rejects.toThrow(/`capability_id`/);
 		await expect(
-			call("spellkave_define_affordance", { bundle: "w", id: "lever", niche_id: "w/lever", capability_id: "w/missing", manipulation_action_id: "w/pull" }),
-		).rejects.toThrow(/`capability_id`/);
+			call("spellkave_define_affordance", { ...lever, capability_id: "w/trigger/plate", no_capability_gate: true }),
+		).rejects.toThrow(/contradict/);
+		expect(await call("spellkave_define_affordance", { ...lever, capability_id: "w/trigger/plate" })).not.toHaveProperty("no_capability_gate");
+		const open = await call("spellkave_define_affordance", { ...lever, no_capability_gate: true });
+		expect(open).toMatchObject({ ok: true, template_id: "w/lever/affordance", no_capability_gate: true, replaced_capability_id: "w/trigger/plate" });
+		expect(rows("affordance_templates")).toMatchObject([{ template_id: "w/lever/affordance", capability_id: "", predicate_bool: true }]);
+		const again = await call("spellkave_define_affordance", { ...lever, no_capability_gate: true });
+		expect(again).not.toHaveProperty("replaced_capability_id");
 	});
 });
 
@@ -205,6 +211,19 @@ describe("spellkave_define_action_verb writes what its text states", () => {
 		await expect(call("spellkave_define_action_verb", { ...verb, id: "x", affordance_capability_id: "w/missing" })).rejects.toThrow(
 			/`affordance_capability_id`/,
 		);
+	});
+
+	it("no_capability_gate writes the affordance without a gate while the action keeps its capability", async () => {
+		const { call, rows } = setup();
+		await call("spellkave_define_capability", capability);
+		const answer = await call("spellkave_define_action_verb", { ...verb, id: "pull", required_capability: "w/trigger/plate", no_capability_gate: true });
+		expect(answer).toMatchObject({ ok: true, no_capability_gate: true });
+		expect(rows("action_definitions")[0]).toMatchObject({ required_capability: "w/trigger/plate" });
+		expect(rows("affordance_templates")[0]).toMatchObject({ capability_id: "" });
+		await expect(
+			call("spellkave_define_action_verb", { ...verb, id: "pull", affordance_capability_id: "w/trigger/plate", no_capability_gate: true }),
+		).rejects.toThrow(/`no_capability_gate`/);
+		expect(await call("spellkave_define_action_verb", { ...verb, id: "gated", required_capability: "w/trigger/plate" })).not.toHaveProperty("no_capability_gate");
 	});
 
 	it("a world-wide predicate needs accepts_global_storm (MF-VAL-202)", async () => {

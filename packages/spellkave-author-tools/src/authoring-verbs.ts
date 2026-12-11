@@ -5748,10 +5748,21 @@ export const defineAffordanceToolDef = defineTool({
 					"param is `niche_id`.",
 			);
 		}
-		// '' writes an affordance without a capability gate, as spellkave_define_action_verb does.
-		if (params.capability_id !== "" && !capabilityExists(manifest, db, params.capability_id, target)) {
+		// No gate is an explicit choice: a blank capability_id is refused, never read as "none".
+		const noGate = params.no_capability_gate === true;
+		const capabilityId = params.capability_id ?? "";
+		if (noGate === (capabilityId !== "")) {
 			throw new Error(
-				`${DEFINE_AFFORDANCE_TOOL}: capability_id '${params.capability_id}' has no matching ` +
+				`${DEFINE_AFFORDANCE_TOOL}: ` +
+					(noGate
+						? `no_capability_gate true and capability_id '${capabilityId}' contradict each other`
+						: "capability_id is required; for an affordance without a capability gate set no_capability_gate true") +
+					" — the offending param is `capability_id`.",
+			);
+		}
+		if (!noGate && !capabilityExists(manifest, db, capabilityId, target)) {
+			throw new Error(
+				`${DEFINE_AFFORDANCE_TOOL}: capability_id '${capabilityId}' has no matching ` +
 					`capability_definitions row in the workspace${db ? " or live world" : ""}` +
 					`${target ? ` or the active ${target.kind} target` : ""} — this verb does not auto-create the ` +
 					"capability (use spellkave_define_capability first) — the offending param is `capability_id`.",
@@ -5772,6 +5783,9 @@ export const defineAffordanceToolDef = defineTool({
 			"outcome_template_id",
 			outcomeId,
 		);
+		const previousGate = stringRows(manifest, "affordance_templates").find(
+			(row) => row.template_id === templateId,
+		)?.capability_id;
 		rowsReplaced += clearRowsByKey(manifest, "affordance_templates", "template_id", templateId);
 
 		const outcomeRow: Record<string, unknown> = {
@@ -5790,7 +5804,7 @@ export const defineAffordanceToolDef = defineTool({
 			template_id: templateId,
 			bundle_id: bundle,
 			niche_id: params.niche_id,
-			capability_id: params.capability_id,
+			capability_id: capabilityId,
 			display_name: displayName,
 			...(gateOnAffordance
 				? { predicate_source: params.predicate_source }
@@ -5815,7 +5829,15 @@ export const defineAffordanceToolDef = defineTool({
 					{ kind: "outcome_templates", rows: [outcomeRow], param: "id", isArray: false },
 					{ kind: "affordance_templates", rows: [affordanceRow], param: "id", isArray: false },
 				]),
-			{ bundle, outcome_template_id: outcomeId, template_id: templateId },
+			{
+				bundle,
+				outcome_template_id: outcomeId,
+				template_id: templateId,
+				...(noGate ? { no_capability_gate: true } : {}),
+				...(typeof previousGate === "string" && previousGate !== capabilityId
+					? { replaced_capability_id: previousGate }
+					: {}),
+			},
 			"fatal",
 		);
 	},
@@ -6114,6 +6136,12 @@ export const defineActionVerbToolDef = defineTool({
 					"`required_capability`.",
 			);
 		}
+		if (params.no_capability_gate === true && (params.affordance_capability_id ?? "") !== "") {
+			throw new Error(
+				`${DEFINE_ACTION_VERB_TOOL}: no_capability_gate true and affordance_capability_id ` +
+					`'${params.affordance_capability_id}' contradict each other — the offending param is \`no_capability_gate\`.`,
+			);
+		}
 		if (
 			params.affordance_capability_id !== undefined &&
 			params.affordance_capability_id !== "" &&
@@ -6218,7 +6246,8 @@ export const defineActionVerbToolDef = defineTool({
 			template_id: affordanceId,
 			bundle_id: bundle,
 			niche_id: params.niche_id,
-			capability_id: params.affordance_capability_id ?? requiredCapability,
+			capability_id:
+				params.no_capability_gate === true ? "" : (params.affordance_capability_id ?? requiredCapability),
 			display_name: displayName,
 			...(gateOnAffordance
 				? { predicate_source: params.predicate_source }
@@ -6289,6 +6318,7 @@ export const defineActionVerbToolDef = defineTool({
 				outcome_template_id: outcomeId,
 				template_id: affordanceId,
 				consequence_template_id: consequenceId,
+				...(affordanceRow.capability_id === "" ? { no_capability_gate: true } : {}),
 			},
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",

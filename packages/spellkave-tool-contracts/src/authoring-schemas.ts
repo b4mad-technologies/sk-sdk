@@ -2848,6 +2848,9 @@ const CHAIN_PREDICATE_TEXT =
 	"Bool DSL condition on the affordance, e.g. \"actor.has_capability('core/walk')\"; omit for none, " +
 	"which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs " +
 	"doc=interaction-dsl-and-world-authoring explains why.";
+const NO_CAPABILITY_GATE_TEXT =
+	"true writes the affordance without a capability gate of its own, as the answer reports; its action may " +
+	"still require one. Not with a capability id.";
 const ACCEPTS_GLOBAL_STORM_TEXT =
 	"true allows a `predicate_source` that reads world-wide state, such as world.tick, which is otherwise " +
 	"refused (MF-VAL-202); default false.";
@@ -2856,10 +2859,9 @@ const CHAIN_RANGE_TEXT =
 	"doc=interaction-dsl-and-world-authoring explains the distance it gates.";
 const CHAIN_EFFECT_REF_TEXT = "Effect definition id stored as the template's effect_refs_csv; omit for none.";
 const CHAIN_FRAME_WRITES_TEXT =
-	"Frame writes in order, the array index becoming each row's ordinal: an object keyed by the " +
-	"operation, e.g. {\"Inscribe\": {...}} or {\"ModifyResource\": {...}}, or the string 'BreakPlaceSeal'. " +
-	"Copy each operation's fields from a docs example, such as the Inscribe writes in spellkave_docs " +
-	"doc=interaction-dsl-and-world-authoring. Omit for a consequence without frame writes.";
+	"Frame writes in order, each index becoming its row's ordinal: an object keyed by the operation, e.g. " +
+	"{\"Inscribe\": {...}} or {\"ModifyResource\": {...}}, or the string 'BreakPlaceSeal'. Copy the fields from a " +
+	"docs example, such as spellkave_docs doc=interaction-dsl-and-world-authoring; omit for none.";
 
 /** Field texts of the action_definitions columns spellkave_define_action and spellkave_define_action_verb share. */
 const ACTION_ROW_TEXT = {
@@ -2911,12 +2913,14 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 			`Niche the affordance sits at, e.g. 'aoe_blast/trap/plate' from spellkave_define_niche. It needs a ` +
 			`niche_definitions row in ${CHAIN_LOOKUP_TEXT}, or the call is refused.`,
 	}),
-	capability_id: Type.String({
-		description:
-			"Capability the affordance requires, e.g. 'core/walk', granted to nobody by this call; a non-empty id " +
-			"must exist like `niche_id`. '' requires none, so no capability is checked when it is used " +
-			"(spellkave_docs doc=running-an-authored-act).",
-	}),
+	capability_id: Type.Optional(
+		Type.String({
+			description:
+				"Capability the affordance requires, e.g. 'core/walk', granted to nobody by this call; it must exist " +
+				"like `niche_id`. Required unless `no_capability_gate` is true; '' is refused.",
+		}),
+	),
+	no_capability_gate: Type.Optional(Type.Boolean({ description: NO_CAPABILITY_GATE_TEXT })),
 	display_name: Type.Optional(
 		Type.String({
 			description:
@@ -2945,8 +2949,8 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 	manipulation_action_id: Type.Optional(
 		Type.String({
 			description:
-				"Action the outcome names, e.g. 'aoe_blast/trigger_plate'; the call does not check that it exists, " +
-				"so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or " +
+				"Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with " +
+				"spellkave_define_action. The outcome also gets outcome_bool true. Set this or " +
 				"`outcome_expression_source`, not both.",
 		}),
 	),
@@ -2958,9 +2962,9 @@ declareTool({
 	label: "Define Affordance (verb)",
 	description:
 		"Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing " +
-		"niche, such as a pressure plate, for holders of `capability_id`, or ungated with ''; it grants " +
-		"nothing. The outcome names an action in `manipulation_action_id`, which is " +
-		"not checked, or an expression in `outcome_expression_source`: set exactly one, or the call is refused. " +
+		"niche for holders of `capability_id` or, with `no_capability_gate`, without " +
+		"a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and " +
+		"`outcome_expression_source` for the outcome, or the call is refused. " +
 		"It cannot set the affordance's `spends_channel` or `composes`; " +
 		"spellkave_define_action_verb writes those with the action, outcome and success consequence, " +
 		"spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to " +
@@ -3378,33 +3382,32 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 		description:
 			"Local part of the action id '<bundle>/<id>'; the outcome, affordance and consequence ids extend it, " +
 			"e.g. 'trap/plate/inspect' gives affordance 'aoe_blast/trap/plate/inspect/affordance'. With the " +
-			"default `outcome_id_suffix`, spellkave_define_affordance with the same `bundle` and `id` writes the " +
-			"same outcome and affordance ids, so each call replaces the other's rows.",
+			"default `outcome_id_suffix` it shares these ids with spellkave_define_affordance, so each call " +
+			"replaces the other's rows.",
 	}),
 	required_capability: Type.Optional(
 		Type.String({
 			description:
-				"Capability the action requires, and the affordance unless `affordance_capability_id` is set, e.g. " +
-				"'aoe_blast/trigger/plate'. Omit or pass '' for none; a non-empty id must already exist in " +
-				`${CHAIN_LOOKUP_TEXT}, or the call is refused.`,
+				"Capability the action requires, and the affordance unless `affordance_capability_id` or " +
+				"`no_capability_gate` is set, e.g. 'aoe_blast/trigger/plate'; omit or '' for none. A non-empty id " +
+				`must exist in ${CHAIN_LOOKUP_TEXT}, or the call is refused.`,
 		}),
 	),
 	affordance_capability_id: Type.Optional(
 		Type.String({
 			description:
 				"Capability the affordance requires instead of `required_capability`, e.g. one only a single " +
-				"creature holds while the action keeps a shared one; '' leaves the affordance without one. A " +
-				"non-empty id must already exist like `required_capability`.",
+				"creature holds; '' leaves the affordance without one. A non-empty id must exist like " +
+				"`required_capability`.",
 		}),
 	),
+	no_capability_gate: Type.Optional(Type.Boolean({ description: NO_CAPABILITY_GATE_TEXT })),
 	niche_id: Type.String({
 		description:
-			"Niche the affordance sits at; the call does not check that it exists. For 'capability:<capability " +
-			"id>' it writes that niche with provider 'actor' when the scratch workspace has none, without looking " +
-			"in the live world or target; a scratch row that names a provider, such as 'place' from " +
-			"spellkave_define_behavior, keeps it. Give any other niche its own row with spellkave_define_niche " +
-			"(place) or spellkave_write_rows (entity); spellkave_docs doc=getting-started-with-verbs explains " +
-			"providers.",
+			"Niche the affordance sits at; not checked. For 'capability:<capability id>' it writes that niche " +
+			"with provider 'actor' when the scratch workspace has none, keeping a scratch row's provider such as " +
+			"'place'. Give any other niche a row with spellkave_define_niche (place) or spellkave_write_rows " +
+			"(entity); spellkave_docs doc=getting-started-with-verbs explains providers.",
 	}),
 	display_name: Type.Optional(
 		Type.String({
@@ -3560,8 +3563,7 @@ declareTool({
 		"already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability " +
 		"granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing " +
 		"action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a " +
-		`consequence. A non-empty \`required_capability\` or \`affordance_capability_id\` must already exist ` +
-		`in ${CHAIN_LOOKUP_TEXT}. Calling again with the same \`bundle\` and \`id\` replaces the earlier rows ` +
+		"consequence. Calling again with the same `bundle` and `id` replaces the earlier rows " +
 		"only while `outcome_id_suffix` and `consequence_id_suffix` stay the same. " +
 		chainWriteTail("`action_id`, `outcome_template_id`, `template_id` and `consequence_template_id`"),
 	executionMode: "sequential",

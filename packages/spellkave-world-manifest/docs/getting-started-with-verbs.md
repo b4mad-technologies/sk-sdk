@@ -404,14 +404,15 @@ outcome and affordance alone. A later run of the verb that wrote the
 action, such as `spellkave_define_action_verb`, writes its own consequence
 again.
 
-**A lever anyone can pull.** Pass `capability_id` `''` to
-`spellkave_define_affordance`, or `affordance_capability_id` `''` to
-`spellkave_define_action_verb`: the affordance names no capability, and an
-empty `capability_id` is ungated when it is used (see
-[running an authored act](./running-an-authored-act.md)). Its niche and
-predicate still decide where and for whom it is offered. The tools' writes
-are checked offline; no test in this repository runs such an affordance
-against a live world.
+**A lever anyone can pull.** Set `no_capability_gate` to true on
+`spellkave_define_affordance` or `spellkave_define_action_verb`;
+`spellkave_define_affordance` refuses a blank `capability_id`. The
+affordance then has no capability gate of its own, which the answer
+reports. The action it names may still require a capability, and its niche
+and predicate still decide where and for whom it is offered.
+[Running an authored act](./running-an-authored-act.md) describes an empty
+`capability_id` as ungated at act time; this repository's tests check only
+the rows these tools write, not admission in a live world.
 
 The refusals, defaults, replacements and the two worked routes in this
 section are checked offline in

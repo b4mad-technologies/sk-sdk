@@ -4,8 +4,7 @@
 	"type": "object",
 	"required": [
 		"id",
-		"niche_id",
-		"capability_id"
+		"niche_id"
 	],
 	"properties": {
 		"bundle": {
@@ -25,7 +24,12 @@
 		},
 		"capability_id": {
 			"type": "string",
-			"description": "Capability the affordance requires, e.g. 'core/walk', granted to nobody by this call; a non-empty id must exist like `niche_id`. '' requires none, so no capability is checked when it is used (spellkave_docs doc=running-an-authored-act).",
+			"description": "Capability the affordance requires, e.g. 'core/walk', granted to nobody by this call; it must exist like `niche_id`. Required unless `no_capability_gate` is true; '' is refused.",
+			"x-source": "derived"
+		},
+		"no_capability_gate": {
+			"type": "boolean",
+			"description": "true writes the affordance without a capability gate of its own, as the answer reports; its action may still require one. Not with a capability id.",
 			"x-source": "derived"
 		},
 		"display_name": {
@@ -55,7 +59,7 @@
 		},
 		"manipulation_action_id": {
 			"type": "string",
-			"description": "Action the outcome names, e.g. 'aoe_blast/trigger_plate'; the call does not check that it exists, so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both.",
+			"description": "Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both.",
 			"x-source": "derived"
 		}
 	},
