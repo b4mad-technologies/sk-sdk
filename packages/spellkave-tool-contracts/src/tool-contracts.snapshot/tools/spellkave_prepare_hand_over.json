@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_prepare_hand_over",
 	"label": "Prepare role handover",
-	"description": "Review one live binding and bounded authorized context as the caller. The preview is not a frozen snapshot; copy every returned precondition into the explicit commit. Shared notes are text, never authority.",
+	"description": "Show what handing one role binding to a new holder involves, changing nothing: the binding, the expected_* values spellkave_hand_over_role needs, the normalised subject, and pending requests, scheduled jobs and held blockers with their coverage. The values are preconditions, not a frozen snapshot. It throws when the binding is not available to you, the subject already holds it, or the connection lacks the caller hand-over protocol. spellkave_docs doc=grants section='Hand over one binding' lists what moves.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -10,10 +10,12 @@
 		],
 		"properties": {
 			"binding_id": {
-				"type": "string"
+				"type": "string",
+				"description": "Binding id, from spellkave_list_grants."
 			},
 			"subject": {
-				"type": "string"
+				"type": "string",
+				"description": "New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '$sender' for you."
 			}
 		},
 		"additionalProperties": false

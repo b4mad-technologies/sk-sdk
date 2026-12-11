@@ -73,7 +73,7 @@
 		},
 		"dry_run": {
 			"type": "boolean",
-			"description": "Report the difference and send nothing. The answer can be ok true when an apply would be refused: ok is false only for diagnostics or, with prune, an entity it cannot inspect. Review conflicts, not_checked, seal_drift_not_checked, refused_by_extent and prune_candidates.",
+			"description": "Report and send nothing. ok true does not mean an apply would pass; review conflicts, not_checked, seal_drift_not_checked, refused_by_extent and prune_candidates.",
 			"x-source": "derived"
 		},
 		"force": {

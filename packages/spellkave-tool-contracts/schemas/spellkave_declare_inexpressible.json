@@ -8,7 +8,7 @@
 	"properties": {
 		"reason": {
 			"type": "string",
-			"description": "Precisely why no documented row kind / DSL form can express this intent within the validator's surface.",
+			"description": "Why nothing expresses the intent, naming the row kinds and DSL forms you checked.",
 			"x-source": "derived"
 		}
 	},

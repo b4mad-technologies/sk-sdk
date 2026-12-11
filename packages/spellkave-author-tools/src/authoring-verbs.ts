@@ -6763,18 +6763,6 @@ function writtenBundleField(ids: readonly string[]): { bundle?: string; bundles?
 export const writeRowsToolDef = defineTool({
 	contract: WRITE_ROWS_TOOL,
 	schema: WRITE_ROWS_PARAMS,
-	exampleParams: {
-		bundle: "aoe_blast",
-		kind: "capability_definition_tag",
-		rows: [
-			{
-				capability_id: "aoe_blast/trigger/plate",
-				tag: "hazard",
-				bundle_id: "aoe_blast",
-				source: "manifest",
-			},
-		],
-	},
 	run: async (context: AuthorToolContext, params: Static<typeof WRITE_ROWS_PARAMS>) => {
 		const rowKinds = manifestRowKinds();
 		const kindInfo = rowKinds.get(params.kind);

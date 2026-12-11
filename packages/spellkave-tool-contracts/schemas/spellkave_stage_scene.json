@@ -11,15 +11,17 @@
 			"type": "object",
 			"patternProperties": {
 				"^.*$": {
+					"description": "A plan field.",
 					"x-source": "derived"
 				}
 			},
-			"description": "Unmodified plan from a connected render_scene preview.",
+			"description": "plan from spellkave_render_scene, unmodified.",
 			"x-source": "derived"
 		},
 		"expected_world_instance_id": {
 			"type": "string",
 			"minLength": 1,
+			"description": "plan.source_review.world_instance_id.",
 			"x-source": "derived"
 		}
 	},

@@ -114,17 +114,26 @@ declareTool({
 	parameters: DOCS_PARAMS,
 });
 
+// The two finding tools keep nothing: the CLI prints the finding in its output,
+// other hosts only answer it (author-facing-tools tests in the host package,
+// write-and-grant-text.test.ts in author-tools).
+/** Where a finding goes, shared by the two finding tools. */
+const FINDING_KEPT_TEXT =
+	"It writes nothing and nothing keeps it: the answer echoes the arguments, and the CLI also prints them as a finding.";
+
 export const INEXPRESSIBLE_PARAMS = Type.Object({
 	reason: Type.String({
-		description:
-			"Precisely why no documented row kind / DSL form can express this intent within the validator's surface.",
+		description: "Why nothing expresses the intent, naming the row kinds and DSL forms you checked.",
 	}),
 }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_declare_inexpressible",
 	label: "Declare Inexpressible",
-	description: "Declare that no documented row kind / DSL form can express this intent within the validator's surface — a runtime/schema gap surfaced through authoring. A well-justified 'I cannot express this' is a SUCCESSFUL finding, not a failure.",
+	description:
+		"State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. " +
+		FINDING_KEPT_TEXT + " " +
+		"Use spellkave_note_doc_gap when a doc and the tools disagree.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -136,16 +145,19 @@ declareTool({
 
 export const DOC_GAP_PARAMS = Type.Object({
 	doc: Type.String({
-		description: "Which corpus doc id you were working from, e.g. 'dsl-grammar'.",
+		description: "Id of the doc you worked from, as spellkave_docs names it, e.g. 'dsl-grammar'.",
 	}),
 	expected: Type.String({ description: "What the doc led you to expect." }),
-	actual: Type.String({ description: "What the validator actually did — the discrepancy." }),
+	actual: Type.String({ description: "What happened instead, e.g. the refusal code you got." }),
 }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_note_doc_gap",
 	label: "Note Doc Gap",
-	description: "Record a discrepancy between what the modding docs implied and what the validator actually accepted. Does NOT end your run — keep authoring. Sharpens the docs shipped to other authors.",
+	description:
+		"Report that a doc led you to expect something the validator or a tool did not do, then keep working. " +
+		FINDING_KEPT_TEXT + " " +
+		"Use spellkave_declare_inexpressible when no row kind can express the intent at all.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -401,32 +413,30 @@ declareTool({
 
 export const DIFF_MANIFEST_PARAMS = Type.Object({
 	left: Type.String({
-		description: "Reference manifest TOML (only-left rows are gaps).",
+		description: "Path of the reference manifest TOML file.",
 	}),
 	right: Type.String({
-		description: "Compared manifest TOML (only-right rows are snapshot/play).",
+		description: "Path of the compared manifest TOML file, such as an export.",
 	}),
 	ignore_fields: Type.Optional(
 		Type.String({
-			description:
-				"Comma-separated extra field names to ignore on every kind (merged with the default snapshot/enrichment list).",
+			description: "Comma-separated field names to ignore on every kind as well, e.g. 'name,description'.",
 		}),
 	),
 	kinds: Type.Optional(
 		Type.String({
-			description: "Comma-separated row kinds to compare (default: every array-valued kind).",
+			description: "Comma-separated row kinds to compare, e.g. 'entities,actors'; default every kind.",
 		}),
 	),
 	only: Type.Optional(
 		Type.Union([Type.Literal("gaps"), Type.Literal("snapshot"), Type.Literal("changed")], {
-			description:
-				"Restrict the report: gaps = only-left, snapshot = only-right, changed = same key with field diffs.",
+			description: "Keep only this list; the others come back empty.",
 		}),
 	),
 	map_key: Type.Optional(
 		Type.Array(Type.String(), {
 			description:
-				"Repeatable from=to key-prefix maps (sk-0m4.54). Rewrites entity/actor keys and every string field that is or embeds that key before compare, so an export keyed candidate_1 can match a reference keyed hero_1.",
+				"Key rewrites 'from=to', e.g. 'kave/candidate_1=kave/hero_1', applied on both sides to strings equal to from, starting 'from/' or containing ':from'.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -434,14 +444,14 @@ export const DIFF_MANIFEST_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_diff",
 	label: "Diff Manifests",
-	description: "Compare two manifest TOML files semantically: rows matched by natural/composite identity, line order ignored. only-left = gaps (in the reference, missing from the export); only-right = snapshot/play; changed = same key, field-level diffs. Offline. Default ignore list drops snapshot/enrichment noise (elevation_class, visibility, expires_at_tick, place_node_id on entities/locations, object_state.bundle_id, value_bool beside value_int/value_text). Repeatable --map-key from=to rewrites entity/actor key prefixes (and fields that carry them) before compare.",
+	description:
+		"Compare two manifest TOML files row by row identity, ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. " +
+		"Use it to check a world export against a reference; it needs a host that reads local files. " +
+		"Fields an export does not return, such as expires_at_tick, are ignored by default; kinds without row identity are listed in unkeyed_kinds. " +
+		"The answer has ok, counts only_left, only_right and changed, per-kind counts in kinds, and the three lists; differences are not a failure. " +
+		"An unreadable file throws.",
 	executionMode: "parallel",
-	promptSnippet: "Diff two manifest TOML files by row identity (order-insensitive)",
-	promptGuidelines: [
-		"spellkave_diff: pass two TOML paths; left is the reference (gaps), right is the export (snapshot/play).",
-		"spellkave_diff: a non-empty report is information, not failure — do not retry or treat it as invalid.",
-		"spellkave_diff: --map-key from=to (repeatable) rewrites entity/actor keys and reference fields before compare.",
-	],
+	promptSnippet: "Diff two manifest TOML files by row identity",
 	cli: {
 		positionals: ["left", "right"],
 		examples: [
@@ -521,7 +531,7 @@ export const APPLYSET_APPLY_PARAMS = Type.Object({
 	dry_run: Type.Optional(
 		Type.Boolean({
 			description:
-				"Report the difference and send nothing. The answer can be ok true when an apply would be refused: ok is false only for diagnostics or, with prune, an entity it cannot inspect. Review conflicts, not_checked, seal_drift_not_checked, refused_by_extent and prune_candidates.",
+				"Report and send nothing. ok true does not mean an apply would pass; review conflicts, not_checked, seal_drift_not_checked, refused_by_extent and prune_candidates.",
 		}),
 	),
 	force: Type.Optional(
@@ -538,19 +548,15 @@ declareTool({
 	name: "spellkave_applyset_apply",
 	label: "Apply Applyset",
 	description:
-		"Compare an applyset root, a manifest that declares `applyset = \"<name>\"` with the files it includes, against the world's record of what this applyset applied before, then send only what differs in one call and wait for the world's verdict. " +
-		"Pass dry_run=true first to see the difference without sending anything: the answer lists each row that would change with its class (create, adopt, configure, move or prune), each row the world changed since the last apply (live 'drift', class 'unchanged' when the files leave it alone), the counts, diagnostics, conflicts and the rows it could not check. " +
+		"Compare an applyset root, a manifest declaring `applyset = \"<name>\"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. " +
+		"Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. " +
 		"Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. " +
 		"Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. " +
 		"It refuses before sending when the files have diagnostics, when conflicts or seal_drift_not_checked is not empty and force is not set, or when a caller without publisher access has rows other than role bindings whose world state it could not compare. " +
-		"If no verdict arrives in time the answer is ok false with sent true: run dry_run again before retrying. " +
-		"It needs a live connection; to write rows staged in the scratch workspace, use spellkave_apply_manifest_delta instead.",
+		"ok false with sent true means the world refused the call or no verdict arrived in time: run dry_run again before retrying. " +
+		"Without a connection that reads applyset records it throws; the scratch workspace is spellkave_apply_manifest_delta's.",
 	executionMode: "sequential",
 	promptSnippet: "Send only the difference between an applyset root and the world; dry_run previews it",
-	promptGuidelines: [
-		"spellkave_applyset_apply: run it with dry_run=true first and review conflicts, not_checked, seal_drift_not_checked and prune_candidates before sending.",
-		"spellkave_applyset_apply: a refusal with code MF-APPLY-030 means another apply landed first; run dry_run=true again, then apply.",
-	],
 	cli: {
 		positionals: ["dir"],
 		examples: [
@@ -590,10 +596,7 @@ export const APPLY_MANIFEST_DELTA_PARAMS = Type.Object({
 	toml: Type.Optional(
 		Type.String({
 			description:
-				"Optional escape hatch: a full manifest-delta TOML string to flush. " +
-				"Omit to commit the active workspace scratch (workspace.readToml) — the normal " +
-				"transaction end after write verbs. Pass only when applying an external/ad-hoc delta " +
-				"that is not the scratch pad.",
+				"Manifest TOML to send instead of the scratch workspace.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -601,16 +604,15 @@ export const APPLY_MANIFEST_DELTA_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_apply_manifest_delta",
 	label: "Apply Manifest Delta",
-	description: "Commit/flush authored rows to the ACTIVE connection-level target (#1968 'connection-level target' decision): default (no params) reads the workspace scratch and flushes it — the transaction end after write verbs (author_place/spawn/define_*). Optional `toml` is an escape hatch for an external delta string. `live` dispatches through r_apply_manifest_delta (upsert semantics, ADR-0085); `local` renders/merges into the target folder's manifest.toml. Falls back to the legacy `context.applyDelta` live port when no `target` is wired (back-compat). Requires EITHER to be wired — throws if neither is (offline authoring with no target has no flush destination). A live apply waits for a subscribed outcome: a new digest seal (ok) or a manifest_apply_outcome row (MF-APPLY code). A mid-segment commit error rolls the world back but may publish no failure row; the waiter then hits the scheduler watchdog, not a short poll.",
+	description:
+		"Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. " +
+		"It throws without a target or with an empty scratch workspace and no `toml`. " +
+		"A caller without publisher access is refused before sending when the rows cannot be compared with the world (detail 'unchecked_scoped_write: …'). " +
+		"A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. " +
+		"The answer names target and source; the scratch workspace is kept, so a repeat call sends it again. " +
+		"For an applyset's changed rows use spellkave_applyset_apply.",
 	executionMode: "sequential",
-	promptSnippet: "Commit the workspace scratch (or an optional toml escape hatch) to the active live/local authoring target",
-	promptGuidelines: [
-		"After write verbs have built the scratch you want live, call spellkave_apply_manifest_delta with NO args to commit that scratch — do not re-read or paste the TOML.",
-		"spellkave_apply_manifest_delta: pass `toml` only for an external/ad-hoc delta that is not the workspace scratch.",
-		"spellkave_apply_manifest_delta: requires an active connection-level target or legacy applyDelta port.",
-		"spellkave_apply_manifest_delta: live apply blocks until a digest seal or a failure outcome is pushed; ok means sealed, not merely enqueued.",
-		"spellkave_apply_manifest_delta: a mid-write drain crash rolls the world back (one transaction) but may not push a failure row — a long watchdog then means no outcome, not still applying.",
-	],
+	promptSnippet: "Send the scratch workspace, or given manifest text, to the live world or local target",
 	roles: ["AUTHOR"],
 	admission: {
 		anyOf: [
@@ -3577,35 +3579,45 @@ declareTool({
 	],
 });
 
+// What the write_rows text states is checked offline in
+// packages/spellkave-author-tools/src/__tests__/write-and-grant-text.test.ts.
 export const WRITE_ROWS_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
 			description:
-				"Bundle written on rows that leave out their bundle_id column; unless kind is 'bundles', its header is added when the scratch workspace has none. " +
+				"Bundle filled into rows without bundle_id, required anyway; its header is added if missing, except for kind 'bundles'. " +
 				WRITE_BUNDLE_DEFAULT_TEXT,
 		}),
 	),
 	kind: Type.String({
 		description:
-			"The exact Manifest row-kind name — a `[[kind]]` TOML table, e.g. 'extent_kind_definitions' or " +
-			"'roll_table_entries'. The generic escape hatch for any row kind the other verbs " +
-			"(author_place/spawn/define_resource/define_behavior) don't cover — validated at call time against " +
-			"the live manifest schema, never a fixed list here; an " +
-			"unsupported kind fails loudly naming the current valid set. See spellkave_docs (manifest-format) for " +
-			"the full row/field reference.",
+			"Row kind, a top-level manifest table; spellkave_query with schema true lists its key and fields.",
 	}),
-	rows: Type.Array(Type.Record(Type.String(), Type.Unknown()), {
-		description:
-			"One or more row objects in this kind's own field shape (see the manifest-format reference doc). Each " +
-			"row is merged as-is into the scratch bundle and re-validated with everything else already authored — " +
-			"nothing is persisted unless the WHOLE merged manifest is clean.",
+	rows: Type.Array(Type.Record(Type.String(), Type.Unknown({ description: "A column value." })), {
+		description: "Rows as column objects; an unknown column throws.",
 	}),
 }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_write_rows",
 	label: "Write Rows (generic escape hatch)",
-	description: "The generic long-tail authoring verb (#1968): write one or more rows of ANY Manifest row kind not covered by the narrower verbs — kernel/substrate content (extent kinds, action-economy scheduling, metadata namespaces, ...; conditions with their modifiers, niches and roll tables have spellkave_define_condition, _niche and _roll_table) has no narrative-authoring shape a spell/place/spawn verb was ever meant to fit. `kind` is validated against the ACTUAL schema surface at call time (never a hand-maintained list) — an unsupported kind fails loudly naming the valid set. Rows are merged into the scratch bundle and re-validated whole (merge → validate → persist-only-if-clean, the SAME safety net every other write verb uses) — never a partial/poisoned write. #1968 workspace idempotency: when `kind` has its OWN single-column natural key (`ROW_KIND_NATURAL_KEY` — the same table `commit.rs`'s ADR-0085 upsert/collision discipline is keyed against, e.g. entity_def_id/action_id/capability_id/roll_table_id/...), a row whose key already exists in the workspace REPLACES it instead of duplicating (closing MF-VAL-272 on a re-run). ADR-0146 (sk-jay0.7.174.30) extended the same upsert discipline to kinds with a WIDER ordered composite identity (`ROW_KIND_STORAGE_KEY` — junction/satellite rows such as `*_tag`, `entity_definition_initial_*`, `roll_table_entry_tag`, `spatial_niche_attachments`, `actor_capabilities`, `object_state`, `entity_containment`, `metadata_attachments`, and more): a row whose FULL key tuple already matches an existing row REPLACES it; a row that omits any of that kind's key fields can only ever append, never accidentally collide with an unrelated row that also omits the same field. The one kind absent from BOTH key tables is `consequence_frame_writes` — a Class-β 'set-level' kind (design.md D3) whose identity is the WHOLE ordered list per `template_id`, not a per-row key — so it stays APPEND-ONLY through THIS verb; author it via spellkave_define_behavior/spellkave_define_action_verb's own consequence-authoring path instead, which replaces the set wholesale. For a WHOLESALE reseed of a satellite set (not just avoiding a duplicate), the parent folding verb remains the better tool even though the composite-key upsert now prevents duplicates here too: DEFINITION-level `*_tag` (e.g. entity_definition_tag, resource_definition_tag, condition_definition_tag) via spellkave_define_entity_type/_resource/_condition/_niche/_capability's own `tags` param; INSTANCE-level entity_tag AND object_state via spellkave_place's own `tags`/`resources` params (sk-9ll.7 — the parent verb here IS the placement verb, not a `define_*` verb). `turn_scheduler` and `combat_grid_blueprints` are DOCUMENTED-INTENTIONAL raw kinds (sk-9ll.4): each is a narrow one-off definition row with its own natural key (upserted here like any other kind), and spellkave_define_session's own FK columns (`turn_scheduler_id`, `combat_grid_blueprint_id`) deliberately never create or ref-check them — that verb's cross-row validation happens at validate/apply, not at authoring time — so this escape hatch is the sole author-facing path for either row kind today; no narrower verb is planned.",
+	description:
+		"Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. " +
+		"Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds none and only warns in attachment_warnings about an action or affordance niche without attachment. " +
+		"A row replaces the scratch row with its key; binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added again. " +
+		"A fatal validation finding saves nothing and answers ok false with diagnostics. " +
+		"An unknown kind or empty rows throws. " +
+		"Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.",
+	examples: [
+		{
+			description: "Write the round-robin turn scheduler 'aoe_blast/rounds'; bundle_id 'aoe_blast' is filled in.",
+			args: {
+				bundle: "aoe_blast",
+				kind: "turn_scheduler",
+				rows: [{ id: "aoe_blast/rounds", scheduler_kind: "round_robin", active: true }],
+			},
+		},
+	],
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -3626,7 +3638,7 @@ declareTool({
 // Texts shared by the singleton fields and the matching updates[] arm fields.
 const METADATA_TEXT = {
 	target: "The target to annotate: one row, such as a place node, place edge or place graph.",
-	kind: "Kind of the annotated target, e.g. 'place_node', 'place_edge' or 'place_graph'; the shared validator refuses a kind it does not admit.",
+	kind: "Target kind, e.g. 'place_node', 'place_edge' or 'place_graph'.",
 	ref: "Stable id of the target, e.g. node id 'mymod/shrine' or edge key 'mymod/a->mymod/b'.",
 	rootKey: "Top-level [metadata] key to replace; other root keys stay as they are.",
 	rootValue: "Any JSON value: scalar, array or object; a reserved root key such as 'profile' keeps its manifest rules. Non-finite numbers are refused.",
@@ -3642,7 +3654,7 @@ const METADATA_TEXT = {
 	entry: "One metadata entry: any JSON value.",
 	source: "Source recorded on the annotation; defaults to 'manifest'.",
 	attachmentAudience:
-		"Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience. In updates[], pass it on one update per namespace: a second is refused.",
+		"Registers the namespace if needed, e.g. 'public'; a registered one must be this bundle's with this audience. In updates[], once per namespace.",
 	attachmentDescription: "Description stored on the namespace this call registers; needs audience.",
 } as const;
 
@@ -3746,9 +3758,8 @@ export const SET_METADATA_PARAMS = Type.Object(
 			Type.Array(SET_METADATA_UPDATE, {
 				minItems: 1,
 				description:
-					"Several updates, each shaped like one target/key/value update; nothing is saved unless every update is valid. " +
-					"Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation. " +
-					"Top-level source, audience and description are ignored here; put them on the update.",
+					"Several updates, each shaped like one target/key/value update with its own source, audience and description. " +
+					"Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation.",
 			}),
 		),
 	},
@@ -3761,9 +3772,9 @@ declareTool({
 	description:
 		"Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. " +
 		"Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. " +
-		"target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. " +
+		"target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key. " +
 		"An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. " +
-		"On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. " +
+		"On success the answer reports ok, rows_added (an added header included), rows_replaced when above zero, diagnostics and the number of updates. " +
 		"A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
@@ -3813,7 +3824,7 @@ declareTool({
 	label: "Define Bundle",
 	description:
 		"Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. " +
-		"Other write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; " +
+		"Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; " +
 		"use this tool for other values, such as depends_on [] for a bundle that does not build on core. " +
 		"It does not change which bundle later writes go to. " +
 		"Only fatal validation findings block the save. " +

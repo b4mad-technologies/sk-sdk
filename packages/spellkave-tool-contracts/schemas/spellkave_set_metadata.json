@@ -27,7 +27,7 @@
 					"properties": {
 						"kind": {
 							"type": "string",
-							"description": "Kind of the annotated target, e.g. 'place_node', 'place_edge' or 'place_graph'; the shared validator refuses a kind it does not admit.",
+							"description": "Target kind, e.g. 'place_node', 'place_edge' or 'place_graph'.",
 							"x-source": "derived"
 						},
 						"ref": {
@@ -58,7 +58,7 @@
 		},
 		"audience": {
 			"type": "string",
-			"description": "Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience. In updates[], pass it on one update per namespace: a second is refused.",
+			"description": "Registers the namespace if needed, e.g. 'public'; a registered one must be this bundle's with this audience. In updates[], once per namespace.",
 			"x-source": "derived"
 		},
 		"description": {
@@ -159,7 +159,7 @@
 								"properties": {
 									"kind": {
 										"type": "string",
-										"description": "Kind of the annotated target, e.g. 'place_node', 'place_edge' or 'place_graph'; the shared validator refuses a kind it does not admit.",
+										"description": "Target kind, e.g. 'place_node', 'place_edge' or 'place_graph'.",
 										"x-source": "derived"
 									},
 									"ref": {
@@ -195,7 +195,7 @@
 							},
 							"audience": {
 								"type": "string",
-								"description": "Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience. In updates[], pass it on one update per namespace: a second is refused.",
+								"description": "Registers the namespace if needed, e.g. 'public'; a registered one must be this bundle's with this audience. In updates[], once per namespace.",
 								"x-source": "derived"
 							},
 							"description": {
@@ -210,7 +210,7 @@
 				"x-source": "derived"
 			},
 			"minItems": 1,
-			"description": "Several updates, each shaped like one target/key/value update; nothing is saved unless every update is valid. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation. Top-level source, audience and description are ignored here; put them on the update.",
+			"description": "Several updates, each shaped like one target/key/value update with its own source, audience and description. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation.",
 			"x-source": "derived"
 		}
 	},

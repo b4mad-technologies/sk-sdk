@@ -1,18 +1,21 @@
 {
 	"name": "spellkave_list_grants",
 	"label": "List grants",
-	"description": "List only subject-owned or D-6-manageable bindings; filters narrow the authorized set.",
+	"description": "List the role bindings the connected world shows you, read only: ok, bindings (role binding rows) and coverage, 'complete' for a publisher, else 'scoped'. Without a live connection offering the caller grant protocol it throws.",
 	"parameters": {
 		"type": "object",
 		"properties": {
 			"subject": {
-				"type": "string"
+				"type": "string",
+				"description": "Exact subject to keep."
 			},
 			"role": {
-				"type": "string"
+				"type": "string",
+				"description": "Exact role id to keep, e.g. 'dm'."
 			},
 			"extent": {
-				"type": "string"
+				"type": "string",
+				"description": "Exact extent id to keep, any extent kind."
 			}
 		},
 		"additionalProperties": false

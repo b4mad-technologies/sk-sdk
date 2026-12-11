@@ -1,12 +1,13 @@
 {
 	"name": "spellkave_export_grants",
 	"label": "Export grants",
-	"description": "Return an artifact of authorized world-owned runtime bindings with source world instance, tick, endpoint, original expiry, digest and complete or scoped coverage. Only a complete publisher export is a reset backup. Optional out uses a host filesystem; hosted delivery returns the artifact.",
+	"description": "Return the role bindings no bundle owns that the connected world shows you, as artifact 'spellkave-grants/v1': a manifest plus a receipt with endpoint, world instance, tick, original expiries, coverage and digests. Coverage is 'complete' for a publisher, else 'scoped' and missing others' grants. It changes no world and throws on a binding without a concrete subject. Without a live connection offering the caller grant protocol it throws. spellkave_docs doc=grants section='Restore after reset' explains restoring.",
 	"parameters": {
 		"type": "object",
 		"properties": {
 			"out": {
-				"type": "string"
+				"type": "string",
+				"description": "Also write the artifact as JSON to this file path, overwriting it; a host that cannot write files throws."
 			}
 		},
 		"additionalProperties": false
