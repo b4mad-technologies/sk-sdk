@@ -97,6 +97,7 @@ Entry point: `packages/spellkave-host/src/player-tools/index.ts`
 - [`defineTool`](#export-definetool)
 - [`describeArrival`](#export-describearrival)
 - [`describeDeparture`](#export-describedeparture)
+- [`describeManipulateRefusal`](#export-describemanipulaterefusal)
 - [`describeMoveRefusal`](#export-describemoverefusal)
 - [`describeOutcomeTemplate`](#export-describeoutcometemplate)
 - [`describeRefusal`](#export-describerefusal)
@@ -2178,6 +2179,18 @@ would trade one false certainty for another.
 
 ```ts
 function describeDeparture(toNodeId: string, arrivesInTicks: number): string;
+```
+
+<a id="export-describemanipulaterefusal"></a>
+
+### `describeManipulateRefusal`
+
+[Source](../../../packages/spellkave-play-tools/src/refusal-prose.ts)
+
+Selection diagnostics refine manipulation prose without changing its refusal code.
+
+```ts
+function describeManipulateRefusal(reason: string, detail: string | undefined): string;
 ```
 
 <a id="export-describemoverefusal"></a>
