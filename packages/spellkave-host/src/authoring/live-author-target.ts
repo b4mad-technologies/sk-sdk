@@ -153,9 +153,54 @@ function liveTableRows(
  * file's header note. Grow this table only when a real verb/lookup consumer
  * needs another row kind resolved live.
  */
+// These reference catalogs retain authored source columns in the bindings.
+// Project only manifest fields; compiled AST columns never enter validation.
+function referenceCatalogs(): Record<string, { table: string; toManifestRow: (live: Record<string, unknown>) => ManifestRow }> {
+	const catalogs: [string, string, string[]][] = [
+		["roll_tables", "roll_table", ["bundle_id", "description", "display_name", "result_kind", "roll_table_id"]],
+		["location_definitions", "location_definition", ["bundle_id", "cell_res10", "cell_res4", "cell_res7", "description", "display_name", "interior_graph_id", "location_def_id", "parent_def"]],
+		["outcome_graphs", "outcome_graph", ["bundle_id", "description", "display_name", "max_depth", "max_draws", "max_nodes", "outcome_graph_id", "root_node_id"]],
+		["outcome_graph_nodes", "outcome_graph_node", ["authored_order", "node_id", "outcome_graph_id", "outcome_graph_node_id", "outcome_template_id", "terminal"]],
+		["roll_table_entries", "roll_table_entry", ["authored_order", "result_ref", "roll_table_entry_id", "roll_table_id", "weight"]],
+		["entity_port_definitions", "entity_port_definition", ["bundle_id", "direction", "entity_def_id", "slot_id"]],
+	];
+	return Object.fromEntries(catalogs.map(([kind, table, fields]) => [kind, {
+		table,
+		toManifestRow: (live: Record<string, unknown>) => Object.fromEntries(fields.flatMap(field => {
+			const camel = field.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+			const value = live[camel] ?? live[field];
+			if (value === undefined || value === null) return [];
+			return [[field, typeof value === "bigint" ? optionalTick(value)
+				: typeof value === "object" && "tag" in value
+					? field === "direction" ? liveEnumTag(value).toLowerCase() : liveEnumTag(value) : value]];
+		})),
+	}]));
+}
+
 export const LIVE_TABLE_ACCESSORS: Readonly<
 	Record<string, { table: string; toManifestRow: (live: Record<string, unknown>) => ManifestRow }>
 > = {
+	...referenceCatalogs(),
+	consequence_frame_writes: {
+		table: "consequence_template_frame_write",
+		toManifestRow: live => ({
+			template_id: live.templateId ?? live.template_id,
+			ordinal: liveInt(live.ordinal),
+			frame_write: JSON.parse(String(live.frameWriteJson ?? live.frame_write_json)),
+		}),
+	},
+	trace_kind_definitions: {
+		table: "trace_kind_definition",
+		toManifestRow: live => ({
+			kind_id: live.kindId ?? live.kind_id,
+			bundle_id: live.bundleId ?? live.bundle_id,
+			location_kinds: live.locationKinds ?? live.location_kinds,
+			description: live.description,
+			schema_json: live.schemaJson ?? live.schema_json,
+			perceptible_for_ticks: optionalTick(live.perceptibleForTicks ?? live.perceptible_for_ticks),
+			kernel_role: live.kernelRole == null && live.kernel_role == null ? "" : liveEnumTag(live.kernelRole ?? live.kernel_role),
+		}),
+	},
 	area_shape_definitions: {
 		table: "area_shape_definition",
 		toManifestRow: (live) => ({
@@ -360,7 +405,11 @@ export const LIVE_TABLE_ACCESSORS: Readonly<
 			width: liveInt(live.width),
 			height: liveInt(live.height),
 			topology: live.topology,
-			cell_size: live.cellSize ?? live.cell_size,
+			cell_size_m: live.cellSizeM ?? live.cell_size_m,
+			cell_shape_id: live.cellShapeId ?? live.cell_shape_id,
+			distance_metric_id: live.distanceMetricId ?? live.distance_metric_id,
+			elevation_component_id: live.elevationComponentId ?? live.elevation_component_id,
+			accepts_stacked_occupancy: live.acceptsStackedOccupancy ?? live.accepts_stacked_occupancy,
 			edge_affordance_template_id:
 				live.edgeAffordanceTemplateId ?? live.edge_affordance_template_id,
 			edge_affordance_bindings_json:
@@ -681,8 +730,14 @@ export const LIVE_TABLE_ACCESSORS: Readonly<
  * `LIVE_ID_FIELD` at all.
  */
 const LIVE_ID_FIELD: Readonly<Record<string, string>> = {
+	roll_table_entries: "roll_table_entry_id",
+	roll_tables: "roll_table_id",
+	location_definitions: "location_def_id",
+	outcome_graphs: "outcome_graph_id",
+	outcome_graph_nodes: "outcome_graph_node_id",
 	area_shape_definitions: "shape_id",
 	economy_channel_definitions: "id",
+	trace_kind_definitions: "kind_id",
 	resource_definitions: "resource_definition_id",
 	object_state_definitions: "state_id",
 	tag_value_definitions: "tag",

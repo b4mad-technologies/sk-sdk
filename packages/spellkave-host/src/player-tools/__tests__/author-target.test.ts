@@ -369,7 +369,7 @@ describe("createLiveAuthorTarget", () => {
 		expect(target.resolveRef("place_nodes", "core/village/green")).toBe(true);
 		// A row kind outside the bounded live-table map (see this file's header
 		// note): honestly false, never a guess.
-		expect(target.resolveRef("roll_tables", "core/d20")).toBe(false);
+		expect(target.resolveRef("unregistered_reference_kind", "unknown")).toBe(false);
 	});
 
 	// Ledger finding #5 (`packages/spellkave-srd-cc/ledger/findings.md`):
