@@ -11,6 +11,7 @@ export { EXPLAIN_VOCABULARY_TABLES } from "./explain-tools";
 export * from "./exploration";
 export * from "./exploration-manifest";
 export * from "./grant-tools";
+export * from "./write-bundle.ts";
 
 export * from "./hand-over-tools";
 

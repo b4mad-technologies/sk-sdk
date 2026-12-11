@@ -10,7 +10,7 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "bundle_id written on every generated row, e.g. 'aoe_blast'. Omit to use the session's default bundle; the call fails if there is none. A missing `[[bundles]]` header for it is added.",
+			"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
 			"x-source": "derived"
 		},
 		"as": {

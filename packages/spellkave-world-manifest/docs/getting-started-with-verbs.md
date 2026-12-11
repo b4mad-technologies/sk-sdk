@@ -205,12 +205,14 @@ second call duplicates the grant (WA-CAP-001), so make that call once.
 
 ## Smart defaults
 
-Every write verb accepts an OPTIONAL `bundle` parameter. When you omit it,
-the verb falls back to `context.defaultBundle` — the workspace/connection-level
-default a host can wire once per authoring session instead of repeating
-`bundle: "<id>"` on every call. Per-call `bundle` always wins when both are
-set; a host juggling multiple bundles in one session simply keeps passing
-`bundle` explicitly and the default is never consulted.
+Write verbs take a `bundle` parameter naming the bundle that owns the rows
+they write. A call may leave it out only when the host was started with a
+default write bundle: the CLI's `author.default-bundle` setting (or
+`--default-bundle`) is one; the hosted MCP and Pi sessions start without
+one. With neither, the call is refused with a message that names `bundle`.
+The answer names the bundle the call wrote to in its `bundle` field;
+`spellkave_write_rows` reports the bundles of the rows it wrote, as
+`bundles` when there are several.
 
 Other defaults worth knowing before you pass a value you don't need to:
 

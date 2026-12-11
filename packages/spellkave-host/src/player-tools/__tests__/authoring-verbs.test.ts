@@ -25,6 +25,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AuthorToolContext, AuthorWorkspace } from "@spellkave/author-tools";
+import { NO_WRITE_BUNDLE_MESSAGE } from "@spellkave/author-tools";
 import {
 	type AuthorTarget,
 	attachMapLayerToolDef,
@@ -6824,11 +6825,13 @@ describe("#1968 verb-UX round: smart defaults", () => {
 			"resource",
 		);
 		expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
+		expect(result.details).toMatchObject({ bundle: "explicit" });
+		expect(result.content[0]).toMatchObject({ text: expect.stringContaining("merged into bundle 'explicit'") });
 		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
 		expect(tableRows(manifest, "bundles").map((r) => r.bundle_id)).toEqual(["explicit"]);
 	});
 
-	it("bundle omitted + no context.defaultBundle: rejected, naming `bundle` as the offending param", async () => {
+	it("bundle omitted + no context.defaultBundle: refused with the shared message naming `bundle`", async () => {
 		const workspace = fakeWorkspace(null);
 		await expect(
 			defineResourceToolDef.run(
@@ -6836,7 +6839,30 @@ describe("#1968 verb-UX round: smart defaults", () => {
 				{ id: "hp", display_name: "HP", min_value: 0, max_value: 10 },
 				"resource",
 			),
-		).rejects.toThrow(/`bundle`/);
+		).rejects.toThrow(`spellkave_define_resource: ${NO_WRITE_BUNDLE_MESSAGE}`);
+		expect(workspace.current()).toBeNull();
+	});
+
+	it("spellkave_write_rows names the bundles of the rows it wrote, not its bundle parameter", async () => {
+		const workspace = fakeWorkspace(null);
+		const header = (id: string) => ({ bundle_id: id, display_name: id, author: "t", version: "1", depends_on: [] });
+		const one = await writeRowsToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "param", kind: "bundles", rows: [header("x")] },
+			"one",
+		);
+		expect(one.details).toMatchObject({ ok: true, bundle: "x" });
+		expect(one.details).not.toHaveProperty("bundles");
+		const two = await writeRowsToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "param", kind: "bundles", rows: [header("z"), header("y")] },
+			"two",
+		);
+		expect(two.details).toMatchObject({ ok: true, bundles: ["y", "z"] });
+		expect(two.details).not.toHaveProperty("bundle");
+		expect(two.content[0]).toMatchObject({ text: expect.stringContaining("merged into bundles 'y', 'z'") });
+		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		expect(tableRows(manifest, "bundles").map((r) => r.bundle_id).sort()).toEqual(["x", "y", "z"]);
 	});
 
 	it("spellkave_write_rows: bundle also resolves from context.defaultBundle when omitted", async () => {
@@ -10386,6 +10412,7 @@ describe("spellkave_define_bundle", () => {
 		const first = await defineBundleToolDef.run(contextWith({ workspace }), params, "run-1");
 		expect((first.details as VerbResult).ok, JSON.stringify(first.details)).toBe(true);
 		expect((first.details as VerbResult).rows_replaced).toBeUndefined();
+		expect(first.details).toMatchObject({ bundle: "srd" });
 		const manifestAfterFirst = inspectManifest(workspace.current() ?? "").manifest as Record<
 			string,
 			unknown

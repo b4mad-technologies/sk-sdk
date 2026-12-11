@@ -120,6 +120,7 @@
 				},
 				"bundle": {
 					"type": "string",
+					"description": "Search only: Only rows owned by this bundle, e.g. 'aoe_blast'.",
 					"x-source": "derived"
 				},
 				"within": {
@@ -139,6 +140,7 @@
 						},
 						"bundle": {
 							"type": "string",
+							"description": "Bundle of the referenced row; copy it from the returned reference.",
 							"x-source": "derived"
 						}
 					},
@@ -162,6 +164,7 @@
 						},
 						"bundle": {
 							"type": "string",
+							"description": "Bundle of the referenced row; copy it from the returned reference.",
 							"x-source": "derived"
 						}
 					},
@@ -235,7 +238,7 @@
 		},
 		"bundle": {
 			"type": "string",
-			"description": "Restrict to rows stamped with this bundle_id (summary/list shapes only).",
+			"description": "Only rows owned by this bundle, e.g. 'aoe_blast', in a summary or a list; ignored with `id`.",
 			"x-source": "derived"
 		},
 		"fields": {

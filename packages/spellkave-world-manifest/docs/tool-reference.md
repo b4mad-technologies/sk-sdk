@@ -56,7 +56,7 @@ a different audience, not served through `spellkave_docs` — see
 - [`spellkave_define_action`](#spellkave_define_action) — Define Action (verb)
 - [`spellkave_define_session`](#spellkave_define_session) — Define Session (verb)
 - [`spellkave_define_action_verb`](#spellkave_define_action_verb) — Define Action Verb (verb)
-- [`spellkave_define_bundle`](#spellkave_define_bundle) — Define Bundle (deliberate [[bundles]] header)
+- [`spellkave_define_bundle`](#spellkave_define_bundle) — Define Bundle
 - [`spellkave_define_trace_kind`](#spellkave_define_trace_kind) — Define Trace Kind (verb)
 - [`spellkave_set_metadata`](#spellkave_set_metadata) — Set Metadata
 - [`spellkave_write_rows`](#spellkave_write_rows) — Write Rows (generic escape hatch)
@@ -2413,7 +2413,7 @@ Read the authored world — merges the former spellkave_manifest_inspect + spell
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | Restrict to rows stamped with this bundle_id (summary/list shapes only). |
+| `bundle` | no | string |  | Only rows owned by this bundle, e.g. 'aoe_blast', in a summary or a list; ignored with `id`. |
 | `explore` | no | object |  | Bounded admitted discovery. Summary inventories all three collections with coverage and per-kind counts (incomplete kinds are lower bounds). Instance summary/search count objects once by default; view rows preserves technical rows and explicit kind selects rows. Defaults to live; search collection follows kind, otherwise unrestricted text searches all collections and empty text defaults to places. An explicit collection must agree with kind. Explicit workspace/local source is never unioned. Follow exact returned references; no read grants write permission. |
 | `fields` | no | "preferred" \\| array<string> |  | List shape only (`kind` without `id`; ignored for detail/summary/schema). Default (omit): token-safe catalog — each item is only `{ id, bundle_id? }`. `preferred`: project a small kind-specific field set (e.g. entities → name, place_node_id, kind, entity_def_id) so one list call can answer who-is-where without N detail round-trips. Explicit string[]: project exactly those column names from each row (unknown/missing names omitted; nested values skipped). `id` is always present; `bundle_id` is included when the row has it. |
 | `id` | no | string |  | An exact natural-key value within `kind` — returns the complete authored row (detail shape), its source, and (by default) its refs. For a composite-keyed `*_tag` satellite kind, this is its ordered key fields' values joined by '::' (e.g. 'srd/wis::ability_score' for resource_definition_tag's `{resource_definition_id, tag}` — get the exact ids from a `kind`-only list call first). Mutually exclusive with `pattern`; requires `kind`. |
@@ -2427,7 +2427,7 @@ Read the authored world — merges the former spellkave_manifest_inspect + spell
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  |  |
+| `bundle` | no | string |  | Search only: Only rows owned by this bundle, e.g. 'aoe_blast'. |
 | `collection` | no | "places" \\| "definitions" \\| "instances" |  |  |
 | `cursor` | no | string |  |  |
 | `direction` | no | "outbound" \\| "inbound" |  |  |
@@ -2450,7 +2450,7 @@ Read the authored world — merges the former spellkave_manifest_inspect + spell
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  |  |
+| `bundle` | no | string |  | Bundle of the referenced row; copy it from the returned reference. |
 | `id` | yes | string |  |  |
 | `kind` | yes | string |  |  |
 
@@ -2458,7 +2458,7 @@ Read the authored world — merges the former spellkave_manifest_inspect + spell
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  |  |
+| `bundle` | no | string |  | Bundle of the referenced row; copy it from the returned reference. |
 | `id` | yes | string |  |  |
 | `kind` | yes | string |  |  |
 
@@ -2603,7 +2603,7 @@ Author one place graph in the scratch workspace, or set only the origin of one a
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bearing` | no | number |  | Clockwise rotation degrees relative to parent/world frame (ADR-0029). Default 0. |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | no | string |  | Sets the generated place_graph's own `description` column (— a first-class, never load-bearing authoring field, not a metadata_attachments row). |
 | `display_name` | no | string |  | place_graph display_name; default title-cased graph local id. |
 | `edges` | no | array<array<string>> |  | [from_node_id, to_node_id] pairs with both ends in `nodes`; required with nodes, [] for none. |
@@ -2656,6 +2656,7 @@ Result:
   "ok": true,
   "rows_added": 4,
   "diagnostics": [],
+  "bundle": "aoe_blast",
   "place_graph_id": "aoe_blast/arena",
   "layout": [
     "aoe_blast/arena/center \"Arena Center\" @ (0, 0, z=0)",
@@ -2674,7 +2675,7 @@ Create edges between two place nodes that are already in the scratch workspace, 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bidirectional` | no | boolean |  | Also create the edge from to back to from. Defaults to true; pass false for a one-way edge. |
-| `bundle` | no | string |  | Bundle that owns the new edges, e.g. 'tb'. Omit only when the session has a default bundle; otherwise the call fails naming bundle. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `cell_anchor` | no | string |  | H3 cell of the crossing as a decimal string, e.g. '622051492129996799', written as given on substrate-crossing edges only. Pass the real resolution-10 cell: omitted or '0', the edges get the placeholder 1. |
 | `description` | no | string |  | Text stored on each edge this call writes, e.g. 'a drafty doorway'; omitted, those edges have none. |
 | `from` | yes | string |  | Exact id of the place node where the edge starts, e.g. 'tb/out/pad'. It must already be in the scratch workspace. |
@@ -2707,7 +2708,7 @@ Author a bundle- or graph-scoped default traversal mode (ADR-0101) — the primi
 |---|---:|---|---|---|
 | `affordance_template_id` | yes | string |  | movement_defaults.affordance_template_id — must already resolve to an authored affordance_templates row (workspace, live, or the active target); this call does not auto-create it. |
 | `bindings_json` | no | string |  | movement_defaults.bindings_json (default ""). e.g. '{"movement_reach_resource":"srd/speed-walk","long_running_move_session":"srd/long_running_move"}' for srd Step. |
-| `bundle` | no | string |  | movement_defaults.bundle_id. Omit to fall back to `context.defaultBundle`. ALWAYS the scope owner, even when place_graph_id narrows the row to one graph. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `mode_id` | no | string |  | movement_defaults.mode_id (default "" — the implicit default mode, same open author-chosen vocabulary as spellkave_bind_edge_affordance's mode_id, e.g. "fly"). Rows sharing one (scope, mode_id) AND-join; a distinct mode_id under the same scope is an alternative the kernel OR-picks the cheapest passing one from. |
 | `place_graph_id` | no | string |  | movement_defaults.place_graph_id (default "" — bundle scope, applies to every edge in the bundle with no closer graph default). Set to scope this default to ONE place_graph instead (must already exist in workspace/live/target) — a graph-scoped default beats a bundle-scoped one for edges in that graph (D-2: edge > graph > bundle). |
 
@@ -2725,7 +2726,7 @@ Author a [[map_layers]] backdrop pointer for a place_graph. Does NOT vendor the 
 |---|---:|---|---|---|
 | `asset_module` | yes | string |  | Asset module id: the folder that holds the image. Resolves SPELLKAVE_MAP_ASSETS_ROOT/<module> and FVTT_DATA_ROOT/<module>. No default. |
 | `asset_path` | yes | string |  | Relative path under the asset module, e.g. "maps/hamlet.jpg". |
-| `bundle` | no | string |  |  |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `display_name` | no | string |  |  |
 | `grid_distance_m` | no | number |  |  |
 | `grid_size_px` | no | number |  |  |
@@ -2754,7 +2755,7 @@ PoC (FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style 
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | no | string |  | Sets the generated resource_definitions row's own `description` column . |
 | `display_name` | no | string |  | resource_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
 | `id` | yes | string |  | Local resource stem; the full resource_definition_id is '<bundle>/<id>' (e.g. bundle='aoe_blast', id='hp' -> 'aoe_blast/hp'). |
@@ -2788,6 +2789,7 @@ Result:
   "ok": true,
   "rows_added": 1,
   "diagnostics": [],
+  "bundle": "aoe_blast",
   "resource_definition_id": "aoe_blast/hp"
 }
 ```
@@ -2802,7 +2804,7 @@ Place instances at one existing place node: per instance an entities row, plus o
 |---|---:|---|---|---|
 | `as` | yes | "actor" \\| "entity" |  | 'actor' for bodies that act or are steered, such as player characters or NPCs: each instance also gets actors and actor_spatial_locations rows. 'entity' for items and fixed props: no actor rows, and placing an existing key removes its actor rows from the scratch workspace, not from the target. |
 | `at` | yes | string |  | Id of an existing place node for every instance, from spellkave_author_place. To place at several nodes, make one call per node. |
-| `bundle` | no | string |  | bundle_id written on every generated row, e.g. 'aoe_blast'. Omit to use the session's default bundle; the call fails if there is none. A missing `[[bundles]]` header for it is added. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `count` | no | integer |  | Number of instances to place at `at` (default 1). |
 | `description` | no | string |  | Text written to the `description` column of every placed instance, e.g. 'the guard with the limp'. |
 | `entity_def` | no | string |  | Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the workspace or the active target (local folder or live world). Default keys use its last segment ('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no entity_def already uses that stem. |
@@ -2851,6 +2853,7 @@ Result:
   "ok": true,
   "rows_added": 8,
   "diagnostics": [],
+  "bundle": "aoe_blast",
   "entity_keys": [
     "aoe_blast/caster_1",
     "aoe_blast/caster_2"
@@ -2880,6 +2883,7 @@ Result:
   "ok": true,
   "rows_added": 1,
   "diagnostics": [],
+  "bundle": "aoe_blast",
   "entity_keys": [
     "aoe_blast/lever"
   ]
@@ -2908,7 +2912,7 @@ verb-UX round 6: bind an already-placed actor's identity (actor_identities, upse
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `capabilities` | no | array<object> |  | actor_capabilities grants issued to the SAME entity_key, alongside the identity bind. Default `[]` (identity-only bind — no grant). Ordinary capability rows are supported; frontier.* capability requests are refused with a pointer to spellkave_grant_role. |
 | `entity_key` | yes | string |  | entity_key of an already-placed actor (e.g. via spellkave_place) — must already carry an actor_spatial_locations row (workspace, live, or the active target); this call does not place one. |
 | `identity` | no | string |  | actor_identities.identity. Default '$sender' resolves to whoever submits the applying delta. Pass a concrete identity hex string only when binding to a KNOWN, fixed identity instead. |
@@ -2948,6 +2952,7 @@ Result:
   "ok": true,
   "rows_added": 2,
   "diagnostics": [],
+  "bundle": "aoe_blast",
   "entity_key": "aoe_blast/caster_1"
 }
 ```
@@ -2960,7 +2965,7 @@ sk-ntz.2: retag an already-placed entity's INSTANCE-level entity_tag rows from a
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on every generated entity_tag row. Omit to fall back to `context.defaultBundle` (smart default). NOTE: this is the bundle OWNING the new tag row(s), not necessarily the bundle that placed `entity_key` — a cross-bundle caller stamps ITS own bundle_id here (the kavemouth idiom this verb replaces: crypt-fight.ts/dm-npc.ts tag the hero placed in hero.ts, all three sharing one bundle in that fixture, but nothing requires it). |
+| `bundle` | no | string |  | Bundle that owns the tag rows this call writes; it may differ from the bundle that placed entity_key. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `entity_key` | yes | string |  | entity_key of an already-placed entity (e.g. via spellkave_place, in THIS bundle or another) — must already carry an entities row (workspace or the active target); this call does not place one. Use this verb instead of re-invoking the placement tool when the entity's placement call lives in a DIFFERENT file/call than the one adding this tag. |
 | `mode` | no | "add" \\| "replace" |  | Default 'add': upsert the listed tags, leaving every OTHER tag already on this entity_key untouched (idempotent — re-listing an already-present tag is a no-op) — the safe default for a cross-file caller that does not own the entity's full tag set (this verb's whole reason to exist: REPLACING would clobber tags the entity's OWN placement call already authored elsewhere). Set 'replace' only when THIS call owns the entity's complete tag set: it clears EVERY existing entity_tag row for `entity_key` first, then reseeds exactly `tags` (a re-run with fewer tags drops the stale ones, mirroring spellkave_place's own clear-and-reseed). |
 | `tags` | yes | array<string> |  | One INSTANCE-level entity_tag row per tag, mirroring spellkave_place's own `tags` param exactly (same row shape, same MF-VAL-300 grammar, same tag_capability_grant diagnostic) — the difference is WHEN: this verb runs AFTER the entity already exists, against an entity_key placed by a DIFFERENT call/file. |
@@ -2974,7 +2979,7 @@ sk-9ll.3: equip an already-placed, already-stowed item into a named equipment sl
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `actor_entity_key` | yes | string |  | actor_equipment_slots.actor_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place. |
-| `bundle` | no | string |  | bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `item_entity_key` | yes | string |  | actor_equipment_slots.item_key — an already-authored entities row that entity_containment already places inside actor_entity_key (stow it first via spellkave_stow_item). |
 | `slot_id` | yes | string |  | actor_equipment_slots.slot_id — must already resolve to an authored equipment_slot_definitions row. |
 
@@ -2998,6 +3003,7 @@ Result:
   "ok": true,
   "rows_added": 1,
   "diagnostics": [],
+  "bundle": "aoe_blast",
   "actor_entity_key": "aoe_blast/caster_1",
   "item_entity_key": "aoe_blast/lever",
   "slot_id": "aoe_blast/slot/main_hand"
@@ -3013,7 +3019,7 @@ sk-9ll.3: place an already-authored entity inside a container (entity_containmen
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `actor_entity_key` | no | string |  | The actor stowing item_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place. Also the DEFAULT container when container_entity_key is omitted. Omit it to put an item into a placed container with no actor involved (a potion in a chest): then container_entity_key is required. |
-| `bundle` | no | string |  | bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `container_entity_key` | no | string |  | entity_containment.container_entity_key. Default actor_entity_key — the common 'give the actor this item directly' case (a starter weapon straight into the hero's inventory). Pass a DIFFERENT already-placed container (e.g. a field kit already stowed on the actor) to nest item_entity_key inside IT instead (the torch-inside-the-field-kit idiom). |
 | `direction` | no | string |  | entity_containment.direction — machine-port direction ('in'/'out'). Default '' (loose carriage). |
 | `item_entity_key` | yes | string |  | entity_containment.entity_key — an already-placed entity (workspace or the active target) to move into container_entity_key (or actor_entity_key when container_entity_key is omitted). |
@@ -3038,6 +3044,7 @@ Result:
   "ok": true,
   "rows_added": 1,
   "diagnostics": [],
+  "bundle": "aoe_blast",
   "item_entity_key": "aoe_blast/lever",
   "container_entity_key": "aoe_blast/caster_1"
 }
@@ -3054,7 +3061,7 @@ Write a whole ability in one call: a capability, an action with its affordance, 
 | `action_class` | yes | string |  | Tag of the generated action, stored as '<bundle>.<action_class>', e.g. 'spell'. Required even when `tags` is set, which replaces it. |
 | `action_prefix` | no | string |  | Prefix in the action id '<bundle>/<action_prefix><id>', default 'cast_'; '' gives '<bundle>/<id>'. The outcome, affordance and consequence ids follow the action id. |
 | `bind_to_definition` | no | string |  | Existing entity definition whose instances also get the capability, through an entity_definition_initial_capability row, e.g. 'srd/monster/polar-bear'. |
-| `bundle` | no | string |  | Bundle of every generated row and prefix of the derived ids. Omit to use the session's default bundle; without one the call fails. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `capability_id` | no | string |  | Capability id to use instead of '<bundle>/spell/<id>'; the action ids still follow `id`. |
 | `communication_speech_act_id` | no | string |  | Speech act the generated outcome is marked with, e.g. 'directive'; the effect still applies. |
 | `cost` | no | object |  | What the caster spends: the call adds `pool` >= `amount` to the affordance's predicate and subtracts `amount` in the success consequence. |
@@ -3303,7 +3310,8 @@ Result:
 {
   "ok": true,
   "rows_added": 12,
-  "diagnostics": []
+  "diagnostics": [],
+  "bundle": "aoe_blast"
 }
 ```
 
@@ -3345,7 +3353,8 @@ Result:
 {
   "ok": true,
   "rows_added": 22,
-  "diagnostics": []
+  "diagnostics": [],
+  "bundle": "aoe_blast"
 }
 ```
 
@@ -3358,7 +3367,7 @@ Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/ini
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `affordance_seed_id` | no | string |  | entity_definitions.affordance_seed_id (default ''). |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | no | string |  | entity_definitions.description (first-class column). PLAYER-REACHABLE: Item detail reads fall back to this column whenever a placed instance has no per-instance `entity_description` row, so it must hold only what any observer may plausibly know on sight — never stat-block numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an `srd.text` `metadata_attachments` row instead, which keeps it out of description-reading tool responses — but that is not an access-control boundary today (audience enforcement doesn't exist yet, see metadata-attachments.md). |
 | `display_name` | no | string |  | entity_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
 | `grants_capability_while_equipped` | no | string |  | CSV capability ids granted to the bearer while it equips an entity of this definition (default ''). |
@@ -3471,6 +3480,7 @@ Result:
       "param": "tags[0].tag"
     }
   ],
+  "bundle": "aoe_blast",
   "entity_def_id": "aoe_blast/npc/goblin_scout"
 }
 ```
@@ -3483,7 +3493,7 @@ Author ONE roll_tables row + its ordered roll_table_entries (+ roll_table_tag/ro
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on every generated row (roll_table_entries excepted — that row kind carries no bundle_id column). Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | no | string |  | roll_tables.description (first-class column). |
 | `display_name` | no | string |  | roll_tables.display_name. Omit to derive a title-cased `id` (smart default). |
 | `entries` | yes | array<object> |  | One row per entry, in AUTHORED order. `authored_order` (1-based) and `roll_table_entry_id` ('<roll_table_id>:<authored_order>') are BOTH derived from array position + the parent id, matching the corpus convention verbatim — never hand-specified. |
@@ -3553,6 +3563,7 @@ Result:
       "path": "entity_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "roll_table_id": "aoe_blast/loot/scout_drops"
 }
 ```
@@ -3565,7 +3576,7 @@ Author ONE modifier_target_definitions row in the authoring bundle. target_id is
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | Owning bundle_id. Omit to use context.defaultBundle. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `display_name` | no | string |  | Display name; omit to derive a title-cased target_id. |
 | `roll_axis` | no | "Target" \\| "Actor" |  | Target selects rolls against the condition bearer, and Actor selects rolls the bearer makes. Omit for no roll routing (including action-specific actor scopes). Reference targets cannot set an axis. |
 | `shape` | yes | "Numeric" \\| "Mode" \\| "Reference" |  | Fold algebra: Numeric adds, multiplies, sets and supports replacement/advantage/disadvantage; Mode combines advantage/disadvantage; Reference accepts Replace naming a consequence template. |
@@ -3579,7 +3590,7 @@ Author ONE condition_definitions row (+ condition_definition_tag satellites) in 
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | no | string |  | condition_definitions.description (first-class column). |
 | `display_name` | no | string |  | condition_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
 | `gate_predicate_source` | no | string |  | DSL Bool expression gating condition-triggered modifier application (default ''). |
@@ -3712,6 +3723,7 @@ Result:
       "path": "entity_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "condition_definition_id": "aoe_blast/burning"
 }
 ```
@@ -3725,7 +3737,7 @@ Author ONE niche_definitions row (+ niche_definition_tag satellites, + spatial_n
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `attachments` | no | array<object> |  | spatial_niche_attachments rows binding this niche to place nodes/edges. |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | yes | string |  | niche_definitions.description — REQUIRED (unlike every OTHER verb's optional `description?`): NicheDefinitionRow kept its own PRE-EXISTING required description column through the description-column decision (no `#[serde(default)]` in the schema); omitting it would author an invalid row, not merely a less-documented one. |
 | `display_name` | no | string |  | niche_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
 | `id` | yes | string |  | Local niche_id stem; full id '<bundle>/<id>'. |
@@ -3844,6 +3856,7 @@ Result:
       "param": "tags[0].tag"
     }
   ],
+  "bundle": "aoe_blast",
   "niche_id": "aoe_blast/trap/plate"
 }
 ```
@@ -3856,7 +3869,7 @@ verb-UX round 6: author ONE niche-triggered ENVIRONMENTAL affordance — an outc
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `capability_id` | yes | string |  | affordance_templates.capability_id — an ALREADY-authored capability_definitions id (workspace, live, or the active target, e.g. 'core/walk') this call never creates — the pre-existing capability any qualifying actor already holds (no NEW grant is authored by this call). |
 | `display_name` | no | string |  | Overrides the derived title-cased `id` for BOTH the outcome and affordance rows. |
 | `id` | yes | string |  | Local affordance key stem — derives template_id '<bundle>/<id>/affordance' and outcome_template_id '<bundle>/<id>/outcome'. |
@@ -3960,6 +3973,7 @@ Result:
       "path": "niche_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "outcome_template_id": "aoe_blast/trap/plate/outcome",
   "template_id": "aoe_blast/trap/plate/affordance"
 }
@@ -3974,7 +3988,7 @@ Author ONE capability_definitions row (+ capability_definition_tag satellites) i
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `actor_kind` | yes | string |  | capability_definitions.actor_kind — an open string (the corpus already uses more than one value, e.g. 'entity', 'operator'); no closed PoC enum. |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `default_visibility` | no | string |  | capability_definitions.default_visibility — the ADR-0120 read-visibility default concrete grants inherit unless overridden. Omit to default 'Public' (smart default — matches the schema's own `default_public` serde default). |
 | `description` | yes | string |  | capability_definitions.description — REQUIRED (unlike every OTHER verb's optional `description?`): CapabilityDefinitionRow kept its own PRE-EXISTING required description column through the description-column decision (no `#[serde(default)]` in the schema); omitting it would author an invalid row, not merely a less-documented one (same carve-out as spellkave_define_niche's own required `description`). |
 | `display_name` | no | string |  | capability_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
@@ -4067,6 +4081,7 @@ Result:
       "path": "entity_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "capability_id": "aoe_blast/trigger/plate"
 }
 ```
@@ -4079,7 +4094,7 @@ Author ONE consequence_templates row (+ its consequence_frame_writes satellites,
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on the consequence_templates row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | no | string |  | consequence_templates.description (first-class column). |
 | `effect_ref` | no | string |  | consequence_templates.effect_refs_csv — an already-authored effect_definitions id this consequence invokes (e.g. a scheduled-zone/summon effect). The corpus never joins more than one id here despite the column's '_csv' name — a single ref, not a real CSV list. Omit for a consequence with no effect_definitions reference. |
 | `frame_writes` | no | array<object \\| "BreakPlaceSeal"> |  | consequence_frame_writes rows, in AUTHORED order — each a raw FrameWriteOp body object or the unit string BreakPlaceSeal (e.g. {Inscribe: {...}}, {ModifyResource: {...}}, {PickupTargetItem: {...}}), mirroring spellkave_write_rows' own untyped row shape (the closed Rust FrameWriteOp enum is never modeled in TypeBox here). `ordinal` (0-based) is derived from array position — never hand-specified. |
@@ -4174,6 +4189,7 @@ Result:
       "path": "entity_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "template_id": "aoe_blast/trap/plate/success"
 }
 ```
@@ -4186,7 +4202,7 @@ Author ONE action_definitions row (+ action_definition_tag satellites) in a sing
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on the action_definitions row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `cost_time_ms` | no | integer |  | action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered. |
 | `description` | no | string |  | action_definitions.description (first-class column). |
 | `display_name` | no | string |  | action_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
@@ -4290,6 +4306,7 @@ Result:
       "path": "entity_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "action_id": "aoe_blast/trigger_plate"
 }
 ```
@@ -4303,7 +4320,7 @@ Author ONE session_definitions row in a single call — the first-class shape fo
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `auto_join_on_targeting` | no | boolean |  | session_definitions.auto_join_on_targeting (ADR-0037 D-7). Omit for the schema default (false). |
-| `bundle` | no | string |  | bundle_id stamped on the session_definitions row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `busy_allow_pred` | no | string |  | session_definitions.busy_allow_pred — actions matching this DSL predicate (attempted action tags via target.has_tag(..), id via target.text('action_id')) stay ALLOWED while a participant is busy in this session. Omit for none (with busy_break_pred also absent: full block). |
 | `busy_break_pred` | no | string |  | session_definitions.busy_break_pred — actions matching this predicate ABANDON the session (abort semantics: on_failure + progress record), then proceed. Omit for none. |
 | `combat_grid_blueprint_id` | no | string |  | session_definitions.combat_grid_blueprint_id — FK into an ALREADY-authored combat_grid_blueprint row (ADR-0045/0052 tactical grid). Omit for no automatic grid (schema default: empty). |
@@ -4332,7 +4349,7 @@ Author ONE action-verb chain — action_definitions + outcome_templates + afford
 |---|---:|---|---|---|
 | `accepts_global_storm` | no | boolean |  | affordance_templates.accepts_global_storm — modder opt-in acknowledging this template's predicate classifies as Global. Default false. |
 | `affordance_capability_id` | no | string |  | actor-carried-verbs D6: overrides affordance_templates.capability_id independently of action_definitions.required_capability — for the creature-carried-statblock shape, where the ACTION stays keyed on a shared discriminator (e.g. 'srd/action/attack', an initiative-watch read site) while the AFFORDANCE's actual admission gate is a per-creature capability (e.g. 'srd/creature/black-bear/action') granted only to that creature. An ALREADY-authored capability_definitions id (workspace, live, or the active target) this call never creates — same existence-check posture as `required_capability` (a non-empty value is checked; '' is not). Omit for the verb's original single-id posture (default: `required_capability`'s own value). |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `communication_speech_act_id` | no | string |  | sk-9ll.6: outcome_templates.communication_speech_act_id — when set, the generated outcome surfaces as a communication speech act (mirrors spellkave_define_behavior's own identical pass-through) while r_manipulate still EXECUTES the gated consequence normally. Omit for the legacy default: no speech-act framing. |
 | `composes` | no | array<string> |  | sk-9ll.6: affordance_templates.composes — child affordance_template ids this template unrolls into on a successful manipulate (the action-composition slice, `r_manipulate`'s own composition unroll). Pass-through, verbatim, in AUTHORED order. Omit for the schema default (no composition, this verb's own consequence fires alone). |
 | `consequence` | no | object |  |  |
@@ -4465,6 +4482,7 @@ Result:
       "path": "niche_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "action_id": "aoe_blast/trap/plate/inspect",
   "outcome_template_id": "aoe_blast/trap/plate/inspect/outcome",
   "template_id": "aoe_blast/trap/plate/inspect/affordance",
@@ -4474,20 +4492,20 @@ Result:
 
 ## `spellkave_define_bundle`
 
-**Define Bundle (deliberate [[bundles]] header)** — execution mode `sequential`.
+**Define Bundle** — execution mode `sequential`.
 
-Author (or upsert) the workspace's own `[[bundles]]` header row DELIBERATELY — the first-class alternative to every other write verb's silent `depends_on: ["core"]` auto-scaffold, named by srd-cc executable finding (ledger/findings.md). `depends_on` is REQUIRED and explicit (pass [] for a foundational bundle) — there is no default, unlike the casual auto-scaffold. workspace idempotency: re-authoring the SAME `bundle_id` REPLACES the header row (changed params land; an unchanged re-run is a no-op). Does NOT touch `context.defaultBundle` — combine this verb with a host-side `context.defaultBundle` set to the same id so later calls omit `bundle`. The generic spellkave_write_rows escape hatch (kind: "bundles") remains available for raw row access.
+Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Other write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `author` | no | string |  | bundles.author (default 'spellkave-verb-tools'). |
-| `bundle_id` | yes | string |  | bundles.bundle_id — the bundle's own id (e.g. 'srd', 'core'). This verb authors the [[bundles]] header row itself, so there is no separate `bundle` scoping param the way other define_* verbs have: the row being defined IS the bundle. |
-| `default_extent_params_json` | no | string |  | bundles.default_extent_params_json — the params_json paired with default_extent_shape_id (e.g. '{"extent_m": 9}' for core/area/cube). Only meaningful alongside default_extent_shape_id. |
-| `default_extent_shape_id` | no | string |  | bundles.default_extent_shape_id (place-node-extent D-2): the shape a place_node in this bundle resolves its extent from when it authors none of its own (an area_shape_definition.shape_id reference, e.g. 'core/area/cube'). Omit to leave the bundle without a default — every place_node then MUST author its own explicit extent or fail admission. |
-| `depends_on` | yes | array<string> |  | bundles.depends_on — REQUIRED and explicit on purpose (srd-cc executable finding): deliberateness is the whole point of this verb over the auto-scaffold every other write verb falls back to (which silently defaults to ['core']). Pass [] for a foundational, drop-in-identity bundle (mirroring core's own depends_on = []), or the real dependency list otherwise. |
-| `description` | no | string |  | Sets the generated bundles row's own `description` column. |
-| `display_name` | no | string |  | bundles.display_name. Omit to derive a title-cased `bundle_id` (smart default). |
-| `version` | no | string |  | bundles.version (default '1.0.0'). |
+| `author` | no | string |  | Header author; defaults to 'spellkave-verb-tools'. |
+| `bundle_id` | yes | string |  | Id of the bundle whose header this call writes, e.g. 'aoe_blast'. |
+| `default_extent_params_json` | no | string |  | Parameters for default_extent_shape_id as a JSON string, e.g. '{"extent_m": 9}' for 'core/area/cube'. |
+| `default_extent_shape_id` | no | string |  | Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'core/area/cube'. Without it, every place node of the bundle needs its own extent. |
+| `depends_on` | yes | array<string> |  | Bundle ids this bundle depends on, e.g. ['core']; [] for none. Required: this call has no default. |
+| `description` | no | string |  | Header description. |
+| `display_name` | no | string |  | Header display name; defaults to bundle_id in title case. |
+| `version` | no | string |  | Header version; defaults to '1.0.0'. |
 
 ## `spellkave_define_trace_kind`
 
@@ -4497,7 +4515,7 @@ Author ONE trace_kind_definitions row (+ optional place_node_traces satellites p
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | no | string |  | trace_kind_definitions.description — human-readable, for authors and operator tooling. Default ''. |
 | `id` | yes | string |  | Local trace-kind id stem; full id '<bundle>/<id>'. |
 | `location_kinds` | no | string |  | trace_kind_definitions.location_kinds — comma-joined registered scopes this kind can attach to (e.g. "place_node", or "place_node,location_definition"). Default 'place_node' — the scope every corpus trace kind uses today, and the only scope `places[]` (below) can target. |
@@ -4520,7 +4538,7 @@ Write open metadata into the scratch workspace: a top-level [metadata] key of th
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `audience` | no | string |  | Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience. In updates[], pass it on one update per namespace: a second is refused. |
-| `bundle` | no | string |  | Bundle that owns namespaces and annotations, e.g. 'mymod'. Omit only when the session has a default bundle; 'manifest' updates need none. |
+| `bundle` | no | string |  | Bundle that owns the namespaces and annotations this call writes; 'manifest' updates need none. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | no | string |  | Description stored on the namespace this call registers; needs audience. |
 | `key` | no | string |  | The root [metadata] key for 'manifest'; otherwise the namespace, e.g. 'terrain.hint'. |
 | `source` | no | string |  | Source recorded on the annotation; defaults to 'manifest'. |
@@ -4578,7 +4596,7 @@ The generic long-tail authoring verb : write one or more rows of ANY Manifest ro
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on the scaffolded `[[bundles]]` header (self-scaffolds if new) and defaulted onto every row that doesn't already set its own `bundle_id` (only when the target kind's schema has that column). Omit to fall back to `context.defaultBundle` (smart default) — an error names `bundle` when neither is set. |
+| `bundle` | no | string |  | Bundle written on rows that leave out their bundle_id column; unless kind is 'bundles', its header is added when the scratch workspace has none. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `kind` | yes | string |  | The exact Manifest row-kind name — a `[[kind]]` TOML table, e.g. 'extent_kind_definitions' or 'roll_table_entries'. The generic escape hatch for any row kind the other verbs (author_place/spawn/define_resource/define_behavior) don't cover — validated at call time against the live manifest schema, never a fixed list here; an unsupported kind fails loudly naming the current valid set. See spellkave_docs (manifest-format) for the full row/field reference. |
 | `rows` | yes | array<object> |  | One or more row objects in this kind's own field shape (see the manifest-format reference doc). Each row is merged as-is into the scratch bundle and re-validated with everything else already authored — nothing is persisted unless the WHOLE merged manifest is clean. |
 
@@ -4697,6 +4715,7 @@ Result:
       "path": "niche_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "kind": "capability_definition_tag",
   "description_per_row_allowed": false
 }
@@ -4721,7 +4740,7 @@ Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, AD
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `actor` | no | string |  | entity_key of the hero to keep. When set, only that actor and what hangs off it remain. |
-| `bundle` | yes | string |  | bundle_id to reconstruct via r_export_manifest (ADR-0086). |
+| `bundle` | yes | string |  | Bundle to reconstruct from the connected world, e.g. 'kavemouth'. |
 | `out` | no | string |  | Write the rendered TOML to this file path. |
 | `out_dir` | no | string |  | Write <slug>.toml into this directory (slug from --actor, else the bundle id). |
 
@@ -4843,7 +4862,7 @@ Read running-world instance rows from the publisher HTTP SQL snapshot or a separ
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id. Omit when the authored key is unique. |
+| `bundle` | no | string |  | Bundle the authored key belongs to, e.g. 'kavemouth'; needed when the key is recorded in more than one bundle. A listing keeps the rows of entities authored in this bundle; their tag, capability and state rows may name another bundle. |
 | `fields` | no | array<string> |  | Listing columns. Omit for the compact preferred set. Key fields are always kept. Keyed get ignores this (whole row). |
 | `key` | no | string |  | Key field values joined with:: in schema natural- or storage-key order. Omit to list. |
 | `kind` | yes | string |  | Instance row kind: entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag, or object_state. |
@@ -4858,7 +4877,7 @@ Read one admitted authored entity, its place or containment chain and admitted c
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id when the key is not unique. |
+| `bundle` | no | string |  | Bundle the authored key belongs to, e.g. 'kavemouth'; needed when the key is recorded in more than one bundle. |
 | `key` | yes | string |  | Authored entity_key or numeric id of an authored entity. |
 | `limit` | no | integer |  | Belonging-list cap (default 50). |
 
@@ -4870,7 +4889,7 @@ Delegate a role through a binding-only manifest delta as the caller. Exact cover
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  |  |
+| `bundle` | no | string |  | Bundle that owns the role binding row a scratch or local-target grant writes; a live grant ignores it. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | no | string |  |  |
 | `expires_at_tick` | no | string |  |  |
 | `extent` | yes | string |  |  |

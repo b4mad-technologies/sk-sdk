@@ -11,7 +11,7 @@
 		"properties": {
 			"bundle": {
 				"type": "string",
-				"description": "bundle_id stamped on the scaffolded `[[bundles]]` header (self-scaffolds if new) and defaulted onto every row that doesn't already set its own `bundle_id` (only when the target kind's schema has that column). Omit to fall back to `context.defaultBundle` (#1968 smart default) — an error names `bundle` when neither is set."
+				"description": "Bundle written on rows that leave out their bundle_id column; unless kind is 'bundles', its header is added when the scratch workspace has none. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
 			},
 			"kind": {
 				"type": "string",

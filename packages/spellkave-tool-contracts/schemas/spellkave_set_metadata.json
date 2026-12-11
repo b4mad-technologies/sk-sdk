@@ -5,7 +5,7 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "Bundle that owns namespaces and annotations, e.g. 'mymod'. Omit only when the session has a default bundle; 'manifest' updates need none.",
+			"description": "Bundle that owns the namespaces and annotations this call writes; 'manifest' updates need none. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
 			"x-source": "derived"
 		},
 		"target": {

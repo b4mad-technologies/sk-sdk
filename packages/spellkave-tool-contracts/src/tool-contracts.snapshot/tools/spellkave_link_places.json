@@ -11,7 +11,7 @@
 		"properties": {
 			"bundle": {
 				"type": "string",
-				"description": "Bundle that owns the new edges, e.g. 'tb'. Omit only when the session has a default bundle; otherwise the call fails naming bundle."
+				"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
 			},
 			"from": {
 				"type": "string",

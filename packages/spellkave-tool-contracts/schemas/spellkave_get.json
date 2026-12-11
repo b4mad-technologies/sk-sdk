@@ -18,7 +18,7 @@
 		},
 		"bundle": {
 			"type": "string",
-			"description": "bundle_id. Omit when the authored key is unique.",
+			"description": "Bundle the authored key belongs to, e.g. 'kavemouth'; needed when the key is recorded in more than one bundle. A listing keeps the rows of entities authored in this bundle; their tag, capability and state rows may name another bundle.",
 			"x-source": "derived"
 		},
 		"pattern": {

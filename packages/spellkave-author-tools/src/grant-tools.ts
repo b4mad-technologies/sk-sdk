@@ -27,6 +27,7 @@ function authoringToolResult<T>(details: T) {
 
 import { resolveAuthorTarget } from "./author-target";
 import type { AuthorToolContext } from "./authoring";
+import { requireWriteBundle } from "./write-bundle.ts";
 
 /**
  * Caller inventory entry for one role/extent, including bind permission and whole-world
@@ -142,12 +143,7 @@ async function apply(
 export async function grantRole(context: AuthorToolContext, input: GrantInput) {
 	const target = resolveAuthorTarget(context.target);
 	if (!context.grants && target?.kind !== "live") {
-		const bundle =
-			input.bundle ??
-			(typeof context.defaultBundle === "function"
-				? context.defaultBundle()
-				: context.defaultBundle);
-		if (!bundle) throw new Error("workspace grant requires an explicitly selected bundle");
+		const bundle = requireWriteBundle(context, input.bundle, GRANT_ROLE_TOOL);
 		if (input.subject === "$sender")
 			throw new Error("workspace grant requires a concrete subject identity or NPC key");
 		if (input.extent === "*")
@@ -155,7 +151,7 @@ export async function grantRole(context: AuthorToolContext, input: GrantInput) {
 		const row = composeGrant({ ...input, bundle }, "", []);
 		const toml = grantDelta([row]);
 		if (target?.kind === "local")
-			return { ...(await target.applyBatch(toml)), binding_ids: [row.binding_id], scripted: true };
+			return { ...(await target.applyBatch(toml)), bundle, binding_ids: [row.binding_id], scripted: true };
 		const { parseSchemaManifestToml, renderSchemaManifest, validateManifestToml } = await import(
 			"@spellkave/world-manifest/tooling"
 		);
@@ -170,7 +166,7 @@ export async function grantRole(context: AuthorToolContext, input: GrantInput) {
 		if (fatal.length)
 			throw new Error(`workspace grant validation failed: ${JSON.stringify(fatal)}`);
 		context.workspace.writeToml(composed);
-		return { ok: true, binding_ids: [row.binding_id], scripted: true, authority: "server-decides" };
+		return { ok: true, bundle, binding_ids: [row.binding_id], scripted: true, authority: "server-decides" };
 	}
 	const snapshot = await grantSnapshot(context);
 	let rows: GrantRow[];

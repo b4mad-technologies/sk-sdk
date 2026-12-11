@@ -13,7 +13,7 @@
 		},
 		"bundle": {
 			"type": "string",
-			"description": "bundle_id when the key is not unique.",
+			"description": "Bundle the authored key belongs to, e.g. 'kavemouth'; needed when the key is recorded in more than one bundle.",
 			"x-source": "derived"
 		},
 		"limit": {

@@ -1,3 +1,4 @@
+import { AUTHORED_KEY_BUNDLE_TEXT, BUNDLE_FILTER_TEXT, WRITE_BUNDLE_DEFAULT_TEXT, WRITE_BUNDLE_TEXT } from "./bundle-text";
 import { type Static, Type } from "typebox";
 import { EXPLORE_PARAMS } from "./exploration";
 import { declareTool } from "./declare-tool";
@@ -155,9 +156,7 @@ declareTool({
 });
 
 export const EXPORT_MANIFEST_PARAMS = Type.Object({
-	bundle: Type.String({
-		description: "bundle_id to reconstruct via r_export_manifest (ADR-0086).",
-	}),
+	bundle: Type.String({ description: "Bundle to reconstruct from the connected world, e.g. 'kavemouth'." }),
 	actor: Type.Optional(
 		Type.String({
 			description:
@@ -213,7 +212,10 @@ export const GET_PARAMS = Type.Object({
 		}),
 	),
 	bundle: Type.Optional(
-		Type.String({ description: "bundle_id. Omit when the authored key is unique." }),
+		Type.String({
+			description:
+				`${AUTHORED_KEY_BUNDLE_TEXT} A listing keeps the rows of entities authored in this bundle; their tag, capability and state rows may name another bundle.`,
+		}),
 	),
 	pattern: Type.Optional(
 		Type.String({ description: "Substring filter on key fields for listings." }),
@@ -263,7 +265,7 @@ export const DESCRIBE_PARAMS = Type.Object({
 	key: Type.String({
 		description: "Authored entity_key or numeric id of an authored entity.",
 	}),
-	bundle: Type.Optional(Type.String({ description: "bundle_id when the key is not unique." })),
+	bundle: Type.Optional(Type.String({ description: AUTHORED_KEY_BUNDLE_TEXT })),
 	limit: Type.Optional(
 		Type.Integer({ minimum: 0, description: "Belonging-list cap (default 50)." }),
 	),
@@ -640,9 +642,7 @@ export const QUERY_PARAMS = Type.Object({
 		}),
 	),
 	bundle: Type.Optional(
-		Type.String({
-			description: "Restrict to rows stamped with this bundle_id (summary/list shapes only).",
-		}),
+		Type.String({ description: `${BUNDLE_FILTER_TEXT}, in a summary or a list; ignored with \`id\`.` }),
 	),
 	fields: Type.Optional(
 		Type.Union(
@@ -874,12 +874,7 @@ export const PLACE_NODE_PARAMS = Type.Object({
 }, { additionalProperties: false });
 
 export const AUTHOR_PLACE_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	substrate: Type.Optional(
 		Type.String({
 			description:
@@ -1004,13 +999,7 @@ export const RESOURCE_SEED_PARAMS = Type.Object({
 // not fixed here): anonymous numbering counts scratch rows only, never the
 // target.
 export const PLACE_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id written on every generated row, e.g. 'aoe_blast'. Omit to use the session's default bundle; " +
-				"the call fails if there is none. A missing `[[bundles]]` header for it is added.",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	as: Type.Union([Type.Literal("actor"), Type.Literal("entity")], {
 		description:
 			"'actor' for bodies that act or are steered, such as player characters or NPCs: each instance also gets " +
@@ -1164,12 +1153,7 @@ declareTool({
 });
 
 export const LINK_PLACES_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"Bundle that owns the new edges, e.g. 'tb'. Omit only when the session has a default bundle; otherwise the call fails naming bundle.",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	from: Type.String({
 		description:
 			"Exact id of the place node where the edge starts, e.g. 'tb/out/pad'. It must already be in the scratch workspace.",
@@ -1310,13 +1294,7 @@ declareTool({
 });
 
 export const SET_MOVEMENT_DEFAULT_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"movement_defaults.bundle_id. Omit to fall back to `context.defaultBundle`. ALWAYS the " +
-				"scope owner, even when place_graph_id narrows the row to one graph.",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	place_graph_id: Type.Optional(
 		Type.String({
 			description:
@@ -1374,7 +1352,7 @@ declareTool({
 });
 
 export const ATTACH_MAP_LAYER_PARAMS = Type.Object({
-	bundle: Type.Optional(Type.String()),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	place_graph_id: Type.String({
 		description: "place_graph this backdrop belongs to.",
 	}),
@@ -1476,12 +1454,7 @@ export const BIND_ACTOR_CAPABILITY_PARAMS = Type.Object({
 }, { additionalProperties: false });
 
 export const BIND_ACTOR_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	entity_key: Type.String({
 		description:
 			"entity_key of an already-placed actor (e.g. via spellkave_place) — must already carry an " +
@@ -1530,11 +1503,8 @@ export const TAG_ENTITY_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
 			description:
-				"bundle_id stamped on every generated entity_tag row. Omit to fall back to " +
-				"`context.defaultBundle` (#1968 smart default). NOTE: this is the bundle OWNING the new tag " +
-				"row(s), not necessarily the bundle that placed `entity_key` — a cross-bundle caller stamps ITS " +
-				"own bundle_id here (the kavemouth idiom this verb replaces: crypt-fight.ts/dm-npc.ts tag " +
-				"the hero placed in hero.ts, all three sharing one bundle in that fixture, but nothing requires it).",
+				"Bundle that owns the tag rows this call writes; it may differ from the bundle that placed entity_key. " +
+				WRITE_BUNDLE_DEFAULT_TEXT,
 		}),
 	),
 	entity_key: Type.String({
@@ -1583,12 +1553,7 @@ declareTool({
 });
 
 export const EQUIP_ITEM_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	actor_entity_key: Type.String({
 		description:
 			"actor_equipment_slots.actor_entity_key — must already carry an actor_spatial_locations row " +
@@ -1622,12 +1587,7 @@ declareTool({
 });
 
 export const STOW_ITEM_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	actor_entity_key: Type.Optional(
 		Type.String({
 			description:
@@ -1683,12 +1643,7 @@ declareTool({
 });
 
 export const DEFINE_RESOURCE_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
 			"Local resource stem; the full resource_definition_id is '<bundle>/<id>' (e.g. bundle='aoe_blast', " +
@@ -2060,13 +2015,7 @@ export const DEFINE_BEHAVIOR_EFFECT_PARAMS = Type.Union([
 });
 
 export const DEFINE_BEHAVIOR_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"Bundle of every generated row and prefix of the derived ids. Omit to use the session's default " +
-				"bundle; without one the call fails.",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
 			"Key stem of the generated ids: capability '<bundle>/spell/<id>', action '<bundle>/cast_<id>' and the " +
@@ -2350,12 +2299,7 @@ export const INITIAL_EQUIPMENT_PARAMS = Type.Object({
 }, { additionalProperties: false });
 
 export const DEFINE_ENTITY_TYPE_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
 			"Local entity_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='item/sword' -> " +
@@ -2487,13 +2431,7 @@ export const ROLL_TABLE_ENTRY_PARAMS = Type.Object({
 }, { additionalProperties: false });
 
 export const DEFINE_ROLL_TABLE_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on every generated row (roll_table_entries excepted — that row kind carries no " +
-				"bundle_id column). Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
 			"Local roll_table_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='d20' -> 'core/d20').",
@@ -2598,9 +2536,7 @@ export const STACKING_PARAMS = Type.Object({
 }, { additionalProperties: false });
 
 export const DEFINE_MODIFIER_TARGET_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({ description: "Owning bundle_id. Omit to use context.defaultBundle." }),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	target_id: Type.String({
 		minLength: 1,
 		description: "Exact modifier_target_definitions.target_id; never bundle-prefixed by this tool.",
@@ -2693,12 +2629,7 @@ export const MODIFIER_PARAMS = Type.Object({
 }, { additionalProperties: false });
 
 export const DEFINE_CONDITION_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({ description: "Local condition_definition_id stem; full id '<bundle>/<id>'." }),
 	display_name: Type.Optional(
 		Type.String({
@@ -2820,12 +2751,7 @@ export const NICHE_ATTACHMENT_PARAMS = Type.Object({
 }, { additionalProperties: false });
 
 export const DEFINE_NICHE_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({ description: "Local niche_id stem; full id '<bundle>/<id>'." }),
 	display_name: Type.Optional(
 		Type.String({
@@ -2873,12 +2799,7 @@ declareTool({
 });
 
 export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
 			"Local affordance key stem — derives template_id '<bundle>/<id>/affordance' and outcome_template_id " +
@@ -2952,12 +2873,7 @@ declareTool({
 });
 
 export const DEFINE_CAPABILITY_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
 			"Local capability_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='walk' -> " +
@@ -3015,13 +2931,7 @@ declareTool({
 });
 
 export const DEFINE_CONSEQUENCE_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on the consequence_templates row. Omit to fall back to `context.defaultBundle` " +
-				"(#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
 			"Local consequence_template_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', " +
@@ -3070,13 +2980,7 @@ declareTool({
 });
 
 export const DEFINE_ACTION_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on the action_definitions row. Omit to fall back to `context.defaultBundle` " +
-				"(#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
 			"Local action_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='pickup' -> " +
@@ -3215,13 +3119,7 @@ declareTool({
 });
 
 export const DEFINE_SESSION_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on the session_definitions row. Omit to fall back to " +
-				"`context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
 			"Local session_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', " +
@@ -3393,12 +3291,7 @@ export const DEFINE_ACTION_VERB_CONSEQUENCE_PARAMS = Type.Object({
 }, { additionalProperties: false });
 
 export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
 			"Local id stem every derived id qualifies against '<bundle>/<id>': action_id itself, plus " +
@@ -3654,10 +3547,8 @@ export const WRITE_ROWS_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
 			description:
-				"bundle_id stamped on the scaffolded `[[bundles]]` header (self-scaffolds if new) and defaulted onto " +
-				"every row that doesn't already set its own `bundle_id` (only when the target kind's schema has that " +
-				"column). Omit to fall back to `context.defaultBundle` (#1968 smart default) — an error names " +
-				"`bundle` when neither is set.",
+				"Bundle written on rows that leave out their bundle_id column; unless kind is 'bundles', its header is added when the scratch workspace has none. " +
+				WRITE_BUNDLE_DEFAULT_TEXT,
 		}),
 	),
 	kind: Type.String({
@@ -3787,7 +3678,8 @@ export const SET_METADATA_PARAMS = Type.Object(
 		bundle: Type.Optional(
 			Type.String({
 				description:
-					"Bundle that owns namespaces and annotations, e.g. 'mymod'. Omit only when the session has a default bundle; 'manifest' updates need none.",
+					"Bundle that owns the namespaces and annotations this call writes; 'manifest' updates need none. " +
+					WRITE_BUNDLE_DEFAULT_TEXT,
 			}),
 		),
 		target: Type.Optional(
@@ -3855,53 +3747,43 @@ export type SetMetadataParams = Static<typeof SET_METADATA_PARAMS>;
 
 export const DEFINE_BUNDLE_PARAMS = Type.Object({
 	bundle_id: Type.String({
-		description:
-			"bundles.bundle_id — the bundle's own id (e.g. 'srd', 'core'). This verb authors the [[bundles]] " +
-			"header row itself, so there is no separate `bundle` scoping param the way other define_* verbs have: " +
-			"the row being defined IS the bundle.",
+		description: "Id of the bundle whose header this call writes, e.g. 'aoe_blast'.",
 	}),
 	depends_on: Type.Array(Type.String(), {
 		description:
-			"bundles.depends_on — REQUIRED and explicit on purpose (srd-cc executable finding #8): deliberateness " +
-			"is the whole point of this verb over the auto-scaffold every other write verb falls back to (which " +
-			"silently defaults to ['core']). Pass [] for a foundational, drop-in-identity bundle (mirroring " +
-			"core's own depends_on = []), or the real dependency list otherwise.",
+			"Bundle ids this bundle depends on, e.g. ['core']; [] for none. Required: this call has no default.",
 	}),
 	display_name: Type.Optional(
-		Type.String({
-			description:
-				"bundles.display_name. Omit to derive a title-cased `bundle_id` (#1968 smart default).",
-		}),
+		Type.String({ description: "Header display name; defaults to bundle_id in title case." }),
 	),
-	version: Type.Optional(Type.String({ description: "bundles.version (default '1.0.0')." })),
-	author: Type.Optional(
-		Type.String({ description: "bundles.author (default 'spellkave-verb-tools')." }),
-	),
-	description: Type.Optional(
-		Type.String({ description: "Sets the generated bundles row's own `description` column." }),
-	),
+	version: Type.Optional(Type.String({ description: "Header version; defaults to '1.0.0'." })),
+	author: Type.Optional(Type.String({ description: "Header author; defaults to 'spellkave-verb-tools'." })),
+	description: Type.Optional(Type.String({ description: "Header description." })),
 	default_extent_shape_id: Type.Optional(
 		Type.String({
 			description:
-				"bundles.default_extent_shape_id (place-node-extent D-2): the shape a place_node in this bundle " +
-				"resolves its extent from when it authors none of its own (an area_shape_definition.shape_id " +
-				"reference, e.g. 'core/area/cube'). Omit to leave the bundle without a default — every place_node " +
-				"then MUST author its own explicit extent or fail admission.",
+				"Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'core/area/cube'. " +
+				"Without it, every place node of the bundle needs its own extent.",
 		}),
 	),
 	default_extent_params_json: Type.Optional(
 		Type.String({
 			description:
-				"bundles.default_extent_params_json — the params_json paired with default_extent_shape_id (e.g. " +
-				"'{\"extent_m\": 9}' for core/area/cube). Only meaningful alongside default_extent_shape_id.",
+				"Parameters for default_extent_shape_id as a JSON string, e.g. '{\"extent_m\": 9}' for 'core/area/cube'.",
 		}),
 	),
 }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_bundle",
-	label: "Define Bundle (deliberate [[bundles]] header)",
-	description: "Author (or upsert) the workspace's own `[[bundles]]` header row DELIBERATELY — the first-class alternative to every other write verb's silent `depends_on: [\"core\"]` auto-scaffold, named by srd-cc executable finding #8 (ledger/findings.md). `depends_on` is REQUIRED and explicit (pass [] for a foundational bundle) — there is no default, unlike the casual auto-scaffold. #1968 workspace idempotency: re-authoring the SAME `bundle_id` REPLACES the header row (changed params land; an unchanged re-run is a no-op). Does NOT touch `context.defaultBundle` — combine this verb with a host-side `context.defaultBundle` set to the same id so later calls omit `bundle`. The generic spellkave_write_rows escape hatch (kind: \"bundles\") remains available for raw row access.",
+	label: "Define Bundle",
+	description:
+		"Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. " +
+		"Other write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; " +
+		"use this tool for other values, such as depends_on [] for a bundle that does not build on core. " +
+		"It does not change which bundle later writes go to. " +
+		"Only fatal validation findings block the save. " +
+		"The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -3924,12 +3806,7 @@ export const DEFINE_TRACE_KIND_PLACE_PARAMS = Type.Object({
 }, { additionalProperties: false });
 
 export const DEFINE_TRACE_KIND_PARAMS = Type.Object({
-	bundle: Type.Optional(
-		Type.String({
-			description:
-				"bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
-		}),
-	),
+	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({ description: "Local trace-kind id stem; full id '<bundle>/<id>'." }),
 	location_kinds: Type.Optional(
 		Type.String({

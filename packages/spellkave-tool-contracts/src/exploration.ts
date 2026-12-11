@@ -1,3 +1,4 @@
+import { BUNDLE_FILTER_TEXT } from "./bundle-text";
 import { type Static, Type } from "typebox";
 
 const sources = Type.Union(
@@ -21,7 +22,9 @@ export const EXPLORATION_REF = Type.Object(
 	{
 		kind: Type.String(),
 		id: Type.String(),
-		bundle: Type.Optional(Type.String()),
+		bundle: Type.Optional(
+			Type.String({ description: "Bundle of the referenced row; copy it from the returned reference." }),
+		),
 	},
 	{ additionalProperties: false },
 );
@@ -65,7 +68,7 @@ export const EXPLORE_PARAMS = Type.Object(
 			}),
 		),
 		kind: Type.Optional(Type.String()),
-		bundle: Type.Optional(Type.String()),
+		bundle: Type.Optional(Type.String({ description: `Search only: ${BUNDLE_FILTER_TEXT}.` })),
 		within: Type.Optional(EXPLORATION_REF),
 		ref: Type.Optional(EXPLORATION_REF),
 		direction: Type.Optional(Type.Union([Type.Literal("outbound"), Type.Literal("inbound")])),
