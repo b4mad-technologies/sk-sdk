@@ -20,7 +20,7 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 | `SPACETIME_CONFIG_PATH` | SpacetimeDB TOML credential file for plain live connections, following URL/database client credentials. Named profiles resolve their own credential. |
 | `SPELLKAVE_AUTHOR_WORKSPACE` | AUTHOR scratch bundle directory. Overrides config files; `--workspace` wins. Defaults to `.local/sk-author-scratch`. |
 | `SPELLKAVE_AUTHOR_LOCAL_TARGET` | Local AUTHOR target directory. Overrides config files; `--target` or `--no-target` wins. Unset by default; `--live` selects the connected destination. |
-| `SPELLKAVE_AUTHOR_TOOL_LOADING` | AUTHOR tool loading for `sk agent dm`: `all` or `on-demand`. Overrides config files. Unset/empty uses `author.tool-loading`, else `all`. `on-demand` starts pi with the core tool group and a loader for the other groups. |
+| `SPELLKAVE_AUTHOR_TOOL_LOADING` | AUTHOR tool loading for `sk agent dm`: `all` or `on-demand`. Overrides config files. Unset/empty uses `author.tool-loading`, else `on-demand`. `on-demand` starts pi with the core tool group and a loader for the other groups. |
 | `SPELLKAVE_AUTHOR_BUNDLE` | Default bundle for AUTHOR writes that omit one. Overrides config files; `--default-bundle` wins. Unset by default. |
 | `SPELLKAVE_PLUGIN_MANIFEST` | Package manifest supplying `sk.plugins` and plugin resolution. Overrides project/global `plugins.manifest`, then this CLI package’s manifest; a relative override is resolved from the working directory. |
 | `SPELLKAVE_LIVE_DELTA_JOURNAL` | Set to exactly `0` to disable the live AUTHOR delta journal. Other values keep applied TOML and attempt metadata, including refusals. |
@@ -86,7 +86,7 @@ Plugin groups and their flags depend on the active manifest's `sk.plugins`. Regi
 ### `sk agent`
 
 ```text
-sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
+sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
 
 Start pi with the installed host role extension and the full role lock-down flags.
 The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
@@ -94,8 +94,9 @@ Omit it to use the extension's normal profile resolution. Publishing a local wor
 creates an AUTHOR profile; use the name reported by your world plugin. List profiles
 with sk config get-contexts, then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
-For dm, author.tool-loading (or SPELLKAVE_AUTHOR_TOOL_LOADING) set to on-demand
-adds --sk-tool-loading on-demand: pi starts with the core tools and a loader.
+DM starts with core tools and a loader (on-demand). Override with --tool-loading,
+author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
+are passed explicitly to pi. Player always uses its full authorized roster.
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
 Install @earendil-works/pi-coding-agent with support for the lock-down flags.
@@ -108,7 +109,7 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 ### `sk agent dm`
 
 ```text
-sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
+sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
 
 Start pi with the installed host role extension and the full role lock-down flags.
 The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
@@ -116,8 +117,9 @@ Omit it to use the extension's normal profile resolution. Publishing a local wor
 creates an AUTHOR profile; use the name reported by your world plugin. List profiles
 with sk config get-contexts, then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
-For dm, author.tool-loading (or SPELLKAVE_AUTHOR_TOOL_LOADING) set to on-demand
-adds --sk-tool-loading on-demand: pi starts with the core tools and a loader.
+DM starts with core tools and a loader (on-demand). Override with --tool-loading,
+author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
+are passed explicitly to pi. Player always uses its full authorized roster.
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
 Install @earendil-works/pi-coding-agent with support for the lock-down flags.
@@ -130,7 +132,7 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 ### `sk agent player`
 
 ```text
-sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
+sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
 
 Start pi with the installed host role extension and the full role lock-down flags.
 The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
@@ -138,8 +140,9 @@ Omit it to use the extension's normal profile resolution. Publishing a local wor
 creates an AUTHOR profile; use the name reported by your world plugin. List profiles
 with sk config get-contexts, then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
-For dm, author.tool-loading (or SPELLKAVE_AUTHOR_TOOL_LOADING) set to on-demand
-adds --sk-tool-loading on-demand: pi starts with the core tools and a loader.
+DM starts with core tools and a loader (on-demand). Override with --tool-loading,
+author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
+are passed explicitly to pi. Player always uses its full authorized roster.
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
 Install @earendil-works/pi-coding-agent with support for the lock-down flags.

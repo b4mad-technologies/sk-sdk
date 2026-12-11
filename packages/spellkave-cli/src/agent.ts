@@ -8,7 +8,7 @@ import { UsageError } from "./args.ts";
 
 export type AgentRole = "dm" | "player";
 
-export const AGENT_HELP = `sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
+export const AGENT_HELP = `sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
 
 Start pi with the installed host role extension and the full role lock-down flags.
 The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
@@ -16,8 +16,9 @@ Omit it to use the extension's normal profile resolution. Publishing a local wor
 creates an AUTHOR profile; use the name reported by your world plugin. List profiles
 with sk config get-contexts, then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
-For dm, author.tool-loading (or SPELLKAVE_AUTHOR_TOOL_LOADING) set to on-demand
-adds --sk-tool-loading on-demand: pi starts with the core tools and a loader.
+DM starts with core tools and a loader (on-demand). Override with --tool-loading,
+author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
+are passed explicitly to pi. Player always uses its full authorized roster.
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
 Install @earendil-works/pi-coding-agent with support for the lock-down flags.
@@ -45,7 +46,7 @@ export interface AgentArgvOptions {
 	readonly profile?: string;
 	readonly model?: string;
 	readonly localPublisher?: boolean;
-	/** Resolved `author.tool-loading`; only `on-demand` on the dm role adds a flag. */
+	/** DM mode, passed explicitly to Pi; defaults to on-demand for this launcher. */
 	readonly toolLoading?: ToolLoadingMode;
 	readonly extraArgs?: readonly string[];
 }
@@ -67,7 +68,7 @@ export function buildAgentArgv(options: AgentArgvOptions): string[] {
 		...(options.profile === undefined ? [] : ["--sk-profile", options.profile]),
 		...(options.model === undefined ? [] : ["--model", options.model]),
 		...(options.localPublisher ? ["--sk-local-publisher"] : []),
-		...(options.role === "dm" && options.toolLoading === "on-demand" ? ["--sk-tool-loading", "on-demand"] : []), ...extras,
+		...(options.role === "dm" ? ["--sk-tool-loading", options.toolLoading ?? "on-demand"] : []), ...extras,
 	];
 }
 
@@ -83,6 +84,7 @@ interface AgentCommandOptions {
 	model?: string;
 	localPublisher?: boolean;
 	printCommand?: boolean;
+	toolLoading?: ToolLoadingMode;
 	extraArgs: string[];
 }
 
@@ -94,12 +96,16 @@ function parseAgentArgs(args: readonly string[], profile?: string): AgentCommand
 		const token = args[i]!;
 		if (token === "--") { result.extraArgs = args.slice(i + 1); break; }
 		const eq = token.indexOf("="), flag = eq < 0 ? token : token.slice(0, eq);
-		if (flag === "--profile" || flag === "--model") {
+		if (flag === "--profile" || flag === "--model" || flag === "--tool-loading") {
 			const value = eq < 0 ? args[++i] : token.slice(eq + 1);
 			if (!value || value.startsWith("-")) throw new UsageError(`sk agent: ${flag} requires a value.`);
 			if (flag === "--profile") {
 				if (result.profile !== undefined) throw new UsageError("sk agent: specify the profile once.");
 				result.profile = value;
+			} else if (flag === "--tool-loading") {
+				if (result.toolLoading !== undefined) throw new UsageError("sk agent: specify tool loading once.");
+				if (value !== "all" && value !== "on-demand") throw new UsageError("sk agent: --tool-loading must be all or on-demand.");
+				result.toolLoading = value;
 			} else {
 				if (result.model !== undefined) throw new UsageError("sk agent: specify the model once.");
 				result.model = value;
@@ -109,6 +115,7 @@ function parseAgentArgs(args: readonly string[], profile?: string): AgentCommand
 		else if (!token.startsWith("-") && result.profile === undefined) result.profile = token;
 		else throw new UsageError("sk agent: unexpected argument. Use -- before extra pi arguments.");
 	}
+	if (result.role === "player" && result.toolLoading !== undefined) throw new UsageError("sk agent: --tool-loading requires dm.");
 	return result;
 }
 
@@ -132,7 +139,7 @@ export async function runAgentCommand(
 	},
 ): Promise<number> {
 	const args0 = parseAgentArgs(args, options.profile);
-	const parsed = { ...args0, toolLoading: args0.role === "dm" ? options.toolLoading?.() : undefined };
+	const parsed = { ...args0, toolLoading: args0.role === "dm" ? args0.toolLoading ?? options.toolLoading?.() ?? "on-demand" : undefined };
 	// Validate extras before resolving packages or acquiring any process resources.
 	buildAgentArgv({ ...parsed, extension: "" });
 	const extension = (options.ports?.resolveExtension ?? resolveAgentExtension)(parsed.role);

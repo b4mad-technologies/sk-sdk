@@ -33,6 +33,7 @@
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"promptSnippet": "Write generic authored rows into the scratch workspace",
 	"examples": [
 		{
 			"description": "Write the round-robin turn scheduler 'aoe_blast/rounds'; bundle_id 'aoe_blast' is filled in.",

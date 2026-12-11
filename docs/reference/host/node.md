@@ -130,6 +130,7 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`probeSocket`](#export-probesocket)
 - [`projectMapInWorker`](#export-projectmapinworker)
 - [`readAuthorFindings`](#export-readauthorfindings)
+- [`reportConnectionDiagnostic`](#export-reportconnectiondiagnostic)
 - [`requestId`](#export-requestid)
 - [`requireSessionResult`](#export-requiresessionresult)
 - [`resolveReducerAttemptTelemetry`](#export-resolvereducerattempttelemetry)
@@ -2243,6 +2244,18 @@ function readAuthorFindings(options?: {
     env?: NodeJS.ProcessEnv;
     path?: string;
 }): AuthorFindingsRead;
+```
+
+<a id="export-reportconnectiondiagnostic"></a>
+
+### `reportConnectionDiagnostic`
+
+[Source](../../../packages/spellkave-host/src/node/connection-diagnostics.ts)
+
+Quiet known additive schema metadata; preserve real drift and future diagnostic shapes.
+
+```ts
+function reportConnectionDiagnostic(line: object): void;
 ```
 
 <a id="export-requestid"></a>

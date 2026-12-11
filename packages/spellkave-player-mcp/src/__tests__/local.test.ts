@@ -351,9 +351,10 @@ describe("AUTHOR tool loading over local stdio", () => {
 	it("starts on-demand with core and the loader; a load appends its group, announces it and reaches the daemon", async () => {
 		const session = await start(author, { env: { SPELLKAVE_AUTHOR_TOOL_LOADING: "on-demand" } });
 		expect(await session.list()).toEqual(CORE_LISTING);
-		const loaderListed = ((await session.request("tools/list")).tools as Array<{ name: string; description: string }>)
+		const loaderListed = ((await session.request("tools/list")).tools as Array<{ name: string; description: string; _meta?: Record<string, unknown> }>)
 			.find((tool) => tool.name === TOOL_LOADER.name);
 		expect(loaderListed?.description).toBe(TOOL_LOADER.description);
+		expect(loaderListed?._meta?.["spellkave/promptSnippet"]).toBe(TOOL_LOADER.promptSnippet);
 
 		const hidden = await session.request("tools/call", { name: "spellkave_list_grants", arguments: {} });
 		expect(JSON.stringify(hidden)).toContain("spellkave_list_grants disabled");

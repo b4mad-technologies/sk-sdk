@@ -1,3 +1,4 @@
+import { reportConnectionDiagnostic } from "@spellkave/host/node";
 import { grantRestoreOperation, grantRestoreValue, playerRequestOperation, type PlayerInvocation, type PlayerSessionAttachment } from "./orchestration-operations.ts";
 import { CliUsageError, projectCliFailure } from "./cli-errors.ts";
 import { AGENT_HELP, runAgentCommand, type AgentLaunchPorts } from "./agent.ts";
@@ -820,30 +821,7 @@ async function defaultConnectLive(resolved: {
 		{ url: resolved.url, db: resolved.db },
 		{
 			token, leaseExpiresAt: localCredentialLeaseDeadline(token),
-			onDiagnostic: (line) => {
-				const diagnostic = line as Record<string, unknown>;
-				const additions = diagnostic.additions;
-				// The SDK keeps the full surface for its consumers. The CLI only
-				// suppresses this known informational diagnostic; preserve
-				// unknown shapes and new metadata instead of hiding future warnings.
-				if (
-					diagnostic.kind === "binding_drift_additive" &&
-					Object.keys(diagnostic).length === 2 &&
-					additions !== null &&
-					typeof additions === "object" &&
-					Object.keys(additions).length === 2 &&
-					"tables" in additions &&
-					"reducers" in additions &&
-					Array.isArray(additions.tables) &&
-					Array.isArray(additions.reducers) &&
-					additions.tables.every((name) => typeof name === "string") &&
-					additions.reducers.every((name) => typeof name === "string")
-				) {
-					return;
-				} else {
-					console.warn(JSON.stringify(line));
-				}
-			},
+			onDiagnostic: reportConnectionDiagnostic,
 			publicVocabularyOnly: resolved.publicVocabularyOnly,
 		},
 	);
@@ -3459,7 +3437,7 @@ async function runCliDispatch(
 			if (entry) await loadPlugin(plugins, entry);
 			return await runMetadataCommand(output, options, extras, loadedPlugins, "help", rest.slice(1), line => io.out(line));
 		}
-		if (command === "agent") return await runAgentCommand(rest.slice(1), io, { profile: options.profileName, toolLoading: () => checkedToolLoading(options.config.toolLoading), env: process.env, ports: extras.agentLaunch, invocation: extras.invocation });
+		if (command === "agent") return await runAgentCommand(rest.slice(1), io, { profile: options.profileName, toolLoading: () => options.config.toolLoading.source === "built-in" ? "on-demand" : checkedToolLoading(options.config.toolLoading), env: process.env, ports: extras.agentLaunch, invocation: extras.invocation });
 		if (command === "plugin") {
 			if (rest[1] !== "list" || rest.length !== 2) throw new UsageError(PLUGIN_LIST_USAGE);
 			return await runMetadataCommand(output, options, extras, loadedPlugins, "pluginList", [], line => io.out(line), inspections);

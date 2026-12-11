@@ -48,6 +48,7 @@
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"promptSnippet": "Write a bundle header in the scratch workspace",
 	"group": "core",
 	"roles": [
 		"AUTHOR"
