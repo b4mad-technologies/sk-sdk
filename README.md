@@ -41,8 +41,15 @@ Reference pages are generated from the source and never edited by hand:
 To change such a page, change its source, for example the TSDoc comment of an
 export, then run `pnpm docs:generate` and commit the result. `pnpm docs:check`
 fails in CI when a generated page is out of date or a local link is broken;
-`pnpm docs:build` builds the viewer. Guides and READMEs are written by hand
-and explain the source; the viewer labels each page with its origin.
+`pnpm docs:build` builds the viewer, and CI runs it too. Guides and READMEs
+are written by hand and explain the source; the viewer labels each page with
+its origin.
+
+Every page has a place in the viewer's sidebar. The indexes under `docs/` list
+their pages by hand, in reading order. Pages elsewhere, such as the world
+authoring corpus and the decision records, are placed by their path: see
+`pathSections` in `scripts/lib/docs-sidebar.mjs`. The viewer does not start,
+and `pnpm docs:check` fails, while a page has no place.
 
 ## JSON Schema contracts
 

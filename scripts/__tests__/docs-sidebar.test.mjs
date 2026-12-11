@@ -3,6 +3,8 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { markdownPages } from "../lib/docs-links.mjs";
 import { documentationSidebars } from "../lib/docs-sidebar.mjs";
 
 function fixture(t) {
@@ -73,4 +75,38 @@ test("program navigation uses commands without inventing API entry points", (t) 
     .find(({ link }) => link === "/docs/reference/");
   assert.deepEqual(index.items[0].items.map(({ link }) => link), ["/docs/reference/cli/commands"]);
   assert.deepEqual(index.items[1], { text: "MCP", link: "/docs/reference/player-mcp" });
+});
+
+test("pages outside the indexes are placed by their path, before the named group", (t) => {
+  const { root, pages, write, route } = fixture(t);
+  write("docs/README.md", "# Docs\n\n## Products\n\n- [SDK](sdk/README.md)\n\n## Reference\n\n- [Reference](reference/index.md)\n- [Terms](reference/terms.md)\n\n## Maintainers\n\n- [Guide](sdk/guide.md)\n");
+  write("adr/0002-second.md", "# Second `choice` (superseded)\n");
+  write("adr/README.md", "# Decision records\n");
+  write("adr/0001-first.md", "No heading here.\n");
+  write("packages/spellkave-world-manifest/docs/zeta.md", "# Zeta\n");
+  write("packages/spellkave-world-manifest/docs/patterns/one.md", "# One\n");
+  const groups = documentationSidebars(root, pages, route)["/"];
+  assert.deepEqual(groups.map(({ text }) => text),
+    ["Products", "Reference", "World authoring corpus", "Decisions", "Maintainers"]);
+  assert.deepEqual(groups[3].items, [
+    { text: "Decision records", link: "/adr/" },
+    { text: "0001-first", link: "/adr/0001-first" },
+    { text: "Second choice", link: "/adr/0002-second" },
+  ]);
+  assert.deepEqual(groups[2].items, [
+    { text: "Zeta", link: "/packages/spellkave-world-manifest/docs/zeta" },
+    { text: "Patterns", collapsed: true, items: [{ text: "One", link: "/packages/spellkave-world-manifest/docs/patterns/one" }] },
+  ]);
+});
+
+test("a page that no index links and no path section places stops the viewer", (t) => {
+  const { root, pages, write, route } = fixture(t);
+  write("packages/elsewhere/notes.md", "# Notes\n");
+  assert.throws(() => documentationSidebars(root, pages, route),
+    /packages\/elsewhere\/notes.md: no place in the sidebar/);
+});
+
+test("every page of this repository has a place in the sidebar", () => {
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  assert.doesNotThrow(() => documentationSidebars(root, markdownPages(root), (file) => "/" + file));
 });

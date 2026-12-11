@@ -2,6 +2,46 @@ import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { localLink } from "./docs-links.mjs";
 
+/**
+ * Pages that no hand-written index lists get their place from their path.
+ * Each section becomes one group of the start sidebar, placed before the
+ * group named by `before`, and lists every page under its prefix.
+ */
+export const pathSections = [
+  { text: "World authoring corpus", prefix: "packages/spellkave-world-manifest/docs/", before: "Maintainers" },
+  { text: "Decisions", prefix: "adr/", before: "Maintainers" },
+  { text: "Agent skills", prefix: "packages/spellkave-cli/skill/", before: "Maintainers" },
+];
+
+function pageTitle(root, file) {
+  const heading = /^# (.+)$/m.exec(readFileSync(join(root, file), "utf8"));
+  if (!heading) return posix.basename(file, ".md");
+  // A trailing parenthesis explains the title; the sidebar keeps the title.
+  return heading[1].replace(/`/g, "").replace(/\s+\([^()]*\)$/, "").trim();
+}
+
+/** Indexes first, then pages by path; each folder becomes a nested group. */
+function pathGroup(root, pages, route, { text, prefix }) {
+  const rank = (name) => name === "README.md" ? 0 : name === "index.md" ? 1 : 2;
+  const files = [...pages].filter((file) => file.startsWith(prefix)).sort((a, b) => {
+    const [left, right] = [a, b].map((file) => posix.basename(file));
+    return rank(left) - rank(right) || (a < b ? -1 : a > b ? 1 : 0);
+  });
+  const items = [];
+  const folders = new Map();
+  for (const file of files) {
+    const item = { text: pageTitle(root, file), link: route(file) };
+    const [folder, ...rest] = file.slice(prefix.length).split("/");
+    if (!rest.length) { items.push(item); continue; }
+    if (!folders.has(folder)) {
+      folders.set(folder, { text: folder[0].toUpperCase() + folder.slice(1), collapsed: true, items: [] });
+    }
+    folders.get(folder).items.push(item);
+  }
+  const nested = [...folders].sort(([a], [b]) => a < b ? -1 : 1).map(([, group]) => group);
+  return { text, collapsed: true, items: [...items, ...nested] };
+}
+
 /** Index link order is the reading order, including generated package entry points. */
 export function documentationSidebars(root, pages, route) {
   function entries(file, section) {
@@ -97,5 +137,25 @@ export function documentationSidebars(root, pages, route) {
     const sidebar = indexed[`/docs/${product}/`];
     if (sidebar) indexed[`/docs/guides/${legacy}/`] = sidebar;
   }
-  return { ...indexed, "/docs/reference/": [reference], "/": groups };
+  for (const section of pathSections) {
+    const group = pathGroup(root, pages, route, section);
+    if (!group.items.length) continue;
+    const position = groups.findIndex((other) => other.text === section.before);
+    groups.splice(position === -1 ? groups.length : position, 0, group);
+  }
+  const sidebars = { ...indexed, "/docs/reference/": [reference], "/": groups };
+  // A page that no sidebar lists can be served and still never be found.
+  const listed = new Set([route(start)]);
+  (function collect(items) {
+    for (const item of items) {
+      if (item.link) listed.add(item.link.split(/[?#]/)[0]);
+      if (item.items) collect(item.items);
+    }
+  })(Object.values(sidebars).flat());
+  const unplaced = [...pages].filter((file) => !listed.has(route(file))).sort();
+  if (unplaced.length) {
+    throw new Error(unplaced.map((file) =>
+      `${file}: no place in the sidebar; link it from an index or add a path section in scripts/lib/docs-sidebar.mjs`).join("\n"));
+  }
+  return sidebars;
 }

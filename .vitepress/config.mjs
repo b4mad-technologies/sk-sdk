@@ -131,6 +131,8 @@ const config = withMermaid({
     nav: [
       { text: "Start here", link: "/" },
       { text: "SDK reference", link: "/docs/reference/" },
+      { text: "World authoring", link: "/packages/spellkave-world-manifest/docs/README" },
+      { text: "Decisions", link: "/adr/" },
     ],
     notFound: {
       title: "NOT IN THE PREVIEW",
