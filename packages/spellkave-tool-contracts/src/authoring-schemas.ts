@@ -1120,8 +1120,8 @@ declareTool({
 		"and `at` must already exist, or the call fails naming the field. On success returns `entity_keys` in " +
 		"placement order for later calls such as spellkave_bind_actor, spellkave_tag_entity, spellkave_stow_item, " +
 		"spellkave_equip_item or spellkave_define_behavior `grant_to`. Re-placing a key replaces its rows and clears " +
-		"the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys are numbered after " +
-		"the scratch workspace only, so name keys when the target may already hold instances. Rows are saved to the " +
+		"the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys skip keys in the " +
+		"scratch and of actors the target shows; name keys if it may hold others. Rows are saved to the " +
 		"scratch workspace only; without a target any diagnostic blocks the save, with one only fatal diagnostics do, " +
 		"and spellkave_apply_manifest_delta later writes the scratch to the target.",
 	// Run against an offline workspace in @spellkave/author-tools' contract-examples test,
@@ -1611,9 +1611,8 @@ export const STOW_ITEM_PARAMS = Type.Object({
 	actor_entity_key: Type.Optional(
 		Type.String({
 			description:
-				"Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace, or a player or npc of " +
-				"a live target, then copied into the scratch workspace under its own bundle; one only in a " +
-				"local target's files is refused. It is the container when container_entity_key is omitted.",
+				"Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace or the active local target, " +
+				"or a player or npc of a live target. It is the container when container_entity_key is omitted.",
 		}),
 	),
 	item_entity_key: Type.String({
@@ -1624,8 +1623,9 @@ export const STOW_ITEM_PARAMS = Type.Object({
 	container_entity_key: Type.Optional(
 		Type.String({
 			description:
-				"Key of the container, e.g. a chest or a kit the actor holds, with an entities row in the scratch " +
-				"workspace or the active local target; default actor_entity_key.",
+				"Key of the container, e.g. a chest or a kit the actor holds, in the scratch workspace or the active " +
+				"local target, or a live player or npc; default actor_entity_key. For a live target, its key's " +
+				"first segment must be its bundle id.",
 		}),
 	),
 	slot_id: Type.Optional(

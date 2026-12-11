@@ -9786,7 +9786,7 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 			expect(Date.now() - started).toBeLessThan(1000);
 		});
 
-		it("materializes a live authored actor into workspace entities so the delta carries the container (sk-awlo.8)", async () => {
+		it("refers to a live authored actor by key without copying it into workspace entities", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
 				contextWith({ workspace }),
@@ -9824,7 +9824,7 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 				string,
 				unknown
 			>;
-			expect(tableRows(manifest, "entities").some((r) => r.entity_key === "adv/hero_1")).toBe(true);
+			expect(tableRows(manifest, "entities").some((r) => r.entity_key === "adv/hero_1")).toBe(false);
 			expect(tableRows(manifest, "entity_containment")).toEqual([
 				{
 					entity_key: "adv/sword_1",
