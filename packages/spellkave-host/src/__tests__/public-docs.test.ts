@@ -4,9 +4,9 @@ import { readPublicDocs } from "../public-docs.ts";
 const details = (result: ReturnType<typeof readPublicDocs>) => JSON.parse(result.content[0]!.text);
 
 describe("readPublicDocs", () => {
-	it("serves the whole corpus by default and only player pages to a player", () => {
+	it("serves verified discovery by default and only player pages to a player", () => {
 		const whole = details(readPublicDocs({}));
-		expect(whole.index.length).toBeGreaterThan(100);
+		expect(whole.index.length).toBe(30);
 		expect(details(readPublicDocs({}, undefined, "author"))).toEqual(whole);
 
 		const player = details(readPublicDocs({}, undefined, "player"));

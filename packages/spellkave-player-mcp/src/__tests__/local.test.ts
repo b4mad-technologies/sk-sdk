@@ -156,7 +156,7 @@ describe("createLocalPlayerMcp", () => {
 	});
 
 	// The local server knows the session's roster, so it fixes the docs view from it.
-	it("serves a PLAYER session player docs and an AUTHOR session the whole corpus", async () => {
+	it("serves a PLAYER session player docs and an AUTHOR session verified discovery", async () => {
 		const root = fakeWorktree({ hero: "7" });
 		cleanups.push(root);
 		// `undefined` is a session client without a roster method.
@@ -247,7 +247,7 @@ describe("createLocalPlayerMcp", () => {
 		}
 
 		const authorIndex = await docs(author, {});
-		expect(authorIndex.details.index.length).toBeGreaterThan(100);
+		expect(authorIndex.details.index.length).toBe(30);
 		expect((await docs(author, { doc: "tool-reference", section: "spellkave_docs" })).details.doc.section).toBe(
 			"`spellkave_docs`",
 		);

@@ -42,7 +42,7 @@ export function renderAuthoringDocsIndex(
 	const toolReference = supported.filter((d) => d.id === "tool-reference");
 	const guides = supported.filter((d) => d.kind === "guide" && d.id !== "onramp");
 	const planning = docs.filter(
-		(d) => d.publication && d.publication.content_status !== "implemented",
+		(d) => d.publication && ["planned", "historical"].includes(d.publication.content_status),
 	);
 	const references = supported.filter((d) => d.kind === "reference" && d.id !== "tool-reference");
 	const repairs = supported.filter((d) => d.kind === "repair");
@@ -63,6 +63,7 @@ export function renderAuthoringDocsIndex(
 		docSection("Onramp — start here", onramp),
 		docSection("Guides", guides),
 		docSection("Planning references — unimplemented or historical", planning),
+		docSection("Unverified — retained for human review", docs.filter((d) => d.publication?.content_status === "unverified")),
 		docSection("Reference", references),
 		docSection("Troubleshooting", repairs),
 		docSection("Tool reference (generated)", toolReference),
@@ -78,8 +79,8 @@ export function renderAuthoringDocsIndex(
 
 Every doc in the composed public corpus, grouped by kind, with a one-line
 summary from its owning metadata. World-author owns authoring prose and
-patterns; CLI owns its workflow guide. This is the same corpus \`spellkave_docs\` serves to an
-authoring agent — this page exists for browsing it as plain markdown (GitHub
+patterns; CLI owns its workflow guide. Unverified pages remain here for human review but are excluded from agent
+search and indexes. This is the corpus available by direct id to an authoring agent — this page exists for browsing it as plain markdown (GitHub
 render, no external site generator) instead of calling the tool or reading
 \`corpus.ts\` source. ${total} docs, ${exampleDocs.length} of them worked
 \`.toml\` examples.

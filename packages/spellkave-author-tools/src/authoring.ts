@@ -612,6 +612,9 @@ export function fetchDoc(
 			candidate.id === id && isAuthoringDocForAudience(candidate, opts.audience ?? "author"),
 	);
 	if (doc === undefined) return undefined;
+	const withPublicationNote = (body: string) => doc.publication?.content_status === "unverified"
+		? `Unverified: Not yet verified against the current world; may be wrong.\n\n${body}`
+		: body;
 	const headings = listAuthoringDocSections(doc.body).map((s) => s.heading);
 	const bodyChars = doc.body.length;
 	const oversized = bodyChars > DOC_OVERSIZE_CHARS;
@@ -656,7 +659,7 @@ export function fetchDoc(
 			kind: doc.kind,
 			summary: doc.summary,
 			tags: doc.tags,
-			body,
+			body: withPublicationNote(body),
 			section: hit.heading,
 			section_anchor: hit.anchor,
 			body_chars: bodyChars,
@@ -710,7 +713,7 @@ export function fetchDoc(
 			kind: doc.kind,
 			summary: doc.summary,
 			tags: doc.tags,
-			body: outlineBody,
+			body: withPublicationNote(outlineBody),
 			outline: true,
 			headings,
 			body_chars: bodyChars,
@@ -733,7 +736,7 @@ export function fetchDoc(
 		kind: doc.kind,
 		summary: doc.summary,
 		tags: doc.tags,
-		body: doc.body,
+		body: withPublicationNote(doc.body),
 		body_chars: bodyChars,
 		headings: oversized ? headings : undefined,
 		oversized: oversized || undefined,

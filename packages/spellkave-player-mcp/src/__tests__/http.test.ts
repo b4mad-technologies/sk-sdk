@@ -122,7 +122,7 @@ describe("PLAYER MCP HTTP service", () => {
 		expect(section).toMatchObject({
 			unknown_section: "missing",
 			doc: null,
-			metadata: { document_id: "hosted-authoring-guidance", content_status: "planned" },
+			metadata: { document_id: "hosted-authoring-guidance", content_status: "unverified" },
 		});
 		expect(invoke).not.toHaveBeenCalled();
 	});

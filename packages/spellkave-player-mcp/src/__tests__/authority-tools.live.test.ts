@@ -262,7 +262,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 			expect(result.metadata.corpus_revision).toBe(found.metadata.corpus_revision);
 			expect(result.metadata.server_revision).toBe("unknown");
 			expect(result.metadata.compatibility).toBe("unknown");
-			expect(result.doc.metadata.content_status).toBe("implemented");
+			expect(result.doc.metadata.content_status).toBe(result.doc.rel === "patterns/container-with-loot" ? "implemented" : "unverified");
 			const text = json(result);
 			for (const world of worlds) expect(text).not.toContain(world.identity!);
 			expect(text).not.toContain(`${b}/`);
@@ -296,7 +296,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 			full: true,
 		});
 		const content = JSON.parse(planned.result!.content![0]!.text!);
-		expect(content.doc.metadata.content_status).toBe("planned");
+		expect(content.doc.metadata.content_status).toBe("unverified");
 		expect(content.doc.body).not.toContain("verified on");
 		const section = await tool(outsider, DOCS_TOOL, {
 			doc: "patterns/container-with-loot",
@@ -336,11 +336,11 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 				expect(document.metadata.corpus_revision).toBe(revision);
 				expect(document.doc.rel).toBe(id);
 				if (id.startsWith("evidence/")) {
-					expect(document.metadata.content_status).toBe("historical");
+					expect(document.metadata.content_status).toBe("unverified");
 					expect(document.doc.body).toContain("AUTH-56-01");
 					expect(document.doc.body).toContain("AUTH-56-02");
 					expect(document.doc.body).toContain('"module_sha256"');
-				} else expect(document.metadata.content_status).toBe("implemented");
+				} else expect(document.metadata.content_status).toBe("unverified");
 			}
 		}
 		expect(json(rows(owner, "role_binding"))).toBe(before);

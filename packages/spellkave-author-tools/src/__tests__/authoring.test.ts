@@ -21,11 +21,33 @@ import {
 } from "../authoring";
 import { extractAuthoringDocSection, listAuthoringDocs, listAuthoringDocSections } from "@spellkave/world-manifest/tooling";
 
+describe("unverified corpus publication", () => {
+	it("omits unverified pages from every automatic discovery surface", () => {
+		const unverified = listAuthoringDocs().filter((doc) => doc.publication?.content_status === "unverified");
+		expect(unverified.length).toBeGreaterThan(0);
+		for (const doc of unverified) {
+			expect(discoverDocs()).not.toContain(doc.id);
+			expect(docIndex().some((entry) => entry.rel === doc.id)).toBe(false);
+			expect(queryDocs(doc.id, { limit: 10000, docPaths: [doc.id] }).some((hit) => hit.rel === doc.id)).toBe(false);
+			expect(loadAuthoringDocs()).not.toContain(`===== ${doc.id} =====`);
+		}
+		expect(queryDocs("first place")[0]?.rel).toBe("first-place");
+	});
+	it("warns on full, outline and section requests without breaking direct links", () => {
+		for (const options of [{ full: true }, { outline: true }, { section: "Problem" }]) {
+			const result = fetchDoc("patterns/condition-hook-on-event", options);
+			if (!result || "error" in result) throw new Error("expected retained page");
+			expect(result.metadata?.content_status).toBe("unverified");
+			expect(result.body).toMatch(/^Unverified: Not yet verified against the current world; may be wrong\.\n/);
+		}
+	});
+});
+
 describe("AUTH-56-01 portable docs provenance", () => {
 	it("AUTH-56-02 retains planned hand-over while documenting implemented scene setup", () => {
 		const doc = fetchDoc("hosted-authoring-guidance", { full: true });
 		if (!doc || "error" in doc) throw new Error("expected explicit planning reference");
-		expect(doc.metadata?.content_status).toBe("planned");
+		expect(doc.metadata?.content_status).toBe("unverified");
 		expect(doc.metadata?.feature_prerequisites).toEqual([
 			{
 				feature: "parameterized-scene-setups",
@@ -88,7 +110,7 @@ describe("discoverDocs — packaged corpus ids for the Author", () => {
 	it("finds reference and guide corpus ids", () => {
 		expect(docs).toContain("dsl-grammar");
 		expect(docs).toContain("manifest-format");
-		expect(docs).toContain("onramp");
+		expect(docs).toContain("first-place");
 	});
 
 	it("reaches example corpus ids", () => {
@@ -139,13 +161,12 @@ describe("docIndex — bounded catalogue derived from discoverDocs", () => {
 	it("groups the index from general guidance to specific examples", () => {
 		const topics = [...new Set(docIndex().map((entry) => entry.topic))];
 		expect(topics).toEqual([
-			"Start here",
 			"Guides",
 			"Reference",
 			"Troubleshooting",
 			"Worked examples",
 		]);
-		expect(docIndex()[0]?.rel).toBe("onramp");
+		expect(docIndex()[0]?.rel).toBe("behavior-composition");
 	});
 
 	it("carries a non-empty title per entry (heading or basename)", () => {
@@ -190,19 +211,12 @@ describe("queryDocs — deterministic DOCS-ONLY retrieval (pull, not dump)", () 
 		expect(mf?.body_chars ?? 0).toBeGreaterThan(mf?.excerpt.length ?? 0);
 	});
 
-	// The synthetic `onramp` id (no filename-stem match — it's keyed from
-	// README.md) gets the same full-prose treatment as every other doc. Now
-	// that every doc carries its full body (not a one-line summary), a query
-	// naming other guides' shared vocabulary (bundle/seed/validate/manifest)
-	// no longer discriminates reliably — query the id itself instead. A bare
-	// "onramp" query ties with the #1968 generated `index` doc (its own body
-	// necessarily mentions "the onramp" while pointing at this doc), so query
-	// the onramp's own title ("Modding onramp") to disambiguate.
-	it("resolves the synthetic onramp id in query hits", () => {
-		const top = queryDocs("modding onramp")[0];
-		expect(top?.rel).toBe("onramp");
-		expect(top?.excerpt.length ?? 0).toBeGreaterThan(40);
-		expect(top?.summary.length ?? 0).toBeGreaterThan(0);
+	it("keeps the synthetic onramp id directly accessible while unverified", () => {
+		expect(queryDocs("modding onramp").some((hit) => hit.rel === "onramp")).toBe(false);
+		const doc = fetchDoc("onramp", { full: true });
+		if (!doc || "error" in doc) throw new Error("expected retained onramp");
+		expect(doc.metadata?.content_status).toBe("unverified");
+		expect(doc.body).toContain("# Modding Spellkave — onramp");
 	});
 
 	it("every result originates from the discovered set (firewall)", () => {
@@ -244,9 +258,9 @@ describe("queryDocs — deterministic DOCS-ONLY retrieval (pull, not dump)", () 
 	});
 
 	it("applies limit to the narrowed set", () => {
-		const both = queryDocs("spell", { docPaths: ["dsl-grammar", "onramp"], limit: 2 });
+		const both = queryDocs("spell", { docPaths: ["dsl-grammar", "first-place"], limit: 2 });
 		expect(both).toHaveLength(2);
-		expect(queryDocs("spell", { docPaths: ["dsl-grammar", "onramp"], limit: 1 })).toHaveLength(1);
+		expect(queryDocs("spell", { docPaths: ["dsl-grammar", "first-place"], limit: 1 })).toHaveLength(1);
 	});
 });
 
@@ -664,7 +678,7 @@ describe("PG-4 additive discovery and refusal provenance", () => {
 			unknown_section: "no-such-section",
 			metadata: {
 				document_id: "hosted-authoring-guidance",
-				content_status: "planned",
+				content_status: "unverified",
 				feature_prerequisites: expect.any(Array),
 			},
 		});

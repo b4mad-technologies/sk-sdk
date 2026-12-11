@@ -2,7 +2,7 @@
 export interface DocsMetadata {
 	document_id: string;
 	corpus_revision: string;
-	content_status: "implemented" | "planned" | "historical";
+	content_status: "implemented" | "planned" | "historical" | "unverified";
 	/** Distribution surfaces; this does not certify every described live action. */
 	supported_surfaces: string[];
 	server_revision: string;

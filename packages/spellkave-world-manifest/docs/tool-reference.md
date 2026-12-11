@@ -109,7 +109,7 @@ Result:
   "metadata": {
     "document_id": "index",
     "corpus_revision": "<packaged-corpus-revision>",
-    "content_status": "implemented",
+    "content_status": "unverified",
     "supported_surfaces": [
       "cli",
       "local-mcp"
@@ -118,63 +118,6 @@ Result:
     "compatibility": "unknown"
   },
   "index": [
-    {
-      "metadata": {
-        "document_id": "onramp",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Start here",
-      "rel": "onramp",
-      "title": "Modding onramp",
-      "kind": "guide",
-      "summary": "Start-here: AUTHOR + PLAYER tools, with TOML as the underlying model — not a gotcha encyclopedia.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "action-economy",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "action-economy",
-      "title": "Action economy: channels, boundaries, and fiction time",
-      "kind": "guide",
-      "summary": "Author fiction-ms channel pools, action costs, boundary refreshes, condition modifiers, and autonomy firing modes.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "authoring-process",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "authoring-process",
-      "title": "Authoring process — shared agent contract",
-      "kind": "guide",
-      "summary": "The shared query-first, pre-check, proof-then-escalate process every authoring agent role builds on.",
-      "has_example": false
-    },
     {
       "metadata": {
         "document_id": "behavior-composition",
@@ -196,25 +139,6 @@ Result:
     },
     {
       "metadata": {
-        "document_id": "can-i",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "can-i",
-      "title": "Ask whether an actor may act",
-      "kind": "guide",
-      "summary": "Ask a running world whether one body may perform one action now, and which check decides.",
-      "has_example": false
-    },
-    {
-      "metadata": {
         "document_id": "cli/workflows",
         "corpus_revision": "<packaged-corpus-revision>",
         "content_status": "implemented",
@@ -230,9 +154,84 @@ Result:
       "title": "Installed CLI workflows",
       "kind": "guide",
       "summary": "Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI.",
+      "has_example": false
+    },
+    {
+      "metadata": {
+        "document_id": "damage-type-routing",
+        "corpus_revision": "<packaged-corpus-revision>",
+        "content_status": "implemented",
+        "supported_surfaces": [
+          "cli",
+          "local-mcp"
+        ],
+        "server_revision": "unknown",
+        "compatibility": "unknown"
+      },
+      "topic": "Guides",
+      "rel": "damage-type-routing",
+      "title": "Damage-type routing pattern",
+      "kind": "guide",
+      "summary": "Author typed damage via a delta_source DSL expression that reads target resistance/immunity tags.",
+      "has_example": true
+    },
+    {
+      "metadata": {
+        "document_id": "dm-oversight",
+        "corpus_revision": "<packaged-corpus-revision>",
+        "content_status": "implemented",
+        "supported_surfaces": [
+          "cli",
+          "local-mcp"
+        ],
+        "server_revision": "unknown",
+        "compatibility": "unknown"
+      },
+      "topic": "Guides",
+      "rel": "dm-oversight",
+      "title": "Defining a DM: region oversight (see-as extent)",
+      "kind": "guide",
+      "summary": "Bind a DM role to a principal through a separate presence body, with bounded read oversight and authorised handover.",
+      "has_example": true
+    },
+    {
+      "metadata": {
+        "document_id": "first-place",
+        "corpus_revision": "<packaged-corpus-revision>",
+        "content_status": "implemented",
+        "supported_surfaces": [
+          "cli",
+          "local-mcp"
+        ],
+        "server_revision": "unknown",
+        "compatibility": "unknown"
+      },
+      "topic": "Guides",
+      "rel": "first-place",
+      "title": "Your first place in an empty world",
+      "kind": "guide",
+      "summary": "Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player.",
+      "has_example": false
+    },
+    {
+      "metadata": {
+        "document_id": "getting-started-with-verbs",
+        "corpus_revision": "<packaged-corpus-revision>",
+        "content_status": "implemented",
+        "supported_surfaces": [
+          "cli",
+          "local-mcp"
+        ],
+        "server_revision": "unknown",
+        "compatibility": "unknown"
+      },
+      "topic": "Guides",
+      "rel": "getting-started-with-verbs",
+      "title": "Getting started with verbs",
+      "kind": "guide",
 ```
 
-Result shortened: the first 3,992 of 83,735 characters are shown.
+Result shortened: the first 3,956 of 20,134 characters are shown.
 
 ## `spellkave_query`
 
