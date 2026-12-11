@@ -6,6 +6,8 @@
 
 ## spellkave_docs
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 2,051 chars (≈ 820 tokens) · Description 647 · Field descriptions 727 · Schema shape 365 · Snippet + guidelines 312
 
 Open findings: none
@@ -35,6 +37,8 @@ Open findings: none
 | `limit` | number | no |  | 44 |  | With `query`: most hits returned, default 3. |
 
 ## spellkave_query
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 8,322 chars (≈ 3.3k tokens) · Description 818 · Field descriptions 4,554 · Schema shape 2,748 · Snippet + guidelines 68 · Examples 134
 
@@ -96,6 +100,8 @@ Examples:
 
 ## spellkave_eval
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 1,895 chars (≈ 760 tokens) · Description 535 · Field descriptions 547 · Schema shape 452 · Snippet + guidelines 70 · Examples 291
 
 Open findings: none
@@ -128,6 +134,8 @@ Examples:
 
 ## spellkave_map_graph
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 3,756 chars (≈ 1.5k tokens) · Description 818 · Field descriptions 1,831 · Schema shape 1,059 · Snippet + guidelines 48
 
 Open findings: none
@@ -156,6 +164,8 @@ Open findings: none
 
 ## spellkave_declare_inexpressible
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 522 chars (≈ 210 tokens) · Description 314 · Field descriptions 81 · Schema shape 127 · Snippet + guidelines 0
 
 Open findings: none
@@ -171,6 +181,8 @@ Open findings: none
 | `reason` | string | yes |  | 81 |  | Why nothing expresses the intent, naming the row kinds and DSL forms you checked. |
 
 ## spellkave_note_doc_gap
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 706 chars (≈ 280 tokens) · Description 313 · Field descriptions 162 · Schema shape 231 · Snippet + guidelines 0
 
@@ -189,6 +201,8 @@ Open findings: none
 | `actual` | string | yes |  | 53 |  | What happened instead, e.g. the refusal code you got. |
 
 ## spellkave_author_place
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 4,555 chars (≈ 1.8k tokens) · Description 1,000 · Field descriptions 2,347 · Schema shape 1,146 · Snippet + guidelines 62
 
@@ -228,6 +242,8 @@ Open findings: none
 
 ## spellkave_link_places
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 2,969 chars (≈ 1.2k tokens) · Description 1,303 · Field descriptions 934 · Schema shape 419 · Snippet + guidelines 313
 
 Open findings: none
@@ -259,6 +275,8 @@ Open findings: none
 
 ## spellkave_bind_edge_affordance
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 2,503 chars (≈ 1.0k tokens) · Description 1,099 · Field descriptions 879 · Schema shape 464 · Snippet + guidelines 61
 
 Open findings: none
@@ -285,6 +303,8 @@ Open findings: none
 
 ## spellkave_set_movement_default
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 1,957 chars (≈ 780 tokens) · Description 982 · Field descriptions 558 · Schema shape 351 · Snippet + guidelines 66
 
 Open findings: none
@@ -308,6 +328,8 @@ Open findings: none
 | `bindings_json` | string | no |  | 148 |  | Binding JSON stored on the row, e.g. '&#123;"movement_reach_resource":"srd/speed-walk","long_running_move_session":"srd/long_running_move"&#125;'; default ''. |
 
 ## spellkave_attach_map_layer
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 4,129 chars (≈ 1.7k tokens) · Description 890 · Field descriptions 1,917 · Schema shape 1,279 · Snippet + guidelines 43
 
@@ -350,6 +372,8 @@ Open findings: none
 
 ## spellkave_define_resource
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 2,859 chars (≈ 1.1k tokens) · Description 849 · Field descriptions 1,244 · Schema shape 766 · Snippet + guidelines 0
 
 Open findings: none
@@ -374,6 +398,8 @@ Open findings: none
 | `tags` | array of string | no |  | 299 |  | One tag row per tag, stored as given, e.g. 'aoe_blast.pool'. Without a target, a tag whose namespace the bundle header does not declare blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it has no '.'; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 ## spellkave_place
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 6,077 chars (≈ 2.4k tokens) · Description 1,134 · Field descriptions 3,240 · Schema shape 1,152 · Snippet + guidelines 0 · Examples 551
 
@@ -416,6 +442,8 @@ Examples:
 
 ## spellkave_remove_entity
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 1,168 chars (≈ 470 tokens) · Description 961 · Field descriptions 58 · Schema shape 149 · Snippet + guidelines 0
 
 Open findings: none
@@ -431,6 +459,8 @@ Open findings: none
 | `entity_key` | string | yes |  | 58 |  | Exact key of the placed entity, e.g. 'my_adventure/torch'. |
 
 ## spellkave_bind_actor
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 3,126 chars (≈ 1.3k tokens) · Description 1,028 · Field descriptions 1,259 · Schema shape 839 · Snippet + guidelines 0
 
@@ -458,6 +488,8 @@ Open findings: none
 
 ## spellkave_tag_entity
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 1,881 chars (≈ 750 tokens) · Description 718 · Field descriptions 793 · Schema shape 370 · Snippet + guidelines 0
 
 Open findings: none
@@ -477,6 +509,8 @@ Open findings: none
 
 ## spellkave_equip_item
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 1,681 chars (≈ 670 tokens) · Description 651 · Field descriptions 713 · Schema shape 317 · Snippet + guidelines 0
 
 Open findings: none
@@ -495,6 +529,8 @@ Open findings: none
 | `slot_id` | string | yes |  | 168 |  | Equipment slot id, e.g. 'aoe_blast/slot/main_hand'; validation refuses a slot without an equipment_slot_definitions row (MF-VAL-319), which spellkave_write_rows writes. |
 
 ## spellkave_stow_item
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 1,929 chars (≈ 770 tokens) · Description 608 · Field descriptions 928 · Schema shape 393 · Snippet + guidelines 0
 
@@ -516,6 +552,8 @@ Open findings: none
 | `direction` | string | no |  | 68 |  | Machine-port direction stored on the row, 'in' or 'out'; default ''. |
 
 ## spellkave_define_behavior
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 18,629 chars (≈ 7.5k tokens) · Description 1,042 · Field descriptions 9,627 · Schema shape 6,983 · Snippet + guidelines 0 · Examples 977
 
@@ -639,6 +677,8 @@ Examples:
 
 ## spellkave_define_entity_type
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 6,761 chars (≈ 2.7k tokens) · Description 835 · Field descriptions 3,646 · Schema shape 2,280 · Snippet + guidelines 0
 
 Open findings: none
@@ -685,6 +725,8 @@ Open findings: none
 
 ## spellkave_define_roll_table
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 3,069 chars (≈ 1.2k tokens) · Description 900 · Field descriptions 1,434 · Schema shape 735 · Snippet + guidelines 0
 
 Open findings: none
@@ -710,6 +752,8 @@ Open findings: none
 
 ## spellkave_define_modifier_target
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 2,151 chars (≈ 860 tokens) · Description 957 · Field descriptions 691 · Schema shape 503 · Snippet + guidelines 0
 
 Open findings: none
@@ -729,6 +773,8 @@ Open findings: none
 | `roll_axis` | enum | no | `"Target"`, `"Actor"` | 174 |  | Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate shows a 'Target' axis and a target without one; it has no 'Actor' example. |
 
 ## spellkave_define_condition
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 8,907 chars (≈ 3.6k tokens) · Description 1,020 · Field descriptions 4,735 · Schema shape 2,749 · Snippet + guidelines 0 · Examples 403
 
@@ -789,6 +835,8 @@ Examples:
 
 ## spellkave_define_niche
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 3,079 chars (≈ 1.2k tokens) · Description 910 · Field descriptions 1,397 · Schema shape 772 · Snippet + guidelines 0
 
 Open findings: none
@@ -816,6 +864,8 @@ Open findings: none
 
 ## spellkave_define_affordance
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 3,416 chars (≈ 1.4k tokens) · Description 987 · Field descriptions 1,770 · Schema shape 659 · Snippet + guidelines 0
 
 Open findings: none
@@ -842,6 +892,8 @@ Open findings: none
 
 ## spellkave_define_capability
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 2,680 chars (≈ 1.1k tokens) · Description 1,011 · Field descriptions 1,209 · Schema shape 460 · Snippet + guidelines 0
 
 Open findings: none
@@ -863,6 +915,8 @@ Open findings: none
 | `tags` | array of string | no |  | 285 |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 ## spellkave_define_consequence
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 2,350 chars (≈ 940 tokens) · Description 912 · Field descriptions 676 · Schema shape 422 · Snippet + guidelines 0 · Examples 340
 
@@ -891,6 +945,8 @@ Examples:
 | `frame_writes` | array of object or const | no |  | 298 |  | Frame writes in order, each index becoming its row's ordinal: an object keyed by the operation, e.g. &#123;"Inscribe": &#123;...&#125;&#125; or &#123;"ModifyResource": &#123;...&#125;&#125;, or the string 'BreakPlaceSeal'. Copy the fields from a docs example, such as spellkave_docs doc=interaction-dsl-and-world-authoring; omit for none. |
 
 ## spellkave_define_action
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 5,977 chars (≈ 2.4k tokens) · Description 1,084 · Field descriptions 3,545 · Schema shape 1,348 · Snippet + guidelines 0
 
@@ -928,6 +984,8 @@ Open findings: none
 
 ## spellkave_define_session
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 4,626 chars (≈ 1.9k tokens) · Description 1,124 · Field descriptions 2,407 · Schema shape 1,095 · Snippet + guidelines 0
 
 Open findings: none
@@ -961,6 +1019,8 @@ Open findings: none
 | `description` | string | no |  | 40 |  | Free-text description stored on the row. |
 
 ## spellkave_define_action_verb
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 10,666 chars (≈ 4.3k tokens) · Description 1,270 · Field descriptions 6,209 · Schema shape 2,379 · Snippet + guidelines 0 · Examples 808
 
@@ -1022,6 +1082,8 @@ Examples:
 
 ## spellkave_define_bundle
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 1,635 chars (≈ 650 tokens) · Description 509 · Field descriptions 594 · Schema shape 532 · Snippet + guidelines 0
 
 Open findings: none
@@ -1045,6 +1107,8 @@ Open findings: none
 
 ## spellkave_define_trace_kind
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 2,635 chars (≈ 1.1k tokens) · Description 839 · Field descriptions 1,236 · Schema shape 560 · Snippet + guidelines 0
 
 Open findings: none
@@ -1067,6 +1131,8 @@ Open findings: none
 | `places[].node` | string | yes |  | 318 |  | Place node id, e.g. 'aoe_blast/arena/center'; validation refuses one it cannot find (MF-VAL-101), so write the node first with spellkave_author_place. It looks in the scratch workspace and, with a local target, at that target's nodes of the bundles the scratch workspace holds; a node only in a live target is refused. |
 
 ## spellkave_set_metadata
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 5,604 chars (≈ 2.2k tokens) · Description 917 · Field descriptions 2,796 · Schema shape 1,891 · Snippet + guidelines 0
 
@@ -1111,6 +1177,8 @@ Open findings: none
 
 ## spellkave_write_rows
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 1,886 chars (≈ 750 tokens) · Description 998 · Field descriptions 364 · Schema shape 289 · Snippet + guidelines 0 · Examples 235
 
 Open findings: none
@@ -1138,6 +1206,8 @@ Examples:
 
 ## spellkave_apply_manifest_delta
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 1,121 chars (≈ 450 tokens) · Description 878 · Field descriptions 55 · Schema shape 103 · Snippet + guidelines 85
 
 Open findings: none
@@ -1157,6 +1227,8 @@ Open findings: none
 | `toml` | string | no |  | 55 |  | Manifest TOML to send instead of the scratch workspace. |
 
 ## spellkave_export
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 1,306 chars (≈ 520 tokens) · Description 578 · Field descriptions 417 · Schema shape 256 · Snippet + guidelines 55
 
@@ -1180,6 +1252,8 @@ Open findings: none
 | `out_dir` | string | no |  | 80 |  | Directory for '&lt;slug&gt;.toml', slug `actor` else `bundle` with '/' and ':' as '-'. |
 
 ## spellkave_diff
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 1,604 chars (≈ 640 tokens) · Description 618 · Field descriptions 462 · Schema shape 480 · Snippet + guidelines 44
 
@@ -1205,6 +1279,8 @@ Open findings: none
 | `map_key` | array of string | no |  | 148 |  | Key rewrites 'from=to', e.g. 'kave/candidate_1=kave/hero_1', applied on both sides to strings equal to from, starting 'from/' or containing ':from'. |
 
 ## spellkave_applyset_apply
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 3,966 chars (≈ 1.6k tokens) · Description 1,078 · Field descriptions 2,044 · Schema shape 760 · Snippet + guidelines 84
 
@@ -1236,6 +1312,8 @@ Open findings: none
 
 ## spellkave_can_i
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 2,263 chars (≈ 910 tokens) · Description 692 · Field descriptions 710 · Schema shape 780 · Snippet + guidelines 81
 
 Open findings: none
@@ -1262,6 +1340,8 @@ Open findings: none
 | `expect` | enum | no | `"admitted"`, `"refused"` | 89 |  | Expected answer; a verdict with another answer becomes ok false with expected and actual. |
 
 ## spellkave_explain
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 Roles: AUTHOR · Total 2,489 chars (≈ 1000 tokens) · Description 818 · Field descriptions 953 · Schema shape 518 · Snippet + guidelines 0 · Examples 200
 
@@ -1291,6 +1371,8 @@ Examples:
 
 ## spellkave_get
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 1,839 chars (≈ 740 tokens) · Description 663 · Field descriptions 732 · Schema shape 378 · Snippet + guidelines 66
 
 Open findings: none
@@ -1316,6 +1398,8 @@ Open findings: none
 
 ## spellkave_describe
 
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
 Roles: AUTHOR · Total 1,179 chars (≈ 470 tokens) · Description 655 · Field descriptions 245 · Schema shape 221 · Snippet + guidelines 58
 
 Open findings: none
@@ -1337,6 +1421,8 @@ Open findings: none
 | `limit` | integer | no |  | 55 |  | Cap on `belonging`, default 50; match_count counts all. |
 
 ## spellkave_grant_role
+
+[Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
 Roles: AUTHOR · Total 1,798 chars (≈ 720 tokens) · Description 743 · Field descriptions 556 · Schema shape 499 · Snippet + guidelines 0
 
@@ -1360,6 +1446,8 @@ Open findings: none
 
 ## spellkave_revoke_role
 
+[Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
+
 Roles: AUTHOR · Total 692 chars (≈ 280 tokens) · Description 494 · Field descriptions 63 · Schema shape 135 · Snippet + guidelines 0
 
 Open findings: none
@@ -1375,6 +1463,8 @@ Open findings: none
 | `binding_id` | string | yes |  | 63 |  | Binding id, from spellkave_list_grants or spellkave_grant_role. |
 
 ## spellkave_list_grants
+
+[Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
 Roles: AUTHOR · Total 514 chars (≈ 210 tokens) · Description 226 · Field descriptions 96 · Schema shape 192 · Snippet + guidelines 0
 
@@ -1394,6 +1484,8 @@ Open findings: none
 
 ## spellkave_export_grants
 
+[Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
+
 Roles: AUTHOR · Total 779 chars (≈ 310 tokens) · Description 572 · Field descriptions 105 · Schema shape 102 · Snippet + guidelines 0
 
 Open findings: none
@@ -1409,6 +1501,8 @@ Open findings: none
 | `out` | string | no |  | 105 |  | Also write the artifact as JSON to this file path, overwriting it; a host that cannot write files throws. |
 
 ## spellkave_prepare_hand_over
+
+[Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
 Roles: AUTHOR · Total 834 chars (≈ 330 tokens) · Description 511 · Field descriptions 133 · Schema shape 190 · Snippet + guidelines 0
 
@@ -1426,6 +1520,8 @@ Open findings: none
 | `subject` | string | yes |  | 94 |  | New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '&#36;sender' for you. |
 
 ## spellkave_hand_over_role
+
+[Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
 Roles: AUTHOR · Total 1,773 chars (≈ 710 tokens) · Description 599 · Field descriptions 382 · Schema shape 792 · Snippet + guidelines 0
 
@@ -1450,6 +1546,8 @@ Open findings: none
 
 ## spellkave_render_scene
 
+[Source](../../../packages/spellkave-tool-contracts/src/scene-schemas.ts)
+
 Roles: AUTHOR · Total 1,728 chars (≈ 690 tokens) · Description 615 · Field descriptions 630 · Schema shape 483 · Snippet + guidelines 0
 
 Open findings: none
@@ -1470,6 +1568,8 @@ Open findings: none
 | `dependencies` | array of string | yes |  | 138 |  | TOML text of each bundle in package.dependencies, at most 1,048,576 characters each, holding the blueprint, anchor and entity definitions. |
 
 ## spellkave_stage_scene
+
+[Source](../../../packages/spellkave-tool-contracts/src/scene-schemas.ts)
 
 Roles: AUTHOR · Total 1,171 chars (≈ 470 tokens) · Description 798 · Field descriptions 95 · Schema shape 278 · Snippet + guidelines 0
 
