@@ -222,9 +222,20 @@ credentials must already be in the provider's environment variables. The runner
 uses an empty pi agent directory, so it does not read or copy your saved model
 authentication. It installs no tooling and never runs in CI.
 
+To validate local tooling without pi or model credentials, run only the lifecycle
+preflight. It starts, publishes, wipes, verifies zero places, and stops its own
+world, then emits a separate preflight JSON result without calling a model:
+
+```sh
+direnv exec . node --import tsx scripts/benchmark-dm-orientation.mjs --preflight
+```
+
 Each invocation creates private temporary Spellkave config/state and pi agent
-directories. It starts a uniquely named world with `--backend local`, publishes
-it, and wipes it through `sk world wipe <name> --confirm <name>`. It uses that
+directories through `SPELLKAVE_HOME` and pi's agent directory setting. It redirects
+XDG config, state and cache roots, and preserves XDG_DATA_HOME so SpacetimeDB
+can locate its installed runtime. It starts a uniquely named world with
+`--backend local`, publishes it, and wipes it through
+`sk world wipe <name> --confirm <name>`. It uses that
 world's managed publisher profile, local publisher mode, on-demand tools, and
 `--sk-metrics`. It queries `place_node` before the prompts to confirm zero places,
 and again afterwards to check whether a place is live. It then stops its node
@@ -254,6 +265,8 @@ and is visible in the JSON/table. Setup, model, metrics or verification errors
 exit nonzero. The approximate 2026-12-11 baseline was Q1 16k context / 1 call;
 Q2 37.5k context / 21 calls / 77k result characters. That run used equivalent
 German prompts, so treat it as orientation evidence, not an identical replay.
+On command failure, the runner prints the CLI's structured error messages from
+stdout; raw command arguments and stderr remain private.
 Compare two saved results, including their provenance and live-place checks:
 
 ```sh

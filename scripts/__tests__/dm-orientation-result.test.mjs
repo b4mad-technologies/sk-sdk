@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { summarizeMetrics, humanTable } from "../lib/dm-orientation-result.mjs";
+import { summarizeMetrics, humanTable, skErrorMessages } from "../lib/dm-orientation-result.mjs";
 
 // Hand-made sizes only. No world, model, credentials, subprocess or recording.
 const fixture = readFileSync(new URL("./fixtures/dm-orientation-metrics.jsonl", import.meta.url), "utf8");
@@ -26,4 +26,16 @@ test("refuses incomplete, mismatched and unrecognised measurements", () => {
   assert.throws(() => summarizeMetrics(fixture.replace('"what can we do here?"', '"different prompt"')), /boundary/);
   assert.throws(() => summarizeMetrics(`${fixture}{"format":"unknown"}\n`), /Unknown/);
   assert.throws(() => summarizeMetrics(fixture + fixture.split("\n")[0]), /Incomplete/);
+});
+test("extracts only structured CLI error messages from mixed stdout", () => {
+  const stdout = [
+    "unstructured diagnostic",
+    '{"kind":"progress","message":"not an error"}',
+    '{"kind":"error","scope":"infra","message":"CLI version check failed (exit 1).","extra":"ignored"}',
+    '{"kind":"error","message":123}',
+    '{"kind":"error","message":"Second diagnostic."}',
+    'null',
+  ].join("\n");
+  assert.deepEqual(skErrorMessages(stdout), ["CLI version check failed (exit 1).", "Second diagnostic."]);
+  assert.deepEqual(skErrorMessages(""), []);
 });

@@ -7,6 +7,16 @@ export const baseline = {
     { contextTokens: 37_500, toolCalls: 21, toolResultCharacters: 77_000 }],
 };
 
+/** Only the CLI's structured diagnostics may leave the captured command output. */
+export function skErrorMessages(stdout) {
+  return stdout.split("\n").flatMap(line => {
+    try {
+      const row = JSON.parse(line);
+      return row?.kind === "error" && typeof row.message === "string" ? [row.message] : [];
+    } catch { return []; }
+  });
+}
+
 function count(value, name) {
   if (!Number.isSafeInteger(value) || value < 0) throw new Error(`Missing or invalid ${name}`);
   return value;
