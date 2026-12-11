@@ -279,7 +279,7 @@
 			},
 			"schema": {
 				"type": "boolean",
-				"description": "Return row kind `kind`'s key, required fields and field types instead of rows; without `kind`, all row kinds and whether flat mode lists them. Reads no source, so id, pattern, bundle and source are ignored; an unknown kind answers ok false."
+				"description": "Return row kind `kind`'s key, required fields, field types and `references` (field → kind, from field names; may miss some) instead of rows; `kind` may name several, comma-separated. Without `kind`, all row kinds and whether flat mode lists them. Reads no source; id, pattern, bundle and source are ignored; an unknown kind answers ok false with the nearest kinds."
 			}
 		},
 		"additionalProperties": false

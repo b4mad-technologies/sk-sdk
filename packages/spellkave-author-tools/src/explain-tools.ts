@@ -11,6 +11,7 @@ import {
 import { resolveAuthorTarget } from "./author-target";
 import type { AuthorToolContext } from "./authoring";
 import { defineTool } from "./tool-registry";
+import { explainWorldApi, type WorldApiAnswer } from "./world-api-explain.ts";
 
 /** Public catalogs and the redacting binding view; no owner-table subscription. */
 export const EXPLAIN_VOCABULARY_TABLES = [
@@ -30,12 +31,17 @@ export const EXPLAIN_VOCABULARY_TABLES = [
 export const explainToolDef = defineTool<
 	AuthorToolContext,
 	typeof EXPLAIN_PARAMS,
-	ExplainAnswer | Record<string, unknown>,
+	ExplainAnswer | WorldApiAnswer | Record<string, unknown>,
 	never
 >({
 	contract: EXPLAIN_TOOL,
 	schema: EXPLAIN_PARAMS,
 	run: async (context, params) => {
+		if (params.kind === "table" || params.kind === "view" || params.kind === "reducer") {
+			// From the pinned bindings package alone: `source` does not apply.
+			const details = await explainWorldApi(params.kind, params.id, { full: params.full === true });
+			return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+		}
 		if (params.kind === "verb" || params.kind === "persona") {
 			const details =
 				params.kind === "persona"

@@ -146,4 +146,56 @@ capability_ids = []
 	});
 });
 
+// World API answers come from the pinned bindings package through the tool
+// layer; the CLI passes them through unchanged.
+describe("sk explain table, view and reducer", () => {
+	const tool = (name: string) =>
+		createAuthorFacingBoundTools({ workspace: { readToml: () => null, writeToml: () => "" } }, authorInvocation())
+			.find((t) => t.name === name)!;
+	it.each([
+		["table", "entity", 0],
+		["view", "place_node", 0],
+		["reducer", "r_manipulate", 0],
+		["reducer", "manipulate", 2],
+	] as const)("sk explain %s %s gives the tool's answer", async (kind, id, exit) => {
+		const { io, out } = collect();
+		expect(await runCli(["--no-target", "explain", kind, id], io)).toBe(exit);
+		const result = out.map((line) => JSON.parse(line)).find((row) => row.kind === "explain_result");
+		const { kind: _kind, rowKind, ...details } = result;
+		const answer = await tool("spellkave_explain").execute("t", { kind, id });
+		expect({ ...details, kind: rowKind }).toEqual((answer as { details: unknown }).details);
+	});
+	it("sk query --schema answers several kinds as the tool does", async () => {
+		const { io, out } = collect();
+		expect(await runCli(["--no-target", "query", "--schema", "--kind", "entities,actors"], io)).toBe(0);
+		const result = out.map((line) => JSON.parse(line)).find((row) => row.kind === "tool_result");
+		const answer = await tool("spellkave_query").execute("t", { schema: true, kind: "entities,actors" });
+		expect(result.details).toEqual((answer as { details: unknown }).details);
+	});
+	it("sk query --schema fails when one of several kinds is unknown, as the tool does", async () => {
+		const { io, out } = collect();
+		expect(await runCli(["--no-target", "query", "--schema", "--kind", "entities,entitis"], io)).toBe(2);
+		const answer = await tool("spellkave_query").execute("t", { schema: true, kind: "entities,entitis" });
+		expect((answer as { details: { ok: boolean } }).details.ok).toBe(false);
+		expect(out.join("\n")).toContain("entitis");
+	});
+	it("sk explain reducer --full gives the tool's uncut answer", async () => {
+		const { io, out } = collect();
+		expect(await runCli(["--no-target", "explain", "reducer", "r_manipulate", "--full"], io)).toBe(0);
+		const result = out.map((line) => JSON.parse(line)).find((row) => row.kind === "explain_result");
+		const { kind: _kind, rowKind, ...details } = result;
+		const answer = await tool("spellkave_explain").execute("t", { kind: "reducer", id: "r_manipulate", full: true });
+		expect({ ...details, kind: rowKind }).toEqual((answer as { details: unknown }).details);
+		expect(details).not.toHaveProperty("truncated");
+	});
+	it("sk explain table --source live opens no connection", async () => {
+		const connect = vi.fn<ConnectLive>(async () => {
+			throw new Error("must not connect");
+		});
+		const { io } = collect();
+		expect(await runCli(["explain", "table", "entity", "--source", "live"], io, connect)).toBe(0);
+		expect(connect).not.toHaveBeenCalled();
+	});
+});
+
 function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

@@ -461,17 +461,19 @@ Does not call r_export_manifest; authored_entities_only remains a reader limit.
 
 ```text
 Add --human to show human output. Use --source live to resolve against the connected world.
-Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
 
 Positional parameters: kind, id
 
 Flags:
-  --kind <verb|persona|role|binding|capability|extent-kind|place>  (required)
-      What `id` names. role answers list merged capability_ids, capabilities, contributing bundles and bound_to bindings. binding answers give state (planned in files, inert or realised live), capability_ids and derived_elevation_class. capability answers list the roles, affordance_templates and action_definitions that use it; place reports seal_state; verb returns a tool's description and admission; persona returns its documented roles.
+  --kind <verb|persona|role|binding|capability|extent-kind|place|table|view|reducer>  (required)
+      What `id` names. role: merged capability_ids, capabilities, contributing bundles, bound_to bindings. binding: state (planned in files, inert or realised live), capability_ids, derived_elevation_class. capability: roles, affordance_templates, action_definitions using it. place: seal_state. verb: a tool's description and admission; persona: its documented roles. table, view, reducer: description, columns or params, and a reducer's authority and errors.
   --id <string>  (required)
-      Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without 'spellkave_' (verb), or a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens).
+      Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), a tool name with or without 'spellkave_' (verb), a persona name such as 'Dungeon Master' (any case; '_' or ' ' for '-'), or 'entity' (table), 'place_node' (view), 'r_manipulate' (reducer).
   --source <files|live>
-      Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb and persona.
+      Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb, persona, table, view and reducer.
+  --full
+      table, view, reducer: the whole answer, not cut to 3,000 characters.
 
 sk explain role dm
 What the dm role grants and which bindings hold it.
@@ -1907,17 +1909,19 @@ Rolls 12; 12 + 3 >= 15, so value is {type: 'Bool', value: true} with one draw.
 ### `sk spellkave_explain`
 
 ```text
-Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
 
 Positional parameters: kind, id
 
 Flags:
-  --kind <verb|persona|role|binding|capability|extent-kind|place>  (required)
-      What `id` names. role answers list merged capability_ids, capabilities, contributing bundles and bound_to bindings. binding answers give state (planned in files, inert or realised live), capability_ids and derived_elevation_class. capability answers list the roles, affordance_templates and action_definitions that use it; place reports seal_state; verb returns a tool's description and admission; persona returns its documented roles.
+  --kind <verb|persona|role|binding|capability|extent-kind|place|table|view|reducer>  (required)
+      What `id` names. role: merged capability_ids, capabilities, contributing bundles, bound_to bindings. binding: state (planned in files, inert or realised live), capability_ids, derived_elevation_class. capability: roles, affordance_templates, action_definitions using it. place: seal_state. verb: a tool's description and admission; persona: its documented roles. table, view, reducer: description, columns or params, and a reducer's authority and errors.
   --id <string>  (required)
-      Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without 'spellkave_' (verb), or a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens).
+      Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), a tool name with or without 'spellkave_' (verb), a persona name such as 'Dungeon Master' (any case; '_' or ' ' for '-'), or 'entity' (table), 'place_node' (view), 'r_manipulate' (reducer).
   --source <files|live>
-      Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb and persona.
+      Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb, persona, table, view and reducer.
+  --full
+      table, view, reducer: the whole answer, not cut to 3,000 characters.
 
 sk explain role dm
 What the dm role grants and which bindings hold it.
@@ -2202,7 +2206,7 @@ Flags:
   --source <workspace|local|live>
       Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. Omit to add the configured target or, without one, a connected world if the host has one. A scratch row replaces one with the same key; map_graph keeps keyless actor locations from both.
   --schema
-      Return row kind `kind`'s key, required fields and field types instead of rows; without `kind`, all row kinds and whether flat mode lists them. Reads no source, so id, pattern, bundle and source are ignored; an unknown kind answers ok false.
+      Return row kind `kind`'s key, required fields, field types and `references` (field → kind, from field names; may miss some) instead of rows; `kind` may name several, comma-separated. Without `kind`, all row kinds and whether flat mode lists them. Reads no source; id, pattern, bundle and source are ignored; an unknown kind answers ok false with the nearest kinds.
 
 sk query --kind place_nodes --pattern arena
 List the place node ids that contain 'arena', such as aoe_blast/arena/center.

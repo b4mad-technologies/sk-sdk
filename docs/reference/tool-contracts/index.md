@@ -1914,13 +1914,14 @@ const EVENTS_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
 
 ```ts
 const EXPLAIN_PARAMS: Type.TObject<{
-    kind: Type.TUnion<[Type.TLiteral<"verb">, Type.TLiteral<"persona">, Type.TLiteral<"role">, Type.TLiteral<"binding">, Type.TLiteral<"capability">, Type.TLiteral<"extent-kind">, Type.TLiteral<"place">]>;
+    kind: Type.TUnion<[Type.TLiteral<"verb">, Type.TLiteral<"persona">, Type.TLiteral<"role">, Type.TLiteral<"binding">, Type.TLiteral<"capability">, Type.TLiteral<"extent-kind">, Type.TLiteral<"place">, Type.TLiteral<"table">, Type.TLiteral<"view">, Type.TLiteral<"reducer">]>;
     id: Type.TString;
     source: Type.TOptional<Type.TUnion<[Type.TLiteral<"files">, Type.TLiteral<"live">]>>;
+    full: Type.TOptional<Type.TBoolean>;
 }>;
 ```
 
@@ -1930,7 +1931,7 @@ const EXPLAIN_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
 
 ```ts
 const EXPLAIN_TOOL = "spellkave_explain";

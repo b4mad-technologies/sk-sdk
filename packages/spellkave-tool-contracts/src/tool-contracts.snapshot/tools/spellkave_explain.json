@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_explain",
 	"label": "Spellkave Explain",
-	"description": "Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: \"live\"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.",
+	"description": "Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: \"live\"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -38,13 +38,25 @@
 					{
 						"type": "string",
 						"const": "place"
+					},
+					{
+						"type": "string",
+						"const": "table"
+					},
+					{
+						"type": "string",
+						"const": "view"
+					},
+					{
+						"type": "string",
+						"const": "reducer"
 					}
 				],
-				"description": "What `id` names. role answers list merged capability_ids, capabilities, contributing bundles and bound_to bindings. binding answers give state (planned in files, inert or realised live), capability_ids and derived_elevation_class. capability answers list the roles, affordance_templates and action_definitions that use it; place reports seal_state; verb returns a tool's description and admission; persona returns its documented roles."
+				"description": "What `id` names. role: merged capability_ids, capabilities, contributing bundles, bound_to bindings. binding: state (planned in files, inert or realised live), capability_ids, derived_elevation_class. capability: roles, affordance_templates, action_definitions using it. place: seal_state. verb: a tool's description and admission; persona: its documented roles. table, view, reducer: description, columns or params, and a reducer's authority and errors."
 			},
 			"id": {
 				"type": "string",
-				"description": "Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without 'spellkave_' (verb), or a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens)."
+				"description": "Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), a tool name with or without 'spellkave_' (verb), a persona name such as 'Dungeon Master' (any case; '_' or ' ' for '-'), or 'entity' (table), 'place_node' (view), 'r_manipulate' (reducer)."
 			},
 			"source": {
 				"anyOf": [
@@ -57,13 +69,17 @@
 						"const": "live"
 					}
 				],
-				"description": "Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb and persona."
+				"description": "Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb, persona, table, view and reducer."
+			},
+			"full": {
+				"type": "boolean",
+				"description": "table, view, reducer: the whole answer, not cut to 3,000 characters."
 			}
 		},
 		"additionalProperties": false
 	},
 	"executionMode": "parallel",
-	"promptSnippet": "Explain a role, binding, capability, place, tool or persona",
+	"promptSnippet": "Explain a role, capability, tool or world table or reducer",
 	"cli": {
 		"positionals": [
 			"kind",

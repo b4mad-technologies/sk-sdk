@@ -2976,7 +2976,7 @@ Usage:
   sk <file command> <manifest.toml> [...]
   sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
   sk agent tester [--cut <strict|wide>] [--headless --brief <file>]   a fresh agent that only knows sk
-  sk explain <role|binding|capability|extent-kind|place|verb|persona> <id> [--source files|live] [--human]
+  sk explain <role|binding|capability|extent-kind|place|verb|persona|table|view|reducer> <id> [--source files|live] [--full] [--human]
   sk explore <search|detail|neighbors|references|field> ...   find and inspect world rows
   sk session list                session-daemon inventory
   sk session stop [--all | <hash-or-socket>]   stop one or every session daemon
@@ -3590,7 +3590,10 @@ async function runCliDispatch(
 		}
 		if (command === "explain") {
 			const explainArgs = rest.slice(1).filter((arg) => arg !== "--human");
-			const useLive = explainArgs.some(
+			// World API kinds come from the pinned bindings package, never from a
+			// world, so `--source live` opens no connection for them.
+			const worldApiKind = ["table", "view", "reducer"].includes(explainArgs[0] ?? "");
+			const useLive = !worldApiKind && explainArgs.some(
 				(arg, i) =>
 					arg === "--source=live" || (arg === "--source" && explainArgs[i + 1] === "live"),
 			);
