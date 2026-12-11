@@ -15,7 +15,7 @@
     "build": "pnpm prepare:corpus && pnpm -r --if-present run build",
     "typecheck": "pnpm prepare:corpus && pnpm -r --if-present run typecheck && tsc -p tsconfig.tooling.json",
     "test": "pnpm prepare:corpus && pnpm -r --workspace-concurrency=2 run test",
-    "docs:build": "vitepress build",
+    "docs:build": "pnpm prepare:corpus && vitepress build",
     "docs:generate": "pnpm prepare:corpus && node --import tsx scripts/docs-check.mjs --update",
     "docs:check": "pnpm graph:check && pnpm schema:check && pnpm prepare:corpus && node --import tsx --test scripts/__tests__/docs-*.test.mjs scripts/__tests__/authoring-example-findings.test.ts && node --import tsx scripts/docs-check.mjs",
     "schema:check": "node --import tsx --test scripts/__tests__/schema-contract.test.ts scripts/__tests__/contract-drift.test.ts scripts/__tests__/mcp-connect-seam.test.ts && tsx scripts/check-schema-contract.ts && tsx scripts/check-bindings-seam.ts && tsx scripts/check-contract-drift.ts",
