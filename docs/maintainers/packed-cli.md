@@ -13,7 +13,7 @@ Run `sk --version` (or `sk version`) to identify the installed CLI. The default
 JSON includes `cli.version`, `cli.commit` (the packed source revision),
 `docs.revision` (the served corpus identity), the pinned `bindings.version`,
 and loaded `plugins`. Use `sk --format human version` for a text summary.
-Packed manifests carry their build revision in `gitHead`; checkout runs use Git
+Packed manifests carry their build revision in the gitHead manifest field; checkout runs use Git
 metadata when no packed revision is present.
 
 Local tarballs let consumers test the same packages before a release. Nothing is
