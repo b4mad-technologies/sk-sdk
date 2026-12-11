@@ -120,7 +120,7 @@ resolution_predicate_source = "let attack_roll = d20; macro('srd/attack_roll_hit
 
 ## Related
 
-[`dsl-grammar`](../../../../docs/server/validate-wasm/dsl-grammar.md) (`cond`, `let`, `macro`, `stat`,
+`dsl-grammar` (shipped as `@spellkave/validate-wasm/docs/dsl-grammar.md`) (`cond`, `let`, `macro`, `stat`,
 `effective`), [`computed-literal`](./computed-literal.md) (a number
 computed outside the DSL entirely),
 [`effective-condition-modifiers`](../repairs/effective-condition-modifiers.md),

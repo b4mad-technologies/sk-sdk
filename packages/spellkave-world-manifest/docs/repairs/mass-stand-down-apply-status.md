@@ -2,7 +2,7 @@
 title: "Mass stand-down: `ForEachActorInRadius` + `ApplyStatus`, not per-entity writes"
 summary: "A single deterministic act (e.g. an NPC leader calling off its allies) can"
 kind: repair
-tags: [repair, troubleshooting, gotcha, foreachactorinradius, applystatus, aoe]
+tags: [repair, troubleshooting, gotcha, ForEachActorInRadius, ApplyStatus, aoe]
 audience: author
 ---
 

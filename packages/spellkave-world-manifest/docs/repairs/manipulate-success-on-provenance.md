@@ -2,7 +2,7 @@
 title: "`manipulate()`'s `successPredicate` has no fixed world-state signal for a stochastic (d20-driven) action — pass `successOnProvenance: true` on the client instead"
 summary: "createActorClient(session, id, { successOnProvenance: true }) makes"
 kind: repair
-tags: [repair, troubleshooting, gotcha, successonprovenance, manipulate, stochastic, d20]
+tags: [repair, troubleshooting, gotcha, successOnProvenance, manipulate, stochastic, d20]
 audience: author
 ---
 

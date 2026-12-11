@@ -16,7 +16,7 @@ export const SERVER_PAGE_KINDS = ["overview", "recipe", "pattern", "repair", "gu
 export const SDK_PAGE_KINDS = [...SERVER_PAGE_KINDS, "tutorial", "reference", "example"] as const;
 export type DocsPageKind = (typeof SDK_PAGE_KINDS)[number];
 /** Every kind a served page can have, including the worked-example pages. */
-export const SERVED_PAGE_KINDS: readonly string[] = [...SDK_PAGE_KINDS, "example"];
+export const SERVED_PAGE_KINDS: readonly string[] = SDK_PAGE_KINDS;
 
 /** Fail the docs build when a page's id or title breaks the served-page rule. */
 export function checkServedPage(id: string, title: string, where: string): void {
@@ -58,6 +58,8 @@ export interface DocsPageRecord {
 	expectedDiagnostics?: string[];
 	/** A worked example's own page, when a concept page with the same id owns `body`. */
 	walkthrough?: string;
+	/** What the worked example does: its own page's summary, which a merged concept page does not show. */
+	intent?: string;
 }
 
 const SERVER_KEYS = new Set(["title", "summary", "kind", "tags", "audience", "example"]);

@@ -320,7 +320,7 @@ For a narrative walkthrough of the calling PATTERN (which verbs to call in
 what order, smart defaults, stage-then-commit), see
 [\`getting-started-with-verbs.md\`](../../spellkave-author-tools/docs/getting-started-with-verbs.md). For the
 underlying TOML row shapes these verbs write, see
-[\`manifest-format.md\`](../../../docs/server/validate-wasm/manifest-format.md). For the PLAYER/DM tool surface —
+\`manifest-format\` (shipped as \`@spellkave/validate-wasm/docs/manifest-format.md\`). For the PLAYER/DM tool surface —
 a different audience, not served through \`spellkave_docs\` — see
 [the player and DM tool reference](../../../docs/reference/player-tools.md).
 

@@ -28,6 +28,7 @@ function createFixture(): string {
 	const fixture = mkdtempSync(join(tmpdir(), "spellkave-corpus-revision-"));
 	for (const path of [
 		"scripts/generate-authoring-corpus.ts",
+		"scripts/lib/empty-world-reference.ts",
 		"docs/guides",
 		"docs/maintainers",
 		"packages/spellkave-world-manifest/docs",
@@ -39,6 +40,7 @@ function createFixture(): string {
 		"packages/spellkave-author-tools/src/docs-answer.ts",
 		"packages/spellkave-author-tools/src/docs-verification.ts",
 		"packages/spellkave-author-tools/src/docs-corpus.ts",
+		"packages/spellkave-author-tools/src/docs-served.ts",
 		"packages/spellkave-tool-contracts/src/docs-metadata.ts",
 	]) {
 		mkdirSync(dirname(join(fixture, path)), { recursive: true });

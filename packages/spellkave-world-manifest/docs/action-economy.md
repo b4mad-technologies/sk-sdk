@@ -130,7 +130,7 @@ window-scoped and evaporates at the next refill, whereas the modifier route is
 recomputed at gate time and is refill-proof. See
 [condition capability grant and suppression](./repairs/condition-capability-grant-and-suppression.md).
 
-The generated [manifest reference](../../../docs/server/validate-wasm/manifest-format.md) is the exact source for
+The generated manifest reference (`manifest-format`, shipped as `@spellkave/validate-wasm/docs/manifest-format.md`) is the exact source for
 the currently admitted write shape.
 
 ## Fire a custom boundary
@@ -151,7 +151,7 @@ frame_write = { FireBoundary = { boundary_id = "mybundle/ritual_phase_end", scop
 The `boundary_id` must resolve to `boundary_definitions`. `scope = "Actor"`
 fires for the acting owner; use the schema-defined scope deliberately rather
 than treating a boundary as a world-wide reset. The generated
-[manifest reference](../../../docs/server/validate-wasm/manifest-format.md) is the exact source for the
+manifest reference (`manifest-format`, shipped as `@spellkave/validate-wasm/docs/manifest-format.md`) is the exact source for the
 currently admitted write shape.
 
 ## Boundary-relative expiry and autonomy

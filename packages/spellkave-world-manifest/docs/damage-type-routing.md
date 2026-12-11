@@ -102,7 +102,7 @@ damage rounds down: raw `7` becomes HP delta `-3`.
 
 `cond` evaluates the bool, then exactly one int branch — this is the
 DSL's own documented laziness, generated from the interpreter's operator
-reference (see [`cond`](../../../docs/server/validate-wasm/dsl-grammar.md#cond)), not a property specific to
+reference (see `cond` in `dsl-grammar`, shipped as `@spellkave/validate-wasm/docs/dsl-grammar.md`), not a property specific to
 this pattern. Binding the raw roll with `let dmg = ...` prevents each branch
 from rolling its own dice, and laziness means a resistant target does not
 also evaluate the vulnerable or normal branch. That is the "no double

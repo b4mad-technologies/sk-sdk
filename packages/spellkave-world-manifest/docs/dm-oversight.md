@@ -232,7 +232,7 @@ A fixed illustrative identity hex is not evidence of a real occupant.
 
 - [Roles and bindings](./roles.md) — authored fields, D6 admission and rollout.
 - [Privileges](./privileges.md) — current gates and temporary bare-grant lane.
-- [Manifest format](../../../docs/server/validate-wasm/manifest-format.md) — role-binding and ordinary grant rows.
+- Manifest format (`manifest-format`, shipped as `@spellkave/validate-wasm/docs/manifest-format.md`) — role-binding and ordinary grant rows.
 - [Ordinary extent example](./examples/dm-oversight.toml) — the visibility substrate.
 
 ## Working around prepared places

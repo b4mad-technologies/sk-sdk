@@ -2,7 +2,7 @@
 title: "A `ModifyResource` against an already-floored resource is a silent no-op — use a dedicated counter to prove repeated harm"
 summary: "Resources clamp at min_value (srd/hp's is 0). A consequence that deals"
 kind: repair
-tags: [repair, troubleshooting, gotcha, modifyresource, floor, silent, counter]
+tags: [repair, troubleshooting, gotcha, ModifyResource, floor, silent, counter]
 audience: author
 ---
 

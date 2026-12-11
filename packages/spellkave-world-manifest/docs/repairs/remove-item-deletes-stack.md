@@ -2,7 +2,7 @@
 title: "`RemoveItem` deletes a fully-consumed stack — it does not leave a zero-quantity row"
 summary: "`RemoveItem`'s quantity split has two"
 kind: repair
-tags: [repair, troubleshooting, gotcha, removeitem, quantity, stack]
+tags: [repair, troubleshooting, gotcha, RemoveItem, quantity, stack]
 audience: author
 ---
 

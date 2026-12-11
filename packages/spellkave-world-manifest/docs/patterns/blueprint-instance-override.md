@@ -105,7 +105,7 @@ tag = "srd.creature.role.skirmisher"
 [`identity-tag-capability-grant`](./identity-tag-capability-grant.md),
 [`role-driven-brain`](./role-driven-brain.md),
 [`definition-seed-statblock`](../examples/definition-seed-statblock.md),
-[`manifest-format`](../../../../docs/server/validate-wasm/manifest-format.md) (`entities`, `object_state`,
+`manifest-format` (shipped as `@spellkave/validate-wasm/docs/manifest-format.md`) (`entities`, `object_state`,
 `entity_tag`).
 
 ## Known misuse / anti-pattern

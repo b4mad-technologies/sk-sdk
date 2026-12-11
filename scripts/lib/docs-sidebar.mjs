@@ -37,6 +37,21 @@ function pageTitle(root, file) {
   return heading[1].replace(/`/g, "").replace(/\s+\([^()]*\)$/, "").trim();
 }
 
+/**
+ * Source paths of unverified pages, written by scripts/generate-authoring-corpus.ts
+ * at prepare (docs/server/ is never committed). Absent before the first prepare.
+ */
+const UNVERIFIED_LIST = "docs/server/unverified-pages.json";
+const REVIEW_GROUP = "Unverified (for review)";
+function unverifiedPages(root) {
+  try {
+    return new Set(JSON.parse(readFileSync(join(root, UNVERIFIED_LIST), "utf8")));
+  } catch (error) {
+    if (error.code === "ENOENT") return new Set();
+    throw error;
+  }
+}
+
 /** Sidebar group of each front-matter kind, in the order of the agents' docs index. */
 const kindGroups = [
   ["Start here", ["overview", "tutorial"]],
@@ -56,21 +71,30 @@ function frontMatter(root, file) {
   return { title: value("title"), kind: value("kind") };
 }
 
-/** Pages grouped by the kind in their front matter, sorted by title in each group. */
+/**
+ * Pages grouped by the kind in their front matter, sorted by title in each
+ * group. Unverified pages, which agents never see listed, get a group of their
+ * own after the others, as the retired hand-kept index had.
+ */
 function kindGroup(root, pages, route, section) {
-  const files = [...pages].filter((file) => prefixOf(section, file));
-  const meta = new Map(files.map((file) => [file, frontMatter(root, file)]));
+  const unverified = unverifiedPages(root);
+  const all = [...pages].filter((file) => prefixOf(section, file));
+  const files = all.filter((file) => !unverified.has(file));
+  const meta = new Map(all.map((file) => [file, frontMatter(root, file)]));
+  const entry = (file) => ({ text: meta.get(file).title ?? pageTitle(root, file), link: route(file) });
   const groups = kindGroups.map(([text, kinds]) => ({
     text,
     collapsed: true,
     items: files
       .filter((file) => kinds.includes(meta.get(file).kind))
-      .map((file) => ({ text: meta.get(file).title ?? pageTitle(root, file), link: route(file) }))
+      .map(entry)
       .sort((a, b) => a.text.localeCompare(b.text)),
   }));
   const known = new Set(kindGroups.flatMap(([, kinds]) => kinds));
   const rest = files.filter((file) => !known.has(meta.get(file).kind)).sort();
   if (rest.length) groups.push({ text: "Other", collapsed: true, items: rest.map((file) => ({ text: pageTitle(root, file), link: route(file) })) });
+  const review = all.filter((file) => unverified.has(file)).map(entry).sort((a, b) => a.text.localeCompare(b.text));
+  if (review.length) groups.push({ text: REVIEW_GROUP, collapsed: true, items: review });
   return { text: section.text, collapsed: true, items: groups.filter(({ items }) => items.length) };
 }
 
@@ -213,6 +237,14 @@ export function documentationSidebars(root, pages, route) {
     const position = groups.findIndex((other) => other.text === section.before);
     groups.splice(position === -1 ? groups.length : position, 0, group);
   }
+  // An unverified page that an index lists elsewhere says so in its label.
+  const unverified = new Set([...unverifiedPages(root)].map(route));
+  (function mark(items, review) {
+    for (const item of items) {
+      if (item.link && !review && unverified.has(item.link.split(/[?#]/)[0])) item.text += " (unverified)";
+      if (item.items) mark(item.items, review || item.text === REVIEW_GROUP);
+    }
+  })(groups, false);
   // One sidebar for every page: the navigation does not change under the reader.
   const sidebars = { "/": groups };
   // A page that no sidebar lists can be served and still never be found.

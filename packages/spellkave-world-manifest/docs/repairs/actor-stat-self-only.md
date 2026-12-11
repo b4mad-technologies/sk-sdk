@@ -2,7 +2,7 @@
 title: "`actor.stat(...)` and a self-eligible `ModifyResource`'s `TargetActor` only ever read/write the ACTING entity's own row — never a third party"
 summary: "Gotcha — there is no cross-actor resource read/write shape. In an"
 kind: repair
-tags: [repair, troubleshooting, gotcha, actor.stat, modifyresource, targetactor, self_eligible]
+tags: [repair, troubleshooting, gotcha, actor.stat, ModifyResource, TargetActor, self_eligible]
 audience: author
 ---
 

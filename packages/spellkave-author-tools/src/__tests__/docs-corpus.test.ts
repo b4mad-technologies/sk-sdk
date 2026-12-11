@@ -14,6 +14,7 @@ import {
 	authoringDocSourcePath,
 	getAuthoringDoc,
 	getAuthoringExample,
+	isIndexedAuthoringDoc,
 	isServerAuthoringDoc,
 	listAuthoringDocs,
 	listAuthoringExamples,
@@ -21,6 +22,7 @@ import {
 	queryAuthoringExamples,
 } from "../docs-corpus";
 import { TEST_BACKED_DOCS } from "../docs-verification";
+import { servedDoc } from "../docs-served";
 import { splitFrontMatter } from "../docs-front-matter";
 
 // Repository root from this file: __tests__ → src → spellkave-author-tools → packages.
@@ -472,9 +474,8 @@ describe("authoring corpus single-source guards", () => {
 	});
 
 	it("packaged docs name no tracker or design-history reference", () => {
-		// Pages from server packages are written and checked there.
+		// Server pages included: a design-history reference there reaches agents too.
 		const bad = listAuthoringDocs()
-			.filter((doc) => !doc.source_path?.startsWith("docs/server/"))
 			.flatMap((doc) =>
 				[doc.title, doc.summary, ...doc.tags, doc.body, doc.walkthrough ?? "", doc.toml ?? ""]
 					.map((text) => trackerReference(text))
@@ -486,6 +487,58 @@ describe("authoring corpus single-source guards", () => {
 });
 
 describe("page origin and verification", () => {
+	const record = (id: string, kind: string, extra: Record<string, unknown> = {}) => ({
+		id,
+		source: "sdk" as const,
+		source_path: `docs/${id}.md`,
+		meta: { title: id, summary: "concept summary", kind, tags: [], audience: ["author"], ...extra },
+		body: "concept body",
+	});
+
+	it.each(["planned", "historical"] as const)("keeps a %s concept's publication facts when it gains a worked example", (status) => {
+		const publication = {
+			content_status: status,
+			supported_surfaces: ["cli"],
+			feature_prerequisites: [{ feature: "review-probe", status, minimum_revision: "unknown" }],
+		};
+		const doc = servedDoc(
+			{
+				...record("probe-concept", "concept", publication),
+				toml: 'bundle_id = "probe"\n',
+				expectedDiagnostics: [],
+				walkthrough: "example walkthrough",
+				intent: "example intent",
+			} as Parameters<typeof servedDoc>[0],
+			new Set(),
+		);
+		expect(doc.publication).toEqual(publication);
+		expect(doc.body).toBe("concept body");
+		expect(doc.toml).toBe('bundle_id = "probe"\n');
+		expect(doc.walkthrough).toBe("example walkthrough");
+		expect(isIndexedAuthoringDoc(doc)).toBe(false);
+	});
+
+	it.each(["planned", "historical"] as const)("keeps every %s page out of the index and search, whatever its kind", (status) => {
+		for (const kind of ["guide", "concept", "reference", "repair", "pattern", "example"]) {
+			const doc = servedDoc(record(`${kind}-probe`, kind, { content_status: status }) as Parameters<typeof servedDoc>[0], new Set());
+			expect(doc.publication?.content_status, kind).toBe(status);
+			expect(isIndexedAuthoringDoc(doc), kind).toBe(false);
+		}
+		const current = servedDoc(record("current-guide", "guide") as Parameters<typeof servedDoc>[0], new Set(["current-guide"]));
+		expect(isIndexedAuthoringDoc(current)).toBe(true);
+		// Real planned and historical pages: openable by id, never a hit.
+		for (const doc of listAuthoringDocs().filter((entry) => ["planned", "historical"].includes(entry.publication?.content_status ?? ""))) {
+			expect(getAuthoringDoc(doc.id), doc.id).toBeDefined();
+			expect(queryAuthoringDocs(doc.title, 50).map(({ item }) => item.id), doc.id).not.toContain(doc.id);
+		}
+	});
+
+	it("keeps a worked example's own intent when a concept page owns its id", () => {
+		expect(getAuthoringExample("dm-oversight")?.intent).toMatch(/^Author a game-master body that sees the Hidden rows/);
+		expect(getAuthoringExample("damage-type-routing")?.intent).toMatch(/^Route a fire spell's HP loss/);
+		expect(getAuthoringDoc("damage-type-routing")?.summary).toMatch(/^Author typed damage/);
+	});
+
 	it("verifies a page by origin only when the pinned bindings package ships it", () => {
 		expect(isServerAuthoringDoc("topics/first-place")).toBe(true);
 		expect(TEST_BACKED_DOCS["topics/first-place"]).toBeUndefined();
@@ -520,7 +573,13 @@ describe("language reference pages from @spellkave/validate-wasm", () => {
 			readFileSync(createRequire(import.meta.url).resolve(`@spellkave/validate-wasm/docs/${id}.md`), "utf8");
 		for (const id of ["manifest-format", "dsl-grammar"]) {
 			const doc = listAuthoringDocs().find((entry) => entry.id === id);
-			expect(doc?.body, id).toBe(wasmDocs(id));
+			// The package text, rewritten line by line for an empty world
+			// (scripts/lib/empty-world-reference.ts, tested there).
+			const raw = wasmDocs(id).split("\n");
+			const body = doc?.body.split("\n") ?? [];
+			expect(body.length, id).toBe(raw.length);
+			expect(body[0], id).toBe(raw[0]);
+			expect(doc?.body, id).not.toMatch(/`core` bootstrap ships|`core` bundle supplies|core\/poisoned/);
 			expect(doc?.kind).toBe("reference");
 			expect(doc?.publication?.content_status).toBeUndefined();
 			expect(fetchDoc(id, { outline: true }), id).toBeDefined();

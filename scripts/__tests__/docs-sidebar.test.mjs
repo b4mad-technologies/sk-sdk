@@ -145,3 +145,25 @@ test("every page of this repository has a place in the sidebar", () => {
   const root = fileURLToPath(new URL("../../", import.meta.url));
   assert.doesNotThrow(() => documentationSidebars(root, markdownPages(root), (file) => "/" + file));
 });
+
+test("unverified pages get their own group among the kinds and a mark elsewhere", (t) => {
+  const { root, pages, write, route } = fixture(t);
+  const page = (kind, title) => `---\ntitle: "${title}"\nsummary: "S."\nkind: ${kind}\n---\n\n# ${title}\n`;
+  write("packages/spellkave-world-manifest/docs/patterns/checked.md", page("pattern", "Checked pattern"));
+  write("packages/spellkave-world-manifest/docs/patterns/unchecked.md", page("pattern", "Unchecked pattern"));
+  write("docs/sdk/README.md", "# SDK\n\n## Guides\n\n- [Guide](guide.md)\n- [Loose](loose.md)\n\n## Reference\n\n- [Sample API](../reference/sample.md)\n");
+  write("docs/sdk/loose.md", "# Loose\n");
+  mkdirSync(join(root, "docs/server"), { recursive: true });
+  writeFileSync(join(root, "docs/server/unverified-pages.json"), JSON.stringify([
+    "docs/sdk/loose.md",
+    "packages/spellkave-world-manifest/docs/patterns/unchecked.md",
+  ]));
+  const groups = documentationSidebars(root, pages, route)["/"];
+  const language = groups.find(({ text }) => text === "Language");
+  assert.deepEqual(language.items.map(({ text, items }) => [text, items.map((item) => item.text)]), [
+    ["Patterns", ["Checked pattern"]],
+    ["Unverified (for review)", ["Unchecked pattern"]],
+  ]);
+  const sdk = groups[0].items.find(({ link }) => link === "/docs/sdk/");
+  assert.deepEqual(sdk.items.map(({ text }) => text), ["Guide", "Loose (unverified)"]);
+});

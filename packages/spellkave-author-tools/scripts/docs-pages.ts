@@ -29,7 +29,7 @@ const SDK_EXTRA_PAGES: ReadonlyMap<string, string> = new Map([
 	["docs/maintainers/installed-cli-evidence.md", "evidence/auth-56-installed-cli"],
 ]);
 /** Files in the page folders that are not index pages. */
-const NOT_PAGES = new Set([`${SDK_DOCS_DIR}/authority-surface-matrix.md`, `${MANIFEST_DOCS_DIR}/CLAUDE.md`, `${MANIFEST_DOCS_DIR}/AGENTS.md`]);
+const NOT_PAGES = new Set([`${SDK_DOCS_DIR}/authority-surface-matrix.md`]);
 
 /**
  * A page's id: its path under the page folder without `.md`, except that
@@ -68,15 +68,11 @@ export function readSdkPages(
 	const paths = [...markdownFiles(SDK_DOCS_DIR), ...markdownFiles(MANIFEST_DOCS_DIR), ...SDK_EXTRA_PAGES.keys()].sort();
 	const pages = paths.map((path) => {
 		const { meta, body } = parseDocsPage(read(path), path, "sdk");
-		// An unverified page (see withVerification in docs-corpus.ts) is never
-		// listed, so only its id must hold; a listable page's title too.
-		const id = sdkPageId(path);
-		const listable = meta.example !== undefined || meta.content_status !== undefined || id === "tool-reference" || TEST_BACKED_DOCS[id] !== undefined;
-		checkServedPage(id, listable ? meta.title : "", path);
 		const record: DocsPageRecord = { id: sdkPageId(path), source: "sdk", source_path: path, meta, body };
 		if (meta.example) {
 			record.toml = read(posix.join(posix.dirname(path), meta.example));
 			record.expectedDiagnostics = diagnostics(record.id, record.toml);
+			record.intent = meta.summary;
 		}
 		return record;
 	});
@@ -91,10 +87,15 @@ export function readSdkPages(
 		concept.toml = page.toml;
 		concept.expectedDiagnostics = page.expectedDiagnostics;
 		concept.walkthrough = page.body;
+		concept.intent = page.intent;
 		concept.meta = { ...concept.meta, tags: [...new Set([...concept.meta.tags, ...page.meta.tags])] };
 	}
 	const seen = new Set<string>();
 	for (const page of out) {
+		// An unverified page (see withVerification in docs-served.ts) is never
+		// listed, so only its id must hold; a listable page's title too.
+		const listable = page.toml !== undefined || page.meta.content_status !== undefined || page.id === "tool-reference" || TEST_BACKED_DOCS[page.id] !== undefined;
+		checkServedPage(page.id, listable ? page.meta.title : "", page.source_path);
 		if (seen.has(page.id)) throw new Error(`two SDK pages have the id '${page.id}'`);
 		seen.add(page.id);
 	}

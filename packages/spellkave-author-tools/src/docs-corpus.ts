@@ -11,9 +11,9 @@ import {
 	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
 } from "@spellkave/world-manifest/tooling";
-import { type DocsPageRecord, LANGUAGE_VIEWER_DIR, SERVER_VIEWER_DIR } from "./docs-front-matter";
+import { LANGUAGE_VIEWER_DIR, SERVER_VIEWER_DIR } from "./docs-front-matter";
 import { DOCS_CORPUS_REVISION, DOCS_PAGES } from "./docs-pages.generated";
-import { TEST_BACKED_DOCS } from "./docs-verification";
+import { servedDoc } from "./docs-served";
 
 /**
  * Content identity of the served corpus. Typed as `string`, not as the literal
@@ -26,31 +26,6 @@ export const authoringCorpusRevision: string = DOCS_CORPUS_REVISION;
 /** Kinds that are reference material: fetchable by id, never in the index or hits. */
 const REFERENCE_KINDS: ReadonlySet<AuthoringDocKind> = new Set(["reference"]);
 
-function pageDoc(page: DocsPageRecord): AuthoringDoc {
-	const { meta } = page;
-	return {
-		id: page.id,
-		title: meta.title,
-		kind: meta.kind,
-		summary: meta.summary,
-		tags: meta.tags,
-		body: page.body,
-		source_path: page.source_path,
-		audience: meta.audience,
-		...(meta.content_status || meta.supported_surfaces || meta.feature_prerequisites
-			? {
-					publication: {
-						content_status: meta.content_status ?? "implemented",
-						supported_surfaces: meta.supported_surfaces ?? ["cli", "local-mcp"],
-						...(meta.feature_prerequisites ? { feature_prerequisites: meta.feature_prerequisites } : {}),
-					},
-				}
-			: {}),
-		...(page.toml === undefined ? {} : { toml: page.toml }),
-		...(page.expectedDiagnostics === undefined ? {} : { expectedDiagnostics: page.expectedDiagnostics }),
-		...(page.walkthrough === undefined ? {} : { walkthrough: page.walkthrough }),
-	};
-}
 
 /**
  * Pages verified by origin: the topic pages of the pinned bindings package,
@@ -73,35 +48,11 @@ const SERVER_ORIGIN_IDS: ReadonlySet<string> = new Set(
 	DOCS_PAGES.filter((page) => page.source !== "sdk").map((page) => page.id),
 );
 
-/**
- * An SDK page without a worked manifest or test evidence is unverified: kept
- * for the viewer and direct ids, out of the index and search. Server pages are
- * verified by their origin (see SERVER_ORIGIN_IDS); planned and historical pages keep their status.
- */
-function withVerification(doc: AuthoringDoc): AuthoringDoc {
-	if (
-		SERVER_ORIGIN_IDS.has(doc.id) ||
-		(doc.publication && doc.publication.content_status !== "implemented") ||
-		doc.id === "tool-reference" ||
-		doc.toml !== undefined ||
-		TEST_BACKED_DOCS[doc.id]
-	)
-		return doc;
-	return {
-		...doc,
-		publication: {
-			...doc.publication,
-			content_status: "unverified",
-			supported_surfaces: doc.publication?.supported_surfaces ?? ["cli", "local-mcp"],
-		},
-	};
-}
-
-const DOCS: AuthoringDoc[] = composePublicDocCorpora([DOCS_PAGES.map(pageDoc)]).map(withVerification);
+const DOCS: AuthoringDoc[] = composePublicDocCorpora([DOCS_PAGES.map((page) => servedDoc(page, SERVER_ORIGIN_IDS))]);
 /** Worked examples: SDK pages with a manifest and its checked validator diagnostics. */
-const EXAMPLES: AuthoringExample[] = DOCS.flatMap((doc) =>
-	doc.toml !== undefined && doc.expectedDiagnostics !== undefined
-		? [{ id: doc.id, intent: doc.summary, tags: doc.tags, toml: doc.toml, expectedDiagnostics: doc.expectedDiagnostics }]
+const EXAMPLES: AuthoringExample[] = DOCS_PAGES.flatMap((page) =>
+	page.toml !== undefined && page.expectedDiagnostics !== undefined
+		? [{ id: page.id, intent: page.intent ?? page.meta.summary, tags: page.meta.tags, toml: page.toml, expectedDiagnostics: page.expectedDiagnostics }]
 		: [],
 );
 const BY_ID = new Map(DOCS.map((doc) => [doc.id, doc]));
@@ -274,8 +225,7 @@ export const AUTHOR_DOCS_COLLECTION_ID = "index";
  * unknown id). It names the collection of the caller's view, never a page.
  */
 export function authoringCollectionMetadata(audience: DocsAudience = "author"): DocsMetadata | undefined {
-	// The collection has its own status: the index lists verified pages only,
-	// whatever the status of the `index` page itself.
+	// The collection's status: the index it answers with lists verified pages only.
 	return {
 		document_id: audience === "author" ? AUTHOR_DOCS_COLLECTION_ID : PLAYER_DOCS_COLLECTION_ID,
 		corpus_revision: authoringCorpusRevision,
