@@ -28,7 +28,13 @@ the bearer's own facts silently fails closed (`has_capability` → false).
   Invisibility from the condition) is therefore false. Keep counter-capability
   reads on the actor, as the shipped gates below do.
 
-The remove policy and stacking discipline used below are built into every world.
+The remove policy and stacking discipline used below are authored rows in this
+bundle. `spellkave_define_condition` still defaults `stacking_rule` to
+`core/stacking/single` and `remove_time_policy` to
+`core/remove_policy/independent_lifetime` when neither an explicit id nor the
+matching inline definition is supplied. Those ids are not preloaded. A world
+without those rows needs explicit ids for its own definitions, as below, or
+rows defined with exactly the default ids.
 
 ## Solution
 
@@ -92,12 +98,25 @@ display_name = "See Invisibility"
 actor_kind = "character"
 description = "Can see invisible creatures."
 
+[[stacking_discipline_definitions]]
+bundle_id = "srd"
+discipline_id = "srd/stacking/single"
+display_name = "Single instance"
+stack_count_outcome_source = "1"
+expires_at_tick_outcome_source = "-1"
+
+[[condition_remove_policy_definitions]]
+bundle_id = "srd"
+policy_id = "srd/remove_policy/never"
+display_name = "Never remove by policy"
+remove_predicate_source = "false"
+
 [[condition_definitions]]
 bundle_id = "srd"
 condition_definition_id = "srd/condition/invisible"
 display_name = "Invisible"
-stacking_rule = "core/stacking/single"
-remove_time_policy = "core/remove_policy/independent_lifetime"
+stacking_rule = "srd/stacking/single"
+remove_time_policy = "srd/remove_policy/never"
 gate_predicate_source = "actor.has_capability('srd/capability/see_invisibility') == false"
 modifier_template_id = "srd/condition/invisible/attack_disadvantage"
 
@@ -114,8 +133,10 @@ delta_kind = "Disadvantage"
 With tools, first call `spellkave_define_modifier_target` with
 `{bundle: "srd", target_id: "ResolutionCheck", display_name: "Roll against bearer",
 shape: "Numeric", roll_axis: "Target"}`, then call `spellkave_define_condition`
-with its modifier. A missing target refuses before writing and names the
-explicit definition tool; no target is silently created.
+with its modifier and explicit `stacking_rule` and `remove_time_policy` ids.
+Define the two vocabulary rows first with `spellkave_write_rows`, or include
+`stacking` and `remove_policy` objects carrying those ids in the condition call. A missing target refuses
+before writing and names the explicit definition tool; no target is silently created.
 
 The definition tool refuses a visible target ID owned by another bundle and
 names that owner: add it to `depends_on` and reuse its definition, or pick

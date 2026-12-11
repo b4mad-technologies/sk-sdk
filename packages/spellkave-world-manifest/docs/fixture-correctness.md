@@ -210,7 +210,7 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   in the generator-wins direction) and `demos/build_fixture.toml` privately
   re-declaring `core/stacking/single` / `core/remove_policy/independent_lifetime`
   / `garden/condition/controlled` — a self-contained demo (no `depends_on`) that
-  collided with the world's built-in kernel rows
+  collided with rows already authored by other bundles in the world
   in the normal dev loop; renamed into the demo's own `build_fixture/...`
   namespace instead.
 

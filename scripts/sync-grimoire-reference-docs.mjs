@@ -48,6 +48,8 @@ function emptyWorldReference(text) {
 	const kernelOrRuntime = ["core/remove_policy/", "core/stacking/", "core/dispatch_arg_", "core/entity_id", "core/session_id", "core/distance_to_actor_mm", "core/resolution_roll_modifier", "core/<term>", "core/owned", "core/grounded", "core/contained"];
 	return text.replace(/core\/[A-Za-z0-9_*\/<>.-]+/g, id =>
 		kernelOrRuntime.some(prefix => id.startsWith(prefix)) ? id : id.replace("core/", "garden/"))
+		.replace('| `remove_time_policy` | no | `string` | `"core/remove_policy/independent_lifetime"` |  |', '| `remove_time_policy` | no | `string` | `"core/remove_policy/independent_lifetime"` | Legacy default, also used by spellkave_define_condition; no policy row is preloaded. Pass an explicit bundle-owned id or define a policy with exactly the default id. |')
+		.replace('| `stacking_rule` | no | `string` | `"core/stacking/single"` |  |', '| `stacking_rule` | no | `string` | `"core/stacking/single"` | Legacy default, also used by spellkave_define_condition; no discipline row is preloaded. Pass an explicit bundle-owned id or define a discipline with exactly the default id. |')
 		.replaceAll("authored or core field id", "authored field id")
 		.replace('Core anchor kinds ship as seeded rows under `bundle_id="core"` — modders should NOT re-author those.', "No anchor-kind vocabulary is preloaded; define the kinds your bundle needs.")
 		.replace('The `core` bootstrap ships `standard`/`bonus`/`reaction`/`free`; modders may author their own (e.g. a "swift" channel) with no Rust change (ADR-0018).', "No channels are preloaded; author the channels your rules need (e.g. a primary or swift channel).")
