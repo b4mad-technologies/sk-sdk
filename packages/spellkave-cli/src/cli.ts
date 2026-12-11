@@ -7,7 +7,7 @@ import { runAuthorOperation, authorUsageResult, type AuthorInvocationPorts } fro
 import { renderAuthorResult, resultText } from "./author-operation-render.ts";
 import {
 	openWorldAuthorBinding, guardWorldPort, createWorldPublisherSqlReader, createWorldManifestApplyPort,
-	observeWorldManifestApply, createWorldAuthorManifestPort, createWorldDisclosurePort,
+	observeWorldManifestApply, createWorldAuthorManifestPort, createWorldDisclosurePort, SEED_READ_PATH_PREFIX_REASON,
 } from "@spellkave/host";
 import {
 	AUTHOR_CONNECTED_TOOL_NAMES,
@@ -2420,10 +2420,14 @@ const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOpe
 				io.record({ kind: "seed_result", ok: result.ok, db: result.db, roots: result.total,
 					applied: result.roots.filter(root => root.status === "applied").length,
 					already_applied: result.roots.filter(root => root.status === "already_applied").length });
-				// A rerun meets the roots this run already sealed; only --tolerate-applied lets it pass them.
+				// A rerun meets every root this run found sealed, whether it sealed it now (applied) or
+				// it was sealed before (already_applied); without --tolerate-applied the world refuses both.
 				const sealed = result.roots.some(root => root.status === "applied" || root.status === "already_applied");
 				const tolerate = sealed ? " --tolerate-applied" : "";
-				if (!result.ok && result.roots.some(root => root.code === SEED_LOSS_CHECK_UNAVAILABLE))
+				if (!result.ok && result.roots.some(root => root.code === SEED_LOSS_CHECK_UNAVAILABLE && root.detail?.includes(SEED_READ_PATH_PREFIX_REASON)))
+					io.hint("Next:\n  the world URL has a path, so its entities cannot be checked\n" +
+						`  sk seed <roots...>${tolerate} --replace — skip the check and seed anyway`);
+				else if (!result.ok && result.roots.some(root => root.code === SEED_LOSS_CHECK_UNAVAILABLE))
 					io.hint("Next:\n  sk could not read the world's entities as the publisher; connect with the publishing identity and rerun" +
 						(sealed ? " with --tolerate-applied" : "") + "\n" +
 						`  sk seed <roots...>${tolerate} --replace — skip the check and seed anyway`);

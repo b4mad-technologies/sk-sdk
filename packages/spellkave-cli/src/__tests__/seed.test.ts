@@ -346,6 +346,10 @@ describe("sk seed refuses a root that would delete entities", () => {
 		const hint = await nextHint(fakeWorld([], [["scratch", ["a", "b"]]]), ["seed", CATALOG_DIR, partial]);
 		expect(hint).toContain("add the listed entities");
 		expect(hint).toContain("sk seed <roots...> --tolerate-applied --replace");
+		// A root that was already sealed before this run is refused on a rerun without the flag too.
+		const before = await nextHint(fakeWorld([{ ok: true, alreadyApplied: true }], [["scratch", ["a", "b"]]]),
+			["seed", CATALOG_DIR, partial, "--tolerate-applied"]);
+		expect(before).toContain("sk seed <roots...> --tolerate-applied --replace");
 		const alone = await nextHint(fakeWorld([], [["scratch", ["a", "b"]]]), ["seed", partial]);
 		expect(alone).toContain("sk seed <roots...> --replace");
 		expect(alone).not.toContain("--tolerate-applied");

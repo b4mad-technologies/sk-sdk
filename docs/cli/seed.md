@@ -128,7 +128,8 @@ root that was asked for.
 ```
 
 - `status` is `planned` (dry run), `applied`, `already_applied` or `failed`.
-- `sha256` is the hash of the text that was sent. `digest` is the seal the
+- `sha256` is the hash of the root's flattened text, whether or not it was
+  sent. `digest` is the seal the
   server reports. They differ: the server resolves macros and renders the
   manifest again before it seals.
 - A `failed` record carries the server's `detail` and, when the server

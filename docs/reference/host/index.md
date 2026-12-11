@@ -37,6 +37,7 @@ Entry point: `packages/spellkave-host/src/index.ts`
 - [`PLAY_CONNECT_PHASE_TIMEOUT_MS`](#export-play_connect_phase_timeout_ms)
 - [`PUBLISHER_MAP_TTL_MS`](#export-publisher_map_ttl_ms)
 - [`SEAT_READER_MANIFEST`](#export-seat_reader_manifest)
+- [`SEED_READ_PATH_PREFIX_REASON`](#export-seed_read_path_prefix_reason)
 - [`SeatClaimRefusedError`](#export-seatclaimrefusederror)
 - [`SeatReadOptions`](#export-seatreadoptions)
 - [`SessionAuthenticationError`](#export-sessionauthenticationerror)
@@ -661,6 +662,18 @@ capability navigation adds its own reader set.
 
 ```ts
 const SEAT_READER_MANIFEST: ReaderManifest;
+```
+
+<a id="export-seed_read_path_prefix_reason"></a>
+
+### `SEED_READ_PATH_PREFIX_REASON`
+
+[Source](../../../packages/spellkave-host/src/world-manifest.ts)
+
+Read refusal when the world URL has a path the SQL route may not share with the websocket.
+
+```ts
+const SEED_READ_PATH_PREFIX_REASON = "the world URL has a path prefix; the entity check cannot be sure it reads the same world";
 ```
 
 <a id="export-seatclaimrefusederror"></a>
@@ -1357,9 +1370,10 @@ function createWorldPublisherSqlReader(world: WorldBinding, options: WorldTarget
 [Source](../../../packages/spellkave-host/src/world-manifest.ts)
 
 Whole-manifest apply over an actorless owner's guarded cache and update stream.
-`url` is the address the connection was opened with and `token` its credential;
-the authored-entity read sends its publisher SQL there. Without `url` the
-binding's canonical URL is used, which has lost any trailing slash.
+`url` must be the exact address the connection was opened with and `token` its
+credential; the authored-entity read judges that URL and sends its publisher SQL
+there. Without `url` the read is unavailable: the binding's canonical URL may have
+lost part of the path the websocket uses.
 
 ```ts
 function createWorldSeedPort(world: WorldBinding, options?: {

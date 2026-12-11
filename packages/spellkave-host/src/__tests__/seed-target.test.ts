@@ -194,6 +194,16 @@ describe("readAuthoredEntityKeys", () => {
 		expect(query).toHaveBeenCalledOnce();
 	});
 
+	it("takes values only from the exact manifest_key and bundle_id columns", async () => {
+		const columns = ["manifest_key", "bundle_id", "manifestKey", "bundleId"];
+		const row = { manifest_key: "demo:lost", bundle_id: "demo", manifestKey: "other:lost", bundleId: "other" };
+		expect(await readKeys(fakeWorld(true), ["demo", "other"], reply([row], columns)))
+			.toEqual({ available: true, keys: new Map([["demo", ["lost"]], ["other", []]]) });
+		// A camel-case spelling alone is not the column.
+		expect(await readKeys(fakeWorld(true), ["demo"], reply([{ manifestKey: "demo:lost", bundleId: "demo" }])))
+			.toMatchObject({ available: false });
+	});
+
 	it("is unavailable when the answer names a column twice", async () => {
 		// The decoder keeps the last of two same-named fields, which would hide the first pair.
 		const columns = ["manifest_key", "bundle_id", "manifest_key", "bundle_id"];
@@ -224,23 +234,27 @@ describe("createWorldSeedPort entity read", () => {
 		} as unknown as WorldBinding;
 	}
 
-	it("reads on a root URL and refuses to read under a path prefix, also with one argument", async () => {
+	it("reads only on the exact root URL the connection was opened with", async () => {
 		const { createWorldSeedPort } = await import("../world-manifest");
 		const reader = vi.mocked(createPublisherSqlReader);
 		reader.mockClear();
 		sqlStub.on = true;
-		// The canonical binding URL has lost the trailing slash of https://node.test/tenant/.
-		for (const [world, options] of [
-			[fakeWorld("https://node.test/tenant"), undefined],
-			[fakeWorld("https://node.test/tenant"), { url: "https://node.test/tenant/", token: "t" }],
-		] as const) {
-			const port = await createWorldSeedPort(world, options);
-			expect(await port.readAuthoredEntityKeys(["one"])).toMatchObject({ available: false });
+		try {
+			// Without the opening URL nothing is read, even when the canonical binding URL looks like a root:
+			// canonicalisation may have dropped a path the websocket still uses.
+			const bare = await createWorldSeedPort(fakeWorld("https://gateway.test"));
+			expect(await bare.readAuthoredEntityKeys(["one"])).toMatchObject({
+				available: false, reason: expect.stringContaining("URL the world connection was opened with is unknown") });
+			for (const url of ["https://node.test/tenant/", "https://node.test/tenant", "https://gateway.test//"]) {
+				const port = await createWorldSeedPort(fakeWorld("https://node.test"), { url, token: "t" });
+				expect(await port.readAuthoredEntityKeys(["one"]), url).toMatchObject({ available: false });
+			}
+			expect(reader).not.toHaveBeenCalled();
+			const port = await createWorldSeedPort(fakeWorld("http://127.0.0.1:3000"), { url: "http://localhost:3000/", token: "t" });
+			expect(await port.readAuthoredEntityKeys(["one"])).toEqual({ available: true, keys: new Map([["one", []]]) });
+			expect(reader).toHaveBeenCalledOnce();
+		} finally {
+			sqlStub.on = false;
 		}
-		expect(reader).not.toHaveBeenCalled();
-		const port = await createWorldSeedPort(fakeWorld("http://127.0.0.1:3000"));
-		expect(await port.readAuthoredEntityKeys(["one"])).toEqual({ available: true, keys: new Map([["one", []]]) });
-		expect(reader).toHaveBeenCalledOnce();
-		sqlStub.on = false;
 	});
 });

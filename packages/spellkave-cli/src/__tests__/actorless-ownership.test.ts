@@ -111,6 +111,11 @@ it.each(["http://fixture.invalid/tenant/", "http://fixture.invalid/tenant"])("re
 	const record = captured.out.map((line) => JSON.parse(line))[0];
 	expect(record).toMatchObject({ kind: "seed_root", status: "failed", code: "seed_loss_check_unavailable" });
 	expect(record.detail).toContain("path prefix");
+	const human = collect();
+	expect(await runCli(["--format", "human", "seed", path], human.io)).toBe(2);
+	const hint = human.out.join("\n");
+	expect(hint).toContain("sk seed <roots...> --replace");
+	expect(hint).not.toContain("publishing identity");
 });
 
 it("reads the world's entities on a root URL", async () => {

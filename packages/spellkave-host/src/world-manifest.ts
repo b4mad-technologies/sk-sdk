@@ -67,10 +67,15 @@ export type AuthoredEntityKeysRead =
 
 type SqlQuery = (sql: string) => Promise<PublisherSqlAnswer>;
 
-function rowString(row: Record<string, unknown>, camel: string, snake: string): string | undefined {
-	const value = row[camel] ?? row[snake];
+/** The value of exactly this column, if it is a string. No other spelling counts. */
+function columnString(row: Record<string, unknown>, column: string): string | undefined {
+	const value = Object.hasOwn(row, column) ? row[column] : undefined;
 	return typeof value === "string" ? value : undefined;
 }
+
+/** Read refusal when the world URL has a path the SQL route may not share with the websocket. */
+export const SEED_READ_PATH_PREFIX_REASON =
+	"the world URL has a path prefix; the entity check cannot be sure it reads the same world";
 
 /** Settle with `work`, or reject with the signal's reason as soon as it aborts.
  * Only the wait stops; the work itself keeps its own lifetime. */
@@ -97,7 +102,7 @@ function pathPrefixReason(url: string): string | undefined {
 	}
 	return path === "" || path === "/"
 		? undefined
-		: "the world URL has a path prefix; the entity check cannot be sure it reads the same world";
+		: SEED_READ_PATH_PREFIX_REASON;
 }
 
 /**
@@ -140,8 +145,8 @@ export async function readAuthoredEntityKeys(
 		|| !columns.includes("manifest_key") || !columns.includes("bundle_id"))
 		return { available: false, reason: shape };
 	for (const row of rows) {
-		const manifestKey = rowString(row, "manifestKey", "manifest_key");
-		const bundleId = rowString(row, "bundleId", "bundle_id");
+		const manifestKey = columnString(row, "manifest_key");
+		const bundleId = columnString(row, "bundle_id");
 		// The key is exactly `<bundle_id>:<row key>`; a bundle id may itself contain ':'.
 		if (manifestKey === undefined || bundleId === undefined || !manifestKey.startsWith(`${bundleId}:`))
 			return { available: false, reason: shape };
@@ -151,18 +156,21 @@ export async function readAuthoredEntityKeys(
 }
 
 /** Whole-manifest apply over an actorless owner's guarded cache and update stream.
- * `url` is the address the connection was opened with and `token` its credential;
- * the authored-entity read sends its publisher SQL there. Without `url` the
- * binding's canonical URL is used, which has lost any trailing slash. */
+ * `url` must be the exact address the connection was opened with and `token` its
+ * credential; the authored-entity read judges that URL and sends its publisher SQL
+ * there. Without `url` the read is unavailable: the binding's canonical URL may have
+ * lost part of the path the websocket uses. */
 export async function createWorldSeedPort(world: WorldBinding, options: { url?: string; token?: string } = {}) {
 	await observeWorldManifestApply(world);
-	const url = options.url ?? world.binding.url;
-	const query = () => createWorldPublisherSqlReader(world, { url, db: world.binding.db, token: options.token ?? "" });
+	const { url } = options;
+	const query = () => createWorldPublisherSqlReader(world, { url: url ?? "", db: world.binding.db, token: options.token ?? "" });
 	return guardWorldPort(world, {
 		...seedTargetFromSession({
 			conn: world.session.conn, disconnect: () => world.close(),
 		}, createWorldManifestApplyPort(world)),
-		readAuthoredEntityKeys: (bundleIds: readonly string[], read: { signal?: AbortSignal } = {}) =>
-			readAuthoredEntityKeys(world, bundleIds, query, { url, ...read }),
+		readAuthoredEntityKeys: async (bundleIds: readonly string[], read: { signal?: AbortSignal } = {}): Promise<AuthoredEntityKeysRead> =>
+			url === undefined
+				? { available: false, reason: "the URL the world connection was opened with is unknown; the entity check cannot be sure it reads the same world" }
+				: readAuthoredEntityKeys(world, bundleIds, query, { url, ...read }),
 	});
 }
