@@ -395,28 +395,80 @@ describe("authoring corpus single-source guards", () => {
 		expect(bad, `private source paths in: ${bad.join(", ")}`).toEqual([]);
 	});
 
+	// Readers of the packaged docs cannot open the tracker, the decision records,
+	// the design ledger or private server sources, so the docs must not point there.
+	const PUBLIC_CRATES = "(?:authoring|authoring-wasm|dsl|format|reference-docs|schema|test-data|validate|validate-wasm)";
+	const trackerReferences: [string, RegExp][] = [
+		["decision-record id", /\badr[- ]?\d{3,4}\b/i],
+		["decision-record path", /(?:^|[\s`'"(/])(?:specifications\/)?adr\/\d{3,4}-/m],
+		["design-process path", /\b(?:openspec\/(?:specs|changes)|ledger\/designs)\//],
+		// Work items: a dotted id, an id containing a digit, or any id the text calls a bead
+		// or tracks. Plain `sk-` package, tool and repository names have no digit and no dot.
+		["work-item id", /(?<![\w@/.-])sk-[a-z0-9]{2,8}(?:\.\d+)+(?![\w-])/],
+		["work-item id", /(?<![\w@/.-])sk-(?=[a-z]*\d)[a-z0-9]{3,8}(?![\w.-])/],
+		["work-item id", /\b(?:beads?|tracked (?:in|by)|work item)\s+`?sk-[a-z0-9]/i],
+		["relative work-item id", /[(`]\.\d{2,3}[)`]/],
+		["issue id", /\bISS-?\d+\b/],
+		["issue or pull-request number", /\b(?:PR|pull request|issue|bug)s?\s+#\d+/i],
+		["issue or pull-request number", /`#\d{2,}`/],
+		// A parenthesised number, but not a Markdown link target such as `[step](#12-step)`.
+		["issue or pull-request number", /(?<!\])\(#\d{2,6}(?=[)/,;\s])/],
+		["tracker link", /\b(?:[a-z]+-)?bead:[\w.-]|github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+/],
+		["private source line", new RegExp(`(?<!crates/spellkave-${PUBLIC_CRATES}/[\\w/.-]*)\\b[\\w-]+\\.rs:\\d+`)],
+	];
+	const trackerReference = (text: string): string | undefined =>
+		trackerReferences.find(([, re]) => re.test(text))?.[0];
+
+	it("tracker-reference patterns match made-up references and spare ordinary text", () => {
+		for (const text of [
+			"refused (ADR-9990)",
+			"see adr 0999",
+			"`specifications/adr/9990-made-up.md`",
+			"ledger/designs/made-up.md",
+			"openspec/specs/made-up/spec.md",
+			"bead sk-zzq",
+			"tracked in `sk-qqzz`",
+			"fixed by sk-qq9x",
+			"sk-qqzzx.7.3 owns it",
+			"until (.98)",
+			"remains `.97`",
+			"ISS9999",
+			"PR #99999",
+			"issue #99998",
+			"`#99997`",
+			"(#99996)",
+			"(#99995/#99994)",
+			"[x](vega-bead:sk-qqzzx.1)",
+			"https://github.com/example/repo/issues/99993",
+			"see `madeup_gate.rs:220-231`",
+		])
+			expect(trackerReference(text), text).toBeDefined();
+		for (const text of [
+			"color: #1234; background: #ff00aa",
+			"[step](#1234)",
+			"[step](#12-step)",
+			"the `sk-sdk` repository and `@example/sk-cli`",
+			"sk-grimoire, sk-content and the `sk-op` route",
+			"https://github.com/example/sk-sdk/blob/main/README.md",
+			"`crates/spellkave-dsl/src/made_up.rs:12`",
+			"`MF-VAL-263`, `MF-APPLY-012`, D-6",
+			"0.25 and 1.5",
+			"## 1. Heading",
+		])
+			expect(trackerReference(text), text).toBeUndefined();
+	});
+
 	it("packaged docs name no tracker or design-history reference", () => {
-		// Readers cannot open the tracker, the decision records or the design ledger.
-		const forbidden = [
-			/\bADR-\d+/, // decision-record id
-			/\bsk-(?!sdk(?![\w-]))[a-z0-9]{3,4}(?:\.\d+)*(?![\w-])/, // work-item id
-			/(?:^|[\s(\[,;])#\d{2,5}(?![\w-])/m, // issue or pull-request number
-			/ledger\/designs\//, // design-ledger path
-		];
 		// Synced byte for byte from the public language repository; edited there.
 		const synced = new Set(["dsl-grammar", "manifest-format"]);
 		const bad = listAuthoringDocs()
 			.filter((doc) => !synced.has(doc.id))
-			.filter((doc) => {
-				// Historical captures quote immutable responses; check their prose only.
-				const body =
-					doc.publication?.content_status === "historical"
-						? doc.body.replace(/```[^\n]*\n[\s\S]*?\n```/g, "")
-						: doc.body;
-				const texts = [doc.title, doc.summary, body, doc.walkthrough ?? "", doc.toml ?? ""];
-				return forbidden.some((re) => texts.some((text) => re.test(text)));
-			})
-			.map((doc) => doc.id);
+			.flatMap((doc) =>
+				[doc.title, doc.summary, ...doc.tags, doc.body, doc.walkthrough ?? "", doc.toml ?? ""]
+					.map((text) => trackerReference(text))
+					.filter((kind) => kind !== undefined)
+					.map((kind) => `${doc.id} (${kind})`),
+			);
 		expect(bad, `tracker references in: ${bad.join(", ")}`).toEqual([]);
 	});
 });

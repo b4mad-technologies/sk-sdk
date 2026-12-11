@@ -106,7 +106,7 @@ part of this corpus — see
 | Doc | Summary |
 |---|---|
 | [`evidence/auth-56-hosted-mcp`](./../../../packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp.md) | Versioned native real-caller public guidance capture, independent postconditions and whole-journey cost; no deployed-service claim. |
-| [`evidence/auth-56-hosted-mcp-transcript`](./../../../packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp-transcript.md) | Identity, assertions and cost for the archived AUTH-56 integration run. |
+| [`evidence/auth-56-hosted-mcp-transcript`](./../../../packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp-transcript.md) | Identity, assertions and cost for the archived integration run. |
 | [`evidence/auth-56-installed-cli`](./../../../docs/maintainers/installed-cli-evidence.md) | Historical partial installed-candidate capture; exact artifact, assertions, sanitized transcript and pinned text cost. |
 | [`hosted-authoring-guidance`](./hosted-authoring-guidance.md) | Reference verified local scene setup and the remaining atomic DM hand-over story, with explicit hosted deployment limits. |
 
@@ -151,7 +151,7 @@ part of this corpus — see
 | [`ordered-resource-grants`](./repairs/ordered-resource-grants.md) | consequence_frame_writes execute by ascending ordinal, and each |
 | [`region-scale-geography`](./repairs/region-scale-geography.md) | **Gotcha — a beat brief's "region nodes: ZERO" open flank can go stale the |
 | [`relocate-entity-ungated`](./repairs/relocate-entity-ungated.md) | A consequence that must move an actor somewhere it did NOT choose to walk |
-| [`remove-item-deletes-stack`](./repairs/remove-item-deletes-stack.md) | RemoveItem's quantity split (remove_item.rs::decide_quantity) has two |
+| [`remove-item-deletes-stack`](./repairs/remove-item-deletes-stack.md) | `RemoveItem`'s quantity split has two |
 | [`running-an-authored-act`](./running-an-authored-act.md) | Runbook of non-obvious requirements for an authored act to actually fire through r_manipulate, in bite order. |
 | [`self-eligible-reaction-budget`](./repairs/self-eligible-reaction-budget.md) | The rule, as it stands today. self_eligible = true has two independent |
 | [`sibling-resource-predicate-seeds`](./repairs/sibling-resource-predicate-seeds.md) | **Gotcha — seeding one resource pool does NOT seed a sibling pool with the |
