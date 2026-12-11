@@ -57,6 +57,8 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`PlayerProvisioningOptions`](#export-playerprovisioningoptions)
 - [`PlayerRunObserver`](#export-playerrunobserver)
 - [`PlayerRunObserverOptions`](#export-playerrunobserveroptions)
+- [`PublisherInspection`](#export-publisherinspection)
+- [`PublisherInspectionOptions`](#export-publisherinspectionoptions)
 - [`RUN_EVENTS_ENV`](#export-run_events_env)
 - [`RUN_EVENTS_MAX_BYTES_ENV`](#export-run_events_max_bytes_env)
 - [`RUN_EVENTS_MODES`](#export-run_events_modes)
@@ -118,6 +120,7 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`localCredentialLeaseDeadline`](#export-localcredentialleasedeadline)
 - [`logPath`](#export-logpath)
 - [`openPlayerProvisioning`](#export-openplayerprovisioning)
+- [`openPublisherInspection`](#export-openpublisherinspection)
 - [`otlpLogsHeadersFromEnv`](#export-otlplogsheadersfromenv)
 - [`parseRunEventsMaxBytes`](#export-parseruneventsmaxbytes)
 - [`parseRunEventsMode`](#export-parseruneventsmode)
@@ -1018,6 +1021,41 @@ interface PlayerRunObserverOptions {
     driver?: string;
     experimentId?: string;
     artifactsRoot?: string;
+}
+```
+
+<a id="export-publisherinspection"></a>
+
+### `PublisherInspection`
+
+[Source](../../../packages/spellkave-host/src/node/publisher-inspection.ts)
+
+Read-only publisher SQL over one authenticated connection, which the host owns and closes.
+
+```ts
+interface PublisherInspection {
+    /** Identity of the connected operator, as returned by the authenticated handshake. */
+    readonly identity: string;
+    query(sql: string): Promise<Record<string, unknown>[]>;
+    close(): void;
+}
+```
+
+<a id="export-publisherinspectionoptions"></a>
+
+### `PublisherInspectionOptions`
+
+[Source](../../../packages/spellkave-host/src/node/publisher-inspection.ts)
+
+Explicit target, private credential reader of an operator profile, and setup cancellation.
+
+```ts
+interface PublisherInspectionOptions {
+    readonly url: string;
+    readonly db: string;
+    readonly signal: AbortSignal;
+    readonly operatorProfileName: string;
+    readonly resolveOperatorCredential: () => string;
 }
 ```
 
@@ -2055,6 +2093,18 @@ Host-only setup connection; credentials remain captured in private closures.
 
 ```ts
 function openPlayerProvisioning(options: PlayerProvisioningOptions): Promise<PlayerProvisioning>;
+```
+
+<a id="export-openpublisherinspection"></a>
+
+### `openPublisherInspection`
+
+[Source](../../../packages/spellkave-host/src/node/publisher-inspection.ts)
+
+Open a seatless, authenticated connection for publisher reads. Credentials stay in closures.
+
+```ts
+function openPublisherInspection(options: PublisherInspectionOptions): Promise<PublisherInspection>;
 ```
 
 <a id="export-otlplogsheadersfromenv"></a>
