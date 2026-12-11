@@ -1,7 +1,7 @@
 // Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // Roles are authored content: a manifest defines which capabilities a role
 // holds. `sk explain role` must show that composition by its authored names,
-// `sk diff -k`/`sk apply -k` must export and prune it, and a role definition
+// `sk apply -k` (with and without --dry-run) must export and prune it, and a role definition
 // alone must grant nothing to someone without a binding.
 // Needs a local node (SPELLKAVE_LOCAL_NODE=1); skips otherwise.
 // Spec: AUTH-33-01 (explain a role), AUTH-33-02 (a definition grants nothing).
@@ -250,7 +250,7 @@ capability_ids = ["roles_owner/weather"]
 				["extent-kind", "place_graph"],
 			] as const) {
 				const files = await cli(["--no-target", "explain", kind, id]);
-				const live = await cli(["explain", kind, id, "--target", "live"], unbound.token!);
+				const live = await cli(["explain", kind, id, "--source", "live"], unbound.token!);
 				expect(files.exitCode).toBe(0);
 				expect(live.exitCode).toBe(0);
 				const fileAnswer = files.out.find((r) => r.kind === "explain_result")!;
@@ -436,13 +436,13 @@ capability_ids = ["roles_owner/weather"]
 				exitCode: deniedCli.exitCode,
 			});
 			expect((await cli(["apply", "-k", root])).exitCode).toBe(0);
-			const diff = await cli(["diff", "-k", root]);
+			const diff = await cli(["apply", "-k", root, "--dry-run"]);
 			expect(diff.exitCode).toBe(0);
-			expect(diff.out.find((r) => r.kind === "diff_result")).toMatchObject({
+			expect(diff.out.find((r) => r.kind === "apply_result")).toMatchObject({
 				differences: false,
 				counts: { create: 0, configure: 0, prune: 0 },
 			});
-			const explained = await cli(["explain", "role", "dm", "--target", "live"], unbound.token!);
+			const explained = await cli(["explain", "role", "dm", "--source", "live"], unbound.token!);
 			expect(explained.exitCode).toBe(0);
 			const answer = explained.out.find((r) => r.kind === "explain_result")!;
 			expect(answer.capability_ids).toContain("roles_owner/weather");
@@ -479,7 +479,7 @@ capability_ids = ["roles_owner/weather"]
 					'depends_on = ["roles_owner"]\n',
 			);
 			expect((await cli(["apply", "-k", root, "--prune"])).exitCode).toBe(0);
-			const pruned = await cli(["explain", "role", "dm", "--target", "live"], unbound.token!);
+			const pruned = await cli(["explain", "role", "dm", "--source", "live"], unbound.token!);
 			const after = pruned.out.find((r) => r.kind === "explain_result")!;
 			expect(after.capability_ids).not.toContain("roles_owner/weather");
 			expect(after.definition).toMatchObject({ role_id: "dm", bundle_id: "core" });

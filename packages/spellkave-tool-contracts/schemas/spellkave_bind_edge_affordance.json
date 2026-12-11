@@ -10,39 +10,40 @@
 	"properties": {
 		"from": {
 			"type": "string",
-			"description": "place_edges.from_node_id of an edge that ALREADY exists (workspace, live, or the active target) — this call never creates one. Author it first via spellkave_link_places / spellkave_author_place.",
+			"description": "Node id where the edge starts, e.g. 'tb/out/pad'; the edge '<from>-><to>' must already exist.",
 			"x-source": "derived"
 		},
 		"to": {
 			"type": "string",
-			"description": "place_edges.to_node_id of the same already-existing edge.",
+			"description": "Node id where the edge ends; with `bidirectional` the edge '<to>-><from>' must exist too.",
 			"x-source": "derived"
 		},
 		"affordance_template_id": {
 			"type": "string",
-			"description": "place_edge_affordance.affordance_template_id — must already resolve to an authored affordance_templates row (workspace, live, or the active target); this call does not auto-create it.",
+			"description": "Affordance template id, e.g. 'srd/affordance/step'; it must already exist, the call never creates it.",
 			"x-source": "derived"
 		},
 		"bindings_json": {
 			"type": "string",
-			"description": "place_edge_affordance.bindings_json (default \"\"). e.g. '{\"movement_reach_resource\":\"srd/speed-walk\"}' for srd Step.",
+			"description": "Binding JSON stored on the row, e.g. '{\"movement_reach_resource\":\"srd/speed-walk\"}'; default ''.",
 			"x-source": "derived"
 		},
 		"mode_id": {
 			"type": "string",
-			"description": "place_edge_affordance.mode_id (ADR-0101 D-1, default \"\" — the implicit default mode). An open author-chosen id (e.g. \"fly\", \"swim\") — rows sharing one (edge_key, mode_id) AND-join (all must pass); distinct mode_ids on the SAME edge OR (the cheapest passing mode charges and supplies the long-running-move session). Upserts by (edge_key, affordance_template_id, mode_id) — the SAME template under two different mode_ids on one edge is a sibling row, not a replace.",
+			"description": "Traversal mode of the row, an id you choose, e.g. 'fly'; default '' (the default mode). One template under two mode_ids on one edge gets a warning.",
 			"x-source": "derived"
 		},
 		"bidirectional": {
 			"type": "boolean",
-			"description": "Attach to both from->to and to->from edges (default true) — mirrors spellkave_link_places' own default. Both edges must already exist when true. Pass false to bind only the from->to direction.",
+			"description": "Default true: bind both '<from>-><to>' and '<to>-><from>'; false binds only the first.",
 			"x-source": "derived"
 		},
 		"inherit_movement_default": {
 			"type": "boolean",
-			"description": "place_edges.inherit_movement_default (ADR-0101 D-1, schema default true) — REPLACES the flag on every already-existing edge this call targets (from->to, and to->from too when bidirectional). false means the edge owns its FULL mode set from its own place_edge_affordance rows alone (the fly-only-chasm idiom); true (or omitting this param) leaves/restores the resolved bundle/graph movement_default in play. Requires the edge to already be an authored [[place_edges]] row IN THIS WORKSPACE (not just live/target) — this is a whole-row re-author under the hood, so it needs the edge's other columns already in hand to avoid silently dropping them.",
+			"description": "Also set the edges' inherit_movement_default: false keeps the bundle and graph movement default off them, true lets it apply. Only for edges in the scratch workspace; a later spellkave_link_places or spellkave_author_place call that writes the edge resets it to true.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

@@ -80,8 +80,8 @@ async function inspectManifestOf(workspace: ReturnType<typeof fakeWorkspace>) {
 // getting-started-with-verbs.md
 // ---------------------------------------------------------------------------
 
-describe("getting-started-with-verbs.md — the 4-call fireball flow", () => {
-	// DOC-PROMISE: getting-started-with-verbs#the-4-call-fireball-flow
+describe("getting-started-with-verbs.md — the fireball flow", () => {
+	// DOC-PROMISE: getting-started-with-verbs#the-fireball-flow
 	it("the doc's own 4 write calls + apply produce a manifest that validates with ZERO diagnostics", async () => {
 		const workspace = fakeWorkspace(null);
 		let applied: string | undefined;
@@ -115,15 +115,21 @@ describe("getting-started-with-verbs.md — the 4-call fireball flow", () => {
 		});
 
 		// Step 3 — place actors, exactly the doc's own params.
-		const spawnResult = await toolByName(context, "spellkave_place_actor").execute("call-3", {
+		const spawnResult = await toolByName(context, "spellkave_place").execute("call-3", {
+			as: "actor",
 			bundle: "aoe_blast",
 			kind: "npc",
-			placements: [
-				{ at: "aoe_blast/center", count: 3 },
-				{ at: "aoe_blast/fringe", count: 1 },
-			],
+			at: "aoe_blast/center",
+			count: 3,
+		});
+		const fringeResult = await toolByName(context, "spellkave_place").execute("call-3b", {
+			as: "actor",
+			bundle: "aoe_blast",
+			kind: "npc",
+			at: "aoe_blast/fringe",
 		});
 		const entityKeys = (spawnResult.details as VerbResult).entity_keys as string[];
+		expect((fringeResult.details as VerbResult).entity_keys).toEqual(["aoe_blast/npc_4"]);
 		// The doc's own worked example names this literal key — if the placement
 		// slug/numbering scheme ever changes, this promise (and the doc's own
 		// `grant_to` example) goes red here, not silently in prose.
@@ -134,14 +140,14 @@ describe("getting-started-with-verbs.md — the 4-call fireball flow", () => {
 		await toolByName(context, "spellkave_define_behavior").execute("call-4", {
 			bundle: "aoe_blast",
 			id: "firebloom",
-			grant_to: "aoe_blast/npc_1",
-			offered_when: { reach: "same_node" },
+			grant_to: ["aoe_blast/npc_1"],
 			action_class: "spell",
 			effect: {
-				primitive: "ForEachActorInRadius",
+				primitive: "ModifyResource",
+				resource: "aoe_blast/hp",
+				delta: "-d6",
 				shape: { id: "core/area/node_ball", radius: 0 },
 				per_target_gate: "d20 < 13",
-				write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d6" },
 			},
 		});
 
@@ -189,8 +195,8 @@ describe("getting-started-with-verbs.md — smart defaults", () => {
 	});
 });
 
-describe("tool-reference.md — spellkave_place_actor name_prefix", () => {
-	// DOC-PROMISE: tool-reference#spellkave_place_actor
+describe("tool-reference.md — spellkave_place name_prefix", () => {
+	// DOC-PROMISE: tool-reference#spellkave_place
 	it("`name_prefix` replaces the title-cased identity half and keeps the ordinal", async () => {
 		const workspace = fakeWorkspace(null);
 		const context = contextWith({ workspace });
@@ -199,7 +205,8 @@ describe("tool-reference.md — spellkave_place_actor name_prefix", () => {
 			nodes: [{ id: "kavemouth/stonebridge/bridge_mid", name: "Bridge Mid" }],
 			edges: [],
 		});
-		await toolByName(context, "spellkave_place_actor").execute("place-wolves", {
+		await toolByName(context, "spellkave_place").execute("place-wolves", {
+			as: "actor",
 			bundle: "kavemouth",
 			kind: "npc",
 			at: "kavemouth/stonebridge/bridge_mid",

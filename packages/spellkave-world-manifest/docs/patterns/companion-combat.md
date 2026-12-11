@@ -14,7 +14,7 @@ optionally spend a healing consumable when the hero is bloodied.
 
 - Follow already exists as seat policy (`companion-follow`) with no pathfinding
   FrameWriteOp.
-- Combat roles are content-free data (`@spellkave/adventure-runtime/npc-kinds`), run by the Rust NPC host's kinds (`crates/spellkave-npc-host`; the TypeScript brains were deleted, sk-jay0.1.55.60.8).
+- Combat roles are content-free data (`@spellkave/adventure-runtime/npc-kinds`), run by the Rust NPC host's kinds (the TypeScript brains were deleted).
 - Ally vs foe identity is host-owned (the brain must not invent factions).
 - Healing is "if a matching heal affordance is offered for the ally" —
   inventory is expressed by the palette, not a second inventory protocol
@@ -23,7 +23,7 @@ optionally spend a healing consumable when the hero is bloodied.
   drinker, so a heal dispatched at the ally never matches it. Caddoc, the
   rogue and Hesper still wire `srd/consume` as their heal id (so it lights up
   if an administer verb lands); until then their heal branch does not fire
-  (`npcs/quests/hesper.ts:61-68`; tracked as `sk-jay0.1.23.35.7`). A heal
+  (`npcs/quests/hesper.ts:61-68`). A heal
   that works today needs an ally-targeted verb such as
   `srd/spell/cure-wounds/cast`.
 - Speech lines (join / combat join) are app-owned.
@@ -35,7 +35,7 @@ Two shipped shapes use it:
 
 - **Companion kind** (the Rust host's `companion` kind; formerly `createCompanionBrain`): Caddoc
   (`healer`) and Aldwin's rogue (`skirmisher`) — steps 1–6 below.
-- **Shared player runtime kit** (Hesper, sk-jay0.1.23.12): Hesper no longer
+- **Shared player runtime kit** (Hesper): Hesper no longer
   has a brain of her own. She runs the host's shared player runtime (the TypeScript
   `buildPlayerRuntimeSeat` was deleted); the archer role brain is her combat-cycle
   `tacticalOverride` (hero never a target), and the join is a policy switch
@@ -60,9 +60,9 @@ Companion brain steps:
 
 A later companion is **configuration only**: `{ role, isCompanion, speech,
 allyTargetRef, readAllyNodeId, readSelfNodeId, world, actions }` (plus the
-optional `heal` overlay) — no new brain module (sk-609b.15).
+optional `heal` overlay) — no new brain module.
 
-Storyline slots (sk-609b.15): **Aldwin's rogue** (`skirmisher`) at hero L2;
+Storyline slots: **Aldwin's rogue** (`skirmisher`) at hero L2;
 **Hesper** (`archer`) after Q6; **Caddoc** (`healer`) after Q10. See
 `kavemouth-party.md` in `sk-content`.
 
@@ -90,7 +90,7 @@ createCompanionBrain({
 
 ## Proof
 
-- Offline simulation: the Rust host's companion engine tests (`crates/spellkave-npc-host`).
+- Offline simulation: the Rust host's companion engine tests.
 - Live representative: `packages/spellkave-srd-cc/src/test/live-self-seeding/mechanics/party-mill-fight.test.ts` (companion seats in a real multi-NPC fight). The never-the-hero and follow-after-session claims are proven offline only, in the companion-brain test above
 
 ## Related
@@ -111,4 +111,4 @@ createCompanionBrain({
 - **Aldwin's Blade** (rogue skirmisher, companion brain) after hero L2 dialog offer.
 - **Hesper of the Lodge** (archer, player-runtime kit) after Q6; fights in Q7 warren.
 - **Brother Caddoc** (healer, companion brain) after Q10 — heal branch
-  inert until an administer verb exists (`sk-jay0.1.23.35.7`).
+  inert until an administer verb exists.

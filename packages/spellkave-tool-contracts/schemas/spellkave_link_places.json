@@ -9,59 +9,40 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "bundle_id stamped on generated edges. Omit to fall back to `context.defaultBundle`.",
+			"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
 			"x-source": "derived"
 		},
 		"from": {
 			"type": "string",
-			"description": "Fully-qualified place_node id (must already exist in workspace/target).",
+			"description": "Exact id of the place node where the edge starts, e.g. 'tb/out/pad'. It must already be in the scratch workspace.",
 			"x-source": "derived"
 		},
 		"to": {
 			"type": "string",
-			"description": "Fully-qualified place_node id (must already exist in workspace/target).",
+			"description": "Exact id of the place node where the edge ends; it must already be in the scratch workspace and differ from from.",
 			"x-source": "derived"
 		},
 		"bidirectional": {
 			"type": "boolean",
-			"description": "Author reverse edge too (default true).",
+			"description": "Also create the edge from to back to from. Defaults to true; pass false for a one-way edge.",
 			"x-source": "derived"
 		},
 		"substrate_crossing": {
 			"type": "boolean",
-			"description": "Force substrate_crossing. Omit to auto: true when the two nodes' substrates differ, or when they belong to different place_graphs (cross-graph portal).",
-			"x-source": "derived"
-		},
-		"portal": {
-			"type": "boolean",
-			"description": "Attach a place_edge_affordance on each edge (default FALSE, ADR-0101 — ordinary edges inherit the bundle/graph movement_default instead, no per-edge row needed). Pass true only to attach a special affordance right at creation time; template defaults to core/affordance/traverse_open_portal unless affordance_template_id is set.",
-			"x-source": "derived"
-		},
-		"affordance_template_id": {
-			"type": "string",
-			"description": "place_edge_affordance.affordance_template_id when portal is true (portal defaults to false — see that field). Default \"core/affordance/traverse_open_portal\" when portal is true and this is omitted. Self-sufficient packs pass e.g. \"srd/affordance/step\".",
-			"x-source": "derived"
-		},
-		"bindings_json": {
-			"type": "string",
-			"description": "place_edge_affordance.bindings_json when portal is true (default \"\"). e.g. '{\"movement_reach_resource\":\"srd/speed-walk\",\"long_running_move_session\":\"srd/long_running_move\"}' for srd Step.",
-			"x-source": "derived"
-		},
-		"door": {
-			"type": "boolean",
-			"description": "If true, attach metadata namespace place.door on each edge_key (inert; locks later).",
+			"description": "Mark the edges as crossing between substrates, such as outdoor to indoor. Omit to set it when the two nodes are in different graphs, or when both name a substrate and they differ.",
 			"x-source": "derived"
 		},
 		"description": {
 			"type": "string",
-			"description": "Optional edge description.",
+			"description": "Text stored on each edge this call writes, e.g. 'a drafty doorway'; omitted, those edges have none.",
 			"x-source": "derived"
 		},
 		"cell_anchor": {
 			"type": "string",
-			"description": "H3 res10 cell anchor as decimal u64 string for substrate_crossing edges (MF-VAL-102). Omit to use dummy 1 (legacy); outdoor portals should pass a real cell.",
+			"description": "H3 cell of the crossing as a decimal string, e.g. '622051492129996799', written as given on substrate-crossing edges only. Pass the real resolution-10 cell: omitted or '0', the edges get the placeholder 1.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_action",
 	"label": "Define Action (verb)",
-	"description": "Author ONE action_definitions row (+ action_definition_tag satellites) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated action to a `grant_to` caster). `required_capability` must already resolve (workspace, live, or the active target) — this verb never auto-creates it (use spellkave_define_capability first). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale.",
+	"description": "Write one action definition '<bundle>/<id>' with its tags, naming the capability it requires and its consequence ids; it grants nothing and writes no affordance. Use it for an action that spellkave_define_affordance names in `manipulation_action_id`, or for a reaction, which needs no affordance; spellkave_define_action_verb writes an action with its outcome, affordance and success consequence, and spellkave_define_behavior writes a whole ability and grants it. `required_capability` must already exist in the scratch workspace, the live world or the active target; the consequence ids are not checked, so write them with spellkave_define_consequence. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -12,31 +12,32 @@
 		"properties": {
 			"bundle": {
 				"type": "string",
-				"description": "bundle_id stamped on the action_definitions row. Omit to fall back to `context.defaultBundle` (#1968 smart default)."
+				"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
 			},
 			"id": {
 				"type": "string",
-				"description": "Local action_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='pickup' -> 'core/pickup')."
+				"description": "Local part of the action id: the call writes '<bundle>/<id>', e.g. 'trigger_plate' gives 'aoe_blast/trigger_plate'."
 			},
 			"required_capability": {
 				"type": "string",
-				"description": "action_definitions.required_capability — an ALREADY-authored capability_definitions id (workspace, live, or the active target, e.g. via spellkave_define_capability) this call never creates."
+				"description": "Capability the action requires, e.g. 'aoe_blast/trigger/plate'. It must be non-empty and already exist in the scratch workspace, the live world or the active target, or the call is refused; spellkave_define_action_verb writes an action without one."
 			},
 			"on_success": {
 				"type": "string",
-				"description": "action_definitions.on_success — the consequence_templates id (e.g. via spellkave_define_consequence) applied when this action resolves successfully."
+				"description": "Consequence template id for a success, e.g. 'aoe_blast/trap/plate/success'; the call does not check that it exists, so write it with spellkave_define_consequence."
 			},
 			"on_failure": {
 				"type": "string",
-				"description": "action_definitions.on_failure — the consequence_templates id applied on failure. Omit for none (schema default: empty string)."
+				"description": "Consequence template id for a failure, default '' (none); required with resolution_mode 'Stochastic' (MF-VAL-348)."
 			},
 			"display_name": {
 				"type": "string",
-				"description": "action_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default)."
+				"description": "Name of the action, default the id in title case, e.g. 'Trigger Plate' for 'trigger_plate'."
 			},
 			"cost_time_ms": {
-				"type": "number",
-				"description": "action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered."
+				"type": "integer",
+				"minimum": 0,
+				"description": "Fiction time the action costs in milliseconds, default 0. Above 5000 validation requires `session_def_id` (MF-VAL-395); spellkave_docs doc=action-economy and doc=long-running-actions explain how the time is spent."
 			},
 			"resolution_mode": {
 				"anyOf": [
@@ -53,66 +54,69 @@
 						"const": "Deferred"
 					}
 				],
-				"description": "action_definitions.resolution_mode. Omit for the schema default ('Deterministic')."
+				"description": "Default 'Deterministic'. 'Stochastic' requires a non-empty `resolution_predicate_source` and an `on_failure` (MF-VAL-348)."
 			},
 			"resolution_predicate_source": {
 				"type": "string",
-				"description": "action_definitions.resolution_predicate_source — authored boolean DSL for Stochastic resolution. Omit for empty (Deterministic/Deferred)."
+				"description": "Bool DSL roll expression stored for a 'Stochastic' action, e.g. 'd20 >= 13'; default ''. spellkave_docs doc=patterns/offer-vs-resolution-roll explains why the roll belongs here, not in the predicate."
 			},
 			"resolution_scope": {
 				"type": "string",
-				"description": "action_definitions.resolution_scope — open authored id selecting scoped actor-side roll modifiers. Omit for no narrow scope."
+				"description": "Resolution scope id stored on the action, e.g. 'srd/attack_roll'; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate shows a modifier target that a matching scope selects."
 			},
 			"non_steering": {
 				"type": "boolean",
-				"description": "Explicit author assertion that target effects are cooperative/non-steering and need no target claim. Omit/false for conservative automatic classification; marking a hostile effect true is a content bug."
+				"description": "true marks the action's writes on its target as non-steering; default false. spellkave_docs doc=patterns/operable-door sets it on cooperative world-state actions; never set it for a hostile effect."
 			},
 			"session_def_id": {
 				"type": "string",
-				"description": "action_definitions.session_def_id. Required when the action costs time and promotes to a session (MF-VAL-395); otherwise omit for the schema default (empty string)."
+				"description": "Session definition id, required when `cost_time_ms` is above 5000 (MF-VAL-395); write it with spellkave_define_session. Default ''."
 			},
 			"resumable": {
 				"type": "boolean",
-				"description": "action_definitions.resumable (#2022) — interrupted long-running progress is credited on the next matching promotion (same actor, action, target). Omit for the schema default (false)."
+				"description": "Stored on the action, default false; spellkave_docs doc=long-running-actions explains how true credits an interrupted session's progress to the next one."
 			},
 			"self_eligible": {
 				"type": "boolean",
-				"description": "action_definitions.self_eligible. Omit for the schema default (false)."
+				"description": "true lets the acting actor target itself; default false. On a reaction it also makes the actor a candidate reactor, and the success consequence then needs a ModifyResource budget or the action a `spends_channel` (MF-VAL-263; spellkave_docs doc=self-eligible-reaction-budget)."
 			},
 			"self_only": {
 				"type": "boolean",
-				"description": "action_definitions.self_only (ADR-0075). Omit for the schema default (false)."
+				"description": "true refuses every target but the acting actor; default false. Set `self_eligible` too: the SDK's NPC brain lets an actor target itself only with `self_eligible`."
 			},
 			"spends_channel": {
 				"type": "string",
-				"description": "action_definitions.spends_channel — an open FK into economy_channel_definitions.id (action-economy budgeting). Omit for unmetered (schema default: absent)."
+				"description": "Economy channel id stored on the action, e.g. 'srd/economy_channel/primary'; omit for none. spellkave_docs doc=action-economy keeps the same id on the affordance, which spellkave_define_action_verb or spellkave_write_rows writes."
 			},
 			"reaction_eligibility": {
 				"type": "string",
-				"description": "action_definitions.reaction_eligibility — a DSL predicate over a candidate reactor (§8.4 WHO axis). Omit for not-a-reaction-candidate (schema default: absent)."
+				"description": "Bool DSL expression over a candidate reactor, e.g. \"actor.has_capability('aoe_blast/trigger/plate')\". With it or `reaction_trigger` the action is a reaction (spellkave_docs doc=patterns/post-commit-hit-reaction); omit both for an ordinary action."
 			},
 			"reaction_window_ms": {
-				"type": "number",
-				"description": "action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set."
+				"type": "integer",
+				"minimum": 0,
+				"description": "Reaction window length in milliseconds stored on the action, e.g. 3000; omit to store none."
 			},
 			"reaction_trigger": {
 				"type": "string",
-				"description": "action_definitions.reaction_trigger — a DSL predicate over the triggering event (§8.4 WHAT axis). Omit to provoke on every co-located trigger (schema default: absent)."
+				"description": "Bool DSL expression over the triggering event, e.g. \"$event.kind == 'r_move'\"; omit for none. Reading world.* or session.* is refused (MF-VAL-239)."
 			},
 			"description": {
 				"type": "string",
-				"description": "action_definitions.description (#1968 first-class column)."
+				"description": "Free-text description stored on the row."
 			},
 			"tags": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "One action_definition_tag row per tag."
+				"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "actions",
 	"roles": [
 		"AUTHOR"
 	],

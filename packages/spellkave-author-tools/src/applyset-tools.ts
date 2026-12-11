@@ -4,9 +4,9 @@ import {
 	scopedComparableIdentities,
 	scopedComparableManifest,
 } from "@spellkave/world-manifest/tooling";
-// `spellkave_applyset_diff` / `spellkave_applyset_apply` (ADR-0145, ADR-0144
-// D-9; openspec change `sk-diff-apply`): the kubectl client-side apply loop
-// for Spellkave manifests. `sk diff -k` / `sk apply -k` project these tools.
+// `spellkave_applyset_apply` (ADR-0145, ADR-0144 D-9; openspec change
+// `sk-diff-apply`): the kubectl client-side apply loop for Spellkave
+// manifests; `dry_run` is the diff. `sk apply -k` projects this tool.
 //
 // This module only orchestrates: it reads the root and the include files the
 // Rust core names, reads the applyset memory and the live exports through host
@@ -16,8 +16,6 @@ import {
 import {
 	APPLYSET_APPLY_PARAMS,
 	APPLYSET_APPLY_TOOL,
-	APPLYSET_DIFF_PARAMS,
-	APPLYSET_DIFF_TOOL,
 } from "@spellkave/tool-contracts/schemas";
 import type { FilesystemPort, NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
 import {
@@ -58,8 +56,8 @@ export interface ApplyBundleCall {
 }
 
 /**
- * Host port for the applyset memory and `r_apply_bundle`. Absent = the two
- * applyset tools refuse as not connected.
+ * Host port for the applyset memory and `r_apply_bundle`. Absent = the
+ * applyset tool refuses as not connected.
  */
 export interface ApplysetPort {
 	/** The world's memory of one applyset, or `null` when it has none. */
@@ -216,7 +214,7 @@ async function computeApplyset(
 	if (root.applyset === null) {
 		throw new Error(
 			`${tool}: MF-APPLYSET-LOAD: '${root.file}' declares no applyset; ` +
-				'add a top-level `applyset = "<name>"` to the root manifest (ADR-0145).',
+				'add a top-level `applyset = "<name>"` to the root manifest.',
 		);
 	}
 	const dependencies = (params.dep ?? []).map((dep) => {
@@ -431,52 +429,27 @@ function diffDetails(kind: string, { out, counts, live }: ApplysetComputation) {
 	};
 }
 
-export const applysetDiffToolDef = defineTool<
-	AuthorToolContext,
-	typeof APPLYSET_DIFF_PARAMS,
-	unknown,
-	NodeToolCapabilities
->({
-	contract: APPLYSET_DIFF_TOOL,
-	schema: APPLYSET_DIFF_PARAMS,
-	run: async (
-		context: AuthorToolContext,
-		params: Static<typeof APPLYSET_DIFF_PARAMS>,
-		_toolCallId,
-		capabilities,
-	) => {
-		const computed = await computeApplyset(
-			context,
-			capabilities?.node?.filesystem,
-			APPLYSET_DIFF_TOOL,
-			params,
-			params.prune === true,
-		);
-		const base = diffDetails("applyset_diff", computed);
-		if (params.prune !== true) return toolResult(base);
-		const port = context.applyset as ApplysetPort;
-		const memory = await port.readApplyset(computed.out.applyset);
-		const hasEntityPrune = computed.out.rows.some(
-			(row) => row.class === "prune" && row.kind === "entities",
-		);
-		const inspected =
-			port.readsAsPublisher?.() === false && hasEntityPrune
-				? {
-						cannotLook: "scope_prune_unsupported: entity prune preview requires publisher closure",
-						added: [],
-					}
-				: inspectPrunedEntities(port, computed.out, memory, true);
-		return toolResult({
-			...base,
-			prune: true,
-			sent: false,
-			world_added_rows: worldAddedMap(inspected.added),
-			...(inspected.cannotLook === false
-				? {}
-				: { ok: false, error: `cannot look: ${inspected.cannotLook}` }),
-		});
-	},
-});
+/**
+ * The dry-run prune preview: world-added rows on each entity the apply would
+ * retract, or a refusal when they cannot be read.
+ */
+async function prunePreview(port: ApplysetPort, out: ApplysetDiffOutput) {
+	const memory = await port.readApplyset(out.applyset);
+	const hasEntityPrune = out.rows.some((row) => row.class === "prune" && row.kind === "entities");
+	const inspected =
+		port.readsAsPublisher?.() === false && hasEntityPrune
+			? {
+					cannotLook: "scope_prune_unsupported: entity prune preview requires publisher closure",
+					added: [],
+				}
+			: inspectPrunedEntities(port, out, memory, true);
+	return {
+		world_added_rows: worldAddedMap(inspected.added),
+		...(inspected.cannotLook === false
+			? {}
+			: { ok: false, error: `cannot look: ${inspected.cannotLook}` }),
+	};
+}
 
 const RESULT_FOR: Record<ApplysetRowClass, string> = {
 	create: "created",
@@ -640,7 +613,10 @@ export const applysetApplyToolDef = defineTool<
 			dry_run: params.dry_run === true,
 			prune_candidates: pruneCandidates,
 		};
-		if (params.dry_run === true) return toolResult({ ...report, sent: false });
+		if (params.dry_run === true) {
+			const preview = prune ? await prunePreview(context.applyset as ApplysetPort, out) : {};
+			return toolResult({ ...report, sent: false, ...preview });
+		}
 		if (out.diagnostics.length > 0) {
 			return toolResult({
 				...report,
@@ -677,7 +653,7 @@ export const applysetApplyToolDef = defineTool<
 				...report,
 				ok: false,
 				sent: false,
-				error: `seal row drift not checked (${uncheckedSeals.join(", ")}); pass --force to re-seal`,
+				error: `seal row drift not checked (${uncheckedSeals.join(", ")}); set force: true to re-seal`,
 			});
 		}
 		if (out.conflicts.length > 0 && params.force !== true) {
@@ -685,7 +661,7 @@ export const applysetApplyToolDef = defineTool<
 				...report,
 				ok: false,
 				sent: false,
-				error: `${out.conflicts.length} row(s) changed in the world since the last apply; pass --force to write the files' rows`,
+				error: `${out.conflicts.length} row(s) changed in the world since the last apply; set force: true to write the files' rows`,
 			});
 		}
 		if (!out.send) {
@@ -714,7 +690,7 @@ export const applysetApplyToolDef = defineTool<
 				...report,
 				ok: false,
 				sent: false,
-				error: "world-added rows on pruned entities; pass --force to retract them",
+				error: "world-added rows on pruned entities; set force: true to retract them",
 				world_added_rows: worldAddedMap(inspected.added),
 			});
 		}

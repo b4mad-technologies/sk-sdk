@@ -38,7 +38,7 @@ Two audiences, two registries, one CLI:
 
 | Facing | What it is | Connection | Examples |
 |---|---|---|---|
-| **AUTHOR** | edit a world's content off a manifest — place entities and actors, define capabilities, write rows, evaluate DSL formulas offline, validate/lint/render TOML | offline by default; `apply_manifest_delta` needs a flush destination and `export` a live connection | `sk query`, `sk eval`, `sk place_entity`, `sk define_capability`, `sk validate`, `sk patch` |
+| **AUTHOR** | edit a world's content off a manifest — place entities and actors, define capabilities, write rows, evaluate DSL formulas offline, validate/lint/render TOML | offline by default; `apply_manifest_delta` needs a flush destination and `export` a live connection | `sk query`, `sk eval`, `sk place`, `sk define_capability`, `sk validate`, `sk patch` |
 | **PLAYER** | perceive and act as one connected in-world actor — see the scene, check inventory, take an affordance action, react | always connected, through a background session daemon | `sk scene`, `sk move`, `sk inventory`, `sk react_option` |
 
 Run `sk list` for the registry, `sk help` for a summary of both halves, and
@@ -192,7 +192,7 @@ sk [global options] <tool> [--flag value ...]
 sk [global options] <tool> --json '{"param": "value"}'
 sk <file command> <manifest.toml> [...]
 sk explain role dm             authored role capabilities and bundle contributions
-sk explain capability frontier.pace_time --target live
+sk explain capability frontier.pace_time --source live
 sk explain extent-kind place_graph --human
 sk eval <expr> [--kind predicate|int|text] [--facts <json>] [--dice <faces...>]
 sk session list                session-daemon inventory

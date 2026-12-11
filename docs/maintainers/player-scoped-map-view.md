@@ -186,7 +186,7 @@ required for this PR.
   `createPlayerMapGraphTool` factory.
 - `packages/spellkave-tool-contracts/src/schemas.ts` —
   `SPELLKAVE_PLAYER_MAP_TOOL` + `PLAYER_MAP_PARAMS` (a subset of AUTHOR's
-  params: `graph`, `slice`, `z`, `z_tolerance`, `terminal` — no `target`, no
+  params: `graph`, `slice`, `z`, `z_tolerance`, `terminal` — no `source`, no
   `lod`; PLAYER is always live+self-scoped, and occupancy badges never apply
   per decision 2).
 - Tests: `packages/spellkave-host/src/player-tools/__tests__/

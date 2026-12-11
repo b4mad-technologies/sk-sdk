@@ -20,17 +20,19 @@ import { renderSceneToolDef, type ScenesPort, stageSceneToolDef } from "./scene-
 //
 
 import type { InstanceRead } from "@spellkave/world-model/instance-read";
-import type { DocsMetadata } from "@spellkave/world-model/docs-metadata";
+import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
 	AUTHOR_TOOL_NAMES,
 	type DocsVersionEvidence,
+	TOOL_GROUP_IDS,
+	TOOL_GROUPS,
+	toolContractsForGroups,
 	withDocsVersionEvidence,
 } from "@spellkave/tool-contracts";
 import {
 	APPLY_MANIFEST_DELTA_PARAMS,
 	APPLY_MANIFEST_DELTA_TOOL,
 	APPLYSET_APPLY_TOOL,
-	APPLYSET_DIFF_TOOL,
 	CAN_I_TOOL,
 	DECLARE_INEXPRESSIBLE_TOOL,
 	DESCRIBE_TOOL,
@@ -55,15 +57,17 @@ import {
 	type NodeToolCapabilities,
 } from "@spellkave/tool-contracts/runtime";
 import {
+	authoringCollectionMetadata,
 	authoringDocMetadata,
 	type Diagnostic,
 	type DiffOnlyFilter,
 	diffManifests,
-	extractAuthoringDocSection,
 	filteredRowCount,
+	findAuthoringDocSection,
 	filterManifestForActor,
 	flattenManifestDiff,
 	inspectManifest,
+	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
 	listAuthoringDocs,
@@ -86,13 +90,12 @@ import {
 import { type OperationContext } from "@spellkave/tool-contracts/operation";
 import { createAuthorFacingOperations } from "./operations.ts";
 import type { Static, TSchema } from "typebox";
-import { type ApplysetPort, applysetApplyToolDef, applysetDiffToolDef } from "./applyset-tools";
-import { type AuthorTargetRef, resolveAuthorTarget } from "./author-target";
+import { type ApplysetPort, applysetApplyToolDef } from "./applyset-tools";
+import { type AuthorTargetRef, type AuthorTargetRemoveResult, resolveAuthorTarget } from "./author-target";
+import { removalValidationDetail, removeEntityFromScratch } from "./remove-entity.ts";
 import {
-	ANNOTATE_PLACE_TOOL,
 	ATTACH_MAP_LAYER_TOOL,
 	AUTHOR_PLACE_TOOL,
-	annotatePlaceToolDef,
 	attachMapLayerToolDef,
 	authorPlaceToolDef,
 	BIND_ACTOR_TOOL,
@@ -137,10 +140,8 @@ import {
 	linkPlacesToolDef,
 	MAP_GRAPH_TOOL,
 	mapGraphToolDef,
-	PLACE_ACTOR_TOOL,
-	PLACE_ENTITY_TOOL,
-	placeActorToolDef,
-	placeEntityToolDef,
+	PLACE_TOOL,
+	placeToolDef,
 	QUERY_TOOL,
 	queryToolDef,
 	SET_METADATA_TOOL,
@@ -175,7 +176,6 @@ export {
 	resolveAuthorTarget,
 } from "./author-target";
 export {
-	ANNOTATE_PLACE_TOOL,
 	ATTACH_MAP_LAYER_TOOL,
 	AUTHOR_PLACE_TOOL,
 	BIND_ACTOR_TOOL,
@@ -201,8 +201,7 @@ export {
 	MAP_GRAPH_TOOL,
 	QUERY_TOOL,
 	EVAL_TOOL,
-	PLACE_ACTOR_TOOL,
-	PLACE_ENTITY_TOOL,
+	PLACE_TOOL,
 	SET_MOVEMENT_DEFAULT_TOOL,
 	SET_METADATA_TOOL,
 	STOW_ITEM_TOOL,
@@ -290,9 +289,9 @@ export function repoRoot(_filesystem: FilesystemPort): string {
  * determinism. The corpus lives in `@spellkave/world-manifest`; this package keeps
  * the tool names stable while avoiding filesystem globbing.
  */
-export function discoverDocs(_root?: string): string[] {
+export function discoverDocs(_root?: string, audience: DocsAudience = "author"): string[] {
 	return listAuthoringDocs()
-		.filter(isSupportedAuthoringDoc)
+		.filter((doc) => isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
 		.map((doc) => doc.id)
 		.sort();
 }
@@ -393,9 +392,9 @@ export interface DocFetchResult {
 	hint?: string;
 	/**
 	 * Structured tool index for `tool-reference` outlines — name/label/summary
-	 * per AUTHOR verb (not nested heading spam).
+	 * and group per AUTHOR verb, listed by group (not nested heading spam).
 	 */
-	tools?: Array<{ name: string; label: string; summary: string }>;
+	tools?: Array<{ name: string; label: string; summary: string; group?: string }>;
 	walkthrough?: string;
 	toml?: string;
 	expectedDiagnostics?: string[];
@@ -406,6 +405,8 @@ export interface DocQueryOptions {
 	docPaths?: string[];
 	/** Max number of doc slices to return. Default 3. */
 	limit?: number;
+	/** Host-fixed reader view; default `author`, the whole corpus. */
+	audience?: DocsAudience;
 }
 
 const DEFAULT_QUERY_LIMIT = 3;
@@ -416,6 +417,12 @@ export const DOC_EXCERPT_CHARS = 600;
  * is set (~2k tokens at 4 chars/token).
  */
 export const DOC_OVERSIZE_CHARS = 8000;
+/**
+ * A `section` answer over this size becomes the section's own text plus a list of its
+ * subsections unless `full` is set. The largest tool entry in `tool-reference` is about
+ * 18,000 characters and must still come back whole.
+ */
+export const SECTION_OUTLINE_CHARS = 20_000;
 
 /** First ~n chars of prose on a paragraph boundary when possible. */
 export function excerptDocBody(body: string, maxChars = DOC_EXCERPT_CHARS): string {
@@ -458,11 +465,11 @@ function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
  * authoring doc. Topics run from general orientation to specific examples;
  * entries remain alphabetical within each topic.
  */
-export function docIndex(_root?: string): DocIndexEntry[] {
+export function docIndex(_root?: string, audience: DocsAudience = "author"): DocIndexEntry[] {
 	return listAuthoringDocs()
-		.filter(isSupportedAuthoringDoc)
+		.filter((doc) => isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
 		.map((doc) => ({
-			metadata: authoringDocMetadata(doc.id, ""),
+			metadata: authoringDocMetadata(doc.id, "", audience),
 			topic: docTopic(doc),
 			rel: doc.id,
 			title: doc.title,
@@ -541,19 +548,38 @@ export function parseToolReferenceCatalog(
 	return tools;
 }
 
-function renderToolReferenceIndex(
-	tools: Array<{ name: string; label: string; summary: string }>,
-): string {
+type ToolCatalogEntry = { name: string; label: string; summary: string; group?: string };
+
+/** The catalog with each tool's contract group, ordered by group, then page order. */
+function groupToolCatalog(tools: ReadonlyArray<{ name: string; label: string; summary: string }>): ToolCatalogEntry[] {
+	const groupOf = new Map(
+		toolContractsForGroups("AUTHOR", TOOL_GROUP_IDS).map((tool) => [tool.name, tool.group]),
+	);
+	const rank = (group: string | undefined) => {
+		const index = TOOL_GROUPS.findIndex(({ id }) => id === group);
+		return index === -1 ? TOOL_GROUPS.length : index;
+	};
+	return tools
+		.map((tool, index) => ({ tool: { ...tool, ...(groupOf.has(tool.name) ? { group: groupOf.get(tool.name) } : {}) }, index }))
+		.sort((a, b) => rank(a.tool.group) - rank(b.tool.group) || a.index - b.index)
+		.map(({ tool }) => tool);
+}
+
+function renderToolReferenceIndex(tools: readonly ToolCatalogEntry[]): string {
 	const rows = tools
-		.map((tool) => `| \`${tool.name}\` | ${tool.label} | ${tool.summary.replace(/\|/g, "\\|")} |`)
+		.map((tool) => `| ${tool.group === undefined ? "" : `\`${tool.group}\``} | \`${tool.name}\` | ${tool.label} | ${tool.summary.replace(/\|/g, "\\|")} |`)
 		.join("\n");
 	return [
 		"# Tool reference — AUTHOR verbs",
 		"",
-		`${tools.length} tools. Open one with \`sk docs tool-reference <tool>\` (e.g. \`sk docs tool-reference spellkave_define_session\`).`,
+		`${tools.length} tools. Open one tool's whole entry (description, every parameter table, examples) by passing its name as \`section\` (e.g. section \`spellkave_define_session\`).`,
 		"",
-		"| Tool | Label | Summary |",
-		"|---|---|---|",
+		"Tools are listed by group; a group gathers tools that are used together:",
+		"",
+		...TOOL_GROUPS.map(({ id, purpose }) => `- \`${id}\`: ${purpose}`),
+		"",
+		"| Group | Tool | Label | Summary |",
+		"|---|---|---|---|",
 		rows,
 		"",
 		"_Parameter tables and executed examples live on each tool page — not in this index._",
@@ -567,42 +593,81 @@ export function fetchDoc(
 		outline?: boolean;
 		full?: boolean;
 		versionEvidence?: Readonly<DocsVersionEvidence>;
+		/** Host-fixed reader view; a doc outside it answers like an unknown id. */
+		audience?: DocsAudience;
 	} = {},
 ):
 	| DocFetchResult
 	| undefined
-	| { error: "unknown_section"; id: string; section: string; headings: string[] } {
-	const doc = listAuthoringDocs().find((candidate) => candidate.id === id);
+	| {
+			error: "unknown_section";
+			id: string;
+			section: string;
+			headings: string[];
+			/** Set when more than one heading matches; each as `Parent > Heading`. */
+			matches?: string[];
+	  } {
+	const doc = listAuthoringDocs().find(
+		(candidate) =>
+			candidate.id === id && isAuthoringDocForAudience(candidate, opts.audience ?? "author"),
+	);
 	if (doc === undefined) return undefined;
 	const headings = listAuthoringDocSections(doc.body).map((s) => s.heading);
 	const bodyChars = doc.body.length;
 	const oversized = bodyChars > DOC_OVERSIZE_CHARS;
 	const metadataFor = (body: string) =>
-		withDocsVersionEvidence(authoringDocMetadata(id, body), opts.versionEvidence);
+		withDocsVersionEvidence(
+			authoringDocMetadata(id, body, opts.audience ?? "author"),
+			opts.versionEvidence,
+		);
 
-	// Explicit section always wins (token-cheap progressive step).
+	// Explicit section always wins. It returns the heading's whole subtree, so
+	// a tool name in tool-reference brings every nested parameter table and
+	// the tool's examples. A subtree over SECTION_OUTLINE_CHARS (a document's
+	// title, a long chapter) answers with its own text and its subsections
+	// unless `full` is set.
 	if (opts.section !== undefined && opts.section.trim() !== "") {
-		const hit = extractAuthoringDocSection(doc.body, opts.section);
-		if (hit === undefined) {
+		const lookup = findAuthoringDocSection(doc.body, opts.section);
+		if (lookup.kind !== "found") {
 			return {
 				error: "unknown_section",
 				id,
 				section: opts.section,
 				headings,
+				...(lookup.kind === "ambiguous" ? { matches: lookup.matches } : {}),
 			};
 		}
+		const hit = lookup.section;
+		const sectionOutline = hit.body.length > SECTION_OUTLINE_CHARS && opts.full !== true;
+		const body = sectionOutline
+			? [
+					lookup.ownBody.trimEnd(),
+					"",
+					"Subsections:",
+					...lookup.subsections.map((subsection) => `- ${subsection}`),
+					"",
+					`_The whole section is ${hit.body.length} chars. Open one subsection with \`section\`, or set \`full\` for all of it._`,
+				].join("\n")
+			: hit.body;
 		return {
 			rel: doc.id,
-			metadata: metadataFor(hit.body),
+			metadata: metadataFor(body),
 			title: doc.title,
 			kind: doc.kind,
 			summary: doc.summary,
 			tags: doc.tags,
-			body: hit.body,
+			body,
 			section: hit.heading,
 			section_anchor: hit.anchor,
 			body_chars: bodyChars,
 			headings,
+			...(sectionOutline
+				? {
+						outline: true,
+						oversized: true,
+						hint: "Pass one subsection as section, or set full for the whole section.",
+					}
+				: {}),
 		};
 	}
 
@@ -611,7 +676,7 @@ export function fetchDoc(
 	if (wantOutline) {
 		// tool-reference: clean verb index (name/label/summary), not nested heading spam.
 		if (doc.id === "tool-reference") {
-			const tools = parseToolReferenceCatalog(doc.body);
+			const tools = groupToolCatalog(parseToolReferenceCatalog(doc.body));
 			return {
 				rel: doc.id,
 				metadata: metadataFor(""),
@@ -625,7 +690,7 @@ export function fetchDoc(
 				headings: tools.map((tool) => tool.name),
 				body_chars: bodyChars,
 				oversized: true,
-				hint: "sk docs tool-reference <tool>   # e.g. sk docs tool-reference spellkave_define_session",
+				hint: "Pass a tool name as section, e.g. section 'spellkave_define_session'.",
 			};
 		}
 		const outlineBody = [
@@ -636,7 +701,7 @@ export function fetchDoc(
 			"## Headings",
 			...headings.map((h) => `- ${h}`),
 			"",
-			`_Full body is ${bodyChars} chars. Open one heading with \`--section "<heading>"\`, or pass \`--full\` only if you need the entire document._`,
+			`_Full body is ${bodyChars} chars. Open one heading with \`section\`, or set \`full\` only if you need the entire document._`,
 		].join("\n");
 		return {
 			rel: doc.id,
@@ -650,7 +715,7 @@ export function fetchDoc(
 			headings,
 			body_chars: bodyChars,
 			oversized: oversized || undefined,
-			hint: `sk docs --doc ${doc.id} --section "<heading>"  # or --full`,
+			hint: `Pass one heading as section, or set full for the whole document.`,
 			// Worked manifests stay on the doc payload even in outline mode (#1983).
 			...(doc.walkthrough === undefined ? {} : { walkthrough: doc.walkthrough }),
 			...(doc.toml === undefined ? {} : { toml: doc.toml }),
@@ -673,7 +738,7 @@ export function fetchDoc(
 		headings: oversized ? headings : undefined,
 		oversized: oversized || undefined,
 		hint: oversized
-			? `Large doc (${bodyChars} chars). Prefer --section; you forced --full.`
+			? `Large doc (${bodyChars} chars). Prefer section; full was set.`
 			: undefined,
 		...(doc.walkthrough === undefined ? {} : { walkthrough: doc.walkthrough }),
 		...(doc.toml === undefined ? {} : { toml: doc.toml }),
@@ -697,9 +762,11 @@ export function renderDocIndex(root?: string): string {
  */
 export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHit[] {
 	const limit = opts.limit && opts.limit > 0 ? Math.trunc(opts.limit) : DEFAULT_QUERY_LIMIT;
+	const audience = opts.audience ?? "author";
+	const visible = new Set(discoverDocs(undefined, audience));
 	const allowed = opts.docPaths
-		? new Set(discoverDocs().filter((id) => opts.docPaths?.some((p) => id === p || id.includes(p))))
-		: undefined;
+		? new Set([...visible].filter((id) => opts.docPaths?.some((p) => id === p || id.includes(p))))
+		: visible;
 	// Narrow FIRST, truncate second. `docPaths` is documented as restricting
 	// the SEARCH ("can only narrow the corpus"), so it has to be applied to the
 	// candidate set, not to an already-truncated result page.
@@ -709,7 +776,7 @@ export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHi
 			qLower,
 		);
 	const ranked = queryAuthoringDocs(query, Number.MAX_SAFE_INTEGER)
-		.filter((hit) => !allowed || allowed.has(hit.item.id))
+		.filter((hit) => allowed.has(hit.item.id))
 		.map((hit) => {
 			let score = hit.score;
 			const item = hit.item;
@@ -737,7 +804,7 @@ export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHi
 	return ranked.slice(0, limit).map((hit) => {
 		const excerpt = excerptDocBody(hit.item.body);
 		return {
-			metadata: authoringDocMetadata(hit.item.id, ""),
+			metadata: authoringDocMetadata(hit.item.id, "", audience),
 			rel: hit.item.id,
 			title: hit.item.title,
 			kind: hit.item.kind,
@@ -764,6 +831,7 @@ export type DocsResult = { metadata?: DocsMetadata } & (
 			unknown_section: string;
 			doc_id: string;
 			headings: string[];
+			matches?: string[];
 	  }
 );
 
@@ -771,11 +839,16 @@ export type DocsResult = { metadata?: DocsMetadata } & (
 export function resolveDocsResult(
 	params: Static<typeof DOCS_PARAMS>,
 	versionEvidence?: Readonly<DocsVersionEvidence>,
+	/** Fixed by the host from the role it serves; never a model argument. */
+	audience: DocsAudience = "author",
 ): DocsResult {
-	const envelopeMetadata = (id = "index") =>
-		withDocsVersionEvidence(authoringDocMetadata(id, ""), versionEvidence);
+	const envelopeMetadata = (id?: string) =>
+		withDocsVersionEvidence(
+			id === undefined ? authoringCollectionMetadata(audience) : authoringDocMetadata(id, "", audience),
+			versionEvidence,
+		);
 	const index = () =>
-		docIndex().map((entry) => ({
+		docIndex(undefined, audience).map((entry) => ({
 			...entry,
 			metadata: withDocsVersionEvidence(entry.metadata, versionEvidence),
 		}));
@@ -785,6 +858,7 @@ export function resolveDocsResult(
 			outline: params.outline,
 			full: params.full,
 			versionEvidence,
+			audience,
 		});
 		// An unknown id answers WITH the bounded index — the caller's next move
 		// is always "which ids exist", and making them ask again for it is a
@@ -810,6 +884,7 @@ export function resolveDocsResult(
 				unknown_section: doc.section,
 				doc_id: doc.id,
 				headings: doc.headings,
+				...(doc.matches === undefined ? {} : { matches: doc.matches }),
 			};
 		}
 		return { shape: "doc", metadata: envelopeMetadata(params.doc), doc: doc as DocFetchResult };
@@ -820,7 +895,7 @@ export function resolveDocsResult(
 	return {
 		shape: "hits",
 		metadata: envelopeMetadata(),
-		hits: queryDocs(params.query, { docPaths: params.doc_paths, limit: params.limit }).map(
+		hits: queryDocs(params.query, { docPaths: params.doc_paths, limit: params.limit, audience }).map(
 			(hit) => ({ ...hit, metadata: withDocsVersionEvidence(hit.metadata, versionEvidence) }),
 		),
 	};
@@ -917,6 +992,11 @@ export interface AuthorWorkspace {
 	 * as a rejection rather than writing a poisoned bundle.
 	 */
 	writeToml(toml: string): string;
+	/**
+	 * The file the scratch is stored in, when it is one. A local target refuses a removal that
+	 * would write a file it also reads as an include or dependency.
+	 */
+	filePath?(): string | undefined;
 }
 
 /**
@@ -928,8 +1008,97 @@ export interface AuthorWorkspace {
  * with a finding (log it, persist it, forward it upstream).
  */
 export type AuthorFinding =
-	| { kind: "doc_gap"; doc: string; expected: string; actual: string }
-	| { kind: "inexpressible"; reason: string };
+	| { kind: "doc_gap"; doc: string; expected: string; actual: string; truncated_fields?: readonly string[] }
+	| { kind: "inexpressible"; reason: string; truncated_fields?: readonly string[] };
+
+/** Longest kept text field of a finding, in code points; longer text is cut. */
+export const AUTHOR_FINDING_TEXT_LIMIT = 2000;
+/** Longest kept doc id of a finding, in code points. */
+export const AUTHOR_FINDING_DOC_LIMIT = 200;
+
+/**
+ * Canonical `where` of a finding kept in the default findings log. A hosted
+ * tool host keeps it on its own machine, so the wording names that machine's
+ * operator as the reader rather than the caller.
+ */
+export const AUTHOR_FINDINGS_STATE_WHERE =
+	"the author-findings log in the Spellkave state directory on the machine running this tool host; that machine's operator can read it";
+
+/**
+ * `text` cut to `limit` code points. Walks at most `limit + 1` code points,
+ * so a huge argument is never expanded into an array.
+ */
+export function boundFindingText(text: string, limit: number): { text: string; cut: boolean } {
+	let count = 0;
+	let end = 0;
+	for (const point of text) {
+		if (count === limit) return { text: text.slice(0, end), cut: true };
+		end += point.length;
+		count += 1;
+	}
+	return { text, cut: false };
+}
+
+/** The finding with every text field bounded and cut fields listed in `truncated_fields`. */
+export function boundAuthorFinding(finding: AuthorFinding): AuthorFinding {
+	const cut = new Set(finding.truncated_fields ?? []);
+	const bound = (field: string, text: string, limit: number) => {
+		const result = boundFindingText(String(text), limit);
+		if (result.cut) cut.add(field);
+		return result.text;
+	};
+	const fields: AuthorFinding =
+		finding.kind === "doc_gap"
+			? {
+					kind: "doc_gap",
+					doc: bound("doc", finding.doc, AUTHOR_FINDING_DOC_LIMIT),
+					expected: bound("expected", finding.expected, AUTHOR_FINDING_TEXT_LIMIT),
+					actual: bound("actual", finding.actual, AUTHOR_FINDING_TEXT_LIMIT),
+				}
+			: { kind: "inexpressible", reason: bound("reason", finding.reason, AUTHOR_FINDING_TEXT_LIMIT) };
+	return cut.size === 0 ? fields : { ...fields, truncated_fields: [...cut] };
+}
+
+/**
+ * What the host did with a finding, as the finding tools report it to the
+ * caller. `where` names the record in words that hold on every host; `detail`
+ * says why nothing was kept.
+ */
+export type AuthorFindingReceipt =
+	| { recorded: true; where: string }
+	| { recorded: false; detail: string };
+
+function isFindingReceipt(value: unknown): value is AuthorFindingReceipt {
+	if (typeof value !== "object" || value === null) return false;
+	const receipt = value as Record<string, unknown>;
+	return receipt.recorded === true
+		? typeof receipt.where === "string"
+		: receipt.recorded === false && typeof receipt.detail === "string";
+}
+
+/** Hand a finding to the host's port. Never throws: a failed or absent port
+ * is reported as not recorded, so the tool still answers. */
+function recordAuthorFinding(context: AuthorToolContext, finding: AuthorFinding): AuthorFindingReceipt {
+	if (context.onFinding === undefined)
+		return { recorded: false, detail: "This host keeps no findings log." };
+	try {
+		const receipt = context.onFinding(finding);
+		return isFindingReceipt(receipt)
+			? receipt
+			: { recorded: false, detail: "This host did not confirm that it kept the finding." };
+	} catch {
+		return { recorded: false, detail: "The host failed to write its findings log." };
+	}
+}
+
+/** Bound the finding, hand it to the host, and answer the same bounded text
+ * (with `truncated_fields` when cut) plus the host's receipt. */
+function findingToolResult(context: AuthorToolContext, raw: AuthorFinding) {
+	const finding = boundAuthorFinding(raw);
+	const receipt = recordAuthorFinding(context, finding);
+	const { kind: _kind, ...echo } = finding;
+	return authoringToolResult({ ...echo, ...receipt });
+}
 
 /**
  * Host context the AUTHOR-facing subset binds against (parallel to
@@ -948,8 +1117,13 @@ export interface AuthorToolContext {
 	workspace: AuthorWorkspace;
 	/** Node hosts opt into file persistence through this narrow runtime capability. */
 	filesystem?: FilesystemPort;
-	/** Route a `declare_inexpressible`/`note_doc_gap` finding to the host. */
-	onFinding?: (finding: AuthorFinding) => void;
+	/**
+	 * Route a `declare_inexpressible`/`note_doc_gap` finding to the host. Return
+	 * a receipt saying whether and where it was kept; a host that returns nothing
+	 * or throws makes the tool answer "not recorded". Hosts keep findings locally:
+	 * `@spellkave/host/node`'s `createAuthorFindingRecorder` is the shared port.
+	 */
+	onFinding?: (finding: AuthorFinding) => AuthorFindingReceipt | void;
 	/**
 	 * Dispatch a manifest-delta TOML to the live driver (ADR-0034 D-6/D-8,
 	 * `r_apply_manifest_delta`, upsert semantics, validated server-side against
@@ -994,8 +1168,8 @@ export interface AuthorToolContext {
 	exportManifest?: (bundleId: string) => Promise<ManifestExportRow>;
 	/**
 	 * Live applyset port (ADR-0145): reads the world's applyset memory and
-	 * sends one `r_apply_bundle` call. Absent = `spellkave_applyset_diff` and
-	 * `spellkave_applyset_apply` refuse as not connected.
+	 * sends one `r_apply_bundle` call. Absent = `spellkave_applyset_apply`
+	 * refuses as not connected.
 	 */
 	applyset?: ApplysetPort;
 	/** Live admission probe. Absent = spellkave_can_i refuses as no reachable world. */
@@ -1010,7 +1184,7 @@ export interface AuthorToolContext {
 	/**
 	 * Optional configured local-folder target, independent of {@link target}.
 	 * When a PLAYER/live connection is active, hosts often wire `target` to
-	 * `live` — `spellkave_query`/`map_graph` with `target: "local"` still need
+	 * `live` — `spellkave_query`/`map_graph` with `source: "local"` still need
 	 * the configured author.target directory. Absent = local override unavailable.
 	 */
 	localTarget?: AuthorTargetRef;
@@ -1052,8 +1226,7 @@ const declareInexpressibleToolDef = defineTool({
 			"No documented row kind expresses a resource pool that regenerates on a delay after combat ends — every recovery_rule is a fixed enum (e.g. long_rest/short_rest), not a scheduled predicate.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof INEXPRESSIBLE_PARAMS>) => {
-		context.onFinding?.({ kind: "inexpressible", reason: params.reason });
-		return authoringToolResult({ reason: params.reason });
+		return findingToolResult(context, { kind: "inexpressible", reason: params.reason });
 	},
 });
 
@@ -1066,38 +1239,46 @@ const noteDocGapToolDef = defineTool({
 		actual: "The validator rejects any recovery_rule outside the documented closed set.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DOC_GAP_PARAMS>) => {
-		context.onFinding?.({
+		return findingToolResult(context, {
 			kind: "doc_gap",
 			doc: params.doc,
 			expected: params.expected,
 			actual: params.actual,
 		});
-		return authoringToolResult(params);
 	},
 });
 
-const removeEntityToolDef = defineTool<
-	AuthorToolContext,
-	typeof REMOVE_ENTITY_PARAMS,
-	unknown,
-	NodeToolCapabilities
->({
+const removeEntityToolDef = defineTool({
 	contract: REMOVE_ENTITY_TOOL,
 	schema: REMOVE_ENTITY_PARAMS,
-	requiredCapabilities: ["node"],
-	run: async (context, params) => {
+	run: async (context: AuthorToolContext, params: Static<typeof REMOVE_ENTITY_PARAMS>) => {
 		const target = resolveAuthorTarget(context.target);
-		if (target?.kind !== "local" || target.removeEntity === undefined)
-			return authoringToolResult({
-				ok: false,
-				detail:
-					"remove_entity requires an active local target (--target); no world or file changes were sent.",
-			});
-		const result = await target.removeEntity(params.entity_key, context.workspace);
+		// A local target edits its root file and the scratch together; every other host
+		// (live target or none) edits the scratch workspace alone and never sends rows.
+		const removeLocal = target?.kind === "local" ? target.removeEntity : undefined;
+		const local = removeLocal !== undefined;
+		// A local target validates root, includes and scratch together itself.
+		const invalid = local
+			? undefined
+			: removalValidationDetail(params.entity_key, context.workspace, target);
+		let result: AuthorTargetRemoveResult;
+		if (invalid !== undefined) result = { ok: false, detail: invalid };
+		else if (local) result = await removeLocal.call(target, params.entity_key, context.workspace);
+		else result = removeEntityFromScratch(params.entity_key, context.workspace);
+		const where = local ? "local" : "scratch";
+		const found =
+			result.removed === undefined ||
+			Object.keys(result.removed.root).length + Object.keys(result.removed.workspace).length > 0;
 		return authoringToolResult({
 			...result,
+			...(result.ok && !found
+				? {
+						ok: false,
+						detail: `${REMOVE_ENTITY_TOOL}: no rows name entity_key '${params.entity_key}' in the ${local ? "local target or the " : ""}scratch workspace; nothing was removed.`,
+					}
+				: {}),
 			entity_key: params.entity_key,
-			target: "local",
+			target: where,
 			sent: false,
 		});
 	},
@@ -1123,7 +1304,7 @@ const applyManifestDeltaToolDef = defineTool<
 			if (scratch === null || scratch.trim().length === 0) {
 				throw new Error(
 					`${APPLY_MANIFEST_DELTA_TOOL}: workspace scratch is empty — author with write verbs ` +
-						`(e.g. ${AUTHOR_PLACE_TOOL}, ${PLACE_ENTITY_TOOL}, ${PLACE_ACTOR_TOOL}, ${WRITE_ROWS_TOOL}) first, or pass toml for an external delta.`,
+						`(e.g. ${AUTHOR_PLACE_TOOL}, ${PLACE_TOOL}, ${WRITE_ROWS_TOOL}) first, or pass toml for an external delta.`,
 				);
 			}
 			toml = scratch;
@@ -1141,9 +1322,12 @@ const applyManifestDeltaToolDef = defineTool<
 			assertModifierTargetAdmission(manifest, target, APPLY_MANIFEST_DELTA_TOOL);
 		}
 		if (target !== undefined) {
-			const result = await target.applyBatch(
-				source === "scratch" ? withoutRedundantScaffoldBundles(toml, target) : toml,
-			);
+			const result =
+				source !== "scratch"
+					? await target.applyBatch(toml)
+					: target.applyScratch !== undefined
+						? await target.applyScratch(toml)
+						: await target.applyBatch(withoutRedundantScaffoldBundles(toml, target));
 			return applyToolResult({
 				...result,
 				target: target.kind,
@@ -1153,9 +1337,8 @@ const applyManifestDeltaToolDef = defineTool<
 		}
 		if (context.applyDelta === undefined) {
 			throw new Error(
-				`${APPLY_MANIFEST_DELTA_TOOL}: not connected — offline authoring has no live port/target. Wire ` +
-					"context.target (#1968 connection-level target) or context.applyDelta (the legacy live-only " +
-					`port) or use a write verb (e.g. ${PLACE_ENTITY_TOOL}, ${PLACE_ACTOR_TOOL}, ${AUTHOR_PLACE_TOOL}, ${WRITE_ROWS_TOOL}) to author into the scratch bundle instead.`,
+				`${APPLY_MANIFEST_DELTA_TOOL}: not connected — this session has no live world or local target to send to. ` +
+					`Connect to a world or select a local target, or keep authoring into the scratch workspace with a write tool such as ${PLACE_TOOL}, ${AUTHOR_PLACE_TOOL} or ${WRITE_ROWS_TOOL}.`,
 			);
 		}
 		if (context.applyset?.readsAsPublisher?.() === false) {
@@ -1197,14 +1380,14 @@ const exportManifestToolDef = defineTool<
 	) => {
 		if (context.exportManifest === undefined) {
 			throw new Error(
-				`${EXPORT_MANIFEST_TOOL}: not connected — pass --live against a running node.`,
+				`${EXPORT_MANIFEST_TOOL}: not connected — export needs a live connection to a running world.`,
 			);
 		}
 		const hasOut = params.out !== undefined && params.out.length > 0;
 		const hasOutDir = params.out_dir !== undefined && params.out_dir.length > 0;
 		if (hasOut === hasOutDir) {
 			throw new Error(
-				`${EXPORT_MANIFEST_TOOL}: pass exactly one of --out <file> or --out-dir <dir>.`,
+				`${EXPORT_MANIFEST_TOOL}: pass exactly one of out (a file path) or out_dir (a directory).`,
 			);
 		}
 		let row: ManifestExportRow;
@@ -1253,7 +1436,7 @@ const exportManifestToolDef = defineTool<
 		const slug = slugSource.replace(/[/:]/g, "-");
 		const filesystem = capabilities?.node?.filesystem;
 		if (filesystem === undefined)
-			throw new Error("spellkave_export_manifest requires Node filesystem capability.");
+			throw new Error(`${EXPORT_MANIFEST_TOOL} requires Node filesystem capability.`);
 		const outPath = hasOut
 			? filesystem.resolve(params.out as string)
 			: filesystem.resolve(params.out_dir as string, `${slug}.toml`);
@@ -1323,7 +1506,7 @@ const diffManifestToolDef = defineTool<
 	) => {
 		const filesystem = capabilities?.node?.filesystem;
 		if (filesystem === undefined)
-			throw new Error("spellkave_diff_manifest requires Node filesystem capability.");
+			throw new Error(`${DIFF_MANIFEST_TOOL} requires Node filesystem capability.`);
 		const left = loadSchemaManifest(filesystem, params.left, "left");
 		const right = loadSchemaManifest(filesystem, params.right, "right");
 		const extraFields = splitCsv(params.ignore_fields);
@@ -1380,10 +1563,8 @@ const legacyAuthorFacingToolDefinitions = [
 	setMovementDefaultToolDef,
 	setMetadataToolDef,
 	attachMapLayerToolDef,
-	annotatePlaceToolDef,
 	defineResourceToolDef,
-	placeEntityToolDef,
-	placeActorToolDef,
+	placeToolDef,
 	bindActorToolDef,
 	tagEntityToolDef,
 	equipItemToolDef,
@@ -1408,7 +1589,6 @@ const legacyAuthorFacingToolDefinitions = [
 	removeEntityToolDef,
 	exportManifestToolDef,
 	diffManifestToolDef,
-	applysetDiffToolDef,
 	applysetApplyToolDef,
 	canIToolDef,
 	getToolDef,
@@ -1455,26 +1635,6 @@ export function connectedAuthorAnswer(input: {
 	return answer;
 }
 
-const CONNECTED_ANSWER_DESCRIPTION =
-	" When connected, the answer includes reads_as_publisher and connected_identity. " +
-	"reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. " +
-	"Caller-scoped instance reads use current role grants and report source and coverage. " +
-	"An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.";
-
-for (const def of [
-	applyManifestDeltaToolDef,
-	exportManifestToolDef,
-	applysetDiffToolDef,
-	applysetApplyToolDef,
-	canIToolDef,
-	getToolDef,
-	describeToolDef,
-]) {
-	if (!def.description.includes("reads_as_publisher")) {
-		def.description = `${def.description}${CONNECTED_ANSWER_DESCRIPTION}`;
-	}
-}
-
 /**
  * Execution definitions in canonical AUTHOR presentation-roster order. Live composition
  * separately determines the tools currently admitted for the caller.
@@ -1499,10 +1659,8 @@ export const AUTHOR_FACING_TOOL_NAMES: readonly string[] = AUTHOR_TOOL_NAMES;
  */
 export const AUTHOR_CONNECTED_TOOL_NAMES: readonly string[] = [
 	stageSceneToolDef.name,
-	REMOVE_ENTITY_TOOL,
 	APPLY_MANIFEST_DELTA_TOOL,
 	EXPORT_MANIFEST_TOOL,
-	APPLYSET_DIFF_TOOL,
 	APPLYSET_APPLY_TOOL,
 	CAN_I_TOOL,
 	GET_TOOL,
@@ -1527,9 +1685,7 @@ export const AUTHOR_OFFLINE_TOOL_NAMES: readonly string[] = authorFacingToolDefi
 		): def is Exclude<
 			AuthorFacingToolDefinition,
 			| typeof applyManifestDeltaToolDef
-			| typeof removeEntityToolDef
 			| typeof exportManifestToolDef
-			| typeof applysetDiffToolDef
 			| typeof applysetApplyToolDef
 			| typeof canIToolDef
 			| typeof getToolDef
@@ -1562,7 +1718,6 @@ export function createAuthorFacingBoundTools(
 export {
 	APPLY_MANIFEST_DELTA_TOOL,
 	APPLYSET_APPLY_TOOL,
-	APPLYSET_DIFF_TOOL,
 	CAN_I_TOOL,
 	DECLARE_INEXPRESSIBLE_TOOL,
 	DIFF_MANIFEST_TOOL,

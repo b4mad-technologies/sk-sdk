@@ -63,8 +63,7 @@ Warden uses `role: "archer"` plus its hostile refusal line
 
 [`blueprint-instance-override`](./blueprint-instance-override.md),
 [`companion-follow`](./companion-follow.md) (another seat-policy pattern),
-[`npc-needs-driver`](../repairs/npc-needs-driver.md),
-`crates/spellkave-npc-host/MILESTONE-role-driven.md` (the role-driven contract).
+[`npc-needs-driver`](../repairs/npc-needs-driver.md).
 
 ## Known misuse / anti-pattern
 

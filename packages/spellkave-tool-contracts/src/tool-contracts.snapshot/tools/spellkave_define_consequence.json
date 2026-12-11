@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_consequence",
 	"label": "Define Consequence (verb)",
-	"description": "Author ONE consequence_templates row (+ its consequence_frame_writes satellites, in authored order) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated consequence to a `grant_to` caster's action cluster). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + every consequence_frame_writes row wholesale (fewer frame_writes on a re-run means the stale ones are gone, not left behind).",
+	"description": "Write one consequence template '<bundle>/<id>' with its frame writes, for the ids that spellkave_define_action's `on_success` and `on_failure` name. To change only an existing action's consequence, call it with that template's bundle and local id, e.g. 'trap/plate/inspect/success'; a later spellkave_define_action_verb or spellkave_define_behavior run for the action writes its own again. spellkave_write_rows appends frame writes without replacing the earlier ones. Calling again with the same `bundle` and `id` replaces the template and all its frame writes. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -10,19 +10,19 @@
 		"properties": {
 			"bundle": {
 				"type": "string",
-				"description": "bundle_id stamped on the consequence_templates row. Omit to fall back to `context.defaultBundle` (#1968 smart default)."
+				"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
 			},
 			"id": {
 				"type": "string",
-				"description": "Local consequence_template_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='pickup/success' -> 'core/pickup/success')."
+				"description": "Local part of the template id: the call writes '<bundle>/<id>', e.g. 'trap/plate/success' gives 'aoe_blast/trap/plate/success'."
 			},
 			"effect_ref": {
 				"type": "string",
-				"description": "consequence_templates.effect_refs_csv — an already-authored effect_definitions id this consequence invokes (e.g. a scheduled-zone/summon effect). The corpus never joins more than one id here despite the column's '_csv' name — a single ref, not a real CSV list. Omit for a consequence with no effect_definitions reference."
+				"description": "Effect definition id stored as the template's effect_refs_csv; omit for none."
 			},
 			"description": {
 				"type": "string",
-				"description": "consequence_templates.description (#1968 first-class column)."
+				"description": "Free-text description stored on the row."
 			},
 			"frame_writes": {
 				"type": "array",
@@ -40,11 +40,32 @@
 						}
 					]
 				},
-				"description": "consequence_frame_writes rows, in AUTHORED order — each a raw FrameWriteOp body object or the unit string BreakPlaceSeal (e.g. {Inscribe: {...}}, {ModifyResource: {...}}, {PickupTargetItem: {...}}), mirroring spellkave_write_rows' own untyped row shape (the closed Rust FrameWriteOp enum is never modeled in TypeBox here). `ordinal` (0-based) is derived from array position — never hand-specified."
+				"description": "Frame writes in order, each index becoming its row's ordinal: an object keyed by the operation, e.g. {\"Inscribe\": {...}} or {\"ModifyResource\": {...}}, or the string 'BreakPlaceSeal'. Copy the fields from a docs example, such as spellkave_docs doc=interaction-dsl-and-world-authoring; omit for none."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"examples": [
+		{
+			"description": "Writes consequence aoe_blast/trap/plate/success with one Inscribe frame write of trace kind 'trap_triggered' at ordinal 0.",
+			"args": {
+				"bundle": "aoe_blast",
+				"id": "trap/plate/success",
+				"frame_writes": [
+					{
+						"Inscribe": {
+							"kind": "trap_triggered",
+							"location_kind": "binding",
+							"location_ref": "ActorSpatialRef",
+							"payload_json": "{\"trap\":\"plate\"}"
+						}
+					}
+				]
+			}
+		}
+	],
+	"group": "actions",
 	"roles": [
 		"AUTHOR"
 	],

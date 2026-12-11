@@ -8,15 +8,16 @@
 
 Entry point: `packages/spellkave-host/src/authoring/index.ts`
 
-- [`ANNOTATE_PLACE_TOOL`](#export-annotate_place_tool)
 - [`APPLYSET_APPLY_TOOL`](#export-applyset_apply_tool)
 - [`APPLYSET_DEFINITION_TABLES`](#export-applyset_definition_tables)
-- [`APPLYSET_DIFF_TOOL`](#export-applyset_diff_tool)
 - [`APPLY_MANIFEST_DELTA_TOOL`](#export-apply_manifest_delta_tool)
 - [`ATTACH_MAP_LAYER_TOOL`](#export-attach_map_layer_tool)
 - [`AUTHORING_FACET_STEPS`](#export-authoring_facet_steps)
 - [`AUTHOR_CONNECTED_TOOL_NAMES`](#export-author_connected_tool_names)
 - [`AUTHOR_FACING_TOOL_NAMES`](#export-author_facing_tool_names)
+- [`AUTHOR_FINDINGS_STATE_WHERE`](#export-author_findings_state_where)
+- [`AUTHOR_FINDING_DOC_LIMIT`](#export-author_finding_doc_limit)
+- [`AUTHOR_FINDING_TEXT_LIMIT`](#export-author_finding_text_limit)
 - [`AUTHOR_OFFLINE_TOOL_NAMES`](#export-author_offline_tool_names)
 - [`AUTHOR_PLACE_TOOL`](#export-author_place_tool)
 - [`ApplyBundleCall`](#export-applybundlecall)
@@ -26,12 +27,14 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`AuthorFacingBoundTool`](#export-authorfacingboundtool)
 - [`AuthorFacingToolDefinition`](#export-authorfacingtooldefinition)
 - [`AuthorFinding`](#export-authorfinding)
+- [`AuthorFindingReceipt`](#export-authorfindingreceipt)
 - [`AuthorSnapshotDb`](#export-authorsnapshotdb)
 - [`AuthorTarget`](#export-authortarget)
 - [`AuthorTargetApplyResult`](#export-authortargetapplyresult)
 - [`AuthorTargetLookupFilter`](#export-authortargetlookupfilter)
 - [`AuthorTargetRef`](#export-authortargetref)
 - [`AuthorTargetRemoveResult`](#export-authortargetremoveresult)
+- [`AuthorTargetUnreadableError`](#export-authortargetunreadableerror)
 - [`AuthorToolContext`](#export-authortoolcontext)
 - [`AuthorToolResult`](#export-authortoolresult)
 - [`AuthorWorkspace`](#export-authorworkspace)
@@ -82,10 +85,13 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`EXPORT_MANIFEST_TOOL`](#export-export_manifest_tool)
 - [`ExplorationIdentity`](#export-explorationidentity)
 - [`ExplorationPort`](#export-explorationport)
+- [`ExplorationReaders`](#export-explorationreaders)
 - [`ExplorationRelation`](#export-explorationrelation)
 - [`ExplorationRow`](#export-explorationrow)
 - [`ExplorationSnapshot`](#export-explorationsnapshot)
 - [`ExplorationSourceError`](#export-explorationsourceerror)
+- [`ExplorationSourceNotServedError`](#export-explorationsourcenotservederror)
+- [`ExplorationSourceRefusedError`](#export-explorationsourcerefusederror)
 - [`GrantArtifact`](#export-grantartifact)
 - [`GrantExtent`](#export-grantextent)
 - [`GrantSnapshot`](#export-grantsnapshot)
@@ -103,9 +109,9 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`MemoryEntityView`](#export-memoryentityview)
 - [`MemoryEntry`](#export-memoryentry)
 - [`NOTE_DOC_GAP_TOOL`](#export-note_doc_gap_tool)
+- [`NO_WRITE_BUNDLE_MESSAGE`](#export-no_write_bundle_message)
 - [`PLACED_INSTANCE_READ_TOOLS`](#export-placed_instance_read_tools)
-- [`PLACE_ACTOR_TOOL`](#export-place_actor_tool)
-- [`PLACE_ENTITY_TOOL`](#export-place_entity_tool)
+- [`PLACE_TOOL`](#export-place_tool)
 - [`QUERY_LIST_PREFERRED_FIELDS`](#export-query_list_preferred_fields)
 - [`QUERY_TOOL`](#export-query_tool)
 - [`QueryDetailResult`](#export-querydetailresult)
@@ -120,6 +126,7 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`RefTagFamily`](#export-reftagfamily)
 - [`RestorePreview`](#export-restorepreview)
 - [`ReviewedScenePlan`](#export-reviewedsceneplan)
+- [`SECTION_OUTLINE_CHARS`](#export-section_outline_chars)
 - [`SET_METADATA_TOOL`](#export-set_metadata_tool)
 - [`SET_MOVEMENT_DEFAULT_TOOL`](#export-set_movement_default_tool)
 - [`STOW_ITEM_TOOL`](#export-stow_item_tool)
@@ -130,6 +137,7 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`SceneValues`](#export-scenevalues)
 - [`ScenesPort`](#export-scenesport)
 - [`SessionLiveAuthorTargetDeps`](#export-sessionliveauthortargetdeps)
+- [`SessionScratch`](#export-sessionscratch)
 - [`SetMetadataParams`](#export-setmetadataparams)
 - [`SetMetadataUpdate`](#export-setmetadataupdate)
 - [`SnapshotHandle`](#export-snapshothandle)
@@ -143,7 +151,6 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`WorldRowRef`](#export-worldrowref)
 - [`WorldRowsOnEntity`](#export-worldrowsonentity)
 - [`WriteRowsExtra`](#export-writerowsextra)
-- [`annotatePlaceToolDef`](#export-annotateplacetooldef)
 - [`assertLiveScaffoldPrerequisites`](#export-assertlivescaffoldprerequisites)
 - [`assertModifierTargetAdmission`](#export-assertmodifiertargetadmission)
 - [`attachMapLayerToolDef`](#export-attachmaplayertooldef)
@@ -151,11 +158,14 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`authorPlaceToolDef`](#export-authorplacetooldef)
 - [`bindActorToolDef`](#export-bindactortooldef)
 - [`bindEdgeAffordanceToolDef`](#export-bindedgeaffordancetooldef)
+- [`boundAuthorFinding`](#export-boundauthorfinding)
+- [`boundFindingText`](#export-boundfindingtext)
 - [`canonicalSceneJson`](#export-canonicalscenejson)
 - [`classifyWorldAdded`](#export-classifyworldadded)
 - [`collectLivePlaces`](#export-collectliveplaces)
 - [`collectWorldRows`](#export-collectworldrows)
 - [`compareExplorationKeys`](#export-compareexplorationkeys)
+- [`composeExplorationPort`](#export-composeexplorationport)
 - [`connectedAuthorAnswer`](#export-connectedauthoranswer-2)
 - [`createAuthorFacingBoundTools`](#export-createauthorfacingboundtools)
 - [`createAuthorFacingOperations`](#export-createauthorfacingoperations)
@@ -168,6 +178,8 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`createLiveGrantsPort`](#export-createlivegrantsport)
 - [`createLiveScenesPort`](#export-createlivescenesport)
 - [`createLiveScopedSnapshotPort`](#export-createlivescopedsnapshotport)
+- [`createSessionScratch`](#export-createsessionscratch)
+- [`createWorkspaceExplorationReader`](#export-createworkspaceexplorationreader)
 - [`defineActionToolDef`](#export-defineactiontooldef)
 - [`defineActionVerbToolDef`](#export-defineactionverbtooldef)
 - [`defineAffordanceToolDef`](#export-defineaffordancetooldef)
@@ -185,6 +197,8 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`defineTraceKindToolDef`](#export-definetracekindtooldef)
 - [`discoverDocs`](#export-discoverdocs)
 - [`docIndex`](#export-docindex)
+- [`entityMentionFields`](#export-entitymentionfields)
+- [`entityReferenceFields`](#export-entityreferencefields)
 - [`equipItemToolDef`](#export-equipitemtooldef)
 - [`equipmentSlotsFromEntries`](#export-equipmentslotsfromentries)
 - [`evalToolDef`](#export-evaltooldef)
@@ -207,10 +221,11 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`mapGraphToolDef`](#export-mapgraphtooldef)
 - [`mapProcedureResult`](#export-mapprocedureresult)
 - [`memoryViewFromEntries`](#export-memoryviewfromentries)
+- [`newFatalDiagnostics`](#export-newfataldiagnostics)
 - [`offeredGrantTools`](#export-offeredgranttools)
 - [`parseToolReferenceCatalog`](#export-parsetoolreferencecatalog)
-- [`placeActorToolDef`](#export-placeactortooldef)
-- [`placeEntityToolDef`](#export-placeentitytooldef)
+- [`placeToolDef`](#export-placetooldef)
+- [`planEntityRemoval`](#export-planentityremoval)
 - [`prepareHandOver`](#export-preparehandover)
 - [`prepareHandOverToolDef`](#export-preparehandovertooldef)
 - [`previewRestore`](#export-previewrestore)
@@ -219,12 +234,14 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`queryDocs`](#export-querydocs)
 - [`queryToolDef`](#export-querytooldef)
 - [`refTagOutboundRefs`](#export-reftagoutboundrefs)
+- [`removeEntityFromScratch`](#export-removeentityfromscratch)
 - [`renderDocIndex`](#export-renderdocindex)
 - [`renderManifestInclude`](#export-rendermanifestinclude)
 - [`renderManifestIncludeRoot`](#export-rendermanifestincluderoot)
 - [`renderScene`](#export-renderscene)
 - [`renderSceneToolDef`](#export-renderscenetooldef)
 - [`repoRoot`](#export-reporoot)
+- [`requireWriteBundle`](#export-requirewritebundle)
 - [`resolveAuthorTarget`](#export-resolveauthortarget)
 - [`resolveAuthoredEntityId`](#export-resolveauthoredentityid)
 - [`resolveDocsResult`](#export-resolvedocsresult)
@@ -248,23 +265,13 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`stripManifestHeaders`](#export-stripmanifestheaders)
 - [`tagEntityToolDef`](#export-tagentitytooldef)
 - [`validateManifestToml`](#export-validatemanifesttoml)
+- [`validateScratchAgainstTarget`](#export-validatescratchagainsttarget)
 - [`withoutRedundantScaffoldBundles`](#export-withoutredundantscaffoldbundles)
 - [`worldRowSnapshotAccessors`](#export-worldrowsnapshotaccessors)
+- [`writeBundle`](#export-writebundle)
 - [`writeRowsToolDef`](#export-writerowstooldef)
 
 ## Export declarations
-
-<a id="export-annotate_place_tool"></a>
-
-### `ANNOTATE_PLACE_TOOL`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
-
-Attach inert metadata (terrain.hint / custom) to a place_graph, place_node, or place_edge, and/or stamp demo H3 origin cells on a graph. Does not create playable niches yet — tags are the authoring vocabulary for later niche wiring (E prep).
-
-```ts
-const ANNOTATE_PLACE_TOOL = "spellkave_annotate_place";
-```
 
 <a id="export-applyset_apply_tool"></a>
 
@@ -272,7 +279,7 @@ const ANNOTATE_PLACE_TOOL = "spellkave_annotate_place";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Apply an applyset root to the world like kubectl apply: compute the same difference as spellkave_applyset_diff, send only the create and configure rows (and, with prune, retractions for rows the files no longer name) in one r_apply_bundle call with the changed part lists and the memory generation it read, and wait for the seal. Refuses before sending when a changed row cannot be updated by a delta or the validator rejects the built root plus retractions. A concurrent apply (stale generation), another root path owning the name (without force) or a world without apply authority is refused by the world. Scoped ordinary writes need a fresh complete comparable observation and a known baseline, or complete authorized Bundle absence for a new row. Force overrides known conflicts only; it cannot supply missing read coverage. Scoped entity-prune and whole-world export require publisher closure. Binding-only deltas retain their separate authority lane; mixed unchecked rows refuse. Comparison remains optimistic against later world changes. Requires a live connection.
+Compare an applyset root, a manifest declaring `applyset = "<name>"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, or when conflicts or seal_drift_not_checked is not empty and force is not set. ok false with sent true means the world refused the call or no verdict arrived in time, and part may be written: read the world and run dry_run again before retrying. It needs publisher access, dry_run included, and fails with 'baseline_unavailable' without it; without an applyset connection it throws.
 
 ```ts
 const APPLYSET_APPLY_TOOL = "spellkave_applyset_apply";
@@ -292,25 +299,13 @@ manifest without this package depending on the SDK.
 const APPLYSET_DEFINITION_TABLES: readonly ["entity_definition_initial_state", "entity_definition_initial_capability", "entity_definition_initial_condition", "entity_definition_initial_containment", "entity_definition_initial_equipment"];
 ```
 
-<a id="export-applyset_diff_tool"></a>
-
-### `APPLYSET_DIFF_TOOL`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
-
-Compare an applyset root (its manifest.toml and includes) with what the world remembers applying from it (the applyset memory, ADR-0145), like kubectl diff. Every row is create (not applied yet), configure (applied with other content), move (same content, other file), prune (applied before, in no file now) or unchanged. Rows the world holds but this applyset never applied are left alone. Publisher export or complete caller-scoped instance projections supply live comparison. Rows whose live value differs from the files carry a drift warning (information only); incomplete, masked, unsupported or unavailable observations are explicit. With prune=true, previews world-added rows on each entity candidate; unreadable contents are refused explicitly, and entity-content inspection requires publisher closure. Sends nothing. Requires a live connection.
-
-```ts
-const APPLYSET_DIFF_TOOL = "spellkave_applyset_diff";
-```
-
 <a id="export-apply_manifest_delta_tool"></a>
 
 ### `APPLY_MANIFEST_DELTA_TOOL`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Commit/flush authored rows to the ACTIVE connection-level target (#1968 'connection-level target' decision): default (no params) reads the workspace scratch and flushes it — the transaction end after write verbs (author_place/spawn/define_*). Optional `toml` is an escape hatch for an external delta string. `live` dispatches through r_apply_manifest_delta (upsert semantics, ADR-0085); `local` renders/merges into the target folder's manifest.toml. Falls back to the legacy `context.applyDelta` live port when no `target` is wired (back-compat). Requires EITHER to be wired — throws if neither is (offline authoring with no target has no flush destination). A live apply waits for a subscribed outcome: a new digest seal (ok) or a manifest_apply_outcome row (MF-APPLY code). A mid-segment commit error rolls the world back but may publish no failure row; the waiter then hits the scheduler watchdog, not a short poll.
+Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. It has no preview, refuses ('not connected') without a target, and throws on an empty scratch workspace without `toml`. In an MCP or Pi caller session, and on any connection without publisher access, it sends only rows the world does not hold yet: an existing row or a retraction other than a role binding is refused before sending with detail 'unchecked_scoped_write: …', an entity retraction with 'scope_prune_unsupported'; change existing rows with spellkave_applyset_apply, which needs publisher access. A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. The scratch workspace stays after sending while the connection lasts.
 
 ```ts
 const APPLY_MANIFEST_DELTA_TOOL = "spellkave_apply_manifest_delta";
@@ -322,7 +317,7 @@ const APPLY_MANIFEST_DELTA_TOOL = "spellkave_apply_manifest_delta";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author a [[map_layers]] backdrop pointer for a place_graph. Does NOT vendor the image — asset_path resolves at map_graph time via SPELLKAVE_MAP_ASSETS_ROOT/<asset_module> or FVTT_DATA_ROOT. The caller names asset_module, source_kind and posture; nothing is assumed. Optionally stamps provenance metadata on the graph. When the file is present, image_width/height are filled from PNG IHDR if unset.
+Write a map_layers row that points a place graph in the scratch workspace at a backdrop image, and by default a provenance.source attachment on the graph; the layer covers the whole graph, not one node, and the image is not copied and need not exist yet. An image output of spellkave_map_graph with `graph` draws the layer when it finds the file, reading layers from the scratch workspace whatever its `source`. A repeat call with the same map_layer_id replaces the layer but adds a second provenance attachment, so pass provenance false then. On success the answer names `bundle`, `map_layer_id`, `place_graph_id`, `asset_module`, `asset_path`, `image_width_px` and `image_height_px`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const ATTACH_MAP_LAYER_TOOL = "spellkave_attach_map_layer";
@@ -366,6 +361,44 @@ Names of the AUTHOR-facing subset, in registration order.
 const AUTHOR_FACING_TOOL_NAMES: readonly string[];
 ```
 
+<a id="export-author_findings_state_where"></a>
+
+### `AUTHOR_FINDINGS_STATE_WHERE`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+Canonical `where` of a finding kept in the default findings log. A hosted
+tool host keeps it on its own machine, so the wording names that machine's
+operator as the reader rather than the caller.
+
+```ts
+const AUTHOR_FINDINGS_STATE_WHERE = "the author-findings log in the Spellkave state directory on the machine running this tool host; that machine's operator can read it";
+```
+
+<a id="export-author_finding_doc_limit"></a>
+
+### `AUTHOR_FINDING_DOC_LIMIT`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+Longest kept doc id of a finding, in code points.
+
+```ts
+const AUTHOR_FINDING_DOC_LIMIT = 200;
+```
+
+<a id="export-author_finding_text_limit"></a>
+
+### `AUTHOR_FINDING_TEXT_LIMIT`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+Longest kept text field of a finding, in code points; longer text is cut.
+
+```ts
+const AUTHOR_FINDING_TEXT_LIMIT = 2000;
+```
+
 <a id="export-author_offline_tool_names"></a>
 
 ### `AUTHOR_OFFLINE_TOOL_NAMES`
@@ -387,7 +420,7 @@ const AUTHOR_OFFLINE_TOOL_NAMES: readonly string[];
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968): author ONE place_graph + its place_nodes (+ optional place_edges) in a single call, wrapping the existing patchManifest place ops. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). Nodes get metric positions (explicit x/y or auto circle/line) and optional elevation. substrate defaults to outdoor; pass substrate:'indoor' for buildings. PoC boundary: one place_graph per call. map_graph draws outdoor world-compose by default; pass graph=<id> to draw an indoor plan. Top-level `description` sets the GRAPH's own description; each `nodes[].description` sets that ONE node's own arrival prose instead (T5 follow-up) — author both when a node deserves its own sensory detail beyond the graph-level blurb.
+Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed place_edges row '<from>-><to>' per pair, plus a header for the bundle when the scratch workspace lacks one; with `place_graph_id` and `origin_cell_res10` alone, only that graph's origin. Link existing nodes, also across graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, `place_graph_id`, `layout` (each node's position) and `edges` (display strings, not edge keys), or with `place_graph_id` the three origin cells. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const AUTHOR_PLACE_TOOL = "spellkave_author_place";
@@ -433,8 +466,8 @@ type ApplysetDefinitionTable = (typeof APPLYSET_DEFINITION_TABLES)[number];
 
 [Source](../../../packages/spellkave-author-tools/src/applyset-tools.ts)
 
-Host port for the applyset memory and `r_apply_bundle`. Absent = the two
-applyset tools refuse as not connected.
+Host port for the applyset memory and `r_apply_bundle`. Absent = the
+applyset tool refuses as not connected.
 
 ```ts
 interface ApplysetPort {
@@ -524,9 +557,31 @@ type AuthorFinding = {
     doc: string;
     expected: string;
     actual: string;
+    truncated_fields?: readonly string[];
 } | {
     kind: "inexpressible";
     reason: string;
+    truncated_fields?: readonly string[];
+};
+```
+
+<a id="export-authorfindingreceipt"></a>
+
+### `AuthorFindingReceipt`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+What the host did with a finding, as the finding tools report it to the
+caller. `where` names the record in words that hold on every host; `detail`
+says why nothing was kept.
+
+```ts
+type AuthorFindingReceipt = {
+    recorded: true;
+    where: string;
+} | {
+    recorded: false;
+    detail: string;
 };
 ```
 
@@ -559,10 +614,23 @@ interface AuthorTarget {
     resolveRef(rowKind: string, id: string): boolean;
     lookup(rowKind: string, filter?: AuthorTargetLookupFilter): ManifestRow[];
     applyBatch(toml: string): Promise<AuthorTargetApplyResult>;
+    /**
+     * Apply a scratch workspace: drop the scaffold headers of bundles the target defines, judged
+     * against the target as read in this same call, then apply like `applyBatch`. Absent: the
+     * caller strips them with `withoutRedundantScaffoldBundles` and calls `applyBatch`.
+     */
+    applyScratch?(toml: string): Promise<AuthorTargetApplyResult>;
+    /**
+     * Rows of `rowKind` an apply replaces in place: a local target's root file rows. Rows outside
+     * it, such as an include's or a dependency's, are not replaced. Absent: every lookup row is.
+     */
+    ownRows?(rowKind: string): ManifestRow[];
     /** Local file edit, including staged rows that would otherwise resurrect the entity. */
     removeEntity?(entityKey: string, workspace: {
         readToml(): string | null;
         writeToml(toml: string): string;
+        /** The file the scratch is stored in, when it is one. */
+        filePath?(): string | undefined;
     }): Promise<AuthorTargetRemoveResult>;
 }
 ```
@@ -628,6 +696,21 @@ interface AuthorTargetRemoveResult extends AuthorTargetApplyResult {
 }
 ```
 
+<a id="export-authortargetunreadableerror"></a>
+
+### `AuthorTargetUnreadableError`
+
+[Source](../../../packages/spellkave-author-tools/src/author-target.ts)
+
+Thrown by a target's `lookup` or `resolveRef` when it cannot be read at all. A write tool
+answers it with ok false and a detail; any other error keeps its own path.
+
+```ts
+class AuthorTargetUnreadableError extends Error {
+    constructor(message: string, options?: ErrorOptions);
+}
+```
+
 <a id="export-authortoolcontext"></a>
 
 ### `AuthorToolContext`
@@ -651,8 +734,13 @@ interface AuthorToolContext {
     workspace: AuthorWorkspace;
     /** Node hosts opt into file persistence through this narrow runtime capability. */
     filesystem?: FilesystemPort;
-    /** Route a `declare_inexpressible`/`note_doc_gap` finding to the host. */
-    onFinding?: (finding: AuthorFinding) => void;
+    /**
+     * Route a `declare_inexpressible`/`note_doc_gap` finding to the host. Return
+     * a receipt saying whether and where it was kept; a host that returns nothing
+     * or throws makes the tool answer "not recorded". Hosts keep findings locally:
+     * `@spellkave/host/node`'s `createAuthorFindingRecorder` is the shared port.
+     */
+    onFinding?: (finding: AuthorFinding) => AuthorFindingReceipt | void;
     /**
      * Dispatch a manifest-delta TOML to the live driver (ADR-0034 D-6/D-8,
      * `r_apply_manifest_delta`, upsert semantics, validated server-side against
@@ -698,8 +786,8 @@ interface AuthorToolContext {
     exportManifest?: (bundleId: string) => Promise<ManifestExportRow>;
     /**
      * Live applyset port (ADR-0145): reads the world's applyset memory and
-     * sends one `r_apply_bundle` call. Absent = `spellkave_applyset_diff` and
-     * `spellkave_applyset_apply` refuse as not connected.
+     * sends one `r_apply_bundle` call. Absent = `spellkave_applyset_apply`
+     * refuses as not connected.
      */
     applyset?: ApplysetPort;
     /** Live admission probe. Absent = spellkave_can_i refuses as no reachable world. */
@@ -714,7 +802,7 @@ interface AuthorToolContext {
     /**
      * Optional configured local-folder target, independent of {@link target}.
      * When a PLAYER/live connection is active, hosts often wire `target` to
-     * `live` — `spellkave_query`/`map_graph` with `target: "local"` still need
+     * `live` — `spellkave_query`/`map_graph` with `source: "local"` still need
      * the configured author.target directory. Absent = local override unavailable.
      */
     localTarget?: AuthorTargetRef;
@@ -768,6 +856,11 @@ interface AuthorWorkspace {
      * as a rejection rather than writing a poisoned bundle.
      */
     writeToml(toml: string): string;
+    /**
+     * The file the scratch is stored in, when it is one. A local target refuses a removal that
+     * would write a file it also reads as an include or dependency.
+     */
+    filePath?(): string | undefined;
 }
 ```
 
@@ -787,7 +880,7 @@ type AuthoringFacetStep = (typeof AUTHORING_FACET_STEPS)[number];
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-#1968 verb-UX round 6: bind an already-placed actor's identity (actor_identities, upsert-by-entity_key) and, optionally, grant it one or more capabilities (actor_capabilities) in a single call — folds the genesis-window self-grant idiom (an identity bind + a `frontier.apply_manifest` grant, the `srd/regdar`/`phandelver/hero` pattern every ad-hoc live-authored actor bundle needs post-core/player-retirement) from 2 spellkave_write_rows calls into 1. `entity_key` must already carry an actor_spatial_locations row (workspace, live, or the active target) — place it first via spellkave_place_actor (mirrors spellkave_define_behavior's own `grant_to` precondition). #1968 workspace idempotency: re-authoring the SAME entity_key's identity bind REPLACES it (never duplicates — the server itself upserts on (actor_id, identity), and every corpus fixture binds one entity_key to exactly one identity); each capabilities[] grant upserts by (actor_entity_key, capability_id, source), mirroring add-capability-grant.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const BIND_ACTOR_TOOL = "spellkave_bind_actor";
@@ -799,7 +892,7 @@ const BIND_ACTOR_TOOL = "spellkave_bind_actor";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Attach a place_edge_affordance to an edge that ALREADY exists (author it first via spellkave_link_places / spellkave_author_place) — closes the write_rows-only gap where a raw place_edge_affordance write validated nothing against edge_key. Derives edge_key(s) exactly as spellkave_link_places does (from->to), validates the edge AND the affordance_template_id both already resolve (workspace, live, or the active target), then upserts by (edge_key, affordance_template_id, mode_id) — re-authoring the SAME triple REPLACES bindings_json rather than duplicating (mirrors the Rust add-place-edge-affordance patch op; ADR-0101 widened the key with mode_id). Optionally also REPLACES the edge's own inherit_movement_default flag (requires the edge already authored in THIS workspace).
+Give existing place edges an affordance template of their own, one place_edge_affordance row per direction (both by default); for every edge of a bundle or graph use spellkave_set_movement_default, and create edges with spellkave_link_places or spellkave_author_place. The edges and the template must exist in the scratch workspace, the live world or the active target; the call adds no bundle header. A repeat call with the same edge, template and mode_id replaces bindings_json, another template or mode_id adds a row. A row on another template than the movement default must pass as well as the default, e.g. a locked door, and does not replace walking (spellkave_docs doc=running-an-authored-act section='Movement defaults'). On success the answer names `edge_keys`, `affordance_template_id`, `bindings_json`, `mode_id`, `bidirectional` and `inherit_movement_default` (null when not given). Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const BIND_EDGE_AFFORDANCE_TOOL = "spellkave_bind_edge_affordance";
@@ -811,7 +904,7 @@ const BIND_EDGE_AFFORDANCE_TOOL = "spellkave_bind_edge_affordance";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority.
+Ask the connected world's admission probe whether body `as` may perform `action` on `target` now; the scratch workspace is not read. The caller's bound actor needs frontier.apply_manifest; without it the answer is ok false with cause and, when given, refusal_code. A verdict is ok true with answer (admitted, refused or errored), admitted, disclosed, checks, and optional fields such as refusing_check, failure_kind, template_id, draws and note. An unknown authored key is ok false with key and cause. spellkave_docs doc=can-i says which checks run and that an admitted answer holds for this instant only, not a promise that the act succeeds; to test an expression offline use spellkave_eval.
 
 ```ts
 const CAN_I_TOOL = "spellkave_can_i";
@@ -894,7 +987,7 @@ interface ConnectedAuthorAnswer {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Declare that no documented row kind / DSL form can express this intent within the validator's surface — a runtime/schema gap surfaced through authoring. A well-justified 'I cannot express this' is a SUCCESSFUL finding, not a failure.
+State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 ```ts
 const DECLARE_INEXPRESSIBLE_TOOL = "spellkave_declare_inexpressible";
@@ -906,7 +999,7 @@ const DECLARE_INEXPRESSIBLE_TOOL = "spellkave_declare_inexpressible";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE action_definitions row (+ action_definition_tag satellites) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated action to a `grant_to` caster). `required_capability` must already resolve (workspace, live, or the active target) — this verb never auto-creates it (use spellkave_define_capability first). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale.
+Write one action definition '<bundle>/<id>' with its tags, naming the capability it requires and its consequence ids; it grants nothing and writes no affordance. Use it for an action that spellkave_define_affordance names in `manipulation_action_id`, or for a reaction, which needs no affordance; spellkave_define_action_verb writes an action with its outcome, affordance and success consequence, and spellkave_define_behavior writes a whole ability and grants it. `required_capability` must already exist in the scratch workspace, the live world or the active target; the consequence ids are not checked, so write them with spellkave_define_consequence. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ACTION_TOOL = "spellkave_define_action";
@@ -918,7 +1011,7 @@ const DEFINE_ACTION_TOOL = "spellkave_define_action";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE action-verb chain — action_definitions + outcome_templates + affordance_templates + consequence_templates (+ optional consequence_frame_writes) — in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated cluster to a `grant_to` caster). The composite fold for the action/affordance/outcome/consequence chain (executable finding #40): `required_capability`/`niche_id` must already resolve (workspace, live, or the active target) — this verb never auto-creates either (use spellkave_define_capability first; `niche_id` needs no niche_definitions row at all for the two common synthetic-niche shapes, see this verb's own file-header note). Omit `consequence.frame_writes` entirely for MF-VAL-222's own no-op consequence shape. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES all four rows + every satellite wholesale.
+Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same; the answer names a changed gate in `replaced_required_capability` or `replaced_affordance_capability_id`. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ACTION_VERB_TOOL = "spellkave_define_action_verb";
@@ -930,7 +1023,7 @@ const DEFINE_ACTION_VERB_TOOL = "spellkave_define_action_verb";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-#1968 verb-UX round 6: author ONE niche-triggered ENVIRONMENTAL affordance — an outcome_templates row + an affordance_templates row referencing an ALREADY-authored `niche_id`/`capability_id` — in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds a capability to a `grant_to` caster). The US5-7 live-dungeon pressure-plate trap shape: 'any actor holding an existing capability (e.g. core/walk) that steps onto an existing niche triggers this'. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES both rows wholesale.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_AFFORDANCE_TOOL = "spellkave_define_affordance";
@@ -942,7 +1035,7 @@ const DEFINE_AFFORDANCE_TOOL = "spellkave_define_affordance";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968): author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Builds one bundle-namespaced behavior cluster from the supplied capability, action and consequence. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. #1968 US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
+Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities granted to actors; use spellkave_define_action_verb for an action chain on an existing capability with your own frame writes and no grant, spellkave_define_affordance for an affordance at an existing niche that holders of an existing capability trigger, and spellkave_write_rows for single rows of any kind. Ids derive from `bundle`, `id` and `action_prefix`; calling again replaces the earlier rows only while `action_prefix`, `capability_id`, `bind_to_definition`, `def_instance.entity_key` and `effect.primitive` stay the same. Resources, conditions and entity definitions the effect names must already exist. Rows go to the scratch workspace and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta applies them.
 
 ```ts
 const DEFINE_BEHAVIOR_TOOL = "spellkave_define_behavior";
@@ -954,7 +1047,7 @@ const DEFINE_BEHAVIOR_TOOL = "spellkave_define_behavior";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author (or upsert) the workspace's own `[[bundles]]` header row DELIBERATELY — the first-class alternative to every other write verb's silent `depends_on: ["core"]` auto-scaffold, named by srd-cc executable finding #8 (ledger/findings.md). `depends_on` is REQUIRED and explicit (pass [] for a foundational bundle) — there is no default, unlike the casual auto-scaffold. #1968 workspace idempotency: re-authoring the SAME `bundle_id` REPLACES the header row (changed params land; an unchanged re-run is a no-op). Does NOT touch `context.defaultBundle` — combine this verb with a host-side `context.defaultBundle` set to the same id so later calls omit `bundle`. The generic spellkave_write_rows escape hatch (kind: "bundles") remains available for raw row access.
+Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
 
 ```ts
 const DEFINE_BUNDLE_TOOL = "spellkave_define_bundle";
@@ -966,7 +1059,7 @@ const DEFINE_BUNDLE_TOOL = "spellkave_define_bundle";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE capability_definitions row (+ capability_definition_tag satellites) in a single call — the #1968 verb-UX round's named missing bare-vocabulary verb. Self-scaffolds the [[bundles]] header if `bundle` has none yet. capability_definitions is referenced from MANY affordance_templates/action_definitions rows (not satellite-owned by a single parent) — those stay on spellkave_write_rows/spellkave_define_behavior, whichever fits the calling context. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one capability definition '<bundle>/<id>' with its tags; it grants the capability to nobody. Use it before spellkave_define_action, spellkave_define_action_verb or spellkave_define_affordance, which refuse a capability id that does not exist yet. To grant one to a placed actor, spellkave_bind_actor also writes the actor's identity row, by default binding the caller as 'primary', while spellkave_write_rows with kind 'actor_capabilities' grants without it; spellkave_define_behavior writes its own capability, or reuses one with `emit_capability: false`, and grants it. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `capability_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_CAPABILITY_TOOL = "spellkave_define_capability";
@@ -978,7 +1071,7 @@ const DEFINE_CAPABILITY_TOOL = "spellkave_define_capability";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE condition_definitions row (+ condition_definition_tag satellites) in a single call, optionally ALSO authoring the condition_remove_policy_definitions/stacking_discipline_definitions vocabulary rows it references (shared cross-condition vocabulary — upserted by their OWN id, never duplicated, mirroring the server's own upsert-in-place discipline for these two kinds, ADR-0085) and any modifier_templates (+ modifier_template_tag) it needs (also upserted by their own modifier_template_id). DSL-bearing fields (gate_predicate_source, hooks[]._source, remove_predicate_source, *_outcome_source, predicate_source, modifier_expression_source) are passed through as free text verbatim — single-parse discipline is the server's job. Nonempty modifiers[].applies_to must name an explicitly authored target in this bundle or its transitive depends_on closure; otherwise refuses before writing and names spellkave_define_modifier_target. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the condition row + its tag satellites wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before anything names it, such as spellkave_define_behavior's ApplyStatus effect or an entity type's `initial_conditions`, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_CONDITION_TOOL = "spellkave_define_condition";
@@ -990,7 +1083,7 @@ const DEFINE_CONDITION_TOOL = "spellkave_define_condition";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE consequence_templates row (+ its consequence_frame_writes satellites, in authored order) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated consequence to a `grant_to` caster's action cluster). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + every consequence_frame_writes row wholesale (fewer frame_writes on a re-run means the stale ones are gone, not left behind).
+Write one consequence template '<bundle>/<id>' with its frame writes, for the ids that spellkave_define_action's `on_success` and `on_failure` name. To change only an existing action's consequence, call it with that template's bundle and local id, e.g. 'trap/plate/inspect/success'; a later spellkave_define_action_verb or spellkave_define_behavior run for the action writes its own again. spellkave_write_rows appends frame writes without replacing the earlier ones. Calling again with the same `bundle` and `id` replaces the template and all its frame writes. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_CONSEQUENCE_TOOL = "spellkave_define_consequence";
@@ -1002,7 +1095,7 @@ const DEFINE_CONSEQUENCE_TOOL = "spellkave_define_consequence";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/initial_state/initial_capability/initial_condition/initial_containment/initial_equipment satellites) in a single call — the #1968 53%-of-authored-rows cluster, folding what would otherwise be a per-tag/per-seed spellkave_write_rows call each. Self-scaffolds the [[bundles]] header if `bundle` has none yet. This authors the CATALOG blueprint only (placement tools instantiate entities that may reference it via entity_def). #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/seeds on a re-run means the stale ones are gone, not left behind). initial_containment/initial_equipment are structural (each spawns a child instance), not a flat-value copy like the other three satellites — the equipment/containment graph is cycle-checked server-side (MF-VAL-314) at admission, not re-validated here.
+Write one entity definition '<bundle>/<id>', the type an instance names in `entity_def`, with its tags and starting rows: states, capabilities, conditions, contents and equipment. It writes no instance; spellkave_place places instances of the type, and spellkave_define_behavior's Spawn effect needs it to exist. Calling again with the same `bundle` and `id` replaces the row, its tags and all its starting rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `entity_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ENTITY_TYPE_TOOL = "spellkave_define_entity_type";
@@ -1014,7 +1107,7 @@ const DEFINE_ENTITY_TYPE_TOOL = "spellkave_define_entity_type";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE modifier_target_definitions row in the authoring bundle. target_id is exact and never qualified. Choose Numeric, Mode or Reference composition and optionally Target (rolls against bearer) or Actor (rolls by bearer) routing; Reference cannot set roll_axis. Omit roll_axis for no roll routing, including action-specific actor scopes. Repeating the same target_id in the same workspace bundle replaces its row; a visible workspace or target row owned by another bundle is refused, naming its owner and directing the author to add it to depends_on or pick another id. No modifier targets are silently created. Define each target before a condition modifier names it; targets in the transitive depends_on closure may be reused. Self-scaffolds the bundle header if absent.
+Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_MODIFIER_TARGET_TOOL = "spellkave_define_modifier_target";
@@ -1026,7 +1119,7 @@ const DEFINE_MODIFIER_TARGET_TOOL = "spellkave_define_modifier_target";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE niche_definitions row (+ niche_definition_tag satellites, + spatial_niche_attachments binding it to place nodes/edges) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. NOTE: an attachment referencing a BOOTSTRAP-seeded niche (one with no niche_definitions row of its own in any bundle, e.g. core's 'core/passable_portal') cannot be authored through THIS verb (it always emits a niche_definitions parent row) — use spellkave_write_rows for a standalone spatial_niche_attachments row in that case. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/attachments on a re-run means the stale ones are gone, not left behind).
+Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every attachment with this niche id, those written with spellkave_write_rows included. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_NICHE_TOOL = "spellkave_define_niche";
@@ -1038,7 +1131,7 @@ const DEFINE_NICHE_TOOL = "spellkave_define_niche";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.write.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_RESOURCE_TOOL = "spellkave_define_resource";
@@ -1050,7 +1143,7 @@ const DEFINE_RESOURCE_TOOL = "spellkave_define_resource";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE roll_tables row + its ordered roll_table_entries (+ roll_table_tag/roll_table_entry_tag satellites) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer/reordered entries on a re-run means the stale ones are gone, not left behind).
+Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each entry; it draws nothing. spellkave_docs doc=weighted-int-roll-table shows a weighted 'int' table and its DSL draw; doc=patterns/loot-table-drop maps drawn numbers to items in the host, which it says is not wired yet. An empty `entries` is refused before anything is written. Calling again with the same `bundle` and `id` replaces the table, all its entries and all their tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `roll_table_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ROLL_TABLE_TOOL = "spellkave_define_roll_table";
@@ -1062,7 +1155,7 @@ const DEFINE_ROLL_TABLE_TOOL = "spellkave_define_roll_table";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE session_definitions row in a single call — the first-class shape for #2022 sessions: a long-running/timed solo session (smart defaults: turn_rule 'Sequential', visibility 'Public'; set round_duration_ms=6000 + a termination_pred for tick-paced expiry) or a combat encounter (point turn_scheduler_id / combat_grid_blueprint_id at already-authored rows — this verb never creates or ref-checks them; the validator's cross-row pass judges FKs at validate/apply). Busy policy (busy_allow_pred / busy_break_pred) governs what a busy participant may attempt; both absent = full block. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row wholesale.
+Write one session definition '<bundle>/<id>'. An action whose `cost_time_ms` is above 5000 needs one as its `session_def_id` in spellkave_define_action or spellkave_define_action_verb (MF-VAL-395); spellkave_docs doc=long-running-actions explains that session and its busy policy. A session such as a combat encounter with rounds is opened on its own: the DM tool spellkave_session_open opens one by `session_def_id`, and doc=running-an-authored-act shows one opened with participants. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred` and no other field. Calling again with the same `bundle` and `id` replaces the row, so a field left out returns to its default. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `session_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_SESSION_TOOL = "spellkave_define_session";
@@ -1074,7 +1167,7 @@ const DEFINE_SESSION_TOOL = "spellkave_define_session";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE trace_kind_definitions row (+ optional place_node_traces satellites placing that kind at already-authored place nodes as standing, ambient traces) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the parent row + every `places[]` satellite wholesale (fewer places on a re-run means the stale ones are gone, not left behind). Both `node_id` and `trace_kind_id` are validated at commit: an unknown place_node or an unregistered trace kind now fails the commit instead of silently defaulting.
+Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place nodes. spellkave_define_behavior's Inscribe effect names a trace kind without needing this row; write one to record where traces of the kind may attach, their payload schema and how long they can be perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces row of that kind. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `kind_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_TRACE_KIND_TOOL = "spellkave_define_trace_kind";
@@ -1086,7 +1179,7 @@ const DEFINE_TRACE_KIND_TOOL = "spellkave_define_trace_kind";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Compare two manifest TOML files semantically: rows matched by natural/composite identity, line order ignored. only-left = gaps (in the reference, missing from the export); only-right = snapshot/play; changed = same key, field-level diffs. Offline. Default ignore list drops snapshot/enrichment noise (elevation_class, visibility, expires_at_tick, place_node_id on entities/locations, object_state.bundle_id, value_bool beside value_int/value_text). Repeatable --map-key from=to rewrites entity/actor key prefixes (and fields that carry them) before compare.
+Compare two manifest TOML files, matching rows by identity and ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. Use it to check a world export against a reference; it needs a host that reads local files. Some fields an export fills in, such as entities' place_node_id and object_state's expires_at_tick, are ignored by default; kinds without row identity are listed in unkeyed_kinds. The answer has ok, counts only_left, only_right and changed, per-kind counts in kinds, and the three lists; differences are not a failure. An unreadable file throws.
 
 ```ts
 const DIFF_MANIFEST_TOOL = "spellkave_diff";
@@ -1098,7 +1191,7 @@ const DIFF_MANIFEST_TOOL = "spellkave_diff";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Orient on the packaged authoring corpus (DOCS-ONLY). Index (`shape: "index"`): id/title/kind/summary/has_example. Query (`shape: "hits"`): ranked summary+excerpt only (not full bodies). Doc (`shape: "doc"`): one id — oversized docs default to outline (headings); pass `section` for one heading or `full` for the entire body. Narrow hits with `doc_paths`; `limit` default 3. Reads ONLY the packaged corpus.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
 
 ```ts
 const DOCS_TOOL = "spellkave_docs";
@@ -1203,12 +1296,13 @@ interface DocFetchResult {
     hint?: string;
     /**
      * Structured tool index for `tool-reference` outlines — name/label/summary
-     * per AUTHOR verb (not nested heading spam).
+     * and group per AUTHOR verb, listed by group (not nested heading spam).
      */
     tools?: Array<{
         name: string;
         label: string;
         summary: string;
+        group?: string;
     }>;
     walkthrough?: string;
     toml?: string;
@@ -1292,6 +1386,8 @@ interface DocQueryOptions {
     docPaths?: string[];
     /** Max number of doc slices to return. Default 3. */
     limit?: number;
+    /** Host-fixed reader view; default `author`, the whole corpus. */
+    audience?: DocsAudience;
 }
 ```
 
@@ -1328,6 +1424,7 @@ type DocsResult = {
     unknown_section: string;
     doc_id: string;
     headings: string[];
+    matches?: string[];
 });
 ```
 
@@ -1337,7 +1434,7 @@ type DocsResult = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-equip an already-placed, already-stowed item into a named equipment slot on an actor (actor_equipment_slots, upsert-by-(actor_entity_key, slot_id)) — folds the 'give the hero a starter weapon' idiom's raw actor_equipment_slots write into one checked call. `slot_id` existence and `item_entity_key`'s existence/placeability are enforced by the SAME validator the linter and manifest admission use (no bespoke re-check here); THIS call's own precondition is the one thing only it can see across separate tool calls — a slot already occupied by a DIFFERENT item is a hard rejection (matches the runtime EquipItem affordance's SlotAlreadyOccupied check), while re-equipping the SAME item into the SAME slot is idempotent.
+Put an item that an actor holds into one of its equipment slots: one actor_equipment_slots row. Stow the item on the actor first with spellkave_stow_item. The call refuses a slot that holds another item in the scratch workspace or the active local target, not seeing a live world's slots; equipping the same item into the same slot again replaces the row. On success the answer names `bundle`, `actor_entity_key`, `item_entity_key` and `slot_id`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const EQUIP_ITEM_TOOL = "spellkave_equip_item";
@@ -1349,7 +1446,7 @@ const EQUIP_ITEM_TOOL = "spellkave_equip_item";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Evaluate a Spellkave DSL expression offline using the wasm-compiled resolution evaluator. Accepts expression source, kind (predicate, int, or text), author-supplied facts grouped by subject or pool, and die faces in draw order. Returns the result value with its type, draws used, and evaluation trace, or a named rejection naming the cause.
+Evaluate one DSL expression offline against the facts and dice you supply, not world state; macros and roll-table entries come from the scratch workspace, then the host's target (a local folder or the connected world), and facts.roll_tables overrides both. Success is ok true with value {type, value} (a false predicate included), draws and trace; failure is ok false with rejection {kind, message} or error. spellkave_docs doc=rule-bench explains facts, dice and traces; to ask whether a body may act in the world use spellkave_can_i.
 
 ```ts
 const EVAL_TOOL = "spellkave_eval";
@@ -1442,7 +1539,7 @@ const EXPLORATION_SEARCH_LIMIT = 5;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=.
+Write one bundle of the connected world to a manifest TOML file; the world builds the export, and only a publisher may call it. With `actor` only that actor and what hangs off it are kept. No connection, or both or neither of `out` and `out_dir`, is a thrown error before the world is asked. A written file is ok true with bundle_id, status, row_count, diagnostics and out_path; check status and diagnostics. A refusal by the world, e.g. to a non-publisher, is ok false with error and code (an MF-EXPORT code, else empty). Compare the file with a reference using spellkave_diff.
 
 ```ts
 const EXPORT_MANIFEST_TOOL = "spellkave_export";
@@ -1478,8 +1575,22 @@ Host snapshot provider for an explicitly selected live, workspace or local disco
 interface ExplorationPort {
     /** Host-confirmed publisher admission; absent or false keeps live diagnoses fixed. */
     readonly readsAsPublisher?: boolean;
+    /** The sources this port serves, when it knows them; refusals offer the others. */
+    readonly served?: readonly ExplorationSourceKind[];
     snapshot(source: ExplorationSourceKind): Promise<ExplorationSnapshot>;
 }
+```
+
+<a id="export-explorationreaders"></a>
+
+### `ExplorationReaders`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration-sources.ts)
+
+Readers per source; an absent entry is a source this host does not serve.
+
+```ts
+type ExplorationReaders = Partial<Record<ExplorationSourceKind, ExplorationPort>>;
 ```
 
 <a id="export-explorationrelation"></a>
@@ -1569,6 +1680,42 @@ it; live failures use the fixed infrastructure reason with a bounded reader diag
 
 ```ts
 class ExplorationSourceError extends Error {
+    readonly hint: string;
+    constructor(cause: string, hint: string);
+}
+```
+
+<a id="export-explorationsourcenotservederror"></a>
+
+### `ExplorationSourceNotServedError`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
+
+This host has no reader for the selected source at all (for example a local target in a
+session without file access). Retrying cannot help; the refusal names the sources served.
+
+```ts
+class ExplorationSourceNotServedError extends Error {
+    readonly source: ExplorationSourceKind;
+    readonly served: readonly ExplorationSourceKind[];
+    /** The host's own route to this source, when it has one (e.g. a flag that connects it). */
+    readonly hint: string | undefined;
+    constructor(source: ExplorationSourceKind, served: readonly ExplorationSourceKind[], hint?: string);
+}
+```
+
+<a id="export-explorationsourcerefusederror"></a>
+
+### `ExplorationSourceRefusedError`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
+
+A reader exists but will not read this source for this caller, and a repeat will not change
+that (for example a caller without any authorized read scope). `cause` and `hint` are fixed
+host text, never row-dependent.
+
+```ts
+class ExplorationSourceRefusedError extends Error {
     readonly hint: string;
     constructor(cause: string, hint: string);
 }
@@ -1727,7 +1874,7 @@ interface HandOverReceipt {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author a portal between two existing place_nodes (same graph or cross-graph). Writes place_edges with place_graph_id "" when graphs differ (Stonehill pattern), sets substrate_crossing automatically for outdoor↔indoor. Does NOT attach a place_edge_affordance by default (ADR-0101): an ordinary edge just inherits the bundle/graph movement_default (spellkave_set_movement_default) via place_edges.inherit_movement_default, which defaults to true — zero per-edge rows for ordinary walking. Pass portal:true (+ affordance_template_id / bindings_json) only for a special affordance you want attached to THIS edge at creation time; spellkave_bind_edge_affordance is the preferred (FK-validated) path for that, including after the edge already exists. Use after spellkave_author_place on both sides.
+Create edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs differ or both nodes name different substrates, unless substrate_crossing says otherwise. The edges carry no affordance of their own and are marked inherit_movement_default (spellkave_set_movement_default sets that default). Calling again rewrites each edge row it names: inherit_movement_default is reset to true and an omitted description is dropped, while affordance and metadata rows stay; a one-way call leaves the reverse edge as it is. On success the answer lists edge_keys, cross_graph and substrate_crossing. To give an edge its own affordance, link first and then use spellkave_bind_edge_affordance (pass bidirectional false after a one-way link); after a re-link, bind again to restore an inherit_movement_default the bind set. To mark it as a door, use spellkave_set_metadata with key 'place.door' and target {kind: 'place_edge', ref: <edge key>}, one annotation per direction (spellkave_docs doc=patterns/operable-door); the annotation alone creates neither an affordance nor a lock.
 
 ```ts
 const LINK_PLACES_TOOL = "spellkave_link_places";
@@ -1781,7 +1928,7 @@ type LivePlace = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Render the authored place-graph as the shared spatial-graph view. Sources rows only through the same workspace/target/live resolution as spellkave_query (place_graphs, place_nodes, place_edges, actor_spatial_locations). output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
+Draw the place graph as a picture or a text map. It reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the scratch workspace plus the source `source` names, like spellkave_query's flat mode. The answer's details give source, graph, has_layout, places, routes, actors, unreachable and inventory, plus the artifact `output_type` asks for. The inventory lists each place with its position, actor count and neighbours. To name who stands where, list entities and group them by place_node_id: spellkave_get kind 'entities' in the connected world, spellkave_query kind 'entities' with fields 'preferred' for workspace or local rows (spellkave_docs doc=place-graph-occupancy). Map-layer backdrops come from the scratch workspace only, whatever `source` says, and are drawn only when `graph` is set.
 
 ```ts
 const MAP_GRAPH_TOOL = "spellkave_map_graph";
@@ -1873,10 +2020,22 @@ type MemoryEntry = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Record a discrepancy between what the modding docs implied and what the validator actually accepted. Does NOT end your run — keep authoring. Sharpens the docs shipped to other authors.
+Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 ```ts
 const NOTE_DOC_GAP_TOOL = "spellkave_note_doc_gap";
+```
+
+<a id="export-no_write_bundle_message"></a>
+
+### `NO_WRITE_BUNDLE_MESSAGE`
+
+[Source](../../../packages/spellkave-author-tools/src/write-bundle.ts)
+
+The refusal when neither the call nor the host names a write bundle.
+
+```ts
+const NO_WRITE_BUNDLE_MESSAGE: string;
 ```
 
 <a id="export-placed_instance_read_tools"></a>
@@ -1891,28 +2050,16 @@ Connected tools whose result can show placed instances.
 const PLACED_INSTANCE_READ_TOOLS: Set<string>;
 ```
 
-<a id="export-place_actor_tool"></a>
+<a id="export-place_tool"></a>
 
-### `PLACE_ACTOR_TOOL`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
-
-Declaratively place authored world instances at build time. Emits an entity plus actor and actor_spatial_location rows; use it only for world participants that can be steered as actors. Place them all at ONE node with the flat `at`/`count`/`resources`/`tags`, or split them across MULTIPLE nodes in the SAME call with `placements`; the two shapes are mutually exclusive. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). `kind` is explicit; optional `entity_def` is a separate fully-qualified catalog reference. Resolves `entity_def`/every `at` against the workspace, the active connection-level `target` when wired (#1968), and (legacy) live world when `context.db` is set directly — fails loudly on a dangling ref rather than authoring a broken instance. Returns the generated `entity_keys` (in placement order) for a later spellkave_define_behavior `grant_to`. #1968 workspace idempotency: pass `key_prefix` (flat shape) / `placements[].key_prefix` (placements shape) to give a placement an EXPLICIT, reproducible identity — a re-run with the SAME key_prefix upserts its owned rows. Anonymous placements are ADDITIVE — every call adds genuinely NEW instances, named '<bundle>/<short entity_def slug>_<n>' by default (falling back to the fully-qualified slug only on a short-slug collision across different entity_defs, #1968 addendum); name placements for idempotent scripts. pass `entity_key` (flat) / `placements[].entity_key` (placements shape) instead of `key_prefix` for an explicit, LITERAL key with NO ordinal minted at all (e.g. a fixture-mandated 'bundle/hero') — mutually exclusive with `key_prefix`, only legal for a single instance. pass `tags` (flat) / `placements[].tags` (placements shape) for INSTANCE-level `entity_tag` rows seeded on every instance in that shape — clear-and-reseed idempotent exactly like `resources` (a re-run with FEWER tags drops the stale ones). Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking). pass `name` (flat) / `placements[].name` (placements shape) for a VERBATIM `entities.name`/`actors.name` override (no ordinal suffix appended) instead of the default title-cased `kind`/`entity_def` naming — the per-placement value wins when both flat `name` and a placement's own `name` are set. Pass `quantity` (flat) / `placements[].quantity` (placements shape) for an explicit `entities.quantity` (stack size) override instead of the schema default (1) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` outright (actors carry no stack) — the per-placement value wins here too. This authors manifest rows; runtime creation belongs to future DM spawn tools.
-
-```ts
-const PLACE_ACTOR_TOOL = "spellkave_place_actor";
-```
-
-<a id="export-place_entity_tool"></a>
-
-### `PLACE_ENTITY_TOOL`
+### `PLACE_TOOL`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Declaratively place authored world instances at build time. Emits an entity (+ optional object_state) without actor rows; use it for authored instances that are not steerable actors. Place them all at ONE node with the flat `at`/`count`/`resources`/`tags`, or split them across MULTIPLE nodes in the SAME call with `placements`; the two shapes are mutually exclusive. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). `kind` is explicit; optional `entity_def` is a separate fully-qualified catalog reference. Resolves `entity_def`/every `at` against the workspace, the active connection-level `target` when wired (#1968), and (legacy) live world when `context.db` is set directly — fails loudly on a dangling ref rather than authoring a broken instance. Returns the generated `entity_keys` (in placement order) for a later spellkave_define_behavior `grant_to`. #1968 workspace idempotency: pass `key_prefix` (flat shape) / `placements[].key_prefix` (placements shape) to give a placement an EXPLICIT, reproducible identity — a re-run with the SAME key_prefix upserts its owned rows. Anonymous placements are ADDITIVE — every call adds genuinely NEW instances, named '<bundle>/<short entity_def slug>_<n>' by default (falling back to the fully-qualified slug only on a short-slug collision across different entity_defs, #1968 addendum); name placements for idempotent scripts. pass `entity_key` (flat) / `placements[].entity_key` (placements shape) instead of `key_prefix` for an explicit, LITERAL key with NO ordinal minted at all (e.g. a fixture-mandated 'bundle/hero') — mutually exclusive with `key_prefix`, only legal for a single instance. pass `tags` (flat) / `placements[].tags` (placements shape) for INSTANCE-level `entity_tag` rows seeded on every instance in that shape — clear-and-reseed idempotent exactly like `resources` (a re-run with FEWER tags drops the stale ones). Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking). pass `name` (flat) / `placements[].name` (placements shape) for a VERBATIM `entities.name`/`actors.name` override (no ordinal suffix appended) instead of the default title-cased `kind`/`entity_def` naming — the per-placement value wins when both flat `name` and a placement's own `name` are set. Pass `quantity` (flat) / `placements[].quantity` (placements shape) for an explicit `entities.quantity` (stack size) override instead of the schema default (1) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` outright (actors carry no stack) — the per-placement value wins here too. This authors manifest rows; runtime creation belongs to future DM spawn tools.
+Place instances at one existing place node: per instance an entities row, plus object_state and entity_tag rows from `resources` and `tags`, and with `as: "actor"` also actors and actor_spatial_locations rows. Use `as: "actor"` for bodies that act or are steered and `as: "entity"` for items and fixed props; make one call per node, and bind an actor's identity separately with spellkave_bind_actor. A given `entity_def` and `at` must already exist, or the call fails naming the field. On success returns `entity_keys` in placement order for later calls such as spellkave_bind_actor, spellkave_tag_entity, spellkave_stow_item, spellkave_equip_item or spellkave_define_behavior `grant_to`. Re-placing a key replaces its rows and clears the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys are numbered after the scratch workspace only, so name keys when the target may already hold instances. Rows are saved to the scratch workspace only; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta later writes the scratch to the target.
 
 ```ts
-const PLACE_ENTITY_TOOL = "spellkave_place_entity";
+const PLACE_TOOL = "spellkave_place";
 ```
 
 <a id="export-query_list_preferred_fields"></a>
@@ -1935,7 +2082,7 @@ const QUERY_LIST_PREFERRED_FIELDS: Readonly<Record<string, readonly string[]>>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `target` overrides the source for THIS call only (read-only — write verbs offer no such override).
+Read authored rows in one of two modes; mixing the flat fields with `explore` is refused. Flat mode works on every host and reads the scratch workspace plus `source`: no `kind` gives a summary of bundle ids and row counts per kind, `kind` a sorted id list, `kind` with `id` one whole row and its references, `schema` a row kind's fields; summary and list name their sources, and failures are thrown errors. `explore` pages through one source, finding places, definitions and instances by text, tag or containment and following links, but shows declared fields, not whole rows; it needs a reader the host provides. Use flat mode to see what a world holds, to check an id before writing, or to read a whole row or schema; for live instance rows use spellkave_get, for an entity's place and belongings spellkave_describe.
 
 ```ts
 const QUERY_TOOL = "spellkave_query";
@@ -1993,7 +2140,7 @@ interface QueryListResult {
     fields?: "preferred" | string[];
     /**
      * Optional guidance when neither a live db nor a local target is available and no
-     * explicit `target: "workspace"` override was requested.
+     * explicit `source: "workspace"` override was requested.
      */
     guidance?: string;
 }
@@ -2104,7 +2251,7 @@ interface QuerySummaryResult {
     row_kinds: Record<string, number>;
     /**
      * Optional guidance when neither a live db nor a local target is available and no
-     * explicit `target: "workspace"` override was requested.
+     * explicit `source: "workspace"` override was requested.
      */
     guidance?: string;
 }
@@ -2164,13 +2311,27 @@ interface ReviewedScenePlan extends ScenePlan {
 }
 ```
 
+<a id="export-section_outline_chars"></a>
+
+### `SECTION_OUTLINE_CHARS`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+A `section` answer over this size becomes the section's own text plus a list of its
+subsections unless `full` is set. The largest tool entry in `tool-reference` is about
+18,000 characters and must still come back whole.
+
+```ts
+const SECTION_OUTLINE_CHARS = 20000;
+```
+
 <a id="export-set_metadata_tool"></a>
 
 ### `SET_METADATA_TOOL`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Set open metadata with one flat target/key/value update or an explicit atomic updates batch. target 'manifest' replaces one root metadata key, target 'namespace' registers one namespace, and target {kind, ref} upserts one object annotation. Attachment identity follows live admission: target_kind + target_ref + namespace + bundle_id; source and payload are replaced on a repeat call. The shared validator owns namespace payload semantics and admitted target kinds.
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added (an added header included), rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.
 
 ```ts
 const SET_METADATA_TOOL = "spellkave_set_metadata";
@@ -2182,7 +2343,7 @@ const SET_METADATA_TOOL = "spellkave_set_metadata";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author a bundle- or graph-scoped default traversal mode (ADR-0101) — the primitive that makes ordinary walking need ZERO per-edge place_edge_affordance rows (A-1). Validates affordance_template_id (and place_graph_id, when given) both already resolve, then upserts by (bundle_id, place_graph_id, mode_id, affordance_template_id) — re-authoring the SAME scope+mode+template REPLACES bindings_json; a second template in the same scope+mode is a sibling row (AND-join); a distinct mode_id is a third alternative (OR, cheapest-mode charges).
+Write one movement_defaults row: the affordance template that the bundle's edges, or with `place_graph_id` one graph's edges, use unless an edge's inherit_movement_default is false, so ordinary walking needs no per-edge rows (spellkave_docs doc=patterns/bundle-movement-default); for single edges use spellkave_bind_edge_affordance. The template and a given graph must exist in the scratch workspace, the live world or the active target. A repeat call with the same bundle, place_graph_id, mode_id and template replaces bindings_json, another template or mode_id adds a row; how they combine: spellkave_docs doc=running-an-authored-act section='Movement defaults'. On success the answer names `bundle`, `place_graph_id`, `mode_id`, `affordance_template_id` and `bindings_json`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const SET_MOVEMENT_DEFAULT_TOOL = "spellkave_set_movement_default";
@@ -2194,7 +2355,7 @@ const SET_MOVEMENT_DEFAULT_TOOL = "spellkave_set_movement_default";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-place an already-authored entity inside a container (entity_containment, upsert-by-entity_key — a re-authored containment MOVES the entity, mirroring add-entity-containment's own upsert semantics). Folds the 'starter pack straight into the hero' / 'item straight onto its holder' idiom (container_entity_key omitted, defaults to actor_entity_key) AND the nested-container idiom (container_entity_key explicit, e.g. a torch into an already-stowed field kit) into one checked call, replacing a raw spellkave_write_rows entity_containment call.
+Put an entity inside a container, one entity_containment row: into the actor when only `actor_entity_key` is given, or into `container_entity_key`, such as a chest or a kit, with or without an actor. Stowing the same item again moves it: the row is replaced. On success the answer names `bundle`, `item_entity_key` and `container_entity_key`; then spellkave_equip_item can equip an item the actor holds. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const STOW_ITEM_TOOL = "spellkave_stow_item";
@@ -2373,13 +2534,30 @@ interface SessionLiveAuthorTargetDeps extends Omit<LiveAuthorTargetDeps, "db"> {
 }
 ```
 
+<a id="export-sessionscratch"></a>
+
+### `SessionScratch`
+
+[Source](../../../packages/spellkave-host/src/authoring/session-scratch.ts)
+
+The in-memory author scratch of one hosted session, owned by the session rather than by a
+transport: a renewed connection keeps both its text and its `workspace` exploration identity,
+so references from earlier answers stay valid while the scratch is unchanged.
+
+```ts
+interface SessionScratch {
+    readonly workspace: AuthorWorkspace;
+    readonly exploration: ExplorationPort;
+}
+```
+
 <a id="export-setmetadataparams"></a>
 
 ### `SetMetadataParams`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Set open metadata with one flat target/key/value update or an explicit atomic updates batch. target 'manifest' replaces one root metadata key, target 'namespace' registers one namespace, and target {kind, ref} upserts one object annotation. Attachment identity follows live admission: target_kind + target_ref + namespace + bundle_id; source and payload are replaced on a repeat call. The shared validator owns namespace payload semantics and admitted target kinds.
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added (an added header included), rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.
 
 ```ts
 type SetMetadataParams = Static<typeof SET_METADATA_PARAMS>;
@@ -2423,7 +2601,7 @@ type SnapshotLike = Record<string, SnapshotHandle | undefined>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-retag an already-placed entity's INSTANCE-level entity_tag rows from a call/file OTHER than the one that placed it (e.g. crypt-fight.ts tagging a hero placed by hero.ts) — the narrow post-placement counterpart to spellkave_place_entity/spellkave_place_actor's own `tags` param, for exactly the case those verbs cannot cover: an entity_key placed elsewhere. `entity_key` must already carry an entities row (workspace or the active target) — place it first via spellkave_place_entity/spellkave_place_actor (mirrors spellkave_bind_actor's own precondition). Default `mode: 'add'` upserts the listed tags and leaves every OTHER tag on the entity untouched (idempotent); `mode: 'replace'` clears every existing entity_tag row for `entity_key` first, then reseeds exactly `tags` — use `replace` only when THIS call owns the entity's complete tag set, since it WOULD clobber tags authored by the entity's own placement call otherwise. Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking).
+Add instance tags, one entity_tag row each, to an entity that an earlier call placed, also one of another bundle; to tag while placing use spellkave_place `tags`. The rows carry this call's `bundle` even on another bundle's entity, and `mode` decides whether existing tags stay. A tag is a label until a predicate or grant reads it. On success the answer names `bundle`, `entity_key` and `mode`, and `tag_capability_grants` lists each capability a tag grants through a tag_capability_grant row, when there is one. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const TAG_ENTITY_TOOL = "spellkave_tag_entity";
@@ -2467,7 +2645,7 @@ interface VerbResult {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-The generic long-tail authoring verb (#1968): write one or more rows of ANY Manifest row kind not covered by the narrower verbs — kernel/substrate content (extent kinds, conditions, modifiers, niches, roll tables, action-economy scheduling, metadata namespaces, ...) has no narrative-authoring shape a spell/place/spawn verb was ever meant to fit. `kind` is validated against the ACTUAL schema surface at call time (never a hand-maintained list) — an unsupported kind fails loudly naming the valid set. Rows are merged into the scratch bundle and re-validated whole (merge → validate → persist-only-if-clean, the SAME safety net every other write verb uses) — never a partial/poisoned write. #1968 workspace idempotency: when `kind` has its OWN single-column natural key (`ROW_KIND_NATURAL_KEY` — the same table `commit.rs`'s ADR-0085 upsert/collision discipline is keyed against, e.g. entity_def_id/action_id/capability_id/roll_table_id/...), a row whose key already exists in the workspace REPLACES it instead of duplicating (closing MF-VAL-272 on a re-run). ADR-0146 extended the same upsert discipline to kinds with a WIDER ordered composite identity (`ROW_KIND_STORAGE_KEY` — junction/satellite rows such as `*_tag`, `entity_definition_initial_*`, `roll_table_entry_tag`, `spatial_niche_attachments`, `actor_capabilities`, `object_state`, `entity_containment`, `metadata_attachments`, and more): a row whose FULL key tuple already matches an existing row REPLACES it; a row that omits any of that kind's key fields can only ever append, never accidentally collide with an unrelated row that also omits the same field. The one kind absent from BOTH key tables is `consequence_frame_writes` — a Class-β 'set-level' kind (design.md D3) whose identity is the WHOLE ordered list per `template_id`, not a per-row key — so it stays APPEND-ONLY through THIS verb; author it via spellkave_define_behavior/spellkave_define_action_verb's own consequence-authoring path instead, which replaces the set wholesale. For a WHOLESALE reseed of a satellite set (not just avoiding a duplicate), the parent folding verb remains the better tool even though the composite-key upsert now prevents duplicates here too: DEFINITION-level `*_tag` (e.g. entity_definition_tag, resource_definition_tag, condition_definition_tag) via spellkave_define_entity_type/_resource/_condition/_niche/_capability's own `tags` param; INSTANCE-level entity_tag AND object_state via spellkave_place_entity/spellkave_place_actor's own `tags`/`resources` params (an earlier change — the parent verb here IS the placement verb, not a `define_*` verb). `turn_scheduler` and `combat_grid_blueprints` are DOCUMENTED-INTENTIONAL raw kinds: each is a narrow one-off definition row with its own natural key (upserted here like any other kind), and spellkave_define_session's own FK columns (`turn_scheduler_id`, `combat_grid_blueprint_id`) deliberately never create or ref-check them — that verb's cross-row validation happens at validate/apply, not at authoring time — so this escape hatch is the sole author-facing path for either row kind today; no narrower verb is planned.
+Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
 
 ```ts
 const WRITE_ROWS_TOOL = "spellkave_write_rows";
@@ -2556,24 +2734,6 @@ interface WriteRowsExtra {
     attachment_warnings?: string[];
     [extra: string]: unknown;
 }
-```
-
-<a id="export-annotateplacetooldef"></a>
-
-### `annotatePlaceToolDef`
-
-[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
-
-```ts
-const annotatePlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    bundle: import("typebox").TOptional<import("typebox").TString>;
-    target_kind: import("typebox").TUnion<[import("typebox").TLiteral<"place_graph">, import("typebox").TLiteral<"place_node">, import("typebox").TLiteral<"place_edge">]>;
-    target_ref: import("typebox").TString;
-    terrain: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    payload: import("typebox").TOptional<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
-    namespace: import("typebox").TOptional<import("typebox").TString>;
-    h3_origin_res10: import("typebox").TOptional<import("typebox").TString>;
-}>, VerbResult, NodeToolCapabilities>;
 ```
 
 <a id="export-assertlivescaffoldprerequisites"></a>
@@ -2681,6 +2841,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     description: import("typebox").TOptional<import("typebox").TString>;
     bundle: import("typebox").TOptional<import("typebox").TString>;
 }>, {
+    bundle: string;
     binding_ids: string[];
     scripted: boolean;
     ok: boolean;
@@ -2689,6 +2850,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     authority?: undefined;
 } | {
     ok: boolean;
+    bundle: string;
     binding_ids: string[];
     scripted: boolean;
     authority: string;
@@ -2700,6 +2862,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     detail?: string;
     code?: string;
     retryable?: boolean;
+    bundle?: undefined;
     scripted?: undefined;
     authority?: undefined;
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -2777,7 +2940,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     bundle: import("typebox").TOptional<import("typebox").TString>;
     fields: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"preferred">, import("typebox").TArray<import("typebox").TString>]>>;
     refs: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"none">, import("typebox").TLiteral<"outbound">, import("typebox").TLiteral<"both">]>>;
-    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
+    source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
     schema: import("typebox").TOptional<import("typebox").TBoolean>;
 }>, import("@spellkave/tool-contracts").ExplorationResult | import("@spellkave/host/authoring").QueryResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     expression: import("typebox").TString;
@@ -2793,39 +2956,81 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     output_type: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"utf8">, import("typebox").TLiteral<"ascii">, import("typebox").TLiteral<"braille">, import("typebox").TLiteral<"inventory">, import("typebox").TLiteral<"svg">, import("typebox").TLiteral<"jpg">]>>;
     output_dir: import("typebox").TOptional<import("typebox").TString>;
     output_name: import("typebox").TOptional<import("typebox").TString>;
-    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
+    source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     reason: import("typebox").TString;
 }>, {
+    recorded: true;
+    where: string;
+    doc: string;
+    expected: string;
+    actual: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: false;
+    detail: string;
+    doc: string;
+    expected: string;
+    actual: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: true;
+    where: string;
     reason: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: false;
+    detail: string;
+    reason: string;
+    truncated_fields?: readonly string[];
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     doc: import("typebox").TString;
     expected: import("typebox").TString;
     actual: import("typebox").TString;
 }>, {
+    recorded: true;
+    where: string;
     doc: string;
     expected: string;
     actual: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: false;
+    detail: string;
+    doc: string;
+    expected: string;
+    actual: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: true;
+    where: string;
+    reason: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: false;
+    detail: string;
+    reason: string;
+    truncated_fields?: readonly string[];
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     substrate: import("typebox").TOptional<import("typebox").TString>;
     parent_graph_id: import("typebox").TOptional<import("typebox").TString>;
     origin_cell_res10: import("typebox").TOptional<import("typebox").TString>;
+    place_graph_id: import("typebox").TOptional<import("typebox").TString>;
     bearing: import("typebox").TOptional<import("typebox").TNumber>;
     metres_per_unit: import("typebox").TOptional<import("typebox").TNumber>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
-    nodes: import("typebox").TArray<import("typebox").TObject<{
+    nodes: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         id: import("typebox").TString;
         name: import("typebox").TOptional<import("typebox").TString>;
-        x: import("typebox").TOptional<import("typebox").TNumber>;
-        y: import("typebox").TOptional<import("typebox").TNumber>;
+        x: import("typebox").TOptional<import("typebox").TInteger>;
+        y: import("typebox").TOptional<import("typebox").TInteger>;
         elevation: import("typebox").TOptional<import("typebox").TNumber>;
-        cell_res10: import("typebox").TOptional<import("typebox").TString>;
         description: import("typebox").TOptional<import("typebox").TString>;
         extent_shape_id: import("typebox").TOptional<import("typebox").TString>;
         extent_params_json: import("typebox").TOptional<import("typebox").TString>;
-    }>>;
-    edges: import("typebox").TArray<import("typebox").TArray<import("typebox").TString>>;
+    }>>>;
+    edges: import("typebox").TOptional<import("typebox").TArray<import("typebox").TArray<import("typebox").TString>>>;
     description: import("typebox").TOptional<import("typebox").TString>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -2833,10 +3038,6 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     to: import("typebox").TString;
     bidirectional: import("typebox").TOptional<import("typebox").TBoolean>;
     substrate_crossing: import("typebox").TOptional<import("typebox").TBoolean>;
-    portal: import("typebox").TOptional<import("typebox").TBoolean>;
-    affordance_template_id: import("typebox").TOptional<import("typebox").TString>;
-    bindings_json: import("typebox").TOptional<import("typebox").TString>;
-    door: import("typebox").TOptional<import("typebox").TBoolean>;
     description: import("typebox").TOptional<import("typebox").TString>;
     cell_anchor: import("typebox").TOptional<import("typebox").TString>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -2912,48 +3113,27 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     source_url: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
-    target_kind: import("typebox").TUnion<[import("typebox").TLiteral<"place_graph">, import("typebox").TLiteral<"place_node">, import("typebox").TLiteral<"place_edge">]>;
-    target_ref: import("typebox").TString;
-    terrain: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    payload: import("typebox").TOptional<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
-    namespace: import("typebox").TOptional<import("typebox").TString>;
-    h3_origin_res10: import("typebox").TOptional<import("typebox").TString>;
-}>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
-    min_value: import("typebox").TNumber;
-    max_value: import("typebox").TNumber;
-    initial_value: import("typebox").TOptional<import("typebox").TNumber>;
+    min_value: import("typebox").TInteger;
+    max_value: import("typebox").TInteger;
+    initial_value: import("typebox").TOptional<import("typebox").TInteger>;
     recovery_rule: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"none">, import("typebox").TLiteral<"persistent">, import("typebox").TLiteral<"long_rest">, import("typebox").TLiteral<"short_rest_partial_long_rest_full">]>>;
     value_kind: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
+    as: import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"entity">]>;
     kind: import("typebox").TUnion<[import("typebox").TLiteral<"player">, import("typebox").TLiteral<"npc">, import("typebox").TLiteral<"item">, import("typebox").TLiteral<"place">]>;
     entity_def: import("typebox").TOptional<import("typebox").TString>;
-    at: import("typebox").TOptional<import("typebox").TString>;
-    count: import("typebox").TOptional<import("typebox").TNumber>;
+    at: import("typebox").TString;
+    count: import("typebox").TOptional<import("typebox").TInteger>;
     resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         resource: import("typebox").TString;
-        value: import("typebox").TNumber;
+        value: import("typebox").TInteger;
     }>>>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    placements: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-        at: import("typebox").TString;
-        count: import("typebox").TOptional<import("typebox").TNumber>;
-        resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-            resource: import("typebox").TString;
-            value: import("typebox").TNumber;
-        }>>>;
-        key_prefix: import("typebox").TOptional<import("typebox").TString>;
-        entity_key: import("typebox").TOptional<import("typebox").TString>;
-        name: import("typebox").TOptional<import("typebox").TString>;
-        name_prefix: import("typebox").TOptional<import("typebox").TString>;
-        quantity: import("typebox").TOptional<import("typebox").TInteger>;
-        tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    }>>>;
     description: import("typebox").TOptional<import("typebox").TString>;
     key_prefix: import("typebox").TOptional<import("typebox").TString>;
     entity_key: import("typebox").TOptional<import("typebox").TString>;
@@ -2964,7 +3144,8 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     bundle: import("typebox").TOptional<import("typebox").TString>;
     entity_key: import("typebox").TString;
     identity: import("typebox").TOptional<import("typebox").TString>;
-    role: import("typebox").TOptional<import("typebox").TString>;
+    role: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"primary">, import("typebox").TLiteral<"co-pilot">]>>;
+    provenance: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"service">, import("typebox").TLiteral<"person">]>>;
     capabilities: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         capability_id: import("typebox").TString;
         source: import("typebox").TOptional<import("typebox").TString>;
@@ -3000,76 +3181,100 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     observation: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     communication_speech_act_id: import("typebox").TOptional<import("typebox").TString>;
-    grant_to: import("typebox").TUnion<[import("typebox").TString, import("typebox").TArray<import("typebox").TString>]>;
-    offered_when: import("typebox").TObject<{
-        reach: import("typebox").TUnion<[import("typebox").TLiteral<"same_node">]>;
+    grant_to: import("typebox").TArray<import("typebox").TString>;
+    offered_when: import("typebox").TOptional<import("typebox").TObject<{
         range_m: import("typebox").TOptional<import("typebox").TNumber>;
         target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"self">, import("typebox").TLiteral<"place">]>>;
-    }>;
+    }>>;
     action_class: import("typebox").TString;
     cost: import("typebox").TOptional<import("typebox").TObject<{
         pool: import("typebox").TString;
-        amount: import("typebox").TNumber;
+        amount: import("typebox").TInteger;
     }>>;
-    effect: import("typebox").TObject<{
-        primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ForEachActorInRadius">]>;
-        shape: import("typebox").TOptional<import("typebox").TObject<{
-            id: import("typebox").TUnion<[import("typebox").TLiteral<"core/area/node_ball">, import("typebox").TLiteral<"core/area/sphere">]>;
+    effect: import("typebox").TUnion<[import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"ModifyResource">;
+        resource: import("typebox").TOptional<import("typebox").TString>;
+        delta: import("typebox").TOptional<import("typebox").TString>;
+        attacks: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
+            delta: import("typebox").TString;
+            label: import("typebox").TOptional<import("typebox").TString>;
+        }>>>;
+        shape: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TObject<{
+            id: import("typebox").TLiteral<"core/area/node_ball">;
+            radius: import("typebox").TInteger;
+        }>, import("typebox").TObject<{
+            id: import("typebox").TLiteral<"core/area/sphere">;
             radius: import("typebox").TNumber;
-        }>>;
+        }>]>>;
         per_target_gate: import("typebox").TOptional<import("typebox").TString>;
-        write: import("typebox").TObject<{
-            primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ModifyResource">, import("typebox").TLiteral<"Spawn">, import("typebox").TLiteral<"Inscribe">, import("typebox").TLiteral<"ApplyStatus">, import("typebox").TLiteral<"RemoveCondition">, import("typebox").TLiteral<"EnvState">, import("typebox").TLiteral<"OutcomeGraph">, import("typebox").TLiteral<"ScheduledZone">, import("typebox").TLiteral<"Clock">]>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"Spawn">;
+        entity_def: import("typebox").TString;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"Inscribe">;
+        trace_kind: import("typebox").TString;
+        content: import("typebox").TString;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"ApplyStatus">;
+        condition: import("typebox").TString;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"RemoveCondition">;
+        condition: import("typebox").TString;
+        remove_source: import("typebox").TOptional<import("typebox").TString>;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"EnvState">;
+        env_state_id: import("typebox").TString;
+        env_state_value: import("typebox").TOptional<import("typebox").TBoolean>;
+        env_state_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"OutcomeGraph">;
+        branches: import("typebox").TArray<import("typebox").TObject<{
+            node: import("typebox").TString;
+            guard: import("typebox").TString;
+            delta: import("typebox").TString;
+            label: import("typebox").TOptional<import("typebox").TString>;
+            subject: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"TargetActor">, import("typebox").TLiteral<"Actor">]>>;
             resource: import("typebox").TOptional<import("typebox").TString>;
+        }>>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"ScheduledZone">;
+        zone_state_id: import("typebox").TString;
+        zone_intensity: import("typebox").TOptional<import("typebox").TInteger>;
+        zone_visibility: import("typebox").TOptional<import("typebox").TString>;
+        zone_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
+        schedule: import("typebox").TOptional<import("typebox").TObject<{
+            repeats: import("typebox").TOptional<import("typebox").TInteger>;
+            frequency_ms: import("typebox").TOptional<import("typebox").TInteger>;
+            requires_subject_alive: import("typebox").TOptional<import("typebox").TBoolean>;
+            source: import("typebox").TOptional<import("typebox").TString>;
+        }>>;
+        pulse: import("typebox").TUnion<[import("typebox").TObject<{
+            primitive: import("typebox").TLiteral<"ModifyResource">;
+            delta: import("typebox").TString;
+        }>, import("typebox").TObject<{
+            primitive: import("typebox").TLiteral<"ApplyStatus">;
+            condition: import("typebox").TString;
+        }>]>;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"Clock">;
+        tallies: import("typebox").TArray<import("typebox").TObject<{
+            resource: import("typebox").TString;
+            predicate: import("typebox").TOptional<import("typebox").TString>;
             delta: import("typebox").TOptional<import("typebox").TString>;
-            attacks: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                delta: import("typebox").TString;
-                label: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-            entity_def: import("typebox").TOptional<import("typebox").TString>;
-            trace_kind: import("typebox").TOptional<import("typebox").TString>;
-            content: import("typebox").TOptional<import("typebox").TString>;
-            condition: import("typebox").TOptional<import("typebox").TString>;
-            remove_source: import("typebox").TOptional<import("typebox").TString>;
-            env_state_id: import("typebox").TOptional<import("typebox").TString>;
-            env_state_value: import("typebox").TOptional<import("typebox").TBoolean>;
-            env_state_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
-            branches: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                node: import("typebox").TString;
-                guard: import("typebox").TString;
-                delta: import("typebox").TString;
-                label: import("typebox").TOptional<import("typebox").TString>;
-                subject: import("typebox").TOptional<import("typebox").TString>;
-                resource: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-            zone_state_id: import("typebox").TOptional<import("typebox").TString>;
-            zone_intensity: import("typebox").TOptional<import("typebox").TNumber>;
-            zone_visibility: import("typebox").TOptional<import("typebox").TString>;
-            zone_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
-            schedule: import("typebox").TOptional<import("typebox").TObject<{
-                repeats: import("typebox").TOptional<import("typebox").TNumber>;
-                frequency_ms: import("typebox").TOptional<import("typebox").TNumber>;
-                requires_subject_alive: import("typebox").TOptional<import("typebox").TBoolean>;
-                source: import("typebox").TOptional<import("typebox").TString>;
-            }>>;
-            pulse: import("typebox").TOptional<import("typebox").TObject<{
-                primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ModifyResource">, import("typebox").TLiteral<"ApplyStatus">]>;
-                delta: import("typebox").TOptional<import("typebox").TString>;
-                condition: import("typebox").TOptional<import("typebox").TString>;
-            }>>;
-            tallies: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                resource: import("typebox").TString;
-                predicate: import("typebox").TOptional<import("typebox").TString>;
-                delta: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-            thresholds: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                when: import("typebox").TString;
-                apply_status: import("typebox").TOptional<import("typebox").TString>;
-                remove_condition: import("typebox").TOptional<import("typebox").TString>;
-                remove_condition_source: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-        }>;
-    }>;
+        }>>;
+        thresholds: import("typebox").TArray<import("typebox").TUnion<[import("typebox").TObject<{
+            when: import("typebox").TString;
+            apply_status: import("typebox").TString;
+        }>, import("typebox").TObject<{
+            when: import("typebox").TString;
+            remove_condition: import("typebox").TString;
+            remove_condition_source: import("typebox").TOptional<import("typebox").TString>;
+        }>]>>;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>]>;
     bind_to_definition: import("typebox").TOptional<import("typebox").TString>;
     def_instance: import("typebox").TOptional<import("typebox").TObject<{
         entity_key: import("typebox").TString;
@@ -3093,7 +3298,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     initial_states: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         state: import("typebox").TString;
         value_bool: import("typebox").TOptional<import("typebox").TBoolean>;
-        value_int: import("typebox").TOptional<import("typebox").TNumber>;
+        value_int: import("typebox").TOptional<import("typebox").TInteger>;
         value_text: import("typebox").TOptional<import("typebox").TString>;
     }>>>;
     initial_capabilities: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
@@ -3103,11 +3308,11 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     }>>>;
     initial_conditions: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         condition: import("typebox").TString;
-        duration_ticks: import("typebox").TOptional<import("typebox").TNumber>;
+        duration_ticks: import("typebox").TOptional<import("typebox").TInteger>;
     }>>>;
     initial_containment: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         contained_entity_def_id: import("typebox").TString;
-        quantity: import("typebox").TOptional<import("typebox").TNumber>;
+        quantity: import("typebox").TOptional<import("typebox").TInteger>;
     }>>>;
     initial_equipment: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         equipped_entity_def_id: import("typebox").TString;
@@ -3122,7 +3327,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     entries: import("typebox").TArray<import("typebox").TObject<{
         result_ref: import("typebox").TString;
-        weight: import("typebox").TOptional<import("typebox").TNumber>;
+        weight: import("typebox").TOptional<import("typebox").TInteger>;
         tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     }>>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3167,7 +3372,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
         applies_to: import("typebox").TString;
         modifier_expression_source: import("typebox").TString;
         predicate_source: import("typebox").TOptional<import("typebox").TString>;
-        priority: import("typebox").TOptional<import("typebox").TNumber>;
+        priority: import("typebox").TOptional<import("typebox").TInteger>;
         delta_kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Advantage">, import("typebox").TLiteral<"Disadvantage">, import("typebox").TLiteral<"Plus">, import("typebox").TLiteral<"Times">, import("typebox").TLiteral<"FlatSet">, import("typebox").TLiteral<"Replace">]>>;
         replace_template_id: import("typebox").TOptional<import("typebox").TString>;
         tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -3181,7 +3386,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
     attachments: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TOptional<import("typebox").TString>;
-        edge: import("typebox").TOptional<import("typebox").TNumber>;
+        edge: import("typebox").TOptional<import("typebox").TInteger>;
         visibility: import("typebox").TOptional<import("typebox").TString>;
         condition_bool: import("typebox").TOptional<import("typebox").TBoolean>;
         ecological_invariant: import("typebox").TOptional<import("typebox").TBoolean>;
@@ -3190,9 +3395,11 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     niche_id: import("typebox").TString;
-    capability_id: import("typebox").TString;
+    capability_id: import("typebox").TOptional<import("typebox").TString>;
+    no_capability_gate: import("typebox").TOptional<import("typebox").TBoolean>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
+    accepts_global_storm: import("typebox").TOptional<import("typebox").TBoolean>;
     range_m: import("typebox").TOptional<import("typebox").TNumber>;
     outcome_expression_source: import("typebox").TOptional<import("typebox").TString>;
     manipulation_action_id: import("typebox").TOptional<import("typebox").TString>;
@@ -3217,7 +3424,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     on_success: import("typebox").TString;
     on_failure: import("typebox").TOptional<import("typebox").TString>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
-    cost_time_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    cost_time_ms: import("typebox").TOptional<import("typebox").TInteger>;
     resolution_mode: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Deterministic">, import("typebox").TLiteral<"Stochastic">, import("typebox").TLiteral<"Deferred">]>>;
     resolution_predicate_source: import("typebox").TOptional<import("typebox").TString>;
     resolution_scope: import("typebox").TOptional<import("typebox").TString>;
@@ -3228,7 +3435,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     self_only: import("typebox").TOptional<import("typebox").TBoolean>;
     spends_channel: import("typebox").TOptional<import("typebox").TString>;
     reaction_eligibility: import("typebox").TOptional<import("typebox").TString>;
-    reaction_window_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    reaction_window_ms: import("typebox").TOptional<import("typebox").TInteger>;
     reaction_trigger: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -3236,7 +3443,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     turn_rule: import("typebox").TOptional<import("typebox").TString>;
-    round_duration_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    round_duration_ms: import("typebox").TOptional<import("typebox").TInteger>;
     termination_pred: import("typebox").TOptional<import("typebox").TString>;
     winner_predicate: import("typebox").TOptional<import("typebox").TString>;
     on_terminate: import("typebox").TOptional<import("typebox").TString>;
@@ -3250,8 +3457,6 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     turn_scheduler_id: import("typebox").TOptional<import("typebox").TString>;
     auto_join_on_targeting: import("typebox").TOptional<import("typebox").TBoolean>;
     combat_grid_blueprint_id: import("typebox").TOptional<import("typebox").TString>;
-    grid_edge_affordance_template_id: import("typebox").TOptional<import("typebox").TString>;
-    grid_edge_affordance_bindings_json: import("typebox").TOptional<import("typebox").TString>;
     turn_eligibility_pred: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3259,13 +3464,14 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     id: import("typebox").TString;
     required_capability: import("typebox").TOptional<import("typebox").TString>;
     affordance_capability_id: import("typebox").TOptional<import("typebox").TString>;
+    no_capability_gate: import("typebox").TOptional<import("typebox").TBoolean>;
     niche_id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
     range_m: import("typebox").TOptional<import("typebox").TNumber>;
     accepts_global_storm: import("typebox").TOptional<import("typebox").TBoolean>;
-    cost_time_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    cost_time_ms: import("typebox").TOptional<import("typebox").TInteger>;
     on_failure: import("typebox").TOptional<import("typebox").TString>;
     outcome_expression_source: import("typebox").TOptional<import("typebox").TString>;
     resolution_mode: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Deterministic">, import("typebox").TLiteral<"Stochastic">, import("typebox").TLiteral<"Deferred">]>>;
@@ -3277,7 +3483,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     self_only: import("typebox").TOptional<import("typebox").TBoolean>;
     spends_channel: import("typebox").TOptional<import("typebox").TString>;
     reaction_eligibility: import("typebox").TOptional<import("typebox").TString>;
-    reaction_window_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    reaction_window_ms: import("typebox").TOptional<import("typebox").TInteger>;
     reaction_trigger: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     consequence: import("typebox").TOptional<import("typebox").TObject<{
@@ -3305,7 +3511,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     location_kinds: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     schema_json: import("typebox").TOptional<import("typebox").TString>;
-    perceptible_for_ticks: import("typebox").TOptional<import("typebox").TNumber>;
+    perceptible_for_ticks: import("typebox").TOptional<import("typebox").TInteger>;
     places: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TString;
     }>>>;
@@ -3317,7 +3523,18 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     toml: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     entity_key: import("typebox").TString;
-}>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, {
+    entity_key: string;
+    target: string;
+    sent: boolean;
+    ok: boolean;
+    detail?: string;
+    removed?: {
+        root: Record<string, number>;
+        workspace: Record<string, number>;
+    };
+    applyset?: string;
+}, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TString;
     actor: import("typebox").TOptional<import("typebox").TString>;
     out: import("typebox").TOptional<import("typebox").TString>;
@@ -3329,18 +3546,6 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     kinds: import("typebox").TOptional<import("typebox").TString>;
     only: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"gaps">, import("typebox").TLiteral<"snapshot">, import("typebox").TLiteral<"changed">]>>;
     map_key: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-}>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    dir: import("typebox").TOptional<import("typebox").TString>;
-    source: import("typebox").TOptional<import("typebox").TObject<{
-        root_path: import("typebox").TString;
-        root_toml: import("typebox").TString;
-        fragments: import("typebox").TArray<import("typebox").TObject<{
-            path: import("typebox").TString;
-            toml: import("typebox").TString;
-        }>>;
-    }>>;
-    dep: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    prune: import("typebox").TOptional<import("typebox").TBoolean>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     dir: import("typebox").TOptional<import("typebox").TString>;
     source: import("typebox").TOptional<import("typebox").TObject<{
@@ -3372,14 +3577,13 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     fields: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     limit: import("typebox").TOptional<import("typebox").TInteger>;
 }>, import("@spellkave/world-model/instance-read").OwnerGetAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    kind: import("typebox").TString;
     key: import("typebox").TString;
     bundle: import("typebox").TOptional<import("typebox").TString>;
     limit: import("typebox").TOptional<import("typebox").TInteger>;
 }>, import("@spellkave/world-model/instance-read").OwnerDescribeAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     kind: import("typebox").TUnion<[import("typebox").TLiteral<"verb">, import("typebox").TLiteral<"persona">, import("typebox").TLiteral<"role">, import("typebox").TLiteral<"binding">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"extent-kind">, import("typebox").TLiteral<"place">]>;
     id: import("typebox").TString;
-    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"files">, import("typebox").TLiteral<"live">]>>;
+    source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"files">, import("typebox").TLiteral<"live">]>>;
 }>, Record<string, unknown> | import("@spellkave/world-manifest").ExplainAnswer, never>)[];
 ```
 
@@ -3395,21 +3599,21 @@ const authorPlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
     substrate: import("typebox").TOptional<import("typebox").TString>;
     parent_graph_id: import("typebox").TOptional<import("typebox").TString>;
     origin_cell_res10: import("typebox").TOptional<import("typebox").TString>;
+    place_graph_id: import("typebox").TOptional<import("typebox").TString>;
     bearing: import("typebox").TOptional<import("typebox").TNumber>;
     metres_per_unit: import("typebox").TOptional<import("typebox").TNumber>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
-    nodes: import("typebox").TArray<import("typebox").TObject<{
+    nodes: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         id: import("typebox").TString;
         name: import("typebox").TOptional<import("typebox").TString>;
-        x: import("typebox").TOptional<import("typebox").TNumber>;
-        y: import("typebox").TOptional<import("typebox").TNumber>;
+        x: import("typebox").TOptional<import("typebox").TInteger>;
+        y: import("typebox").TOptional<import("typebox").TInteger>;
         elevation: import("typebox").TOptional<import("typebox").TNumber>;
-        cell_res10: import("typebox").TOptional<import("typebox").TString>;
         description: import("typebox").TOptional<import("typebox").TString>;
         extent_shape_id: import("typebox").TOptional<import("typebox").TString>;
         extent_params_json: import("typebox").TOptional<import("typebox").TString>;
-    }>>;
-    edges: import("typebox").TArray<import("typebox").TArray<import("typebox").TString>>;
+    }>>>;
+    edges: import("typebox").TOptional<import("typebox").TArray<import("typebox").TArray<import("typebox").TString>>>;
     description: import("typebox").TOptional<import("typebox").TString>;
 }>, VerbResult, NodeToolCapabilities>;
 ```
@@ -3425,7 +3629,8 @@ const bindActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCo
     bundle: import("typebox").TOptional<import("typebox").TString>;
     entity_key: import("typebox").TString;
     identity: import("typebox").TOptional<import("typebox").TString>;
-    role: import("typebox").TOptional<import("typebox").TString>;
+    role: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"primary">, import("typebox").TLiteral<"co-pilot">]>>;
+    provenance: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"service">, import("typebox").TLiteral<"person">]>>;
     capabilities: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         capability_id: import("typebox").TString;
         source: import("typebox").TOptional<import("typebox").TString>;
@@ -3452,6 +3657,34 @@ const bindEdgeAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<Aut
     bidirectional: import("typebox").TOptional<import("typebox").TBoolean>;
     inherit_movement_default: import("typebox").TOptional<import("typebox").TBoolean>;
 }>, VerbResult, NodeToolCapabilities>;
+```
+
+<a id="export-boundauthorfinding"></a>
+
+### `boundAuthorFinding`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+The finding with every text field bounded and cut fields listed in `truncated_fields`.
+
+```ts
+function boundAuthorFinding(finding: AuthorFinding): AuthorFinding;
+```
+
+<a id="export-boundfindingtext"></a>
+
+### `boundFindingText`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+`text` cut to `limit` code points. Walks at most `limit + 1` code points,
+so a huge argument is never expanded into an array.
+
+```ts
+function boundFindingText(text: string, limit: number): {
+    text: string;
+    cut: boolean;
+};
 ```
 
 <a id="export-canonicalscenejson"></a>
@@ -3527,6 +3760,19 @@ Lexicographically compares component arrays using UTF-8 byte order, then compone
 function compareExplorationKeys(a: readonly string[], b: readonly string[]): number;
 ```
 
+<a id="export-composeexplorationport"></a>
+
+### `composeExplorationPort`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration-sources.ts)
+
+Publisher admission is the live reader's; file sources never carry it. `unservedHints`
+names a host's own route to a source it does not serve now (e.g. a flag that connects it).
+
+```ts
+function composeExplorationPort(readers: ExplorationReaders, unservedHints?: Partial<Record<ExplorationSourceKind, string>>): ExplorationPort;
+```
+
 <a id="export-connectedauthoranswer-2"></a>
 
 ### `connectedAuthorAnswer`
@@ -3569,7 +3815,7 @@ Each run requires an explicit OperationContext with host, config, signal and
 matching world grant; this factory neither opens connections nor supplies hosts.
 Context/capability ports are resolved per invocation, preserving caller scope.
 Success and rejection retain the complete tool result through shared projection.
-Applyset diff/dry-run differences are advisory findings; extent refusals are rejections.
+Applyset dry-run differences are advisory findings; extent refusals are rejections.
 
 ```ts
 function createAuthorFacingOperations<W extends "none" | "per-call", Client = unknown>(options: {
@@ -3594,7 +3840,11 @@ side-effect/config/cancellation ports; this factory never opens a connection.
 Tool envelopes and agent malformed_args receipts retain their delivery shapes.
 
 ```ts
-function createCallerSessionOperationTools(live: LiveSession, playerContext: SpellkaveToolContext, invocation: OperationContextBase): {
+function createCallerSessionOperationTools(live: LiveSession, playerContext: SpellkaveToolContext, invocation: OperationContextBase,
+/** Session-owned author scratch that outlives this binding (e.g. across a lease renewal). */
+scratch?: SessionScratch,
+/** The host's local findings port, e.g. `createAuthorFindingRecorder` from `@spellkave/host/node`. */
+onFinding?: AuthorToolContext["onFinding"]): {
     close(): void;
     tools: () => {
         execute(id: string, args: never): Promise<ToolResult<unknown>>;
@@ -3602,16 +3852,18 @@ function createCallerSessionOperationTools(live: LiveSession, playerContext: Spe
         name: string;
         admission: import("@spellkave/tool-contracts").ToolAdmission;
         label: string;
-        description: string;
-        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
-        roles: readonly import("@spellkave/tool-contracts").ToolRole[];
         authority?: {
             kind: "role-binding";
             readSubject: boolean;
         } | undefined;
+        description: string;
+        executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
         promptSnippet?: string | undefined;
         promptGuidelines?: readonly string[] | undefined;
-        executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
+        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
+        examples?: readonly import("@spellkave/tool-contracts").ToolExample[] | undefined;
+        group?: import("@spellkave/tool-contracts").ToolGroup | undefined;
+        roles: readonly import("@spellkave/tool-contracts").ToolRole[];
     }[];
 };
 ```
@@ -3742,6 +3994,11 @@ function createLiveExplorationPort(deps: {
         snapshot(): OwnerSnapshot;
         query(sql: string): Promise<Record<string, unknown>[]>;
     };
+    /**
+     * Read through the caller-scoped views even on a publisher session, as a hosted caller
+     * session does for every other read. Never combined with `publisher`.
+     */
+    callerScoped?: true;
 }): ExplorationPort & {
     close(): void;
 };
@@ -3815,6 +4072,37 @@ function createLiveScopedSnapshotPort(deps: {
 }): ScopedSnapshotPort;
 ```
 
+<a id="export-createsessionscratch"></a>
+
+### `createSessionScratch`
+
+[Source](../../../packages/spellkave-host/src/authoring/session-scratch.ts)
+
+A fresh, empty session scratch with its own stable `workspace` source identity.
+
+```ts
+function createSessionScratch(): SessionScratch;
+```
+
+<a id="export-createworkspaceexplorationreader"></a>
+
+### `createWorkspaceExplorationReader`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration-sources.ts)
+
+The scratch workspace as an exploration source. `sourceId` is the opaque root identity
+(a path digest for a directory, a per-session token for in-memory scratch); `name` and
+`hint` describe it in an unreadable diagnosis.
+
+```ts
+function createWorkspaceExplorationReader(options: {
+    workspace: Pick<AuthorWorkspace, "readToml">;
+    sourceId: string;
+    name: string;
+    hint: string;
+}): ExplorationPort;
+```
+
 <a id="export-defineactiontooldef"></a>
 
 ### `defineActionToolDef`
@@ -3829,7 +4117,7 @@ const defineActionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToo
     on_success: import("typebox").TString;
     on_failure: import("typebox").TOptional<import("typebox").TString>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
-    cost_time_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    cost_time_ms: import("typebox").TOptional<import("typebox").TInteger>;
     resolution_mode: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Deterministic">, import("typebox").TLiteral<"Stochastic">, import("typebox").TLiteral<"Deferred">]>>;
     resolution_predicate_source: import("typebox").TOptional<import("typebox").TString>;
     resolution_scope: import("typebox").TOptional<import("typebox").TString>;
@@ -3840,7 +4128,7 @@ const defineActionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToo
     self_only: import("typebox").TOptional<import("typebox").TBoolean>;
     spends_channel: import("typebox").TOptional<import("typebox").TString>;
     reaction_eligibility: import("typebox").TOptional<import("typebox").TString>;
-    reaction_window_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    reaction_window_ms: import("typebox").TOptional<import("typebox").TInteger>;
     reaction_trigger: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -3859,13 +4147,14 @@ const defineActionVerbToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     id: import("typebox").TString;
     required_capability: import("typebox").TOptional<import("typebox").TString>;
     affordance_capability_id: import("typebox").TOptional<import("typebox").TString>;
+    no_capability_gate: import("typebox").TOptional<import("typebox").TBoolean>;
     niche_id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
     range_m: import("typebox").TOptional<import("typebox").TNumber>;
     accepts_global_storm: import("typebox").TOptional<import("typebox").TBoolean>;
-    cost_time_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    cost_time_ms: import("typebox").TOptional<import("typebox").TInteger>;
     on_failure: import("typebox").TOptional<import("typebox").TString>;
     outcome_expression_source: import("typebox").TOptional<import("typebox").TString>;
     resolution_mode: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Deterministic">, import("typebox").TLiteral<"Stochastic">, import("typebox").TLiteral<"Deferred">]>>;
@@ -3877,7 +4166,7 @@ const defineActionVerbToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     self_only: import("typebox").TOptional<import("typebox").TBoolean>;
     spends_channel: import("typebox").TOptional<import("typebox").TString>;
     reaction_eligibility: import("typebox").TOptional<import("typebox").TString>;
-    reaction_window_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    reaction_window_ms: import("typebox").TOptional<import("typebox").TInteger>;
     reaction_trigger: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     consequence: import("typebox").TOptional<import("typebox").TObject<{
@@ -3904,9 +4193,11 @@ const defineAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     niche_id: import("typebox").TString;
-    capability_id: import("typebox").TString;
+    capability_id: import("typebox").TOptional<import("typebox").TString>;
+    no_capability_gate: import("typebox").TOptional<import("typebox").TBoolean>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
+    accepts_global_storm: import("typebox").TOptional<import("typebox").TBoolean>;
     range_m: import("typebox").TOptional<import("typebox").TNumber>;
     outcome_expression_source: import("typebox").TOptional<import("typebox").TString>;
     manipulation_action_id: import("typebox").TOptional<import("typebox").TString>;
@@ -3931,76 +4222,100 @@ const defineBehaviorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorT
     observation: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     communication_speech_act_id: import("typebox").TOptional<import("typebox").TString>;
-    grant_to: import("typebox").TUnion<[import("typebox").TString, import("typebox").TArray<import("typebox").TString>]>;
-    offered_when: import("typebox").TObject<{
-        reach: import("typebox").TUnion<[import("typebox").TLiteral<"same_node">]>;
+    grant_to: import("typebox").TArray<import("typebox").TString>;
+    offered_when: import("typebox").TOptional<import("typebox").TObject<{
         range_m: import("typebox").TOptional<import("typebox").TNumber>;
         target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"self">, import("typebox").TLiteral<"place">]>>;
-    }>;
+    }>>;
     action_class: import("typebox").TString;
     cost: import("typebox").TOptional<import("typebox").TObject<{
         pool: import("typebox").TString;
-        amount: import("typebox").TNumber;
+        amount: import("typebox").TInteger;
     }>>;
-    effect: import("typebox").TObject<{
-        primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ForEachActorInRadius">]>;
-        shape: import("typebox").TOptional<import("typebox").TObject<{
-            id: import("typebox").TUnion<[import("typebox").TLiteral<"core/area/node_ball">, import("typebox").TLiteral<"core/area/sphere">]>;
+    effect: import("typebox").TUnion<[import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"ModifyResource">;
+        resource: import("typebox").TOptional<import("typebox").TString>;
+        delta: import("typebox").TOptional<import("typebox").TString>;
+        attacks: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
+            delta: import("typebox").TString;
+            label: import("typebox").TOptional<import("typebox").TString>;
+        }>>>;
+        shape: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TObject<{
+            id: import("typebox").TLiteral<"core/area/node_ball">;
+            radius: import("typebox").TInteger;
+        }>, import("typebox").TObject<{
+            id: import("typebox").TLiteral<"core/area/sphere">;
             radius: import("typebox").TNumber;
-        }>>;
+        }>]>>;
         per_target_gate: import("typebox").TOptional<import("typebox").TString>;
-        write: import("typebox").TObject<{
-            primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ModifyResource">, import("typebox").TLiteral<"Spawn">, import("typebox").TLiteral<"Inscribe">, import("typebox").TLiteral<"ApplyStatus">, import("typebox").TLiteral<"RemoveCondition">, import("typebox").TLiteral<"EnvState">, import("typebox").TLiteral<"OutcomeGraph">, import("typebox").TLiteral<"ScheduledZone">, import("typebox").TLiteral<"Clock">]>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"Spawn">;
+        entity_def: import("typebox").TString;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"Inscribe">;
+        trace_kind: import("typebox").TString;
+        content: import("typebox").TString;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"ApplyStatus">;
+        condition: import("typebox").TString;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"RemoveCondition">;
+        condition: import("typebox").TString;
+        remove_source: import("typebox").TOptional<import("typebox").TString>;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"EnvState">;
+        env_state_id: import("typebox").TString;
+        env_state_value: import("typebox").TOptional<import("typebox").TBoolean>;
+        env_state_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"OutcomeGraph">;
+        branches: import("typebox").TArray<import("typebox").TObject<{
+            node: import("typebox").TString;
+            guard: import("typebox").TString;
+            delta: import("typebox").TString;
+            label: import("typebox").TOptional<import("typebox").TString>;
+            subject: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"TargetActor">, import("typebox").TLiteral<"Actor">]>>;
             resource: import("typebox").TOptional<import("typebox").TString>;
+        }>>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"ScheduledZone">;
+        zone_state_id: import("typebox").TString;
+        zone_intensity: import("typebox").TOptional<import("typebox").TInteger>;
+        zone_visibility: import("typebox").TOptional<import("typebox").TString>;
+        zone_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
+        schedule: import("typebox").TOptional<import("typebox").TObject<{
+            repeats: import("typebox").TOptional<import("typebox").TInteger>;
+            frequency_ms: import("typebox").TOptional<import("typebox").TInteger>;
+            requires_subject_alive: import("typebox").TOptional<import("typebox").TBoolean>;
+            source: import("typebox").TOptional<import("typebox").TString>;
+        }>>;
+        pulse: import("typebox").TUnion<[import("typebox").TObject<{
+            primitive: import("typebox").TLiteral<"ModifyResource">;
+            delta: import("typebox").TString;
+        }>, import("typebox").TObject<{
+            primitive: import("typebox").TLiteral<"ApplyStatus">;
+            condition: import("typebox").TString;
+        }>]>;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"Clock">;
+        tallies: import("typebox").TArray<import("typebox").TObject<{
+            resource: import("typebox").TString;
+            predicate: import("typebox").TOptional<import("typebox").TString>;
             delta: import("typebox").TOptional<import("typebox").TString>;
-            attacks: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                delta: import("typebox").TString;
-                label: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-            entity_def: import("typebox").TOptional<import("typebox").TString>;
-            trace_kind: import("typebox").TOptional<import("typebox").TString>;
-            content: import("typebox").TOptional<import("typebox").TString>;
-            condition: import("typebox").TOptional<import("typebox").TString>;
-            remove_source: import("typebox").TOptional<import("typebox").TString>;
-            env_state_id: import("typebox").TOptional<import("typebox").TString>;
-            env_state_value: import("typebox").TOptional<import("typebox").TBoolean>;
-            env_state_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
-            branches: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                node: import("typebox").TString;
-                guard: import("typebox").TString;
-                delta: import("typebox").TString;
-                label: import("typebox").TOptional<import("typebox").TString>;
-                subject: import("typebox").TOptional<import("typebox").TString>;
-                resource: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-            zone_state_id: import("typebox").TOptional<import("typebox").TString>;
-            zone_intensity: import("typebox").TOptional<import("typebox").TNumber>;
-            zone_visibility: import("typebox").TOptional<import("typebox").TString>;
-            zone_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
-            schedule: import("typebox").TOptional<import("typebox").TObject<{
-                repeats: import("typebox").TOptional<import("typebox").TNumber>;
-                frequency_ms: import("typebox").TOptional<import("typebox").TNumber>;
-                requires_subject_alive: import("typebox").TOptional<import("typebox").TBoolean>;
-                source: import("typebox").TOptional<import("typebox").TString>;
-            }>>;
-            pulse: import("typebox").TOptional<import("typebox").TObject<{
-                primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ModifyResource">, import("typebox").TLiteral<"ApplyStatus">]>;
-                delta: import("typebox").TOptional<import("typebox").TString>;
-                condition: import("typebox").TOptional<import("typebox").TString>;
-            }>>;
-            tallies: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                resource: import("typebox").TString;
-                predicate: import("typebox").TOptional<import("typebox").TString>;
-                delta: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-            thresholds: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                when: import("typebox").TString;
-                apply_status: import("typebox").TOptional<import("typebox").TString>;
-                remove_condition: import("typebox").TOptional<import("typebox").TString>;
-                remove_condition_source: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-        }>;
-    }>;
+        }>>;
+        thresholds: import("typebox").TArray<import("typebox").TUnion<[import("typebox").TObject<{
+            when: import("typebox").TString;
+            apply_status: import("typebox").TString;
+        }>, import("typebox").TObject<{
+            when: import("typebox").TString;
+            remove_condition: import("typebox").TString;
+            remove_condition_source: import("typebox").TOptional<import("typebox").TString>;
+        }>]>>;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>]>;
     bind_to_definition: import("typebox").TOptional<import("typebox").TString>;
     def_instance: import("typebox").TOptional<import("typebox").TObject<{
         entity_key: import("typebox").TString;
@@ -4090,7 +4405,7 @@ const defineConditionToolDef: import("./tool-registry.ts").ToolDefinition<Author
         applies_to: import("typebox").TString;
         modifier_expression_source: import("typebox").TString;
         predicate_source: import("typebox").TOptional<import("typebox").TString>;
-        priority: import("typebox").TOptional<import("typebox").TNumber>;
+        priority: import("typebox").TOptional<import("typebox").TInteger>;
         delta_kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Advantage">, import("typebox").TLiteral<"Disadvantage">, import("typebox").TLiteral<"Plus">, import("typebox").TLiteral<"Times">, import("typebox").TLiteral<"FlatSet">, import("typebox").TLiteral<"Replace">]>>;
         replace_template_id: import("typebox").TOptional<import("typebox").TString>;
         tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -4138,7 +4453,7 @@ const defineEntityTypeToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     initial_states: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         state: import("typebox").TString;
         value_bool: import("typebox").TOptional<import("typebox").TBoolean>;
-        value_int: import("typebox").TOptional<import("typebox").TNumber>;
+        value_int: import("typebox").TOptional<import("typebox").TInteger>;
         value_text: import("typebox").TOptional<import("typebox").TString>;
     }>>>;
     initial_capabilities: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
@@ -4148,11 +4463,11 @@ const defineEntityTypeToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     }>>>;
     initial_conditions: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         condition: import("typebox").TString;
-        duration_ticks: import("typebox").TOptional<import("typebox").TNumber>;
+        duration_ticks: import("typebox").TOptional<import("typebox").TInteger>;
     }>>>;
     initial_containment: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         contained_entity_def_id: import("typebox").TString;
-        quantity: import("typebox").TOptional<import("typebox").TNumber>;
+        quantity: import("typebox").TOptional<import("typebox").TInteger>;
     }>>>;
     initial_equipment: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         equipped_entity_def_id: import("typebox").TString;
@@ -4193,7 +4508,7 @@ const defineNicheToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
     attachments: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TOptional<import("typebox").TString>;
-        edge: import("typebox").TOptional<import("typebox").TNumber>;
+        edge: import("typebox").TOptional<import("typebox").TInteger>;
         visibility: import("typebox").TOptional<import("typebox").TString>;
         condition_bool: import("typebox").TOptional<import("typebox").TBoolean>;
         ecological_invariant: import("typebox").TOptional<import("typebox").TBoolean>;
@@ -4212,9 +4527,9 @@ const defineResourceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorT
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
-    min_value: import("typebox").TNumber;
-    max_value: import("typebox").TNumber;
-    initial_value: import("typebox").TOptional<import("typebox").TNumber>;
+    min_value: import("typebox").TInteger;
+    max_value: import("typebox").TInteger;
+    initial_value: import("typebox").TOptional<import("typebox").TInteger>;
     recovery_rule: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"none">, import("typebox").TLiteral<"persistent">, import("typebox").TLiteral<"long_rest">, import("typebox").TLiteral<"short_rest_partial_long_rest_full">]>>;
     value_kind: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
@@ -4238,7 +4553,7 @@ const defineRollTableToolDef: import("./tool-registry.ts").ToolDefinition<Author
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     entries: import("typebox").TArray<import("typebox").TObject<{
         result_ref: import("typebox").TString;
-        weight: import("typebox").TOptional<import("typebox").TNumber>;
+        weight: import("typebox").TOptional<import("typebox").TInteger>;
         tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     }>>;
 }>, VerbResult, NodeToolCapabilities>;
@@ -4255,7 +4570,7 @@ const defineSessionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTo
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     turn_rule: import("typebox").TOptional<import("typebox").TString>;
-    round_duration_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    round_duration_ms: import("typebox").TOptional<import("typebox").TInteger>;
     termination_pred: import("typebox").TOptional<import("typebox").TString>;
     winner_predicate: import("typebox").TOptional<import("typebox").TString>;
     on_terminate: import("typebox").TOptional<import("typebox").TString>;
@@ -4269,8 +4584,6 @@ const defineSessionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTo
     turn_scheduler_id: import("typebox").TOptional<import("typebox").TString>;
     auto_join_on_targeting: import("typebox").TOptional<import("typebox").TBoolean>;
     combat_grid_blueprint_id: import("typebox").TOptional<import("typebox").TString>;
-    grid_edge_affordance_template_id: import("typebox").TOptional<import("typebox").TString>;
-    grid_edge_affordance_bindings_json: import("typebox").TOptional<import("typebox").TString>;
     turn_eligibility_pred: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
 }>, VerbResult, NodeToolCapabilities>;
@@ -4289,7 +4602,7 @@ const defineTraceKindToolDef: import("./tool-registry.ts").ToolDefinition<Author
     location_kinds: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     schema_json: import("typebox").TOptional<import("typebox").TString>;
-    perceptible_for_ticks: import("typebox").TOptional<import("typebox").TNumber>;
+    perceptible_for_ticks: import("typebox").TOptional<import("typebox").TInteger>;
     places: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TString;
     }>>>;
@@ -4307,7 +4620,7 @@ determinism. The corpus lives in `@spellkave/world-manifest`; this package keeps
 the tool names stable while avoiding filesystem globbing.
 
 ```ts
-function discoverDocs(_root?: string): string[];
+function discoverDocs(_root?: string, audience?: DocsAudience): string[];
 ```
 
 <a id="export-docindex"></a>
@@ -4321,7 +4634,31 @@ authoring doc. Topics run from general orientation to specific examples;
 entries remain alphabetical within each topic.
 
 ```ts
-function docIndex(_root?: string): DocIndexEntry[];
+function docIndex(_root?: string, audience?: DocsAudience): DocIndexEntry[];
+```
+
+<a id="export-entitymentionfields"></a>
+
+### `entityMentionFields`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Fields of `row` that the reference table names as pointing at `entityKey`.
+
+```ts
+function entityMentionFields(kind: string, row: ManifestRow, entityKey: string): string[];
+```
+
+<a id="export-entityreferencefields"></a>
+
+### `entityReferenceFields`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Fields of `row` that name `entityKey` as an entity reference.
+
+```ts
+function entityReferenceFields(row: ManifestRow, entityKey: string): string[];
 ```
 
 <a id="export-equipitemtooldef"></a>
@@ -4474,11 +4811,15 @@ function fetchDoc(id: string, opts?: {
     outline?: boolean;
     full?: boolean;
     versionEvidence?: Readonly<DocsVersionEvidence>;
+    /** Host-fixed reader view; a doc outside it answers like an unknown id. */
+    audience?: DocsAudience;
 }): DocFetchResult | undefined | {
     error: "unknown_section";
     id: string;
     section: string;
     headings: string[];
+    /** Set when more than one heading matches; each as `Parent > Heading`. */
+    matches?: string[];
 };
 ```
 
@@ -4494,6 +4835,7 @@ extent.
 
 ```ts
 function grantRole(context: AuthorToolContext, input: GrantInput): Promise<{
+    bundle: string;
     binding_ids: string[];
     scripted: boolean;
     ok: boolean;
@@ -4502,6 +4844,7 @@ function grantRole(context: AuthorToolContext, input: GrantInput): Promise<{
     authority?: undefined;
 } | {
     ok: boolean;
+    bundle: string;
     binding_ids: string[];
     scripted: boolean;
     authority: string;
@@ -4513,6 +4856,7 @@ function grantRole(context: AuthorToolContext, input: GrantInput): Promise<{
     detail?: string;
     code?: string;
     retryable?: boolean;
+    bundle?: undefined;
     scripted?: undefined;
     authority?: undefined;
 }>;
@@ -4534,6 +4878,7 @@ const grantRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolConte
     description: import("typebox").TOptional<import("typebox").TString>;
     bundle: import("typebox").TOptional<import("typebox").TString>;
 }>, {
+    bundle: string;
     binding_ids: string[];
     scripted: boolean;
     ok: boolean;
@@ -4542,6 +4887,7 @@ const grantRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolConte
     authority?: undefined;
 } | {
     ok: boolean;
+    bundle: string;
     binding_ids: string[];
     scripted: boolean;
     authority: string;
@@ -4553,6 +4899,7 @@ const grantRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolConte
     detail?: string;
     code?: string;
     retryable?: boolean;
+    bundle?: undefined;
     scripted?: undefined;
     authority?: undefined;
 }, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
@@ -4625,10 +4972,6 @@ const linkPlacesToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolC
     to: import("typebox").TString;
     bidirectional: import("typebox").TOptional<import("typebox").TBoolean>;
     substrate_crossing: import("typebox").TOptional<import("typebox").TBoolean>;
-    portal: import("typebox").TOptional<import("typebox").TBoolean>;
-    affordance_template_id: import("typebox").TOptional<import("typebox").TString>;
-    bindings_json: import("typebox").TOptional<import("typebox").TString>;
-    door: import("typebox").TOptional<import("typebox").TBoolean>;
     description: import("typebox").TOptional<import("typebox").TString>;
     cell_anchor: import("typebox").TOptional<import("typebox").TString>;
 }>, VerbResult, NodeToolCapabilities>;
@@ -4681,7 +5024,7 @@ const mapGraphToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCon
     output_type: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"utf8">, import("typebox").TLiteral<"ascii">, import("typebox").TLiteral<"braille">, import("typebox").TLiteral<"inventory">, import("typebox").TLiteral<"svg">, import("typebox").TLiteral<"jpg">]>>;
     output_dir: import("typebox").TOptional<import("typebox").TString>;
     output_name: import("typebox").TOptional<import("typebox").TString>;
-    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
+    source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
 }>, unknown, NodeToolCapabilities>;
 ```
 
@@ -4708,6 +5051,20 @@ Applyset-memory entries that name `entityKey`, for D-8's expected set.
 
 ```ts
 function memoryViewFromEntries(entries: readonly MemoryEntry[], entityKey: string, bundleId?: string): MemoryEntityView;
+```
+
+<a id="export-newfataldiagnostics"></a>
+
+### `newFatalDiagnostics`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Fatal diagnostics of `after` that `before` does not have, compared one by one by code,
+message and path (the message names the row or key), so a new fatal cannot hide behind an
+existing one with the same code.
+
+```ts
+function newFatalDiagnostics(before: Diagnostic[], after: Diagnostic[]): Diagnostic[];
 ```
 
 <a id="export-offeredgranttools"></a>
@@ -4740,38 +5097,25 @@ function parseToolReferenceCatalog(body: string): Array<{
 }>;
 ```
 
-<a id="export-placeactortooldef"></a>
+<a id="export-placetooldef"></a>
 
-### `placeActorToolDef`
+### `placeToolDef`
 
 [Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
-const placeActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+const placeToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
+    as: import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"entity">]>;
     kind: import("typebox").TUnion<[import("typebox").TLiteral<"player">, import("typebox").TLiteral<"npc">, import("typebox").TLiteral<"item">, import("typebox").TLiteral<"place">]>;
     entity_def: import("typebox").TOptional<import("typebox").TString>;
-    at: import("typebox").TOptional<import("typebox").TString>;
-    count: import("typebox").TOptional<import("typebox").TNumber>;
+    at: import("typebox").TString;
+    count: import("typebox").TOptional<import("typebox").TInteger>;
     resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         resource: import("typebox").TString;
-        value: import("typebox").TNumber;
+        value: import("typebox").TInteger;
     }>>>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    placements: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-        at: import("typebox").TString;
-        count: import("typebox").TOptional<import("typebox").TNumber>;
-        resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-            resource: import("typebox").TString;
-            value: import("typebox").TNumber;
-        }>>>;
-        key_prefix: import("typebox").TOptional<import("typebox").TString>;
-        entity_key: import("typebox").TOptional<import("typebox").TString>;
-        name: import("typebox").TOptional<import("typebox").TString>;
-        name_prefix: import("typebox").TOptional<import("typebox").TString>;
-        quantity: import("typebox").TOptional<import("typebox").TInteger>;
-        tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    }>>>;
     description: import("typebox").TOptional<import("typebox").TString>;
     key_prefix: import("typebox").TOptional<import("typebox").TString>;
     entity_key: import("typebox").TOptional<import("typebox").TString>;
@@ -4781,45 +5125,25 @@ const placeActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolC
 }>, VerbResult, NodeToolCapabilities>;
 ```
 
-<a id="export-placeentitytooldef"></a>
+<a id="export-planentityremoval"></a>
 
-### `placeEntityToolDef`
+### `planEntityRemoval`
 
-[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Plan the removal of one entity from a manifest: rows it owns (identity fields entity_key or
+actor_entity_key) and dependent placed-item references go. A surviving row that names the
+entity through a field of ENTITY_REFERENCE_RULES refuses the plan without mutating the input
+and names that row's kind and key; other references are caught by validating the result.
 
 ```ts
-const placeEntityToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    bundle: import("typebox").TOptional<import("typebox").TString>;
-    kind: import("typebox").TUnion<[import("typebox").TLiteral<"player">, import("typebox").TLiteral<"npc">, import("typebox").TLiteral<"item">, import("typebox").TLiteral<"place">]>;
-    entity_def: import("typebox").TOptional<import("typebox").TString>;
-    at: import("typebox").TOptional<import("typebox").TString>;
-    count: import("typebox").TOptional<import("typebox").TNumber>;
-    resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-        resource: import("typebox").TString;
-        value: import("typebox").TNumber;
-    }>>>;
-    tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    placements: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-        at: import("typebox").TString;
-        count: import("typebox").TOptional<import("typebox").TNumber>;
-        resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-            resource: import("typebox").TString;
-            value: import("typebox").TNumber;
-        }>>>;
-        key_prefix: import("typebox").TOptional<import("typebox").TString>;
-        entity_key: import("typebox").TOptional<import("typebox").TString>;
-        name: import("typebox").TOptional<import("typebox").TString>;
-        name_prefix: import("typebox").TOptional<import("typebox").TString>;
-        quantity: import("typebox").TOptional<import("typebox").TInteger>;
-        tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    }>>>;
-    description: import("typebox").TOptional<import("typebox").TString>;
-    key_prefix: import("typebox").TOptional<import("typebox").TString>;
-    entity_key: import("typebox").TOptional<import("typebox").TString>;
-    name: import("typebox").TOptional<import("typebox").TString>;
-    name_prefix: import("typebox").TOptional<import("typebox").TString>;
-    quantity: import("typebox").TOptional<import("typebox").TInteger>;
-}>, VerbResult, NodeToolCapabilities>;
+function planEntityRemoval(manifest: Record<string, unknown>, entityKey: string, options?: {
+    refuseReferences?: boolean;
+}): {
+    manifest: Record<string, unknown>;
+    removed: Record<string, number>;
+    detail?: string;
+};
 ```
 
 <a id="export-preparehandover"></a>
@@ -4979,7 +5303,7 @@ const queryToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContex
     bundle: import("typebox").TOptional<import("typebox").TString>;
     fields: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"preferred">, import("typebox").TArray<import("typebox").TString>]>>;
     refs: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"none">, import("typebox").TLiteral<"outbound">, import("typebox").TLiteral<"both">]>>;
-    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
+    source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
     schema: import("typebox").TOptional<import("typebox").TBoolean>;
 }>, ExplorationResult | QueryResult, NodeToolCapabilities>;
 ```
@@ -5013,6 +5337,23 @@ proposed via OpenSpec) gets no ref-tag resolution, not a crash.
 
 ```ts
 function refTagOutboundRefs(manifest: Record<string, unknown>, row: Record<string, unknown>, refTagFamilies?: readonly RefTagFamily[]): OutboundRowRef[];
+```
+
+<a id="export-removeentityfromscratch"></a>
+
+### `removeEntityFromScratch`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Remove one entity's rows from the scratch workspace alone, for hosts without a local
+target. Refusals write nothing; a scratch without the entity answers ok with empty counts,
+which the tool reports as nothing found.
+
+```ts
+function removeEntityFromScratch(entityKey: string, workspace: {
+    readToml(): string | null;
+    writeToml(toml: string): string;
+}): AuthorTargetRemoveResult;
 ```
 
 <a id="export-renderdocindex"></a>
@@ -5101,6 +5442,18 @@ Resolve the repo root from this module's location (package is 3 dirs deep).
 function repoRoot(_filesystem: FilesystemPort): string;
 ```
 
+<a id="export-requirewritebundle"></a>
+
+### `requireWriteBundle`
+
+[Source](../../../packages/spellkave-author-tools/src/write-bundle.ts)
+
+Like `writeBundle`, but refuses with `${toolName}: ${NO_WRITE_BUNDLE_MESSAGE}` when there is none.
+
+```ts
+function requireWriteBundle(context: Pick<AuthorToolContext, "defaultBundle">, provided: string | undefined, toolName: string): string;
+```
+
 <a id="export-resolveauthortarget"></a>
 
 ### `resolveAuthorTarget`
@@ -5135,7 +5488,9 @@ function resolveAuthoredEntityId(db: SnapshotLike, bundleId: string, entityKey: 
 Resolve the merged tool's shape: `doc` => one doc, else `query` => hits, else index.
 
 ```ts
-function resolveDocsResult(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>): DocsResult;
+function resolveDocsResult(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>,
+/** Fixed by the host from the role it serves; never a model argument. */
+audience?: DocsAudience): DocsResult;
 ```
 
 <a id="export-resolvereftagvalue"></a>
@@ -5461,6 +5816,19 @@ to the wasm validate call it protects).
 function validateManifestToml(toml: string, containmentContextJson?: string): Diagnostic[];
 ```
 
+<a id="export-validatescratchagainsttarget"></a>
+
+### `validateScratchAgainstTarget`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
+
+Validate a scratch manifest the way the write verbs do: against (target ∪ scratch) when a
+target is wired, closed-world otherwise, with target-deferred diagnostics dropped.
+
+```ts
+function validateScratchAgainstTarget(manifest: Record<string, unknown>, target: AuthorTarget | undefined, toml?: string): Diagnostic[];
+```
+
 <a id="export-withoutredundantscaffoldbundles"></a>
 
 ### `withoutRedundantScaffoldBundles`
@@ -5483,6 +5851,18 @@ Private table names are snapshot inputs, never subscription queries.
 
 ```ts
 function worldRowSnapshotAccessors(publisherTables: readonly string[]): string[];
+```
+
+<a id="export-writebundle"></a>
+
+### `writeBundle`
+
+[Source](../../../packages/spellkave-author-tools/src/write-bundle.ts)
+
+The call's bundle, else the host's default write bundle, else undefined.
+
+```ts
+function writeBundle(context: Pick<AuthorToolContext, "defaultBundle">, provided: string | undefined): string | undefined;
 ```
 
 <a id="export-writerowstooldef"></a>

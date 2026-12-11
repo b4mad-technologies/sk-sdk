@@ -11,34 +11,42 @@
 	"properties": {
 		"role": {
 			"type": "string",
+			"description": "Role id, e.g. 'dm'.",
 			"x-source": "derived"
 		},
 		"subject": {
 			"type": "string",
+			"description": "A 64-hex identity, an NPC key, or '$sender' for you (live only).",
 			"x-source": "derived"
 		},
 		"extent_kind": {
 			"type": "string",
 			"default": "place_graph",
+			"description": "Extent kind, e.g. 'place_graph' or 'bundle'.",
 			"x-source": "derived"
 		},
 		"extent": {
 			"type": "string",
+			"description": "Extent id, e.g. 'kavemouth/inn'. Live only: '*' binds every extent of the role's whole-world expansion in your grant inventory, of any kind, and needs that inventory complete and bindable.",
 			"x-source": "derived"
 		},
 		"expires_at_tick": {
 			"type": "string",
 			"pattern": "^(0|[1-9][0-9]{0,19})$",
+			"description": "Expiry tick stored on the binding, e.g. '1200'.",
 			"x-source": "derived"
 		},
 		"description": {
 			"type": "string",
+			"description": "Free text stored on the binding.",
 			"x-source": "derived"
 		},
 		"bundle": {
 			"type": "string",
+			"description": "Owner of a scratch or local-target binding; a live grant ignores it. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

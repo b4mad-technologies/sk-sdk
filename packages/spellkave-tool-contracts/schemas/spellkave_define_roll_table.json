@@ -10,27 +10,27 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "bundle_id stamped on every generated row (roll_table_entries excepted — that row kind carries no bundle_id column). Omit to fall back to `context.defaultBundle` (#1968 smart default).",
+			"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
 			"x-source": "derived"
 		},
 		"id": {
 			"type": "string",
-			"description": "Local roll_table_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='d20' -> 'core/d20').",
+			"description": "Local part of the roll table id: the call writes '<bundle>/<id>', e.g. 'loot/scout_drops' gives 'aoe_blast/loot/scout_drops'.",
 			"x-source": "derived"
 		},
 		"display_name": {
 			"type": "string",
-			"description": "roll_tables.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
+			"description": "Name of the table, default the id in title case, e.g. 'Loot Scout Drops' for 'loot/scout_drops'.",
 			"x-source": "derived"
 		},
 		"result_kind": {
 			"type": "string",
-			"description": "roll_tables.result_kind — an open string (the corpus already uses more than one value, e.g. 'int', 'outcome_graph'); no closed PoC enum.",
+			"description": "Kind of every `result_ref`, stored on the table, e.g. 'int'. Validation refuses an 'int' entry that is not a whole number and an 'outcome_graph' entry that names no outcome template (MF-VAL-210); 'text' is not checked. The DSL's roll_table('<id>') draws only from an 'int' table. Validation looks for the outcome template in the scratch workspace only, not in the active target (MF-VAL-210).",
 			"x-source": "derived"
 		},
 		"description": {
 			"type": "string",
-			"description": "roll_tables.description (#1968 first-class column).",
+			"description": "Free-text description stored on the row.",
 			"x-source": "derived"
 		},
 		"tags": {
@@ -39,7 +39,7 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "One roll_table_tag row per tag.",
+			"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none.",
 			"x-source": "derived"
 		},
 		"entries": {
@@ -52,12 +52,14 @@
 				"properties": {
 					"result_ref": {
 						"type": "string",
-						"description": "roll_table_entries.result_ref — the drawn value/reference text for this entry.",
+						"description": "Result of this entry as text, e.g. '4' in an 'int' table.",
 						"x-source": "derived"
 					},
 					"weight": {
-						"type": "number",
-						"description": "roll_table_entries.weight (default 1).",
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 4294967295,
+						"description": "Weight stored on the entry, default 1.",
 						"x-source": "derived"
 					},
 					"tags": {
@@ -66,15 +68,17 @@
 							"type": "string",
 							"x-source": "derived"
 						},
-						"description": "One roll_table_entry_tag row per tag, for THIS entry.",
+						"description": "Tags of this entry, one roll_table_entry_tag row each, namespaced like `tags`.",
 						"x-source": "derived"
 					}
 				},
+				"additionalProperties": false,
 				"x-source": "derived"
 			},
-			"description": "One row per entry, in AUTHORED order. `authored_order` (1-based) and `roll_table_entry_id` ('<roll_table_id>:<authored_order>') are BOTH derived from array position + the parent id, matching the corpus convention verbatim — never hand-specified.",
+			"description": "Entries in array order; entry n gets authored_order n and the id '<roll_table_id>:<n>'. An 'int' table whose entries are 1 to n, all of weight 1, is refused unless tagged 'die' (MF-VAL-317).",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

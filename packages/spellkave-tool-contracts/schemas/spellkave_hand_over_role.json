@@ -15,44 +15,53 @@
 	"properties": {
 		"binding_id": {
 			"type": "string",
+			"description": "Binding id, as prepared.",
 			"x-source": "derived"
 		},
 		"subject": {
 			"type": "string",
+			"description": "New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '$sender' for you.",
 			"x-source": "derived"
 		},
 		"expected_digest": {
 			"type": "string",
 			"pattern": "^[a-f0-9]{64}$",
+			"description": "From the spellkave_prepare_hand_over answer.",
 			"x-source": "derived"
 		},
 		"expected_merged_role_digest": {
 			"type": "string",
 			"pattern": "^[a-f0-9]{64}$",
+			"description": "From the spellkave_prepare_hand_over answer.",
 			"x-source": "derived"
 		},
 		"expected_incarnation": {
 			"type": "string",
 			"minLength": 1,
 			"maxLength": 256,
+			"description": "From the spellkave_prepare_hand_over answer.",
 			"x-source": "derived"
 		},
 		"expected_revision": {
 			"type": "string",
 			"pattern": "^(0|[1-9][0-9]{0,19})$",
+			"description": "From the spellkave_prepare_hand_over answer.",
 			"x-source": "derived"
 		},
 		"request_id": {
 			"type": "string",
 			"format": "uuid",
+			"description": "A new UUID, reused on every retry of this hand-over.",
 			"x-source": "derived"
 		},
 		"reason": {
 			"type": "string",
 			"minLength": 1,
 			"maxLength": 1024,
+			"description": "Why it moves, stored on the receipt.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { contractFieldsPage, generatedFiles, publicDescription } from "../generate-contract-schemas.ts";
 import { TOOL_CONTRACTS, TOOL_ROLE_ROSTERS } from "../../packages/spellkave-tool-contracts/src/metadata.ts";
+import { variantLabel } from "../../packages/spellkave-tool-contracts/src/contract-guard.ts";
 import acknowledgements from "../../packages/spellkave-tool-contracts/src/tool-contracts.breaking-acknowledged.json" with { type: "json" };
 import importMoves from "./reference-import-moves.json" with { type: "json" };
 import { generated } from "./docs-reference.mjs";
@@ -30,7 +31,7 @@ function playerToolsPage(schemas) {
   const roles = ["PLAYER", "DM"];
   return [
     "# Player and DM tool reference", "",
-    generated(`${toolDirectory}/src/contracts-metadata.json and ${schemaSources}`), "",
+    generated(`the tool declarations beside the parameter schemas in ${toolDirectory}/src and ${schemaSources}`), "",
     "[Contract field sources](contract-fields.md#tool-parameters) traces tool parameters to their definitions.", "",
     ...roles.flatMap((role) => [
       `## ${role}`, "",
@@ -113,26 +114,25 @@ function migrationPage(schemas) {
   const renames = Map.groupBy(importMoves.parameterRenames, ([tool]) => tool);
   for (const [tool, fields] of renames) {
     const properties = toolSchemas.get(tool)?.properties ?? {};
-    const removed = changes.get(tool)?.filter(({ field, to }) =>
-      field.startsWith("parameters.properties.") && to == null) ?? [];
+    const removed = changes.get(tool)?.filter(({ field, to, toDigest }) =>
+      field.startsWith("parameters.properties.") && to == null && !toDigest) ?? [];
     const oldNames = new Set();
     const newNames = new Set();
     for (const [, oldName, newName] of fields) {
       const previous = removed.find(({ field }) => field === `parameters.properties.${oldName}`)?.from;
       const next = properties[newName];
-      const sameDescription = Object.values(properties).some(({ description }) =>
-        previous?.description && description === previous.description);
       const shape = ({ description, "x-source": source, ...constraints }) => constraints;
       if (!previous || !next || Object.hasOwn(properties, oldName) ||
           oldNames.has(oldName) || newNames.has(newName) ||
-          !isDeepStrictEqual(shape(previous), shape(next)) ||
-          (sameDescription && previous.description !== next.description)) {
+          !isDeepStrictEqual(shape(previous), shape(next))) {
         throw new Error(`Invalid parameter rename for ${tool}: ${oldName} → ${newName}. Check the acknowledged removal and current schema.`);
       }
       oldNames.add(oldName);
       newNames.add(newName);
     }
   }
+
+  const union = (names) => names.map(code).join(" or ");
 
   function summarize(tool, entries) {
     if (entries.some(({ field, to }) => field === "<tool>" && to == null)) {
@@ -141,29 +141,35 @@ function migrationPage(schemas) {
     const fields = renames.get(tool) ?? [];
     const actions = new Set(fields.map(([, from, to]) => `Rename ${code(from)} to ${code(to)}`));
     const unionPaths = new Set(entries.filter(({ field }) => field.endsWith(".anyOf")).map(({ field }) => field.slice(0, -6)));
-    const union = (variants) => variants.map(({ type, const: literal }) => code(literal === undefined ? type : JSON.stringify(literal))).join(" or ");
+    // An object variant is named by the first property it fixes to a constant, such as `primitive: "Spawn"`.
+    // A union acknowledged by digest carries the same labels in its `variants`.
+    const labels = (value, digest) => Array.isArray(value) ? value.map(variantLabel) : digest?.variants;
     const required = [];
     const removed = [];
 
-    for (const { field, from, to, reason } of entries) {
+    for (const { field, from, to, fromDigest, toDigest, reason } of entries) {
       const path = field.replace(/^parameters\./, "").replace(/(^|\.)properties\./g, "$1").replaceAll(".items", "[]");
       if (field.startsWith("roles.") && to == null) {
         const roles = TOOL_CONTRACTS.find(({ name }) => name === tool)?.roles ?? [];
         actions.add(roles.length ? `Call from ${roles.map(code).join(" or ")}` : `Remove from the ${code(from)} roster`);
       } else if (path.startsWith("required.") && from === false && to === true) {
         required.push(code(path.slice("required.".length)));
-      } else if (field.startsWith("parameters.properties.") && !path.includes(".") && to == null) {
+      } else if (field.startsWith("parameters.properties.") && !path.includes(".") && to == null && !toDigest) {
         if (!fields.some(([, oldName]) => oldName === path)) removed.push(code(path));
       } else if (field.endsWith(".type") && typeof to === "string") {
-        actions.add(`Use ${code(to)} instead of ${code(from)} for ${code(path.slice(0, -5))}`);
+        actions.add(typeof from === "string"
+          ? `Use ${code(to)} instead of ${code(from)} for ${code(path.slice(0, -5))}`
+          : `Use ${code(to)} for ${code(path.slice(0, -5))}`);
       } else if (field.endsWith(".type") && unionPaths.has(field.slice(0, -5))) {
         // The replacement union is documented in its own acknowledgement.
-      } else if (field.endsWith(".anyOf") && Array.isArray(to)) {
+      } else if (field.endsWith(".anyOf") && labels(to, toDigest)) {
         const name = code(path.slice(0, -6));
-        if (from && union(from) === union(to)) actions.add(publicDescription(reason).replace(/\.$/, ""));
-        else actions.add(from
-          ? `Read ${name} as ${union(to)} instead of ${union(from)}`
-          : `Accept ${union(to)} for ${name}`);
+        const before = labels(from, fromDigest);
+        const after = labels(to, toDigest);
+        if (before && union(before) === union(after)) actions.add(publicDescription(reason).replace(/\.$/, ""));
+        else actions.add(before
+          ? `Read ${name} as ${union(after)} instead of ${union(before)}`
+          : `Accept ${union(after)} for ${name}`);
       } else if (field.endsWith(".minimum") && typeof to === "number") {
         actions.add(`Use ${code(path.slice(0, -8))} ≥ ${code(String(to))}`);
       } else if (field.endsWith(".minLength") && to === 1) {
@@ -177,7 +183,12 @@ function migrationPage(schemas) {
     return [...actions].join(". ") + ".";
   }
 
-  function renderValue(label, value) {
+  // Values longer than the inline limit are acknowledged by digest; name their kind, not their schema.
+  function renderValue(label, value, digest) {
+    if (digest) {
+      const variants = digest.variants ? ` Variants: ${union(digest.variants)}.` : "";
+      return [`**${label}** ${digest.summary.replace(/^./, (first) => first.toUpperCase())}, acknowledged by digest.${variants}`, ""];
+    }
     if (value === undefined) return [`**${label}** Absent.`, ""];
     if (value !== null && typeof value === "object") return [`**${label}**`, "", "```json", JSON.stringify(value, null, 2), "```", ""];
     return [`**${label}** ${code(JSON.stringify(value))}`, ""];
@@ -198,10 +209,10 @@ function migrationPage(schemas) {
     "| Former directory | Current directory |", "| --- | --- |",
     ...importMoves.directories.map(([from, to]) => `| ${code(from)} | ${code(to)} |`), "",
     "## Acknowledgement details", "",
-    ...acknowledgements.entries.flatMap(({ tool, field, from, to, reason }) => [
+    ...acknowledgements.entries.flatMap(({ tool, field, from, to, fromDigest, toDigest, reason }) => [
       "<details>", `<summary><code>${escapeHtml(tool)}</code> · <code>${escapeHtml(field)}</code></summary>`, "",
-      ...renderValue("Before", from),
-      ...renderValue("After", to),
+      ...renderValue("Before", from, fromDigest),
+      ...renderValue("After", to, toDigest),
       publicDescription(reason), "", "</details>", "",
     ]),
   ].join("\n");

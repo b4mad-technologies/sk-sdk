@@ -8,34 +8,35 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
+			"description": "Bundle whose header the call adds when the scratch workspace has none; the entity_containment row has no bundle. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
 			"x-source": "derived"
 		},
 		"actor_entity_key": {
 			"type": "string",
-			"description": "The actor stowing item_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place_actor. Also the DEFAULT container when container_entity_key is omitted. Omit it to put an item into a placed container with no actor involved (a potion in a chest): then container_entity_key is required.",
+			"description": "Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace, or a player or npc of a live target, then copied into the scratch workspace under its own bundle; one only in a local target's files is refused. It is the container when container_entity_key is omitted.",
 			"x-source": "derived"
 		},
 		"item_entity_key": {
 			"type": "string",
-			"description": "entity_containment.entity_key — an already-placed entity (workspace or the active target) to move into container_entity_key (or actor_entity_key when container_entity_key is omitted).",
+			"description": "Key of the entity to stow, e.g. 'aoe_blast/lever', with an entities row in the scratch workspace or the active local target; not the container itself.",
 			"x-source": "derived"
 		},
 		"container_entity_key": {
 			"type": "string",
-			"description": "entity_containment.container_entity_key. Default actor_entity_key — the common 'give the actor this item directly' case (a starter weapon straight into the hero's inventory). Pass a DIFFERENT already-placed container (e.g. a field kit already stowed on the actor) to nest item_entity_key inside IT instead (the torch-inside-the-field-kit idiom).",
+			"description": "Key of the container, e.g. a chest or a kit the actor holds, with an entities row in the scratch workspace or the active local target; default actor_entity_key.",
 			"x-source": "derived"
 		},
 		"slot_id": {
 			"type": "string",
-			"description": "entity_containment.slot_id — machine-port slot id. Default '' (loose carriage — the common item-in-backpack/actor-holding-item case, not a machine port).",
+			"description": "Machine-port slot stored on the row; default '' (loose carriage).",
 			"x-source": "derived"
 		},
 		"direction": {
 			"type": "string",
-			"description": "entity_containment.direction — machine-port direction ('in'/'out'). Default '' (loose carriage).",
+			"description": "Machine-port direction stored on the row, 'in' or 'out'; default ''.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

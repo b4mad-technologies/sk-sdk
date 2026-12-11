@@ -10,32 +10,32 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
+			"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
 			"x-source": "derived"
 		},
 		"id": {
 			"type": "string",
-			"description": "Local resource stem; the full resource_definition_id is '<bundle>/<id>' (e.g. bundle='aoe_blast', id='hp' -> 'aoe_blast/hp').",
+			"description": "Local part of the resource id: the call writes '<bundle>/<id>', e.g. 'hp' gives 'aoe_blast/hp'.",
 			"x-source": "derived"
 		},
 		"display_name": {
 			"type": "string",
-			"description": "resource_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
+			"description": "Name of the resource, default the id in title case, e.g. 'Hit Points' for 'hit_points'.",
 			"x-source": "derived"
 		},
 		"min_value": {
-			"type": "number",
-			"description": "resource_definitions.min_value.",
+			"type": "integer",
+			"description": "Lower bound of the pool, e.g. 0.",
 			"x-source": "derived"
 		},
 		"max_value": {
-			"type": "number",
-			"description": "resource_definitions.max_value.",
+			"type": "integer",
+			"description": "Upper bound of the pool, e.g. 30. The call does not compare the bounds and `initial_value`; keep `min_value` <= `initial_value` <= `max_value`.",
 			"x-source": "derived"
 		},
 		"initial_value": {
-			"type": "number",
-			"description": "resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an HP-shaped pool that must start full.",
+			"type": "integer",
+			"description": "Starting value stored on the definition, e.g. 30; omit to store none. It seeds no instance: spellkave_place `resources` or spellkave_define_entity_type `initial_states` sets one.",
 			"x-source": "derived"
 		},
 		"recovery_rule": {
@@ -57,17 +57,17 @@
 					"const": "short_rest_partial_long_rest_full"
 				}
 			],
-			"description": "resource_definitions.recovery_rule (default 'none'). Closed PoC enum over the corpus's own observed vocabulary — the field itself is open-string at the schema level (ADR-0018).",
+			"description": "Recovery rule stored on the row, default 'none'. spellkave_docs doc=patterns/rest-boundary-resource-refill says the rule refills nothing and shows how a rest does.",
 			"x-source": "derived"
 		},
 		"value_kind": {
 			"type": "string",
-			"description": "resource_definitions.value_kind (default 'int' — the only value observed corpus-wide).",
+			"description": "Value kind stored on the row, default 'int'; the call accepts any string.",
 			"x-source": "derived"
 		},
 		"description": {
 			"type": "string",
-			"description": "Sets the generated resource_definitions row's own `description` column (#1968).",
+			"description": "Free-text description stored on the row.",
 			"x-source": "derived"
 		},
 		"tags": {
@@ -76,9 +76,10 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "One resource_definition_tag row per tag (#1968 verb-UX round 2 — mirrors spellkave_define_entity_type/_condition/_niche's own `tags` fold instead of a separate spellkave_write_rows call).",
+			"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.pool'. Without a target, a tag whose namespace the bundle header does not declare blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it has no '.'; headers these tools add declare the bundle id, spellkave_define_bundle's declare none.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

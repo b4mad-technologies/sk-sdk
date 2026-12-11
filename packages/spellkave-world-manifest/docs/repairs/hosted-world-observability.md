@@ -5,11 +5,10 @@ surface on the Account page (`account.spellkave.com`). It answers "what
 are my NPCs doing" and "did that tool call fail" for **your** worlds
 only.
 
-The hosted Account page is the author-facing observability surface (ADR-0108
-D-2). The browser talks to `/v1/author/worlds/{slug}/observability/*` on
+The hosted Account page is the author-facing observability surface. The browser talks to `/v1/author/worlds/{slug}/observability/*` on
 the Account API; that process queries the sink with the operator
 credential and drops any row whose `world_slug` is missing or is not
-the owned slug (ADR-0117).
+the owned slug.
 
 ## What you can see
 
@@ -30,7 +29,6 @@ the owned slug (ADR-0117).
   the author surface.
 
 Players remain on `spellkave_feedback`. Local JSONL run artifacts stay
-the local/CI record (ADR-0074) and are not this hosted view.
+the local/CI record and are not this hosted view.
 
-Binding decision: ADR-0117 (author-scoped observability is a control-plane
-read, not a sink login).
+Author-scoped observability is a control-plane read, not a sink login.

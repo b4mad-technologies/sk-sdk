@@ -5,16 +5,20 @@
 	"properties": {
 		"subject": {
 			"type": "string",
+			"description": "Exact subject to keep.",
 			"x-source": "derived"
 		},
 		"role": {
 			"type": "string",
+			"description": "Exact role id to keep, e.g. 'dm'.",
 			"x-source": "derived"
 		},
 		"extent": {
 			"type": "string",
+			"description": "Exact extent id to keep, any extent kind.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

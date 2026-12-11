@@ -6,6 +6,7 @@ import {
 	authoringDocMetadata,
 	authoringDocSourcePath,
 	composePublicDocCorpora,
+	findAuthoringDocSection,
 	getAuthoringExample,
 	listAuthoringDocSections,
 	listAuthoringDocs,
@@ -21,6 +22,80 @@ const EXAMPLES_DIR = join(PACKAGE_ROOT, "docs/examples");
 const MODDING_DIR = join(PACKAGE_ROOT, "docs");
 
 describe("authoring corpus", () => {
+	it("splits sections at headings, not at `#` lines inside fenced code", () => {
+		const body = "# Title\n\n## Rows\n\n```toml\n# a comment\nkey = 1\n```\n\n### Detail\n\ntext\n";
+		expect(listAuthoringDocSections(body).map((section) => section.heading)).toEqual([
+			"Title",
+			"Rows",
+			"Detail",
+		]);
+	});
+
+	it("recognises indented and empty ATX headings and rejects a backtick fence with a backtick in its info string", () => {
+		expect(listAuthoringDocSections("## One\nbody\n   ## Two\nother\n").map((s) => s.heading)).toEqual([
+			"One",
+			"Two",
+		]);
+		const one = findAuthoringDocSection("## One\nbody\n##\nafter\n", "One");
+		expect(one.kind === "found" && one.section.body).toBe("## One\nbody\n");
+		expect(
+			listAuthoringDocSections("## One\n```bad`info\n## Two\n").map((s) => s.heading),
+		).toEqual(["One", "Two"]);
+		expect(listAuthoringDocSections("## Closed ##\n").map((s) => s.heading)).toEqual(["Closed"]);
+	});
+
+	it("prefers exact heading text over another heading's normalised anchor", () => {
+		const body = "## x-y\na\n## x y\nb\n";
+		for (const heading of ["x-y", "x y"]) {
+			const hit = findAuthoringDocSection(body, heading);
+			expect(hit.kind === "found" && hit.section.heading).toBe(heading);
+		}
+	});
+
+	it("names each ambiguous match by its real parent and accepts that selector back", () => {
+		const crossed = findAuthoringDocSection("## Old\n# New\n### Same\na\n## Other\n### Same\nb\n", "Same");
+		expect(crossed).toEqual({ kind: "ambiguous", matches: ["New > Same", "Other > Same"] });
+		const body = "# Doc\n## A\n### Example\na\n## B\n### Example\nb\n";
+		const ambiguous = findAuthoringDocSection(body, "Example");
+		expect(ambiguous).toEqual({ kind: "ambiguous", matches: ["A > Example", "B > Example"] });
+		for (const [selector, text] of [["B > Example", "b"], ["b>example", "b"], ["  A  >  Example ", "a"]] as const) {
+			const hit = findAuthoringDocSection(body, selector);
+			expect(hit.kind === "found" && hit.section.body.trimEnd()).toBe(`### Example\n${text}`);
+		}
+		expect(findAuthoringDocSection(body, "Zed > Example").kind).toBe("unknown");
+	});
+
+	it("has no setext headings and no heading lines inside HTML comments in the corpus", () => {
+		// The section parser reads ATX headings only; this keeps the corpus inside that.
+		const offenders: string[] = [];
+		for (const doc of listAuthoringDocs()) {
+			const lines = doc.body.split("\n");
+			let fence: string | undefined;
+			let comment = false;
+			lines.forEach((line, index) => {
+				const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+				if (marker) {
+					if (fence === undefined) fence = marker[1];
+					else if (marker[1]?.[0] === fence[0] && (marker[2] ?? "").trim() === "") fence = undefined;
+					return;
+				}
+				if (fence !== undefined) return;
+				if (comment && /^ {0,3}#{1,6}(\s|$)/.test(line)) offenders.push(`${doc.id}:${index + 1} heading in comment`);
+				if (line.includes("<!--")) comment = !line.slice(line.lastIndexOf("<!--")).includes("-->");
+				else if (line.includes("-->")) comment = false;
+				const previous = lines[index - 1] ?? "";
+				if (
+					/^ {0,3}(=+|-+)[ \t]*$/.test(line) &&
+					previous.trim() !== "" &&
+					!/^ {0,3}(#|[-*+] |\d+\. |\||>)/.test(previous)
+				) {
+					offenders.push(`${doc.id}:${index + 1} setext heading`);
+				}
+			});
+		}
+		expect(offenders).toEqual([]);
+	});
+
 	it("rejects colliding IDs instead of replacing an existing public document", () => {
 		const doc = listAuthoringDocs()[0];
 		if (!doc) throw new Error("expected corpus document");
@@ -306,5 +381,94 @@ describe("authoring corpus single-source guards", () => {
 			}
 		}
 		expect(bad, `repo-path doc links in: ${bad.join(", ")}`).toEqual([]);
+	});
+
+	it("packaged bodies name no source path outside the public language crates", () => {
+		// Crate paths are allowed only for the crates of the public language
+		// repository the reference pages are synced from; any other crate is private.
+		const forbidden = [
+			/crates\/spellkave-(?!(?:authoring|authoring-wasm|dsl|format|reference-docs|schema|test-data|validate|validate-wasm)(?![\w-]))/,
+		];
+		const bad = listAuthoringDocs()
+			.filter((doc) => forbidden.some((re) => re.test(doc.body) || re.test(doc.walkthrough ?? "")))
+			.map((doc) => doc.id);
+		expect(bad, `private source paths in: ${bad.join(", ")}`).toEqual([]);
+	});
+
+	// Readers of the packaged docs cannot open the tracker, the decision records,
+	// the design ledger or private server sources, so the docs must not point there.
+	const PUBLIC_CRATES = "(?:authoring|authoring-wasm|dsl|format|reference-docs|schema|test-data|validate|validate-wasm)";
+	const trackerReferences: [string, RegExp][] = [
+		["decision-record id", /\badr[- ]?\d{3,4}\b/i],
+		["decision-record path", /(?:^|[\s`'"(/])(?:specifications\/)?adr\/\d{3,4}-/m],
+		["design-process path", /\b(?:openspec\/(?:specs|changes)|ledger\/designs)\//],
+		// Work items: a dotted id, an id containing a digit, or any id the text calls a bead
+		// or tracks. Plain `sk-` package, tool and repository names have no digit and no dot.
+		["work-item id", /(?<![\w@/.-])sk-[a-z0-9]{2,8}(?:\.\d+)+(?![\w-])/],
+		["work-item id", /(?<![\w@/.-])sk-(?=[a-z]*\d)[a-z0-9]{3,8}(?![\w.-])/],
+		["work-item id", /\b(?:beads?|tracked (?:in|by)|work item)\s+`?sk-[a-z0-9]/i],
+		["relative work-item id", /[(`]\.\d{2,3}[)`]/],
+		["issue id", /\bISS-?\d+\b/],
+		["issue or pull-request number", /\b(?:PR|pull request|issue|bug)s?\s+#\d+/i],
+		["issue or pull-request number", /`#\d{2,}`/],
+		// A parenthesised number, but not a Markdown link target such as `[step](#12-step)`.
+		["issue or pull-request number", /(?<!\])\(#\d{2,6}(?=[)/,;\s])/],
+		["tracker link", /\b(?:[a-z]+-)?bead:[\w.-]|github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+/],
+		["private source line", new RegExp(`(?<!crates/spellkave-${PUBLIC_CRATES}/[\\w/.-]*)\\b[\\w-]+\\.rs:\\d+`)],
+	];
+	const trackerReference = (text: string): string | undefined =>
+		trackerReferences.find(([, re]) => re.test(text))?.[0];
+
+	it("tracker-reference patterns match made-up references and spare ordinary text", () => {
+		for (const text of [
+			"refused (ADR-9990)",
+			"see adr 0999",
+			"`specifications/adr/9990-made-up.md`",
+			"ledger/designs/made-up.md",
+			"openspec/specs/made-up/spec.md",
+			"bead sk-zzq",
+			"tracked in `sk-qqzz`",
+			"fixed by sk-qq9x",
+			"sk-qqzzx.7.3 owns it",
+			"until (.98)",
+			"remains `.97`",
+			"ISS9999",
+			"PR #99999",
+			"issue #99998",
+			"`#99997`",
+			"(#99996)",
+			"(#99995/#99994)",
+			"[x](vega-bead:sk-qqzzx.1)",
+			"https://github.com/example/repo/issues/99993",
+			"see `madeup_gate.rs:220-231`",
+		])
+			expect(trackerReference(text), text).toBeDefined();
+		for (const text of [
+			"color: #1234; background: #ff00aa",
+			"[step](#1234)",
+			"[step](#12-step)",
+			"the `sk-sdk` repository and `@example/sk-cli`",
+			"sk-grimoire, sk-content and the `sk-op` route",
+			"https://github.com/example/sk-sdk/blob/main/README.md",
+			"`crates/spellkave-dsl/src/made_up.rs:12`",
+			"`MF-VAL-263`, `MF-APPLY-012`, D-6",
+			"0.25 and 1.5",
+			"## 1. Heading",
+		])
+			expect(trackerReference(text), text).toBeUndefined();
+	});
+
+	it("packaged docs name no tracker or design-history reference", () => {
+		// Synced byte for byte from the public language repository; edited there.
+		const synced = new Set(["dsl-grammar", "manifest-format"]);
+		const bad = listAuthoringDocs()
+			.filter((doc) => !synced.has(doc.id))
+			.flatMap((doc) =>
+				[doc.title, doc.summary, ...doc.tags, doc.body, doc.walkthrough ?? "", doc.toml ?? ""]
+					.map((text) => trackerReference(text))
+					.filter((kind) => kind !== undefined)
+					.map((kind) => `${doc.id} (${kind})`),
+			);
+		expect(bad, `tracker references in: ${bad.join(", ")}`).toEqual([]);
 	});
 });

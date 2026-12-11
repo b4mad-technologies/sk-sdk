@@ -5,13 +5,25 @@
 
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { createLocalPlayerMcp, LocalPlayerMcpUsageError } from "./local.ts";
-import { LOCAL_PROFILE_OPTION } from "./program-config.ts";
+import { LOCAL_PROFILE_OPTION, LOCAL_TOOL_LOADING_OPTION } from "./program-config.ts";
 
-function parseArgs(argv: readonly string[]): { profileName?: string } {
-	const out: { profileName?: string } = {};
+const USAGE = "spellkave-player-mcp-local [--profile <name>] [--tool-loading all|on-demand]";
+
+function parseArgs(argv: readonly string[]): { profileName?: string; toolLoading?: string } {
+	const out: { profileName?: string; toolLoading?: string } = {};
 	for (let i = 0; i < argv.length; i += 1) {
 		const arg = argv[i];
-		if (arg === LOCAL_PROFILE_OPTION.flag) {
+		if (arg === LOCAL_TOOL_LOADING_OPTION.flag) {
+			const value = argv[i + 1];
+			if (value === undefined || value.startsWith("--")) {
+				throw new LocalPlayerMcpUsageError("--tool-loading needs all or on-demand");
+			}
+			out.toolLoading = value;
+			i += 1;
+		} else if (arg?.startsWith(`${LOCAL_TOOL_LOADING_OPTION.flag}=`)) {
+			out.toolLoading = arg.slice(LOCAL_TOOL_LOADING_OPTION.flag.length + 1);
+			if (out.toolLoading === "") throw new LocalPlayerMcpUsageError("--tool-loading needs all or on-demand");
+		} else if (arg === LOCAL_PROFILE_OPTION.flag) {
 			const value = argv[i + 1];
 			if (value === undefined || value.startsWith("--")) {
 				throw new LocalPlayerMcpUsageError("--profile needs a persona profile name");
@@ -22,7 +34,7 @@ function parseArgs(argv: readonly string[]): { profileName?: string } {
 			out.profileName = arg.slice(LOCAL_PROFILE_OPTION.flag.length + 1);
 		} else {
 			throw new LocalPlayerMcpUsageError(
-				`unknown argument '${arg}' — usage: spellkave-player-mcp-local [--profile <name>]`,
+				`unknown argument '${arg}' — usage: ${USAGE}`,
 			);
 		}
 	}
@@ -31,7 +43,7 @@ function parseArgs(argv: readonly string[]): { profileName?: string } {
 
 async function main(): Promise<void> {
 	if (process.argv.includes("--help")) {
-		console.log("Usage: spellkave-player-mcp-local [--profile <name>]\nStart the stdio MCP transport for a local persona.");
+		console.log(`Usage: ${USAGE}\nStart the stdio MCP transport for a local persona.`);
 		return;
 	}
 	const args = parseArgs(process.argv.slice(2));

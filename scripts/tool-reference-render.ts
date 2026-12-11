@@ -66,9 +66,27 @@ export function stripIssueRefs(text: string): string {
 		.trim();
 }
 
+/** The object arms of a union whose every arm is an object with properties, else `undefined`. */
+function objectArms(schema: JsonSchemaLike): JsonSchemaLike[] | undefined {
+	const arms = schema.anyOf;
+	if (arms === undefined || arms.length === 0) return undefined;
+	return arms.every((arm) => arm.type === "object" && arm.properties !== undefined) ? arms : undefined;
+}
+
+/** The property every arm of an object union fixes to a constant, such as `primitive`. */
+function discriminator(arms: readonly JsonSchemaLike[]): string | undefined {
+	return Object.keys(arms[0]?.properties ?? {}).sort(compareKey)
+		.find((key) => arms.every((arm) => arm.properties?.[key]?.const !== undefined));
+}
+
 /** A short, single-line type label — enum literals render as `"a" | "b"`, arrays as `array<...>`. */
 export function typeLabel(schema: JsonSchemaLike): string {
 	if (schema.const !== undefined) return JSON.stringify(schema.const);
+	const arms = objectArms(schema);
+	if (arms !== undefined) {
+		const key = discriminator(arms);
+		return key === undefined ? `one of ${arms.length} objects` : `object by \`${key}\``;
+	}
 	if (schema.anyOf !== undefined) {
 		const allLiterals = schema.anyOf.every((s) => s.const !== undefined);
 		if (allLiterals) return schema.anyOf.map((s) => JSON.stringify(s.const)).join(" \\| ");
@@ -87,8 +105,10 @@ function escapeCell(text: string): string {
 
 /**
  * Render a schema's own `properties` as a table, then recurse into every
- * object-shaped (or array-of-object-shaped) field as its own subsection —
- * `pathPrefix` accumulates the dotted field path (e.g. `effect.write.resource`)
+ * object-shaped (or array-of-object-shaped) field as its own subsection, and
+ * into every arm of a union of objects as one subsection per arm, named by its
+ * discriminating constant —
+ * `pathPrefix` accumulates the dotted field path (e.g. `effect.resource`)
  * so a deeply nested tool still reads as ONE flat walk instead of duplicated
  * ambiguous field names. Depth-capped generously (12) as a safety net only —
  * these schemas are finite TypeBox object literals with no self-reference, so
@@ -118,16 +138,39 @@ export function renderObjectSchema(
 
 	for (const [name, field] of entries) {
 		const childPath = pathPrefix.length > 0 ? `${pathPrefix}.${name}` : name;
+		const items = field.type === "array" ? field.items : undefined;
 		if (field.type === "object" && field.properties !== undefined) {
 			lines.push(`${"#".repeat(Math.min(headingLevel + 1, 6))} \`${childPath}\``);
 			lines.push("");
 			renderObjectSchema(field, headingLevel + 1, childPath, depth + 1, lines);
-		} else if (field.type === "array" && field.items?.type === "object" && field.items.properties !== undefined) {
+		} else if (items?.type === "object" && items.properties !== undefined) {
 			lines.push(`${"#".repeat(Math.min(headingLevel + 1, 6))} \`${childPath}[]\``);
 			lines.push("");
-			renderObjectSchema(field.items, headingLevel + 1, `${childPath}[]`, depth + 1, lines);
+			renderObjectSchema(items, headingLevel + 1, `${childPath}[]`, depth + 1, lines);
+		} else if (objectArms(field) !== undefined) {
+			renderArms(field, headingLevel + 1, childPath, depth + 1, lines);
+		} else if (items !== undefined && objectArms(items) !== undefined) {
+			renderArms(items, headingLevel + 1, `${childPath}[]`, depth + 1, lines);
 		}
 	}
+}
+
+/** One subsection per arm of a union of objects: its constant, its description, its fields. */
+function renderArms(union: JsonSchemaLike, headingLevel: number, path: string, depth: number, lines: string[]): void {
+	const arms = objectArms(union) ?? [];
+	const key = discriminator(arms);
+	arms.forEach((arm, index) => {
+		const label = key === undefined
+			? `shape ${index + 1} of ${arms.length}`
+			: `${key} ${JSON.stringify(arm.properties?.[key]?.const)}`;
+		lines.push(`${"#".repeat(Math.min(headingLevel, 6))} \`${path}\` (${label})`);
+		lines.push("");
+		if (arm.description !== undefined) {
+			lines.push(stripIssueRefs(arm.description));
+			lines.push("");
+		}
+		renderObjectSchema(arm, headingLevel, path, depth, lines);
+	});
 }
 
 /**
@@ -143,10 +186,52 @@ export type ToolExampleRender =
 	| { kind: "executed"; params: unknown; result: unknown }
 	| { kind: "requires_connection" };
 
-function renderExample(example: ToolExampleRender | undefined, headingLevel: number): string[] {
+/**
+ * Most characters of an executed example's result shown on the page. The largest result
+ * any tool needs is about 3,000 characters; a longer one (such as the whole docs index)
+ * is cut at a line boundary and followed by a plain line saying so, so that asking
+ * `spellkave_docs` for one tool's entry never returns a dump.
+ */
+export const EXAMPLE_RESULT_MAX_CHARS = 4_000;
+
+/**
+ * The result's JSON lines, cut at a line boundary to `max` characters. A first line that
+ * alone is over the limit is cut inside, never splitting a surrogate pair, and ends in
+ * `…`, so a cut result never renders as an empty block.
+ */
+export function exampleResultLines(
+	result: unknown,
+	max = EXAMPLE_RESULT_MAX_CHARS,
+): { lines: string[]; shortened?: string } {
+	const json = JSON.stringify(result, null, 2);
+	if (json.length <= max) return { lines: [json] };
+	const all = json.split("\n");
+	const kept: string[] = [];
+	let shown = 0;
+	for (const line of all) {
+		const next = kept.length === 0 ? line.length : shown + 1 + line.length;
+		if (next > max) break;
+		kept.push(line);
+		shown = next;
+	}
+	if (kept.length === 0) {
+		const first = all[0] ?? "";
+		let cut = max - 1;
+		const last = first.charCodeAt(cut - 1);
+		if (last >= 0xd800 && last <= 0xdbff) cut -= 1;
+		kept.push(`${first.slice(0, cut)}…`);
+		shown = cut;
+	}
+	return {
+		lines: kept,
+		shortened: `Result shortened: the first ${shown.toLocaleString("en-US")} of ${json.length.toLocaleString("en-US")} characters are shown.`,
+	};
+}
+
+function renderExample(example: ToolExampleRender | undefined, headingLevel: number, title = "Example"): string[] {
 	if (example === undefined) return [];
 	const heading = "#".repeat(Math.min(headingLevel, 6));
-	const lines: string[] = [`${heading} Example`, ""];
+	const lines: string[] = [`${heading} ${title}`, ""];
 	if (example.kind === "requires_connection") {
 		lines.push(
 			"_Requires an active connection — no offline example; this tool cannot be demonstrated without a live/local target wired._",
@@ -162,15 +247,23 @@ function renderExample(example: ToolExampleRender | undefined, headingLevel: num
 	lines.push("");
 	lines.push("Result:");
 	lines.push("");
+	const result = exampleResultLines(example.result);
 	lines.push("```json");
-	lines.push(JSON.stringify(example.result, null, 2));
+	lines.push(...result.lines);
 	lines.push("```");
 	lines.push("");
+	if (result.shortened !== undefined) {
+		lines.push(result.shortened);
+		lines.push("");
+	}
 	return lines;
 }
 
-/** One `## \`tool_name\`` section: label + execution mode, description, param walk, optional example. */
-export function toolSection(def: RenderableToolDef, example?: ToolExampleRender): string {
+/** One `## \`tool_name\`` section: label + execution mode, description, param walk, optional examples. */
+export function toolSection(
+	def: RenderableToolDef,
+	example?: ToolExampleRender | readonly ToolExampleRender[],
+): string {
 	const lines: string[] = [];
 	lines.push(`## \`${def.name}\``);
 	lines.push("");
@@ -179,7 +272,10 @@ export function toolSection(def: RenderableToolDef, example?: ToolExampleRender)
 	lines.push(stripIssueRefs(def.description));
 	lines.push("");
 	renderObjectSchema(def.parameters, 3, "", 0, lines);
-	lines.push(...renderExample(example, 3));
+	const examples = example === undefined ? [] : Array.isArray(example) ? example : [example as ToolExampleRender];
+	examples.forEach((one, index) => {
+		lines.push(...renderExample(one, 3, examples.length > 1 ? `Example ${index + 1}` : "Example"));
+	});
 	return lines.join("\n");
 }
 

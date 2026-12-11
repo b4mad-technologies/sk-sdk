@@ -37,7 +37,7 @@ part of this corpus — see
 | [`damage-type-routing`](./damage-type-routing.md) | Author typed damage via a delta_source DSL expression that reads target resistance/immunity tags. |
 | [`dm-oversight`](./dm-oversight.md) | Bind a DM role to a principal through a separate presence body, with bounded read oversight and authorised handover. |
 | [`find-an-authoring-pattern`](./find-an-authoring-pattern.md) | Search by task, retrieve a complete pattern and worked example, and distinguish source evidence from installed or hosted proof. |
-| [`getting-started-with-verbs`](./getting-started-with-verbs.md) | AUTHOR verb deep-dive (4-call fireball) linked from onramp — not a rival start-here door. |
+| [`getting-started-with-verbs`](./getting-started-with-verbs.md) | AUTHOR verb deep-dive (fireball flow) linked from onramp — not a rival start-here door. |
 | [`grants`](./grants.md) | Delegate roles as the caller, inspect private bindings, expand a complete world snapshot and export/restore with explicit expiry recovery. |
 | [`hosted-authoring-workflow`](./hosted-authoring-workflow.md) | Retrieve public help, choose a caller-owned presence and use offered scoped portable tools without server files. |
 | [`lingering-hazard-zones`](./lingering-hazard-zones.md) | Author a self-pulsing hazard zone (Cloudkill, Stinking Cloud) that damages occupants each round, then fades. |
@@ -106,7 +106,7 @@ part of this corpus — see
 | Doc | Summary |
 |---|---|
 | [`evidence/auth-56-hosted-mcp`](./../../../packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp.md) | Versioned native real-caller public guidance capture, independent postconditions and whole-journey cost; no deployed-service claim. |
-| [`evidence/auth-56-hosted-mcp-transcript`](./../../../packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp-transcript.md) | Identity, assertions and cost for the archived AUTH-56 integration run. |
+| [`evidence/auth-56-hosted-mcp-transcript`](./../../../packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp-transcript.md) | Identity, assertions and cost for the archived integration run. |
 | [`evidence/auth-56-installed-cli`](./../../../docs/maintainers/installed-cli-evidence.md) | Historical partial installed-candidate capture; exact artifact, assertions, sanitized transcript and pinned text cost. |
 | [`hosted-authoring-guidance`](./hosted-authoring-guidance.md) | Reference verified local scene setup and the remaining atomic DM hand-over story, with explicit hosted deployment limits. |
 
@@ -118,7 +118,7 @@ part of this corpus — see
 | [`fixture-correctness`](./fixture-correctness.md) | The single source of truth for authoring a world-fixtures bundle correctly — every enforcer points here. |
 | [`interaction-dsl-and-world-authoring`](./interaction-dsl-and-world-authoring.md) | The broader interaction model: entities, containment, affordances, niches, outcomes, conditions, target refs. |
 | [`manifest-format`](./manifest-format.md) | Generated TOML row/field reference for every manifest row kind, derived from the Rust schema crate. |
-| [`osm-mapping`](./osm-mapping.md) | What to author (origin cell, sheet positions, portal edges, floors, extents, map layers) for a place to appear on the OSM-native world map, and the tags external OSM tools see (ADR-0123). |
+| [`osm-mapping`](./osm-mapping.md) | What to author (origin cell, sheet positions, portal edges, floors, extents, map layers) for a place to appear on the OSM-native world map, and the tags external OSM tools see. |
 | [`privileges`](./privileges.md) | Every authority gate compiled into the server: named capabilities, operator identity, and elevation grants. |
 
 ### Troubleshooting
@@ -137,7 +137,7 @@ part of this corpus — see
 | [`empty-predicate-source`](./repairs/empty-predicate-source.md) | **Gotcha — predicate_bool is not a decorative default; it is the literal |
 | [`equip-item-target-ref`](./repairs/equip-item-target-ref.md) | **Gotcha — entity:<id> vs item:<id> target refs resolve through DIFFERENT |
 | [`grid-anchor-forfeits-kill-zone`](./repairs/grid-anchor-forfeits-kill-zone.md) | An actor's combat_grid_blueprint seat is normally snapped from its authored |
-| [`has-item-dead-in-manipulate`](./repairs/has-item-dead-in-manipulate.md) | **This gotcha no longer applies.** Since bead sk-vjh.7, |
+| [`has-item-dead-in-manipulate`](./repairs/has-item-dead-in-manipulate.md) | **This gotcha no longer applies.** |
 | [`hosted-world-observability`](./repairs/hosted-world-observability.md) | A hosted world's NPC cycles and tool outcomes are visible to the world |
 | [`join-session-global-scope`](./repairs/join-session-global-scope.md) | A JoinSession { participant_ref: "Actor" } frame-write (mid-combat |
 | [`leave-session-relocates`](./repairs/leave-session-relocates.md) | Skip a body without removing it via turn_eligibility_pred; LeaveSession relocates the leaver |
@@ -151,7 +151,7 @@ part of this corpus — see
 | [`ordered-resource-grants`](./repairs/ordered-resource-grants.md) | consequence_frame_writes execute by ascending ordinal, and each |
 | [`region-scale-geography`](./repairs/region-scale-geography.md) | **Gotcha — a beat brief's "region nodes: ZERO" open flank can go stale the |
 | [`relocate-entity-ungated`](./repairs/relocate-entity-ungated.md) | A consequence that must move an actor somewhere it did NOT choose to walk |
-| [`remove-item-deletes-stack`](./repairs/remove-item-deletes-stack.md) | RemoveItem's quantity split (remove_item.rs::decide_quantity) has two |
+| [`remove-item-deletes-stack`](./repairs/remove-item-deletes-stack.md) | `RemoveItem`'s quantity split has two |
 | [`running-an-authored-act`](./running-an-authored-act.md) | Runbook of non-obvious requirements for an authored act to actually fire through r_manipulate, in bite order. |
 | [`self-eligible-reaction-budget`](./repairs/self-eligible-reaction-budget.md) | The rule, as it stands today. self_eligible = true has two independent |
 | [`sibling-resource-predicate-seeds`](./repairs/sibling-resource-predicate-seeds.md) | **Gotcha — seeding one resource pool does NOT seed a sibling pool with the |

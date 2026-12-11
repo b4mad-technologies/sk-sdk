@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_export",
 	"label": "Export Manifest",
-	"description": "Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=.",
+	"description": "Write one bundle of the connected world to a manifest TOML file; the world builds the export, and only a publisher may call it. With `actor` only that actor and what hangs off it are kept. No connection, or both or neither of `out` and `out_dir`, is a thrown error before the world is asked. A written file is ok true with bundle_id, status, row_count, diagnostics and out_path; check status and diagnostics. A refusal by the world, e.g. to a non-publisher, is ok false with error and code (an MF-EXPORT code, else empty). Compare the file with a reference using spellkave_diff.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -10,28 +10,25 @@
 		"properties": {
 			"bundle": {
 				"type": "string",
-				"description": "bundle_id to reconstruct via r_export_manifest (ADR-0086)."
+				"description": "Bundle to export, e.g. 'kavemouth'."
 			},
 			"actor": {
 				"type": "string",
-				"description": "entity_key of the hero to keep. When set, only that actor and what hangs off it remain."
+				"description": "entity_key of one actor, e.g. 'kavemouth/adventure/hero_1'; the file keeps only its instance rows and those of what it contains, owns or equips. An unknown key answers ok false."
 			},
 			"out": {
 				"type": "string",
-				"description": "Write the rendered TOML to this file path."
+				"description": "File path, absolute or relative to the host's working directory; overwritten if present. Give exactly one of out and out_dir."
 			},
 			"out_dir": {
 				"type": "string",
-				"description": "Write <slug>.toml into this directory (slug from --actor, else the bundle id)."
+				"description": "Directory for '<slug>.toml', slug `actor` else `bundle` with '/' and ':' as '-'."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
-	"promptSnippet": "Export a live bundle (optionally one actor) to TOML via r_export_manifest",
-	"promptGuidelines": [
-		"spellkave_export: call with bundle= and out= (or out_dir=) after --live is wired.",
-		"spellkave_export: pass actor= to keep only that hero and hanging items/tags/state."
-	],
+	"promptSnippet": "Write a live bundle, or one actor of it, to a TOML file",
 	"cli": {
 		"positionals": [
 			"bundle"
@@ -43,6 +40,7 @@
 			}
 		]
 	},
+	"group": "release",
 	"roles": [
 		"AUTHOR"
 	],

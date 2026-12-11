@@ -82,6 +82,7 @@ Entry point: `packages/spellkave-tool-contracts/src/runtime/index.ts`
 - [`renderActResultLine`](#export-renderactresultline)
 - [`renderWorldEventLine`](#export-renderworldeventline)
 - [`shapeConsequences`](#export-shapeconsequences)
+- [`toolArgumentIssues`](#export-toolargumentissues)
 - [`truncateSceneNodePathPrefix`](#export-truncatescenenodepathprefix)
 
 ## Export declarations
@@ -725,10 +726,11 @@ class ToolCapabilityUnavailableError extends Error {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
 
-A canonical descriptor joined with an executable body.
+A canonical descriptor joined with an executable body. The descriptor fields are
+read-only: the declared contract is the only source of the text a model sees.
 
 ```ts
-interface ToolDefinition<TContext, P extends TSchema, TResult, TCapabilities extends object = Record<string, unknown>> extends Omit<ToolContract, "parameters">, ToolExecutionDefinition<TContext, P, TResult, TCapabilities> {
+interface ToolDefinition<TContext, P extends TSchema, TResult, TCapabilities extends object = Record<string, unknown>> extends Readonly<Omit<ToolContract, "parameters">>, ToolExecutionDefinition<TContext, P, TResult, TCapabilities> {
     parameters: P;
 }
 ```
@@ -1431,6 +1433,21 @@ Add the stable `consequences` result field only when a host wired a port.
 function shapeConsequences<TResult extends object>(result: TResult, port: WorldEventCoordinatorPort | undefined): TResult | (TResult & {
     consequences: WorldEvent[];
 });
+```
+
+<a id="export-toolargumentissues"></a>
+
+### `toolArgumentIssues`
+
+[Source](../../../packages/spellkave-tool-contracts/src/operation-errors.ts)
+
+Argument-validation findings for `value` against `schema`, in TypeBox order. A refused
+unknown key gets its own finding whose path names the key, so a caller sees which field
+to drop instead of only the object that holds it. Inside a discriminated union only the
+arm the value names is reported, or one finding when it names none.
+
+```ts
+function toolArgumentIssues(schema: TSchema, value: unknown): ToolArgumentIssue[];
 ```
 
 <a id="export-truncatescenenodepathprefix"></a>

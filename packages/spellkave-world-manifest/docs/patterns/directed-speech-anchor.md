@@ -17,7 +17,7 @@ I need an NPC or player to say something to someone — broadcast to the room or
   them (a hero once perceived a stranger's entire character-creation
   exchange this way). It buys nothing: an entity anchor admits by
   co-location like any other.
-- There is no recipient column, on purpose (ADR-0040 / ADR-0095): the
+- There is no recipient column, on purpose: the
   addressee routes nothing.
 - `carry_addressee` on a dispatch with no entity target fails at binding
   validation — deliberate, so readers never probe for a "usually there"
@@ -79,7 +79,6 @@ payload_json = "{}"                   # kernel fills text (from the dispatch's d
   (asserts anchor and payload separately; walks a body out / speaks /
   walks it back in)
 - `packages/spellkave-srd-cc/src/test/live-self-seeding/mechanics/telepathy.ts`
-- Demo: `openspec/specs/world-knowledge-and-perception/demos/sk-n16-speech-anchor-and-temporal-admission.md`
 
 ## Related
 

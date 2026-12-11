@@ -1,6 +1,6 @@
 # Example — communicate with a co-located actor
 
-Teaching: `sk describe entities <herald>` shows the placed actor the speech affordance targets; `sk inspect` shows this example file.
+Teaching: `sk describe <herald>` shows the placed actor the speech affordance targets; `sk inspect` shows this example file.
 
 How to make the player able to **address another actor** with a speech act
 (the core `core/assert` communicate primitive). The complete manifest form is
@@ -153,9 +153,9 @@ aimed at. A shout or room-wide line still uses `ActorSpatialRef`.
 An earlier version of this page suggested anchoring the trace to the Herald's
 own entity so it "follows the Herald rather than sits at the room". **Don't.**
 It never made the trace addressee-only (traces carry no recipient column, only
-ADR-0040/ADR-0095's co-location perception, so bystanders overheard it either
-way), and it made the trace pile up ON the Herald and travel with him: bead
-sk-oj6 caught a hero walking into a tavern and perceiving an entire earlier
+co-location perception, so bystanders overheard it either
+way), and it made the trace pile up ON the Herald and travel with him: a
+hero walked into a tavern and perceived an entire earlier
 conversation, raw internal tokens included, because the NPC it had been
 addressed to was standing there. The core `core/assert` primitive ships empty
 on purpose — the surface is there; the spoken content is left to authors.
@@ -172,7 +172,7 @@ this example's own `communicate_with_actor/herald` niche both are).
 It is the *wrong* shape for a plain, addressee-less shout — "just say
 something to the room" — where there is no candidate entity to target at all,
 only the room itself. `packages/spellkave-srd-cc`'s `srd/speak-aloud` is the
-worked example (ADR-0137, amending ADR-0033 §D-2): its niche is authored
+worked example: its niche is authored
 `provider = "actor"` instead —
 
 ```toml
@@ -208,9 +208,9 @@ just sql "SELECT target_entity_id, target_ref, interaction_descriptor FROM affor
 ## Why this is not a substrate gap
 
 The place-loop materialiser branches on the typed `communication_speech_act_id`
-descriptor (ADR-0021 content-neutrality) and treats co-located items and actors
+descriptor (content-neutral) and treats co-located items and actors
 identically as candidate targets. The original
-#655 reading missed this on
+gap reading missed this on
 three counts: the repro queried `action_id` (invisible to communicate rows), the
 NPC fixture lacked an `entity_definition` (dropped from candidates), and the
 player's cache was never recomputed after the NPC was seeded.

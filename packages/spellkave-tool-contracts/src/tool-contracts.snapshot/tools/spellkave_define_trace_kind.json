@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_trace_kind",
 	"label": "Define Trace Kind (verb)",
-	"description": "Author ONE trace_kind_definitions row (+ optional place_node_traces satellites placing that kind at already-authored place nodes as standing, ambient traces) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the parent row + every `places[]` satellite wholesale (fewer places on a re-run means the stale ones are gone, not left behind). Both `node_id` and `trace_kind_id` are validated at commit (sk-9ll.8): an unknown place_node or an unregistered trace kind now fails the commit instead of silently defaulting.",
+	"description": "Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place nodes. spellkave_define_behavior's Inscribe effect names a trace kind without needing this row; write one to record where traces of the kind may attach, their payload schema and how long they can be perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces row of that kind. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `kind_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -10,27 +10,28 @@
 		"properties": {
 			"bundle": {
 				"type": "string",
-				"description": "bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default)."
+				"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
 			},
 			"id": {
 				"type": "string",
-				"description": "Local trace-kind id stem; full id '<bundle>/<id>'."
+				"description": "Local part of the trace kind id: the call writes '<bundle>/<id>', e.g. 'trace/slime_trail' gives 'aoe_blast/trace/slime_trail'."
 			},
 			"location_kinds": {
 				"type": "string",
-				"description": "trace_kind_definitions.location_kinds — comma-joined registered scopes this kind can attach to (e.g. \"place_node\", or \"place_node,location_definition\"). Default 'place_node' — the scope every corpus trace kind uses today, and the only scope `places[]` (below) can target."
+				"description": "Comma-separated scopes the kind may attach to, e.g. 'place_node,entity'; default 'place_node'. Validation accepts place_node, place_edge, place_graph, trace, entity and any (MF-VAL-251)."
 			},
 			"description": {
 				"type": "string",
-				"description": "trace_kind_definitions.description — human-readable, for authors and operator tooling. Default ''."
+				"description": "Description stored on the kind, default ''."
 			},
 			"schema_json": {
 				"type": "string",
-				"description": "trace_kind_definitions.schema_json — canonical JSON schema for the trace payload (flat object mapping a required key to its type name, '?' suffix marks it optional, e.g. '{\"text\":\"string\",\"addressee\":\"integer?\"}'). Default '' (no contract — most trace kinds carry no structured payload)."
+				"description": "Payload schema as a JSON string, e.g. '{\"text\":\"string\"}'; default '' for none. Not checked by validation."
 			},
 			"perceptible_for_ticks": {
-				"type": "number",
-				"description": "trace_kind_definitions.perceptible_for_ticks — how many ticks after inscription this kind stays admissible to an ARRIVING observer (ADR-0040 seam B). Omit for unbounded (a standing mark — footprints, a slime trail, a scorch); 0 = perceptible only at the moment of inscription (an EVENT, not a mark — bead sk-n16)."
+				"type": "integer",
+				"minimum": 0,
+				"description": "Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window says omitted makes a standing mark later arrivals find, 0 an event and a larger value a fading trace."
 			},
 			"places": {
 				"type": "array",
@@ -42,15 +43,18 @@
 					"properties": {
 						"node": {
 							"type": "string",
-							"description": "place_node_traces.node_id — an already-authored place_node id (workspace, live, or the active target) this call never creates. Rejected at commit if it does not resolve to a place_node (sk-9ll.8: no more silent fallback to bundle 'core')."
+							"description": "Place node id, e.g. 'aoe_blast/arena/center'; validation refuses one it cannot find (MF-VAL-101), so write the node first with spellkave_author_place. It looks in the scratch workspace and, with a local target, at that target's nodes of the bundles the scratch workspace holds; a node only in a live target is refused."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
-				"description": "place_node_traces rows binding this trace kind to already-authored place nodes as a standing, ambient trace. Omit to author only the vocabulary."
+				"description": "Standing traces of this kind, one place_node_traces row per node; omit to write the kind only."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "catalog",
 	"roles": [
 		"AUTHOR"
 	],

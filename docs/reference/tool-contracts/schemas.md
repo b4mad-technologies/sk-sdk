@@ -10,12 +10,8 @@ Entry point: `packages/spellkave-tool-contracts/src/schemas.ts`
 
 - [`ACTING_CONTEXT_PARAMS`](#export-acting_context_params)
 - [`ACTOR_PRINCIPALS_PARAMS`](#export-actor_principals_params)
-- [`ANNOTATE_PLACE_PARAMS`](#export-annotate_place_params)
-- [`ANNOTATE_PLACE_TOOL`](#export-annotate_place_tool)
 - [`APPLYSET_APPLY_PARAMS`](#export-applyset_apply_params)
 - [`APPLYSET_APPLY_TOOL`](#export-applyset_apply_tool)
-- [`APPLYSET_DIFF_PARAMS`](#export-applyset_diff_params)
-- [`APPLYSET_DIFF_TOOL`](#export-applyset_diff_tool)
 - [`APPLY_MANIFEST_DELTA_PARAMS`](#export-apply_manifest_delta_params)
 - [`APPLY_MANIFEST_DELTA_TOOL`](#export-apply_manifest_delta_tool)
 - [`ATTACH_MAP_LAYER_PARAMS`](#export-attach_map_layer_params)
@@ -41,6 +37,7 @@ Entry point: `packages/spellkave-tool-contracts/src/schemas.ts`
 - [`DEFINE_ACTION_VERB_TOOL`](#export-define_action_verb_tool)
 - [`DEFINE_AFFORDANCE_PARAMS`](#export-define_affordance_params)
 - [`DEFINE_AFFORDANCE_TOOL`](#export-define_affordance_tool)
+- [`DEFINE_BEHAVIOR_EFFECT_PARAMS`](#export-define_behavior_effect_params)
 - [`DEFINE_BEHAVIOR_PARAMS`](#export-define_behavior_params)
 - [`DEFINE_BEHAVIOR_TOOL`](#export-define_behavior_tool)
 - [`DEFINE_BUNDLE_PARAMS`](#export-define_bundle_params)
@@ -73,7 +70,6 @@ Entry point: `packages/spellkave-tool-contracts/src/schemas.ts`
 - [`DOCS_PARAMS`](#export-docs_params)
 - [`DOCS_TOOL`](#export-docs_tool)
 - [`DOC_GAP_PARAMS`](#export-doc_gap_params)
-- [`EFFECT_PARAMS`](#export-effect_params)
 - [`END_TURN_PARAMS`](#export-end_turn_params)
 - [`ENTITY_BODY_PARAMS`](#export-entity_body_params)
 - [`ENTITY_CONTAINER_PARAMS`](#export-entity_container_params)
@@ -123,12 +119,10 @@ Entry point: `packages/spellkave-tool-contracts/src/schemas.ts`
 - [`OFFER_CONTROL_PARAMS`](#export-offer_control_params)
 - [`ORIENT_PARAMS`](#export-orient_params)
 - [`PACE_TIME_PARAMS`](#export-pace_time_params)
-- [`PLACEMENT_PARAMS`](#export-placement_params)
-- [`PLACE_ACTOR_TOOL`](#export-place_actor_tool)
-- [`PLACE_ENTITY_TOOL`](#export-place_entity_tool)
 - [`PLACE_NODE_PARAMS`](#export-place_node_params)
 - [`PLACE_PARAMS`](#export-place_params)
 - [`PLACE_SUBSTRATE_DEFAULT`](#export-place_substrate_default)
+- [`PLACE_TOOL`](#export-place_tool)
 - [`PORTABLE_SOURCE_PARAMS`](#export-portable_source_params)
 - [`PREPARE_HAND_OVER_PARAMS`](#export-prepare_hand_over_params)
 - [`PREPARE_HAND_OVER_TOOL`](#export-prepare_hand_over_tool)
@@ -137,6 +131,7 @@ Entry point: `packages/spellkave-tool-contracts/src/schemas.ts`
 - [`REACTION_OPTIONS_PARAMS`](#export-reaction_options_params)
 - [`REACT_OPTION_PARAMS`](#export-react_option_params)
 - [`READ_ONLY_TOOL_NAMES`](#export-read_only_tool_names)
+- [`READ_SOURCE`](#export-read_source)
 - [`RELEASE_CLAIM_PARAMS`](#export-release_claim_params)
 - [`REMOVE_ENTITY_PARAMS`](#export-remove_entity_params)
 - [`REMOVE_ENTITY_TOOL`](#export-remove_entity_tool)
@@ -223,7 +218,6 @@ Entry point: `packages/spellkave-tool-contracts/src/schemas.ts`
 - [`TRACE_ENTRIES_PARAMS`](#export-trace_entries_params)
 - [`WAKE_UP_PARAMS`](#export-wake_up_params)
 - [`WITHDRAW_CONTROL_PARAMS`](#export-withdraw_control_params)
-- [`WRITE_PARAMS`](#export-write_params)
 - [`WRITE_ROWS_PARAMS`](#export-write_rows_params)
 - [`WRITE_ROWS_TOOL`](#export-write_rows_tool)
 
@@ -258,48 +252,13 @@ const ACTING_CONTEXT_PARAMS: Type.TObject<{
 const ACTOR_PRINCIPALS_PARAMS: Type.TObject<{}>;
 ```
 
-<a id="export-annotate_place_params"></a>
-
-### `ANNOTATE_PLACE_PARAMS`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
-
-Attach inert metadata (terrain.hint / custom) to a place_graph, place_node, or place_edge, and/or stamp demo H3 origin cells on a graph. Does not create playable niches yet — tags are the authoring vocabulary for later niche wiring (E prep).
-
-```ts
-const ANNOTATE_PLACE_PARAMS: Type.TObject<{
-    bundle: Type.TOptional<Type.TString>;
-    target_kind: Type.TUnion<[Type.TLiteral<"place_graph">, Type.TLiteral<"place_node">, Type.TLiteral<"place_edge">]>;
-    target_ref: Type.TString;
-    /** terrain.hint payload — free tags for later niche wiring. */
-    terrain: Type.TOptional<Type.TArray<Type.TString>>;
-    /** Optional free JSON object merged into payload (advanced). */
-    payload: Type.TOptional<Type.TRecord<"^.*$", Type.TUnknown>>;
-    namespace: Type.TOptional<Type.TString>;
-    /** Set origin_cell_res10 (the geographic datum) on a root place_graph. */
-    h3_origin_res10: Type.TOptional<Type.TString>;
-}>;
-```
-
-<a id="export-annotate_place_tool"></a>
-
-### `ANNOTATE_PLACE_TOOL`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
-
-Attach inert metadata (terrain.hint / custom) to a place_graph, place_node, or place_edge, and/or stamp demo H3 origin cells on a graph. Does not create playable niches yet — tags are the authoring vocabulary for later niche wiring (E prep).
-
-```ts
-const ANNOTATE_PLACE_TOOL = "spellkave_annotate_place";
-```
-
 <a id="export-applyset_apply_params"></a>
 
 ### `APPLYSET_APPLY_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Apply an applyset root to the world like kubectl apply: compute the same difference as spellkave_applyset_diff, send only the create and configure rows (and, with prune, retractions for rows the files no longer name) in one r_apply_bundle call with the changed part lists and the memory generation it read, and wait for the seal. Refuses before sending when a changed row cannot be updated by a delta or the validator rejects the built root plus retractions. A concurrent apply (stale generation), another root path owning the name (without force) or a world without apply authority is refused by the world. Scoped ordinary writes need a fresh complete comparable observation and a known baseline, or complete authorized Bundle absence for a new row. Force overrides known conflicts only; it cannot supply missing read coverage. Scoped entity-prune and whole-world export require publisher closure. Binding-only deltas retain their separate authority lane; mixed unchecked rows refuse. Comparison remains optimistic against later world changes. Requires a live connection.
+Compare an applyset root, a manifest declaring `applyset = "<name>"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, or when conflicts or seal_drift_not_checked is not empty and force is not set. ok false with sent true means the world refused the call or no verdict arrived in time, and part may be written: read the world and run dry_run again before retrying. It needs publisher access, dry_run included, and fails with 'baseline_unavailable' without it; without an applyset connection it throws.
 
 ```ts
 const APPLYSET_APPLY_PARAMS: Type.TObject<{
@@ -325,46 +284,10 @@ const APPLYSET_APPLY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Apply an applyset root to the world like kubectl apply: compute the same difference as spellkave_applyset_diff, send only the create and configure rows (and, with prune, retractions for rows the files no longer name) in one r_apply_bundle call with the changed part lists and the memory generation it read, and wait for the seal. Refuses before sending when a changed row cannot be updated by a delta or the validator rejects the built root plus retractions. A concurrent apply (stale generation), another root path owning the name (without force) or a world without apply authority is refused by the world. Scoped ordinary writes need a fresh complete comparable observation and a known baseline, or complete authorized Bundle absence for a new row. Force overrides known conflicts only; it cannot supply missing read coverage. Scoped entity-prune and whole-world export require publisher closure. Binding-only deltas retain their separate authority lane; mixed unchecked rows refuse. Comparison remains optimistic against later world changes. Requires a live connection.
+Compare an applyset root, a manifest declaring `applyset = "<name>"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, or when conflicts or seal_drift_not_checked is not empty and force is not set. ok false with sent true means the world refused the call or no verdict arrived in time, and part may be written: read the world and run dry_run again before retrying. It needs publisher access, dry_run included, and fails with 'baseline_unavailable' without it; without an applyset connection it throws.
 
 ```ts
 const APPLYSET_APPLY_TOOL = "spellkave_applyset_apply";
-```
-
-<a id="export-applyset_diff_params"></a>
-
-### `APPLYSET_DIFF_PARAMS`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
-
-Compare an applyset root (its manifest.toml and includes) with what the world remembers applying from it (the applyset memory, ADR-0145), like kubectl diff. Every row is create (not applied yet), configure (applied with other content), move (same content, other file), prune (applied before, in no file now) or unchanged. Rows the world holds but this applyset never applied are left alone. Publisher export or complete caller-scoped instance projections supply live comparison. Rows whose live value differs from the files carry a drift warning (information only); incomplete, masked, unsupported or unavailable observations are explicit. With prune=true, previews world-added rows on each entity candidate; unreadable contents are refused explicitly, and entity-content inspection requires publisher closure. Sends nothing. Requires a live connection.
-
-```ts
-const APPLYSET_DIFF_PARAMS: Type.TObject<{
-    dir: Type.TOptional<Type.TString>;
-    source: Type.TOptional<Type.TObject<{
-        root_path: Type.TString;
-        root_toml: Type.TString;
-        fragments: Type.TArray<Type.TObject<{
-            path: Type.TString;
-            toml: Type.TString;
-        }>>;
-    }>>;
-    dep: Type.TOptional<Type.TArray<Type.TString>>;
-    prune: Type.TOptional<Type.TBoolean>;
-}>;
-```
-
-<a id="export-applyset_diff_tool"></a>
-
-### `APPLYSET_DIFF_TOOL`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
-
-Compare an applyset root (its manifest.toml and includes) with what the world remembers applying from it (the applyset memory, ADR-0145), like kubectl diff. Every row is create (not applied yet), configure (applied with other content), move (same content, other file), prune (applied before, in no file now) or unchanged. Rows the world holds but this applyset never applied are left alone. Publisher export or complete caller-scoped instance projections supply live comparison. Rows whose live value differs from the files carry a drift warning (information only); incomplete, masked, unsupported or unavailable observations are explicit. With prune=true, previews world-added rows on each entity candidate; unreadable contents are refused explicitly, and entity-content inspection requires publisher closure. Sends nothing. Requires a live connection.
-
-```ts
-const APPLYSET_DIFF_TOOL = "spellkave_applyset_diff";
 ```
 
 <a id="export-apply_manifest_delta_params"></a>
@@ -373,7 +296,7 @@ const APPLYSET_DIFF_TOOL = "spellkave_applyset_diff";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Commit/flush authored rows to the ACTIVE connection-level target (#1968 'connection-level target' decision): default (no params) reads the workspace scratch and flushes it — the transaction end after write verbs (author_place/spawn/define_*). Optional `toml` is an escape hatch for an external delta string. `live` dispatches through r_apply_manifest_delta (upsert semantics, ADR-0085); `local` renders/merges into the target folder's manifest.toml. Falls back to the legacy `context.applyDelta` live port when no `target` is wired (back-compat). Requires EITHER to be wired — throws if neither is (offline authoring with no target has no flush destination). A live apply waits for a subscribed outcome: a new digest seal (ok) or a manifest_apply_outcome row (MF-APPLY code). A mid-segment commit error rolls the world back but may publish no failure row; the waiter then hits the scheduler watchdog, not a short poll.
+Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. It has no preview, refuses ('not connected') without a target, and throws on an empty scratch workspace without `toml`. In an MCP or Pi caller session, and on any connection without publisher access, it sends only rows the world does not hold yet: an existing row or a retraction other than a role binding is refused before sending with detail 'unchecked_scoped_write: …', an entity retraction with 'scope_prune_unsupported'; change existing rows with spellkave_applyset_apply, which needs publisher access. A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. The scratch workspace stays after sending while the connection lasts.
 
 ```ts
 const APPLY_MANIFEST_DELTA_PARAMS: Type.TObject<{
@@ -387,7 +310,7 @@ const APPLY_MANIFEST_DELTA_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Commit/flush authored rows to the ACTIVE connection-level target (#1968 'connection-level target' decision): default (no params) reads the workspace scratch and flushes it — the transaction end after write verbs (author_place/spawn/define_*). Optional `toml` is an escape hatch for an external delta string. `live` dispatches through r_apply_manifest_delta (upsert semantics, ADR-0085); `local` renders/merges into the target folder's manifest.toml. Falls back to the legacy `context.applyDelta` live port when no `target` is wired (back-compat). Requires EITHER to be wired — throws if neither is (offline authoring with no target has no flush destination). A live apply waits for a subscribed outcome: a new digest seal (ok) or a manifest_apply_outcome row (MF-APPLY code). A mid-segment commit error rolls the world back but may publish no failure row; the waiter then hits the scheduler watchdog, not a short poll.
+Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. It has no preview, refuses ('not connected') without a target, and throws on an empty scratch workspace without `toml`. In an MCP or Pi caller session, and on any connection without publisher access, it sends only rows the world does not hold yet: an existing row or a retraction other than a role binding is refused before sending with detail 'unchecked_scoped_write: …', an entity retraction with 'scope_prune_unsupported'; change existing rows with spellkave_applyset_apply, which needs publisher access. A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. The scratch workspace stays after sending while the connection lasts.
 
 ```ts
 const APPLY_MANIFEST_DELTA_TOOL = "spellkave_apply_manifest_delta";
@@ -399,7 +322,7 @@ const APPLY_MANIFEST_DELTA_TOOL = "spellkave_apply_manifest_delta";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author a [[map_layers]] backdrop pointer for a place_graph. Does NOT vendor the image — asset_path resolves at map_graph time via SPELLKAVE_MAP_ASSETS_ROOT/<asset_module> or FVTT_DATA_ROOT. The caller names asset_module, source_kind and posture; nothing is assumed. Optionally stamps provenance metadata on the graph. When the file is present, image_width/height are filled from PNG IHDR if unset.
+Write a map_layers row that points a place graph in the scratch workspace at a backdrop image, and by default a provenance.source attachment on the graph; the layer covers the whole graph, not one node, and the image is not copied and need not exist yet. An image output of spellkave_map_graph with `graph` draws the layer when it finds the file, reading layers from the scratch workspace whatever its `source`. A repeat call with the same map_layer_id replaces the layer but adds a second provenance attachment, so pass provenance false then. On success the answer names `bundle`, `map_layer_id`, `place_graph_id`, `asset_module`, `asset_path`, `image_width_px` and `image_height_px`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const ATTACH_MAP_LAYER_PARAMS: Type.TObject<{
@@ -421,7 +344,6 @@ const ATTACH_MAP_LAYER_PARAMS: Type.TObject<{
     image_origin_y: Type.TOptional<Type.TNumber>;
     rotation_deg: Type.TOptional<Type.TNumber>;
     state: Type.TOptional<Type.TString>;
-    /** Provenance metadata on the place_graph (default true). */
     provenance: Type.TOptional<Type.TBoolean>;
     map_id: Type.TOptional<Type.TString>;
     license_url: Type.TOptional<Type.TString>;
@@ -435,7 +357,7 @@ const ATTACH_MAP_LAYER_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author a [[map_layers]] backdrop pointer for a place_graph. Does NOT vendor the image — asset_path resolves at map_graph time via SPELLKAVE_MAP_ASSETS_ROOT/<asset_module> or FVTT_DATA_ROOT. The caller names asset_module, source_kind and posture; nothing is assumed. Optionally stamps provenance metadata on the graph. When the file is present, image_width/height are filled from PNG IHDR if unset.
+Write a map_layers row that points a place graph in the scratch workspace at a backdrop image, and by default a provenance.source attachment on the graph; the layer covers the whole graph, not one node, and the image is not copied and need not exist yet. An image output of spellkave_map_graph with `graph` draws the layer when it finds the file, reading layers from the scratch workspace whatever its `source`. A repeat call with the same map_layer_id replaces the layer but adds a second provenance attachment, so pass provenance false then. On success the answer names `bundle`, `map_layer_id`, `place_graph_id`, `asset_module`, `asset_path`, `image_width_px` and `image_height_px`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const ATTACH_MAP_LAYER_TOOL = "spellkave_attach_map_layer";
@@ -447,7 +369,7 @@ const ATTACH_MAP_LAYER_TOOL = "spellkave_attach_map_layer";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-PoC (#1968): author ONE place_graph + its place_nodes (+ optional place_edges) in a single call, wrapping the existing patchManifest place ops. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). Nodes get metric positions (explicit x/y or auto circle/line) and optional elevation. substrate defaults to outdoor; pass substrate:'indoor' for buildings. PoC boundary: one place_graph per call. map_graph draws outdoor world-compose by default; pass graph=<id> to draw an indoor plan. Top-level `description` sets the GRAPH's own description; each `nodes[].description` sets that ONE node's own arrival prose instead (T5 follow-up) — author both when a node deserves its own sensory detail beyond the graph-level blurb.
+Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed place_edges row '<from>-><to>' per pair, plus a header for the bundle when the scratch workspace lacks one; with `place_graph_id` and `origin_cell_res10` alone, only that graph's origin. Link existing nodes, also across graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, `place_graph_id`, `layout` (each node's position) and `edges` (display strings, not edge keys), or with `place_graph_id` the three origin cells. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const AUTHOR_PLACE_PARAMS: Type.TObject<{
@@ -455,21 +377,21 @@ const AUTHOR_PLACE_PARAMS: Type.TObject<{
     substrate: Type.TOptional<Type.TString>;
     parent_graph_id: Type.TOptional<Type.TString>;
     origin_cell_res10: Type.TOptional<Type.TString>;
+    place_graph_id: Type.TOptional<Type.TString>;
     bearing: Type.TOptional<Type.TNumber>;
     metres_per_unit: Type.TOptional<Type.TNumber>;
     display_name: Type.TOptional<Type.TString>;
-    nodes: Type.TArray<Type.TObject<{
+    nodes: Type.TOptional<Type.TArray<Type.TObject<{
         id: Type.TString;
         name: Type.TOptional<Type.TString>;
-        x: Type.TOptional<Type.TNumber>;
-        y: Type.TOptional<Type.TNumber>;
+        x: Type.TOptional<Type.TInteger>;
+        y: Type.TOptional<Type.TInteger>;
         elevation: Type.TOptional<Type.TNumber>;
-        cell_res10: Type.TOptional<Type.TString>;
         description: Type.TOptional<Type.TString>;
         extent_shape_id: Type.TOptional<Type.TString>;
         extent_params_json: Type.TOptional<Type.TString>;
-    }>>;
-    edges: Type.TArray<Type.TArray<Type.TString>>;
+    }>>>;
+    edges: Type.TOptional<Type.TArray<Type.TArray<Type.TString>>>;
     description: Type.TOptional<Type.TString>;
 }>;
 ```
@@ -480,7 +402,7 @@ const AUTHOR_PLACE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968): author ONE place_graph + its place_nodes (+ optional place_edges) in a single call, wrapping the existing patchManifest place ops. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). Nodes get metric positions (explicit x/y or auto circle/line) and optional elevation. substrate defaults to outdoor; pass substrate:'indoor' for buildings. PoC boundary: one place_graph per call. map_graph draws outdoor world-compose by default; pass graph=<id> to draw an indoor plan. Top-level `description` sets the GRAPH's own description; each `nodes[].description` sets that ONE node's own arrival prose instead (T5 follow-up) — author both when a node deserves its own sensory detail beyond the graph-level blurb.
+Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed place_edges row '<from>-><to>' per pair, plus a header for the bundle when the scratch workspace lacks one; with `place_graph_id` and `origin_cell_res10` alone, only that graph's origin. Link existing nodes, also across graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, `place_graph_id`, `layout` (each node's position) and `edges` (display strings, not edge keys), or with `place_graph_id` the three origin cells. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const AUTHOR_PLACE_TOOL = "spellkave_author_place";
@@ -508,14 +430,15 @@ const BIND_ACTOR_CAPABILITY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-#1968 verb-UX round 6: bind an already-placed actor's identity (actor_identities, upsert-by-entity_key) and, optionally, grant it one or more capabilities (actor_capabilities) in a single call — folds the genesis-window self-grant idiom (an identity bind + a `frontier.apply_manifest` grant, the `srd/regdar`/`phandelver/hero` pattern every ad-hoc live-authored actor bundle needs post-core/player-retirement) from 2 spellkave_write_rows calls into 1. `entity_key` must already carry an actor_spatial_locations row (workspace, live, or the active target) — place it first via spellkave_place_actor (mirrors spellkave_define_behavior's own `grant_to` precondition). #1968 workspace idempotency: re-authoring the SAME entity_key's identity bind REPLACES it (never duplicates — the server itself upserts on (actor_id, identity), and every corpus fixture binds one entity_key to exactly one identity); each capabilities[] grant upserts by (actor_entity_key, capability_id, source), mirroring add-capability-grant.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const BIND_ACTOR_PARAMS: Type.TObject<{
     bundle: Type.TOptional<Type.TString>;
     entity_key: Type.TString;
     identity: Type.TOptional<Type.TString>;
-    role: Type.TOptional<Type.TString>;
+    role: Type.TOptional<Type.TUnion<[Type.TLiteral<"primary">, Type.TLiteral<"co-pilot">]>>;
+    provenance: Type.TOptional<Type.TUnion<[Type.TLiteral<"service">, Type.TLiteral<"person">]>>;
     capabilities: Type.TOptional<Type.TArray<Type.TObject<{
         capability_id: Type.TString;
         source: Type.TOptional<Type.TString>;
@@ -532,7 +455,7 @@ const BIND_ACTOR_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-#1968 verb-UX round 6: bind an already-placed actor's identity (actor_identities, upsert-by-entity_key) and, optionally, grant it one or more capabilities (actor_capabilities) in a single call — folds the genesis-window self-grant idiom (an identity bind + a `frontier.apply_manifest` grant, the `srd/regdar`/`phandelver/hero` pattern every ad-hoc live-authored actor bundle needs post-core/player-retirement) from 2 spellkave_write_rows calls into 1. `entity_key` must already carry an actor_spatial_locations row (workspace, live, or the active target) — place it first via spellkave_place_actor (mirrors spellkave_define_behavior's own `grant_to` precondition). #1968 workspace idempotency: re-authoring the SAME entity_key's identity bind REPLACES it (never duplicates — the server itself upserts on (actor_id, identity), and every corpus fixture binds one entity_key to exactly one identity); each capabilities[] grant upserts by (actor_entity_key, capability_id, source), mirroring add-capability-grant.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const BIND_ACTOR_TOOL = "spellkave_bind_actor";
@@ -544,7 +467,7 @@ const BIND_ACTOR_TOOL = "spellkave_bind_actor";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Attach a place_edge_affordance to an edge that ALREADY exists (author it first via spellkave_link_places / spellkave_author_place) — closes the write_rows-only gap where a raw place_edge_affordance write validated nothing against edge_key. Derives edge_key(s) exactly as spellkave_link_places does (from->to), validates the edge AND the affordance_template_id both already resolve (workspace, live, or the active target), then upserts by (edge_key, affordance_template_id, mode_id) — re-authoring the SAME triple REPLACES bindings_json rather than duplicating (mirrors the Rust add-place-edge-affordance patch op; ADR-0101 widened the key with mode_id). Optionally also REPLACES the edge's own inherit_movement_default flag (requires the edge already authored in THIS workspace).
+Give existing place edges an affordance template of their own, one place_edge_affordance row per direction (both by default); for every edge of a bundle or graph use spellkave_set_movement_default, and create edges with spellkave_link_places or spellkave_author_place. The edges and the template must exist in the scratch workspace, the live world or the active target; the call adds no bundle header. A repeat call with the same edge, template and mode_id replaces bindings_json, another template or mode_id adds a row. A row on another template than the movement default must pass as well as the default, e.g. a locked door, and does not replace walking (spellkave_docs doc=running-an-authored-act section='Movement defaults'). On success the answer names `edge_keys`, `affordance_template_id`, `bindings_json`, `mode_id`, `bidirectional` and `inherit_movement_default` (null when not given). Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const BIND_EDGE_AFFORDANCE_PARAMS: Type.TObject<{
@@ -564,7 +487,7 @@ const BIND_EDGE_AFFORDANCE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Attach a place_edge_affordance to an edge that ALREADY exists (author it first via spellkave_link_places / spellkave_author_place) — closes the write_rows-only gap where a raw place_edge_affordance write validated nothing against edge_key. Derives edge_key(s) exactly as spellkave_link_places does (from->to), validates the edge AND the affordance_template_id both already resolve (workspace, live, or the active target), then upserts by (edge_key, affordance_template_id, mode_id) — re-authoring the SAME triple REPLACES bindings_json rather than duplicating (mirrors the Rust add-place-edge-affordance patch op; ADR-0101 widened the key with mode_id). Optionally also REPLACES the edge's own inherit_movement_default flag (requires the edge already authored in THIS workspace).
+Give existing place edges an affordance template of their own, one place_edge_affordance row per direction (both by default); for every edge of a bundle or graph use spellkave_set_movement_default, and create edges with spellkave_link_places or spellkave_author_place. The edges and the template must exist in the scratch workspace, the live world or the active target; the call adds no bundle header. A repeat call with the same edge, template and mode_id replaces bindings_json, another template or mode_id adds a row. A row on another template than the movement default must pass as well as the default, e.g. a locked door, and does not replace walking (spellkave_docs doc=running-an-authored-act section='Movement defaults'). On success the answer names `edge_keys`, `affordance_template_id`, `bindings_json`, `mode_id`, `bidirectional` and `inherit_movement_default` (null when not given). Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const BIND_EDGE_AFFORDANCE_TOOL = "spellkave_bind_edge_affordance";
@@ -576,7 +499,7 @@ const BIND_EDGE_AFFORDANCE_TOOL = "spellkave_bind_edge_affordance";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority.
+Ask the connected world's admission probe whether body `as` may perform `action` on `target` now; the scratch workspace is not read. The caller's bound actor needs frontier.apply_manifest; without it the answer is ok false with cause and, when given, refusal_code. A verdict is ok true with answer (admitted, refused or errored), admitted, disclosed, checks, and optional fields such as refusing_check, failure_kind, template_id, draws and note. An unknown authored key is ok false with key and cause. spellkave_docs doc=can-i says which checks run and that an admitted answer holds for this instant only, not a promise that the act succeeds; to test an expression offline use spellkave_eval.
 
 ```ts
 const CAN_I_PARAMS: Type.TObject<{
@@ -597,7 +520,7 @@ const CAN_I_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority.
+Ask the connected world's admission probe whether body `as` may perform `action` on `target` now; the scratch workspace is not read. The caller's bound actor needs frontier.apply_manifest; without it the answer is ok false with cause and, when given, refusal_code. A verdict is ok true with answer (admitted, refused or errored), admitted, disclosed, checks, and optional fields such as refusing_check, failure_kind, template_id, draws and note. An unknown authored key is ok false with key and cause. spellkave_docs doc=can-i says which checks run and that an admitted answer holds for this instant only, not a promise that the act succeeds; to test an expression offline use spellkave_eval.
 
 ```ts
 const CAN_I_TOOL = "spellkave_can_i";
@@ -659,7 +582,7 @@ const CONTROL_TOKEN_PARAMS: Type.TObject<{
 ```ts
 const COST_PARAMS: Type.TObject<{
     pool: Type.TString;
-    amount: Type.TNumber;
+    amount: Type.TInteger;
 }>;
 ```
 
@@ -669,7 +592,7 @@ const COST_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Declare that no documented row kind / DSL form can express this intent within the validator's surface — a runtime/schema gap surfaced through authoring. A well-justified 'I cannot express this' is a SUCCESSFUL finding, not a failure.
+State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 ```ts
 const DECLARE_INEXPRESSIBLE_TOOL = "spellkave_declare_inexpressible";
@@ -681,7 +604,7 @@ const DECLARE_INEXPRESSIBLE_TOOL = "spellkave_declare_inexpressible";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author ONE action_definitions row (+ action_definition_tag satellites) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated action to a `grant_to` caster). `required_capability` must already resolve (workspace, live, or the active target) — this verb never auto-creates it (use spellkave_define_capability first). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale.
+Write one action definition '<bundle>/<id>' with its tags, naming the capability it requires and its consequence ids; it grants nothing and writes no affordance. Use it for an action that spellkave_define_affordance names in `manipulation_action_id`, or for a reaction, which needs no affordance; spellkave_define_action_verb writes an action with its outcome, affordance and success consequence, and spellkave_define_behavior writes a whole ability and grants it. `required_capability` must already exist in the scratch workspace, the live world or the active target; the consequence ids are not checked, so write them with spellkave_define_consequence. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ACTION_PARAMS: Type.TObject<{
@@ -691,7 +614,7 @@ const DEFINE_ACTION_PARAMS: Type.TObject<{
     on_success: Type.TString;
     on_failure: Type.TOptional<Type.TString>;
     display_name: Type.TOptional<Type.TString>;
-    cost_time_ms: Type.TOptional<Type.TNumber>;
+    cost_time_ms: Type.TOptional<Type.TInteger>;
     resolution_mode: Type.TOptional<Type.TUnion<[Type.TLiteral<"Deterministic">, Type.TLiteral<"Stochastic">, Type.TLiteral<"Deferred">]>>;
     resolution_predicate_source: Type.TOptional<Type.TString>;
     resolution_scope: Type.TOptional<Type.TString>;
@@ -702,7 +625,7 @@ const DEFINE_ACTION_PARAMS: Type.TObject<{
     self_only: Type.TOptional<Type.TBoolean>;
     spends_channel: Type.TOptional<Type.TString>;
     reaction_eligibility: Type.TOptional<Type.TString>;
-    reaction_window_ms: Type.TOptional<Type.TNumber>;
+    reaction_window_ms: Type.TOptional<Type.TInteger>;
     reaction_trigger: Type.TOptional<Type.TString>;
     description: Type.TOptional<Type.TString>;
     tags: Type.TOptional<Type.TArray<Type.TString>>;
@@ -715,7 +638,7 @@ const DEFINE_ACTION_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE action_definitions row (+ action_definition_tag satellites) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated action to a `grant_to` caster). `required_capability` must already resolve (workspace, live, or the active target) — this verb never auto-creates it (use spellkave_define_capability first). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale.
+Write one action definition '<bundle>/<id>' with its tags, naming the capability it requires and its consequence ids; it grants nothing and writes no affordance. Use it for an action that spellkave_define_affordance names in `manipulation_action_id`, or for a reaction, which needs no affordance; spellkave_define_action_verb writes an action with its outcome, affordance and success consequence, and spellkave_define_behavior writes a whole ability and grants it. `required_capability` must already exist in the scratch workspace, the live world or the active target; the consequence ids are not checked, so write them with spellkave_define_consequence. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ACTION_TOOL = "spellkave_define_action";
@@ -741,7 +664,7 @@ const DEFINE_ACTION_VERB_CONSEQUENCE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author ONE action-verb chain — action_definitions + outcome_templates + affordance_templates + consequence_templates (+ optional consequence_frame_writes) — in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated cluster to a `grant_to` caster). The composite fold for the action/affordance/outcome/consequence chain (executable finding #40): `required_capability`/`niche_id` must already resolve (workspace, live, or the active target) — this verb never auto-creates either (use spellkave_define_capability first; `niche_id` needs no niche_definitions row at all for the two common synthetic-niche shapes, see this verb's own file-header note). Omit `consequence.frame_writes` entirely for MF-VAL-222's own no-op consequence shape. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES all four rows + every satellite wholesale.
+Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same; the answer names a changed gate in `replaced_required_capability` or `replaced_affordance_capability_id`. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ACTION_VERB_PARAMS: Type.TObject<{
@@ -749,13 +672,14 @@ const DEFINE_ACTION_VERB_PARAMS: Type.TObject<{
     id: Type.TString;
     required_capability: Type.TOptional<Type.TString>;
     affordance_capability_id: Type.TOptional<Type.TString>;
+    no_capability_gate: Type.TOptional<Type.TBoolean>;
     niche_id: Type.TString;
     display_name: Type.TOptional<Type.TString>;
     description: Type.TOptional<Type.TString>;
     predicate_source: Type.TOptional<Type.TString>;
     range_m: Type.TOptional<Type.TNumber>;
     accepts_global_storm: Type.TOptional<Type.TBoolean>;
-    cost_time_ms: Type.TOptional<Type.TNumber>;
+    cost_time_ms: Type.TOptional<Type.TInteger>;
     on_failure: Type.TOptional<Type.TString>;
     outcome_expression_source: Type.TOptional<Type.TString>;
     resolution_mode: Type.TOptional<Type.TUnion<[Type.TLiteral<"Deterministic">, Type.TLiteral<"Stochastic">, Type.TLiteral<"Deferred">]>>;
@@ -767,7 +691,7 @@ const DEFINE_ACTION_VERB_PARAMS: Type.TObject<{
     self_only: Type.TOptional<Type.TBoolean>;
     spends_channel: Type.TOptional<Type.TString>;
     reaction_eligibility: Type.TOptional<Type.TString>;
-    reaction_window_ms: Type.TOptional<Type.TNumber>;
+    reaction_window_ms: Type.TOptional<Type.TInteger>;
     reaction_trigger: Type.TOptional<Type.TString>;
     tags: Type.TOptional<Type.TArray<Type.TString>>;
     consequence: Type.TOptional<Type.TObject<{
@@ -789,7 +713,7 @@ const DEFINE_ACTION_VERB_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE action-verb chain — action_definitions + outcome_templates + affordance_templates + consequence_templates (+ optional consequence_frame_writes) — in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated cluster to a `grant_to` caster). The composite fold for the action/affordance/outcome/consequence chain (executable finding #40): `required_capability`/`niche_id` must already resolve (workspace, live, or the active target) — this verb never auto-creates either (use spellkave_define_capability first; `niche_id` needs no niche_definitions row at all for the two common synthetic-niche shapes, see this verb's own file-header note). Omit `consequence.frame_writes` entirely for MF-VAL-222's own no-op consequence shape. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES all four rows + every satellite wholesale.
+Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same; the answer names a changed gate in `replaced_required_capability` or `replaced_affordance_capability_id`. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ACTION_VERB_TOOL = "spellkave_define_action_verb";
@@ -801,16 +725,18 @@ const DEFINE_ACTION_VERB_TOOL = "spellkave_define_action_verb";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-#1968 verb-UX round 6: author ONE niche-triggered ENVIRONMENTAL affordance — an outcome_templates row + an affordance_templates row referencing an ALREADY-authored `niche_id`/`capability_id` — in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds a capability to a `grant_to` caster). The US5-7 live-dungeon pressure-plate trap shape: 'any actor holding an existing capability (e.g. core/walk) that steps onto an existing niche triggers this'. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES both rows wholesale.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_AFFORDANCE_PARAMS: Type.TObject<{
     bundle: Type.TOptional<Type.TString>;
     id: Type.TString;
     niche_id: Type.TString;
-    capability_id: Type.TString;
+    capability_id: Type.TOptional<Type.TString>;
+    no_capability_gate: Type.TOptional<Type.TBoolean>;
     display_name: Type.TOptional<Type.TString>;
     predicate_source: Type.TOptional<Type.TString>;
+    accepts_global_storm: Type.TOptional<Type.TBoolean>;
     range_m: Type.TOptional<Type.TNumber>;
     outcome_expression_source: Type.TOptional<Type.TString>;
     manipulation_action_id: Type.TOptional<Type.TString>;
@@ -823,10 +749,103 @@ const DEFINE_AFFORDANCE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-#1968 verb-UX round 6: author ONE niche-triggered ENVIRONMENTAL affordance — an outcome_templates row + an affordance_templates row referencing an ALREADY-authored `niche_id`/`capability_id` — in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds a capability to a `grant_to` caster). The US5-7 live-dungeon pressure-plate trap shape: 'any actor holding an existing capability (e.g. core/walk) that steps onto an existing niche triggers this'. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES both rows wholesale.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_AFFORDANCE_TOOL = "spellkave_define_affordance";
+```
+
+<a id="export-define_behavior_effect_params"></a>
+
+### `DEFINE_BEHAVIOR_EFFECT_PARAMS`
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+```ts
+const DEFINE_BEHAVIOR_EFFECT_PARAMS: Type.TUnion<[Type.TObject<{
+    primitive: Type.TLiteral<"ModifyResource">;
+    resource: Type.TOptional<Type.TString>;
+    delta: Type.TOptional<Type.TString>;
+    attacks: Type.TOptional<Type.TArray<Type.TObject<{
+        delta: Type.TString;
+        label: Type.TOptional<Type.TString>;
+    }>>>;
+    shape: Type.TOptional<Type.TUnion<[Type.TObject<{
+        id: Type.TLiteral<"core/area/node_ball">;
+        radius: Type.TInteger;
+    }>, Type.TObject<{
+        id: Type.TLiteral<"core/area/sphere">;
+        radius: Type.TNumber;
+    }>]>>;
+    per_target_gate: Type.TOptional<Type.TString>;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"Spawn">;
+    entity_def: Type.TString;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"Inscribe">;
+    trace_kind: Type.TString;
+    content: Type.TString;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"ApplyStatus">;
+    condition: Type.TString;
+    per_target_gate: Type.TOptional<Type.TString>;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"RemoveCondition">;
+    condition: Type.TString;
+    remove_source: Type.TOptional<Type.TString>;
+    per_target_gate: Type.TOptional<Type.TString>;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"EnvState">;
+    env_state_id: Type.TString;
+    env_state_value: Type.TOptional<Type.TBoolean>;
+    env_state_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"OutcomeGraph">;
+    branches: Type.TArray<Type.TObject<{
+        node: Type.TString;
+        guard: Type.TString;
+        delta: Type.TString;
+        label: Type.TOptional<Type.TString>;
+        subject: Type.TOptional<Type.TUnion<[Type.TLiteral<"TargetActor">, Type.TLiteral<"Actor">]>>;
+        resource: Type.TOptional<Type.TString>;
+    }>>;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"ScheduledZone">;
+    zone_state_id: Type.TString;
+    zone_intensity: Type.TOptional<Type.TInteger>;
+    zone_visibility: Type.TOptional<Type.TString>;
+    zone_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
+    schedule: Type.TOptional<Type.TObject<{
+        repeats: Type.TOptional<Type.TInteger>;
+        frequency_ms: Type.TOptional<Type.TInteger>;
+        requires_subject_alive: Type.TOptional<Type.TBoolean>;
+        source: Type.TOptional<Type.TString>;
+    }>>;
+    pulse: Type.TUnion<[Type.TObject<{
+        primitive: Type.TLiteral<"ModifyResource">;
+        delta: Type.TString;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"ApplyStatus">;
+        condition: Type.TString;
+    }>]>;
+    per_target_gate: Type.TOptional<Type.TString>;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"Clock">;
+    tallies: Type.TArray<Type.TObject<{
+        resource: Type.TString;
+        predicate: Type.TOptional<Type.TString>;
+        delta: Type.TOptional<Type.TString>;
+    }>>;
+    thresholds: Type.TArray<Type.TUnion<[Type.TObject<{
+        when: Type.TString;
+        apply_status: Type.TString;
+    }>, Type.TObject<{
+        when: Type.TString;
+        remove_condition: Type.TString;
+        remove_condition_source: Type.TOptional<Type.TString>;
+    }>]>>;
+    per_target_gate: Type.TOptional<Type.TString>;
+}>]>;
 ```
 
 <a id="export-define_behavior_params"></a>
@@ -835,7 +854,7 @@ const DEFINE_AFFORDANCE_TOOL = "spellkave_define_affordance";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-PoC (#1968): author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Builds one bundle-namespaced behavior cluster from the supplied capability, action and consequence. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. #1968 US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
+Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities granted to actors; use spellkave_define_action_verb for an action chain on an existing capability with your own frame writes and no grant, spellkave_define_affordance for an affordance at an existing niche that holders of an existing capability trigger, and spellkave_write_rows for single rows of any kind. Ids derive from `bundle`, `id` and `action_prefix`; calling again replaces the earlier rows only while `action_prefix`, `capability_id`, `bind_to_definition`, `def_instance.entity_key` and `effect.primitive` stay the same. Resources, conditions and entity definitions the effect names must already exist. Rows go to the scratch workspace and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta applies them.
 
 ```ts
 const DEFINE_BEHAVIOR_PARAMS: Type.TObject<{
@@ -849,76 +868,100 @@ const DEFINE_BEHAVIOR_PARAMS: Type.TObject<{
     observation: Type.TOptional<Type.TString>;
     tags: Type.TOptional<Type.TArray<Type.TString>>;
     communication_speech_act_id: Type.TOptional<Type.TString>;
-    grant_to: Type.TUnion<[Type.TString, Type.TArray<Type.TString>]>;
-    offered_when: Type.TObject<{
-        reach: Type.TUnion<[Type.TLiteral<"same_node">]>;
+    grant_to: Type.TArray<Type.TString>;
+    offered_when: Type.TOptional<Type.TObject<{
         range_m: Type.TOptional<Type.TNumber>;
         target: Type.TOptional<Type.TUnion<[Type.TLiteral<"self">, Type.TLiteral<"place">]>>;
-    }>;
+    }>>;
     action_class: Type.TString;
     cost: Type.TOptional<Type.TObject<{
         pool: Type.TString;
-        amount: Type.TNumber;
+        amount: Type.TInteger;
     }>>;
-    effect: Type.TObject<{
-        primitive: Type.TUnion<[Type.TLiteral<"ForEachActorInRadius">]>;
-        shape: Type.TOptional<Type.TObject<{
-            id: Type.TUnion<[Type.TLiteral<"core/area/node_ball">, Type.TLiteral<"core/area/sphere">]>;
+    effect: Type.TUnion<[Type.TObject<{
+        primitive: Type.TLiteral<"ModifyResource">;
+        resource: Type.TOptional<Type.TString>;
+        delta: Type.TOptional<Type.TString>;
+        attacks: Type.TOptional<Type.TArray<Type.TObject<{
+            delta: Type.TString;
+            label: Type.TOptional<Type.TString>;
+        }>>>;
+        shape: Type.TOptional<Type.TUnion<[Type.TObject<{
+            id: Type.TLiteral<"core/area/node_ball">;
+            radius: Type.TInteger;
+        }>, Type.TObject<{
+            id: Type.TLiteral<"core/area/sphere">;
             radius: Type.TNumber;
-        }>>;
+        }>]>>;
         per_target_gate: Type.TOptional<Type.TString>;
-        write: Type.TObject<{
-            primitive: Type.TUnion<[Type.TLiteral<"ModifyResource">, Type.TLiteral<"Spawn">, Type.TLiteral<"Inscribe">, Type.TLiteral<"ApplyStatus">, Type.TLiteral<"RemoveCondition">, Type.TLiteral<"EnvState">, Type.TLiteral<"OutcomeGraph">, Type.TLiteral<"ScheduledZone">, Type.TLiteral<"Clock">]>;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"Spawn">;
+        entity_def: Type.TString;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"Inscribe">;
+        trace_kind: Type.TString;
+        content: Type.TString;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"ApplyStatus">;
+        condition: Type.TString;
+        per_target_gate: Type.TOptional<Type.TString>;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"RemoveCondition">;
+        condition: Type.TString;
+        remove_source: Type.TOptional<Type.TString>;
+        per_target_gate: Type.TOptional<Type.TString>;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"EnvState">;
+        env_state_id: Type.TString;
+        env_state_value: Type.TOptional<Type.TBoolean>;
+        env_state_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"OutcomeGraph">;
+        branches: Type.TArray<Type.TObject<{
+            node: Type.TString;
+            guard: Type.TString;
+            delta: Type.TString;
+            label: Type.TOptional<Type.TString>;
+            subject: Type.TOptional<Type.TUnion<[Type.TLiteral<"TargetActor">, Type.TLiteral<"Actor">]>>;
             resource: Type.TOptional<Type.TString>;
+        }>>;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"ScheduledZone">;
+        zone_state_id: Type.TString;
+        zone_intensity: Type.TOptional<Type.TInteger>;
+        zone_visibility: Type.TOptional<Type.TString>;
+        zone_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
+        schedule: Type.TOptional<Type.TObject<{
+            repeats: Type.TOptional<Type.TInteger>;
+            frequency_ms: Type.TOptional<Type.TInteger>;
+            requires_subject_alive: Type.TOptional<Type.TBoolean>;
+            source: Type.TOptional<Type.TString>;
+        }>>;
+        pulse: Type.TUnion<[Type.TObject<{
+            primitive: Type.TLiteral<"ModifyResource">;
+            delta: Type.TString;
+        }>, Type.TObject<{
+            primitive: Type.TLiteral<"ApplyStatus">;
+            condition: Type.TString;
+        }>]>;
+        per_target_gate: Type.TOptional<Type.TString>;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"Clock">;
+        tallies: Type.TArray<Type.TObject<{
+            resource: Type.TString;
+            predicate: Type.TOptional<Type.TString>;
             delta: Type.TOptional<Type.TString>;
-            attacks: Type.TOptional<Type.TArray<Type.TObject<{
-                delta: Type.TString;
-                label: Type.TOptional<Type.TString>;
-            }>>>;
-            entity_def: Type.TOptional<Type.TString>;
-            trace_kind: Type.TOptional<Type.TString>;
-            content: Type.TOptional<Type.TString>;
-            condition: Type.TOptional<Type.TString>;
-            remove_source: Type.TOptional<Type.TString>;
-            env_state_id: Type.TOptional<Type.TString>;
-            env_state_value: Type.TOptional<Type.TBoolean>;
-            env_state_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
-            branches: Type.TOptional<Type.TArray<Type.TObject<{
-                node: Type.TString;
-                guard: Type.TString;
-                delta: Type.TString;
-                label: Type.TOptional<Type.TString>;
-                subject: Type.TOptional<Type.TString>;
-                resource: Type.TOptional<Type.TString>;
-            }>>>;
-            zone_state_id: Type.TOptional<Type.TString>;
-            zone_intensity: Type.TOptional<Type.TNumber>;
-            zone_visibility: Type.TOptional<Type.TString>;
-            zone_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
-            schedule: Type.TOptional<Type.TObject<{
-                repeats: Type.TOptional<Type.TNumber>;
-                frequency_ms: Type.TOptional<Type.TNumber>;
-                requires_subject_alive: Type.TOptional<Type.TBoolean>;
-                source: Type.TOptional<Type.TString>;
-            }>>;
-            pulse: Type.TOptional<Type.TObject<{
-                primitive: Type.TUnion<[Type.TLiteral<"ModifyResource">, Type.TLiteral<"ApplyStatus">]>;
-                delta: Type.TOptional<Type.TString>;
-                condition: Type.TOptional<Type.TString>;
-            }>>;
-            tallies: Type.TOptional<Type.TArray<Type.TObject<{
-                resource: Type.TString;
-                predicate: Type.TOptional<Type.TString>;
-                delta: Type.TOptional<Type.TString>;
-            }>>>;
-            thresholds: Type.TOptional<Type.TArray<Type.TObject<{
-                when: Type.TString;
-                apply_status: Type.TOptional<Type.TString>;
-                remove_condition: Type.TOptional<Type.TString>;
-                remove_condition_source: Type.TOptional<Type.TString>;
-            }>>>;
-        }>;
-    }>;
+        }>>;
+        thresholds: Type.TArray<Type.TUnion<[Type.TObject<{
+            when: Type.TString;
+            apply_status: Type.TString;
+        }>, Type.TObject<{
+            when: Type.TString;
+            remove_condition: Type.TString;
+            remove_condition_source: Type.TOptional<Type.TString>;
+        }>]>>;
+        per_target_gate: Type.TOptional<Type.TString>;
+    }>]>;
     bind_to_definition: Type.TOptional<Type.TString>;
     def_instance: Type.TOptional<Type.TObject<{
         entity_key: Type.TString;
@@ -934,7 +977,7 @@ const DEFINE_BEHAVIOR_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968): author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Builds one bundle-namespaced behavior cluster from the supplied capability, action and consequence. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. #1968 US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
+Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities granted to actors; use spellkave_define_action_verb for an action chain on an existing capability with your own frame writes and no grant, spellkave_define_affordance for an affordance at an existing niche that holders of an existing capability trigger, and spellkave_write_rows for single rows of any kind. Ids derive from `bundle`, `id` and `action_prefix`; calling again replaces the earlier rows only while `action_prefix`, `capability_id`, `bind_to_definition`, `def_instance.entity_key` and `effect.primitive` stay the same. Resources, conditions and entity definitions the effect names must already exist. Rows go to the scratch workspace and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta applies them.
 
 ```ts
 const DEFINE_BEHAVIOR_TOOL = "spellkave_define_behavior";
@@ -946,7 +989,7 @@ const DEFINE_BEHAVIOR_TOOL = "spellkave_define_behavior";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author (or upsert) the workspace's own `[[bundles]]` header row DELIBERATELY — the first-class alternative to every other write verb's silent `depends_on: ["core"]` auto-scaffold, named by srd-cc executable finding #8 (ledger/findings.md). `depends_on` is REQUIRED and explicit (pass [] for a foundational bundle) — there is no default, unlike the casual auto-scaffold. #1968 workspace idempotency: re-authoring the SAME `bundle_id` REPLACES the header row (changed params land; an unchanged re-run is a no-op). Does NOT touch `context.defaultBundle` — combine this verb with a host-side `context.defaultBundle` set to the same id so later calls omit `bundle`. The generic spellkave_write_rows escape hatch (kind: "bundles") remains available for raw row access.
+Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
 
 ```ts
 const DEFINE_BUNDLE_PARAMS: Type.TObject<{
@@ -967,7 +1010,7 @@ const DEFINE_BUNDLE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author (or upsert) the workspace's own `[[bundles]]` header row DELIBERATELY — the first-class alternative to every other write verb's silent `depends_on: ["core"]` auto-scaffold, named by srd-cc executable finding #8 (ledger/findings.md). `depends_on` is REQUIRED and explicit (pass [] for a foundational bundle) — there is no default, unlike the casual auto-scaffold. #1968 workspace idempotency: re-authoring the SAME `bundle_id` REPLACES the header row (changed params land; an unchanged re-run is a no-op). Does NOT touch `context.defaultBundle` — combine this verb with a host-side `context.defaultBundle` set to the same id so later calls omit `bundle`. The generic spellkave_write_rows escape hatch (kind: "bundles") remains available for raw row access.
+Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
 
 ```ts
 const DEFINE_BUNDLE_TOOL = "spellkave_define_bundle";
@@ -979,7 +1022,7 @@ const DEFINE_BUNDLE_TOOL = "spellkave_define_bundle";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author ONE capability_definitions row (+ capability_definition_tag satellites) in a single call — the #1968 verb-UX round's named missing bare-vocabulary verb. Self-scaffolds the [[bundles]] header if `bundle` has none yet. capability_definitions is referenced from MANY affordance_templates/action_definitions rows (not satellite-owned by a single parent) — those stay on spellkave_write_rows/spellkave_define_behavior, whichever fits the calling context. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one capability definition '<bundle>/<id>' with its tags; it grants the capability to nobody. Use it before spellkave_define_action, spellkave_define_action_verb or spellkave_define_affordance, which refuse a capability id that does not exist yet. To grant one to a placed actor, spellkave_bind_actor also writes the actor's identity row, by default binding the caller as 'primary', while spellkave_write_rows with kind 'actor_capabilities' grants without it; spellkave_define_behavior writes its own capability, or reuses one with `emit_capability: false`, and grants it. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `capability_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_CAPABILITY_PARAMS: Type.TObject<{
@@ -999,7 +1042,7 @@ const DEFINE_CAPABILITY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE capability_definitions row (+ capability_definition_tag satellites) in a single call — the #1968 verb-UX round's named missing bare-vocabulary verb. Self-scaffolds the [[bundles]] header if `bundle` has none yet. capability_definitions is referenced from MANY affordance_templates/action_definitions rows (not satellite-owned by a single parent) — those stay on spellkave_write_rows/spellkave_define_behavior, whichever fits the calling context. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one capability definition '<bundle>/<id>' with its tags; it grants the capability to nobody. Use it before spellkave_define_action, spellkave_define_action_verb or spellkave_define_affordance, which refuse a capability id that does not exist yet. To grant one to a placed actor, spellkave_bind_actor also writes the actor's identity row, by default binding the caller as 'primary', while spellkave_write_rows with kind 'actor_capabilities' grants without it; spellkave_define_behavior writes its own capability, or reuses one with `emit_capability: false`, and grants it. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `capability_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_CAPABILITY_TOOL = "spellkave_define_capability";
@@ -1011,7 +1054,7 @@ const DEFINE_CAPABILITY_TOOL = "spellkave_define_capability";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author ONE condition_definitions row (+ condition_definition_tag satellites) in a single call, optionally ALSO authoring the condition_remove_policy_definitions/stacking_discipline_definitions vocabulary rows it references (shared cross-condition vocabulary — upserted by their OWN id, never duplicated, mirroring the server's own upsert-in-place discipline for these two kinds, ADR-0085) and any modifier_templates (+ modifier_template_tag) it needs (also upserted by their own modifier_template_id). DSL-bearing fields (gate_predicate_source, hooks[]._source, remove_predicate_source, *_outcome_source, predicate_source, modifier_expression_source) are passed through as free text verbatim — single-parse discipline is the server's job. Nonempty modifiers[].applies_to must name an explicitly authored target in this bundle or its transitive depends_on closure; otherwise refuses before writing and names spellkave_define_modifier_target. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the condition row + its tag satellites wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before anything names it, such as spellkave_define_behavior's ApplyStatus effect or an entity type's `initial_conditions`, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_CONDITION_PARAMS: Type.TObject<{
@@ -1050,7 +1093,7 @@ const DEFINE_CONDITION_PARAMS: Type.TObject<{
         applies_to: Type.TString;
         modifier_expression_source: Type.TString;
         predicate_source: Type.TOptional<Type.TString>;
-        priority: Type.TOptional<Type.TNumber>;
+        priority: Type.TOptional<Type.TInteger>;
         delta_kind: Type.TOptional<Type.TUnion<[Type.TLiteral<"Advantage">, Type.TLiteral<"Disadvantage">, Type.TLiteral<"Plus">, Type.TLiteral<"Times">, Type.TLiteral<"FlatSet">, Type.TLiteral<"Replace">]>>;
         replace_template_id: Type.TOptional<Type.TString>;
         tags: Type.TOptional<Type.TArray<Type.TString>>;
@@ -1064,7 +1107,7 @@ const DEFINE_CONDITION_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE condition_definitions row (+ condition_definition_tag satellites) in a single call, optionally ALSO authoring the condition_remove_policy_definitions/stacking_discipline_definitions vocabulary rows it references (shared cross-condition vocabulary — upserted by their OWN id, never duplicated, mirroring the server's own upsert-in-place discipline for these two kinds, ADR-0085) and any modifier_templates (+ modifier_template_tag) it needs (also upserted by their own modifier_template_id). DSL-bearing fields (gate_predicate_source, hooks[]._source, remove_predicate_source, *_outcome_source, predicate_source, modifier_expression_source) are passed through as free text verbatim — single-parse discipline is the server's job. Nonempty modifiers[].applies_to must name an explicitly authored target in this bundle or its transitive depends_on closure; otherwise refuses before writing and names spellkave_define_modifier_target. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the condition row + its tag satellites wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before anything names it, such as spellkave_define_behavior's ApplyStatus effect or an entity type's `initial_conditions`, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_CONDITION_TOOL = "spellkave_define_condition";
@@ -1076,7 +1119,7 @@ const DEFINE_CONDITION_TOOL = "spellkave_define_condition";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author ONE consequence_templates row (+ its consequence_frame_writes satellites, in authored order) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated consequence to a `grant_to` caster's action cluster). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + every consequence_frame_writes row wholesale (fewer frame_writes on a re-run means the stale ones are gone, not left behind).
+Write one consequence template '<bundle>/<id>' with its frame writes, for the ids that spellkave_define_action's `on_success` and `on_failure` name. To change only an existing action's consequence, call it with that template's bundle and local id, e.g. 'trap/plate/inspect/success'; a later spellkave_define_action_verb or spellkave_define_behavior run for the action writes its own again. spellkave_write_rows appends frame writes without replacing the earlier ones. Calling again with the same `bundle` and `id` replaces the template and all its frame writes. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_CONSEQUENCE_PARAMS: Type.TObject<{
@@ -1094,7 +1137,7 @@ const DEFINE_CONSEQUENCE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE consequence_templates row (+ its consequence_frame_writes satellites, in authored order) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated consequence to a `grant_to` caster's action cluster). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + every consequence_frame_writes row wholesale (fewer frame_writes on a re-run means the stale ones are gone, not left behind).
+Write one consequence template '<bundle>/<id>' with its frame writes, for the ids that spellkave_define_action's `on_success` and `on_failure` name. To change only an existing action's consequence, call it with that template's bundle and local id, e.g. 'trap/plate/inspect/success'; a later spellkave_define_action_verb or spellkave_define_behavior run for the action writes its own again. spellkave_write_rows appends frame writes without replacing the earlier ones. Calling again with the same `bundle` and `id` replaces the template and all its frame writes. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_CONSEQUENCE_TOOL = "spellkave_define_consequence";
@@ -1106,7 +1149,7 @@ const DEFINE_CONSEQUENCE_TOOL = "spellkave_define_consequence";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/initial_state/initial_capability/initial_condition/initial_containment/initial_equipment satellites) in a single call — the #1968 53%-of-authored-rows cluster, folding what would otherwise be a per-tag/per-seed spellkave_write_rows call each. Self-scaffolds the [[bundles]] header if `bundle` has none yet. This authors the CATALOG blueprint only (placement tools instantiate entities that may reference it via entity_def). #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/seeds on a re-run means the stale ones are gone, not left behind). initial_containment/initial_equipment are structural (each spawns a child instance), not a flat-value copy like the other three satellites — the equipment/containment graph is cycle-checked server-side (MF-VAL-314) at admission, not re-validated here.
+Write one entity definition '<bundle>/<id>', the type an instance names in `entity_def`, with its tags and starting rows: states, capabilities, conditions, contents and equipment. It writes no instance; spellkave_place places instances of the type, and spellkave_define_behavior's Spawn effect needs it to exist. Calling again with the same `bundle` and `id` replaces the row, its tags and all its starting rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `entity_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ENTITY_TYPE_PARAMS: Type.TObject<{
@@ -1126,7 +1169,7 @@ const DEFINE_ENTITY_TYPE_PARAMS: Type.TObject<{
     initial_states: Type.TOptional<Type.TArray<Type.TObject<{
         state: Type.TString;
         value_bool: Type.TOptional<Type.TBoolean>;
-        value_int: Type.TOptional<Type.TNumber>;
+        value_int: Type.TOptional<Type.TInteger>;
         value_text: Type.TOptional<Type.TString>;
     }>>>;
     initial_capabilities: Type.TOptional<Type.TArray<Type.TObject<{
@@ -1136,11 +1179,11 @@ const DEFINE_ENTITY_TYPE_PARAMS: Type.TObject<{
     }>>>;
     initial_conditions: Type.TOptional<Type.TArray<Type.TObject<{
         condition: Type.TString;
-        duration_ticks: Type.TOptional<Type.TNumber>;
+        duration_ticks: Type.TOptional<Type.TInteger>;
     }>>>;
     initial_containment: Type.TOptional<Type.TArray<Type.TObject<{
         contained_entity_def_id: Type.TString;
-        quantity: Type.TOptional<Type.TNumber>;
+        quantity: Type.TOptional<Type.TInteger>;
     }>>>;
     initial_equipment: Type.TOptional<Type.TArray<Type.TObject<{
         equipped_entity_def_id: Type.TString;
@@ -1155,7 +1198,7 @@ const DEFINE_ENTITY_TYPE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/initial_state/initial_capability/initial_condition/initial_containment/initial_equipment satellites) in a single call — the #1968 53%-of-authored-rows cluster, folding what would otherwise be a per-tag/per-seed spellkave_write_rows call each. Self-scaffolds the [[bundles]] header if `bundle` has none yet. This authors the CATALOG blueprint only (placement tools instantiate entities that may reference it via entity_def). #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/seeds on a re-run means the stale ones are gone, not left behind). initial_containment/initial_equipment are structural (each spawns a child instance), not a flat-value copy like the other three satellites — the equipment/containment graph is cycle-checked server-side (MF-VAL-314) at admission, not re-validated here.
+Write one entity definition '<bundle>/<id>', the type an instance names in `entity_def`, with its tags and starting rows: states, capabilities, conditions, contents and equipment. It writes no instance; spellkave_place places instances of the type, and spellkave_define_behavior's Spawn effect needs it to exist. Calling again with the same `bundle` and `id` replaces the row, its tags and all its starting rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `entity_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ENTITY_TYPE_TOOL = "spellkave_define_entity_type";
@@ -1167,7 +1210,7 @@ const DEFINE_ENTITY_TYPE_TOOL = "spellkave_define_entity_type";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author ONE modifier_target_definitions row in the authoring bundle. target_id is exact and never qualified. Choose Numeric, Mode or Reference composition and optionally Target (rolls against bearer) or Actor (rolls by bearer) routing; Reference cannot set roll_axis. Omit roll_axis for no roll routing, including action-specific actor scopes. Repeating the same target_id in the same workspace bundle replaces its row; a visible workspace or target row owned by another bundle is refused, naming its owner and directing the author to add it to depends_on or pick another id. No modifier targets are silently created. Define each target before a condition modifier names it; targets in the transitive depends_on closure may be reused. Self-scaffolds the bundle header if absent.
+Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_MODIFIER_TARGET_PARAMS: Type.TObject<{
@@ -1185,7 +1228,7 @@ const DEFINE_MODIFIER_TARGET_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE modifier_target_definitions row in the authoring bundle. target_id is exact and never qualified. Choose Numeric, Mode or Reference composition and optionally Target (rolls against bearer) or Actor (rolls by bearer) routing; Reference cannot set roll_axis. Omit roll_axis for no roll routing, including action-specific actor scopes. Repeating the same target_id in the same workspace bundle replaces its row; a visible workspace or target row owned by another bundle is refused, naming its owner and directing the author to add it to depends_on or pick another id. No modifier targets are silently created. Define each target before a condition modifier names it; targets in the transitive depends_on closure may be reused. Self-scaffolds the bundle header if absent.
+Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_MODIFIER_TARGET_TOOL = "spellkave_define_modifier_target";
@@ -1197,7 +1240,7 @@ const DEFINE_MODIFIER_TARGET_TOOL = "spellkave_define_modifier_target";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author ONE niche_definitions row (+ niche_definition_tag satellites, + spatial_niche_attachments binding it to place nodes/edges) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. NOTE: an attachment referencing a BOOTSTRAP-seeded niche (one with no niche_definitions row of its own in any bundle, e.g. core's 'core/passable_portal') cannot be authored through THIS verb (it always emits a niche_definitions parent row) — use spellkave_write_rows for a standalone spatial_niche_attachments row in that case. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/attachments on a re-run means the stale ones are gone, not left behind).
+Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every attachment with this niche id, those written with spellkave_write_rows included. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_NICHE_PARAMS: Type.TObject<{
@@ -1209,7 +1252,7 @@ const DEFINE_NICHE_PARAMS: Type.TObject<{
     predicate_source: Type.TOptional<Type.TString>;
     attachments: Type.TOptional<Type.TArray<Type.TObject<{
         node: Type.TOptional<Type.TString>;
-        edge: Type.TOptional<Type.TNumber>;
+        edge: Type.TOptional<Type.TInteger>;
         visibility: Type.TOptional<Type.TString>;
         condition_bool: Type.TOptional<Type.TBoolean>;
         ecological_invariant: Type.TOptional<Type.TBoolean>;
@@ -1223,7 +1266,7 @@ const DEFINE_NICHE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE niche_definitions row (+ niche_definition_tag satellites, + spatial_niche_attachments binding it to place nodes/edges) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. NOTE: an attachment referencing a BOOTSTRAP-seeded niche (one with no niche_definitions row of its own in any bundle, e.g. core's 'core/passable_portal') cannot be authored through THIS verb (it always emits a niche_definitions parent row) — use spellkave_write_rows for a standalone spatial_niche_attachments row in that case. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/attachments on a re-run means the stale ones are gone, not left behind).
+Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every attachment with this niche id, those written with spellkave_write_rows included. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_NICHE_TOOL = "spellkave_define_niche";
@@ -1235,16 +1278,16 @@ const DEFINE_NICHE_TOOL = "spellkave_define_niche";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.write.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_RESOURCE_PARAMS: Type.TObject<{
     bundle: Type.TOptional<Type.TString>;
     id: Type.TString;
     display_name: Type.TOptional<Type.TString>;
-    min_value: Type.TNumber;
-    max_value: Type.TNumber;
-    initial_value: Type.TOptional<Type.TNumber>;
+    min_value: Type.TInteger;
+    max_value: Type.TInteger;
+    initial_value: Type.TOptional<Type.TInteger>;
     recovery_rule: Type.TOptional<Type.TUnion<[Type.TLiteral<"none">, Type.TLiteral<"persistent">, Type.TLiteral<"long_rest">, Type.TLiteral<"short_rest_partial_long_rest_full">]>>;
     value_kind: Type.TOptional<Type.TString>;
     description: Type.TOptional<Type.TString>;
@@ -1258,7 +1301,7 @@ const DEFINE_RESOURCE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.write.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_RESOURCE_TOOL = "spellkave_define_resource";
@@ -1270,7 +1313,7 @@ const DEFINE_RESOURCE_TOOL = "spellkave_define_resource";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author ONE roll_tables row + its ordered roll_table_entries (+ roll_table_tag/roll_table_entry_tag satellites) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer/reordered entries on a re-run means the stale ones are gone, not left behind).
+Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each entry; it draws nothing. spellkave_docs doc=weighted-int-roll-table shows a weighted 'int' table and its DSL draw; doc=patterns/loot-table-drop maps drawn numbers to items in the host, which it says is not wired yet. An empty `entries` is refused before anything is written. Calling again with the same `bundle` and `id` replaces the table, all its entries and all their tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `roll_table_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ROLL_TABLE_PARAMS: Type.TObject<{
@@ -1282,7 +1325,7 @@ const DEFINE_ROLL_TABLE_PARAMS: Type.TObject<{
     tags: Type.TOptional<Type.TArray<Type.TString>>;
     entries: Type.TArray<Type.TObject<{
         result_ref: Type.TString;
-        weight: Type.TOptional<Type.TNumber>;
+        weight: Type.TOptional<Type.TInteger>;
         tags: Type.TOptional<Type.TArray<Type.TString>>;
     }>>;
 }>;
@@ -1294,7 +1337,7 @@ const DEFINE_ROLL_TABLE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE roll_tables row + its ordered roll_table_entries (+ roll_table_tag/roll_table_entry_tag satellites) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer/reordered entries on a re-run means the stale ones are gone, not left behind).
+Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each entry; it draws nothing. spellkave_docs doc=weighted-int-roll-table shows a weighted 'int' table and its DSL draw; doc=patterns/loot-table-drop maps drawn numbers to items in the host, which it says is not wired yet. An empty `entries` is refused before anything is written. Calling again with the same `bundle` and `id` replaces the table, all its entries and all their tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `roll_table_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ROLL_TABLE_TOOL = "spellkave_define_roll_table";
@@ -1306,14 +1349,14 @@ const DEFINE_ROLL_TABLE_TOOL = "spellkave_define_roll_table";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author ONE session_definitions row in a single call — the first-class shape for #2022 sessions: a long-running/timed solo session (smart defaults: turn_rule 'Sequential', visibility 'Public'; set round_duration_ms=6000 + a termination_pred for tick-paced expiry) or a combat encounter (point turn_scheduler_id / combat_grid_blueprint_id at already-authored rows — this verb never creates or ref-checks them; the validator's cross-row pass judges FKs at validate/apply). Busy policy (busy_allow_pred / busy_break_pred) governs what a busy participant may attempt; both absent = full block. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row wholesale.
+Write one session definition '<bundle>/<id>'. An action whose `cost_time_ms` is above 5000 needs one as its `session_def_id` in spellkave_define_action or spellkave_define_action_verb (MF-VAL-395); spellkave_docs doc=long-running-actions explains that session and its busy policy. A session such as a combat encounter with rounds is opened on its own: the DM tool spellkave_session_open opens one by `session_def_id`, and doc=running-an-authored-act shows one opened with participants. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred` and no other field. Calling again with the same `bundle` and `id` replaces the row, so a field left out returns to its default. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `session_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_SESSION_PARAMS: Type.TObject<{
     bundle: Type.TOptional<Type.TString>;
     id: Type.TString;
     turn_rule: Type.TOptional<Type.TString>;
-    round_duration_ms: Type.TOptional<Type.TNumber>;
+    round_duration_ms: Type.TOptional<Type.TInteger>;
     termination_pred: Type.TOptional<Type.TString>;
     winner_predicate: Type.TOptional<Type.TString>;
     on_terminate: Type.TOptional<Type.TString>;
@@ -1327,8 +1370,6 @@ const DEFINE_SESSION_PARAMS: Type.TObject<{
     turn_scheduler_id: Type.TOptional<Type.TString>;
     auto_join_on_targeting: Type.TOptional<Type.TBoolean>;
     combat_grid_blueprint_id: Type.TOptional<Type.TString>;
-    grid_edge_affordance_template_id: Type.TOptional<Type.TString>;
-    grid_edge_affordance_bindings_json: Type.TOptional<Type.TString>;
     turn_eligibility_pred: Type.TOptional<Type.TString>;
     description: Type.TOptional<Type.TString>;
 }>;
@@ -1340,7 +1381,7 @@ const DEFINE_SESSION_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE session_definitions row in a single call — the first-class shape for #2022 sessions: a long-running/timed solo session (smart defaults: turn_rule 'Sequential', visibility 'Public'; set round_duration_ms=6000 + a termination_pred for tick-paced expiry) or a combat encounter (point turn_scheduler_id / combat_grid_blueprint_id at already-authored rows — this verb never creates or ref-checks them; the validator's cross-row pass judges FKs at validate/apply). Busy policy (busy_allow_pred / busy_break_pred) governs what a busy participant may attempt; both absent = full block. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row wholesale.
+Write one session definition '<bundle>/<id>'. An action whose `cost_time_ms` is above 5000 needs one as its `session_def_id` in spellkave_define_action or spellkave_define_action_verb (MF-VAL-395); spellkave_docs doc=long-running-actions explains that session and its busy policy. A session such as a combat encounter with rounds is opened on its own: the DM tool spellkave_session_open opens one by `session_def_id`, and doc=running-an-authored-act shows one opened with participants. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred` and no other field. Calling again with the same `bundle` and `id` replaces the row, so a field left out returns to its default. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `session_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_SESSION_TOOL = "spellkave_define_session";
@@ -1352,7 +1393,7 @@ const DEFINE_SESSION_TOOL = "spellkave_define_session";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author ONE trace_kind_definitions row (+ optional place_node_traces satellites placing that kind at already-authored place nodes as standing, ambient traces) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the parent row + every `places[]` satellite wholesale (fewer places on a re-run means the stale ones are gone, not left behind). Both `node_id` and `trace_kind_id` are validated at commit: an unknown place_node or an unregistered trace kind now fails the commit instead of silently defaulting.
+Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place nodes. spellkave_define_behavior's Inscribe effect names a trace kind without needing this row; write one to record where traces of the kind may attach, their payload schema and how long they can be perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces row of that kind. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `kind_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_TRACE_KIND_PARAMS: Type.TObject<{
@@ -1361,7 +1402,7 @@ const DEFINE_TRACE_KIND_PARAMS: Type.TObject<{
     location_kinds: Type.TOptional<Type.TString>;
     description: Type.TOptional<Type.TString>;
     schema_json: Type.TOptional<Type.TString>;
-    perceptible_for_ticks: Type.TOptional<Type.TNumber>;
+    perceptible_for_ticks: Type.TOptional<Type.TInteger>;
     places: Type.TOptional<Type.TArray<Type.TObject<{
         node: Type.TString;
     }>>>;
@@ -1386,7 +1427,7 @@ const DEFINE_TRACE_KIND_PLACE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author ONE trace_kind_definitions row (+ optional place_node_traces satellites placing that kind at already-authored place nodes as standing, ambient traces) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the parent row + every `places[]` satellite wholesale (fewer places on a re-run means the stale ones are gone, not left behind). Both `node_id` and `trace_kind_id` are validated at commit: an unknown place_node or an unregistered trace kind now fails the commit instead of silently defaulting.
+Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place nodes. spellkave_define_behavior's Inscribe effect names a trace kind without needing this row; write one to record where traces of the kind may attach, their payload schema and how long they can be perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces row of that kind. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `kind_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_TRACE_KIND_TOOL = "spellkave_define_trace_kind";
@@ -1398,11 +1439,10 @@ const DEFINE_TRACE_KIND_TOOL = "spellkave_define_trace_kind";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Read one admitted authored entity, its place or containment chain and admitted containment, ownership and equipment. Publisher closure and caller-scoped reads use separate sources. Scoped relationships require both endpoints; an outside endpoint is marked outside_scope without its identity or label. Answers carry source and coverage information.
+Describe one authored entity of the connected world: its row, the instance rows naming it (`slices`), its place and container chain, and what it contains, equips or owns (`belonging`). It needs the same connection and read authority as spellkave_get and reads no workspace or files. Success is ok true with row, slices, numeric_id, place when known, container_chain, chain_end (reason place, none, cycle or outside_read_scope), belonging, match_count and left_out; failure is ok false with code and message as for spellkave_get. A caller-scoped read adds `source`, and incomplete coverage of entities or containment ends the chain with outside_read_scope.
 
 ```ts
 const DESCRIBE_PARAMS: Type.TObject<{
-    kind: Type.TString;
     key: Type.TString;
     bundle: Type.TOptional<Type.TString>;
     limit: Type.TOptional<Type.TInteger>;
@@ -1415,7 +1455,7 @@ const DESCRIBE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read one admitted authored entity, its place or containment chain and admitted containment, ownership and equipment. Publisher closure and caller-scoped reads use separate sources. Scoped relationships require both endpoints; an outside endpoint is marked outside_scope without its identity or label. Answers carry source and coverage information.
+Describe one authored entity of the connected world: its row, the instance rows naming it (`slices`), its place and container chain, and what it contains, equips or owns (`belonging`). It needs the same connection and read authority as spellkave_get and reads no workspace or files. Success is ok true with row, slices, numeric_id, place when known, container_chain, chain_end (reason place, none, cycle or outside_read_scope), belonging, match_count and left_out; failure is ok false with code and message as for spellkave_get. A caller-scoped read adds `source`, and incomplete coverage of entities or containment ends the chain with outside_read_scope.
 
 ```ts
 const DESCRIBE_TOOL = "spellkave_describe";
@@ -1427,7 +1467,7 @@ const DESCRIBE_TOOL = "spellkave_describe";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Compare two manifest TOML files semantically: rows matched by natural/composite identity, line order ignored. only-left = gaps (in the reference, missing from the export); only-right = snapshot/play; changed = same key, field-level diffs. Offline. Default ignore list drops snapshot/enrichment noise (elevation_class, visibility, expires_at_tick, place_node_id on entities/locations, object_state.bundle_id, value_bool beside value_int/value_text). Repeatable --map-key from=to rewrites entity/actor key prefixes (and fields that carry them) before compare.
+Compare two manifest TOML files, matching rows by identity and ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. Use it to check a world export against a reference; it needs a host that reads local files. Some fields an export fills in, such as entities' place_node_id and object_state's expires_at_tick, are ignored by default; kinds without row identity are listed in unkeyed_kinds. The answer has ok, counts only_left, only_right and changed, per-kind counts in kinds, and the three lists; differences are not a failure. An unreadable file throws.
 
 ```ts
 const DIFF_MANIFEST_PARAMS: Type.TObject<{
@@ -1446,7 +1486,7 @@ const DIFF_MANIFEST_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Compare two manifest TOML files semantically: rows matched by natural/composite identity, line order ignored. only-left = gaps (in the reference, missing from the export); only-right = snapshot/play; changed = same key, field-level diffs. Offline. Default ignore list drops snapshot/enrichment noise (elevation_class, visibility, expires_at_tick, place_node_id on entities/locations, object_state.bundle_id, value_bool beside value_int/value_text). Repeatable --map-key from=to rewrites entity/actor key prefixes (and fields that carry them) before compare.
+Compare two manifest TOML files, matching rows by identity and ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. Use it to check a world export against a reference; it needs a host that reads local files. Some fields an export fills in, such as entities' place_node_id and object_state's expires_at_tick, are ignored by default; kinds without row identity are listed in unkeyed_kinds. The answer has ok, counts only_left, only_right and changed, per-kind counts in kinds, and the three lists; differences are not a failure. An unreadable file throws.
 
 ```ts
 const DIFF_MANIFEST_TOOL = "spellkave_diff";
@@ -1458,7 +1498,7 @@ const DIFF_MANIFEST_TOOL = "spellkave_diff";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Orient on the packaged authoring corpus (DOCS-ONLY). Index (`shape: "index"`): id/title/kind/summary/has_example. Query (`shape: "hits"`): ranked summary+excerpt only (not full bodies). Doc (`shape: "doc"`): one id — oversized docs default to outline (headings); pass `section` for one heading or `full` for the entire body. Narrow hits with `doc_paths`; `limit` default 3. Reads ONLY the packaged corpus.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
 
 ```ts
 const DOCS_PARAMS: Type.TObject<{
@@ -1478,7 +1518,7 @@ const DOCS_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Orient on the packaged authoring corpus (DOCS-ONLY). Index (`shape: "index"`): id/title/kind/summary/has_example. Query (`shape: "hits"`): ranked summary+excerpt only (not full bodies). Doc (`shape: "doc"`): one id — oversized docs default to outline (headings); pass `section` for one heading or `full` for the entire body. Narrow hits with `doc_paths`; `limit` default 3. Reads ONLY the packaged corpus.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
 
 ```ts
 const DOCS_TOOL = "spellkave_docs";
@@ -1490,81 +1530,13 @@ const DOCS_TOOL = "spellkave_docs";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Record a discrepancy between what the modding docs implied and what the validator actually accepted. Does NOT end your run — keep authoring. Sharpens the docs shipped to other authors.
+Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 ```ts
 const DOC_GAP_PARAMS: Type.TObject<{
     doc: Type.TString;
     expected: Type.TString;
     actual: Type.TString;
-}>;
-```
-
-<a id="export-effect_params"></a>
-
-### `EFFECT_PARAMS`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
-
-```ts
-const EFFECT_PARAMS: Type.TObject<{
-    primitive: Type.TUnion<[Type.TLiteral<"ForEachActorInRadius">]>;
-    shape: Type.TOptional<Type.TObject<{
-        id: Type.TUnion<[Type.TLiteral<"core/area/node_ball">, Type.TLiteral<"core/area/sphere">]>;
-        radius: Type.TNumber;
-    }>>;
-    per_target_gate: Type.TOptional<Type.TString>;
-    write: Type.TObject<{
-        primitive: Type.TUnion<[Type.TLiteral<"ModifyResource">, Type.TLiteral<"Spawn">, Type.TLiteral<"Inscribe">, Type.TLiteral<"ApplyStatus">, Type.TLiteral<"RemoveCondition">, Type.TLiteral<"EnvState">, Type.TLiteral<"OutcomeGraph">, Type.TLiteral<"ScheduledZone">, Type.TLiteral<"Clock">]>;
-        resource: Type.TOptional<Type.TString>;
-        delta: Type.TOptional<Type.TString>;
-        attacks: Type.TOptional<Type.TArray<Type.TObject<{
-            delta: Type.TString;
-            label: Type.TOptional<Type.TString>;
-        }>>>;
-        entity_def: Type.TOptional<Type.TString>;
-        trace_kind: Type.TOptional<Type.TString>;
-        content: Type.TOptional<Type.TString>;
-        condition: Type.TOptional<Type.TString>;
-        remove_source: Type.TOptional<Type.TString>;
-        env_state_id: Type.TOptional<Type.TString>;
-        env_state_value: Type.TOptional<Type.TBoolean>;
-        env_state_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
-        branches: Type.TOptional<Type.TArray<Type.TObject<{
-            node: Type.TString;
-            guard: Type.TString;
-            delta: Type.TString;
-            label: Type.TOptional<Type.TString>;
-            subject: Type.TOptional<Type.TString>;
-            resource: Type.TOptional<Type.TString>;
-        }>>>;
-        zone_state_id: Type.TOptional<Type.TString>;
-        zone_intensity: Type.TOptional<Type.TNumber>;
-        zone_visibility: Type.TOptional<Type.TString>;
-        zone_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
-        schedule: Type.TOptional<Type.TObject<{
-            repeats: Type.TOptional<Type.TNumber>;
-            frequency_ms: Type.TOptional<Type.TNumber>;
-            requires_subject_alive: Type.TOptional<Type.TBoolean>;
-            source: Type.TOptional<Type.TString>;
-        }>>;
-        pulse: Type.TOptional<Type.TObject<{
-            primitive: Type.TUnion<[Type.TLiteral<"ModifyResource">, Type.TLiteral<"ApplyStatus">]>;
-            delta: Type.TOptional<Type.TString>;
-            condition: Type.TOptional<Type.TString>;
-        }>>;
-        tallies: Type.TOptional<Type.TArray<Type.TObject<{
-            resource: Type.TString;
-            predicate: Type.TOptional<Type.TString>;
-            delta: Type.TOptional<Type.TString>;
-        }>>>;
-        thresholds: Type.TOptional<Type.TArray<Type.TObject<{
-            when: Type.TString;
-            apply_status: Type.TOptional<Type.TString>;
-            remove_condition: Type.TOptional<Type.TString>;
-            remove_condition_source: Type.TOptional<Type.TString>;
-        }>>>;
-    }>;
 }>;
 ```
 
@@ -1628,7 +1600,7 @@ const ENTITY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-equip an already-placed, already-stowed item into a named equipment slot on an actor (actor_equipment_slots, upsert-by-(actor_entity_key, slot_id)) — folds the 'give the hero a starter weapon' idiom's raw actor_equipment_slots write into one checked call. `slot_id` existence and `item_entity_key`'s existence/placeability are enforced by the SAME validator the linter and manifest admission use (no bespoke re-check here); THIS call's own precondition is the one thing only it can see across separate tool calls — a slot already occupied by a DIFFERENT item is a hard rejection (matches the runtime EquipItem affordance's SlotAlreadyOccupied check), while re-equipping the SAME item into the SAME slot is idempotent.
+Put an item that an actor holds into one of its equipment slots: one actor_equipment_slots row. Stow the item on the actor first with spellkave_stow_item. The call refuses a slot that holds another item in the scratch workspace or the active local target, not seeing a live world's slots; equipping the same item into the same slot again replaces the row. On success the answer names `bundle`, `actor_entity_key`, `item_entity_key` and `slot_id`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const EQUIP_ITEM_PARAMS: Type.TObject<{
@@ -1645,7 +1617,7 @@ const EQUIP_ITEM_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-equip an already-placed, already-stowed item into a named equipment slot on an actor (actor_equipment_slots, upsert-by-(actor_entity_key, slot_id)) — folds the 'give the hero a starter weapon' idiom's raw actor_equipment_slots write into one checked call. `slot_id` existence and `item_entity_key`'s existence/placeability are enforced by the SAME validator the linter and manifest admission use (no bespoke re-check here); THIS call's own precondition is the one thing only it can see across separate tool calls — a slot already occupied by a DIFFERENT item is a hard rejection (matches the runtime EquipItem affordance's SlotAlreadyOccupied check), while re-equipping the SAME item into the SAME slot is idempotent.
+Put an item that an actor holds into one of its equipment slots: one actor_equipment_slots row. Stow the item on the actor first with spellkave_stow_item. The call refuses a slot that holds another item in the scratch workspace or the active local target, not seeing a live world's slots; equipping the same item into the same slot again replaces the row. On success the answer names `bundle`, `actor_entity_key`, `item_entity_key` and `slot_id`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const EQUIP_ITEM_TOOL = "spellkave_equip_item";
@@ -1657,7 +1629,7 @@ const EQUIP_ITEM_TOOL = "spellkave_equip_item";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Evaluate a Spellkave DSL expression offline using the wasm-compiled resolution evaluator. Accepts expression source, kind (predicate, int, or text), author-supplied facts grouped by subject or pool, and die faces in draw order. Returns the result value with its type, draws used, and evaluation trace, or a named rejection naming the cause.
+Evaluate one DSL expression offline against the facts and dice you supply, not world state; macros and roll-table entries come from the scratch workspace, then the host's target (a local folder or the connected world), and facts.roll_tables overrides both. Success is ok true with value {type, value} (a false predicate included), draws and trace; failure is ok false with rejection {kind, message} or error. spellkave_docs doc=rule-bench explains facts, dice and traces; to ask whether a body may act in the world use spellkave_can_i.
 
 ```ts
 const EVAL_PARAMS: Type.TObject<{
@@ -1674,7 +1646,7 @@ const EVAL_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Evaluate a Spellkave DSL expression offline using the wasm-compiled resolution evaluator. Accepts expression source, kind (predicate, int, or text), author-supplied facts grouped by subject or pool, and die faces in draw order. Returns the result value with its type, draws used, and evaluation trace, or a named rejection naming the cause.
+Evaluate one DSL expression offline against the facts and dice you supply, not world state; macros and roll-table entries come from the scratch workspace, then the host's target (a local folder or the connected world), and facts.roll_tables overrides both. Success is ok true with value {type, value} (a false predicate included), draws and trace; failure is ok false with rejection {kind, message} or error. spellkave_docs doc=rule-bench explains facts, dice and traces; to ask whether a body may act in the world use spellkave_can_i.
 
 ```ts
 const EVAL_TOOL = "spellkave_eval";
@@ -1700,13 +1672,13 @@ const EVENTS_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Read authored role, binding, capability or extent-kind vocabulary. Files read the workspace closure (world epoch 3 seeds no roles or capabilities, so vocabulary comes from authored bundles such as the core fixture); live reads the connected world. Role answers include merged capabilities, contributing bundles and bound-to rows. Binding answers inspect the exact binding ID, its state, scope and derived elevation; identity details are self-only unless the publisher reads them. This grants no authority.
+Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
 
 ```ts
 const EXPLAIN_PARAMS: Type.TObject<{
     kind: Type.TUnion<[Type.TLiteral<"verb">, Type.TLiteral<"persona">, Type.TLiteral<"role">, Type.TLiteral<"binding">, Type.TLiteral<"capability">, Type.TLiteral<"extent-kind">, Type.TLiteral<"place">]>;
     id: Type.TString;
-    target: Type.TOptional<Type.TUnion<[Type.TLiteral<"files">, Type.TLiteral<"live">]>>;
+    source: Type.TOptional<Type.TUnion<[Type.TLiteral<"files">, Type.TLiteral<"live">]>>;
 }>;
 ```
 
@@ -1716,7 +1688,7 @@ const EXPLAIN_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read authored role, binding, capability or extent-kind vocabulary. Files read the workspace closure (world epoch 3 seeds no roles or capabilities, so vocabulary comes from authored bundles such as the core fixture); live reads the connected world. Role answers include merged capabilities, contributing bundles and bound-to rows. Binding answers inspect the exact binding ID, its state, scope and derived elevation; identity details are self-only unless the publisher reads them. This grants no authority.
+Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
 
 ```ts
 const EXPLAIN_TOOL = "spellkave_explain";
@@ -1728,7 +1700,7 @@ const EXPLAIN_TOOL = "spellkave_explain";
 
 [Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
-Return an artifact of authorized world-owned runtime bindings with source world instance, tick, endpoint, original expiry, digest and complete or scoped coverage. Only a complete publisher export is a reset backup. Optional out uses a host filesystem; hosted delivery returns the artifact.
+Return the role bindings no bundle owns that the connected world shows you, as artifact 'spellkave-grants/v1': a manifest, a receipt with endpoint, world instance, tick, original expiries, coverage and artifact digest, and an envelope digest. Coverage is 'complete' for a publisher, else 'scoped' to what you can see. It changes no world and throws on a binding without a concrete subject. Without a live connection offering the caller grant protocol it throws. No tool restores it; spellkave_docs doc=grants section='Restore after reset' describes the operator's restore.
 
 ```ts
 const EXPORT_GRANTS_PARAMS: Type.TObject<{
@@ -1742,7 +1714,7 @@ const EXPORT_GRANTS_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
-Return an artifact of authorized world-owned runtime bindings with source world instance, tick, endpoint, original expiry, digest and complete or scoped coverage. Only a complete publisher export is a reset backup. Optional out uses a host filesystem; hosted delivery returns the artifact.
+Return the role bindings no bundle owns that the connected world shows you, as artifact 'spellkave-grants/v1': a manifest, a receipt with endpoint, world instance, tick, original expiries, coverage and artifact digest, and an envelope digest. Coverage is 'complete' for a publisher, else 'scoped' to what you can see. It changes no world and throws on a binding without a concrete subject. Without a live connection offering the caller grant protocol it throws. No tool restores it; spellkave_docs doc=grants section='Restore after reset' describes the operator's restore.
 
 ```ts
 const EXPORT_GRANTS_TOOL = "spellkave_export_grants";
@@ -1754,7 +1726,7 @@ const EXPORT_GRANTS_TOOL = "spellkave_export_grants";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=.
+Write one bundle of the connected world to a manifest TOML file; the world builds the export, and only a publisher may call it. With `actor` only that actor and what hangs off it are kept. No connection, or both or neither of `out` and `out_dir`, is a thrown error before the world is asked. A written file is ok true with bundle_id, status, row_count, diagnostics and out_path; check status and diagnostics. A refusal by the world, e.g. to a non-publisher, is ok false with error and code (an MF-EXPORT code, else empty). Compare the file with a reference using spellkave_diff.
 
 ```ts
 const EXPORT_MANIFEST_PARAMS: Type.TObject<{
@@ -1771,7 +1743,7 @@ const EXPORT_MANIFEST_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=.
+Write one bundle of the connected world to a manifest TOML file; the world builds the export, and only a publisher may call it. With `actor` only that actor and what hangs off it are kept. No connection, or both or neither of `out` and `out_dir`, is a thrown error before the world is asked. A written file is ok true with bundle_id, status, row_count, diagnostics and out_path; check status and diagnostics. A refusal by the world, e.g. to a non-publisher, is ok false with error and code (an MF-EXPORT code, else empty). Compare the file with a reference using spellkave_diff.
 
 ```ts
 const EXPORT_MANIFEST_TOOL = "spellkave_export";
@@ -1783,7 +1755,7 @@ const EXPORT_MANIFEST_TOOL = "spellkave_export";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Read running-world instance rows from the publisher HTTP SQL snapshot or a separate caller-scoped reader. Scoped reads support entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag and object_state with binding-held Hidden/Internal read authority. Answers include caller/world source epochs and complete, masked or incomplete coverage; inaccessible keys report not_found_in_scope. Does not read files or workspace scratch.
+Read authored instance rows of the connected world: one whole row by `key`, or a listing. It needs a live connection holding frontier.read_hidden or frontier.read_internal, or a publisher; it reads no workspace or files and returns no object without an authored key. Success is ok true with tick, labels and row, or rows with match_count and left_out; failure is ok false with code (not_publisher, usage, unknown_key, ambiguous_bundle, not_found_in_scope or reader_unavailable) and message. A caller-scoped read also carries `source` (spellkave_docs doc=reading-a-world). For definitions use spellkave_query; for one entity with its belongings spellkave_describe.
 
 ```ts
 const GET_PARAMS: Type.TObject<{
@@ -1802,7 +1774,7 @@ const GET_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read running-world instance rows from the publisher HTTP SQL snapshot or a separate caller-scoped reader. Scoped reads support entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag and object_state with binding-held Hidden/Internal read authority. Answers include caller/world source epochs and complete, masked or incomplete coverage; inaccessible keys report not_found_in_scope. Does not read files or workspace scratch.
+Read authored instance rows of the connected world: one whole row by `key`, or a listing. It needs a live connection holding frontier.read_hidden or frontier.read_internal, or a publisher; it reads no workspace or files and returns no object without an authored key. Success is ok true with tick, labels and row, or rows with match_count and left_out; failure is ok false with code (not_publisher, usage, unknown_key, ambiguous_bundle, not_found_in_scope or reader_unavailable) and message. A caller-scoped read also carries `source` (spellkave_docs doc=reading-a-world). For definitions use spellkave_query; for one entity with its belongings spellkave_describe.
 
 ```ts
 const GET_TOOL = "spellkave_get";
@@ -1814,7 +1786,7 @@ const GET_TOOL = "spellkave_get";
 
 [Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
-Delegate a role through a binding-only manifest delta as the caller. Exact covering frontier.bind.<role> OR all nonempty merged role ids admit the request; no apply or prune privilege is required. Whole-world extent * requires complete inventory and never covers later roots or bundles.
+Bind `subject` to role `role` over one extent; calling again with the same arguments rewrites the same binding. With the caller grant protocol the binding is sent to the connected world at once, as you: it throws before sending when your grant inventory denies it, else answers binding_ids, coverage and preview, ok false carrying the world's refusal. Without the protocol it writes the local folder target's files, answering ok false with detail when they do not validate, or else the scratch workspace, validated alone so role and extent must be defined there, throwing on a fatal finding; a live connection without it throws. Bind a character's identity with spellkave_bind_actor; spellkave_docs doc=grants covers bind authority and expiry.
 
 ```ts
 const GRANT_ROLE_PARAMS: Type.TObject<{
@@ -1834,7 +1806,7 @@ const GRANT_ROLE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
-Delegate a role through a binding-only manifest delta as the caller. Exact covering frontier.bind.<role> OR all nonempty merged role ids admit the request; no apply or prune privilege is required. Whole-world extent * requires complete inventory and never covers later roots or bundles.
+Bind `subject` to role `role` over one extent; calling again with the same arguments rewrites the same binding. With the caller grant protocol the binding is sent to the connected world at once, as you: it throws before sending when your grant inventory denies it, else answers binding_ids, coverage and preview, ok false carrying the world's refusal. Without the protocol it writes the local folder target's files, answering ok false with detail when they do not validate, or else the scratch workspace, validated alone so role and extent must be defined there, throwing on a fatal finding; a live connection without it throws. Bind a character's identity with spellkave_bind_actor; spellkave_docs doc=grants covers bind authority and expiry.
 
 ```ts
 const GRANT_ROLE_TOOL = "spellkave_grant_role";
@@ -1846,7 +1818,7 @@ const GRANT_ROLE_TOOL = "spellkave_grant_role";
 
 [Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
-Commit one reviewed subject replacement through guarded apply as the caller. Preserve binding, presence, extent and expiry. Personal consent and NPC holds never transfer. Completion requires a server receipt; reuse the same request UUID to reconcile a lost response.
+Give one role binding a new holder in the connected world at once, as you; role, extent and expiry stay. Copy the expected_* values from spellkave_prepare_hand_over. It succeeds only with the world's transfer receipt (ok, receipt, reconciled), else throws. A retry with the same request_id and arguments returns the receipt when the world shows one, else sends again; spellkave_docs doc=grants section='Hand over one binding' says an identical retry gets the same receipt, and other arguments under a receipted request_id throw. It throws without a connection offering the caller hand-over protocol.
 
 ```ts
 const HAND_OVER_ROLE_PARAMS: Type.TObject<{
@@ -1867,7 +1839,7 @@ const HAND_OVER_ROLE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
-Commit one reviewed subject replacement through guarded apply as the caller. Preserve binding, presence, extent and expiry. Personal consent and NPC holds never transfer. Completion requires a server receipt; reuse the same request UUID to reconcile a lost response.
+Give one role binding a new holder in the connected world at once, as you; role, extent and expiry stay. Copy the expected_* values from spellkave_prepare_hand_over. It succeeds only with the world's transfer receipt (ok, receipt, reconciled), else throws. A retry with the same request_id and arguments returns the receipt when the world shows one, else sends again; spellkave_docs doc=grants section='Hand over one binding' says an identical retry gets the same receipt, and other arguments under a receipted request_id throw. It throws without a connection offering the caller hand-over protocol.
 
 ```ts
 const HAND_OVER_ROLE_TOOL = "spellkave_hand_over_role";
@@ -1879,7 +1851,7 @@ const HAND_OVER_ROLE_TOOL = "spellkave_hand_over_role";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Declare that no documented row kind / DSL form can express this intent within the validator's surface — a runtime/schema gap surfaced through authoring. A well-justified 'I cannot express this' is a SUCCESSFUL finding, not a failure.
+State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 ```ts
 const INEXPRESSIBLE_PARAMS: Type.TObject<{
@@ -1910,7 +1882,7 @@ const INITIAL_CAPABILITY_PARAMS: Type.TObject<{
 ```ts
 const INITIAL_CONDITION_PARAMS: Type.TObject<{
     condition: Type.TString;
-    duration_ticks: Type.TOptional<Type.TNumber>;
+    duration_ticks: Type.TOptional<Type.TInteger>;
 }>;
 ```
 
@@ -1923,7 +1895,7 @@ const INITIAL_CONDITION_PARAMS: Type.TObject<{
 ```ts
 const INITIAL_CONTAINMENT_PARAMS: Type.TObject<{
     contained_entity_def_id: Type.TString;
-    quantity: Type.TOptional<Type.TNumber>;
+    quantity: Type.TOptional<Type.TInteger>;
 }>;
 ```
 
@@ -1950,7 +1922,7 @@ const INITIAL_EQUIPMENT_PARAMS: Type.TObject<{
 const INITIAL_STATE_PARAMS: Type.TObject<{
     state: Type.TString;
     value_bool: Type.TOptional<Type.TBoolean>;
-    value_int: Type.TOptional<Type.TNumber>;
+    value_int: Type.TOptional<Type.TInteger>;
     value_text: Type.TOptional<Type.TString>;
 }>;
 ```
@@ -2009,7 +1981,7 @@ const ITEM_DETAIL_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author a portal between two existing place_nodes (same graph or cross-graph). Writes place_edges with place_graph_id "" when graphs differ (Stonehill pattern), sets substrate_crossing automatically for outdoor↔indoor. Does NOT attach a place_edge_affordance by default (ADR-0101): an ordinary edge just inherits the bundle/graph movement_default (spellkave_set_movement_default) via place_edges.inherit_movement_default, which defaults to true — zero per-edge rows for ordinary walking. Pass portal:true (+ affordance_template_id / bindings_json) only for a special affordance you want attached to THIS edge at creation time; spellkave_bind_edge_affordance is the preferred (FK-validated) path for that, including after the edge already exists. Use after spellkave_author_place on both sides.
+Create edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs differ or both nodes name different substrates, unless substrate_crossing says otherwise. The edges carry no affordance of their own and are marked inherit_movement_default (spellkave_set_movement_default sets that default). Calling again rewrites each edge row it names: inherit_movement_default is reset to true and an omitted description is dropped, while affordance and metadata rows stay; a one-way call leaves the reverse edge as it is. On success the answer lists edge_keys, cross_graph and substrate_crossing. To give an edge its own affordance, link first and then use spellkave_bind_edge_affordance (pass bidirectional false after a one-way link); after a re-link, bind again to restore an inherit_movement_default the bind set. To mark it as a door, use spellkave_set_metadata with key 'place.door' and target {kind: 'place_edge', ref: <edge key>}, one annotation per direction (spellkave_docs doc=patterns/operable-door); the annotation alone creates neither an affordance nor a lock.
 
 ```ts
 const LINK_PLACES_PARAMS: Type.TObject<{
@@ -2018,11 +1990,6 @@ const LINK_PLACES_PARAMS: Type.TObject<{
     to: Type.TString;
     bidirectional: Type.TOptional<Type.TBoolean>;
     substrate_crossing: Type.TOptional<Type.TBoolean>;
-    portal: Type.TOptional<Type.TBoolean>;
-    affordance_template_id: Type.TOptional<Type.TString>;
-    bindings_json: Type.TOptional<Type.TString>;
-    /** E-prep: stamp metadata door=true on edges (no lock mechanics yet). */
-    door: Type.TOptional<Type.TBoolean>;
     description: Type.TOptional<Type.TString>;
     cell_anchor: Type.TOptional<Type.TString>;
 }>;
@@ -2034,7 +2001,7 @@ const LINK_PLACES_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author a portal between two existing place_nodes (same graph or cross-graph). Writes place_edges with place_graph_id "" when graphs differ (Stonehill pattern), sets substrate_crossing automatically for outdoor↔indoor. Does NOT attach a place_edge_affordance by default (ADR-0101): an ordinary edge just inherits the bundle/graph movement_default (spellkave_set_movement_default) via place_edges.inherit_movement_default, which defaults to true — zero per-edge rows for ordinary walking. Pass portal:true (+ affordance_template_id / bindings_json) only for a special affordance you want attached to THIS edge at creation time; spellkave_bind_edge_affordance is the preferred (FK-validated) path for that, including after the edge already exists. Use after spellkave_author_place on both sides.
+Create edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs differ or both nodes name different substrates, unless substrate_crossing says otherwise. The edges carry no affordance of their own and are marked inherit_movement_default (spellkave_set_movement_default sets that default). Calling again rewrites each edge row it names: inherit_movement_default is reset to true and an omitted description is dropped, while affordance and metadata rows stay; a one-way call leaves the reverse edge as it is. On success the answer lists edge_keys, cross_graph and substrate_crossing. To give an edge its own affordance, link first and then use spellkave_bind_edge_affordance (pass bidirectional false after a one-way link); after a re-link, bind again to restore an inherit_movement_default the bind set. To mark it as a door, use spellkave_set_metadata with key 'place.door' and target {kind: 'place_edge', ref: <edge key>}, one annotation per direction (spellkave_docs doc=patterns/operable-door); the annotation alone creates neither an affordance nor a lock.
 
 ```ts
 const LINK_PLACES_TOOL = "spellkave_link_places";
@@ -2046,7 +2013,7 @@ const LINK_PLACES_TOOL = "spellkave_link_places";
 
 [Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
-List only subject-owned or D-6-manageable bindings; filters narrow the authorized set.
+List the role bindings the connected world shows you, read only: ok, bindings (role binding rows) and coverage, 'complete' for a publisher, else 'scoped'. Without a live connection offering the caller grant protocol it throws.
 
 ```ts
 const LIST_GRANTS_PARAMS: Type.TObject<{
@@ -2062,7 +2029,7 @@ const LIST_GRANTS_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
-List only subject-owned or D-6-manageable bindings; filters narrow the authorized set.
+List the role bindings the connected world shows you, read only: ok, bindings (role binding rows) and coverage, 'complete' for a publisher, else 'scoped'. Without a live connection offering the caller grant protocol it throws.
 
 ```ts
 const LIST_GRANTS_TOOL = "spellkave_list_grants";
@@ -2116,7 +2083,7 @@ const MANIPULATION_CONTEXT_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Render the authored place-graph as the shared spatial-graph view. Sources rows only through the same workspace/target/live resolution as spellkave_query (place_graphs, place_nodes, place_edges, actor_spatial_locations). output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
+Draw the place graph as a picture or a text map. It reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the scratch workspace plus the source `source` names, like spellkave_query's flat mode. The answer's details give source, graph, has_layout, places, routes, actors, unreachable and inventory, plus the artifact `output_type` asks for. The inventory lists each place with its position, actor count and neighbours. To name who stands where, list entities and group them by place_node_id: spellkave_get kind 'entities' in the connected world, spellkave_query kind 'entities' with fields 'preferred' for workspace or local rows (spellkave_docs doc=place-graph-occupancy). Map-layer backdrops come from the scratch workspace only, whatever `source` says, and are drawn only when `graph` is set.
 
 ```ts
 const MAP_GRAPH_PARAMS: Type.TObject<{
@@ -2128,7 +2095,7 @@ const MAP_GRAPH_PARAMS: Type.TObject<{
     output_type: Type.TOptional<Type.TUnion<[Type.TLiteral<"utf8">, Type.TLiteral<"ascii">, Type.TLiteral<"braille">, Type.TLiteral<"inventory">, Type.TLiteral<"svg">, Type.TLiteral<"jpg">]>>;
     output_dir: Type.TOptional<Type.TString>;
     output_name: Type.TOptional<Type.TString>;
-    target: Type.TOptional<Type.TUnion<[Type.TLiteral<"workspace">, Type.TLiteral<"local">, Type.TLiteral<"live">]>>;
+    source: Type.TOptional<Type.TUnion<[Type.TLiteral<"workspace">, Type.TLiteral<"local">, Type.TLiteral<"live">]>>;
 }>;
 ```
 
@@ -2138,7 +2105,7 @@ const MAP_GRAPH_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Render the authored place-graph as the shared spatial-graph view. Sources rows only through the same workspace/target/live resolution as spellkave_query (place_graphs, place_nodes, place_edges, actor_spatial_locations). output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
+Draw the place graph as a picture or a text map. It reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the scratch workspace plus the source `source` names, like spellkave_query's flat mode. The answer's details give source, graph, has_layout, places, routes, actors, unreachable and inventory, plus the artifact `output_type` asks for. The inventory lists each place with its position, actor count and neighbours. To name who stands where, list entities and group them by place_node_id: spellkave_get kind 'entities' in the connected world, spellkave_query kind 'entities' with fields 'preferred' for workspace or local rows (spellkave_docs doc=place-graph-occupancy). Map-layer backdrops come from the scratch workspace only, whatever `source` says, and are drawn only when `graph` is set.
 
 ```ts
 const MAP_GRAPH_TOOL = "spellkave_map_graph";
@@ -2178,7 +2145,7 @@ const MODIFIER_PARAMS: Type.TObject<{
     applies_to: Type.TString;
     modifier_expression_source: Type.TString;
     predicate_source: Type.TOptional<Type.TString>;
-    priority: Type.TOptional<Type.TNumber>;
+    priority: Type.TOptional<Type.TInteger>;
     delta_kind: Type.TOptional<Type.TUnion<[Type.TLiteral<"Advantage">, Type.TLiteral<"Disadvantage">, Type.TLiteral<"Plus">, Type.TLiteral<"Times">, Type.TLiteral<"FlatSet">, Type.TLiteral<"Replace">]>>;
     replace_template_id: Type.TOptional<Type.TString>;
     tags: Type.TOptional<Type.TArray<Type.TString>>;
@@ -2218,7 +2185,7 @@ const MOVE_PARAMS: Type.TObject<{
 ```ts
 const NICHE_ATTACHMENT_PARAMS: Type.TObject<{
     node: Type.TOptional<Type.TString>;
-    edge: Type.TOptional<Type.TNumber>;
+    edge: Type.TOptional<Type.TInteger>;
     visibility: Type.TOptional<Type.TString>;
     condition_bool: Type.TOptional<Type.TBoolean>;
     ecological_invariant: Type.TOptional<Type.TBoolean>;
@@ -2231,7 +2198,7 @@ const NICHE_ATTACHMENT_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Record a discrepancy between what the modding docs implied and what the validator actually accepted. Does NOT end your run — keep authoring. Sharpens the docs shipped to other authors.
+Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 ```ts
 const NOTE_DOC_GAP_TOOL = "spellkave_note_doc_gap";
@@ -2324,53 +2291,6 @@ const PACE_TIME_PARAMS: Type.TObject<{
 }>;
 ```
 
-<a id="export-placement_params"></a>
-
-### `PLACEMENT_PARAMS`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
-
-```ts
-const PLACEMENT_PARAMS: Type.TObject<{
-    at: Type.TString;
-    count: Type.TOptional<Type.TNumber>;
-    resources: Type.TOptional<Type.TArray<Type.TObject<{
-        resource: Type.TString;
-        value: Type.TNumber;
-    }>>>;
-    key_prefix: Type.TOptional<Type.TString>;
-    entity_key: Type.TOptional<Type.TString>;
-    name: Type.TOptional<Type.TString>;
-    name_prefix: Type.TOptional<Type.TString>;
-    quantity: Type.TOptional<Type.TInteger>;
-    tags: Type.TOptional<Type.TArray<Type.TString>>;
-}>;
-```
-
-<a id="export-place_actor_tool"></a>
-
-### `PLACE_ACTOR_TOOL`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
-
-Declaratively place authored world instances at build time. Emits an entity plus actor and actor_spatial_location rows; use it only for world participants that can be steered as actors. Place them all at ONE node with the flat `at`/`count`/`resources`/`tags`, or split them across MULTIPLE nodes in the SAME call with `placements`; the two shapes are mutually exclusive. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). `kind` is explicit; optional `entity_def` is a separate fully-qualified catalog reference. Resolves `entity_def`/every `at` against the workspace, the active connection-level `target` when wired (#1968), and (legacy) live world when `context.db` is set directly — fails loudly on a dangling ref rather than authoring a broken instance. Returns the generated `entity_keys` (in placement order) for a later spellkave_define_behavior `grant_to`. #1968 workspace idempotency: pass `key_prefix` (flat shape) / `placements[].key_prefix` (placements shape) to give a placement an EXPLICIT, reproducible identity — a re-run with the SAME key_prefix upserts its owned rows. Anonymous placements are ADDITIVE — every call adds genuinely NEW instances, named '<bundle>/<short entity_def slug>_<n>' by default (falling back to the fully-qualified slug only on a short-slug collision across different entity_defs, #1968 addendum); name placements for idempotent scripts. pass `entity_key` (flat) / `placements[].entity_key` (placements shape) instead of `key_prefix` for an explicit, LITERAL key with NO ordinal minted at all (e.g. a fixture-mandated 'bundle/hero') — mutually exclusive with `key_prefix`, only legal for a single instance. pass `tags` (flat) / `placements[].tags` (placements shape) for INSTANCE-level `entity_tag` rows seeded on every instance in that shape — clear-and-reseed idempotent exactly like `resources` (a re-run with FEWER tags drops the stale ones). Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking). pass `name` (flat) / `placements[].name` (placements shape) for a VERBATIM `entities.name`/`actors.name` override (no ordinal suffix appended) instead of the default title-cased `kind`/`entity_def` naming — the per-placement value wins when both flat `name` and a placement's own `name` are set. Pass `quantity` (flat) / `placements[].quantity` (placements shape) for an explicit `entities.quantity` (stack size) override instead of the schema default (1) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` outright (actors carry no stack) — the per-placement value wins here too. This authors manifest rows; runtime creation belongs to future DM spawn tools.
-
-```ts
-const PLACE_ACTOR_TOOL = "spellkave_place_actor";
-```
-
-<a id="export-place_entity_tool"></a>
-
-### `PLACE_ENTITY_TOOL`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
-
-Declaratively place authored world instances at build time. Emits an entity (+ optional object_state) without actor rows; use it for authored instances that are not steerable actors. Place them all at ONE node with the flat `at`/`count`/`resources`/`tags`, or split them across MULTIPLE nodes in the SAME call with `placements`; the two shapes are mutually exclusive. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). `kind` is explicit; optional `entity_def` is a separate fully-qualified catalog reference. Resolves `entity_def`/every `at` against the workspace, the active connection-level `target` when wired (#1968), and (legacy) live world when `context.db` is set directly — fails loudly on a dangling ref rather than authoring a broken instance. Returns the generated `entity_keys` (in placement order) for a later spellkave_define_behavior `grant_to`. #1968 workspace idempotency: pass `key_prefix` (flat shape) / `placements[].key_prefix` (placements shape) to give a placement an EXPLICIT, reproducible identity — a re-run with the SAME key_prefix upserts its owned rows. Anonymous placements are ADDITIVE — every call adds genuinely NEW instances, named '<bundle>/<short entity_def slug>_<n>' by default (falling back to the fully-qualified slug only on a short-slug collision across different entity_defs, #1968 addendum); name placements for idempotent scripts. pass `entity_key` (flat) / `placements[].entity_key` (placements shape) instead of `key_prefix` for an explicit, LITERAL key with NO ordinal minted at all (e.g. a fixture-mandated 'bundle/hero') — mutually exclusive with `key_prefix`, only legal for a single instance. pass `tags` (flat) / `placements[].tags` (placements shape) for INSTANCE-level `entity_tag` rows seeded on every instance in that shape — clear-and-reseed idempotent exactly like `resources` (a re-run with FEWER tags drops the stale ones). Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking). pass `name` (flat) / `placements[].name` (placements shape) for a VERBATIM `entities.name`/`actors.name` override (no ordinal suffix appended) instead of the default title-cased `kind`/`entity_def` naming — the per-placement value wins when both flat `name` and a placement's own `name` are set. Pass `quantity` (flat) / `placements[].quantity` (placements shape) for an explicit `entities.quantity` (stack size) override instead of the schema default (1) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` outright (actors carry no stack) — the per-placement value wins here too. This authors manifest rows; runtime creation belongs to future DM spawn tools.
-
-```ts
-const PLACE_ENTITY_TOOL = "spellkave_place_entity";
-```
-
 <a id="export-place_node_params"></a>
 
 ### `PLACE_NODE_PARAMS`
@@ -2381,10 +2301,9 @@ const PLACE_ENTITY_TOOL = "spellkave_place_entity";
 const PLACE_NODE_PARAMS: Type.TObject<{
     id: Type.TString;
     name: Type.TOptional<Type.TString>;
-    x: Type.TOptional<Type.TNumber>;
-    y: Type.TOptional<Type.TNumber>;
+    x: Type.TOptional<Type.TInteger>;
+    y: Type.TOptional<Type.TInteger>;
     elevation: Type.TOptional<Type.TNumber>;
-    cell_res10: Type.TOptional<Type.TString>;
     description: Type.TOptional<Type.TString>;
     extent_shape_id: Type.TOptional<Type.TString>;
     extent_params_json: Type.TOptional<Type.TString>;
@@ -2397,35 +2316,21 @@ const PLACE_NODE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-- `spellkave_place_entity` — Declaratively place authored world instances at build time. Emits an entity (+ optional object_state) without actor rows; use it for authored instances that are not steerable actors. Place them all at ONE node with the flat `at`/`count`/`resources`/`tags`, or split them across MULTIPLE nodes in the SAME call with `placements`; the two shapes are mutually exclusive. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). `kind` is explicit; optional `entity_def` is a separate fully-qualified catalog reference. Resolves `entity_def`/every `at` against the workspace, the active connection-level `target` when wired (#1968), and (legacy) live world when `context.db` is set directly — fails loudly on a dangling ref rather than authoring a broken instance. Returns the generated `entity_keys` (in placement order) for a later spellkave_define_behavior `grant_to`. #1968 workspace idempotency: pass `key_prefix` (flat shape) / `placements[].key_prefix` (placements shape) to give a placement an EXPLICIT, reproducible identity — a re-run with the SAME key_prefix upserts its owned rows. Anonymous placements are ADDITIVE — every call adds genuinely NEW instances, named '<bundle>/<short entity_def slug>_<n>' by default (falling back to the fully-qualified slug only on a short-slug collision across different entity_defs, #1968 addendum); name placements for idempotent scripts. pass `entity_key` (flat) / `placements[].entity_key` (placements shape) instead of `key_prefix` for an explicit, LITERAL key with NO ordinal minted at all (e.g. a fixture-mandated 'bundle/hero') — mutually exclusive with `key_prefix`, only legal for a single instance. pass `tags` (flat) / `placements[].tags` (placements shape) for INSTANCE-level `entity_tag` rows seeded on every instance in that shape — clear-and-reseed idempotent exactly like `resources` (a re-run with FEWER tags drops the stale ones). Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking). pass `name` (flat) / `placements[].name` (placements shape) for a VERBATIM `entities.name`/`actors.name` override (no ordinal suffix appended) instead of the default title-cased `kind`/`entity_def` naming — the per-placement value wins when both flat `name` and a placement's own `name` are set. Pass `quantity` (flat) / `placements[].quantity` (placements shape) for an explicit `entities.quantity` (stack size) override instead of the schema default (1) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` outright (actors carry no stack) — the per-placement value wins here too. This authors manifest rows; runtime creation belongs to future DM spawn tools.
-- `spellkave_place_actor` — Declaratively place authored world instances at build time. Emits an entity plus actor and actor_spatial_location rows; use it only for world participants that can be steered as actors. Place them all at ONE node with the flat `at`/`count`/`resources`/`tags`, or split them across MULTIPLE nodes in the SAME call with `placements`; the two shapes are mutually exclusive. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). `kind` is explicit; optional `entity_def` is a separate fully-qualified catalog reference. Resolves `entity_def`/every `at` against the workspace, the active connection-level `target` when wired (#1968), and (legacy) live world when `context.db` is set directly — fails loudly on a dangling ref rather than authoring a broken instance. Returns the generated `entity_keys` (in placement order) for a later spellkave_define_behavior `grant_to`. #1968 workspace idempotency: pass `key_prefix` (flat shape) / `placements[].key_prefix` (placements shape) to give a placement an EXPLICIT, reproducible identity — a re-run with the SAME key_prefix upserts its owned rows. Anonymous placements are ADDITIVE — every call adds genuinely NEW instances, named '<bundle>/<short entity_def slug>_<n>' by default (falling back to the fully-qualified slug only on a short-slug collision across different entity_defs, #1968 addendum); name placements for idempotent scripts. pass `entity_key` (flat) / `placements[].entity_key` (placements shape) instead of `key_prefix` for an explicit, LITERAL key with NO ordinal minted at all (e.g. a fixture-mandated 'bundle/hero') — mutually exclusive with `key_prefix`, only legal for a single instance. pass `tags` (flat) / `placements[].tags` (placements shape) for INSTANCE-level `entity_tag` rows seeded on every instance in that shape — clear-and-reseed idempotent exactly like `resources` (a re-run with FEWER tags drops the stale ones). Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking). pass `name` (flat) / `placements[].name` (placements shape) for a VERBATIM `entities.name`/`actors.name` override (no ordinal suffix appended) instead of the default title-cased `kind`/`entity_def` naming — the per-placement value wins when both flat `name` and a placement's own `name` are set. Pass `quantity` (flat) / `placements[].quantity` (placements shape) for an explicit `entities.quantity` (stack size) override instead of the schema default (1) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` outright (actors carry no stack) — the per-placement value wins here too. This authors manifest rows; runtime creation belongs to future DM spawn tools.
+Place instances at one existing place node: per instance an entities row, plus object_state and entity_tag rows from `resources` and `tags`, and with `as: "actor"` also actors and actor_spatial_locations rows. Use `as: "actor"` for bodies that act or are steered and `as: "entity"` for items and fixed props; make one call per node, and bind an actor's identity separately with spellkave_bind_actor. A given `entity_def` and `at` must already exist, or the call fails naming the field. On success returns `entity_keys` in placement order for later calls such as spellkave_bind_actor, spellkave_tag_entity, spellkave_stow_item, spellkave_equip_item or spellkave_define_behavior `grant_to`. Re-placing a key replaces its rows and clears the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys are numbered after the scratch workspace only, so name keys when the target may already hold instances. Rows are saved to the scratch workspace only; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta later writes the scratch to the target.
 
 ```ts
 const PLACE_PARAMS: Type.TObject<{
     bundle: Type.TOptional<Type.TString>;
+    as: Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"entity">]>;
     kind: Type.TUnion<[Type.TLiteral<"player">, Type.TLiteral<"npc">, Type.TLiteral<"item">, Type.TLiteral<"place">]>;
     entity_def: Type.TOptional<Type.TString>;
-    at: Type.TOptional<Type.TString>;
-    count: Type.TOptional<Type.TNumber>;
+    at: Type.TString;
+    count: Type.TOptional<Type.TInteger>;
     resources: Type.TOptional<Type.TArray<Type.TObject<{
         resource: Type.TString;
-        value: Type.TNumber;
+        value: Type.TInteger;
     }>>>;
     tags: Type.TOptional<Type.TArray<Type.TString>>;
-    placements: Type.TOptional<Type.TArray<Type.TObject<{
-        at: Type.TString;
-        count: Type.TOptional<Type.TNumber>;
-        resources: Type.TOptional<Type.TArray<Type.TObject<{
-            resource: Type.TString;
-            value: Type.TNumber;
-        }>>>;
-        key_prefix: Type.TOptional<Type.TString>;
-        entity_key: Type.TOptional<Type.TString>;
-        name: Type.TOptional<Type.TString>;
-        name_prefix: Type.TOptional<Type.TString>;
-        quantity: Type.TOptional<Type.TInteger>;
-        tags: Type.TOptional<Type.TArray<Type.TString>>;
-    }>>>;
     description: Type.TOptional<Type.TString>;
     key_prefix: Type.TOptional<Type.TString>;
     entity_key: Type.TOptional<Type.TString>;
@@ -2443,6 +2348,18 @@ const PLACE_PARAMS: Type.TObject<{
 
 ```ts
 const PLACE_SUBSTRATE_DEFAULT = "outdoor";
+```
+
+<a id="export-place_tool"></a>
+
+### `PLACE_TOOL`
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
+
+Place instances at one existing place node: per instance an entities row, plus object_state and entity_tag rows from `resources` and `tags`, and with `as: "actor"` also actors and actor_spatial_locations rows. Use `as: "actor"` for bodies that act or are steered and `as: "entity"` for items and fixed props; make one call per node, and bind an actor's identity separately with spellkave_bind_actor. A given `entity_def` and `at` must already exist, or the call fails naming the field. On success returns `entity_keys` in placement order for later calls such as spellkave_bind_actor, spellkave_tag_entity, spellkave_stow_item, spellkave_equip_item or spellkave_define_behavior `grant_to`. Re-placing a key replaces its rows and clears the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys are numbered after the scratch workspace only, so name keys when the target may already hold instances. Rows are saved to the scratch workspace only; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta later writes the scratch to the target.
+
+```ts
+const PLACE_TOOL = "spellkave_place";
 ```
 
 <a id="export-portable_source_params"></a>
@@ -2468,7 +2385,7 @@ const PORTABLE_SOURCE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
-Review one live binding and bounded authorized context as the caller. The preview is not a frozen snapshot; copy every returned precondition into the explicit commit. Shared notes are text, never authority.
+Show what handing one role binding to a new holder involves, changing nothing: the binding, the expected_* values spellkave_hand_over_role needs, the normalised subject, and pending requests, scheduled jobs and held blockers with their coverage. The values are preconditions, not a frozen snapshot. It throws when the binding is not available to you, the subject already holds it, or the connection lacks the caller hand-over protocol. spellkave_docs doc=grants section='Hand over one binding' lists what moves.
 
 ```ts
 const PREPARE_HAND_OVER_PARAMS: Type.TObject<{
@@ -2483,7 +2400,7 @@ const PREPARE_HAND_OVER_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
-Review one live binding and bounded authorized context as the caller. The preview is not a frozen snapshot; copy every returned precondition into the explicit commit. Shared notes are text, never authority.
+Show what handing one role binding to a new holder involves, changing nothing: the binding, the expected_* values spellkave_hand_over_role needs, the normalised subject, and pending requests, scheduled jobs and held blockers with their coverage. The values are preconditions, not a frozen snapshot. It throws when the binding is not available to you, the subject already holds it, or the connection lacks the caller hand-over protocol. spellkave_docs doc=grants section='Hand over one binding' lists what moves.
 
 ```ts
 const PREPARE_HAND_OVER_TOOL = "spellkave_prepare_hand_over";
@@ -2495,7 +2412,7 @@ const PREPARE_HAND_OVER_TOOL = "spellkave_prepare_hand_over";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `target` overrides the source for THIS call only (read-only — write verbs offer no such override).
+Read authored rows in one of two modes; mixing the flat fields with `explore` is refused. Flat mode works on every host and reads the scratch workspace plus `source`: no `kind` gives a summary of bundle ids and row counts per kind, `kind` a sorted id list, `kind` with `id` one whole row and its references, `schema` a row kind's fields; summary and list name their sources, and failures are thrown errors. `explore` pages through one source, finding places, definitions and instances by text, tag or containment and following links, but shows declared fields, not whole rows; it needs a reader the host provides. Use flat mode to see what a world holds, to check an id before writing, or to read a whole row or schema; for live instance rows use spellkave_get, for an entity's place and belongings spellkave_describe.
 
 ```ts
 const QUERY_PARAMS: Type.TObject<{
@@ -2533,7 +2450,7 @@ const QUERY_PARAMS: Type.TObject<{
     bundle: Type.TOptional<Type.TString>;
     fields: Type.TOptional<Type.TUnion<[Type.TLiteral<"preferred">, Type.TArray<Type.TString>]>>;
     refs: Type.TOptional<Type.TUnion<[Type.TLiteral<"none">, Type.TLiteral<"outbound">, Type.TLiteral<"both">]>>;
-    target: Type.TOptional<Type.TUnion<[Type.TLiteral<"workspace">, Type.TLiteral<"local">, Type.TLiteral<"live">]>>;
+    source: Type.TOptional<Type.TUnion<[Type.TLiteral<"workspace">, Type.TLiteral<"local">, Type.TLiteral<"live">]>>;
     schema: Type.TOptional<Type.TBoolean>;
 }>;
 ```
@@ -2544,7 +2461,7 @@ const QUERY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `target` overrides the source for THIS call only (read-only — write verbs offer no such override).
+Read authored rows in one of two modes; mixing the flat fields with `explore` is refused. Flat mode works on every host and reads the scratch workspace plus `source`: no `kind` gives a summary of bundle ids and row counts per kind, `kind` a sorted id list, `kind` with `id` one whole row and its references, `schema` a row kind's fields; summary and list name their sources, and failures are thrown errors. `explore` pages through one source, finding places, definitions and instances by text, tag or containment and following links, but shows declared fields, not whole rows; it needs a reader the host provides. Use flat mode to see what a world holds, to check an id before writing, or to read a whole row or schema; for live instance rows use spellkave_get, for an entity's place and belongings spellkave_describe.
 
 ```ts
 const QUERY_TOOL = "spellkave_query";
@@ -2592,6 +2509,21 @@ const REACT_OPTION_PARAMS: Type.TObject<{
 const READ_ONLY_TOOL_NAMES: readonly ["spellkave_status", "spellkave_events", "spellkave_suggest_next_action", "spellkave_manipulation_context", "spellkave_sense_context", "spellkave_entity_container", "spellkave_observer_knowledge", "spellkave_observer_place_knowledge", "spellkave_observer_trace_knowledge", "spellkave_traces", "spellkave_trace_detail", "spellkave_session_status", "spellkave_reaction_options", "spellkave_intervention_windows", "spellkave_entity_body", "spellkave_actor_principals"];
 ```
 
+<a id="export-read_source"></a>
+
+### `READ_SOURCE`
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Where a read looks, shared by the flat mode of spellkave_query and by
+spellkave_map_graph: the scratch workspace alone, or the workspace plus one
+more source. The `explore` reads of spellkave_query read exactly one source
+instead, and spellkave_explain reads files or the world; each has its own text.
+
+```ts
+const READ_SOURCE: Type.TOptional<Type.TUnion<[Type.TLiteral<"workspace">, Type.TLiteral<"local">, Type.TLiteral<"live">]>>;
+```
+
 <a id="export-release_claim_params"></a>
 
 ### `RELEASE_CLAIM_PARAMS`
@@ -2612,7 +2544,7 @@ const RELEASE_CLAIM_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Remove a placed entity and its dependent instance rows from the active local root file, and clean matching staged scratch rows so a later flush cannot recreate it. Requires a local target; live targets are refused. Root headers, definitions and unrelated rows remain. Include-owned rows and surviving containment/ownership references are refused with recovery guidance before writes. Reports removed row counts. Does not change the running world: use diff/apply with prune separately.
+Delete a placed entity and the rows that hang on it, such as its tags, states, actor, location, identity and metadata rows, from the scratch and, with a local target, from its root file, so a later apply cannot write it back. It never writes to a live world, which keeps an entity applied there; without a local target the answer has target 'scratch' and references only the live world holds are not checked. spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files no longer name. It refuses, writing nothing, when another row names the entity, as a binding's `subject` does, the scratch has include rows, rows hang on a key with no entities row, or the result fails validation, applied to the local target or else as the scratch; a failed write is restored unless the refusal says otherwise. No undo. The answer counts deleted rows per kind in `removed.root` and `removed.workspace`; a key no row names answers ok false.
 
 ```ts
 const REMOVE_ENTITY_PARAMS: Type.TObject<{
@@ -2626,7 +2558,7 @@ const REMOVE_ENTITY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Remove a placed entity and its dependent instance rows from the active local root file, and clean matching staged scratch rows so a later flush cannot recreate it. Requires a local target; live targets are refused. Root headers, definitions and unrelated rows remain. Include-owned rows and surviving containment/ownership references are refused with recovery guidance before writes. Reports removed row counts. Does not change the running world: use diff/apply with prune separately.
+Delete a placed entity and the rows that hang on it, such as its tags, states, actor, location, identity and metadata rows, from the scratch and, with a local target, from its root file, so a later apply cannot write it back. It never writes to a live world, which keeps an entity applied there; without a local target the answer has target 'scratch' and references only the live world holds are not checked. spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files no longer name. It refuses, writing nothing, when another row names the entity, as a binding's `subject` does, the scratch has include rows, rows hang on a key with no entities row, or the result fails validation, applied to the local target or else as the scratch; a failed write is restored unless the refusal says otherwise. No undo. The answer counts deleted rows per kind in `removed.root` and `removed.workspace`; a key no row names answers ok false.
 
 ```ts
 const REMOVE_ENTITY_TOOL = "spellkave_remove_entity";
@@ -2652,7 +2584,7 @@ const REMOVE_POLICY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/scene-schemas.ts)
 
-Render a spellkave-scene/v1 data package, values and dependency TOML payloads into validated ordinary manifests and deterministic setup keys. Offline render never mutates or proves live admission. On a caller connection, preview pins a complete empty blueprint and the selected caller/world. Hosted calls accept payloads, never filesystem paths or executable packages.
+Turn a scene package (a blueprint place graph plus figure groups) into a plan for one run: a copy of the blueprint at an anchor node, then figures, keyed under '<bundle_id>/<setup_name>'. It validates both phases offline against the dependency TOML and writes nothing; an invalid field throws, naming it. On a live caller connection serving scene sources it also requires the world's blueprint to be complete and empty, else throws, and pins caller and world in plan.source_review; only such a plan can be staged. The answer is ok with plan. spellkave_docs doc=parameterized-scenes shows a package and the workflow.
 
 ```ts
 const RENDER_SCENE_PARAMS: Type.TObject<{
@@ -2669,7 +2601,7 @@ const RENDER_SCENE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/scene-schemas.ts)
 
-Render a spellkave-scene/v1 data package, values and dependency TOML payloads into validated ordinary manifests and deterministic setup keys. Offline render never mutates or proves live admission. On a caller connection, preview pins a complete empty blueprint and the selected caller/world. Hosted calls accept payloads, never filesystem paths or executable packages.
+Turn a scene package (a blueprint place graph plus figure groups) into a plan for one run: a copy of the blueprint at an anchor node, then figures, keyed under '<bundle_id>/<setup_name>'. It validates both phases offline against the dependency TOML and writes nothing; an invalid field throws, naming it. On a live caller connection serving scene sources it also requires the world's blueprint to be complete and empty, else throws, and pins caller and world in plan.source_review; only such a plan can be staged. The answer is ok with plan. spellkave_docs doc=parameterized-scenes shows a package and the workflow.
 
 ```ts
 const RENDER_SCENE_TOOL = "spellkave_render_scene";
@@ -2684,7 +2616,7 @@ const RENDER_SCENE_TOOL = "spellkave_render_scene";
 ```ts
 const RESOURCE_SEED_PARAMS: Type.TObject<{
     resource: Type.TString;
-    value: Type.TNumber;
+    value: Type.TInteger;
 }>;
 ```
 
@@ -2712,7 +2644,7 @@ const RETURN_NPC_CONTROL_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
-Retract a manageable binding through the same D-6-checked apply lane as the caller. No apply or prune privilege is required.
+Remove one role binding from the connected world at once, as you; it throws when the binding is not visible to you or your grant inventory cannot manage it. A world refusal comes back as ok false with its detail and code. Otherwise it reads the bindings again: ok only when the binding is confirmed gone, else ok false with detail 'revocation not confirmed: …' and the binding may still hold; a changed destination throws. Without a live connection offering the caller grant protocol it throws.
 
 ```ts
 const REVOKE_ROLE_PARAMS: Type.TObject<{
@@ -2726,7 +2658,7 @@ const REVOKE_ROLE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/grant-schemas.ts)
 
-Retract a manageable binding through the same D-6-checked apply lane as the caller. No apply or prune privilege is required.
+Remove one role binding from the connected world at once, as you; it throws when the binding is not visible to you or your grant inventory cannot manage it. A world refusal comes back as ok false with its detail and code. Otherwise it reads the bindings again: ok only when the binding is confirmed gone, else ok false with detail 'revocation not confirmed: …' and the binding may still hold; a changed destination throws. Without a live connection offering the caller grant protocol it throws.
 
 ```ts
 const REVOKE_ROLE_TOOL = "spellkave_revoke_role";
@@ -2741,7 +2673,7 @@ const REVOKE_ROLE_TOOL = "spellkave_revoke_role";
 ```ts
 const ROLL_TABLE_ENTRY_PARAMS: Type.TObject<{
     result_ref: Type.TString;
-    weight: Type.TOptional<Type.TNumber>;
+    weight: Type.TOptional<Type.TInteger>;
     tags: Type.TOptional<Type.TArray<Type.TString>>;
 }>;
 ```
@@ -2969,7 +2901,7 @@ const SET_METADATA_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Set open metadata with one flat target/key/value update or an explicit atomic updates batch. target 'manifest' replaces one root metadata key, target 'namespace' registers one namespace, and target {kind, ref} upserts one object annotation. Attachment identity follows live admission: target_kind + target_ref + namespace + bundle_id; source and payload are replaced on a repeat call. The shared validator owns namespace payload semantics and admitted target kinds.
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added (an added header included), rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.
 
 ```ts
 const SET_METADATA_TOOL = "spellkave_set_metadata";
@@ -3015,7 +2947,7 @@ const SET_METADATA_UPDATE: Type.TUnion<[Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author a bundle- or graph-scoped default traversal mode (ADR-0101) — the primitive that makes ordinary walking need ZERO per-edge place_edge_affordance rows (A-1). Validates affordance_template_id (and place_graph_id, when given) both already resolve, then upserts by (bundle_id, place_graph_id, mode_id, affordance_template_id) — re-authoring the SAME scope+mode+template REPLACES bindings_json; a second template in the same scope+mode is a sibling row (AND-join); a distinct mode_id is a third alternative (OR, cheapest-mode charges).
+Write one movement_defaults row: the affordance template that the bundle's edges, or with `place_graph_id` one graph's edges, use unless an edge's inherit_movement_default is false, so ordinary walking needs no per-edge rows (spellkave_docs doc=patterns/bundle-movement-default); for single edges use spellkave_bind_edge_affordance. The template and a given graph must exist in the scratch workspace, the live world or the active target. A repeat call with the same bundle, place_graph_id, mode_id and template replaces bindings_json, another template or mode_id adds a row; how they combine: spellkave_docs doc=running-an-authored-act section='Movement defaults'. On success the answer names `bundle`, `place_graph_id`, `mode_id`, `affordance_template_id` and `bindings_json`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const SET_MOVEMENT_DEFAULT_PARAMS: Type.TObject<{
@@ -3033,7 +2965,7 @@ const SET_MOVEMENT_DEFAULT_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author a bundle- or graph-scoped default traversal mode (ADR-0101) — the primitive that makes ordinary walking need ZERO per-edge place_edge_affordance rows (A-1). Validates affordance_template_id (and place_graph_id, when given) both already resolve, then upserts by (bundle_id, place_graph_id, mode_id, affordance_template_id) — re-authoring the SAME scope+mode+template REPLACES bindings_json; a second template in the same scope+mode is a sibling row (AND-join); a distinct mode_id is a third alternative (OR, cheapest-mode charges).
+Write one movement_defaults row: the affordance template that the bundle's edges, or with `place_graph_id` one graph's edges, use unless an edge's inherit_movement_default is false, so ordinary walking needs no per-edge rows (spellkave_docs doc=patterns/bundle-movement-default); for single edges use spellkave_bind_edge_affordance. The template and a given graph must exist in the scratch workspace, the live world or the active target. A repeat call with the same bundle, place_graph_id, mode_id and template replaces bindings_json, another template or mode_id adds a row; how they combine: spellkave_docs doc=running-an-authored-act section='Movement defaults'. On success the answer names `bundle`, `place_graph_id`, `mode_id`, `affordance_template_id` and `bindings_json`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const SET_MOVEMENT_DEFAULT_TOOL = "spellkave_set_movement_default";
@@ -3046,10 +2978,13 @@ const SET_MOVEMENT_DEFAULT_TOOL = "spellkave_set_movement_default";
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 ```ts
-const SHAPE_PARAMS: Type.TObject<{
-    id: Type.TUnion<[Type.TLiteral<"core/area/node_ball">, Type.TLiteral<"core/area/sphere">]>;
+const SHAPE_PARAMS: Type.TUnion<[Type.TObject<{
+    id: Type.TLiteral<"core/area/node_ball">;
+    radius: Type.TInteger;
+}>, Type.TObject<{
+    id: Type.TLiteral<"core/area/sphere">;
     radius: Type.TNumber;
-}>;
+}>]>;
 ```
 
 <a id="export-spellkave_actor_principals_tool"></a>
@@ -3565,7 +3500,7 @@ const STACKING_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/scene-schemas.ts)
 
-Explicitly stage an unmodified connected scene preview as the same caller in the expected world instance. Existing apply admission guards graph expansion and population; each phase reports committed, refused or unknown. Never retries an unknown result, resets a reused name or grants controller/deletion authority. Inspect the world before recovery; graph Despawn ejects occupants and leaves cleanup residuals.
+Create a rendered scene in the connected world at once, as you, in two applies, graph then population; a later failure does not undo the first. Pass a plan rendered on this connection, unmodified: an offline or changed plan, an expected_world_instance_id other than the plan's, or a connection without scene sources throws. The answer is a receipt: each phase 'committed', 'refused' or 'unknown', figures with entity ids when readable, cleanup guidance; ok only when both committed. A changed caller, world or blueprint since rendering answers ok false with the graph phase 'refused' before sending; a phase the world refused or did not confirm in time is also 'refused' and may have written. Nothing is retried: after 'unknown' or 'refused' read the world, and render again under a new setup_name.
 
 ```ts
 const STAGE_SCENE_PARAMS: Type.TObject<{
@@ -3580,7 +3515,7 @@ const STAGE_SCENE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/scene-schemas.ts)
 
-Explicitly stage an unmodified connected scene preview as the same caller in the expected world instance. Existing apply admission guards graph expansion and population; each phase reports committed, refused or unknown. Never retries an unknown result, resets a reused name or grants controller/deletion authority. Inspect the world before recovery; graph Despawn ejects occupants and leaves cleanup residuals.
+Create a rendered scene in the connected world at once, as you, in two applies, graph then population; a later failure does not undo the first. Pass a plan rendered on this connection, unmodified: an offline or changed plan, an expected_world_instance_id other than the plan's, or a connection without scene sources throws. The answer is a receipt: each phase 'committed', 'refused' or 'unknown', figures with entity ids when readable, cleanup guidance; ok only when both committed. A changed caller, world or blueprint since rendering answers ok false with the graph phase 'refused' before sending; a phase the world refused or did not confirm in time is also 'refused' and may have written. Nothing is retried: after 'unknown' or 'refused' read the world, and render again under a new setup_name.
 
 ```ts
 const STAGE_SCENE_TOOL = "spellkave_stage_scene";
@@ -3602,7 +3537,7 @@ const STATUS_PARAMS: Type.TObject<{}>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-place an already-authored entity inside a container (entity_containment, upsert-by-entity_key — a re-authored containment MOVES the entity, mirroring add-entity-containment's own upsert semantics). Folds the 'starter pack straight into the hero' / 'item straight onto its holder' idiom (container_entity_key omitted, defaults to actor_entity_key) AND the nested-container idiom (container_entity_key explicit, e.g. a torch into an already-stowed field kit) into one checked call, replacing a raw spellkave_write_rows entity_containment call.
+Put an entity inside a container, one entity_containment row: into the actor when only `actor_entity_key` is given, or into `container_entity_key`, such as a chest or a kit, with or without an actor. Stowing the same item again moves it: the row is replaced. On success the answer names `bundle`, `item_entity_key` and `container_entity_key`; then spellkave_equip_item can equip an item the actor holds. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const STOW_ITEM_PARAMS: Type.TObject<{
@@ -3621,7 +3556,7 @@ const STOW_ITEM_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-place an already-authored entity inside a container (entity_containment, upsert-by-entity_key — a re-authored containment MOVES the entity, mirroring add-entity-containment's own upsert semantics). Folds the 'starter pack straight into the hero' / 'item straight onto its holder' idiom (container_entity_key omitted, defaults to actor_entity_key) AND the nested-container idiom (container_entity_key explicit, e.g. a torch into an already-stowed field kit) into one checked call, replacing a raw spellkave_write_rows entity_containment call.
+Put an entity inside a container, one entity_containment row: into the actor when only `actor_entity_key` is given, or into `container_entity_key`, such as a chest or a kit, with or without an actor. Stowing the same item again moves it: the row is replaced. On success the answer names `bundle`, `item_entity_key` and `container_entity_key`; then spellkave_equip_item can equip an item the actor holds. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const STOW_ITEM_TOOL = "spellkave_stow_item";
@@ -3647,7 +3582,7 @@ const SUGGEST_NEXT_ACTION_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Set open metadata with one flat target/key/value update or an explicit atomic updates batch. target 'manifest' replaces one root metadata key, target 'namespace' registers one namespace, and target {kind, ref} upserts one object annotation. Attachment identity follows live admission: target_kind + target_ref + namespace + bundle_id; source and payload are replaced on a repeat call. The shared validator owns namespace payload semantics and admitted target kinds.
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added (an added header included), rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.
 
 ```ts
 type SetMetadataParams = Static<typeof SET_METADATA_PARAMS>;
@@ -3679,7 +3614,7 @@ const TAGS_PARAM: Type.TArray<Type.TString>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-retag an already-placed entity's INSTANCE-level entity_tag rows from a call/file OTHER than the one that placed it (e.g. crypt-fight.ts tagging a hero placed by hero.ts) — the narrow post-placement counterpart to spellkave_place_entity/spellkave_place_actor's own `tags` param, for exactly the case those verbs cannot cover: an entity_key placed elsewhere. `entity_key` must already carry an entities row (workspace or the active target) — place it first via spellkave_place_entity/spellkave_place_actor (mirrors spellkave_bind_actor's own precondition). Default `mode: 'add'` upserts the listed tags and leaves every OTHER tag on the entity untouched (idempotent); `mode: 'replace'` clears every existing entity_tag row for `entity_key` first, then reseeds exactly `tags` — use `replace` only when THIS call owns the entity's complete tag set, since it WOULD clobber tags authored by the entity's own placement call otherwise. Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking).
+Add instance tags, one entity_tag row each, to an entity that an earlier call placed, also one of another bundle; to tag while placing use spellkave_place `tags`. The rows carry this call's `bundle` even on another bundle's entity, and `mode` decides whether existing tags stay. A tag is a label until a predicate or grant reads it. On success the answer names `bundle`, `entity_key` and `mode`, and `tag_capability_grants` lists each capability a tag grants through a tag_capability_grant row, when there is one. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const TAG_ENTITY_PARAMS: Type.TObject<{
@@ -3696,7 +3631,7 @@ const TAG_ENTITY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-retag an already-placed entity's INSTANCE-level entity_tag rows from a call/file OTHER than the one that placed it (e.g. crypt-fight.ts tagging a hero placed by hero.ts) — the narrow post-placement counterpart to spellkave_place_entity/spellkave_place_actor's own `tags` param, for exactly the case those verbs cannot cover: an entity_key placed elsewhere. `entity_key` must already carry an entities row (workspace or the active target) — place it first via spellkave_place_entity/spellkave_place_actor (mirrors spellkave_bind_actor's own precondition). Default `mode: 'add'` upserts the listed tags and leaves every OTHER tag on the entity untouched (idempotent); `mode: 'replace'` clears every existing entity_tag row for `entity_key` first, then reseeds exactly `tags` — use `replace` only when THIS call owns the entity's complete tag set, since it WOULD clobber tags authored by the entity's own placement call otherwise. Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking).
+Add instance tags, one entity_tag row each, to an entity that an earlier call placed, also one of another bundle; to tag while placing use spellkave_place `tags`. The rows carry this call's `bundle` even on another bundle's entity, and `mode` decides whether existing tags stay. A tag is a label until a predicate or grant reads it. On success the answer names `bundle`, `entity_key` and `mode`, and `tag_capability_grants` lists each capability a tag grants through a tag_capability_grant row, when there is one. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const TAG_ENTITY_TOOL = "spellkave_tag_entity";
@@ -3923,73 +3858,13 @@ const WITHDRAW_CONTROL_PARAMS: Type.TObject<{
 }>;
 ```
 
-<a id="export-write_params"></a>
-
-### `WRITE_PARAMS`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
-
-```ts
-const WRITE_PARAMS: Type.TObject<{
-    primitive: Type.TUnion<[Type.TLiteral<"ModifyResource">, Type.TLiteral<"Spawn">, Type.TLiteral<"Inscribe">, Type.TLiteral<"ApplyStatus">, Type.TLiteral<"RemoveCondition">, Type.TLiteral<"EnvState">, Type.TLiteral<"OutcomeGraph">, Type.TLiteral<"ScheduledZone">, Type.TLiteral<"Clock">]>;
-    resource: Type.TOptional<Type.TString>;
-    delta: Type.TOptional<Type.TString>;
-    attacks: Type.TOptional<Type.TArray<Type.TObject<{
-        delta: Type.TString;
-        label: Type.TOptional<Type.TString>;
-    }>>>;
-    entity_def: Type.TOptional<Type.TString>;
-    trace_kind: Type.TOptional<Type.TString>;
-    content: Type.TOptional<Type.TString>;
-    condition: Type.TOptional<Type.TString>;
-    remove_source: Type.TOptional<Type.TString>;
-    env_state_id: Type.TOptional<Type.TString>;
-    env_state_value: Type.TOptional<Type.TBoolean>;
-    env_state_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
-    branches: Type.TOptional<Type.TArray<Type.TObject<{
-        node: Type.TString;
-        guard: Type.TString;
-        delta: Type.TString;
-        label: Type.TOptional<Type.TString>;
-        subject: Type.TOptional<Type.TString>;
-        resource: Type.TOptional<Type.TString>;
-    }>>>;
-    zone_state_id: Type.TOptional<Type.TString>;
-    zone_intensity: Type.TOptional<Type.TNumber>;
-    zone_visibility: Type.TOptional<Type.TString>;
-    zone_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
-    schedule: Type.TOptional<Type.TObject<{
-        repeats: Type.TOptional<Type.TNumber>;
-        frequency_ms: Type.TOptional<Type.TNumber>;
-        requires_subject_alive: Type.TOptional<Type.TBoolean>;
-        source: Type.TOptional<Type.TString>;
-    }>>;
-    pulse: Type.TOptional<Type.TObject<{
-        primitive: Type.TUnion<[Type.TLiteral<"ModifyResource">, Type.TLiteral<"ApplyStatus">]>;
-        delta: Type.TOptional<Type.TString>;
-        condition: Type.TOptional<Type.TString>;
-    }>>;
-    tallies: Type.TOptional<Type.TArray<Type.TObject<{
-        resource: Type.TString;
-        predicate: Type.TOptional<Type.TString>;
-        delta: Type.TOptional<Type.TString>;
-    }>>>;
-    thresholds: Type.TOptional<Type.TArray<Type.TObject<{
-        when: Type.TString;
-        apply_status: Type.TOptional<Type.TString>;
-        remove_condition: Type.TOptional<Type.TString>;
-        remove_condition_source: Type.TOptional<Type.TString>;
-    }>>>;
-}>;
-```
-
 <a id="export-write_rows_params"></a>
 
 ### `WRITE_ROWS_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-The generic long-tail authoring verb (#1968): write one or more rows of ANY Manifest row kind not covered by the narrower verbs — kernel/substrate content (extent kinds, conditions, modifiers, niches, roll tables, action-economy scheduling, metadata namespaces, ...) has no narrative-authoring shape a spell/place/spawn verb was ever meant to fit. `kind` is validated against the ACTUAL schema surface at call time (never a hand-maintained list) — an unsupported kind fails loudly naming the valid set. Rows are merged into the scratch bundle and re-validated whole (merge → validate → persist-only-if-clean, the SAME safety net every other write verb uses) — never a partial/poisoned write. #1968 workspace idempotency: when `kind` has its OWN single-column natural key (`ROW_KIND_NATURAL_KEY` — the same table `commit.rs`'s ADR-0085 upsert/collision discipline is keyed against, e.g. entity_def_id/action_id/capability_id/roll_table_id/...), a row whose key already exists in the workspace REPLACES it instead of duplicating (closing MF-VAL-272 on a re-run). ADR-0146 extended the same upsert discipline to kinds with a WIDER ordered composite identity (`ROW_KIND_STORAGE_KEY` — junction/satellite rows such as `*_tag`, `entity_definition_initial_*`, `roll_table_entry_tag`, `spatial_niche_attachments`, `actor_capabilities`, `object_state`, `entity_containment`, `metadata_attachments`, and more): a row whose FULL key tuple already matches an existing row REPLACES it; a row that omits any of that kind's key fields can only ever append, never accidentally collide with an unrelated row that also omits the same field. The one kind absent from BOTH key tables is `consequence_frame_writes` — a Class-β 'set-level' kind (design.md D3) whose identity is the WHOLE ordered list per `template_id`, not a per-row key — so it stays APPEND-ONLY through THIS verb; author it via spellkave_define_behavior/spellkave_define_action_verb's own consequence-authoring path instead, which replaces the set wholesale. For a WHOLESALE reseed of a satellite set (not just avoiding a duplicate), the parent folding verb remains the better tool even though the composite-key upsert now prevents duplicates here too: DEFINITION-level `*_tag` (e.g. entity_definition_tag, resource_definition_tag, condition_definition_tag) via spellkave_define_entity_type/_resource/_condition/_niche/_capability's own `tags` param; INSTANCE-level entity_tag AND object_state via spellkave_place_entity/spellkave_place_actor's own `tags`/`resources` params (an earlier change — the parent verb here IS the placement verb, not a `define_*` verb). `turn_scheduler` and `combat_grid_blueprints` are DOCUMENTED-INTENTIONAL raw kinds: each is a narrow one-off definition row with its own natural key (upserted here like any other kind), and spellkave_define_session's own FK columns (`turn_scheduler_id`, `combat_grid_blueprint_id`) deliberately never create or ref-check them — that verb's cross-row validation happens at validate/apply, not at authoring time — so this escape hatch is the sole author-facing path for either row kind today; no narrower verb is planned.
+Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
 
 ```ts
 const WRITE_ROWS_PARAMS: Type.TObject<{
@@ -4005,7 +3880,7 @@ const WRITE_ROWS_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-The generic long-tail authoring verb (#1968): write one or more rows of ANY Manifest row kind not covered by the narrower verbs — kernel/substrate content (extent kinds, conditions, modifiers, niches, roll tables, action-economy scheduling, metadata namespaces, ...) has no narrative-authoring shape a spell/place/spawn verb was ever meant to fit. `kind` is validated against the ACTUAL schema surface at call time (never a hand-maintained list) — an unsupported kind fails loudly naming the valid set. Rows are merged into the scratch bundle and re-validated whole (merge → validate → persist-only-if-clean, the SAME safety net every other write verb uses) — never a partial/poisoned write. #1968 workspace idempotency: when `kind` has its OWN single-column natural key (`ROW_KIND_NATURAL_KEY` — the same table `commit.rs`'s ADR-0085 upsert/collision discipline is keyed against, e.g. entity_def_id/action_id/capability_id/roll_table_id/...), a row whose key already exists in the workspace REPLACES it instead of duplicating (closing MF-VAL-272 on a re-run). ADR-0146 extended the same upsert discipline to kinds with a WIDER ordered composite identity (`ROW_KIND_STORAGE_KEY` — junction/satellite rows such as `*_tag`, `entity_definition_initial_*`, `roll_table_entry_tag`, `spatial_niche_attachments`, `actor_capabilities`, `object_state`, `entity_containment`, `metadata_attachments`, and more): a row whose FULL key tuple already matches an existing row REPLACES it; a row that omits any of that kind's key fields can only ever append, never accidentally collide with an unrelated row that also omits the same field. The one kind absent from BOTH key tables is `consequence_frame_writes` — a Class-β 'set-level' kind (design.md D3) whose identity is the WHOLE ordered list per `template_id`, not a per-row key — so it stays APPEND-ONLY through THIS verb; author it via spellkave_define_behavior/spellkave_define_action_verb's own consequence-authoring path instead, which replaces the set wholesale. For a WHOLESALE reseed of a satellite set (not just avoiding a duplicate), the parent folding verb remains the better tool even though the composite-key upsert now prevents duplicates here too: DEFINITION-level `*_tag` (e.g. entity_definition_tag, resource_definition_tag, condition_definition_tag) via spellkave_define_entity_type/_resource/_condition/_niche/_capability's own `tags` param; INSTANCE-level entity_tag AND object_state via spellkave_place_entity/spellkave_place_actor's own `tags`/`resources` params (an earlier change — the parent verb here IS the placement verb, not a `define_*` verb). `turn_scheduler` and `combat_grid_blueprints` are DOCUMENTED-INTENTIONAL raw kinds: each is a narrow one-off definition row with its own natural key (upserted here like any other kind), and spellkave_define_session's own FK columns (`turn_scheduler_id`, `combat_grid_blueprint_id`) deliberately never create or ref-check them — that verb's cross-row validation happens at validate/apply, not at authoring time — so this escape hatch is the sole author-facing path for either row kind today; no narrower verb is planned.
+Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
 
 ```ts
 const WRITE_ROWS_TOOL = "spellkave_write_rows";

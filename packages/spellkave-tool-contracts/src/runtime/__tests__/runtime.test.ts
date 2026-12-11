@@ -173,6 +173,19 @@ describe("tool runtime", () => {
 		);
 	});
 
+	it("names the refused field in each argument issue", async () => {
+		const { bindTool } = await import("../index");
+		const bound = bindTool(definition("spellkave_explain"), {
+			context: { host: "node" },
+			capabilities: {},
+		});
+		await expect(
+			bound.execute("invalid", { kind: "verb", id: "look", target: "live" } as never),
+		).rejects.toMatchObject({
+			issues: [{ path: "/target", message: "is not a parameter of this tool" }],
+		});
+	});
+
 	it("serially shapes a result with only consequences caused by the caller", async () => {
 		let buffered: WorldEvent[] = [
 			{

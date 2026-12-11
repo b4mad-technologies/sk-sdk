@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_stow_item",
 	"label": "Stow Item (verb)",
-	"description": "sk-9ll.3: place an already-authored entity inside a container (entity_containment, upsert-by-entity_key — a re-authored containment MOVES the entity, mirroring add-entity-containment's own upsert semantics). Folds the 'starter pack straight into the hero' / 'item straight onto its holder' idiom (container_entity_key omitted, defaults to actor_entity_key) AND the nested-container idiom (container_entity_key explicit, e.g. a torch into an already-stowed field kit) into one checked call, replacing a raw spellkave_write_rows entity_containment call.",
+	"description": "Put an entity inside a container, one entity_containment row: into the actor when only `actor_entity_key` is given, or into `container_entity_key`, such as a chest or a kit, with or without an actor. Stowing the same item again moves it: the row is replaced. On success the answer names `bundle`, `item_entity_key` and `container_entity_key`; then spellkave_equip_item can equip an item the actor holds. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -10,31 +10,33 @@
 		"properties": {
 			"bundle": {
 				"type": "string",
-				"description": "bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default)."
+				"description": "Bundle whose header the call adds when the scratch workspace has none; the entity_containment row has no bundle. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
 			},
 			"actor_entity_key": {
 				"type": "string",
-				"description": "The actor stowing item_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place_actor. Also the DEFAULT container when container_entity_key is omitted. Omit it to put an item into a placed container with no actor involved (a potion in a chest): then container_entity_key is required."
+				"description": "Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace, or a player or npc of a live target, then copied into the scratch workspace under its own bundle; one only in a local target's files is refused. It is the container when container_entity_key is omitted."
 			},
 			"item_entity_key": {
 				"type": "string",
-				"description": "entity_containment.entity_key — an already-placed entity (workspace or the active target) to move into container_entity_key (or actor_entity_key when container_entity_key is omitted)."
+				"description": "Key of the entity to stow, e.g. 'aoe_blast/lever', with an entities row in the scratch workspace or the active local target; not the container itself."
 			},
 			"container_entity_key": {
 				"type": "string",
-				"description": "entity_containment.container_entity_key. Default actor_entity_key — the common 'give the actor this item directly' case (a starter weapon straight into the hero's inventory). Pass a DIFFERENT already-placed container (e.g. a field kit already stowed on the actor) to nest item_entity_key inside IT instead (the torch-inside-the-field-kit idiom)."
+				"description": "Key of the container, e.g. a chest or a kit the actor holds, with an entities row in the scratch workspace or the active local target; default actor_entity_key."
 			},
 			"slot_id": {
 				"type": "string",
-				"description": "entity_containment.slot_id — machine-port slot id. Default '' (loose carriage — the common item-in-backpack/actor-holding-item case, not a machine port)."
+				"description": "Machine-port slot stored on the row; default '' (loose carriage)."
 			},
 			"direction": {
 				"type": "string",
-				"description": "entity_containment.direction — machine-port direction ('in'/'out'). Default '' (loose carriage)."
+				"description": "Machine-port direction stored on the row, 'in' or 'out'; default ''."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "inventory",
 	"roles": [
 		"AUTHOR"
 	],

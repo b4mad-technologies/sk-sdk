@@ -9,22 +9,22 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
+			"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
 			"x-source": "derived"
 		},
 		"id": {
 			"type": "string",
-			"description": "Local niche_id stem; full id '<bundle>/<id>'.",
+			"description": "Local part of the niche id: the call writes '<bundle>/<id>', e.g. 'trap/plate' gives 'aoe_blast/trap/plate'.",
 			"x-source": "derived"
 		},
 		"display_name": {
 			"type": "string",
-			"description": "niche_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
+			"description": "Name of the niche, default the id in title case, e.g. 'Trap Plate' for 'trap/plate'.",
 			"x-source": "derived"
 		},
 		"description": {
 			"type": "string",
-			"description": "niche_definitions.description — REQUIRED (unlike every OTHER verb's optional `description?`): NicheDefinitionRow kept its own PRE-EXISTING required description column through the #1968 description-column decision (no `#[serde(default)]` in the schema); omitting it would author an invalid row, not merely a less-documented one.",
+			"description": "Description stored on the niche, e.g. 'A pressure plate in the floor.'; '' is accepted.",
 			"x-source": "derived"
 		},
 		"tags": {
@@ -33,12 +33,12 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "One niche_definition_tag row per tag.",
+			"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none.",
 			"x-source": "derived"
 		},
 		"predicate_source": {
 			"type": "string",
-			"description": "DSL Bool predicate (default '' = trivially-true, matches any candidate target).",
+			"description": "Bool DSL predicate stored on the niche, e.g. \"target.has_tag('aoe_blast.trap')\"; default '' for none. A non-Bool expression is refused (MF-VAL-201).",
 			"x-source": "derived"
 		},
 		"attachments": {
@@ -48,35 +48,38 @@
 				"properties": {
 					"node": {
 						"type": "string",
-						"description": "spatial_niche_attachments.place_node_id — an authored place_node id. EXACTLY ONE of `node`/`edge` must be set per attachment (the two authored attachment shapes the corpus actually uses).",
+						"description": "Place node id, e.g. 'aoe_blast/arena/fringe'; not checked by validation. Set exactly one of `node` and `edge`, or the call is refused.",
 						"x-source": "derived"
 					},
 					"edge": {
-						"type": "number",
-						"description": "spatial_niche_attachments.place_edge_id — a place_edge numeric id (0 is the SpacetimeDB 'every edge' wildcard convention, e.g. a global passable-portal gate). EXACTLY ONE of `node`/`edge`.",
+						"type": "integer",
+						"minimum": 0,
+						"description": "Numeric place edge id, stored as given; not checked by validation.",
 						"x-source": "derived"
 					},
 					"visibility": {
 						"type": "string",
-						"description": "spatial_niche_attachments.visibility (default 'Public').",
+						"description": "Visibility of the attachment: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337).",
 						"x-source": "derived"
 					},
 					"condition_bool": {
 						"type": "boolean",
-						"description": "spatial_niche_attachments.condition_bool (default true).",
+						"description": "condition_bool flag stored on the attachment, default true.",
 						"x-source": "derived"
 					},
 					"ecological_invariant": {
 						"type": "boolean",
-						"description": "spatial_niche_attachments.ecological_invariant (default false).",
+						"description": "ecological_invariant flag stored on the attachment, default false.",
 						"x-source": "derived"
 					}
 				},
+				"additionalProperties": false,
 				"x-source": "derived"
 			},
-			"description": "spatial_niche_attachments rows binding this niche to place nodes/edges.",
+			"description": "Attachments of the niche to place nodes or edges, one spatial_niche_attachments row each.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

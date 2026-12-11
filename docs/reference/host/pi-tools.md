@@ -135,6 +135,10 @@ function createCallerPiTools(pi: CallerPiApi, options: CallerPiOptions & {
     live: LiveSession;
     playerContext: SpellkaveToolContext;
     invocation: OperationContextBase;
+    /** The Pi session's author scratch; kept across transport renewals. */
+    scratch?: SessionScratch;
+    /** The host's local findings port for the AUTHOR finding tools. */
+    onFinding?: AuthorToolContext["onFinding"];
 }): {
     refresh: () => string[];
     close(): void;

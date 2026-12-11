@@ -25,7 +25,7 @@
 // be self-contained within `src/` (ADR-0047 D-4). All single-sourcing happens
 // at generate/CI time, not import time.
 
-import type { DocsMetadata } from "@spellkave/world-model/docs-metadata";
+import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
 	GENERATED_CORPUS_REVISION,
 	GENERATED_EXAMPLE_DOCS,
@@ -35,7 +35,10 @@ import {
 	GENERATED_PROSE_BODIES,
 } from "./corpus.generated";
 
-export const authoringCorpusRevision = GENERATED_CORPUS_REVISION;
+// Typed as `string`, not as the literal hash: the generated API reference prints
+// the declared type, and a literal there changes with every corpus edit and
+// makes unrelated branches conflict in generated pages.
+export const authoringCorpusRevision: string = GENERATED_CORPUS_REVISION;
 
 export type AuthoringDocKind = "reference" | "guide" | "example" | "repair";
 
@@ -51,6 +54,12 @@ export interface AuthoringDoc {
 	body: string;
 	/** Repository-relative build input for a guide owned by another product package. */
 	source_path?: string;
+	/**
+	 * Readers the page is true for. Absent means author-only. A page tagged
+	 * `player` is served to callers without the AUTHOR role; tag it only when
+	 * every statement holds for a reader who has no AUTHOR tools.
+	 */
+	audience?: DocsAudience[];
 	/** Authored publication facts; omitted for established corpus material. */
 	publication?: Pick<
 		DocsMetadata,
@@ -160,7 +169,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		title: "Authoring docs — corpus index",
 		kind: "reference",
 		summary:
-			"Generated index of every corpus doc, grouped by kind, with a one-line summary each (#1968 browsable docs).",
+			"Generated index of every corpus doc, grouped by kind, with a one-line summary each.",
 		tags: ["index", "navigation", "overview", "toc"],
 	},
 	{
@@ -522,7 +531,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		title:
 			"`has_item` works inside a manipulate predicate \u2014 RETIRED gotcha, kept for readers of old manifests",
 		kind: "repair",
-		summary: "**This gotcha no longer applies.** Since bead sk-vjh.7,",
+		summary: "**This gotcha no longer applies.**",
 		tags: [
 			"repair",
 			"troubleshooting",
@@ -671,7 +680,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		title:
 			"`RemoveItem` deletes a fully-consumed stack \u2014 it does not leave a zero-quantity row",
 		kind: "repair",
-		summary: "RemoveItem's quantity split (remove_item.rs::decide_quantity) has two",
+		summary: "`RemoveItem`'s quantity split has two",
 		tags: ["repair", "troubleshooting", "gotcha", "RemoveItem", "quantity", "stack"],
 	},
 	{
@@ -700,7 +709,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 	{
 		id: "self-eligible-reaction-budget",
 		title:
-			"MF-VAL-263's budget requirement narrowed to self-eligible REACTIONS (2026-08-01, PR #2079) — a plain self-target action needs no `spends_channel` or `ModifyResource`",
+			"MF-VAL-263's budget requirement narrowed to self-eligible REACTIONS (2026-08-01) — a plain self-target action needs no `spends_channel` or `ModifyResource`",
 		kind: "repair",
 		summary: "The rule, as it stands today. self_eligible = true has two independent",
 		tags: [
@@ -786,7 +795,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		title: "Getting started with verbs",
 		kind: "guide",
 		summary:
-			"AUTHOR verb deep-dive (4-call fireball) linked from onramp — not a rival start-here door.",
+			"AUTHOR verb deep-dive (fireball flow) linked from onramp — not a rival start-here door.",
 		tags: [
 			"verb",
 			"getting-started",
@@ -804,7 +813,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		title: "OSM mapping — how authored places become a map",
 		kind: "reference",
 		summary:
-			"What to author (origin cell, sheet positions, portal edges, floors, extents, map layers) for a place to appear on the OSM-native world map, and the tags external OSM tools see (ADR-0123).",
+			"What to author (origin cell, sheet positions, portal edges, floors, extents, map layers) for a place to appear on the OSM-native world map, and the tags external OSM tools see.",
 		tags: [
 			"osm",
 			"map",
@@ -961,6 +970,11 @@ export function isSupportedAuthoringDoc(doc: AuthoringDoc): boolean {
 	return !doc.publication || doc.publication.content_status === "implemented";
 }
 
+/** The author view is the whole corpus; the player view holds only pages tagged `player`. */
+export function isAuthoringDocForAudience(doc: AuthoringDoc, audience: DocsAudience): boolean {
+	return audience === "author" || (doc.audience?.includes("player") ?? false);
+}
+
 /** Package-owned corpora cannot silently replace another package's document. */
 export function composePublicDocCorpora(
 	corpora: readonly (readonly AuthoringDoc[])[],
@@ -1000,7 +1014,15 @@ export function getAuthoringDoc(id: string): AuthoringDoc | undefined {
 export const DOC_LINK_LIMIT = 16;
 export const DOC_LINK_BYTES = 2000;
 
-export function authoringDocMetadata(id: string, deliveredBody?: string): DocsMetadata | undefined {
+/**
+ * Metadata for one page. `audience` limits structured links to pages that view
+ * serves, before they are counted or truncated.
+ */
+export function authoringDocMetadata(
+	id: string,
+	deliveredBody?: string,
+	audience: DocsAudience = "author",
+): DocsMetadata | undefined {
 	const doc = getAuthoringDoc(id);
 	if (!doc) return undefined;
 	const docSource = (entry: AuthoringDoc) =>
@@ -1025,7 +1047,12 @@ export function authoringDocMetadata(id: string, deliveredBody?: string): DocsMe
 				if (part === "..") parts.pop();
 				else if (part && part !== ".") parts.push(part);
 			}
-		const target = path ? DOCS.find((candidate) => docSource(candidate) === parts.join("/")) : doc;
+		const target = path
+			? DOCS.find(
+					(candidate) =>
+						docSource(candidate) === parts.join("/") && isAuthoringDocForAudience(candidate, audience),
+				)
+			: doc;
 		if (target) {
 			linksTotal += 1;
 			const link = { href, document_id: target.id, ...(section ? { section } : {}) };
@@ -1057,6 +1084,26 @@ export function authoringDocMetadata(id: string, deliveredBody?: string): DocsMe
 						"Retrieve a section by heading to resolve that section's links within the same budget.",
 				}
 			: {}),
+	};
+}
+
+/** Collection id of the player view's answers that are not about one page. */
+export const PLAYER_DOCS_COLLECTION_ID = "player-help";
+
+/**
+ * Metadata for an answer about the collection rather than one page (index, hits,
+ * unknown id). The author view names its `index` page; the player view names the
+ * collection itself, so it points at no page the player cannot open.
+ */
+export function authoringCollectionMetadata(audience: DocsAudience = "author"): DocsMetadata | undefined {
+	if (audience === "author") return authoringDocMetadata("index", "");
+	return {
+		document_id: PLAYER_DOCS_COLLECTION_ID,
+		corpus_revision: authoringCorpusRevision,
+		content_status: "implemented",
+		supported_surfaces: ["cli", "local-mcp"],
+		server_revision: "unknown",
+		compatibility: "unknown",
 	};
 }
 
@@ -1111,16 +1158,40 @@ export interface AuthoringDocSection {
 	level: number;
 }
 
-/** Split a markdown body into heading sections (ATX #..###### only). */
+/**
+ * Split a markdown body into heading sections (ATX `#`..`######` only, indented by at
+ * most three spaces, closing `#`s dropped). Lines inside fenced code blocks are body
+ * text, never headings, so a `#` comment in a TOML or shell example does not start a
+ * section. The corpus has no setext headings and no headings inside HTML comments; a
+ * corpus test keeps it that way instead of this parser handling them.
+ */
 export function listAuthoringDocSections(body: string): AuthoringDocSection[] {
 	const lines = body.split("\n");
 	const sections: AuthoringDocSection[] = [];
 	let current: AuthoringDocSection | undefined;
+	let fence: string | undefined;
 	for (const line of lines) {
-		const match = /^(#{1,6})\s+(.+?)\s*$/.exec(line);
+		const fenceMatch = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+		let fenceLine = false;
+		if (fenceMatch) {
+			const marker = fenceMatch[1] ?? "";
+			const info = fenceMatch[2] ?? "";
+			if (fence === undefined) {
+				// CommonMark: a backtick fence's info string may not contain a backtick.
+				if (!(marker.startsWith("`") && info.includes("`"))) {
+					fence = marker;
+					fenceLine = true;
+				}
+			} else if (marker[0] === fence[0] && marker.length >= fence.length && info.trim() === "") {
+				fence = undefined;
+				fenceLine = true;
+			}
+		}
+		const match =
+			fence === undefined && !fenceLine ? /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/.exec(line) : null;
 		if (match) {
 			if (current) sections.push(current);
-			const heading = match[2] ?? "";
+			const heading = (match[2] ?? "").replace(/(?:^|[ \t]+)#+$/, "").trim();
 			current = {
 				heading,
 				anchor: authoringHeadingAnchor(heading),
@@ -1135,26 +1206,145 @@ export function listAuthoringDocSections(body: string): AuthoringDocSection[] {
 	return sections;
 }
 
+/** Outcome of looking up one heading in a doc body. */
+export type AuthoringDocSectionLookup =
+	| {
+			kind: "found";
+			/** The heading with its whole subtree as `body`. */
+			section: AuthoringDocSection;
+			/** The heading's own text, up to its first subheading. */
+			ownBody: string;
+			/** A selector for each direct subheading, as `findAuthoringDocSection` accepts it. */
+			subsections: string[];
+	  }
+	| { kind: "ambiguous"; matches: string[] }
+	| { kind: "unknown" };
+
+/** Parsed sections with each one's parent index (nearest earlier heading of a lower level). */
+function sectionTree(body: string): { sections: AuthoringDocSection[]; parents: (number | undefined)[] } {
+	const sections = listAuthoringDocSections(body);
+	const parents: (number | undefined)[] = [];
+	const stack: number[] = [];
+	sections.forEach((section, index) => {
+		while (stack.length > 0 && (sections[stack[stack.length - 1] ?? 0]?.level ?? 0) >= section.level) {
+			stack.pop();
+		}
+		parents.push(stack[stack.length - 1]);
+		stack.push(index);
+	});
+	return { sections, parents };
+}
+
 /**
- * Return one section of a doc body by heading text or anchor (first match).
- * Matching is case-insensitive; heading may be a substring of the full heading.
+ * Candidates matching `text`: exact heading text first, then the normalised anchor, then
+ * headings that contain the text; the first tier with a match wins.
+ */
+function matchHeading(sections: readonly AuthoringDocSection[], candidates: readonly number[], text: string): number[] {
+	const needle = text.trim().toLowerCase();
+	if (!needle) return [];
+	const needleAnchor = authoringHeadingAnchor(text);
+	const tiers: ((s: AuthoringDocSection) => boolean)[] = [
+		(s) => s.heading.toLowerCase() === needle,
+		(s) => needleAnchor !== "" && s.anchor === needleAnchor,
+		(s) => s.heading.toLowerCase().includes(needle),
+	];
+	for (const tier of tiers) {
+		const hits = candidates.filter((index) => tier(sections[index] as AuthoringDocSection));
+		if (hits.length > 0) return hits;
+	}
+	return [];
+}
+
+function isDescendant(parents: readonly (number | undefined)[], index: number, ancestor: number): boolean {
+	for (let at = parents[index]; at !== undefined; at = parents[at]) if (at === ancestor) return true;
+	return false;
+}
+
+/** Sections a selector names: a heading, or `Parent > Heading` when the heading alone is not unique. */
+function resolveSelector(
+	sections: readonly AuthoringDocSection[],
+	parents: readonly (number | undefined)[],
+	selector: string,
+): number[] {
+	const all = sections.map((_, index) => index);
+	const whole = matchHeading(sections, all, selector);
+	if (whole.length === 1 || !selector.includes(">")) return whole;
+	const parts = selector.split(">").map((part) => part.trim());
+	if (parts.some((part) => part === "")) return whole;
+	let current = matchHeading(sections, all, parts[0] ?? "");
+	for (const part of parts.slice(1)) {
+		const below = all.filter((index) => current.some((ancestor) => isDescendant(parents, index, ancestor)));
+		current = matchHeading(sections, below, part);
+	}
+	return current.length === 1 || whole.length === 0 ? current : whole;
+}
+
+/** The shortest `Parent > Heading` selector that names the section at `index` alone. */
+function sectionSelector(
+	sections: readonly AuthoringDocSection[],
+	parents: readonly (number | undefined)[],
+	index: number,
+): string {
+	const path = [(sections[index] as AuthoringDocSection).heading];
+	let at = parents[index];
+	while (at !== undefined) {
+		const resolved = resolveSelector(sections, parents, path.join(" > "));
+		if (resolved.length === 1 && resolved[0] === index) break;
+		path.unshift((sections[at] as AuthoringDocSection).heading);
+		at = parents[at];
+	}
+	return path.join(" > ");
+}
+
+/**
+ * Look up one heading of a doc body by heading text, anchor, or a `Parent > Heading`
+ * selector (whitespace around `>` is free; each part matches like a heading, and the
+ * heading may sit at any depth below its parent). The result is the heading's whole
+ * subtree: its own text and every deeper heading below it, up to the next heading of
+ * the same or a higher level. Matching is case-insensitive: exact heading text wins over
+ * an anchor match, which wins over a heading that only contains the text. When several
+ * headings match at the winning tier, nothing is returned; `matches` gives a selector
+ * for each that names it alone.
+ */
+export function findAuthoringDocSection(body: string, section: string): AuthoringDocSectionLookup {
+	const { sections, parents } = sectionTree(body);
+	const hits = resolveSelector(sections, parents, section);
+	if (hits.length === 0) return { kind: "unknown" };
+	if (hits.length > 1) {
+		return { kind: "ambiguous", matches: hits.map((index) => sectionSelector(sections, parents, index)) };
+	}
+	const start = hits[0] ?? 0;
+	const head = sections[start] as AuthoringDocSection;
+	let end = start + 1;
+	while (end < sections.length && (sections[end]?.level ?? 0) > head.level) end += 1;
+	return {
+		kind: "found",
+		section: {
+			...head,
+			body: sections
+				.slice(start, end)
+				.map((s) => s.body)
+				.join(""),
+		},
+		ownBody: head.body,
+		subsections: sections.flatMap((_, index) =>
+			parents[index] === start ? [sectionSelector(sections, parents, index)] : [],
+		),
+	};
+}
+
+/**
+ * Return one heading's subtree by heading text, anchor or `Parent > Heading` selector;
+ * `undefined` when no heading or more than one matches. It returns the heading with
+ * every deeper heading below it, not only the text up to the next heading, and
+ * `undefined` rather than the first of several matches. See {@link findAuthoringDocSection}.
  */
 export function extractAuthoringDocSection(
 	body: string,
 	section: string,
 ): AuthoringDocSection | undefined {
-	const needle = section.trim().toLowerCase();
-	const needleAnchor = authoringHeadingAnchor(section);
-	if (!needle) return undefined;
-	const sections = listAuthoringDocSections(body);
-	return (
-		sections.find(
-			(s) =>
-				s.heading.toLowerCase() === needle ||
-				s.anchor === needleAnchor ||
-				s.heading.toLowerCase().includes(needle),
-		) ?? undefined
-	);
+	const lookup = findAuthoringDocSection(body, section);
+	return lookup.kind === "found" ? lookup.section : undefined;
 }
 
 export function listAuthoringExamples(): AuthoringExample[] {

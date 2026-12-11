@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_grant_role",
 	"label": "Grant role",
-	"description": "Delegate a role through a binding-only manifest delta as the caller. Exact covering frontier.bind.<role> OR all nonempty merged role ids admit the request; no apply or prune privilege is required. Whole-world extent * requires complete inventory and never covers later roots or bundles.",
+	"description": "Bind `subject` to role `role` over one extent; calling again with the same arguments rewrites the same binding. With the caller grant protocol the binding is sent to the connected world at once, as you: it throws before sending when your grant inventory denies it, else answers binding_ids, coverage and preview, ok false carrying the world's refusal. Without the protocol it writes the local folder target's files, answering ok false with detail when they do not validate, or else the scratch workspace, validated alone so role and extent must be defined there, throwing on a fatal finding; a live connection without it throws. Bind a character's identity with spellkave_bind_actor; spellkave_docs doc=grants covers bind authority and expiry.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -12,29 +12,37 @@
 		],
 		"properties": {
 			"role": {
-				"type": "string"
+				"type": "string",
+				"description": "Role id, e.g. 'dm'."
 			},
 			"subject": {
-				"type": "string"
+				"type": "string",
+				"description": "A 64-hex identity, an NPC key, or '$sender' for you (live only)."
 			},
 			"extent_kind": {
 				"type": "string",
-				"default": "place_graph"
+				"default": "place_graph",
+				"description": "Extent kind, e.g. 'place_graph' or 'bundle'."
 			},
 			"extent": {
-				"type": "string"
+				"type": "string",
+				"description": "Extent id, e.g. 'kavemouth/inn'. Live only: '*' binds every extent of the role's whole-world expansion in your grant inventory, of any kind, and needs that inventory complete and bindable."
 			},
 			"expires_at_tick": {
 				"type": "string",
-				"pattern": "^(0|[1-9][0-9]{0,19})$"
+				"pattern": "^(0|[1-9][0-9]{0,19})$",
+				"description": "Expiry tick stored on the binding, e.g. '1200'."
 			},
 			"description": {
-				"type": "string"
+				"type": "string",
+				"description": "Free text stored on the binding."
 			},
 			"bundle": {
-				"type": "string"
+				"type": "string",
+				"description": "Owner of a scratch or local-target binding; a live grant ignores it. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"cli": {
@@ -50,6 +58,7 @@
 			}
 		]
 	},
+	"group": "access",
 	"roles": [
 		"AUTHOR"
 	],

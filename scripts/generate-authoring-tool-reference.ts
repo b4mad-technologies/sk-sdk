@@ -37,8 +37,12 @@
 // delta` is the one AUTHOR tool with no `exampleParams` (it REQUIRES a live
 // connection/target) — it renders an honest "requires an active connection"
 // marker instead of a fabricated result.
+//
+// A tool that declares contract `examples` runs every example's `args` here, in
+// order; `exampleParams` remains only for tools without contract examples.
 import { readFile, writeFile } from "node:fs/promises";
 import {
+	AUTHOR_FINDINGS_STATE_WHERE,
 	AUTHOR_PLACE_TOOL,
 	type AuthorFacingToolDefinition,
 	authorFacingToolDefinitions,
@@ -54,6 +58,7 @@ import {
 	DEFINE_CONDITION_TOOL,
 	DEFINE_CONSEQUENCE_TOOL,
 	DEFINE_ENTITY_TYPE_TOOL,
+	DEFINE_MODIFIER_TARGET_TOOL,
 	DEFINE_NICHE_TOOL,
 	DEFINE_RESOURCE_TOOL,
 	DEFINE_ROLL_TABLE_TOOL,
@@ -61,8 +66,7 @@ import {
 	DOCS_TOOL,
 	EQUIP_ITEM_TOOL,
 	NOTE_DOC_GAP_TOOL,
-	PLACE_ACTOR_TOOL,
-	PLACE_ENTITY_TOOL,
+	PLACE_TOOL,
 	QUERY_TOOL,
 	STOW_ITEM_TOOL,
 	WRITE_ROWS_TOOL,
@@ -103,14 +107,15 @@ const EXAMPLE_EXECUTION_ORDER: readonly string[] = [
 	NOTE_DOC_GAP_TOOL,
 	AUTHOR_PLACE_TOOL,
 	DEFINE_RESOURCE_TOOL,
-	PLACE_ENTITY_TOOL,
-	PLACE_ACTOR_TOOL,
+	PLACE_TOOL,
 	BIND_ACTOR_TOOL,
 	STOW_ITEM_TOOL,
 	EQUIP_ITEM_TOOL,
 	DEFINE_BEHAVIOR_TOOL,
 	DEFINE_ENTITY_TYPE_TOOL,
 	DEFINE_ROLL_TABLE_TOOL,
+	// Writes the modifier target spellkave_define_condition's example names.
+	DEFINE_MODIFIER_TARGET_TOOL,
 	DEFINE_CONDITION_TOOL,
 	DEFINE_CAPABILITY_TOOL,
 	DEFINE_CONSEQUENCE_TOOL,
@@ -129,6 +134,7 @@ const EXAMPLE_EXECUTION_ORDER: readonly string[] = [
 /** Minimal structural shape this module needs from a `ToolDefinition` to execute its example — avoids importing the internal `ToolDefinition`/`TSchema` types, which the package does not expose publicly. */
 type ExampleRunnable = {
 	name: string;
+	examples?: readonly { args: unknown }[];
 	exampleParams?: unknown;
 	run: (
 		context: AuthorToolContext,
@@ -138,16 +144,35 @@ type ExampleRunnable = {
 	) => Promise<{ details: unknown }>;
 };
 
-async function computeExamples(): Promise<ReadonlyMap<string, ToolExampleRender>> {
+/** The calls this page executes, in order: every contract example, else `exampleParams`. */
+function exampleCalls(def: ExampleRunnable): readonly unknown[] | undefined {
+	if (def.examples === undefined || def.examples.length === 0) {
+		return def.exampleParams === undefined ? undefined : [def.exampleParams];
+	}
+	if (def.exampleParams !== undefined) {
+		throw new Error(
+			`${def.name} declares contract examples and exampleParams; drop exampleParams, this page runs the examples.`,
+		);
+	}
+	return def.examples.map((example) => example.args);
+}
+
+async function computeExamples(): Promise<ReadonlyMap<string, readonly ToolExampleRender[]>> {
 	const byName = new Map<string, AuthorFacingToolDefinition>(
 		authorFacingToolDefinitions.map((def) => [def.name, def]),
 	);
-	const context: AuthorToolContext = { workspace: offlineWorkspace() };
-	const examples = new Map<string, ToolExampleRender>();
+	// The SDK's hosts keep findings in their local findings log; show that
+	// normal answer. The stub only answers the receipt and writes nothing.
+	const context: AuthorToolContext = {
+		workspace: offlineWorkspace(),
+		onFinding: () => ({ recorded: true, where: AUTHOR_FINDINGS_STATE_WHERE }),
+	};
+	const examples = new Map<string, ToolExampleRender[]>();
 
 	for (const name of EXAMPLE_EXECUTION_ORDER) {
 		const def = byName.get(name) as ExampleRunnable | undefined;
-		if (def?.exampleParams === undefined) continue;
+		const calls = def === undefined ? undefined : exampleCalls(def);
+		if (def === undefined || calls === undefined) continue;
 		// Walking is authored vocabulary too; seed it before binding the actor.
 		if (name === BIND_ACTOR_TOOL) {
 			const writeRows = byName.get(WRITE_ROWS_TOOL) as ExampleRunnable;
@@ -187,33 +212,37 @@ async function computeExamples(): Promise<ReadonlyMap<string, ToolExampleRender>
 			);
 			assertNoFatalFindings("equipment-slot setup", seed.details);
 		}
-		const result = await def.run(
-			context,
-			def.exampleParams,
-			`doc-example-${name}`,
-			{ node: canonicalNodeToolCapability },
-		);
-		assertNoFatalFindings(name, result.details);
-		// This generated page is itself part of the corpus digest. Snapshotting the
-		// current digest here would create a revision feedback loop. Preserve the
-		// executed result shape while explicitly marking this illustrative field.
-		const stableResult = JSON.parse(JSON.stringify(result.details, (key, value) =>
-			key === "corpus_revision" ? "<packaged-corpus-revision>" : value,
-		));
-		examples.set(name, { kind: "executed", params: def.exampleParams, result: stableResult });
+		const rendered: ToolExampleRender[] = [];
+		for (const [index, params] of calls.entries()) {
+			const result = await def.run(
+				context,
+				params,
+				calls.length === 1 ? `doc-example-${name}` : `doc-example-${name}-${index}`,
+				{ node: canonicalNodeToolCapability },
+			);
+			assertNoFatalFindings(name, result.details);
+			// This generated page is itself part of the corpus digest. Snapshotting the
+			// current digest here would create a revision feedback loop. Preserve the
+			// executed result shape while explicitly marking this illustrative field.
+			const stableResult = JSON.parse(JSON.stringify(result.details, (key, value) =>
+				key === "corpus_revision" ? "<packaged-corpus-revision>" : value,
+			));
+			rendered.push({ kind: "executed", params, result: stableResult });
+		}
+		examples.set(name, rendered);
 	}
 
-	// Every AUTHOR tool without `exampleParams` needs a live connection/target
+	// Every AUTHOR tool without an example call needs a live connection/target
 	// (today: spellkave_apply_manifest_delta) — never fabricate a result.
 	for (const def of authorFacingToolDefinitions) {
-		if (!examples.has(def.name) && (def as ExampleRunnable).exampleParams === undefined) {
-			examples.set(def.name, { kind: "requires_connection" });
+		if (!examples.has(def.name) && exampleCalls(def as ExampleRunnable) === undefined) {
+			examples.set(def.name, [{ kind: "requires_connection" }]);
 		}
 	}
 	return examples;
 }
 
-function renderDoc(examples: ReadonlyMap<string, ToolExampleRender>): string {
+function renderDoc(examples: ReadonlyMap<string, readonly ToolExampleRender[]>): string {
 	const sections = authorFacingToolDefinitions
 		.map((def) => toolSection(def, examples.get(def.name)))
 		.join("\n\n");

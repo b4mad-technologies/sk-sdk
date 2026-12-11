@@ -15,7 +15,6 @@ import {
 import {
 	EXPORT_GRANTS_TOOL,
 	LIST_GRANTS_TOOL,
-	REMOVE_ENTITY_TOOL,
 	REVOKE_ROLE_TOOL,
 	STAGE_SCENE_TOOL,
 } from "@spellkave/tool-contracts/schemas";
@@ -141,6 +140,7 @@ import {
 	createLiveScopedSnapshotPort,
 } from "@spellkave/host/authoring";
 import {
+	createAuthorFindingRecorder,
 	localCredentialLeaseDeadline,
 	validateLocalCredential,
 	type DaemonCommand,
@@ -172,6 +172,7 @@ import {
 	type AuthorTarget,
 	type AuthorToolContext,
 	authorFacingToolDefinitions,
+	composeExplorationPort,
 	connectedAuthorAnswer,
 	type ExplorationPort,
 	type ManifestExportRow,
@@ -180,7 +181,6 @@ import {
 import {
 	APPLY_MANIFEST_DELTA_TOOL,
 	APPLYSET_APPLY_TOOL,
-	APPLYSET_DIFF_TOOL,
 	CAN_I_TOOL,
 	DESCRIBE_TOOL,
 	DOCS_TOOL,
@@ -192,12 +192,12 @@ import {
 import { nodeToolCapability } from "@spellkave/author-tools/node";
 import {
 	applysetRootPath,
-	createFileExplorationPort,
+	createFileExplorationReaders,
 	LocalAuthorTargetDirectoryError,
 	resolveLocalAuthorTarget,
 } from "@spellkave/author-tools/node/authoring";
 import type { WorldEvent, RosterOperationOutcome } from "@spellkave/tool-contracts/runtime";
-import { ToolArgumentValidationError, isRosterToolResult } from "@spellkave/tool-contracts/runtime";
+import { ToolArgumentValidationError, isRosterToolResult, toolArgumentIssues } from "@spellkave/tool-contracts/runtime";
 import { OperationError, type OperationHost, type OperationOutcome, ToolCapabilityUnavailableError } from "@spellkave/tool-contracts/operation";
 import {
 	createOwnerInstanceRead,
@@ -212,9 +212,9 @@ import {
 	type OwnerGetInput,
 } from "@spellkave/world-model/instance-read";
 import type { TSchema } from "typebox";
-import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";
-import { APPLYSET_APPLY_USAGE, APPLYSET_DIFF_USAGE, type ApplysetVerb, applysetVerbArgs, finishApplysetVerb } from "./applyset-verbs.ts";
-import { deriveFlags, parseToolArgs, UsageError } from "./args.ts";
+import { Check as typeboxCheck } from "typebox/value";
+import { APPLYSET_APPLY_USAGE, type ApplysetVerb, applysetVerbArgs, finishApplysetVerb } from "./applyset-verbs.ts";
+import { deriveFlags, exampleCommand, parseToolArgs, UsageError } from "./args.ts";
 import {
 	type ConnectSeed,
 	connectSeedTarget,
@@ -228,6 +228,7 @@ import { createSeedOperations, prepareSeedRoots, closeSeedInvocation, seedInvoca
 import { nodeSeedServices } from "./preparation-services.ts";
 import { createLiveCanIPort } from "./can-i-port";
 import {
+	checkedToolLoading,
 	configValues,
 	loadSkConfig,
 	type ResolvedSkConfig,
@@ -552,7 +553,6 @@ function parseGlobals(argv: string[], config: ResolvedSkConfig): { options: Glob
 /**
  * Whether a tool can run given what this invocation has wired. Derived from
  * the registry's own offline/connected split rather than a curated list:
- * `spellkave_remove_entity` requires a local target.
  * `spellkave_apply_manifest_delta` needs a flush
  * destination, and either a local `--target` folder (`createLocalAuthorTarget`
  * merges the delta into that folder's `manifest.toml`) or `--live` (a per-call
@@ -565,7 +565,6 @@ function connectsOnItsOwn(name: string): boolean {
 }
 
 function isAvailable(name: string, options: GlobalOptions): boolean {
-	if (name === REMOVE_ENTITY_TOOL) return options.targetDir !== undefined && !options.live;
 	if ((AUTHOR_OFFLINE_TOOL_NAMES as readonly string[]).includes(name)) return true;
 	if (name === APPLY_MANIFEST_DELTA_TOOL) {
 		return options.targetDir !== undefined || options.live;
@@ -577,7 +576,7 @@ function isAvailable(name: string, options: GlobalOptions): boolean {
 		name === EXPORT_GRANTS_TOOL
 	)
 		return options.live;
-	if (name === APPLYSET_DIFF_TOOL || name === APPLYSET_APPLY_TOOL || name === STAGE_SCENE_TOOL)
+	if (name === APPLYSET_APPLY_TOOL || name === STAGE_SCENE_TOOL)
 		return options.live;
 	if (name === CAN_I_TOOL || name === GET_TOOL || name === DESCRIBE_TOOL) return options.live;
 	if (AUTHOR_CONNECTED_TOOL_NAMES.includes(name)) return options.live;
@@ -585,15 +584,13 @@ function isAvailable(name: string, options: GlobalOptions): boolean {
 }
 
 function unavailableReason(name: string): string {
-	if (name === REMOVE_ENTITY_TOOL)
-		return `${name} needs a local --target <bundle-dir>; it edits author files without connecting to a world.`;
 	if (name === STAGE_SCENE_TOOL)
 		return `${name} needs --live and a reviewed source on the selected caller connection.`;
 	if (name === EXPORT_MANIFEST_TOOL) {
 		return `${name} needs --live against a running node (r_export_manifest).`;
 	}
-	if (name === APPLYSET_DIFF_TOOL || name === APPLYSET_APPLY_TOOL) {
-		return `${name} needs --live against a running node (it reads the applyset memory); \`sk diff -k\` / \`sk apply -k\` connect on their own.`;
+	if (name === APPLYSET_APPLY_TOOL) {
+		return `${name} needs --live against a running node (it reads the applyset memory); \`sk apply -k\` connects on its own.`;
 	}
 	return (
 		`${name} needs a flush destination: pass \`--target <bundle-dir>\` (e.g. ` +
@@ -1220,21 +1217,6 @@ function sessionDaemonCommand(): DaemonCommand {
  * `--target ""` used to silently resolve to the current working directory;
  * it now surfaces as a `UsageError` instead.
  */
-/** Each source is served by exactly one port; no source falls back to another. */
-function composeExplorationPorts(
-	files: ExplorationPort,
-	live: ExplorationPort | undefined,
-): ExplorationPort {
-	return {
-		get readsAsPublisher() { return live?.readsAsPublisher === true; },
-		snapshot: (source) => {
-			if (source !== "live") return files.snapshot(source);
-			if (live === undefined) throw new Error("reader_unavailable: no live connection");
-			return live.snapshot(source);
-		},
-	};
-}
-
 function configuredDependencies(options: GlobalOptions, io: RecordIo): Record<string, string> {
 	// An explicit fixture-root retains the legacy per-call override.
 	if (options.fixturesRoot !== undefined && Object.keys(options.config.dependencies).length > 0) {
@@ -1262,6 +1244,7 @@ function buildContext(
 ): AuthorToolContext {
 	const dependencyManifests = configuredDependencies(options, io);
 	const workspace = createFileAuthorWorkspace(resolve(options.workspaceDir));
+	const recordFinding = createAuthorFindingRecorder({ surface: "cli" });
 	let target: AuthorTarget | undefined = liveTarget;
 	if (target === undefined && options.targetDir !== undefined) {
 		try {
@@ -1280,16 +1263,26 @@ function buildContext(
 	return {
 		workspace,
 		...(grants === undefined ? {} : { grants }),
-		exploration: composeExplorationPorts(
-			createFileExplorationPort({
+		// Each source only when this call can read it; an unserved one says how to get it.
+		exploration: (() => {
+			const files = createFileExplorationReaders({
 				workspace,
 				workspacePath: resolve(options.workspaceDir),
 				localPath: options.targetDir,
 				fixturesRoot: options.fixturesRoot,
 				dependencyManifests,
-			}),
-			liveExploration,
-		),
+			});
+			return composeExplorationPort({
+				workspace: files.workspace,
+				...(options.targetDir === undefined ? {} : { local: files.local }),
+				...(liveExploration === undefined ? {} : { live: liveExploration }),
+			}, {
+				live: options.targetDir === undefined
+					? "Put --live (and --profile <name> if needed) before the command to read the connected world."
+					: "--live reads the connected world but excludes --target: run the command with --live instead of --target.",
+				local: "Source local needs a manifest, but no --target was given: pass --target <manifest.toml or a directory holding manifest.toml> before the command.",
+			});
+		})(),
 		...(scenes === undefined ? {} : { scenes }),
 		// Findings are a first-class result of an authoring run, not a log
 		// line — `spellkave_declare_inexpressible` reporting "the substrate
@@ -1300,7 +1293,14 @@ function buildContext(
 		// discriminator (`doc_gap` / `inexpressible`), which a spread would
 		// silently write over ADR-0002's line-level `kind`. Two discriminators
 		// at two levels, neither shadowing the other.
-		onFinding: (finding: AuthorFinding) => io.record({ kind: "finding", finding }),
+		//
+		// The shared host port keeps the finding in the local findings log, as on
+		// every other host; its receipt is what the tool answers.
+		onFinding: (finding: AuthorFinding) => {
+			const receipt = recordFinding(finding);
+			io.record({ kind: "finding", finding });
+			return receipt;
+		},
 		...(target === undefined ? {} : { target }),
 		...(exportManifest === undefined ? {} : { exportManifest }),
 		...(applyset === undefined ? {} : { applyset }),
@@ -1335,6 +1335,24 @@ function definitionFor(name: string) {
 
 function playerDefinitionFor(name: string): PlayerFacingToolDefinition | undefined {
 	return findDefinition(playerFacingToolDefinitions, name);
+}
+
+/**
+ * CLI examples of a registry tool: the hand-written `cli.examples`, then one command per
+ * contract example whose args can be typed as flags and positionals. The same args feed the
+ * model's example calls, so the two cannot drift.
+ */
+function toolCliExamples(def: {
+	name: string;
+	parameters: unknown;
+	cli?: { positionals?: readonly string[]; examples?: readonly { command: string; description: string }[] };
+	examples?: readonly { args: Readonly<Record<string, unknown>>; description: string }[];
+}): { command: string; description: string }[] {
+	const generated = (def.examples ?? []).flatMap((example) => {
+		const command = exampleCommand(def.name, def.parameters as TSchema, example.args, def.cli?.positionals);
+		return command === undefined ? [] : [{ command, description: example.description }];
+	});
+	return [...(def.cli?.examples ?? []), ...generated];
 }
 
 function flagSummaries(def: { parameters: unknown }) {
@@ -1443,12 +1461,12 @@ function renderBuiltinHelp(
 		io.err(PROFILE_CREATE_HELP);
 		io.err("");
 		io.err("Contexts are persona profiles (profiles/<name>.toml); the current context is");
-		io.err("remembered per git worktree. Author path (--live, diff, apply) precedence:");
+		io.err("remembered per git worktree. Author path (--live, apply) precedence:");
 		io.err("  --profile > SPELLKAVE_URL/SPELLKAVE_DB > current context. When the environment");
 		io.err("  overrides a context naming another world, sk warns once on stderr.");
 		io.err("");
 		io.err(
-			"Common keys: author.workspace, author.target, author.dependencies.<bundle>, author.default-bundle, output.format",
+			"Common keys: author.workspace, author.target, author.dependencies.<bundle>, author.default-bundle, author.tool-loading, output.format",
 		);
 		if (registry.size) {
 			io.err("Plugin keys (project > global; original strings):");
@@ -1468,7 +1486,7 @@ function renderBuiltinHelp(
 		io.err("");
 		io.err("Usage:");
 		io.err("  sk get <kind> [<key>] [--bundle <id>] [--pattern <text>] [--fields a,b] [--limit n]");
-		io.err("  sk describe entities <key> [--bundle <id>]");
+		io.err("  sk describe <key> [--bundle <id>]");
 		io.err("");
 		io.err("Connects on the author path (no --live), using publisher closure when admitted");
 		io.err("or the caller's scoped reader with coverage. Exit 0 on a row or listing, 2 on");
@@ -1554,7 +1572,7 @@ function renderHelp(
 		io.err("    config path              global and project config file locations");
 		io.err("    config set               write one explicit project or global value");
 		io.err("    config get-contexts      profiles you can author against; marks the current one");
-		io.err("    config use-context       select this worktree's world for --live / diff / apply");
+		io.err("    config use-context       select this worktree's world for --live / apply");
 		io.err("    config view              the world connection the author path uses now, and why");
 		io.err("");
 		// Listed apart because they ARE different in kind, not merely in
@@ -1615,10 +1633,11 @@ function renderHelp(
 	io.err(def.description);
 	io.err("");
 	if (!renderFlags(io, def.parameters as TSchema)) return;
-	if (def.cli?.examples !== undefined) {
+	const examples = toolCliExamples(def);
+	if (examples.length > 0) {
 		io.err("");
 		io.err("Examples:");
-		for (const example of def.cli.examples) {
+		for (const example of examples) {
 			io.err(`  ${example.command.padEnd(48)} ${example.description}`);
 		}
 	}
@@ -1662,7 +1681,6 @@ export const CORE_COMMANDS: readonly string[] = [
 	"events",
 	"plugin",
 	"tool",
-	"diff",
 	"apply",
 	"can-i",
 	"get",
@@ -1757,14 +1775,13 @@ async function runPluginVerb(
 	const schema = node.parameters as TSchema;
 	const params = parseToolArgs(deriveFlags(schema), argv.slice(consumed), node.positionals);
 	if (!typeboxCheck(schema, params)) {
-		const errors = [...typeboxErrors(schema, params)];
-		const failure = new ToolArgumentValidationError(node.name,
-			errors.map(e => ({ path: e.instancePath, message: e.message })));
+		const errors = toolArgumentIssues(schema, params);
+		const failure = new ToolArgumentValidationError(node.name, errors);
 		return projectOperationCli(node.operation, { out: output }, Promise.reject(failure), {
 			renderError() {
 				output.record({
 					kind: "error", scope: "usage", command: path.join(" "),
-					message: `invalid parameters: ${errors.map(e => `${e.instancePath || "/"} ${e.message}`).join("; ")}`,
+					message: `invalid parameters: ${errors.map(e => `${e.path || "/"} ${e.message}`).join("; ")}`,
 				});
 			},
 		});
@@ -2026,7 +2043,7 @@ const VALIDATION_FILE_COMMANDS: Record<string, NativeFileCommand<ReturnType<type
 			"The op name is pass-through to the Rust wasm dispatcher, so this gains every op the\n" +
 			"crate gains with no change here. An unknown --op fails with `unknown patch op: <op>`;\n" +
 			"the accepted names are the arms of `dispatch` in spellkave-authoring's src/patch/mod.rs.\n\n" +
-			"Distinct from the registry write verbs (place_entity, place_actor, define_*, write_rows), and both are\n" +
+			"Distinct from the registry write verbs (place, define_*, write_rows), and both are\n" +
 			"worth having: the verbs author into a workspace and flush to a bundle's ROOT manifest,\n" +
 			"while this writes whichever FILE you name — which is how a row lands in a specific\n" +
 			"[[include]] fragment of an include-heavy bundle.\n\n" +
@@ -2080,7 +2097,7 @@ async function runInspectQuery(io: RecordIo, argv: string[], options: GlobalOpti
 		"--pattern",
 		"--bundle",
 		"--refs",
-		"--target",
+		"--source",
 	]);
 	for (let index = 0; index < argv.length; index += 1) {
 		const token = argv[index] as string;
@@ -2546,7 +2563,7 @@ async function runTool(
 
 	const params = parseToolArgs(deriveFlags(schema), toolArgv, def.cli?.positionals);
 	if (!typeboxCheck(schema, params)) throw new ToolArgumentValidationError(def.name,
-		[...typeboxErrors(schema, params)].map(issue => ({ path: issue.instancePath, message: issue.message })));
+		toolArgumentIssues(schema, params));
 
 	let live: LiveConnection | undefined;
 	let liveBinding: ExploreLiveTarget | undefined;
@@ -2944,7 +2961,7 @@ Usage:
   sk [global options] <tool> --json '{"param": "value"}'
   sk <file command> <manifest.toml> [...]
   sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
-  sk explain <role|binding|capability|extent-kind|place|verb|persona> <id> [--target files|live] [--human]
+  sk explain <role|binding|capability|extent-kind|place|verb|persona> <id> [--source files|live] [--human]
   sk explore <search|detail|neighbors|references|field> ...   find and inspect world rows
   sk session list                session-daemon inventory
   sk session stop [--all | <hash-or-socket>]   stop one or every session daemon
@@ -2953,7 +2970,7 @@ Usage:
   sk config path                project and global config locations
   sk config set --project <key> <value>
   sk config get-contexts        profiles to author against; use-context <name> selects one
-  sk config view                the world --live / diff / apply would use, and why
+  sk config view                the world --live / apply would use, and why
   sk list                       tool registry
   sk help [<tool|command>]      this text, or one tool's schema-derived flags
 
@@ -2978,7 +2995,7 @@ const CLI_EXIT_CODES = [
 	[EXIT_OK, "Success."],
 	[EXIT_USAGE, "Usage or infrastructure error, such as invalid arguments, an unreachable world, or cooperative AUTHOR cancellation."],
 	[EXIT_IN_WORLD, "A world operation or validation rejected the request, including any explicit AUTHOR get/describe refusal except usage, or a PLAYER action receipt was rejected or unobserved (even with outer ok: true)."],
-	[EXIT_LINT, "Strict lint found findings, or applyset diff or dry-run found differences."],
+	[EXIT_LINT, "Strict lint found findings, or an applyset dry run found differences."],
 ] as const;
 
 const CORE_REFERENCE_USAGE: Readonly<Record<string, string>> = {
@@ -2987,9 +3004,8 @@ const CORE_REFERENCE_USAGE: Readonly<Record<string, string>> = {
 	help: "sk help [<tool|command>] — show command groups or one topic's help.",
 	plugin: PLUGIN_LIST_USAGE,
 	tool: EXPLICIT_TOOL_USAGE,
-	diff: APPLYSET_DIFF_USAGE,
 	apply: APPLYSET_APPLY_USAGE,
-	explain: "Add --human to show human output. Use --target live to resolve against the connected world.",
+	explain: "Add --human to show human output. Use --source live to resolve against the connected world.",
 };
 
 /** Static command reference from current help and registries; reads no user config or plugins. */
@@ -2999,7 +3015,6 @@ export function cliReference() {
 		explore: ["", ...EXPLORE_VERBS.map((verb) => verb.name)],
 		player: ["create"],
 		session: ["", "list", "stop"],
-		diff: ["", "-k"],
 		grants: ["", "prepare-hand-over", "hand-over", "export", "restore"],
 	};
 	const topic = (name: string, subcommand?: string) => {
@@ -3011,10 +3026,10 @@ export function cliReference() {
 			return { title, lines };
 		}
 		if (renderBuiltinHelp(io, name, subcommand)) return { title, lines };
-		const syntax = name === "diff" && subcommand !== "-k" ? undefined : CORE_REFERENCE_USAGE[name];
+		const syntax = CORE_REFERENCE_USAGE[name];
 		if (syntax) lines.push(syntax);
-		const applyset = name === "apply" || (name === "diff" && subcommand === "-k");
-		const registryName = applyset ? (name === "apply" ? APPLYSET_APPLY_TOOL : APPLYSET_DIFF_TOOL) : registryCommand(name, subcommand);
+		const applyset = name === "apply";
+		const registryName = applyset ? APPLYSET_APPLY_TOOL : registryCommand(name, subcommand);
 		const def = definitionFor(registryName) ?? playerDefinitionFor(registryName);
 		if (def !== undefined) {
 			lines.push(def.description, "");
@@ -3022,7 +3037,7 @@ export function cliReference() {
 				lines.push(`Positional parameters: ${def.cli.positionals.join(", ")}`, "");
 			}
 			renderFlags(io, def.parameters as TSchema, applyset ? ["dir"] : []);
-			for (const example of def.cli?.examples ?? []) lines.push("", example.command, example.description);
+			for (const example of toolCliExamples(def)) lines.push("", example.command, example.description);
 		}
 		if (lines.length === 0) throw new Error(`Missing reference help for sk ${title}`);
 		return { title, lines };
@@ -3193,7 +3208,7 @@ export async function runCli(
 function parseInstanceReadArgs(
 	verb: "get" | "describe",
 	argv: string[],
-): OwnerGetInput | OwnerDescribeInput {
+): OwnerGetInput | Omit<OwnerDescribeInput, "kind"> {
 	const flags =
 		verb === "describe"
 			? new Set(["--bundle", "--limit"])
@@ -3231,27 +3246,28 @@ function parseInstanceReadArgs(
 			positionals.push(token);
 		}
 	}
+	if (verb === "describe") {
+		// spellkave_describe reads entities only, so it takes no kind.
+		if (positionals.length > 1) {
+			throw new UsageError(`sk describe: unexpected argument ${positionals[1]}`);
+		}
+		if (positionals[0] === undefined || positionals[0] === "") {
+			throw new UsageError("usage: sk describe <key> [--bundle <id>] [--limit n]");
+		}
+		return {
+			key: positionals[0],
+			...(bundle === undefined ? {} : { bundle }),
+			...(limit === undefined ? {} : { limit }),
+		};
+	}
 	if (positionals.length > 2) {
 		throw new UsageError(`sk ${verb}: unexpected argument ${positionals[2]}`);
 	}
 	const kind = positionals[0];
 	if (kind === undefined || kind === "") {
 		throw new UsageError(
-			verb === "get"
-				? "usage: sk get <kind> [<key>] [--bundle <id>] [--pattern <text>] [--fields a,b] [--limit n]"
-				: "usage: sk describe entities <key> [--bundle <id>] [--limit n]",
+			"usage: sk get <kind> [<key>] [--bundle <id>] [--pattern <text>] [--fields a,b] [--limit n]",
 		);
-	}
-	if (verb === "describe") {
-		if (positionals[1] === undefined || positionals[1] === "") {
-			throw new UsageError("usage: sk describe entities <key> [--bundle <id>] [--limit n]");
-		}
-		return {
-			kind,
-			key: positionals[1],
-			...(bundle === undefined ? {} : { bundle }),
-			...(limit === undefined ? {} : { limit }),
-		};
 	}
 	return {
 		kind,
@@ -3359,7 +3375,7 @@ function renderExploreHelp(io: Pick<RecordIo, "err">, verbName?: string): void {
 }
 
 /**
- * Without an explicit `--dep`, give `sk diff -k` / `sk apply -k` the root's
+ * Without an explicit `--dep`, give `sk apply -k` the root's
  * dependency closure from the configured `author.dependencies`, as the
  * `--target` verbs and `sk explore` resolve it (sk-jay0.3.26.28). A closure
  * the map cannot resolve leaves the argv unchanged, so the tool reports the
@@ -3443,7 +3459,7 @@ async function runCliDispatch(
 			if (entry) await loadPlugin(plugins, entry);
 			return await runMetadataCommand(output, options, extras, loadedPlugins, "help", rest.slice(1), line => io.out(line));
 		}
-		if (command === "agent") return await runAgentCommand(rest.slice(1), io, { profile: options.profileName, env: process.env, ports: extras.agentLaunch, invocation: extras.invocation });
+		if (command === "agent") return await runAgentCommand(rest.slice(1), io, { profile: options.profileName, toolLoading: () => checkedToolLoading(options.config.toolLoading), env: process.env, ports: extras.agentLaunch, invocation: extras.invocation });
 		if (command === "plugin") {
 			if (rest[1] !== "list" || rest.length !== 2) throw new UsageError(PLUGIN_LIST_USAGE);
 			return await runMetadataCommand(output, options, extras, loadedPlugins, "pluginList", [], line => io.out(line), inspections);
@@ -3507,11 +3523,10 @@ async function runCliDispatch(
 			const plugin = await loadPlugin(plugins, groupEntry, message => io.err(`Warning: ${message}`));
 			return await runPluginVerb(output, options, plugin, rest, extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}
-		if (command === "diff" || command === "apply") {
-			// `sk diff -k` / `sk apply -k` (ADR-0144 D-2); plain `sk diff a b`
-			// stays the two-file registry tool below.
-			const verb = applysetVerbArgs(command, rest.slice(1));
-			if (verb !== undefined) return await runApplysetVerb(output, options, verb, connectLive);
+		if (command === "apply") {
+			// `sk apply -k` (ADR-0144 D-2); `sk diff a b` is the two-file
+			// registry tool below.
+			return await runApplysetVerb(output, options, applysetVerbArgs(rest.slice(1)), connectLive);
 		}
 		if (command === "config" || command === "player") {
 			const context: SkContext = { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
@@ -3544,7 +3559,7 @@ async function runCliDispatch(
 			const explainArgs = rest.slice(1).filter((arg) => arg !== "--human");
 			const useLive = explainArgs.some(
 				(arg, i) =>
-					arg === "--target=live" || (arg === "--target" && explainArgs[i + 1] === "live"),
+					arg === "--source=live" || (arg === "--source" && explainArgs[i + 1] === "live"),
 			);
 			return await runTool(output, { ...options, live: useLive }, "explain",
 				rest.includes("--human") ? [...explainArgs, "--format", "human"] : explainArgs, connectLive, false, "explain_result");

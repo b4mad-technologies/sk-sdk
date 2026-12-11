@@ -1,5 +1,5 @@
-// A world author keeps a world in step with a manifest file: `sk diff -k`
-// shows what the world would change, `sk apply -k` sends it. These tests
+// A world author keeps a world in step with a manifest file: `sk apply -k
+// --dry-run` shows what the world would change, `sk apply -k` sends it. These tests
 // check exit codes, outgoing calls and supplied refusal envelopes; no node.
 // Memory snapshots are independent inputs, never effects of a fake reducer.
 // Most cases are also scenarios in behaviour/applyset/ on real leased worlds; each marker says
@@ -171,7 +171,7 @@ async function sk(world: ReturnType<typeof fakeWorld>, argv: string[]) {
 	return { code, records, result: records.at(-1) as Record<string, unknown>, err: io.err };
 }
 
-describe("sk diff -k / sk apply -k", () => {
+describe("sk apply -k", () => {
 	const saved = { ...process.env };
 	let dir: string;
 
@@ -195,9 +195,9 @@ describe("sk diff -k / sk apply -k", () => {
 
 	it("treats native applyset differences as advisory unless the alias opts into findings", async () => {
 		const world = fakeWorld();
-		const raw = await sk(world, ["--live", "tool", "applyset_diff", "--dir", dir]);
+		const raw = await sk(world, ["--live", "tool", "applyset_apply", "--dir", dir, "--dry-run"]);
 		expect(raw.code).toBe(EXIT_OK); expect(raw.result.details).toMatchObject({ differences: true });
-		expect((await sk(world, ["diff", "-k", dir])).code).toBe(DIFFERENCES);
+		expect((await sk(world, ["apply", "-k", dir, "--dry-run"])).code).toBe(DIFFERENCES);
 	});
 
 	// open: no scenario yet for the drift heading, adopt count and not-checked reason (applyset-drift.live covers drift live)
@@ -210,26 +210,27 @@ describe("sk diff -k / sk apply -k", () => {
 			},
 		});
 		const io = collect();
-		const code = await runCli(["--format", "human", "diff", "-k", dir], io.io, world.connectLive);
+		const code = await runCli(["--format", "human", "apply", "-k", dir, "--dry-run"], io.io, world.connectLive);
 		expect(code).toBe(DIFFERENCES);
 		expect(io.out.join("\n")).toContain("authored, changed in the world since the last apply:");
 		expect(io.out.join("\n")).toContain('"description": "world"');
 		expect(io.out.join("\n")).toContain('"description": "a"');
-		const unread = await sk(fakeWorld(), ["diff", "-k", dir]);
+		const unread = await sk(fakeWorld(), ["apply", "-k", dir, "--dry-run"]);
 		expect(unread.result.not_checked).toEqual(
 			expect.arrayContaining([
 				expect.objectContaining({ reason: JSON.stringify(catalogueRefusal("MF-EXPORT-011")) }),
 			]),
 		);
-		expect((await sk(world, ["diff", "-k", dir])).result.counts).toMatchObject({ adopt: 1 });
+		expect((await sk(world, ["apply", "-k", dir, "--dry-run"])).result.counts).toMatchObject({ adopt: 1 });
 	});
 
 	// open: no scenario yet for the publisher / non-publisher statement on a diff
 	it("states publisher and non-publisher sessions without replacing the diff result", async () => {
 		const publisher = await sk(fakeWorld({ readsAsPublisher: true, connectedIdentity: "aa11" }), [
-			"diff",
+			"apply",
 			"-k",
 			dir,
+			"--dry-run",
 		]);
 		expect(publisher.result.reads_as_publisher).toBe(true);
 		expect(publisher.result.connected_identity).toBe("aa11");
@@ -237,9 +238,10 @@ describe("sk diff -k / sk apply -k", () => {
 		expect(publisher.result.counts).toMatchObject({ create: 4 });
 
 		const other = await sk(fakeWorld({ readsAsPublisher: false, connectedIdentity: "bb22" }), [
-			"diff",
+			"apply",
 			"-k",
 			dir,
+			"--dry-run",
 		]);
 		expect(other.result.reads_as_publisher).toBe(false);
 		expect(other.result.connected_identity).toBe("bb22");
@@ -263,9 +265,9 @@ describe("sk diff -k / sk apply -k", () => {
 				],
 			},
 		});
-		const diff = await sk(world, ["diff", "-k", dir]);
+		const diff = await sk(world, ["apply", "-k", dir, "--dry-run"]);
 		expect(diff.code).toBe(EXIT_IN_WORLD);
-		expect((await sk(world, ["--live", "tool", "applyset_diff", "--dir", dir])).code).toBe(EXIT_IN_WORLD);
+		expect((await sk(world, ["--live", "tool", "applyset_apply", "--dir", dir, "--dry-run"])).code).toBe(EXIT_IN_WORLD);
 		expect(diff.result.refused_by_extent).toEqual([
 			{ kind: "entity_definitions", key: "demo/a", code: "MF-APPLY-042", owners: ["foreign"] },
 		]);
@@ -283,11 +285,11 @@ describe("sk diff -k / sk apply -k", () => {
 	// open: covered by keep-in-step.feature "Put my files into a world for the first time"; delete once CI runs the @live suite (sk-jay0.7.229.28)
 	it("maps empty and aligned memory inputs to different CLI exit codes and sends the planned rows", async () => {
 		const world = fakeWorld();
-		const first = await sk(world, ["diff", "-k", dir]);
+		const first = await sk(world, ["apply", "-k", dir, "--dry-run"]);
 		expect(first.code).toBe(DIFFERENCES);
 		expect(first.result).toMatchObject({
-			kind: "diff_result",
-			rowKind: "applyset_diff",
+			kind: "apply_result",
+			rowKind: "applyset_apply",
 			applyset: "demo",
 			counts: { create: 4, configure: 0, move: 0, prune: 0, unchanged: 0 },
 		});
@@ -300,7 +302,7 @@ describe("sk diff -k / sk apply -k", () => {
 		expect(world.calls[0]).toMatchObject({ applyset: "demo", rootPath: "fx/manifest.toml" });
 
 		world.setMemory(memoryFixture(dir));
-		const second = await sk(world, ["diff", "-k", dir]);
+		const second = await sk(world, ["apply", "-k", dir, "--dry-run"]);
 		expect(second.code).toBe(EXIT_OK);
 		expect(second.result).toMatchObject({ differences: false, generation: 1 });
 	});
@@ -311,7 +313,7 @@ describe("sk diff -k / sk apply -k", () => {
 		await sk(world, ["apply", "-k", dir]);
 		world.setMemory(memoryFixture(dir));
 		writeFileSync(join(dir, "b.toml"), `# a note\n\n${def("demo/b", "b")}`);
-		expect((await sk(world, ["diff", "-k", dir])).code).toBe(EXIT_OK);
+		expect((await sk(world, ["apply", "-k", dir, "--dry-run"])).code).toBe(EXIT_OK);
 		const idle = await sk(world, ["apply", "-k", dir]);
 		expect(idle.code).toBe(EXIT_OK);
 		expect(idle.result).toMatchObject({ sent: false });
@@ -324,7 +326,7 @@ describe("sk diff -k / sk apply -k", () => {
 		await sk(world, ["apply", "-k", dir]);
 		world.setMemory(memoryFixture(dir));
 		writeFileSync(join(dir, "b.toml"), def("demo/b", "a new description"));
-		const diff = await sk(world, ["diff", "-k", dir]);
+		const diff = await sk(world, ["apply", "-k", dir, "--dry-run"]);
 		expect(diff.code).toBe(DIFFERENCES);
 		expect(diff.result.counts).toMatchObject({ configure: 1, unchanged: 3 });
 		const applied = await sk(world, ["apply", "-k", dir]);
@@ -342,7 +344,7 @@ describe("sk diff -k / sk apply -k", () => {
 		world.setMemory(memoryFixture(dir));
 		writeFileSync(join(dir, "b.toml"), "");
 		writeFileSync(join(dir, "c.toml"), `${def("demo/c", "c")}${def("demo/b", "b")}`);
-		const diff = await sk(world, ["diff", "-k", dir]);
+		const diff = await sk(world, ["apply", "-k", dir, "--dry-run"]);
 		expect(diff.code).toBe(DIFFERENCES);
 		expect(diff.result.counts).toMatchObject({ move: 1 });
 		const applied = await sk(world, ["apply", "-k", dir]);
@@ -370,7 +372,7 @@ describe("sk diff -k / sk apply -k", () => {
 		await sk(world, ["apply", "-k", dir]);
 		world.setMemory(memoryFixture(dir));
 		world.setMemory({ ...(world.memory() as ApplysetMemory), base_state: "unknown" });
-		const diff = await sk(world, ["diff", "-k", dir]);
+		const diff = await sk(world, ["apply", "-k", dir, "--dry-run"]);
 		expect((diff.result.warnings as Array<{ code: string }>).map((w) => w.code)).toContain(
 			"MF-APPLYSET-BASE-UNKNOWN",
 		);
@@ -509,6 +511,9 @@ describe("sk diff -k / sk apply -k", () => {
 		const twoFile = await sk(world, ["diff", join(dir, "b.toml"), join(dir, "c.toml")]);
 		expect(twoFile.code).toBe(EXIT_OK);
 		expect(JSON.stringify(twoFile.result)).toContain("manifest_diff");
+		// `sk diff -k` is no applyset command: the dry run is `sk apply -k <dir> --dry-run`.
+		expect((await sk(world, ["diff", "-k", dir])).code).toBe(EXIT_USAGE);
+		expect(world.calls).toHaveLength(0);
 	});
 
 	// keep(K5): pins external-program argv and staged-file lifetime; keep-in-step.feature drives the real process
@@ -544,7 +549,7 @@ describe("sk diff -k / sk apply -k", () => {
 			};
 		});
 		process.env.SK_EXTERNAL_DIFF = "record-diff --flag";
-		const diff = await sk(world, ["diff", "-k", dir]);
+		const diff = await sk(world, ["apply", "-k", dir, "--dry-run"]);
 		expect(diff.code).toBe(DIFFERENCES);
 		expect(spawn).toHaveBeenCalledExactlyOnceWith("record-diff", ["--flag", liveDir, fileDir], {
 			stdio: "inherit",
@@ -652,7 +657,7 @@ it("keeps unchanged drift outside the conflict heading", () => {
 	const io = createRecordIo(capture.io, "human");
 	finishApplysetVerb(
 		io,
-		{ verb: "diff", tool: "applyset_diff", argv: [] },
+		{ verb: "apply", tool: "applyset_apply", argv: [] },
 		{
 			differences: true,
 			conflicts: [{ kind: "object_state", key: "conflict", part: "root" }],

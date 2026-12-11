@@ -1,7 +1,7 @@
 # `LeaveSession` always relocates the leaver off the tactical grid — it removes a participant from the turn order at the cost of taking the body out of the scene, so it is the wrong tool for a corpse
 
 To keep a body in the scene but stop handing it the turn, author
-`turn_eligibility_pred` on the session definition (ADR-0143). Reach for
+`turn_eligibility_pred` on the session definition. Reach for
 `LeaveSession` only when the entity is really leaving.
 
 ## Skipping a participant: `turn_eligibility_pred`
@@ -56,7 +56,7 @@ Edge cases:
   logs the error.
 - A participant that becomes ineligible **on its own turn** keeps the turn
   until something calls `end_turn`. The kernel never takes a turn away
-  mid-turn (ADR-0092 D-1), so a seat or the player still ends it.
+  mid-turn, so a seat or the player still ends it.
 
 The predicate may read only the candidate's own facts: `actor.stat`,
 `actor.effective`, `actor.resource_max`/`resource_min`, `actor.status`,
@@ -69,18 +69,18 @@ world carries.
 ## `LeaveSession` is leaving, not skipping
 
 `FrameWriteOp::LeaveSession` deletes the `session_participant` row the
-rotation walks. Its own contract (BC-8) says so: it does not touch
+rotation walks. It does not touch
 `current_actor`, and the next advance simply no longer finds the leaver.
 
-It also relocates the leaver to its `pre_session_place_node_id` (BC-4), or to
+It also relocates the leaver to its `pre_session_place_node_id`, or to
 an authored `destination` if you supply one. That is not a side effect you can
 switch off. It is half of what the op is for, and it is why the op exists
 (Klarg wriggling free and fleeing the fight). Applied to a body that should
 stay in the scene, it removes the body from the scene.
 
-Live-measured (sk-awlo.3, 2026-08-27) by wiring it as a consequence of
+Live-measured (2026-08-27) by wiring it as a consequence of
 `srd/condition/dead`: the mechanism worked exactly as designed. The corpse
-left the roster and the turn moved on, proving BC-8 for the first time. The
+left the roster and the turn moved on. The
 same run turned three green `combat-arena` cases red, the first of them
 
 ```
@@ -109,10 +109,10 @@ Two further things that bite when you do use it, both live-confirmed:
   die. `target.stat('core/session_id') > 0` is the gate; it is absent, never
   zero, for a non-participant, and a hook `detail_filter` reads that absence as
   "this hook does not apply to me".
-- **Do not author a literal `destination` just to dodge BC-9.** The default
+- **Do not author a literal `destination` just to dodge the empty-target error.** The default
   restore target is the participant's own `pre_session_place_node_id`, which is
   the correct per-creature answer; a literal node teleports every leaver in the
-  world to the same place. Both enrolment paths write that field, so BC-9's
+  world to the same place. Both enrolment paths write that field, so that
   empty-target error is defensive for anyone actually seated in a session.
 
 ---

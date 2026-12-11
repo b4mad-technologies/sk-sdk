@@ -9,18 +9,18 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "Owning bundle_id. Omit to use context.defaultBundle.",
+			"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
 			"x-source": "derived"
 		},
 		"target_id": {
 			"type": "string",
 			"minLength": 1,
-			"description": "Exact modifier_target_definitions.target_id; never bundle-prefixed by this tool.",
+			"description": "Exact target id, never prefixed by this call, e.g. 'aoe_blast/attack_roll' or 'ResolutionCheck'.",
 			"x-source": "derived"
 		},
 		"display_name": {
 			"type": "string",
-			"description": "Display name; omit to derive a title-cased target_id.",
+			"description": "Name of the target, default the target_id in title case, e.g. 'Aoe Blast Attack Roll'.",
 			"x-source": "derived"
 		},
 		"shape": {
@@ -38,7 +38,7 @@
 					"const": "Reference"
 				}
 			],
-			"description": "Fold algebra: Numeric adds, multiplies, sets and supports replacement/advantage/disadvantage; Mode combines advantage/disadvantage; Reference accepts Replace naming a consequence template.",
+			"description": "Shape stored on the row; spellkave_docs doc=patterns/cross-party-capability-gate uses 'Numeric' for roll targets. The call does not check modifiers against it, and refuses `roll_axis` with 'Reference'.",
 			"x-source": "derived"
 		},
 		"roll_axis": {
@@ -52,9 +52,10 @@
 					"const": "Actor"
 				}
 			],
-			"description": "Target selects rolls against the condition bearer, and Actor selects rolls the bearer makes. Omit for no roll routing (including action-specific actor scopes). Reference targets cannot set an axis.",
+			"description": "Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate shows a 'Target' axis and a target without one; it has no 'Actor' example.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

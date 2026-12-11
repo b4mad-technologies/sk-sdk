@@ -3,7 +3,7 @@
 Metadata attachments are validated annotations on authored world objects. They
 are for humans, tools, and non-player clients, not for server behavior.
 
-The rule from ADR-0073 is the contract:
+This rule is the contract:
 
 > Does the world behave differently if the datum is missing? Then it is not metadata.
 
@@ -73,7 +73,7 @@ is not a shortcut around a missing subject row.
 
 ## Native NPC driver documents (local stage 2)
 
-ADR-0165's quest-giver port uses this client/driver rung. The source is an
+The quest-giver port uses this client/driver rung. The source is an
 adventure-owned TOML document, compiled through
 `@spellkave/world-manifest/npc-quests` and the shared Rust validator into ordinary
 metadata attachments, read capabilities and sealed NPC job references. Existing
@@ -85,8 +85,7 @@ The current quest compiler accepts `schema_version = 1`, one `quest-giver` kind,
 explicit action/flag/state/blueprint/place references. It validates those
 references against the supplied dependency worlds before returning an artifact.
 Unknown kinds, hooks, slots and versions refuse compilation. Missing reference
-targets refuse except the explicitly reviewed missing-flag set tied to
-`sk-jay0.3.4.11`; the compiler reports those as `known-missing`. The adventure's
+targets refuse except the explicitly reviewed missing-flag set; the compiler reports those as `known-missing`. The adventure's
 `tests/offline/npc-quest-documents.test.ts` pins that exception set so it can only
 shrink. This is the initial quest-giver protocol, not an arbitrary scripting surface.
 The canonical authored example is the repository source file
@@ -102,9 +101,8 @@ each payload's self-declared hash and the matching publication IDs; the private
 payload hash is not independently pinned by the job. An actor receives read
 capabilities for its own document and the shared catalog. Another giver's private document remains outside that read
 capability. A document reference supplies no action or DM authority. The native
-host's repository document `crates/spellkave-npc-host/QUEST-DOCUMENTS.md` defines
-the replay and admission contracts, refusal names and local proof setup.
-This variant stays unwired from hosted adventure bundles until stage 3.
+host defines the replay and admission contracts, refusal names and local proof
+setup. This variant stays unwired from hosted adventure bundles until stage 3.
 
 ### Generated DM runtime table input
 
@@ -124,8 +122,8 @@ put privileged table/configuration fields into an NPC's editable persona
 document.
 
 In the repository, `pnpm exec tsx scripts/export-dm-srd-catalog.ts` exports all
-nine unchanged `adventure-runtime/src/dm/data/srd-catalog.ts` tables to
-`crates/spellkave-npc-host/corpus/documents/dm-srd-v1.generated.json`.
+nine unchanged `adventure-runtime/src/dm/data/srd-catalog.ts` tables to the
+native host's generated DM SRD document.
 The `dm-srd-data-drift` registry gate runs the exporter with `--check` to compare
 without writing. The adventure's `tests/offline/dm-srd-data.test.ts` compares the
 generated values to every source table, including real prose and caster rows.
@@ -178,7 +176,7 @@ publisher and activation admission must validate those separately. The expected
 rendering cases are test assertions and must never be mounted as engine inputs.
 Its negative tests prove component checks. The carrier parser below separately
 tests publication-artifact refusal; live publication and activation negatives
-remain owed by `sk-jay0.3.33.7.7` and its integration owners.
+remain open.
 
 ### Opt-in DM carrier compiler
 
@@ -377,11 +375,11 @@ The trigger is a meeting, not perception: the DM does not read what another
 body sees. Whoever already stands together when the host starts is no meeting.
 A call the world refuses is not repeated for that meeting; the two must part
 and meet again.
-Design: `ledger/designs/initiative-on-sight.md`; tests:
+Tests:
 `on_sight_initiative_is_optional_and_refuses_empty_unlisted_or_controller_use`
 in `crates/spellkave-validate/tests/dm_duties.rs` and
-`a_meeting_with_a_listed_on_sight_hostile_opens_initiative_once` in
-`crates/spellkave-npc-host/src/dm/engine/watches/reward_tests.rs`.
+`a_meeting_with_a_listed_on_sight_hostile_opens_initiative_once` in the
+native host's DM engine tests.
 
 Each `duties.creation.classes[].advancement_tags[]` ladder row also requires
 `missing_capability_definitions`, an ordered list exported from
@@ -448,19 +446,18 @@ rerun them after generation completes.
 
 A `[[metadata_attachments]]` row's identity is `(target_kind, target_ref,
 namespace)`, scoped to its `bundle_id` — the same key the server stores as
-the row's primary key and upserts on (ADR-0146; `metadata_attachment_key`
+the row's primary key and upserts on (`metadata_attachment_key`
 and `add_metadata_attachment`, the world API). The
 database refuses a second row for one identity. Player and MCP output name an
 attachment by this key string (`provenance.attachment_id`). Re-declaring the same identity with a
 changed `payload_json` (an editorial revision, for instance) lands the new
 payload/audience/source in place; it does not create a second row. This is
-also the applyset row identity (`crates/spellkave-schema/src/row_identity.rs`,
-ADR-0145): `sk dev seed`/`apply-bundle` and `spellkave manifest applyset
+also the applyset row identity (`crates/spellkave-schema/src/row_identity.rs`):
+`sk dev seed`/`apply-bundle` and `spellkave manifest applyset
 show` track and hash metadata attachments the same way they track any other
 row kind, instead of only counting them. They cannot prune one: there is no
 retraction kind for `metadata_attachments` (`MF-VAL-293`). Retracting an entity
-also leaves any attachment that names it in place. That slice waits on bead
-`sk-jay0.7.186.5.9` (`design.md` D-6 of change `applyset-prune-placed-entities`).
+also leaves any attachment that names it in place. That slice is not built yet.
 
 ## Action Definition References
 
@@ -539,10 +536,9 @@ batch. The generated tool reference carries the complete parameter schema.
 
 ## Audience
 
-Every namespace registration names an audience (ADR-0130 D-3, 2026-09-12
-revision), and the server enforces it: a row is delivered to a caller only
+Every namespace registration names an audience, and the server enforces it: a row is delivered to a caller only
 when the caller may see the row's target **and** the namespace audience
-admits the caller (D-2). An audience never invents its own vocabulary — it is
+admits the caller. An audience never invents its own vocabulary — it is
 one of the world's existing `VisibilityClass` tokens, the strict owner token
 `owned`, or a capability id:
 
@@ -568,7 +564,7 @@ additionally requires the capability to exist). There is no generic `author`
 or `dm` word: a mod that wants an author- or DM-only namespace defines its own
 capability and grants it with `[[actor_capabilities]]`, then names that
 capability as the audience — no server change needed. `core`'s own
-pre-ADR-0130 examples now read this way: author-only namespaces
+examples read this way: author-only namespaces
 (`provenance.source`, `editorial.note`, `art.image`) are gated behind
 `frontier.apply_manifest` (whoever may change the world may read its author
 notes), and the one DM-only namespace (`narration.read_aloud`) is gated behind
@@ -604,8 +600,8 @@ live test `k2_person_on_marked_body_reads_no_document`
 
 ## Delivery (`on_demand`)
 
-`[[metadata_namespaces]]` also carries `on_demand: bool` (default `false`,
-ADR-0130 D-4). Audience and delivery are separate axes: audience decides *who*
+`[[metadata_namespaces]]` also carries `on_demand: bool` (default `false`).
+Audience and delivery are separate axes: audience decides *who*
 may ever read a namespace; `on_demand` decides *when* an admitted client
 receives it. A non-`on_demand` namespace is live-session content, delivered to
 every admitted, subscribed client as part of ordinary play (`<bundle>.art.image`,
@@ -628,7 +624,7 @@ through the same call used for every other namespace registration, no
 
 ## Views
 
-The server enforces D-2/D-3 through three views over the (now private)
+The server enforces audience through three views over the (now private)
 `metadata_attachment` table; clients never read the raw table by name. The
 two shared views admit the same rows for every caller
 (`shared_public_admits`, the world API):
@@ -664,8 +660,8 @@ A namespace registration is not exclusive to one bundle: multiple bundles may
 register the same namespace string as long as they agree on both `audience`
 and `on_demand`; a later registration of the same namespace with a different
 `audience` or `on_demand` is rejected at apply time, naming the mismatch
-(`resolve_namespace_registration`, the world API;
-#2119). Prefix your namespaces with your bundle id (`mymod.…`) unless you are
+(`resolve_namespace_registration`, the world API).
+Prefix your namespaces with your bundle id (`mymod.…`) unless you are
 deliberately co-registering an existing shared namespace. Registrations are
 cleared and re-applied with their owning bundle; attachments copy the
 registration's `audience` and `on_demand` at insert time, and `just doctor`
@@ -711,7 +707,7 @@ encoding a particular application's layout. SRD catalog entries attach the
 same way: a spell, feat, or class sprite lands on that entry's
 `entity_definition`; an offered-action sprite lands on its `affordance_template`; a named playing-the-game action (Attack, Dash, …) lands on its `capability_definition`.
 The existing `frontier.apply_manifest`-gated `art.image` registration and
-annotations remain unchanged. See ADR-0073 (2026-09-07 postscript) and the
+annotations remain unchanged. See the
 executable
 Kavemouth example (`packages/spellkave-adventure-kavemouth/docs/public-subject-art.md` in `sk-content`)
 for asset validation, precedence, compatibility and consumer fallback rules.
@@ -721,7 +717,7 @@ For verbatim CC-BY SRD prose, register `srd.text` (`public` audience,
 and `license`. The server still requires only a JSON object; those keys are a
 tooling convention, not a kernel schema.
 
-Audience is enforced (ADR-0130, amending ADR-0073's G-1): `metadata_attachment`
+Audience is enforced: `metadata_attachment`
 is a private table, and a client reads rows only through the views in Views
 above. A row still reaches every caller its audience admits — including a
 player who controls the target (`owned`) or sees it (`hidden`/`internal`/
@@ -772,7 +768,7 @@ value from: `"utterance"` — the actor says it (`spellkave_communicate`
 `"args_json"` — the structured argument blob. The PLAYER tools refuse
 `args_json` values for an utterance-channel field before dispatch
 (`utterance_required`), so a fresh player does not learn the transport from a
-silently dropped value (sk-jay0.1.46). Reader:
+silently dropped value. Reader:
 `packages/spellkave-world-client/src/core/readers/affordance_input.ts`; the DM's
 creation forms in `packages/spellkave-adventure-runtime/src/dm/creation/seed.ts`
 are all utterance-carried.
@@ -855,7 +851,7 @@ Apply rejects unknown target kinds, unresolved target refs, unregistered
 namespaces, malformed payload JSON, and payload JSON that does not decode to an
 object. Offline validate also rejects unknown target kinds (`MF-VAL-330`) and
 a namespace registration whose `audience` is neither a visibility-class
-token, `owned`, nor capability-shaped (`MF-VAL-331`, ADR-0130 D-3); live
+token, `owned`, nor capability-shaped (`MF-VAL-331`); live
 apply additionally requires that the named capability actually exists.
 Payload keys are intentionally author-defined:
 

@@ -367,7 +367,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 			fragments: [],
 		};
 		const before = publisherInventories();
-		const diff = await tool(author, "spellkave_applyset_diff", { source });
+		const diff = await tool(author, "spellkave_applyset_apply", { source, dry_run: true });
 		const applied = await tool(author, "spellkave_applyset_apply", { source });
 		for (const answer of [diff, applied]) {
 			expect(answer.result?.isError, json(answer)).toBe(true);

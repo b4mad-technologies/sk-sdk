@@ -24,8 +24,8 @@ These are synthetic subjects/extents; replace them with existing world facts.
 A community grantor needs D-6 for the chosen role and extent, without separate
 apply/prune privileges. Rewrites need both old and new authority. A mixed delta
 still needs ordinary author admission for its other rows. Runtime requests are
-world-owned (`bundle_id = ""`) with no applyset memory or reserved grants bundle,
-following ADR-0154 D-2/D-6 (Proposed planned canon). Workspace grant composition
+world-owned (`bundle_id = ""`) with no applyset memory or reserved grants bundle.
+Workspace grant composition
 retains the selected authored bundle. Runtime grants survive authored bundle
 reapply; scripted bindings follow their bundle replacement/retraction contract.
 
@@ -77,8 +77,7 @@ source tick, original expiry, coverage and digests. It excludes derived presence
 capabilities and actor identity state. A publisher export is complete; a
 nonpublisher export is scoped and cannot be a full-world backup. Hosts without a
 filesystem receive the artifact in the canonical tool result. Hosted MCP routing
-is transitional under `authority-tools-over-mcp` (`sk-jay0.3.24.45`); this guide
-claims the local CLI/Pi contracts and portable artifact only.
+is transitional; this guide claims the local CLI/Pi contracts and portable artifact only.
 
 ## Restore after reset
 
@@ -126,16 +125,14 @@ sk --live grants hand-over '<binding_id>' '<backup subject>' \
 ```
 
 The shared tool contracts are `spellkave_prepare_hand_over` and
-`spellkave_hand_over_role`. Hosted MCP routing is transitional until
-`authority-tools-over-mcp` (`sk-jay0.3.24.45`); portable guide publication belongs
-to `.56`. The CLI uses the same execution body and actual caller identity.
+`spellkave_hand_over_role`. Hosted MCP routing is transitional. The CLI uses the same execution body and actual caller identity.
 The server checks D-6 over both values at enqueue and atomic commit. Being the
 current holder alone supplies no bypass. Before admission, missing bindings,
 correct-holder guesses and stale pins produce the same private refusal. There
 is no recipient accept step in this version: covering old/new D-6 admits the
 transfer, and the recipient can resign a runtime binding with the existing
-`sk --live revoke` command. Future recipient acceptance is an explicit operator
-decision in `sk-jay0.3.24.163`; personal control still requires its own consent. Transfer changes only subject and
+`sk --live revoke` command. Future recipient acceptance is an open operator
+decision; personal control still requires its own consent. Transfer changes only subject and
 preserves the presence, role, extent, note and exclusive expiry. It cannot be
 combined with another row, retraction or scope edit. An unchanged/inert row or
 new grant does not require transfer preconditions.
@@ -198,10 +195,10 @@ uses a compatible build retaining guarded subject edits, privacy and receipt
 storage; reopening the unguarded predecessor violates the security floor.
 Freeze grant writes if no compatible rollback exists, then forward-recover.
 The hosted activation/pairing, rollback and eventual legacy-stamp branch retirement
-obligations are tracked in `.145`; retirement requires an inventory showing no
+obligations remain open; retirement requires an inventory showing no
 untouched migrated sentinel rows remain.
 Local production/queued captures and the preservation/compatibility-build
 rehearsal are recorded in the handover evidence report (internal record, not in this repository).
-The examples prove the named local caller surface; `.45` and `.56` own hosted
-routing and portable publication, respectively.
+The examples prove the named local caller surface; hosted routing and portable
+publication are separate work.
 No hosted reset is required or authorized by these local changes.

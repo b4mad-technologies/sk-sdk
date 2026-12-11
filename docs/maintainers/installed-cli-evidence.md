@@ -1,4 +1,4 @@
-# Installed CLI candidate evidence — AUTH-56-01
+# Installed CLI candidate evidence
 
 ## Scope
 

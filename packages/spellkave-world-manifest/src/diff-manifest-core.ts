@@ -48,7 +48,7 @@ export const DIFF_JUNCTION_IDENTITY: Readonly<Record<string, readonly string[]>>
  * Snapshot / enrichment noise every diff ignores by default: the fields
  * `r_export_manifest` does not round-trip, read from the Rust-owned list
  * (`spellkave_schema::export_round_trip`, sk-jay0.7.174.15) that
- * `sk diff -k` masks with too.
+ * `sk apply -k` masks with too.
  */
 export function defaultDiffIgnoreFields(kind: string): readonly string[] {
 	return exportNotRoundTrippedFields(kind);
@@ -128,11 +128,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Parse one `--map-key from=to` token. First `=` splits; both sides required. */
+/** Parse one `map_key` entry, `from=to`. First `=` splits; both sides required. */
 export function parseMapKey(token: string): KeyMap {
 	const eq = token.indexOf("=");
 	if (eq <= 0 || eq === token.length - 1) {
-		throw new Error(`map-key: expected from=to, got ${JSON.stringify(token)}`);
+		throw new Error(`map_key: expected from=to, got ${JSON.stringify(token)}`);
 	}
 	return { from: token.slice(0, eq), to: token.slice(eq + 1) };
 }

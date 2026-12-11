@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_eval",
 	"label": "Evaluate DSL Expression",
-	"description": "Evaluate a Spellkave DSL expression offline using the wasm-compiled resolution evaluator. Accepts expression source, kind (predicate, int, or text), author-supplied facts grouped by subject or pool, and die faces in draw order. Returns the result value with its type, draws used, and evaluation trace, or a named rejection naming the cause.",
+	"description": "Evaluate one DSL expression offline against the facts and dice you supply, not world state; macros and roll-table entries come from the scratch workspace, then the host's target (a local folder or the connected world), and facts.roll_tables overrides both. Success is ok true with value {type, value} (a false predicate included), draws and trace; failure is ok false with rejection {kind, message} or error. spellkave_docs doc=rule-bench explains facts, dice and traces; to ask whether a body may act in the world use spellkave_can_i.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -11,7 +11,7 @@
 		"properties": {
 			"expression": {
 				"type": "string",
-				"description": "DSL source text to evaluate offline."
+				"description": "DSL source text to evaluate."
 			},
 			"kind": {
 				"anyOf": [
@@ -28,14 +28,16 @@
 						"const": "text"
 					}
 				],
-				"description": "Expression result kind: 'predicate', 'int', or 'text'."
+				"description": "Result type expected; a predicate gives a Bool."
 			},
 			"facts": {
 				"type": "object",
 				"patternProperties": {
-					"^.*$": {}
+					"^.*$": {
+						"description": "Facts of one subject, or a top-level entry such as roll_tables."
+					}
 				},
-				"description": "The values the expression reads, grouped by subject (actor, target, location, session, world, actor.wielded_item, equipped items, bindings, event), plus roll_tables, item_sources, roll_modifier_bias, event_kind, occupants_at, peers_near_target, channel_pools. Validated strictly in Rust."
+				"description": "Values the expression reads, keyed by subject such as 'actor', 'target' or 'actor.wielded_item', each with pools such as stat and tag, plus bindings, roll_tables and item_sources. An unknown pool is rejected even when unread; full shape: spellkave_docs doc=rule-bench section='Fact shape'."
 			},
 			"dice": {
 				"type": "array",
@@ -43,17 +45,13 @@
 					"type": "integer",
 					"minimum": 1
 				},
-				"description": "Die faces in draw order consumed by stochastic roll operators and roll tables."
+				"description": "Faces drawn in order: one per die, one raw entropy value per roll-table draw; running out is rejected as dice_exhausted."
 			}
 		},
 		"additionalProperties": false
 	},
 	"executionMode": "parallel",
 	"promptSnippet": "Evaluate a DSL expression offline with traced execution and fixed dice",
-	"promptGuidelines": [
-		"spellkave_eval: evaluate offline; no running node or connection needed.",
-		"spellkave_eval: false predicate returns ok=true with value={type:'Bool', value:false}; check errors and bounds reject with ok=false."
-	],
 	"cli": {
 		"positionals": [
 			"expression"
@@ -69,6 +67,31 @@
 			}
 		]
 	},
+	"examples": [
+		{
+			"description": "Rolls 12; 12 + 3 >= 15, so value is {type: 'Bool', value: true} with one draw.",
+			"args": {
+				"expression": "1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')",
+				"kind": "predicate",
+				"facts": {
+					"actor": {
+						"stat": {
+							"demo/bonus": 3
+						}
+					},
+					"target": {
+						"stat": {
+							"demo/threshold": 15
+						}
+					}
+				},
+				"dice": [
+					12
+				]
+			}
+		}
+	],
+	"group": "actions",
 	"roles": [
 		"AUTHOR"
 	],

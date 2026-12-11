@@ -160,7 +160,7 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 				throw new Error("read only");
 			},
 		};
-		const answer = await tool({ target }).execute("t", { kind: "role", id: "dm", target: "live" });
+		const answer = await tool({ target }).execute("t", { kind: "role", id: "dm", source: "live" });
 		expect(answer.details).toEqual({
 			ok: false,
 			kind: "role",
@@ -177,7 +177,7 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 		});
 	});
 	it("refuses a live request without a live target", async () => {
-		await expect(tool().execute("t", { kind: "role", id: "dm", target: "live" })).rejects.toThrow(
+		await expect(tool().execute("t", { kind: "role", id: "dm", source: "live" })).rejects.toThrow(
 			"public vocabulary",
 		);
 	});
@@ -207,7 +207,7 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 		const live = await tool({ target }).execute("t", {
 			kind: "extent-kind",
 			id: "place_graph",
-			target: "live",
+			source: "live",
 		});
 		expect(live.details).toEqual({ ...(files.details as object), source: "live" });
 		expect(definition.resolution_shape).toBe("PlaceGraph");
@@ -264,7 +264,7 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 		const chosen = await tool(context).execute("t", {
 			kind: "binding",
 			id: "house/chosen",
-			target: "live",
+			source: "live",
 		});
 		expect(chosen.details).toMatchObject({
 			id: "house/chosen",
@@ -276,7 +276,7 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 		const hidden = await tool(context).execute("t", {
 			kind: "binding",
 			id: "house/first",
-			target: "live",
+			source: "live",
 		});
 		expect(hidden.details).toMatchObject({
 			state: "realised",
@@ -285,10 +285,10 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 		});
 		expect(JSON.stringify(hidden)).not.toContain(other);
 		expect(
-			(await tool(context).execute("t", { kind: "binding", id: "house/inert", target: "live" }))
+			(await tool(context).execute("t", { kind: "binding", id: "house/inert", source: "live" }))
 				.details,
 		).toMatchObject({ state: "inert", identities: [] });
-		const role = await tool(context).execute("t", { kind: "role", id: "dm", target: "live" });
+		const role = await tool(context).execute("t", { kind: "role", id: "dm", source: "live" });
 		expect(role.details).toMatchObject({
 			bound_to: [
 				{ binding_id: "house/chosen", subject: own },
@@ -299,7 +299,7 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 		const manageable = await tool({
 			target,
 			explainDisclosure: { connectedIdentity: own, bindingSubjectsAdmitted: true },
-		}).execute("t", { kind: "binding", id: "house/first", target: "live" });
+		}).execute("t", { kind: "binding", id: "house/first", source: "live" });
 		expect(manageable.details).toMatchObject({
 			definition: { subject: other },
 			identities: [other],
@@ -311,7 +311,7 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 				readsAsPublisher: true,
 				identitiesForPresence: (body) => (body === "10" ? [other] : []),
 			},
-		}).execute("t", { kind: "binding", id: "house/first", target: "live" });
+		}).execute("t", { kind: "binding", id: "house/first", source: "live" });
 		expect(publisher.details).toMatchObject({
 			definition: { subject: other },
 			identities: [other],
@@ -342,7 +342,7 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 		const result = await tool({ target }).execute("t", {
 			kind: "binding",
 			id: "house/watch",
-			target: "live",
+			source: "live",
 		});
 		expect(result.details).toMatchObject({
 			capability_ids: ["house/watch"],

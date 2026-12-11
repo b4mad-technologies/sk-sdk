@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_capability",
 	"label": "Define Capability (verb)",
-	"description": "Author ONE capability_definitions row (+ capability_definition_tag satellites) in a single call — the #1968 verb-UX round's named missing bare-vocabulary verb. Self-scaffolds the [[bundles]] header if `bundle` has none yet. capability_definitions is referenced from MANY affordance_templates/action_definitions rows (not satellite-owned by a single parent) — those stay on spellkave_write_rows/spellkave_define_behavior, whichever fits the calling context. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).",
+	"description": "Write one capability definition '<bundle>/<id>' with its tags; it grants the capability to nobody. Use it before spellkave_define_action, spellkave_define_action_verb or spellkave_define_affordance, which refuse a capability id that does not exist yet. To grant one to a placed actor, spellkave_bind_actor also writes the actor's identity row, by default binding the caller as 'primary', while spellkave_write_rows with kind 'actor_capabilities' grants without it; spellkave_define_behavior writes its own capability, or reuses one with `emit_capability: false`, and grants it. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `capability_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -12,38 +12,40 @@
 		"properties": {
 			"bundle": {
 				"type": "string",
-				"description": "bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default)."
+				"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
 			},
 			"id": {
 				"type": "string",
-				"description": "Local capability_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='walk' -> 'core/walk'). A handful of corpus capability ids are DELIBERATELY cross-namespace (e.g. 'frontier.apply_manifest' under bundle_id='core') — this verb always derives '<bundle>/<id>', so a cross-namespace id stays on spellkave_write_rows (mirrors spellkave_define_entity_type's own cross-namespace carve-out)."
+				"description": "Local part of the capability id: the call writes '<bundle>/<id>', e.g. 'trigger/plate' gives 'aoe_blast/trigger/plate'. Write an id without that prefix, such as 'frontier.apply_manifest', with spellkave_write_rows."
 			},
 			"actor_kind": {
 				"type": "string",
-				"description": "capability_definitions.actor_kind — an open string (the corpus already uses more than one value, e.g. 'entity', 'operator'); no closed PoC enum."
+				"description": "Actor kind stored on the definition as given, e.g. 'entity'; no value is checked, and '' passes too."
 			},
 			"display_name": {
 				"type": "string",
-				"description": "capability_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default)."
+				"description": "Name of the capability, default the id in title case, e.g. 'Trigger Plate' for 'trigger/plate'."
 			},
 			"description": {
 				"type": "string",
-				"description": "capability_definitions.description — REQUIRED (unlike every OTHER verb's optional `description?`): CapabilityDefinitionRow kept its own PRE-EXISTING required description column through the #1968 description-column decision (no `#[serde(default)]` in the schema); omitting it would author an invalid row, not merely a less-documented one (same carve-out as spellkave_define_niche's own required `description`)."
+				"description": "Description stored on the definition, e.g. 'Can trip the arena pressure plate.'; the row needs one, but '' is accepted."
 			},
 			"default_visibility": {
 				"type": "string",
-				"description": "capability_definitions.default_visibility — the ADR-0120 read-visibility default concrete grants inherit unless overridden. Omit to default 'Public' (#1968 smart default — matches the schema's own `default_public()` serde default)."
+				"description": "Default visibility class stored on the definition: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337). spellkave_docs doc=interaction-dsl-and-world-authoring explains the classes and the per-grant override."
 			},
 			"tags": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "One capability_definition_tag row per tag."
+				"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "catalog",
 	"roles": [
 		"AUTHOR"
 	],

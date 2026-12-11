@@ -19,3 +19,12 @@ export interface DocsMetadata {
 	links_truncated?: boolean;
 	links_hint?: string;
 }
+
+/**
+ * Who a packaged help page is written for. The author view is the whole corpus;
+ * the player view holds only pages tagged `player`. A host fixes the audience
+ * from the role it serves; it is never a model-supplied argument.
+ */
+export const DOCS_AUDIENCES = ["player", "author"] as const;
+/** One reader view of the packaged help: `player` or `author`. */
+export type DocsAudience = (typeof DOCS_AUDIENCES)[number];

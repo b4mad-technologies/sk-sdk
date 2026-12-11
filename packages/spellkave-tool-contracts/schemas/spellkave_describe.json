@@ -3,31 +3,26 @@
 	"title": "spellkave_describe",
 	"type": "object",
 	"required": [
-		"kind",
 		"key"
 	],
 	"properties": {
-		"kind": {
-			"type": "string",
-			"description": "Must be entities.",
-			"x-source": "derived"
-		},
 		"key": {
 			"type": "string",
-			"description": "Authored entity_key or numeric id of an authored entity.",
+			"description": "Authored entity_key or numeric id, e.g. 'kavemouth/adventure/item/loft_chest_1'.",
 			"x-source": "derived"
 		},
 		"bundle": {
 			"type": "string",
-			"description": "bundle_id when the key is not unique.",
+			"description": "Bundle the authored key belongs to, e.g. 'kavemouth'; needed when the key is recorded in more than one bundle.",
 			"x-source": "derived"
 		},
 		"limit": {
 			"type": "integer",
 			"minimum": 0,
-			"description": "Belonging-list cap (default 50).",
+			"description": "Cap on `belonging`, default 50; match_count counts all.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

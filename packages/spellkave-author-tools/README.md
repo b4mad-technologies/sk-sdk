@@ -1,6 +1,6 @@
 # @spellkave/author-tools
 
-Applyset diff and apply accept exactly one input mode: `dir` for a local host
+`spellkave_applyset_apply` accepts exactly one input mode: `dir` for a local host
 with a filesystem port, or `source` for an invocation-local payload.
 
 ```sh
@@ -11,7 +11,7 @@ npm install @spellkave/author-tools
 
 ## Native AUTHOR operations
 
-`createAuthorFacingOperations` derives all 53 AUTHOR descriptors from the same
+`createAuthorFacingOperations` derives all 50 AUTHOR descriptors from the same
 canonical definitions as `createAuthorFacingBoundTools`. Choose `none` for a local
 target or `per-call` for a host-opened live target; provide the invocation's real
 host, configuration and signal when running an operation.

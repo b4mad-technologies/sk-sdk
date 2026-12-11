@@ -11,7 +11,7 @@ List current tools and inspect a tool's schema-derived flags before invoking it:
 
 ```sh
 sk list
-sk help place_entity
+sk help place
 sk help define_condition
 sk help apply_manifest_delta
 ```
@@ -75,19 +75,18 @@ surviving references are refused without changing the files. See
 
 ## Compare and apply an applyset
 
-The root names an applyset. Diff compares its rows and includes with the
+The root names an applyset. Apply compares its rows and includes with the
 world's applyset memory and current readable observations:
 
 ```sh
-sk diff -k ./content
-sk diff -k ./content --prune
 sk apply -k ./content --dry-run
+sk apply -k ./content --dry-run --prune
 sk apply -k ./content
 ```
 
-Diff sends nothing. Dry-run reports a plan without sending it. A committed
+Dry-run reports the difference without sending it. A committed
 apply sends its built delta and part lists together and waits for the seal.
-Plain `sk diff <left> <right>` remains an offline two-file comparison.
+`sk diff <left> <right>` is an offline two-file comparison.
 
 Rows can be created, adopted, configured, moved, pruned or unchanged. An
 `adopt` row already exists live but is absent from memory: agreeing
@@ -124,7 +123,7 @@ and [installed workflow](../guides/run-and-test/cli-workflows.md).
 
 ### Prune inspection and limits
 
-`sk diff -k <root> --prune` lists extra live rows on each entity candidate as
+`sk apply -k <root> --dry-run --prune` lists extra live rows on each entity candidate as
 `world_added_rows`. The expected set subtracts recorded rows and definition
 seeds from the publisher snapshot:
 
@@ -170,7 +169,7 @@ known baseline; force cannot replace missing coverage.
 | `MF-APPLYSET-ADOPT` | Initial memory seal can adopt existing comparable rows |
 | `MF-APPLYSET-UNTRACKABLE` | Rows without a registered identity are counted by kind, neither compared nor sent |
 | `MF-APPLYSET-PRUNE-UNKNOWN` | Pruning requires a known applyset base |
-| `MF-APPLY-030` | Stale generation: another apply landed; diff again |
+| `MF-APPLY-030` | Stale generation: another apply landed; dry-run again |
 | `MF-APPLY-031` | Another root owns the name; review root-path takeover before forcing |
 | `MF-APPLY-013` | Another manifest apply is still draining |
 | `MF-VAL-293` | Unsupported retraction kind; validation refuses the built delta |
@@ -185,7 +184,7 @@ coverage reasons such as `outside_read_scope`, `unsupported_kind`,
 
 ## Inspect a connected world
 
-`sk get <kind> [<key>]` and `sk describe entities <key>` connect on the AUTHOR
+`sk get <kind> [<key>]` and `sk describe <key>` connect on the AUTHOR
 path without requiring `--live`. Ordinary callers use admitted caller-scoped
 instance projections. Publisher inspection uses detached HTTP SQL reads of
 raw tables; these are not subscriptions or an atomic snapshot across tables.
@@ -203,7 +202,7 @@ A failed scoped family remains incomplete while other families can still answer.
 
 ```sh
 sk --profile staging get entities
-sk --profile staging describe entities <authored-key>
+sk --profile staging describe <authored-key>
 ```
 
 `sk query --kind entities` reads the local workspace/target without connecting

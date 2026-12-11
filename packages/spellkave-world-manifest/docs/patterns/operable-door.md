@@ -11,7 +11,7 @@ door should refuse a step, while the usual movement budget still applies.
 
 ## Forces
 
-- `link_places --door` supplies a map tag. Traversal needs a predicate too.
+- A `place.door` attachment on the edge (`spellkave_set_metadata`) supplies a map tag. Traversal needs a predicate too.
 - The two directed edges represent one physical door. Changes at either
   endpoint must affect both directions.
 - Spatial-state definitions supply typed facts to location actions and to
@@ -153,7 +153,7 @@ CLI run.
 - Disabling the inherited movement default and accidentally discarding the
   SRD movement budget.
 - Expecting a baseline reapply to reset played state. Runtime spatial-state
-  overrides survive reapply (ADR-0154); use the authored operations to reset
+  overrides survive reapply; use the authored operations to reset
   this door.
 
 ## Related

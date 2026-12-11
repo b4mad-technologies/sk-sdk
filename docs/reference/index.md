@@ -27,6 +27,7 @@
 - [Schemas](contracts.md)
 - [Contract field sources](contract-fields.md)
 - [Player and DM tools](player-tools.md)
+- [What the model sees](model-view/index.md)
 - [Terms](terms.md)
 - [Package map](packages.md)
 - [Bindings versions](bindings.md)

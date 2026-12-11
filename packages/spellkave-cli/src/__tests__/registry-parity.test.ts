@@ -17,7 +17,6 @@ import {
 import {
 	APPLY_MANIFEST_DELTA_TOOL,
 	APPLYSET_APPLY_TOOL,
-	APPLYSET_DIFF_TOOL,
 	EXPORT_MANIFEST_TOOL,
 	PLAYER_TOOL_NAMES as PLAYER_FACING_TOOL_NAMES,
 } from "@spellkave/tool-contracts";
@@ -190,9 +189,7 @@ describe("registry parity", () => {
 		expect(delta?.reason).toContain("--target");
 		const exported = tools.find((tool) => tool.name === EXPORT_MANIFEST_TOOL);
 		expect(exported?.reason).toContain("--live");
-		for (const name of [APPLYSET_DIFF_TOOL, APPLYSET_APPLY_TOOL]) {
-			expect(tools.find((tool) => tool.name === name)?.reason).toContain("sk diff -k");
-		}
+		expect(tools.find((tool) => tool.name === APPLYSET_APPLY_TOOL)?.reason).toContain("sk apply -k");
 		for (const tool of tools.filter((t) => t.facing === "player")) {
 			expect(tool.reason, `${tool.name} missing an unavailable reason`).toContain("SPELLKAVE_URL");
 		}

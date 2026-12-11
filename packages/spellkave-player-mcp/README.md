@@ -165,13 +165,14 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | renders the hashed subject prefix, never the raw WorkOS user id (sk-0m4.120.19) | [`github-feedback-sink.test.ts`](src/__tests__/github-feedback-sink.test.ts) | K1: pure env-file parser and issue formatter |
 | mints a three-part RS256 JWT without embedding the PEM | [`github-feedback-sink.test.ts`](src/__tests__/github-feedback-sink.test.ts) | K1: pure env-file parser and issue formatter |
 | all 7 tests in the file | [`github-feedback-sink.test.ts`](src/__tests__/github-feedback-sink.test.ts) | K2: fake GitHub fetch |
-| all 6 tests in the file | [`http.test.ts`](src/__tests__/http.test.ts) | K2: injected session client (toolNames, invoke, timeouts, transport errors) |
+| all 7 tests in the file | [`http.test.ts`](src/__tests__/http.test.ts) | K2: injected session client (toolNames, invoke, timeouts, transport errors) |
 | rejects hostile origins, wrong content types, and oversized bodies | [`http.test.ts`](src/__tests__/http.test.ts) | K2: the MCP service's own guards with an injected 64-byte limit; in the hosted binary the gateway's 1 MiB check answers first (behaviour/browser.feature) |
 | accepts an SDK authoring example and refuses cap+1 before dispatch | [`http.test.ts`](src/__tests__/http.test.ts) | K1: GHSA-46jr-4wx8-v453 must be bounded before SDK schema validation. |
 | preserves the 1 MiB, 128-fragment source inside the 8 MiB HTTP envelope | [`http.test.ts`](src/__tests__/http.test.ts) | K2: max-size portable source through both real SDK HTTP body readers. |
-| all 10 tests in the file | [`local.test.ts`](src/__tests__/local.test.ts) | K2: the local stdio MCP through an in-process client, injected gh and worktree profiles; its binary needs a staged node |
+| all 18 tests in the file | [`local.test.ts`](src/__tests__/local.test.ts) | K2: the local stdio MCP through an in-process client, injected gh and worktree profiles; its binary needs a staged node |
 | all 4 tests in the file | [`map-source.test.ts`](src/__tests__/map-source.test.ts) | K2: identity/lease and filesystem interleavings require injected SDK and file ports. |
 | returns unavailable with Retry-After instead of a stale publisher response on SQL refusal | [`map-source.test.ts`](src/__tests__/map-source.test.ts) | K2: SQL refusal after TTL must not turn a full export into a stale 304. |
+| all 2 tests in the file | [`model-description.test.ts`](src/__tests__/model-description.test.ts) | K5: MCP tool descriptions are the tool-contracts model text |
 | all 13 tests in the file | [`must-gather.test.ts`](src/__tests__/must-gather.test.ts) | K1: bundle builders and redaction rule space over pure functions |
 | all 11 tests in the file | [`observability.test.ts`](src/__tests__/observability.test.ts) | K2: OTLP and run-event projection into injected sinks |
 | all 2 tests in the file | [`osm-api.test.ts`](src/__tests__/osm-api.test.ts) | K2: OSM API handler over a static world cache; the offline gateway has no world export |

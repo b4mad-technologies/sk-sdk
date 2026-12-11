@@ -9,6 +9,7 @@ import {
 	SESSION_ARTIFACTS_ROOT_ENV,
 	SESSION_RUNTIME_DIR_ENV,
 } from "@spellkave/host/node";
+import { AUTHOR_TOOL_LOADING_ENV } from "@spellkave/tool-contracts";
 import { TERMINAL_IMAGES_ENV, TIMG_BINARY_ENV } from "@spellkave/world-map/node";
 
 import {
@@ -35,11 +36,12 @@ export const cliEnvironment = {
 	spacetimeConfig: setting(SPACETIME_CONFIG_PATH_ENV, "SpacetimeDB TOML credential file for plain live connections, following URL/database client credentials. Named profiles resolve their own credential."),
 	authorWorkspace: setting("SPELLKAVE_AUTHOR_WORKSPACE", `AUTHOR scratch bundle directory. Overrides config files; \`--workspace\` wins. Defaults to \`${SK_SCRATCH_DIR}\`.`),
 	authorTarget: setting("SPELLKAVE_AUTHOR_LOCAL_TARGET", "Local AUTHOR target directory. Overrides config files; `--target` or `--no-target` wins. Unset by default; `--live` selects the connected destination."),
+	authorToolLoading: setting(AUTHOR_TOOL_LOADING_ENV, "AUTHOR tool loading for `sk agent dm`: `all` or `on-demand`. Overrides config files. Unset/empty uses `author.tool-loading`, else `all`. `on-demand` starts pi with the core tool group and a loader for the other groups."),
 	authorBundle: setting("SPELLKAVE_AUTHOR_BUNDLE", "Default bundle for AUTHOR writes that omit one. Overrides config files; `--default-bundle` wins. Unset by default."),
 	pluginManifest: setting("SPELLKAVE_PLUGIN_MANIFEST", "Package manifest supplying `sk.plugins` and plugin resolution. Overrides project/global `plugins.manifest`, then this CLI package’s manifest; a relative override is resolved from the working directory."),
 	journal: setting(LIVE_DELTA_JOURNAL_ENABLED_ENV, "Set to exactly `0` to disable the live AUTHOR delta journal. Other values keep applied TOML and attempt metadata, including refusals."),
 	journalDir: setting(LIVE_DELTA_JOURNAL_DIR_ENV, `Live delta journal directory, resolved from the working directory. Unset/empty defaults to \`${LIVE_DELTA_JOURNAL_DIR}\`.`),
-	externalDiff: setting("SK_EXTERNAL_DIFF", "Program for `sk diff -k` to compare temporary JSON row-value directories instead of the built-in unified diff. Receives the LIVE and FILES directories as its last two arguments, for example `diff -ru` or `meld`. Unset/empty uses the built-in diff."),
+	externalDiff: setting("SK_EXTERNAL_DIFF", "Program for `sk apply -k` to compare temporary JSON row-value directories instead of the built-in unified diff. Receives the LIVE and FILES directories as its last two arguments, for example `diff -ru` or `meld`. Unset/empty uses the built-in diff."),
 	home: setting(ENV_OVERRIDE_ROOT, "Spellkave config/state/cache root override: `<root>/{config,state,cache}`. Otherwise the SDK uses XDG roots and the host home directory."),
 	runEvents: setting(RUN_EVENTS_ENV, `Session-daemon run-event mode: ${RUN_EVENTS_MODES.map((mode) => "`" + mode + "`").join(", ")}. Unset/empty defaults to \`${DEFAULT_RUN_EVENTS_MODE}\`. Captured at daemon spawn; stop and respawn to change it.`),
 	otlpLogs: setting(RUN_EVENTS_OTLP_ENDPOINT_ENV, "OTLP logs endpoint for the session daemon’s `otlp` and `jsonl+otlp` run-event modes. Captured at daemon spawn."),

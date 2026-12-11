@@ -8,109 +8,101 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "bundle_id stamped on the session_definitions row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
+			"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
 			"x-source": "derived"
 		},
 		"id": {
 			"type": "string",
-			"description": "Local session_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='long_running_action' -> 'core/long_running_action').",
+			"description": "Local part of the session id: the call writes '<bundle>/<id>', e.g. 'channel_ritual' gives 'aoe_blast/channel_ritual'.",
 			"x-source": "derived"
 		},
 		"turn_rule": {
 			"type": "string",
-			"description": "session_definitions.turn_rule. Omit for 'Sequential' (smart default — the only rule `r_session_open`/`r_advance_turn` schedule today; other values pass through verbatim).",
+			"description": "Turn rule stored on the row, default 'Sequential'; not checked by validation.",
 			"x-source": "derived"
 		},
 		"round_duration_ms": {
-			"type": "number",
-			"description": "session_definitions.round_duration_ms (ADR-0037 D-5). Omit for the schema default (0 = unbound). Set 6000 for a default-tick-paced session whose termination_pred should be re-evaluated every world tick (the `core/long_running_action` shape).",
+			"type": "integer",
+			"minimum": 0,
+			"description": "Round duration in milliseconds stored on the row, e.g. 6000; default 0. spellkave_docs doc=running-an-authored-act says combat turns advance by an end-of-turn call, not by this value.",
 			"x-source": "derived"
 		},
 		"termination_pred": {
 			"type": "string",
-			"description": "session_definitions.termination_pred — DSL predicate evaluated after every turn advance; on match the session terminates 'completed'. For a time-bound session use \"world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')\". Omit for none (schema default: empty).",
+			"description": "Termination predicate, e.g. \"world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')\" for a timed session; default ''. Not checked by validation.",
 			"x-source": "derived"
 		},
 		"winner_predicate": {
 			"type": "string",
-			"description": "session_definitions.winner_predicate. Omit for the schema default (empty).",
+			"description": "Winner predicate stored on the row, default ''; not checked by validation.",
 			"x-source": "derived"
 		},
 		"on_terminate": {
 			"type": "string",
-			"description": "session_definitions.on_terminate — a consequence_templates id applied on 'completed' termination, before the originating action's own on_success (#2022 binding order). Omit for none (schema default: empty).",
+			"description": "On-terminate consequence template id stored on the row, default ''; not checked by validation.",
 			"x-source": "derived"
 		},
 		"participants_pred": {
 			"type": "string",
-			"description": "session_definitions.participants_pred. Omit for the schema default (empty; currently not validated at open — architecture Phase E/F).",
+			"description": "Participants predicate stored on the row, default ''; one that does not parse is refused (MF-VAL-398).",
 			"x-source": "derived"
 		},
 		"busy_allow_pred": {
 			"type": "string",
-			"description": "session_definitions.busy_allow_pred (#2022) — actions matching this DSL predicate (attempted action tags via target.has_tag(...), id via target.text('action_id')) stay ALLOWED while a participant is busy in this session. Omit for none (with busy_break_pred also absent: full block).",
+			"description": "Busy-policy allow predicate, stored as given; omit for none. spellkave_docs doc=long-running-actions explains the busy policy.",
 			"x-source": "derived"
 		},
 		"busy_break_pred": {
 			"type": "string",
-			"description": "session_definitions.busy_break_pred (#2022) — actions matching this predicate ABANDON the session (abort semantics: on_failure + progress record), then proceed. Omit for none.",
+			"description": "Busy-policy break predicate, stored as given; omit for none. spellkave_docs doc=long-running-actions explains the busy policy.",
 			"x-source": "derived"
 		},
 		"legal_moves_csv": {
 			"type": "string",
-			"description": "session_definitions.legal_moves_csv — comma-separated move-template ids `r_session_move` accepts. Omit for the schema default (empty).",
+			"description": "Comma-separated move-template ids stored on the row, default ''; not checked by validation.",
 			"x-source": "derived"
 		},
 		"initial_state": {
 			"type": "string",
-			"description": "session_definitions.initial_state (JSON). Omit for the schema default (empty).",
+			"description": "Initial state as JSON text stored on the row, default ''; not checked by validation.",
 			"x-source": "derived"
 		},
 		"visibility_policy": {
 			"type": "string",
-			"description": "session_definitions.visibility_policy. Omit for 'Public' (smart default).",
+			"description": "Visibility policy stored on the row, default 'Public'; not checked by validation.",
 			"x-source": "derived"
 		},
 		"stakes_required": {
 			"type": "string",
-			"description": "session_definitions.stakes_required. Omit for the schema default (empty).",
+			"description": "Required stakes stored on the row, default ''; not checked by validation.",
 			"x-source": "derived"
 		},
 		"turn_scheduler_id": {
 			"type": "string",
-			"description": "session_definitions.turn_scheduler_id — FK into an ALREADY-authored turn_scheduler row (ADR-0037 D-3/D-4, e.g. a RolledOrder d20 initiative). Omit for the world-active scheduler (schema default: empty).",
+			"description": "Turn scheduler id, e.g. 'aoe_blast/initiative'; default '' for none, which spellkave_docs doc=long-running-actions keeps for clock-only sessions, not combat. Validation refuses an id with no turn_scheduler row (MF-VAL-241); write one with spellkave_write_rows, kind 'turn_scheduler'. Validation looks for the turn_scheduler row in the scratch workspace only, not in the active target (MF-VAL-241).",
 			"x-source": "derived"
 		},
 		"auto_join_on_targeting": {
 			"type": "boolean",
-			"description": "session_definitions.auto_join_on_targeting (ADR-0037 D-7). Omit for the schema default (false).",
+			"description": "auto_join_on_targeting flag stored on the row, default false.",
 			"x-source": "derived"
 		},
 		"combat_grid_blueprint_id": {
 			"type": "string",
-			"description": "session_definitions.combat_grid_blueprint_id — FK into an ALREADY-authored combat_grid_blueprint row (ADR-0045/0052 tactical grid). Omit for no automatic grid (schema default: empty).",
-			"x-source": "derived"
-		},
-		"grid_edge_affordance_template_id": {
-			"type": "string",
-			"description": "Retired in world epoch 3 (MF-VAL-406): set edge_affordance_template_id on the combat_grid_blueprints row instead. A non-empty value is refused.",
-			"x-source": "derived"
-		},
-		"grid_edge_affordance_bindings_json": {
-			"type": "string",
-			"description": "Retired in world epoch 3 (MF-VAL-406): set edge_affordance_bindings_json on the combat_grid_blueprints row instead. A non-empty value is refused.",
+			"description": "Combat grid blueprint id stored on the row, default ''; not checked by validation. spellkave_write_rows writes blueprints, kind 'combat_grid_blueprints'.",
 			"x-source": "derived"
 		},
 		"turn_eligibility_pred": {
 			"type": "string",
-			"description": "session_definitions.turn_eligibility_pred (ADR-0143) — Bool DSL predicate evaluated per participant as `actor` when the turn advances; a false result skips that participant without removing it (it stays targetable and counted). Actor-subject reads only (MF-VAL-334), e.g. \"actor.status('<condition_id>') == false\" or a Bool macro. Omit to hand every participant the turn.",
+			"description": "Bool DSL predicate over each participant as `actor`, e.g. \"actor.status('aoe_blast/prone') == false\"; omit for none. Validation refuses one that does not parse or reads more than the actor, such as world.tick (MF-VAL-334).",
 			"x-source": "derived"
 		},
 		"description": {
 			"type": "string",
-			"description": "session_definitions.description (#1968 first-class column).",
+			"description": "Free-text description stored on the row.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

@@ -1,6 +1,6 @@
 {
   "@spellkave/agent-observability": 0,
-  "@spellkave/author-tools": 77,
+  "@spellkave/author-tools": 74,
   "@spellkave/behaviour": 0,
   "@spellkave/cli-plugin": 0,
   "@spellkave/host": 6,
@@ -11,11 +11,11 @@
   "@spellkave/session": 6,
   "@spellkave/test-lab": 81,
   "@spellkave/tool-authoring": 77,
-  "@spellkave/tool-contracts": 32,
+  "@spellkave/tool-contracts": 30,
   "@spellkave/world-author": 220,
   "@spellkave/world-client": 267,
   "@spellkave/world-events": 0,
-  "@spellkave/world-manifest": 220,
+  "@spellkave/world-manifest": 219,
   "@spellkave/world-map": 1,
   "@spellkave/world-model": 0
 }

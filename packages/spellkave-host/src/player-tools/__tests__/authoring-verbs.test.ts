@@ -12,23 +12,22 @@
 // `bundle` (FIX②b); `spellkave_define_resource` (FIX②a) is the new verb that
 // authors the `aoe_blast/hp` resource pool the worked example itself
 // hand-authors with bespoke bounds (`spellkave_define_behavior` has no bounds/
-// seed params, so it REQUIRES `effect.write.resource` to already exist rather
-// than fabricate numbers). The sequence therefore lands at exactly FOUR write
+// seed params, so it REQUIRES `effect.resource` to already exist rather
+// than fabricate numbers). The sequence therefore lands at five write
 // calls — `spellkave_author_place` → `spellkave_define_resource` →
-// `spellkave_place_entity` / `spellkave_place_actor` (using the FIX① `placements` shape to reproduce the
-// example's 3-at-center + 1-at-fringe split in ONE call) →
+// `spellkave_place` (one call per node to reproduce the example's
+// 3-at-center + 1-at-fringe split) →
 // `spellkave_define_behavior` — plus the existing
-// `spellkave_apply_manifest_delta`, matching the original "259 lines → 4
-// calls" framing even after adding a resource-scaffolding verb.
+// `spellkave_apply_manifest_delta`, instead of the original 259 hand-written lines.
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AuthorToolContext, AuthorWorkspace } from "@spellkave/author-tools";
+import { NO_WRITE_BUNDLE_MESSAGE } from "@spellkave/author-tools";
 import {
 	type AuthorTarget,
-	annotatePlaceToolDef,
 	attachMapLayerToolDef,
 	authorPlaceToolDef,
 	bindActorToolDef,
@@ -51,7 +50,6 @@ import {
 	equipItemToolDef,
 	linkPlacesToolDef,
 	mapGraphToolDef,
-	placeEntityToolDef,
 	QUERY_LIST_PREFERRED_FIELDS,
 	type QueryDetailResult,
 	type QueryListResult,
@@ -61,7 +59,8 @@ import {
 	type QuerySchemaNotFoundResult,
 	type QuerySummaryResult,
 	queryToolDef,
-	placeActorToolDef as rawPlaceActorToolDef,
+	placeToolDef,
+	setMetadataToolDef,
 	setMovementDefaultToolDef,
 	stowItemToolDef,
 	tagEntityToolDef,
@@ -89,21 +88,22 @@ import { createLiveAuthorTarget } from "../../authoring";
 // Keep the older actor-placement scenarios readable while the focused tests
 // below exercise the new explicit `kind` contract directly.
 const spawnToolDef = {
-	...rawPlaceActorToolDef,
+	...placeToolDef,
 	run: (
 		context: AuthorToolContext,
 		params: Record<string, unknown>,
 		callId?: string,
-	): ReturnType<typeof rawPlaceActorToolDef.run> => {
+	): ReturnType<typeof placeToolDef.run> => {
 		const entityDef = params.entity_def;
 		const qualified = typeof entityDef === "string" && entityDef.includes("/");
-		return rawPlaceActorToolDef.run(
+		return placeToolDef.run(
 			context,
 			{
+				as: "actor",
 				...params,
 				kind: (qualified ? "npc" : String(entityDef)) as "player" | "npc" | "item" | "place",
 				...(qualified ? {} : { entity_def: undefined }),
-			},
+			} as Parameters<typeof placeToolDef.run>[1],
 			callId ?? "legacy-actor-placement-test",
 		);
 	},
@@ -168,7 +168,7 @@ function emptyLiveDb(extra: Record<string, { iter(): Iterable<Record<string, unk
 	};
 }
 
-/** Drive the exact 4-call sequence against a genuinely EMPTY workspace; returns the final TOML + call results. */
+/** Drive the fireball write sequence against a genuinely EMPTY workspace; returns the final TOML + call results. */
 async function runFireballSequence(withDescriptions: boolean) {
 	const workspace = fakeWorkspace(null);
 	const applyDelta = async (toml: string) => {
@@ -211,43 +211,44 @@ async function runFireballSequence(withDescriptions: boolean) {
 		"call-2",
 	);
 
-	// FIX① (#1968): ONE spawn call, `placements` splitting the batch across the
-	// example's two nodes — 3 npcs at the center (the caster + two targets), 1 at
-	// the fringe (the bystander the radius-0 selector must exclude).
+	// One placement call per node: 3 npcs at the center (the caster + two
+	// targets), then 1 at the fringe (the bystander the radius-0 selector must
+	// exclude); anonymous keys number on across the two calls.
+	const description = withDescriptions
+		? {
+				description:
+					"Fireball proof cast: npc_1 is the caster (mage); npc_2/npc_3 stand in for the two " +
+					"goblin targets at center; npc_4 is the bystander control at the fringe.",
+			}
+		: {};
 	const spawnResult = await spawnToolDef.run(
 		context,
-		{
-			bundle: "aoe_blast",
-			entity_def: "npc",
-			placements: [
-				{ at: "aoe_blast/arena/center", count: 3 },
-				{ at: "aoe_blast/arena/fringe", count: 1 },
-			],
-			...(withDescriptions
-				? {
-						description:
-							"Fireball proof cast: npc_1 is the caster (mage); npc_2/npc_3 stand in for the two " +
-							"goblin targets at center; npc_4 is the bystander control at the fringe.",
-					}
-				: {}),
-		},
+		{ bundle: "aoe_blast", entity_def: "npc", at: "aoe_blast/arena/center", count: 3, ...description },
 		"call-3",
 	);
-	const entityKeys = (spawnResult.details as VerbResult).entity_keys as string[];
+	const fringeResult = await spawnToolDef.run(
+		context,
+		{ bundle: "aoe_blast", entity_def: "npc", at: "aoe_blast/arena/fringe", ...description },
+		"call-3b",
+	);
+	const entityKeys = [
+		...((spawnResult.details as VerbResult).entity_keys as string[]),
+		...((fringeResult.details as VerbResult).entity_keys as string[]),
+	];
 
 	const behaviorResult = await defineBehaviorToolDef.run(
 		context,
 		{
 			bundle: "aoe_blast",
 			id: "firebloom",
-			grant_to: entityKeys[0] as string,
-			offered_when: { reach: "same_node" },
+			grant_to: [entityKeys[0] as string],
 			action_class: "spell",
 			effect: {
-				primitive: "ForEachActorInRadius",
+				primitive: "ModifyResource",
+				resource: "aoe_blast/hp",
+				delta: "-d6",
 				shape: { id: "core/area/node_ball", radius: 0 },
 				per_target_gate: "d20 < 13",
-				write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d6" },
 			},
 			...(withDescriptions
 				? {
@@ -260,7 +261,7 @@ async function runFireballSequence(withDescriptions: boolean) {
 	);
 
 	const finalToml = workspace.current();
-	if (finalToml === null) throw new Error("expected a persisted manifest after the 4 write calls");
+	if (finalToml === null) throw new Error("expected a persisted manifest after the write calls");
 
 	const deltaResult = await defineBehaviorApplyDelta(context, finalToml);
 	void deltaResult;
@@ -269,6 +270,7 @@ async function runFireballSequence(withDescriptions: boolean) {
 		placeResult,
 		resourceResult,
 		spawnResult,
+		fringeResult,
 		behaviorResult,
 		entityKeys,
 		finalToml,
@@ -353,15 +355,16 @@ function expectRowsMatch(
 // 1. The acceptance proof: 4 calls → validates clean → semantically equivalent.
 // ---------------------------------------------------------------------------
 
-describe("the fireball 4-call sequence reproduces the aoe-damage-spell worked example (#1968 PoC acceptance)", () => {
-	it("validates with zero diagnostics after all 4 write calls, starting from an EMPTY workspace", async () => {
-		const { placeResult, resourceResult, spawnResult, behaviorResult } =
+describe("the fireball write sequence reproduces the aoe-damage-spell worked example (#1968 PoC acceptance)", () => {
+	it("validates with zero diagnostics after all write calls, starting from an EMPTY workspace", async () => {
+		const { placeResult, resourceResult, spawnResult, fringeResult, behaviorResult } =
 			await runFireballSequence(false);
 		expect((placeResult.details as VerbResult).ok, JSON.stringify(placeResult.details)).toBe(true);
 		expect((resourceResult.details as VerbResult).ok, JSON.stringify(resourceResult.details)).toBe(
 			true,
 		);
 		expect((spawnResult.details as VerbResult).ok, JSON.stringify(spawnResult.details)).toBe(true);
+		expect((fringeResult.details as VerbResult).ok, JSON.stringify(fringeResult.details)).toBe(true);
 		expect((behaviorResult.details as VerbResult).ok, JSON.stringify(behaviorResult.details)).toBe(
 			true,
 		);
@@ -598,7 +601,7 @@ describe("the fireball 4-call sequence reproduces the aoe-damage-spell worked ex
 // ---------------------------------------------------------------------------
 
 describe("ergonomics negatives — errors name the offending parameter, never a TOML line number", () => {
-	it("spellkave_place_entity: a dangling entity_def names the `entity_def` param", async () => {
+	it("spellkave_place: a dangling entity_def names the `entity_def` param", async () => {
 		const workspace = fakeWorkspace(null);
 		await authorPlaceToolDef.run(
 			contextWith({ workspace }),
@@ -623,7 +626,7 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 		).rejects.toThrow(/`entity_def`/);
 	});
 
-	it("spellkave_place_entity: a dangling `at` names the `at` param", async () => {
+	it("spellkave_place: a dangling `at` names the `at` param", async () => {
 		const workspace = fakeWorkspace(null);
 		await expect(
 			spawnToolDef.run(
@@ -634,121 +637,7 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 		).rejects.toThrow(/`at`/);
 	});
 
-	it("spellkave_place_*: both `at` and `placements` set is rejected, naming both shapes", async () => {
-		const workspace = fakeWorkspace(null);
-		await expect(
-			spawnToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					entity_def: "npc",
-					at: "aoe_blast/arena/center",
-					placements: [{ at: "aoe_blast/arena/fringe" }],
-				},
-				"spawn",
-			),
-		).rejects.toThrow(/`placements`/);
-	});
-
-	it("spellkave_place_*: neither `at` nor `placements` set is rejected", async () => {
-		const workspace = fakeWorkspace(null);
-		await expect(
-			spawnToolDef.run(
-				contextWith({ workspace }),
-				{ bundle: "aoe_blast", entity_def: "npc" },
-				"spawn",
-			),
-		).rejects.toThrow(/`at`/);
-	});
-
-	it("spellkave_place_entity: `placements` splits ONE call across multiple nodes (FIX①, #1968)", async () => {
-		const workspace = fakeWorkspace(null);
-		await authorPlaceToolDef.run(
-			contextWith({ workspace }),
-			{
-				bundle: "aoe_blast",
-				nodes: [{ id: "aoe_blast/arena/center" }, { id: "aoe_blast/arena/fringe" }],
-				edges: [],
-			},
-			"place",
-		);
-		const result = await spawnToolDef.run(
-			contextWith({ workspace }),
-			{
-				bundle: "aoe_blast",
-				entity_def: "npc",
-				placements: [
-					{ at: "aoe_blast/arena/center", count: 3 },
-					{ at: "aoe_blast/arena/fringe", count: 1 },
-				],
-			},
-			"spawn",
-		);
-		expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
-		const toml = workspace.current();
-		expect(toml).not.toBeNull();
-		const manifest = inspectManifest(toml ?? "").manifest as Record<string, unknown>;
-		expect(
-			tableRows(manifest, "entities").filter((r) => r.place_node_id === "aoe_blast/arena/center"),
-		).toHaveLength(3);
-		expect(
-			tableRows(manifest, "entities").filter((r) => r.place_node_id === "aoe_blast/arena/fringe"),
-		).toHaveLength(1);
-	});
-
-	it("spellkave_define_behavior: an unsupported effect.primitive fails loudly naming the PoC boundary", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "other",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						// biome-ignore lint/suspicious/noExplicitAny: exercising the closed-enum boundary from outside its type
-						primitive: "SomeOtherPrimitive" as any,
-						shape: { id: "core/area/node_ball", radius: 0 },
-						write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/PoC boundary/);
-	});
-
-	it("spellkave_define_behavior: an unsupported write.primitive fails loudly naming the PoC boundary", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "other",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/node_ball", radius: 0 },
-						write: {
-							// biome-ignore lint/suspicious/noExplicitAny: exercising the closed-enum boundary from outside its type
-							primitive: "SomeOtherWrite" as any,
-							resource: "aoe_blast/hp",
-							delta: "-d4",
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/PoC boundary/);
-	});
-
-	it("spellkave_define_behavior: invalid DSL in effect.write.delta maps the diagnostic to `effect.write.delta`", async () => {
+	it("spellkave_define_behavior: invalid DSL in effect.delta maps the diagnostic to `effect.delta`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		const result = await defineBehaviorToolDef.run(
@@ -756,17 +645,13 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 			{
 				bundle: "aoe_blast",
 				id: "broken",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "not dsl at all !!!",
 					shape: { id: "core/area/node_ball", radius: 0 },
-					write: {
-						primitive: "ModifyResource",
-						resource: "aoe_blast/hp",
-						delta: "not dsl at all !!!",
-					},
 				},
 			},
 			"behavior",
@@ -774,13 +659,13 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 		const details = result.details as VerbResult;
 		expect(details.ok).toBe(false);
 		expect(details.diagnostics?.length ?? 0).toBeGreaterThan(0);
-		const mapped = details.diagnostics?.find((d) => d.param === "effect.write.delta");
+		const mapped = details.diagnostics?.find((d) => d.param === "effect.delta");
 		expect(mapped, JSON.stringify(details.diagnostics)).toBeDefined();
 		// NOT persisted.
 		expect(workspace.current()).toBe(finalToml);
 	});
 
-	it("spellkave_define_behavior: effect.write.resource must already exist — never auto-created, error names the param", async () => {
+	it("spellkave_define_behavior: effect.resource must already exist — never auto-created, error names the param", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -789,42 +674,18 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 				{
 					bundle: "aoe_blast",
 					id: "other",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						resource: "aoe_blast/mana",
+						delta: "-d4",
 						shape: { id: "core/area/node_ball", radius: 0 },
-						write: { primitive: "ModifyResource", resource: "aoe_blast/mana", delta: "-d4" },
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.resource`/);
-	});
-
-	it("spellkave_define_behavior: an unsupported offered_when.reach fails loudly naming the PoC boundary", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "other",
-					grant_to: entityKeys[0] as string,
-					// biome-ignore lint/suspicious/noExplicitAny: exercising the closed-enum boundary from outside its type
-					offered_when: { reach: "ranged" as any },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/node_ball", radius: 0 },
-						write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/PoC boundary/);
+		).rejects.toThrow(/`effect\.resource`/);
 	});
 
 	it("spellkave_author_place: nodes sharing no common place_graph fails loudly naming `nodes`", async () => {
@@ -1343,7 +1204,7 @@ describe("spellkave_query — kind+id detail shape (#1968 definition-lookup gap,
 			{
 				kind: "affordance_templates",
 				id: "core/inspect/affordance",
-				target: "live",
+				source: "live",
 				refs: "outbound",
 			},
 			"query",
@@ -1733,9 +1594,9 @@ describe("spellkave_query — no-`kind` summary shape (former spellkave_manifest
 			bundle_ids: [],
 			row_kinds: {},
 		});
-		expect(summary.guidance).toContain("spellkave_connect");
+		expect(summary.guidance).toContain("Only the scratch workspace was read");
 		expect(summary.guidance).toContain("author.target");
-		expect(summary.guidance).toContain("spellkave_config");
+		expect(summary.guidance).not.toMatch(/spellkave_connect|spellkave_config/);
 		expect(summary.guidance).toContain(".spellkave/config.toml");
 		expect(summary.guidance).toContain("SPELLKAVE_AUTHOR_LOCAL_TARGET");
 	});
@@ -1763,11 +1624,11 @@ describe("spellkave_query — no-`kind` summary shape (former spellkave_manifest
 		expect(list.guidance).toContain("sk config set --project author.target");
 	});
 
-	it('does not include guidance for explicit `target: "workspace"`, even when empty', async () => {
+	it('does not include guidance for explicit `source: "workspace"`, even when empty', async () => {
 		const workspace = fakeWorkspace(null);
 		const result = await queryToolDef.run(
 			contextWith({ workspace }),
-			{ target: "workspace", kind: "resource_definitions" },
+			{ source: "workspace", kind: "resource_definitions" },
 			"query",
 		);
 		const list = result.details as QueryListResult;
@@ -1787,17 +1648,17 @@ describe("spellkave_query — no-`kind` summary shape (former spellkave_manifest
 		const text = result.content.find(
 			(block): block is { type: "text"; text: string } => block.type === "text",
 		)?.text;
-		expect(text).toContain("spellkave_connect");
+		expect(text).toContain("Only the scratch workspace was read");
 		const details = result.details as { guidance?: string; inventory: string };
 		expect(details.guidance).toContain("sk config set --project author.target");
 		expect(details.inventory).toContain(".spellkave/config.toml");
 	});
 
-	it('map_graph does not add guidance for explicit `target: "workspace"`', async () => {
+	it('map_graph does not add guidance for explicit `source: "workspace"`', async () => {
 		const workspace = fakeWorkspace(null);
 		const result = await mapGraphToolDef.run(
 			contextWith({ workspace }),
-			{ target: "workspace" },
+			{ source: "workspace" },
 			"map-graph",
 			{ node: nodeToolCapability },
 		);
@@ -2095,100 +1956,11 @@ describe("spellkave_query — schema shape (retires `spellkave-author schema man
 		// No workspace content, no target, no db: still answers in full.
 		const result = await queryToolDef.run(
 			emptyContext(),
-			{ schema: true, kind: "capability_definitions", target: "live" },
+			{ schema: true, kind: "capability_definitions", source: "live" },
 			"query",
 		);
-		// `target: "live"` would throw on any row-reading shape (nothing is wired).
+		// `source: "live"` would throw on any row-reading shape (nothing is wired).
 		expect((result.details as QuerySchemaKindResult).found).toBe(true);
-	});
-});
-
-// ---------------------------------------------------------------------------
-// #1968 combat-sim finding A1: `action_class` has NO default (Rust
-// `action_definition_tag.tag` is a required String) — omitting it used to
-// silently author a `tag: undefined` row, corrupting the workspace and
-// surfacing only at the NEXT call as an opaque wasm-level parse error naming
-// neither the offending call nor `action_class`. A graceful named-param
-// error at call time closes the gap: no wasm-level failure, ever.
-// ---------------------------------------------------------------------------
-
-describe("spellkave_define_behavior — A1: action_class has no default", () => {
-	it("omitting action_class (and tags) throws a named-param error, never a corrupt row", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		const paramsWithoutActionClass: Record<string, unknown> = {
-			bundle: "aoe_blast",
-			id: "no_action_class",
-			grant_to: entityKeys[0] as string,
-			offered_when: { reach: "same_node" },
-			effect: {
-				primitive: "ForEachActorInRadius",
-				shape: { id: "core/area/node_ball", radius: 0 },
-				write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
-			},
-		};
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				// biome-ignore lint/suspicious/noExplicitAny: exercising the runtime guard from outside TypeBox's static type (a caller that bypasses/skips the JSON Schema, e.g. a raw script)
-				paramsWithoutActionClass as any,
-				"behavior",
-			),
-		).rejects.toThrow(/action_class is required.*offending param is `action_class`/s);
-		// The workspace must be BYTE-UNCHANGED — no partial/corrupt row landed.
-		expect(workspace.current()).toBe(finalToml);
-	});
-
-	it("an empty-string action_class is treated the same as omitted (throws, never authors a blank tag)", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "blank_action_class",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/node_ball", radius: 0 },
-						write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`action_class`/);
-	});
-
-	it("action_class omitted but `tags` set is VALID — `tags` fully substitutes for it", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		const paramsWithTagsOnly: Record<string, unknown> = {
-			bundle: "aoe_blast",
-			id: "tags_only",
-			grant_to: entityKeys[0] as string,
-			offered_when: { reach: "same_node" },
-			tags: ["aoe_blast.spell", "aoe_blast.fire"],
-			effect: {
-				primitive: "ForEachActorInRadius",
-				shape: { id: "core/area/node_ball", radius: 0 },
-				write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
-			},
-		};
-		const result = await defineBehaviorToolDef.run(
-			contextWith({ workspace }),
-			// biome-ignore lint/suspicious/noExplicitAny: `action_class` genuinely omitted — `tags` covers it
-			paramsWithTagsOnly as any,
-			"behavior",
-		);
-		expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
-		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
-		const actionTags = tableRows(manifest, "action_definition_tag").filter(
-			(r) => r.action_id === "aoe_blast/cast_tags_only",
-		);
-		expect(actionTags.map((r) => r.tag).sort()).toEqual(["aoe_blast.fire", "aoe_blast.spell"]);
 	});
 });
 
@@ -2196,7 +1968,7 @@ describe("spellkave_define_behavior — A1: action_class has no default", () => 
 // #1968 combat-sim finding B4: `grant_to` had no multi-actor grant param —
 // "author once, grant twice" (two mechanically-identical monsters sharing
 // one scimitar) needed a SECOND spellkave_write_rows call on
-// actor_capabilities. `grant_to: string | string[]` closes it: the
+// actor_capabilities. `grant_to` as an array closes it: the
 // capability/action/affordance/outcome/consequence cluster is still
 // authored exactly ONCE, but every entity_key in the array gets its OWN
 // actor_capabilities grant + spatial_niche_attachments row.
@@ -2263,13 +2035,13 @@ describe("spellkave_define_behavior — B4: multi-actor grant_to", () => {
 				bundle: "goblin_camp",
 				id: "scimitar",
 				grant_to: [casterA, casterB],
-				offered_when: { reach: "same_node" },
 				action_class: "weapon",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "goblin_camp/hp",
+					delta: "-1",
 					shape: { id: "core/area/node_ball", radius: 0 },
 					per_target_gate: "",
-					write: { primitive: "ModifyResource", resource: "goblin_camp/hp", delta: "-1" },
 				},
 			},
 			"behavior",
@@ -2303,14 +2075,14 @@ describe("spellkave_define_behavior — B4: multi-actor grant_to", () => {
 			{
 				bundle: "goblin_camp",
 				id: "dagger",
-				grant_to: casterA,
-				offered_when: { reach: "same_node" },
+				grant_to: [casterA],
 				action_class: "weapon",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "goblin_camp/hp",
+					delta: "-1",
 					shape: { id: "core/area/node_ball", radius: 0 },
 					per_target_gate: "",
-					write: { primitive: "ModifyResource", resource: "goblin_camp/hp", delta: "-1" },
 				},
 			},
 			"behavior",
@@ -2330,13 +2102,13 @@ describe("spellkave_define_behavior — B4: multi-actor grant_to", () => {
 		const params = {
 			bundle: "goblin_camp",
 			id: "scimitar",
-			offered_when: { reach: "same_node" as const },
 			action_class: "weapon",
 			effect: {
-				primitive: "ForEachActorInRadius" as const,
+				primitive: "ModifyResource" as const,
+				resource: "goblin_camp/hp",
+				delta: "-1",
 				shape: { id: "core/area/node_ball" as const, radius: 0 },
 				per_target_gate: "",
-				write: { primitive: "ModifyResource" as const, resource: "goblin_camp/hp", delta: "-1" },
 			},
 		};
 		await defineBehaviorToolDef.run(
@@ -2374,13 +2146,13 @@ describe("spellkave_define_behavior — B4: multi-actor grant_to", () => {
 					bundle: "goblin_camp",
 					id: "empty_grant",
 					grant_to: [],
-					offered_when: { reach: "same_node" },
 					action_class: "weapon",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						resource: "goblin_camp/hp",
+						delta: "-1",
 						shape: { id: "core/area/node_ball", radius: 0 },
 						per_target_gate: "",
-						write: { primitive: "ModifyResource", resource: "goblin_camp/hp", delta: "-1" },
 					},
 				},
 				"behavior",
@@ -2403,14 +2175,14 @@ describe("spellkave_define_behavior — cost.pool auto-creates a resource_defini
 			{
 				bundle: "aoe_blast",
 				id: "sparkbolt",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				cost: { pool: "aoe_blast/spell_slot_1", amount: 1 },
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-d4",
 					shape: { id: "core/area/node_ball", radius: 0 },
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
 				},
 			},
 			"behavior",
@@ -2434,7 +2206,7 @@ describe("spellkave_define_behavior — cost.pool auto-creates a resource_defini
 });
 
 // ---------------------------------------------------------------------------
-// 5b. spellkave_define_behavior — US9 VERB EXPANSION (#1968): effect.write.
+// 5b. spellkave_define_behavior — US9 VERB EXPANSION (#1968): effect.
 //     primitive gains 'Spawn' (Brief 26 EffectPrimitive::Spawn) and 'Inscribe'
 //     (the raw FrameWriteOp::Inscribe trace idiom), plus offered_when.target
 //     ('self'|'place') — the "relieve yourself on the ground" acceptance
@@ -2467,12 +2239,12 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 			{
 				bundle: "aoe_blast",
 				id: "relieve",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node", target: "place" },
+				grant_to: [entityKeys[0] as string],
+				offered_when: { target: "place" },
 				action_class: "always_available",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "Spawn", entity_def: "aoe_blast/item/puddle" },
+					primitive: "Spawn",
+					entity_def: "aoe_blast/item/puddle",
 				},
 			},
 			"behavior",
@@ -2504,16 +2276,13 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 			{
 				bundle: "aoe_blast",
 				id: "mark_ground",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node", target: "place" },
+				grant_to: [entityKeys[0] as string],
+				offered_when: { target: "place" },
 				action_class: "always_available",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "Inscribe",
-						trace_kind: "puddle_mark",
-						content: '{"action":"relieve"}',
-					},
+					primitive: "Inscribe",
+					trace_kind: "puddle_mark",
+					content: '{"action":"relieve"}',
 				},
 			},
 			"behavior",
@@ -2551,17 +2320,17 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 				{
 					bundle: "aoe_blast",
 					id: "self_spawn",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "self" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "self" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "Spawn", entity_def: "aoe_blast/item/puddle" },
+						primitive: "Spawn",
+						entity_def: "aoe_blast/item/puddle",
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/self-targeted needs a cost pool.*target: "place"/);
+		).rejects.toThrow(/needs a `cost`.*target 'place'/);
 		// NOT persisted — the hint fires before the manifest is touched.
 		expect(workspace.current()).toBe(beforeHint);
 	});
@@ -2575,13 +2344,13 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 			{
 				bundle: "aoe_blast",
 				id: "self_spawn",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node", target: "self" },
+				grant_to: [entityKeys[0] as string],
+				offered_when: { target: "self" },
 				action_class: "spell",
 				cost: { pool: "aoe_blast/spell_slot_1", amount: 1 },
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "Spawn", entity_def: "aoe_blast/item/puddle" },
+					primitive: "Spawn",
+					entity_def: "aoe_blast/item/puddle",
 				},
 			},
 			"behavior",
@@ -2600,7 +2369,7 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 		).toBe(true);
 	});
 
-	it("effect.write.primitive 'Spawn'/'Inscribe' without offered_when.target names `offered_when.target`", async () => {
+	it("effect.primitive 'Spawn'/'Inscribe' without offered_when.target names `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -2609,12 +2378,12 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 				{
 					bundle: "aoe_blast",
 					id: "untargeted",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "Inscribe", trace_kind: "x", content: "{}" },
+						primitive: "Inscribe",
+						trace_kind: "x",
+						content: "{}",
 					},
 				},
 				"behavior",
@@ -2622,7 +2391,7 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 		).rejects.toThrow(/`offered_when\.target`/);
 	});
 
-	it("target: 'place' + ModifyResource is an unsupported combo, names `effect.write.primitive`", async () => {
+	it("target: 'place' + ModifyResource is an unsupported combo, names `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -2631,44 +2400,22 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 				{
 					bundle: "aoe_blast",
 					id: "bad_place",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "place" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						resource: "aoe_blast/hp",
+						delta: "-d4",
 						shape: { id: "core/area/node_ball", radius: 0 },
-						write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.primitive`/);
+		).rejects.toThrow(/`offered_when\.target`/);
 	});
 
-	it("effect.shape set alongside a place/self write.primitive is rejected, naming `effect.shape`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/node_ball", radius: 0 },
-						write: { primitive: "Inscribe", trace_kind: "x", content: "{}" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.shape`/);
-	});
-
-	it("Spawn's entity_def must already exist — never auto-created, error names `effect.write.entity_def`", async () => {
+	it("Spawn's entity_def must already exist — never auto-created, error names `effect.entity_def`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -2677,17 +2424,17 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 				{
 					bundle: "aoe_blast",
 					id: "dangling_spawn",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "place" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "Spawn", entity_def: "aoe_blast/item/nonexistent" },
+						primitive: "Spawn",
+						entity_def: "aoe_blast/item/nonexistent",
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.entity_def`/);
+		).rejects.toThrow(/`effect\.entity_def`/);
 	});
 });
 
@@ -2709,13 +2456,13 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 			{
 				bundle: "aoe_blast",
 				id: "poke",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-d4",
 					per_target_gate: "d20 >= 13",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
 				},
 			},
 			"behavior-single-target",
@@ -2753,13 +2500,13 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 				display_name: "Cast Smite",
 				description: "A single-target divine strike.",
 				tags: ["aoe_blast.spell", "aoe_blast.damage.radiant"],
-				grant_to: caster,
-				offered_when: { reach: "same_node" },
+				grant_to: [caster],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-2d6",
 					per_target_gate: "d20 >= 13",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-2d6" },
 				},
 			},
 			"behavior-equivalence",
@@ -2870,13 +2617,13 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 				bundle: "aoe_blast",
 				id: "jab",
 				capability_id: "aoe_blast/spell/jab-override",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				tags: ["aoe_blast.spell", "aoe_blast.level-1"],
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-d4",
 				},
 			},
 			"behavior-tags",
@@ -2913,12 +2660,12 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 				bundle: "aoe_blast",
 				id: "circle_of_death",
 				display_name: "Cast Circle of Death",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-8d8" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-8d8",
 				},
 			},
 			"behavior-display-name",
@@ -2940,12 +2687,12 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 				bundle: "aoe_blast",
 				id: "hex_strike",
 				action_prefix: "",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "buff",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-1d6" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-1d6",
 				},
 			},
 			"behavior-action-prefix",
@@ -2996,12 +2743,12 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 				id: "reuse_cap",
 				capability_id: "aoe_blast/spell/preexisting",
 				emit_capability: false,
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-1d4" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-1d4",
 				},
 			},
 			"behavior-reuse-cap",
@@ -3030,13 +2777,14 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 			{
 				bundle: "aoe_blast",
 				id: "melee_swing",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node", range_m: 1.524 },
+				grant_to: [entityKeys[0] as string],
+				offered_when: { range_m: 1.524 },
 				action_class: "monster-action",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-1d6",
 					per_target_gate: "d20 >= 13",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-1d6" },
 				},
 			},
 			"behavior-range-m",
@@ -3057,12 +2805,12 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 			{
 				bundle: "aoe_blast",
 				id: "touch_range",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-1d4" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-1d4",
 				},
 			},
 			"behavior-range-m-default",
@@ -3112,18 +2860,14 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 				// derived `srd/spell/*`) sidesteps MF-VAL-264 (#835's catalog-binding
 				// convention warning, `srd/spell/*`-scoped only — unrelated to this test).
 				capability_id: "srd/monster-action/rend_twice",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "monster-action",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "ModifyResource",
-						attacks: [
-							{ delta: "cond(d20 >= 11, 0 - (1d8 + 5), 0)", label: "Rend" },
-							{ delta: "cond(d20 >= 11, 0 - (1d8 + 5), 0)", label: "Rend" },
-						],
-					},
+					primitive: "ModifyResource",
+					attacks: [
+						{ delta: "cond(d20 >= 11, 0 - (1d8 + 5), 0)", label: "Rend" },
+						{ delta: "cond(d20 >= 11, 0 - (1d8 + 5), 0)", label: "Rend" },
+					],
 				},
 			},
 			"behavior-attacks",
@@ -3169,12 +2913,11 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 				// srd/monster-action/*, not the derived srd/spell/* — sidesteps MF-VAL-264
 				// (#835's catalog-binding convention warning), unrelated to this test.
 				capability_id: "srd/monster-action/bear_multiattack",
-				grant_to: caster,
-				offered_when: { reach: "same_node" },
+				grant_to: [caster],
 				action_class: "monster-action",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", attacks },
+					primitive: "ModifyResource",
+					attacks,
 				},
 			},
 			"behavior-attacks-equivalence",
@@ -3227,13 +2970,12 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 				{
 					bundle: "aoe_blast",
 					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "monster-action",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						attacks: [{ delta: "0 - 1d6" }],
 						shape: { id: "core/area/sphere", radius: 10 },
-						write: { primitive: "ModifyResource", attacks: [{ delta: "0 - 1d6" }] },
 					},
 				},
 				"behavior",
@@ -3250,40 +2992,17 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 				{
 					bundle: "aoe_blast",
 					id: "bad_gate",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "monster-action",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						attacks: [{ delta: "0 - 1d6" }],
 						per_target_gate: "d20 >= 10",
-						write: { primitive: "ModifyResource", attacks: [{ delta: "0 - 1d6" }] },
 					},
 				},
 				"behavior",
 			),
 		).rejects.toThrow(/`effect\.per_target_gate`/);
-	});
-
-	it("an empty attacks array is rejected, naming `effect.write.attacks`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_empty",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "monster-action",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "ModifyResource", attacks: [] },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.attacks`/);
 	});
 
 	it("workspace idempotency: re-authoring the SAME bundle+id with a DIFFERENT attacks count replaces the frame_write set, not appends", async () => {
@@ -3296,8 +3015,7 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 			// srd/monster-action/*, not the derived srd/spell/* — sidesteps MF-VAL-264
 			// (#835's catalog-binding convention warning), unrelated to this test.
 			capability_id: "srd/monster-action/growing_multiattack",
-			grant_to: entityKeys[0] as string,
-			offered_when: { reach: "same_node" as const },
+			grant_to: [entityKeys[0] as string],
 			action_class: "monster-action",
 		};
 		await defineBehaviorToolDef.run(
@@ -3305,8 +3023,8 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 			{
 				...base,
 				effect: {
-					primitive: "ForEachActorInRadius" as const,
-					write: { primitive: "ModifyResource" as const, attacks: [{ delta: "0 - 1d6" }] },
+					primitive: "ModifyResource" as const,
+					attacks: [{ delta: "0 - 1d6" }],
 				},
 			},
 			"run-1",
@@ -3316,11 +3034,8 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 			{
 				...base,
 				effect: {
-					primitive: "ForEachActorInRadius" as const,
-					write: {
-						primitive: "ModifyResource" as const,
-						attacks: [{ delta: "0 - 1d6" }, { delta: "0 - 1d4" }, { delta: "0 - 1d4" }],
-					},
+					primitive: "ModifyResource" as const,
+					attacks: [{ delta: "0 - 1d6" }, { delta: "0 - 1d4" }, { delta: "0 - 1d4" }],
 				},
 			},
 			"run-2",
@@ -3365,13 +3080,13 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 			{
 				bundle: "aoe_blast",
 				id: "owlbear_rend",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "monster-action",
 				bind_to_definition: "aoe_blast/monster/owlbear",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-2d8" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-2d8",
 				},
 			},
 			"behavior-bind",
@@ -3398,14 +3113,14 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 			{
 				bundle: "aoe_blast",
 				id: "polar_bear_rend",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "monster-action",
 				bind_to_definition: "aoe_blast/monster/polar-bear",
 				def_instance: { entity_key: "aoe_blast/polar-bear-def", name: "Polar Bear (def-instance)" },
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-2d8" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-2d8",
 				},
 			},
 			"behavior-def-instance",
@@ -3447,8 +3162,7 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 			{
 				bundle: "aoe_blast",
 				id: "skeleton_sword",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "monster-action",
 				bind_to_definition: "aoe_blast/monster/skeleton",
 				def_instance: {
@@ -3457,8 +3171,9 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 					node: "aoe_blast/arena/fringe",
 				},
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-1d6" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-1d6",
 				},
 			},
 			"behavior-def-instance-node",
@@ -3480,13 +3195,13 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 				{
 					bundle: "aoe_blast",
 					id: "no_bind",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "monster-action",
 					def_instance: { entity_key: "aoe_blast/orphan-def", name: "Orphan" },
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-1d6" },
+						primitive: "ModifyResource",
+						resource: "aoe_blast/hp",
+						delta: "-1d6",
 					},
 				},
 				"behavior",
@@ -3505,14 +3220,14 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 				bundle: "aoe_blast",
 				id: "wyrm_bite",
 				capability_id: "aoe_blast/monster-action/wyrm_bite",
-				grant_to: caster,
-				offered_when: { reach: "same_node" },
+				grant_to: [caster],
 				action_class: "monster-action",
 				bind_to_definition: "aoe_blast/monster/dragonwyrm",
 				def_instance: { entity_key: "aoe_blast/wyrm-def", name: "Dragonwyrm (def-instance)" },
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-3d6" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-3d6",
 				},
 			},
 			"behavior-def-binding-equivalence",
@@ -3579,14 +3294,14 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 		const params = {
 			bundle: "aoe_blast",
 			id: "zombie_slam",
-			grant_to: entityKeys[0] as string,
-			offered_when: { reach: "same_node" as const },
+			grant_to: [entityKeys[0] as string],
 			action_class: "monster-action",
 			bind_to_definition: "aoe_blast/monster/zombie",
 			def_instance: { entity_key: "aoe_blast/zombie-def", name: "Zombie (def-instance)" },
 			effect: {
-				primitive: "ForEachActorInRadius" as const,
-				write: { primitive: "ModifyResource" as const, resource: "aoe_blast/hp", delta: "-1d8" },
+				primitive: "ModifyResource" as const,
+				resource: "aoe_blast/hp",
+				delta: "-1d8",
 			},
 		};
 		await defineBehaviorToolDef.run(contextWith({ workspace }), params, "run-1");
@@ -3639,13 +3354,12 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 			{
 				bundle: "aoe_blast",
 				id: "hex",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ApplyStatus",
+					condition: "aoe_blast/condition/hexed",
 					per_target_gate: "roll_under(d20, 13)",
-					write: { primitive: "ApplyStatus", condition: "aoe_blast/condition/hexed" },
 				},
 			},
 			"behavior",
@@ -3677,12 +3391,11 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 			{
 				bundle: "aoe_blast",
 				id: "cure",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "RemoveCondition", condition: "aoe_blast/condition/poisoned" },
+					primitive: "RemoveCondition",
+					condition: "aoe_blast/condition/poisoned",
 				},
 			},
 			"behavior",
@@ -3707,16 +3420,12 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 			{
 				bundle: "aoe_blast",
 				id: "cure_exact",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "RemoveCondition",
-						condition: "aoe_blast/condition/poisoned",
-						remove_source: "aoe_blast/cast_venom",
-					},
+					primitive: "RemoveCondition",
+					condition: "aoe_blast/condition/poisoned",
+					remove_source: "aoe_blast/cast_venom",
 				},
 			},
 			"behavior",
@@ -3731,26 +3440,7 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 		expect(remove.source_match).toEqual({ Exact: "aoe_blast/cast_venom" });
 	});
 
-	it("effect.write.condition is required for ApplyStatus/RemoveCondition, error names `effect.write.condition`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_condition",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: { primitive: "ForEachActorInRadius", write: { primitive: "ApplyStatus" } },
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.condition`/);
-	});
-
-	it("a dangling effect.write.condition ref is rejected before persisting, naming `effect.write.condition`", async () => {
+	it("a dangling effect.condition ref is rejected before persisting, naming `effect.condition`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -3759,44 +3449,19 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 				{
 					bundle: "aoe_blast",
 					id: "dangling",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "ApplyStatus", condition: "aoe_blast/condition/nonexistent" },
+						primitive: "ApplyStatus",
+						condition: "aoe_blast/condition/nonexistent",
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.condition`/);
+		).rejects.toThrow(/`effect\.condition`/);
 	});
 
-	it("effect.shape set alongside ApplyStatus is rejected, naming `effect.shape` (no aoe condition pulse is wired)", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await seedCondition(workspace, "condition/hexed");
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/sphere", radius: 10 },
-						write: { primitive: "ApplyStatus", condition: "aoe_blast/condition/hexed" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.shape`/);
-	});
-
-	it("offered_when.target 'place' + ApplyStatus is an unsupported combo, names `effect.write.primitive`", async () => {
+	it("offered_when.target 'place' + ApplyStatus is an unsupported combo, names `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await seedCondition(workspace, "condition/hexed");
@@ -3806,17 +3471,17 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 				{
 					bundle: "aoe_blast",
 					id: "bad_place",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "place" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "ApplyStatus", condition: "aoe_blast/condition/hexed" },
+						primitive: "ApplyStatus",
+						condition: "aoe_blast/condition/hexed",
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.primitive`/);
+		).rejects.toThrow(/`offered_when\.target`/);
 	});
 });
 
@@ -3835,12 +3500,11 @@ describe("spellkave_define_behavior — EnvState (#1968 verb-UX round 4)", () =>
 			{
 				bundle: "aoe_blast",
 				id: "darkness",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "EnvState", env_state_id: "aoe_blast/darkness" },
+					primitive: "EnvState",
+					env_state_id: "aoe_blast/darkness",
 				},
 			},
 			"behavior",
@@ -3876,17 +3540,13 @@ describe("spellkave_define_behavior — EnvState (#1968 verb-UX round 4)", () =>
 			{
 				bundle: "aoe_blast",
 				id: "dispel_dark",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "EnvState",
-						env_state_id: "aoe_blast/darkness",
-						env_state_value: false,
-						env_state_center: "target",
-					},
+					primitive: "EnvState",
+					env_state_id: "aoe_blast/darkness",
+					env_state_value: false,
+					env_state_center: "target",
 				},
 			},
 			"behavior",
@@ -3904,49 +3564,7 @@ describe("spellkave_define_behavior — EnvState (#1968 verb-UX round 4)", () =>
 		expect(JSON.parse(inscribe.payload_json as string).value).toBe(false);
 	});
 
-	it("effect.write.env_state_id is required, error names `effect.write.env_state_id`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_state_id",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: { primitive: "ForEachActorInRadius", write: { primitive: "EnvState" } },
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.env_state_id`/);
-	});
-
-	it("effect.shape set alongside EnvState is rejected, naming `effect.shape`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/sphere", radius: 10 },
-						write: { primitive: "EnvState", env_state_id: "aoe_blast/darkness" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.shape`/);
-	});
-
-	it("offered_when.target 'place' + EnvState is an unsupported combo, names `effect.write.primitive`", async () => {
+	it("offered_when.target 'place' + EnvState is an unsupported combo, names `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -3955,17 +3573,17 @@ describe("spellkave_define_behavior — EnvState (#1968 verb-UX round 4)", () =>
 				{
 					bundle: "aoe_blast",
 					id: "bad_place",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "place" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "EnvState", env_state_id: "aoe_blast/darkness" },
+						primitive: "EnvState",
+						env_state_id: "aoe_blast/darkness",
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.primitive`/);
+		).rejects.toThrow(/`offered_when\.target`/);
 	});
 });
 
@@ -4008,18 +3626,14 @@ describe("spellkave_define_behavior — OutcomeGraph (#1968 verb-UX round 4)", (
 				bundle: "srd",
 				id: "acid_arrow",
 				capability_id: "srd/probe/acid_arrow", // avoid the srd/spell/* catalog-binding convention warning (#835)
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "OutcomeGraph",
-						branches: [
-							{ node: "hit", guard: "d20 >= 13", delta: "0 - 4d4", label: "hit" },
-							{ node: "miss", guard: "1 == 1", delta: "0 - 2d4", label: "miss" },
-						],
-					},
+					primitive: "OutcomeGraph",
+					branches: [
+						{ node: "hit", guard: "d20 >= 13", delta: "0 - 4d4", label: "hit" },
+						{ node: "miss", guard: "1 == 1", delta: "0 - 2d4", label: "miss" },
+					],
 				},
 			},
 			"behavior",
@@ -4088,12 +3702,11 @@ describe("spellkave_define_behavior — OutcomeGraph (#1968 verb-UX round 4)", (
 			bundle: "srd",
 			id,
 			capability_id: `srd/probe/${id}`,
-			grant_to: entityKey,
-			offered_when: { reach: "same_node" as const },
+			grant_to: [entityKey],
 			action_class: "spell" as const,
 			effect: {
-				primitive: "ForEachActorInRadius" as const,
-				write: { primitive: "OutcomeGraph" as const, branches },
+				primitive: "OutcomeGraph" as const,
+				branches,
 			},
 		};
 	}
@@ -4318,81 +3931,7 @@ describe("spellkave_define_behavior — OutcomeGraph (#1968 verb-UX round 4)", (
 		expectManifestsSemanticallyEqual(manifestAfterFirst, manifest);
 	});
 
-	it("effect.write.branches must be non-empty, error names `effect.write.branches`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_branches",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "OutcomeGraph", branches: [] },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.branches`/);
-	});
-
-	it("effect.per_target_gate set alongside OutcomeGraph is rejected, naming `effect.per_target_gate`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_gate",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						per_target_gate: "d20 >= 13",
-						write: {
-							primitive: "OutcomeGraph",
-							branches: [{ node: "hit", guard: "1 == 1", delta: "0 - 1" }],
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.per_target_gate`/);
-	});
-
-	it("effect.shape set alongside OutcomeGraph is rejected, naming `effect.shape`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/sphere", radius: 10 },
-						write: {
-							primitive: "OutcomeGraph",
-							branches: [{ node: "hit", guard: "1 == 1", delta: "0 - 1" }],
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.shape`/);
-	});
-
-	it("offered_when.target 'place' + OutcomeGraph is an unsupported combo, names `effect.write.primitive`", async () => {
+	it("offered_when.target 'place' + OutcomeGraph is an unsupported combo, names `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -4401,20 +3940,17 @@ describe("spellkave_define_behavior — OutcomeGraph (#1968 verb-UX round 4)", (
 				{
 					bundle: "aoe_blast",
 					id: "bad_place",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "place" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "OutcomeGraph",
-							branches: [{ node: "hit", guard: "1 == 1", delta: "0 - 1" }],
-						},
+						primitive: "OutcomeGraph",
+						branches: [{ node: "hit", guard: "1 == 1", delta: "0 - 1" }],
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.primitive`/);
+		).rejects.toThrow(/`offered_when\.target`/);
 	});
 });
 
@@ -4433,13 +3969,13 @@ describe("spellkave_define_behavior — effect.shape byte format (#1968 verb-UX 
 			{
 				bundle: "aoe_blast",
 				id: "shape_format_sphere",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					shape: { id: "core/area/sphere", radius: 20 }, // a WHOLE number — the case JSON.stringify mangled
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d6" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-d6",
+					shape: { id: "core/area/sphere", radius: 20 },
 				},
 			},
 			"behavior",
@@ -4462,13 +3998,13 @@ describe("spellkave_define_behavior — effect.shape byte format (#1968 verb-UX 
 			{
 				bundle: "aoe_blast",
 				id: "shape_format_node_ball",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-d6",
 					shape: { id: "core/area/node_ball", radius: 1 },
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d6" },
 				},
 			},
 			"behavior",
@@ -4488,7 +4024,7 @@ describe("spellkave_define_behavior — effect.shape byte format (#1968 verb-UX 
 // 5f. spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5): the
 //     LAST blocked verb shape — compose.ts's "scheduled-zone" (ADR-0054,
 //     Cloudkill/Moonbeam/Stinking Cloud/the scheduled-damage-zone batch). The
-//     pulse's own write REUSES ModifyResource/ApplyStatus (`effect.write.pulse`)
+//     pulse's own write REUSES ModifyResource/ApplyStatus (`effect.pulse`)
 //     rather than a new vocabulary — no hand-mirrored row assembly, the SAME
 //     `clusterRows` builder every other define_behavior branch already drives.
 // ---------------------------------------------------------------------------
@@ -4536,26 +4072,22 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 				bundle: "srd",
 				id: "cloudkill",
 				capability_id: "srd/probe/cloudkill", // avoid the srd/spell/* catalog-binding convention warning (#835)
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "ScheduledZone",
-						zone_state_id: "srd/hazard/cloudkill",
-						zone_intensity: 5,
-						zone_center: "target",
-						pulse: {
-							primitive: "ModifyResource",
-							delta: "cond(d20 >= 15, 0 - (5d8 / 2), 0 - 5d8)",
-						},
-						schedule: {
-							repeats: 10,
-							frequency_ms: 6000,
-							requires_subject_alive: false,
-							source: "srd/cloudkill/{Actor}/{tick}",
-						},
+					primitive: "ScheduledZone",
+					zone_state_id: "srd/hazard/cloudkill",
+					zone_intensity: 5,
+					zone_center: "target",
+					pulse: {
+						primitive: "ModifyResource",
+						delta: "cond(d20 >= 15, 0 - (5d8 / 2), 0 - 5d8)",
+					},
+					schedule: {
+						repeats: 10,
+						frequency_ms: 6000,
+						requires_subject_alive: false,
+						source: "srd/cloudkill/{Actor}/{tick}",
 					},
 				},
 			},
@@ -4644,17 +4176,13 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 			{
 				bundle: "aoe_blast",
 				id: "stinking_cloud",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ScheduledZone",
+					zone_state_id: "aoe_blast/hazard/stinking-cloud",
+					pulse: { primitive: "ApplyStatus", condition: "aoe_blast/condition/poisoned" },
 					per_target_gate: "roll_under(d20, 13)",
-					write: {
-						primitive: "ScheduledZone",
-						zone_state_id: "aoe_blast/hazard/stinking-cloud",
-						pulse: { primitive: "ApplyStatus", condition: "aoe_blast/condition/poisoned" },
-					},
 				},
 			},
 			"behavior",
@@ -4708,16 +4236,12 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 				bundle: "srd",
 				id: "moonbeam",
 				capability_id: "srd/probe/moonbeam", // avoid the srd/spell/* catalog-binding convention warning (#835)
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "ScheduledZone",
-						zone_state_id: "srd/hazard/moonbeam",
-						pulse: { primitive: "ModifyResource", delta: "0 - 2d10" },
-					},
+					primitive: "ScheduledZone",
+					zone_state_id: "srd/hazard/moonbeam",
+					pulse: { primitive: "ModifyResource", delta: "0 - 2d10" },
 				},
 			},
 			"behavior",
@@ -4743,17 +4267,13 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 			bundle: "srd",
 			id: "cloudkill",
 			capability_id: "srd/probe/cloudkill", // avoid the srd/spell/* catalog-binding convention warning (#835)
-			grant_to: entityKeys[0] as string,
-			offered_when: { reach: "same_node" as const },
+			grant_to: [entityKeys[0] as string],
 			action_class: "spell",
 			effect: {
-				primitive: "ForEachActorInRadius" as const,
-				write: {
-					primitive: "ScheduledZone" as const,
-					zone_state_id: "srd/hazard/cloudkill",
-					zone_center: "target" as const,
-					pulse: { primitive: "ModifyResource" as const, delta: "0 - 5d8" },
-				},
+				primitive: "ScheduledZone" as const,
+				zone_state_id: "srd/hazard/cloudkill",
+				zone_center: "target" as const,
+				pulse: { primitive: "ModifyResource" as const, delta: "0 - 5d8" },
 			},
 		};
 		await defineBehaviorToolDef.run(contextWith({ workspace }), params, "run-1");
@@ -4812,26 +4332,22 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 				display_name: "Cast Cloudkill",
 				description: "A poison cloud.",
 				tags: ["srd.spell", "srd.damage.poison"],
-				grant_to: caster,
-				offered_when: { reach: "same_node" },
+				grant_to: [caster],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "ScheduledZone",
-						zone_state_id: "srd/hazard/cloudkill",
-						zone_intensity: 5,
-						zone_center: "target",
-						pulse: {
-							primitive: "ModifyResource",
-							delta: "cond(d20 >= 15, 0 - (5d8 / 2), 0 - 5d8)",
-						},
-						schedule: {
-							repeats: 10,
-							frequency_ms: 6000,
-							requires_subject_alive: false,
-							source: "srd/cloudkill/{Actor}/{tick}",
-						},
+					primitive: "ScheduledZone",
+					zone_state_id: "srd/hazard/cloudkill",
+					zone_intensity: 5,
+					zone_center: "target",
+					pulse: {
+						primitive: "ModifyResource",
+						delta: "cond(d20 >= 15, 0 - (5d8 / 2), 0 - 5d8)",
+					},
+					schedule: {
+						repeats: 10,
+						frequency_ms: 6000,
+						requires_subject_alive: false,
+						source: "srd/cloudkill/{Actor}/{tick}",
 					},
 				},
 			},
@@ -4942,106 +4458,7 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 		).toEqual(normalize(expected.spatial_state_definitions));
 	});
 
-	it("effect.write.zone_state_id is required, error names `effect.write.zone_state_id`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_zone_id",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "ScheduledZone",
-							pulse: { primitive: "ModifyResource", delta: "0 - d6" },
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.zone_state_id`/);
-	});
-
-	it("effect.write.pulse is required, error names `effect.write.pulse`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_pulse",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "ScheduledZone", zone_state_id: "aoe_blast/hazard/x" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.pulse`/);
-	});
-
-	it("pulse.primitive 'ModifyResource' requires pulse.delta, error names `effect.write.pulse.delta`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_delta",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "ScheduledZone",
-							zone_state_id: "aoe_blast/hazard/x",
-							pulse: { primitive: "ModifyResource" },
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.pulse\.delta`/);
-	});
-
-	it("pulse.primitive 'ApplyStatus' requires pulse.condition, error names `effect.write.pulse.condition`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_condition",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "ScheduledZone",
-							zone_state_id: "aoe_blast/hazard/x",
-							pulse: { primitive: "ApplyStatus" },
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.pulse\.condition`/);
-	});
-
-	it("pulse.condition must resolve to an authored condition_definitions row, error names `effect.write.pulse.condition`", async () => {
+	it("pulse.condition must resolve to an authored condition_definitions row, error names `effect.pulse.condition`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -5050,51 +4467,20 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 				{
 					bundle: "aoe_blast",
 					id: "unknown_condition",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "ScheduledZone",
-							zone_state_id: "aoe_blast/hazard/x",
-							pulse: { primitive: "ApplyStatus", condition: "aoe_blast/condition/nope" },
-						},
+						primitive: "ScheduledZone",
+						zone_state_id: "aoe_blast/hazard/x",
+						pulse: { primitive: "ApplyStatus", condition: "aoe_blast/condition/nope" },
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.pulse\.condition`/);
+		).rejects.toThrow(/`effect\.pulse\.condition`/);
 	});
 
-	it("effect.shape set alongside ScheduledZone is rejected, naming `effect.shape`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/sphere", radius: 10 },
-						write: {
-							primitive: "ScheduledZone",
-							zone_state_id: "aoe_blast/hazard/x",
-							pulse: { primitive: "ModifyResource", delta: "0 - d6" },
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.shape`/);
-	});
-
-	it("offered_when.target 'place' + ScheduledZone is an unsupported combo, names `effect.write.primitive`", async () => {
+	it("offered_when.target 'place' + ScheduledZone is an unsupported combo, names `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -5103,21 +4489,18 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 				{
 					bundle: "aoe_blast",
 					id: "bad_place",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "place" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "ScheduledZone",
-							zone_state_id: "aoe_blast/hazard/x",
-							pulse: { primitive: "ModifyResource", delta: "0 - d6" },
-						},
+						primitive: "ScheduledZone",
+						zone_state_id: "aoe_blast/hazard/x",
+						pulse: { primitive: "ModifyResource", delta: "0 - d6" },
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.primitive`/);
+		).rejects.toThrow(/`offered_when\.target`/);
 	});
 });
 
@@ -5232,17 +4615,14 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 			id: "death_save/roll",
 			action_prefix: "",
 			capability_id: "srd/capability/death_save",
-			grant_to: entityKey,
-			offered_when: { reach: "same_node" as const, target: "self" as const },
+			grant_to: [entityKey],
+			offered_when: { target: "self" as const },
 			action_class: "clock",
 			effect: {
-				primitive: "ForEachActorInRadius" as const,
+				primitive: "Clock" as const,
+				tallies: DEATH_SAVE_TALLIES,
+				thresholds: DEATH_SAVE_THRESHOLDS,
 				per_target_gate: DEATH_SAVE_ELIGIBILITY_GATE,
-				write: {
-					primitive: "Clock" as const,
-					tallies: DEATH_SAVE_TALLIES,
-					thresholds: DEATH_SAVE_THRESHOLDS,
-				},
 			},
 		};
 	}
@@ -5360,11 +4740,8 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 			...full,
 			effect: {
 				...full.effect,
-				write: {
-					...full.effect.write,
-					tallies: DEATH_SAVE_TALLIES.slice(0, 1),
-					thresholds: [DEATH_SAVE_THRESHOLDS[0] as (typeof DEATH_SAVE_THRESHOLDS)[number]],
-				},
+				tallies: DEATH_SAVE_TALLIES.slice(0, 1),
+				thresholds: [DEATH_SAVE_THRESHOLDS[0] as (typeof DEATH_SAVE_THRESHOLDS)[number]],
 			},
 		};
 		const second = await defineBehaviorToolDef.run(contextWith({ workspace }), shrunk, "run-2");
@@ -5397,16 +4774,13 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 			...full,
 			effect: {
 				...full.effect,
-				write: {
-					...full.effect.write,
-					thresholds: [
-						DEATH_SAVE_THRESHOLDS[0] as (typeof DEATH_SAVE_THRESHOLDS)[number],
-						{
-							when: "actor.stat('srd/death_save_failures') >= 3",
-							apply_status: "srd/petrified_by_fear",
-						},
-					],
-				},
+				thresholds: [
+					DEATH_SAVE_THRESHOLDS[0] as (typeof DEATH_SAVE_THRESHOLDS)[number],
+					{
+						when: "actor.stat('srd/death_save_failures') >= 3",
+						apply_status: "srd/petrified_by_fear",
+					},
+				],
 			},
 		};
 		const second = await defineBehaviorToolDef.run(contextWith({ workspace }), renamed, "run-2");
@@ -5533,80 +4907,6 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 		expect(actual).toEqual(expected);
 	});
 
-	it("effect.write.tallies is required (non-empty), error names `effect.write.tallies`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await seedDeathSaveConditions(workspace);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "srd",
-					id: "no_tallies",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "self" },
-					action_class: "clock",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "Clock", thresholds: DEATH_SAVE_THRESHOLDS },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.tallies`/);
-	});
-
-	it("effect.write.thresholds is required (non-empty), error names `effect.write.thresholds`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await seedDeathSaveResources(workspace);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "srd",
-					id: "no_thresholds",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "self" },
-					action_class: "clock",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "Clock", tallies: DEATH_SAVE_TALLIES },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.thresholds`/);
-	});
-
-	it("a threshold with BOTH apply_status and remove_condition (or neither) is rejected, naming `effect.write.thresholds`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await seedDeathSaveResources(workspace);
-		await seedDeathSaveConditions(workspace);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "srd",
-					id: "bad_threshold",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "self" },
-					action_class: "clock",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "Clock",
-							tallies: DEATH_SAVE_TALLIES,
-							thresholds: [{ when: "1 == 1" }],
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.thresholds`/);
-	});
-
 	it("offered_when.target must be 'self' for Clock — omitted is rejected, naming `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
@@ -5618,16 +4918,12 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 				{
 					bundle: "srd",
 					id: "not_self",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "clock",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "Clock",
-							tallies: DEATH_SAVE_TALLIES,
-							thresholds: DEATH_SAVE_THRESHOLDS,
-						},
+						primitive: "Clock",
+						tallies: DEATH_SAVE_TALLIES,
+						thresholds: DEATH_SAVE_THRESHOLDS,
 					},
 				},
 				"behavior",
@@ -5635,36 +4931,7 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 		).rejects.toThrow(/`offered_when\.target`/);
 	});
 
-	it("effect.shape set alongside Clock is rejected, naming `effect.shape`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await seedDeathSaveResources(workspace);
-		await seedDeathSaveConditions(workspace);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "srd",
-					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "self" },
-					action_class: "clock",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/node_ball", radius: 0 },
-						write: {
-							primitive: "Clock",
-							tallies: DEATH_SAVE_TALLIES,
-							thresholds: DEATH_SAVE_THRESHOLDS,
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.shape`/);
-	});
-
-	it("effect.write.tallies[].resource must resolve to an authored resource_definitions row, error names `effect.write.tallies`", async () => {
+	it("effect.tallies[].resource must resolve to an authored resource_definitions row, error names `effect.tallies`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await seedDeathSaveConditions(workspace);
@@ -5674,21 +4941,18 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 				{
 					bundle: "srd",
 					id: "unknown_resource",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "self" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "self" },
 					action_class: "clock",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "Clock",
-							tallies: [{ resource: "srd/nope", delta: "1" }],
-							thresholds: DEATH_SAVE_THRESHOLDS,
-						},
+						primitive: "Clock",
+						tallies: [{ resource: "srd/nope", delta: "1" }],
+						thresholds: DEATH_SAVE_THRESHOLDS,
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.tallies`/);
+		).rejects.toThrow(/`effect\.tallies`/);
 	});
 });
 
@@ -5703,14 +4967,14 @@ describe("spellkave_define_behavior — communication_speech_act_id (#1968 verb-
 				id: "persuade",
 				capability_id: "aoe_blast/social/persuade",
 				action_prefix: "",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "social",
 				communication_speech_act_id: "aoe_blast/persuade",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "1",
 					per_target_gate: "d20 >= 15",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "1" },
 				},
 			},
 			"behavior",
@@ -5727,12 +4991,12 @@ describe("spellkave_define_behavior — communication_speech_act_id (#1968 verb-
 			{
 				bundle: "aoe_blast",
 				id: "attack",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "0 - 1" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "0 - 1",
 				},
 			},
 			"behavior",
@@ -6013,14 +5277,14 @@ describe("spellkave_write_rows", () => {
 				{
 					bundle: "niche_probe",
 					id: "attached_source",
-					grant_to: casterKey,
-					offered_when: { reach: "same_node" },
+					grant_to: [casterKey],
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						resource: "niche_probe/hp",
+						delta: "-1",
 						shape: { id: "core/area/node_ball", radius: 0 },
 						per_target_gate: "",
-						write: { primitive: "ModifyResource", resource: "niche_probe/hp", delta: "-1" },
 					},
 				},
 				"behavior",
@@ -6052,7 +5316,8 @@ describe("spellkave_write_rows", () => {
 				expect.stringContaining("niche_probe/unattached_niche"),
 			]);
 			const text = result.content.map((c) => (c.type === "text" ? c.text : "")).join("\n");
-			expect(text).toContain("WARNING (#1968 A2)");
+			expect(text).toContain("WARNING: niche");
+			expect(text).not.toMatch(/#\d|\.md\b/);
 			expect(text).toContain("niche_probe/unattached_niche");
 		});
 
@@ -7561,11 +6826,13 @@ describe("#1968 verb-UX round: smart defaults", () => {
 			"resource",
 		);
 		expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
+		expect(result.details).toMatchObject({ bundle: "explicit" });
+		expect(result.content[0]).toMatchObject({ text: expect.stringContaining("merged into bundle 'explicit'") });
 		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
 		expect(tableRows(manifest, "bundles").map((r) => r.bundle_id)).toEqual(["explicit"]);
 	});
 
-	it("bundle omitted + no context.defaultBundle: rejected, naming `bundle` as the offending param", async () => {
+	it("bundle omitted + no context.defaultBundle: refused with the shared message naming `bundle`", async () => {
 		const workspace = fakeWorkspace(null);
 		await expect(
 			defineResourceToolDef.run(
@@ -7573,7 +6840,30 @@ describe("#1968 verb-UX round: smart defaults", () => {
 				{ id: "hp", display_name: "HP", min_value: 0, max_value: 10 },
 				"resource",
 			),
-		).rejects.toThrow(/`bundle`/);
+		).rejects.toThrow(`spellkave_define_resource: ${NO_WRITE_BUNDLE_MESSAGE}`);
+		expect(workspace.current()).toBeNull();
+	});
+
+	it("spellkave_write_rows names the bundles of the rows it wrote, not its bundle parameter", async () => {
+		const workspace = fakeWorkspace(null);
+		const header = (id: string) => ({ bundle_id: id, display_name: id, author: "t", version: "1", depends_on: [] });
+		const one = await writeRowsToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "param", kind: "bundles", rows: [header("x")] },
+			"one",
+		);
+		expect(one.details).toMatchObject({ ok: true, bundle: "x" });
+		expect(one.details).not.toHaveProperty("bundles");
+		const two = await writeRowsToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "param", kind: "bundles", rows: [header("z"), header("y")] },
+			"two",
+		);
+		expect(two.details).toMatchObject({ ok: true, bundles: ["y", "z"] });
+		expect(two.details).not.toHaveProperty("bundle");
+		expect(two.content[0]).toMatchObject({ text: expect.stringContaining("merged into bundles 'y', 'z'") });
+		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		expect(tableRows(manifest, "bundles").map((r) => r.bundle_id).sort()).toEqual(["x", "y", "z"]);
 	});
 
 	it("spellkave_write_rows: bundle also resolves from context.defaultBundle when omitted", async () => {
@@ -7969,15 +7259,15 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 		const behaviorParams = {
 			bundle: "kernel_pack",
 			id: "firebloom",
-			grant_to: "kernel_pack/caster_1",
-			offered_when: { reach: "same_node" as const },
+			grant_to: ["kernel_pack/caster_1"],
 			action_class: "spell",
 			cost: { pool: "kernel_pack/slot_1", amount: 1 },
 			effect: {
-				primitive: "ForEachActorInRadius" as const,
+				primitive: "ModifyResource" as const,
+				resource: "kernel_pack/hp",
+				delta: "-d6",
 				shape: { id: "core/area/node_ball" as const, radius: 0 },
 				per_target_gate: "d20 < 13",
-				write: { primitive: "ModifyResource" as const, resource: "kernel_pack/hp", delta: "-d6" },
 			},
 		};
 		await defineBehaviorToolDef.run(contextWith({ workspace }), behaviorParams, "run-1");
@@ -8028,16 +7318,17 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 		expectManifestsSemanticallyEqual(manifestAfterFirst, manifestAfterSecond);
 	});
 
-	it("place_entity removes actor steering rows while place_actor emits them", async () => {
+	it("spellkave_place as entity removes actor steering rows that as actor emits", async () => {
 		const workspace = fakeWorkspace(null);
 		await authorPlaceToolDef.run(
 			contextWith({ workspace }),
 			{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/room" }], edges: [] },
 			"place",
 		);
-		await rawPlaceActorToolDef.run(
+		await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "actor",
 				bundle: "kernel_pack",
 				kind: "npc",
 				at: "kernel_pack/room",
@@ -8050,9 +7341,10 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 		expect(tableRows(manifest, "actors")).toHaveLength(1);
 		expect(tableRows(manifest, "actor_spatial_locations")).toHaveLength(1);
 
-		await placeEntityToolDef.run(
+		await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "entity",
 				bundle: "kernel_pack",
 				kind: "item",
 				at: "kernel_pack/room",
@@ -8148,22 +7440,6 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				unknown
 			>;
 			expect(tableRows(manifest, "entities")).toHaveLength(4);
-		});
-
-		it("`key_prefix` set together with `placements` is rejected, naming both", async () => {
-			const workspace = fakeWorkspace(null);
-			await expect(
-				spawnToolDef.run(
-					contextWith({ workspace }),
-					{
-						bundle: "kernel_pack",
-						entity_def: "npc",
-						key_prefix: "boss",
-						placements: [{ at: "kernel_pack/arena/center" }],
-					},
-					"spawn",
-				),
-			).rejects.toThrow(/`key_prefix`/);
 		});
 	});
 
@@ -8269,45 +7545,20 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				),
 			).rejects.toThrow(/`entity_key`/);
 		});
-
-		it("`placements[].entity_key` places distinct literal keys across multiple locations in one call", async () => {
-			const workspace = fakeWorkspace(null);
-			await authorPlaceToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "fastlane",
-					nodes: [{ id: "fastlane/arena/ring" }, { id: "fastlane/arena/fringe" }],
-					edges: [],
-				},
-				"place",
-			);
-			const result = await spawnToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "fastlane",
-					entity_def: "npc",
-					placements: [
-						{ at: "fastlane/arena/ring", entity_key: "fastlane/hero" },
-						{ at: "fastlane/arena/fringe", entity_key: "fastlane/foe" },
-					],
-				},
-				"spawn",
-			);
-			expect((result.details as VerbResult).entity_keys).toEqual(["fastlane/hero", "fastlane/foe"]);
-		});
 	});
 
 	describe("sk-ntz.1: name — verbatim entities.name/actors.name override", () => {
-		it("flat `name` sets entities.name AND actors.name verbatim (place_actor), no ordinal suffix", async () => {
+		it("`name` sets entities.name AND actors.name verbatim (as actor), no ordinal suffix", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
 				contextWith({ workspace }),
 				{ bundle: "fastlane", nodes: [{ id: "fastlane/arena/ring" }], edges: [] },
 				"place",
 			);
-			await rawPlaceActorToolDef.run(
+			await placeToolDef.run(
 				contextWith({ workspace }),
 				{
+					as: "actor",
 					bundle: "fastlane",
 					kind: "player",
 					at: "fastlane/arena/ring",
@@ -8324,40 +7575,6 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 			expect(tableRows(manifest, "actors")[0]).toMatchObject({ name: "Fast-lane Hero" });
 		});
 
-		it("`placements[].name` wins over the flat `name` when both are set", async () => {
-			const workspace = fakeWorkspace(null);
-			await authorPlaceToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "fastlane",
-					nodes: [{ id: "fastlane/arena/ring" }, { id: "fastlane/arena/fringe" }],
-					edges: [],
-				},
-				"place",
-			);
-			await rawPlaceActorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "fastlane",
-					kind: "npc",
-					name: "Flat Default Name",
-					placements: [
-						{ at: "fastlane/arena/ring", entity_key: "fastlane/hero" },
-						{ at: "fastlane/arena/fringe", entity_key: "fastlane/foe", name: "Fast-lane Foe" },
-					],
-				},
-				"place",
-			);
-			const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<
-				string,
-				unknown
-			>;
-			const byKey = (key: string) =>
-				tableRows(manifest, "entities").find((r) => r.entity_key === key);
-			expect(byKey("fastlane/hero")).toMatchObject({ name: "Flat Default Name" });
-			expect(byKey("fastlane/foe")).toMatchObject({ name: "Fast-lane Foe" });
-		});
-
 		it("omitting `name` keeps the existing default: title-cased kind, ordinal-suffixed for multi-instance", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
@@ -8365,9 +7582,10 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/arena/center" }], edges: [] },
 				"place",
 			);
-			await rawPlaceActorToolDef.run(
+			await placeToolDef.run(
 				contextWith({ workspace }),
 				{
+					as: "actor",
 					bundle: "kernel_pack",
 					kind: "npc",
 					at: "kernel_pack/arena/center",
@@ -8385,16 +7603,17 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 	});
 
 	describe("sk-jay0.7.15.3: name_prefix — stem + kept ordinal", () => {
-		it("flat `name_prefix` + count names each body `'<prefix> <n>'`", async () => {
+		it("`name_prefix` + count names each body `'<prefix> <n>'`", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
 				contextWith({ workspace }),
 				{ bundle: "kavemouth", nodes: [{ id: "kavemouth/arena/ring" }], edges: [] },
 				"place",
 			);
-			await rawPlaceActorToolDef.run(
+			await placeToolDef.run(
 				contextWith({ workspace }),
 				{
+					as: "actor",
 					bundle: "kavemouth",
 					kind: "npc",
 					at: "kavemouth/arena/ring",
@@ -8420,47 +7639,6 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 			]);
 		});
 
-		it("`placements[].name_prefix` wins over the flat `name_prefix` when both are set", async () => {
-			const workspace = fakeWorkspace(null);
-			await authorPlaceToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "kavemouth",
-					nodes: [{ id: "kavemouth/arena/ring" }, { id: "kavemouth/arena/fringe" }],
-					edges: [],
-				},
-				"place",
-			);
-			await rawPlaceActorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "kavemouth",
-					kind: "npc",
-					name_prefix: "Wolf",
-					placements: [
-						{ at: "kavemouth/arena/ring", count: 2, key_prefix: "wolf" },
-						{
-							at: "kavemouth/arena/fringe",
-							count: 2,
-							key_prefix: "stirge",
-							name_prefix: "Stirge",
-						},
-					],
-				},
-				"place",
-			);
-			const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<
-				string,
-				unknown
-			>;
-			expect(tableRows(manifest, "entities").map((r) => r.name)).toEqual([
-				"Wolf 1",
-				"Wolf 2",
-				"Stirge 1",
-				"Stirge 2",
-			]);
-		});
-
 		it("`name` and `name_prefix` together are rejected, naming both params", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
@@ -8469,9 +7647,10 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				"place",
 			);
 			await expect(
-				rawPlaceActorToolDef.run(
+				placeToolDef.run(
 					contextWith({ workspace }),
 					{
+						as: "actor",
 						bundle: "kernel_pack",
 						kind: "npc",
 						at: "kernel_pack/arena/center",
@@ -8493,9 +7672,10 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				"place",
 			);
 			await expect(
-				rawPlaceActorToolDef.run(
+				placeToolDef.run(
 					contextWith({ workspace }),
 					{
+						as: "actor",
 						bundle: "kernel_pack",
 						kind: "npc",
 						at: "kernel_pack/arena/center",
@@ -8508,7 +7688,7 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 		});
 	});
 
-	describe("sk-ntz.1: quantity — entities.quantity override (place_entity only)", () => {
+	describe("quantity — entities.quantity override (as entity only)", () => {
 		async function seedStackableCredit(workspace: AuthorWorkspace) {
 			const result = await defineEntityTypeToolDef.run(
 				contextWith({ workspace }),
@@ -8523,7 +7703,7 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 			expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
 		}
 
-		it("flat `quantity` sets entities.quantity on spellkave_place_entity", async () => {
+		it("`quantity` sets entities.quantity with spellkave_place as entity", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
 				contextWith({ workspace }),
@@ -8535,9 +7715,10 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				"place",
 			);
 			await seedStackableCredit(workspace);
-			const result = await placeEntityToolDef.run(
+			const result = await placeToolDef.run(
 				contextWith({ workspace }),
 				{
+					as: "entity",
 					bundle: "mech_priced_exchange",
 					kind: "item",
 					entity_def: "mech_priced_exchange/item/credit",
@@ -8558,43 +7739,6 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 			expect(tableRows(manifest, "entities")[0]).toMatchObject({ quantity: "10" });
 		});
 
-		it("`placements[].quantity` wins over the flat `quantity` when both are set", async () => {
-			const workspace = fakeWorkspace(null);
-			await authorPlaceToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "mech_priced_exchange",
-					nodes: [{ id: "mech_priced_exchange/arena" }],
-					edges: [],
-				},
-				"place",
-			);
-			await seedStackableCredit(workspace);
-			const result = await placeEntityToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "mech_priced_exchange",
-					kind: "item",
-					entity_def: "mech_priced_exchange/item/credit",
-					quantity: 1,
-					placements: [
-						{
-							at: "mech_priced_exchange/arena",
-							entity_key: "mech_priced_exchange/item/credit-stack",
-							quantity: 10,
-						},
-					],
-				},
-				"place-stack",
-			);
-			expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
-			const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<
-				string,
-				unknown
-			>;
-			expect(tableRows(manifest, "entities")[0]).toMatchObject({ quantity: "10" });
-		});
-
 		it("omitting `quantity` keeps the schema default (1), unchanged", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
@@ -8602,9 +7746,9 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/room" }], edges: [] },
 				"place",
 			);
-			const result = await placeEntityToolDef.run(
+			const result = await placeToolDef.run(
 				contextWith({ workspace }),
-				{ bundle: "kernel_pack", kind: "item", at: "kernel_pack/room" },
+				{ as: "entity", bundle: "kernel_pack", kind: "item", at: "kernel_pack/room" },
 				"place",
 			);
 			expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
@@ -8615,7 +7759,7 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 			expect(tableRows(manifest, "entities")[0]?.quantity).toBe("1");
 		});
 
-		it("`quantity` on spellkave_place_actor is rejected with a helpful error naming `quantity`", async () => {
+		it("`quantity` with spellkave_place as actor is rejected with a helpful error naming `quantity`", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
 				contextWith({ workspace }),
@@ -8623,33 +7767,14 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				"place",
 			);
 			await expect(
-				rawPlaceActorToolDef.run(
+				placeToolDef.run(
 					contextWith({ workspace }),
 					{
+						as: "actor",
 						bundle: "kernel_pack",
 						kind: "npc",
 						at: "kernel_pack/room",
 						quantity: 5,
-					},
-					"place",
-				),
-			).rejects.toThrow(/`quantity`/);
-		});
-
-		it("`placements[].quantity` on spellkave_place_actor is also rejected", async () => {
-			const workspace = fakeWorkspace(null);
-			await authorPlaceToolDef.run(
-				contextWith({ workspace }),
-				{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/room" }], edges: [] },
-				"place",
-			);
-			await expect(
-				rawPlaceActorToolDef.run(
-					contextWith({ workspace }),
-					{
-						bundle: "kernel_pack",
-						kind: "npc",
-						placements: [{ at: "kernel_pack/room", quantity: 3 }],
 					},
 					"place",
 				),
@@ -8812,7 +7937,7 @@ function fakeTarget(overrides: Partial<AuthorTarget> = {}): AuthorTarget {
 	};
 }
 
-describe("spellkave_place_*: short-slug default + collision fallback (#1968 addendum)", () => {
+describe("spellkave_place: short-slug default + collision fallback (#1968 addendum)", () => {
 	it("a catalog-bound entity_def defaults to the SHORT last path segment, not the fully-qualified slug", async () => {
 		const workspace = fakeWorkspace(null);
 		await authorPlaceToolDef.run(
@@ -9008,7 +8133,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 		expect(result.details).toMatchObject({ ok: true, target: "live", source: "scratch" });
 	});
 
-	it("spellkave_query: target: 'workspace' override ignores a configured target entirely", async () => {
+	it("spellkave_query: source: 'workspace' override ignores a configured target entirely", async () => {
 		const { finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		const target = fakeTarget({
@@ -9023,7 +8148,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 		});
 		const result = await queryToolDef.run(
 			contextWith({ workspace, target }),
-			{ kind: "resource_definitions", target: "workspace" },
+			{ kind: "resource_definitions", source: "workspace" },
 			"query",
 		);
 		const details = result.details as QueryListResult;
@@ -9059,19 +8184,19 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 		expect(details.items.some((i) => i.id === "other_bundle/mana")).toBe(true);
 	});
 
-	it("spellkave_query: target: 'local' requested but none configured errors naming the offending param", async () => {
+	it("spellkave_query: source: 'local' requested but none configured errors naming the offending param", async () => {
 		const { finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
 			queryToolDef.run(
 				contextWith({ workspace }),
-				{ kind: "resource_definitions", target: "local" },
+				{ kind: "resource_definitions", source: "local" },
 				"query",
 			),
-		).rejects.toThrow(/`target`/);
+		).rejects.toThrow(/`source`/);
 	});
 
-	it("spellkave_query: target: 'live' falls back to the legacy context.db when no target is wired", async () => {
+	it("spellkave_query: source: 'live' falls back to the legacy context.db when no target is wired", async () => {
 		const { finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		const fakeDb = {
@@ -9089,7 +8214,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 		};
 		const result = await queryToolDef.run(
 			contextWith({ workspace, db: () => fakeDb as never }),
-			{ kind: "resource_definitions", target: "live" },
+			{ kind: "resource_definitions", source: "live" },
 			"query",
 		);
 		const details = result.details as QueryListResult;
@@ -9099,7 +8224,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 });
 
 describe("spellkave_query — kind+id detail shape across targets (local/live ref-graph walk, #1968 §3)", () => {
-	it("target: 'local', kind+id resolves a row the workspace doesn't have, sourced 'local'", async () => {
+	it("source: 'local', kind+id resolves a row the workspace doesn't have, sourced 'local'", async () => {
 		const workspace = fakeWorkspace(null);
 		const target = fakeTarget({
 			kind: "local",
@@ -9513,13 +8638,13 @@ describe("#1968 verb-UX round 2 gap② — target-aware validation (commitOrRepo
 				{
 					bundle: "gap2_live",
 					id: "poke",
-					grant_to: "gap2_live/caster",
-					offered_when: { reach: "same_node" },
+					grant_to: ["gap2_live/caster"],
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						resource: "gap2_live/hp",
+						delta: "-1",
 						shape: { id: "core/area/sphere", radius: 1 },
-						write: { primitive: "ModifyResource", resource: "gap2_live/hp", delta: "-1" },
 					},
 				},
 				"no-target",
@@ -9570,13 +8695,13 @@ describe("#1968 verb-UX round 2 gap② — target-aware validation (commitOrRepo
 			{
 				bundle: "gap2_live",
 				id: "poke",
-				grant_to: "gap2_live/caster",
-				offered_when: { reach: "same_node" },
+				grant_to: ["gap2_live/caster"],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "gap2_live/hp",
+					delta: "-1",
 					shape: { id: "core/area/sphere", radius: 1 },
-					write: { primitive: "ModifyResource", resource: "gap2_live/hp", delta: "-1" },
 				},
 			},
 			"with-target",
@@ -10390,7 +9515,7 @@ describe("spellkave_bind_actor (#1968 verb-UX round 6, item 1 — character iden
 		]);
 	});
 
-	it("workspace idempotency: re-binding the SAME entity_key REPLACES the identity row, never duplicates", async () => {
+	it("workspace idempotency: a re-bound primary REPLACES the direct row; a co-pilot is added beside it", async () => {
 		const workspace = fakeWorkspace(null);
 		await spawnOne(workspace);
 		await bindActorToolDef.run(
@@ -10400,20 +9525,22 @@ describe("spellkave_bind_actor (#1968 verb-UX round 6, item 1 — character iden
 		);
 		const second = await bindActorToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "us_dungeon", entity_key: "us_dungeon/npc_1", role: "co-pilot" },
+			{ bundle: "us_dungeon", entity_key: "us_dungeon/npc_1", identity: `0x${"AB01".padStart(64, "0")}` },
 			"bind-2",
 		);
 		const details = second.details as VerbResult;
 		expect(details.ok, JSON.stringify(details)).toBe(true);
 		expect(details.rows_replaced).toBe(1);
+		const copilot = await bindActorToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "us_dungeon", entity_key: "us_dungeon/npc_1", identity: "cd02".padStart(64, "0"), role: "co-pilot", provenance: "service" },
+			"bind-3",
+		);
+		expect((copilot.details as VerbResult).ok).toBe(true);
 		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
 		expect(tableRows(manifest, "actor_identities")).toEqual([
-			{
-				entity_key: "us_dungeon/npc_1",
-				identity: "$sender",
-				role: "co-pilot",
-				bundle_id: "us_dungeon",
-			},
+			{ entity_key: "us_dungeon/npc_1", identity: "ab01".padStart(64, "0"), role: "primary", bundle_id: "us_dungeon" },
+			{ entity_key: "us_dungeon/npc_1", identity: "cd02".padStart(64, "0"), role: "co-pilot", provenance: "service", bundle_id: "us_dungeon" },
 		]);
 	});
 
@@ -10441,14 +9568,14 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 			{ bundle: "adv", entity_def: "npc", at: "adv/loft", key_prefix: "hero" },
 			"place-hero",
 		);
-		await placeEntityToolDef.run(
+		await placeToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "sword" },
+			{ as: "entity", bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "sword" },
 			"place-sword",
 		);
-		await placeEntityToolDef.run(
+		await placeToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "torch" },
+			{ as: "entity", bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "torch" },
 			"place-torch",
 		);
 		await writeRowsToolDef.run(
@@ -10600,9 +9727,9 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 				{ bundle: "adv", nodes: [{ id: "adv/loft" }], edges: [] },
 				"place-graph",
 			);
-			await placeEntityToolDef.run(
+			await placeToolDef.run(
 				contextWith({ workspace }),
-				{ bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "sword" },
+				{ as: "entity", bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "sword" },
 				"place-sword",
 			);
 			await writeRowsToolDef.run(
@@ -10639,9 +9766,9 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 				{ bundle: "adv", nodes: [{ id: "adv/loft" }], edges: [] },
 				"place-graph",
 			);
-			await placeEntityToolDef.run(
+			await placeToolDef.run(
 				contextWith({ workspace }),
-				{ bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "sword" },
+				{ as: "entity", bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "sword" },
 				"place-sword",
 			);
 			const target = fakeTarget({
@@ -11288,6 +10415,7 @@ describe("spellkave_define_bundle", () => {
 		const first = await defineBundleToolDef.run(contextWith({ workspace }), params, "run-1");
 		expect((first.details as VerbResult).ok, JSON.stringify(first.details)).toBe(true);
 		expect((first.details as VerbResult).rows_replaced).toBeUndefined();
+		expect(first.details).toMatchObject({ bundle: "srd" });
 		const manifestAfterFirst = inspectManifest(workspace.current() ?? "").manifest as Record<
 			string,
 			unknown
@@ -12015,7 +11143,7 @@ describe("spellkave_define_action_verb (executable finding #40 — action/afford
 	});
 });
 
-describe("spatial toolbox — link / map_layer / annotate", () => {
+describe("spatial toolbox — link / map_layer / metadata", () => {
 	async function twoGraphs(workspace: AuthorWorkspace) {
 		await authorPlaceToolDef.run(
 			contextWith({ workspace }),
@@ -12089,33 +11217,6 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		expect(edge?.description).toBe("a drafty doorway");
 	});
 
-	it("link_places(portal:true) still attaches a place_edge_affordance when explicitly requested", async () => {
-		const workspace = fakeWorkspace(null);
-		await twoGraphs(workspace);
-		const result = await linkPlacesToolDef.run(
-			contextWith({ workspace }),
-			{
-				bundle: "tb",
-				from: "tb/out/pad",
-				to: "tb/in/foyer",
-				bidirectional: false,
-				portal: true,
-				affordance_template_id: "srd/affordance/step",
-			},
-			"link",
-		);
-		expect((result.details as VerbResult).ok).toBe(true);
-		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
-		const aff = tableRows(manifest, "place_edge_affordance");
-		expect(
-			aff.some(
-				(a) =>
-					a.edge_key === "tb/out/pad->tb/in/foyer" &&
-					a.affordance_template_id === "srd/affordance/step",
-			),
-		).toBe(true);
-	});
-
 	async function seedStepTemplate(workspace: AuthorWorkspace) {
 		// The step template is an actor-provided traversal affordance. Declare
 		// its niche as such: without a niche_definitions row the validator's
@@ -12164,14 +11265,159 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		);
 	}
 
+	// link_places once took portal/affordance_template_id/bindings_json and door. The
+	// rows below are what one such call wrote (bidirectional, with a cell anchor and a
+	// description); link_places + bind_edge_affordance + set_metadata write exactly them.
+	it("link_places then bind_edge_affordance and set_metadata write the rows the removed portal and door options wrote", async () => {
+		const workspace = fakeWorkspace(null);
+		await twoGraphs(workspace);
+		await seedStepTemplate(workspace);
+		const forward = "tb/out/pad->tb/in/foyer";
+		const reverse = "tb/in/foyer->tb/out/pad";
+		const bindings = '{"movement_reach_resource":"srd/speed-walk"}';
+		const linked = await linkPlacesToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", cell_anchor: "622051492129996799", description: "d" },
+			"link",
+		);
+		expect(linked.details).toMatchObject({ ok: true, edge_keys: [forward, reverse], cross_graph: true, substrate_crossing: true });
+		const bound = await bindEdgeAffordanceToolDef.run(
+			contextWith({ workspace }),
+			{ from: "tb/out/pad", to: "tb/in/foyer", affordance_template_id: "tb/affordance/step", bindings_json: bindings },
+			"bind",
+		);
+		expect((bound.details as VerbResult).ok).toBe(true);
+		// The payload the removed door option wrote.
+		const door = { kind: "door", locked: false, secret: false, note: "E-prep: lock/secret mechanics not wired yet" };
+		const annotated = await setMetadataToolDef.run(
+			contextWith({ workspace }),
+			{
+				bundle: "tb",
+				updates: [
+					{
+						target: { kind: "place_edge", ref: forward },
+						key: "place.door",
+						value: door,
+						audience: "frontier.apply_manifest",
+						description: "Door/portal annotation (locks not enforced yet).",
+					},
+					{ target: { kind: "place_edge", ref: reverse }, key: "place.door", value: door },
+				],
+			},
+			"door",
+		);
+		expect((annotated.details as VerbResult).ok).toBe(true);
+
+		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		const crossing = (key: string, from: string, to: string) => ({
+			edge_key: key,
+			bundle_id: "tb",
+			place_graph_id: "",
+			from_node_id: from,
+			to_node_id: to,
+			pose_dt_elevation: 0,
+			pose_dt_elevation_present: false,
+			substrate_crossing: true,
+			cell_anchor: "622051492129996799",
+			cell_anchor_u: 0,
+			cell_anchor_v: 0,
+			cell_anchor_present: true,
+			from_anchor_side: "north",
+			from_anchor_offset: 0.5,
+			to_anchor_side: "south",
+			to_anchor_offset: 0.5,
+			description: "d",
+			inherit_movement_default: true,
+		});
+		expect(tableRows(manifest, "place_edges").filter((r) => r.place_graph_id === "")).toEqual([
+			crossing(forward, "tb/out/pad", "tb/in/foyer"),
+			crossing(reverse, "tb/in/foyer", "tb/out/pad"),
+		]);
+		expect(tableRows(manifest, "place_edge_affordance")).toEqual(
+			[forward, reverse].map((edge_key) => ({
+				edge_key,
+				affordance_template_id: "tb/affordance/step",
+				bindings_json: bindings,
+				mode_id: "",
+			})),
+		);
+		expect(tableRows(manifest, "metadata_namespaces")).toEqual([
+			{
+				namespace: "place.door",
+				audience: "frontier.apply_manifest",
+				bundle_id: "tb",
+				description: "Door/portal annotation (locks not enforced yet).",
+			},
+		]);
+		expect(tableRows(manifest, "metadata_attachments")).toEqual(
+			[forward, reverse].map((target_ref) => ({
+				target_kind: "place_edge",
+				target_ref,
+				namespace: "place.door",
+				payload_json: JSON.stringify(door),
+				bundle_id: "tb",
+				source: "manifest",
+			})),
+		);
+
+		// A second identical link replaces the two edges instead of adding more.
+		const again = await linkPlacesToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", cell_anchor: "622051492129996799", description: "d" },
+			"link-again",
+		);
+		expect(again.details).toMatchObject({ ok: true, rows_replaced: 2 });
+		const after = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		expect(tableRows(after, "place_edges").filter((r) => r.place_graph_id === "")).toHaveLength(2);
+	});
+
+	it("a re-link rewrites the edge rows: it resets a bound inherit_movement_default and drops an omitted description", async () => {
+		const workspace = fakeWorkspace(null);
+		await twoGraphs(workspace);
+		await seedStepTemplate(workspace);
+		const forward = "tb/out/pad->tb/in/foyer";
+		const reverse = "tb/in/foyer->tb/out/pad";
+		const link = { bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", cell_anchor: "622051492129996799" };
+		await linkPlacesToolDef.run(contextWith({ workspace }), { ...link, description: "d" }, "link");
+		const bound = await bindEdgeAffordanceToolDef.run(
+			contextWith({ workspace }),
+			{ from: "tb/out/pad", to: "tb/in/foyer", affordance_template_id: "tb/affordance/step", inherit_movement_default: false },
+			"bind",
+		);
+		expect((bound.details as VerbResult).ok).toBe(true);
+		const edge = (key: string) =>
+			tableRows(inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>, "place_edges").find(
+				(r) => r.edge_key === key,
+			);
+		expect(edge(forward)).toMatchObject({ inherit_movement_default: false, description: "d" });
+
+		// One way, without description: the forward row is rewritten, the reverse row stays.
+		const relinked = await linkPlacesToolDef.run(contextWith({ workspace }), { ...link, bidirectional: false }, "relink");
+		expect(relinked.details).toMatchObject({ ok: true, rows_replaced: 1, edge_keys: [forward] });
+		expect(edge(forward)).toMatchObject({ inherit_movement_default: true });
+		expect(edge(forward)?.description).toBeUndefined();
+		expect(edge(reverse)).toMatchObject({ inherit_movement_default: false, description: "d" });
+		// The affordance rows are separate rows and survive the re-link.
+		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		expect(tableRows(manifest, "place_edge_affordance").map((r) => r.edge_key)).toEqual([forward, reverse]);
+
+		// Binding again after the re-link restores the edge's own setting.
+		await bindEdgeAffordanceToolDef.run(
+			contextWith({ workspace }),
+			{ from: "tb/out/pad", to: "tb/in/foyer", affordance_template_id: "tb/affordance/step", inherit_movement_default: false },
+			"rebind",
+		);
+		expect(edge(forward)).toMatchObject({ inherit_movement_default: false });
+	});
+
 	it("bind_edge_affordance attaches to an edge created by an EARLIER call (not link_places)", async () => {
 		const workspace = fakeWorkspace(null);
 		await twoGraphs(workspace);
 		await seedStepTemplate(workspace);
-		// Create the edge via link_places WITHOUT its own affordance (portal: false).
+		// Create the edge via link_places, which writes no affordance of its own.
 		await linkPlacesToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: true, portal: false },
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: true },
 			"link",
 		);
 		const result = await bindEdgeAffordanceToolDef.run(
@@ -12227,7 +11473,7 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		await twoGraphs(workspace);
 		await linkPlacesToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: false, portal: false },
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: false },
 			"link",
 		);
 		await expect(
@@ -12250,7 +11496,7 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		await seedStepTemplate(workspace);
 		await linkPlacesToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: false, portal: false },
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: false },
 			"link",
 		);
 		await bindEdgeAffordanceToolDef.run(
@@ -12313,7 +11559,7 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		);
 		await linkPlacesToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: false, portal: false },
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: false },
 			"link",
 		);
 		await bindEdgeAffordanceToolDef.run(
@@ -12353,7 +11599,7 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		await seedStepTemplate(workspace);
 		await linkPlacesToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: true, portal: false },
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: true },
 			"link",
 		);
 		const result = await bindEdgeAffordanceToolDef.run(
@@ -12593,17 +11839,14 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		).rejects.toThrow(/inherit_movement_default.*already authored in THIS workspace/s);
 	});
 
-	it("attach_map_layer + annotate_place write map_layers and metadata", async () => {
+	it("attach_map_layer, an author_place origin and set_metadata write map_layers, the datum and metadata", async () => {
 		const workspace = fakeWorkspace(null);
-		await authorPlaceToolDef.run(
-			contextWith({ workspace }),
-			{
-				bundle: "tb",
-				nodes: [{ id: "tb/g/a", name: "A", x: 0, y: 0 }],
-				edges: [],
-			},
-			"g",
-		);
+		const graph = {
+			bundle: "tb",
+			nodes: [{ id: "tb/g/a", name: "A", x: 0, y: 0 }],
+			edges: [] as [string, string][],
+		};
+		await authorPlaceToolDef.run(contextWith({ workspace }), graph, "g");
 		const layer = await attachMapLayerToolDef.run(
 			contextWith({ workspace }),
 			{
@@ -12619,29 +11862,30 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 			{ node: nodeToolCapability },
 		);
 		expect((layer.details as VerbResult).ok).toBe(true);
-		const ann = await annotatePlaceToolDef.run(
+		const origin = await authorPlaceToolDef.run(
+			contextWith({ workspace }),
+			{ ...graph, origin_cell_res10: "622051492129996799" },
+			"origin",
+		);
+		expect((origin.details as VerbResult).ok).toBe(true);
+		const ann = await setMetadataToolDef.run(
 			contextWith({ workspace }),
 			{
 				bundle: "tb",
-				target_kind: "place_graph",
-				target_ref: "tb/g",
-				terrain: ["settlement", "palisade"],
-				h3_origin_res10: "622051492129996799",
+				target: { kind: "place_graph", ref: "tb/g" },
+				key: "terrain.hint",
+				value: { hints: ["settlement", "palisade"] },
+				audience: "frontier.apply_manifest",
 			},
 			"ann",
 		);
 		expect((ann.details as VerbResult).ok).toBe(true);
 		// A valid H3 cell of another resolution is not a resolution-10 datum.
 		await expect(
-			annotatePlaceToolDef.run(
+			authorPlaceToolDef.run(
 				contextWith({ workspace }),
-				{
-					bundle: "tb",
-					target_kind: "place_graph",
-					target_ref: "tb/g",
-					h3_origin_res10: "631049724520936959",
-				},
-				"ann-res12",
+				{ ...graph, origin_cell_res10: "631049724520936959" },
+				"origin-res12",
 			),
 		).rejects.toThrow(/resolution 12, not 10/);
 		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
@@ -12665,6 +11909,225 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 			license_url: "",
 			source_url: "",
 		});
+	});
+
+	// annotate_place once wrote a graph's H3 origin and a metadata attachment, registering
+	// the namespace with audience frontier.apply_manifest and a fixed description. The
+	// rows below are what annotate_place {target_kind: place_graph, target_ref: tb/g,
+	// terrain: [road, ford], payload: {note: "x"}, h3_origin_res10} wrote after this
+	// author_place call; re-running author_place with origin_cell_res10 and one
+	// set_metadata call write exactly them.
+	it("author_place with origin_cell_res10 and set_metadata write the rows annotate_place wrote", async () => {
+		const workspace = fakeWorkspace(null);
+		const graph = {
+			bundle: "tb",
+			substrate: "outdoor",
+			display_name: "G",
+			metres_per_unit: 2,
+			nodes: [
+				{ id: "tb/g/a", name: "A", x: 0, y: 0 },
+				{ id: "tb/g/b", name: "B", x: 3, y: 0 },
+			],
+			edges: [["tb/g/a", "tb/g/b"]] as [string, string][],
+		};
+		await authorPlaceToolDef.run(contextWith({ workspace }), graph, "g");
+		const before = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		const origin = await authorPlaceToolDef.run(
+			contextWith({ workspace }),
+			{ ...graph, origin_cell_res10: "622051492129996799" },
+			"origin",
+		);
+		expect(origin.details).toMatchObject({ ok: true });
+		const annotated = await setMetadataToolDef.run(
+			contextWith({ workspace }),
+			{
+				bundle: "tb",
+				target: { kind: "place_graph", ref: "tb/g" },
+				key: "terrain.hint",
+				value: { hints: ["road", "ford"], note: "x" },
+				audience: "frontier.apply_manifest",
+				description: "Terrain vocabulary tags for later niche wiring.",
+			},
+			"terrain",
+		);
+		expect(annotated.details).toMatchObject({ ok: true });
+
+		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		// Re-authoring the graph changes nothing but the three origin cells.
+		expect(tableRows(manifest, "place_graphs")).toEqual([
+			{
+				...tableRows(before, "place_graphs")[0],
+				origin_cell_res10: "622051492129996799",
+				origin_cell_res7: "608540693257781247",
+				origin_cell_res4: "595029897378791423",
+			},
+		]);
+		for (const table of ["place_nodes", "place_edges", "bundles"])
+			expect(tableRows(manifest, table), table).toEqual(tableRows(before, table));
+		expect(tableRows(manifest, "metadata_namespaces")).toEqual([
+			{
+				namespace: "terrain.hint",
+				audience: "frontier.apply_manifest",
+				bundle_id: "tb",
+				description: "Terrain vocabulary tags for later niche wiring.",
+			},
+		]);
+		expect(tableRows(manifest, "metadata_attachments")).toEqual([
+			{
+				target_kind: "place_graph",
+				target_ref: "tb/g",
+				namespace: "terrain.hint",
+				payload_json: JSON.stringify({ hints: ["road", "ford"], note: "x" }),
+				bundle_id: "tb",
+				source: "manifest",
+			},
+		]);
+
+		// A repeated set_metadata call replaces the attachment.
+		await setMetadataToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "tb", target: { kind: "place_graph", ref: "tb/g" }, key: "terrain.hint", value: { hints: ["road"] } },
+			"terrain-again",
+		);
+		const after = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		expect(tableRows(after, "metadata_attachments").map((row) => row.payload_json)).toEqual([
+			JSON.stringify({ hints: ["road"] }),
+		]);
+	});
+
+	// annotate_place {target_kind: place_graph, target_ref, h3_origin_res10} set the three
+	// origin cells on the existing graph row and nothing else; place_graph_id with
+	// origin_cell_res10 writes the same rows without restating nodes.
+	it("author_place with place_graph_id sets only the origin cells annotate_place set", async () => {
+		const workspace = fakeWorkspace(null);
+		const graph = {
+			bundle: "tb",
+			substrate: "outdoor",
+			display_name: "G",
+			metres_per_unit: 2,
+			nodes: [
+				{ id: "tb/g/a", name: "A", x: 0, y: 0 },
+				{ id: "tb/g/b", name: "B", x: 3, y: 0 },
+			],
+			edges: [["tb/g/a", "tb/g/b"]] as [string, string][],
+		};
+		await authorPlaceToolDef.run(contextWith({ workspace }), graph, "g");
+		// Edit a node after authoring: new name, position and description.
+		await authorPlaceToolDef.run(
+			contextWith({ workspace }),
+			{ ...graph, nodes: [graph.nodes[0]!, { id: "tb/g/b", name: "B2", x: 9, y: 4, description: "Ford." }] },
+			"edit",
+		);
+		const before = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		expect(tableRows(before, "place_nodes").find((n) => n.node_id === "tb/g/b")).toMatchObject({
+			display_name: "B2",
+			pos_x: 9,
+			description: "Ford.",
+		});
+
+		const origin = await authorPlaceToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "tb", place_graph_id: "tb/g", origin_cell_res10: "622051492129996799" },
+			"origin",
+		);
+		expect(origin.details).toMatchObject({
+			ok: true,
+			rows_added: 0,
+			rows_replaced: 1,
+			place_graph_id: "tb/g",
+			origin_cell_res10: "622051492129996799",
+		});
+		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		expect(tableRows(manifest, "place_graphs")).toEqual([
+			{
+				...tableRows(before, "place_graphs")[0],
+				origin_cell_res10: "622051492129996799",
+				origin_cell_res7: "608540693257781247",
+				origin_cell_res4: "595029897378791423",
+			},
+		]);
+		for (const table of ["place_nodes", "place_edges", "bundles"])
+			expect(tableRows(manifest, table), table).toEqual(tableRows(before, table));
+	});
+
+	it("author_place with place_graph_id adds no bundle header to a scratch workspace without one", async () => {
+		const authored = fakeWorkspace(null);
+		await authorPlaceToolDef.run(
+			contextWith({ workspace: authored }),
+			{ bundle: "tb", nodes: [{ id: "tb/g/a", name: "A", x: 0, y: 0 }], edges: [] },
+			"g",
+		);
+		// The scratch holds the graph and its node but no [[bundles]] header.
+		const { bundles: _header, ...rows } = inspectManifest(authored.current() ?? "").manifest as Record<string, unknown>;
+		const scratch = renderSchemaManifest(rows as never);
+		const workspace = fakeWorkspace(scratch);
+		const origin = await authorPlaceToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "tb", place_graph_id: "tb/g", origin_cell_res10: "622051492129996799" },
+			"origin",
+		);
+		// The header the save would need is not added, so validation refuses the save
+		// and the scratch keeps its earlier content.
+		expect(origin.details).toMatchObject({
+			ok: false,
+			diagnostics: expect.arrayContaining([expect.objectContaining({ code: "MF-VAL-101", path: "place_graphs.bundle_id" })]),
+		});
+		expect(workspace.current()).toBe(scratch);
+	});
+
+	it("author_place with place_graph_id refuses what annotate_place refused and leaves the scratch alone", async () => {
+		const workspace = fakeWorkspace(null);
+		await authorPlaceToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "tb", nodes: [{ id: "tb/g/a", name: "A", x: 0, y: 0 }], edges: [] },
+			"g",
+		);
+		const scratch = workspace.current();
+		const run = (params: Record<string, unknown>) =>
+			authorPlaceToolDef.run(contextWith({ workspace }), { bundle: "tb", ...params } as never, "origin");
+		await expect(run({ place_graph_id: "tb/missing", origin_cell_res10: "622051492129996799" })).rejects.toThrow(
+			/place_graph 'tb\/missing' not found in the scratch workspace/,
+		);
+		await expect(run({ place_graph_id: "tb/g", origin_cell_res10: "631049724520936959" })).rejects.toThrow(
+			/resolution 12, not 10/,
+		);
+		for (const cell of ["", "0"])
+			await expect(run({ place_graph_id: "tb/g", origin_cell_res10: cell })).rejects.toThrow(/nonzero H3 cell/);
+		await expect(run({ place_graph_id: "tb/g" })).rejects.toThrow(/needs origin_cell_res10/);
+		await expect(
+			run({ place_graph_id: "tb/g", origin_cell_res10: "622051492129996799", display_name: "X" }),
+		).rejects.toThrow(/sets only a graph's origin.*display_name/);
+		await expect(
+			run({ place_graph_id: "tb/g", origin_cell_res10: "622051492129996799", nodes: [{ id: "tb/g/a" }], edges: [] }),
+		).rejects.toThrow(/sets only a graph's origin.*nodes, edges/);
+		await expect(
+			run({ bundle: "other", place_graph_id: "tb/g", origin_cell_res10: "622051492129996799" }),
+		).rejects.toThrow(/belongs to bundle 'tb', not 'other'/);
+		await expect(run({ nodes: [{ id: "tb/g/a" }] })).rejects.toThrow(/`edges` is required with `nodes`/);
+		await expect(run({ origin_cell_res10: "622051492129996799" })).rejects.toThrow(/`nodes` must include/);
+		expect(workspace.current()).toBe(scratch);
+	});
+
+	it("a later author_place call keeps the H3 origin only when it passes origin_cell_res10 again", async () => {
+		const workspace = fakeWorkspace(null);
+		const graph = {
+			bundle: "tb",
+			nodes: [{ id: "tb/g/a", name: "A", x: 0, y: 0 }],
+			edges: [] as [string, string][],
+		};
+		const origin = () =>
+			tableRows(inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>, "place_graphs")[0]
+				?.origin_cell_res10;
+		await authorPlaceToolDef.run(contextWith({ workspace }), { ...graph, origin_cell_res10: "622051492129996799" }, "set");
+		expect(origin()).toBe("622051492129996799");
+		await authorPlaceToolDef.run(contextWith({ workspace }), { ...graph, origin_cell_res10: "622051492129996799" }, "keep");
+		expect(origin()).toBe("622051492129996799");
+		// The written row holds "0", which means no origin.
+		await authorPlaceToolDef.run(contextWith({ workspace }), graph, "omit");
+		expect(origin()).toBe("0");
+		await authorPlaceToolDef.run(contextWith({ workspace }), { ...graph, origin_cell_res10: "622051492129996799" }, "again");
+		await authorPlaceToolDef.run(contextWith({ workspace }), { ...graph, origin_cell_res10: "0" }, "zero");
+		expect(origin()).toBe("0");
 	});
 
 	it("attach_map_layer refuses a blank asset_module, source_kind or posture", async () => {
@@ -12700,9 +12163,10 @@ describe("sk-9ll.7: tags[] — INSTANCE entity_tag via the placement verb", () =
 			{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/room" }], edges: [] },
 			"place",
 		);
-		const result = await placeEntityToolDef.run(
+		const result = await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "entity",
 				bundle: "kernel_pack",
 				kind: "item",
 				at: "kernel_pack/room",
@@ -12732,9 +12196,10 @@ describe("sk-9ll.7: tags[] — INSTANCE entity_tag via the placement verb", () =
 			{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/room" }], edges: [] },
 			"place",
 		);
-		await placeEntityToolDef.run(
+		await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "entity",
 				bundle: "kernel_pack",
 				kind: "item",
 				at: "kernel_pack/room",
@@ -12743,9 +12208,10 @@ describe("sk-9ll.7: tags[] — INSTANCE entity_tag via the placement verb", () =
 			},
 			"place-1",
 		);
-		const second = await placeEntityToolDef.run(
+		const second = await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "entity",
 				bundle: "kernel_pack",
 				kind: "item",
 				at: "kernel_pack/room",
@@ -12769,9 +12235,10 @@ describe("sk-9ll.7: tags[] — INSTANCE entity_tag via the placement verb", () =
 			{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/room" }], edges: [] },
 			"place",
 		);
-		const result = await placeEntityToolDef.run(
+		const result = await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "entity",
 				bundle: "kernel_pack",
 				kind: "item",
 				at: "kernel_pack/room",
@@ -12827,9 +12294,10 @@ describe("sk-9ll.7: tags[] — INSTANCE entity_tag via the placement verb", () =
 			},
 			"seed-grant",
 		);
-		const result = await placeEntityToolDef.run(
+		const result = await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "entity",
 				bundle: "kernel_pack",
 				kind: "item",
 				at: "kernel_pack/room",
@@ -12857,9 +12325,10 @@ describe("spellkave_tag_entity (sk-ntz.2, cross-file post-placement retag)", () 
 			{ bundle: "kavemouth", nodes: [{ id: "kavemouth/hearth" }], edges: [] },
 			"place",
 		);
-		await rawPlaceActorToolDef.run(
+		await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "actor",
 				bundle: "kavemouth",
 				kind: "player",
 				at: "kavemouth/hearth",
@@ -12952,7 +12421,7 @@ describe("spellkave_tag_entity (sk-ntz.2, cross-file post-placement retag)", () 
 		).rejects.toThrow(/`entity_key`/);
 	});
 
-	it("surfaces a 'tag X grants capability Y' diagnostic (informational, never blocking), same helper as spellkave_place_entity/spellkave_place_actor", async () => {
+	it("surfaces a 'tag X grants capability Y' diagnostic (informational, never blocking), same helper as spellkave_place", async () => {
 		const workspace = fakeWorkspace(null);
 		await placeHero(workspace);
 		await writeRowsToolDef.run(

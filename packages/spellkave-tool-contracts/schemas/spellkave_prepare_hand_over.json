@@ -9,12 +9,15 @@
 	"properties": {
 		"binding_id": {
 			"type": "string",
+			"description": "Binding id, from spellkave_list_grants.",
 			"x-source": "derived"
 		},
 		"subject": {
 			"type": "string",
+			"description": "New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '$sender' for you.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

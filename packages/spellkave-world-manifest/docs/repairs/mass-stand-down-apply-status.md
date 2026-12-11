@@ -19,8 +19,8 @@ selected actor, `actor` = that actor) — use it to exclude co-located actors
 that shouldn't be affected (OW1 excludes the NPC leader itself, which is
 co-located but untagged). This scales to any roster size without touching
 the manifest as the roster grows; a beat that fights this pattern by writing
-N near-identical `ApplyStatus` frame-writes is re-deriving what CR-8 already
-wired.
+N near-identical `ApplyStatus` frame-writes is re-deriving this
+pattern.
 
 ---
 

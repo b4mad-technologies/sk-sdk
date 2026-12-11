@@ -10,24 +10,25 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
+			"description": "Bundle whose header the call adds when the scratch workspace has none; the actor_equipment_slots row has no bundle. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
 			"x-source": "derived"
 		},
 		"actor_entity_key": {
 			"type": "string",
-			"description": "actor_equipment_slots.actor_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place_actor.",
+			"description": "Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'.",
 			"x-source": "derived"
 		},
 		"item_entity_key": {
 			"type": "string",
-			"description": "actor_equipment_slots.item_key — an already-authored entities row that entity_containment already places inside actor_entity_key (stow it first via spellkave_stow_item).",
+			"description": "Key of an item the actor holds, e.g. 'aoe_blast/lever': an entities row and a containment row in the actor, both in the scratch workspace or the active local target (spellkave_stow_item).",
 			"x-source": "derived"
 		},
 		"slot_id": {
 			"type": "string",
-			"description": "actor_equipment_slots.slot_id — must already resolve to an authored equipment_slot_definitions row.",
+			"description": "Equipment slot id, e.g. 'aoe_blast/slot/main_hand'; validation refuses a slot without an equipment_slot_definitions row (MF-VAL-319), which spellkave_write_rows writes.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

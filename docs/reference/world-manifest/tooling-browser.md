@@ -39,6 +39,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`InboundRowRef`](#export-inboundrowref)
 - [`OutboundRowRef`](#export-outboundrowref)
 - [`OwnerSnapshot`](#export-ownersnapshot)
+- [`PLAYER_DOCS_COLLECTION_ID`](#export-player_docs_collection_id)
 - [`ROW_KIND_COMPOSITE_KEY`](#export-row_kind_composite_key)
 - [`ROW_KIND_NATURAL_KEY`](#export-row_kind_natural_key)
 - [`ROW_KIND_STORAGE_KEY`](#export-row_kind_storage_key)
@@ -54,6 +55,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`VocabularyLookup`](#export-vocabularylookup)
 - [`VocabularyRow`](#export-vocabularyrow)
 - [`applysetRootInfo`](#export-applysetrootinfo-2)
+- [`authoringCollectionMetadata`](#export-authoringcollectionmetadata)
 - [`authoringDocMetadata`](#export-authoringdocmetadata)
 - [`bootstrapVocabularyRows`](#export-bootstrapvocabularyrows)
 - [`classifyAndBuildDelta`](#export-classifyandbuilddelta)
@@ -71,12 +73,14 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`extractAuthoringDocSection`](#export-extractauthoringdocsection)
 - [`filterManifestForActor`](#export-filtermanifestforactor)
 - [`filteredRowCount`](#export-filteredrowcount)
+- [`findAuthoringDocSection`](#export-findauthoringdocsection)
 - [`findRowByCompositeKey`](#export-findrowbycompositekey)
 - [`flattenManifestDiff`](#export-flattenmanifestdiff)
 - [`grantDelta`](#export-grantdelta)
 - [`inspectManifest`](#export-inspectmanifest)
 - [`inspectRowReferences`](#export-inspectrowreferences)
 - [`inspectSchemaManifest`](#export-inspectschemamanifest)
+- [`isAuthoringDocForAudience`](#export-isauthoringdocforaudience)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
 - [`listAuthoringDocSections`](#export-listauthoringdocsections)
 - [`listAuthoringDocs`](#export-listauthoringdocs)
@@ -729,6 +733,18 @@ type OwnerSnapshot = {
 };
 ```
 
+<a id="export-player_docs_collection_id"></a>
+
+### `PLAYER_DOCS_COLLECTION_ID`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Collection id of the player view's answers that are not about one page.
+
+```ts
+const PLAYER_DOCS_COLLECTION_ID = "player-help";
+```
+
 <a id="export-row_kind_composite_key"></a>
 
 ### `ROW_KIND_COMPOSITE_KEY`
@@ -986,14 +1002,31 @@ type VocabularyRow = Record<string, unknown>;
 function applysetRootInfo(rootToml: string): ApplysetRootInfo;
 ```
 
+<a id="export-authoringcollectionmetadata"></a>
+
+### `authoringCollectionMetadata`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Metadata for an answer about the collection rather than one page (index, hits,
+unknown id). The author view names its `index` page; the player view names the
+collection itself, so it points at no page the player cannot open.
+
+```ts
+function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;
+```
+
 <a id="export-authoringdocmetadata"></a>
 
 ### `authoringDocMetadata`
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
+Metadata for one page. `audience` limits structured links to pages that view
+serves, before they are counted or truncated.
+
 ```ts
-function authoringDocMetadata(id: string, deliveredBody?: string): DocsMetadata | undefined;
+function authoringDocMetadata(id: string, deliveredBody?: string, audience?: DocsAudience): DocsMetadata | undefined;
 ```
 
 <a id="export-bootstrapvocabularyrows"></a>
@@ -1148,8 +1181,10 @@ function extra_rows_by_natural_key_json(kind: string, existing_json: string, can
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Return one section of a doc body by heading text or anchor (first match).
-Matching is case-insensitive; heading may be a substring of the full heading.
+Return one heading's subtree by heading text, anchor or `Parent > Heading` selector;
+`undefined` when no heading or more than one matches. It returns the heading with
+every deeper heading below it, not only the text up to the next heading, and
+`undefined` rather than the first of several matches. See `findAuthoringDocSection`.
 
 ```ts
 function extractAuthoringDocSection(body: string, section: string): AuthoringDocSection | undefined;
@@ -1173,6 +1208,25 @@ function filterManifestForActor(src: SchemaManifest, actorKey: string): SchemaMa
 
 ```ts
 function filteredRowCount(manifest: SchemaManifest): number;
+```
+
+<a id="export-findauthoringdocsection"></a>
+
+### `findAuthoringDocSection`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Look up one heading of a doc body by heading text, anchor, or a `Parent > Heading`
+selector (whitespace around `>` is free; each part matches like a heading, and the
+heading may sit at any depth below its parent). The result is the heading's whole
+subtree: its own text and every deeper heading below it, up to the next heading of
+the same or a higher level. Matching is case-insensitive: exact heading text wins over
+an anchor match, which wins over a heading that only contains the text. When several
+headings match at the winning tier, nothing is returned; `matches` gives a selector
+for each that names it alone.
+
+```ts
+function findAuthoringDocSection(body: string, section: string): AuthoringDocSectionLookup;
 ```
 
 <a id="export-findrowbycompositekey"></a>
@@ -1276,6 +1330,18 @@ retaining the supplied object without validating world admission.
 function inspectSchemaManifest(manifest: Record<string, unknown>): ManifestInspection;
 ```
 
+<a id="export-isauthoringdocforaudience"></a>
+
+### `isAuthoringDocForAudience`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+The author view is the whole corpus; the player view holds only pages tagged `player`.
+
+```ts
+function isAuthoringDocForAudience(doc: AuthoringDoc, audience: DocsAudience): boolean;
+```
+
 <a id="export-issupportedauthoringdoc"></a>
 
 ### `isSupportedAuthoringDoc`
@@ -1292,7 +1358,11 @@ function isSupportedAuthoringDoc(doc: AuthoringDoc): boolean;
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Split a markdown body into heading sections (ATX #..###### only).
+Split a markdown body into heading sections (ATX `#`..`######` only, indented by at
+most three spaces, closing `#`s dropped). Lines inside fenced code blocks are body
+text, never headings, so a `#` comment in a TOML or shell example does not start a
+section. The corpus has no setext headings and no headings inside HTML comments; a
+corpus test keeps it that way instead of this parser handling them.
 
 ```ts
 function listAuthoringDocSections(body: string): AuthoringDocSection[];
@@ -1412,7 +1482,7 @@ function outboundRefsExcluding(row: Record<string, unknown>, excludeFields: read
 
 [Source](../../../packages/spellkave-world-manifest/src/diff-manifest-core.ts)
 
-Parse one `--map-key from=to` token. First `=` splits; both sides required.
+Parse one `map_key` entry, `from=to`. First `=` splits; both sides required.
 
 ```ts
 function parseMapKey(token: string): KeyMap;

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_can_i",
 	"label": "Can I",
-	"description": "Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority.",
+	"description": "Ask the connected world's admission probe whether body `as` may perform `action` on `target` now; the scratch workspace is not read. The caller's bound actor needs frontier.apply_manifest; without it the answer is ok false with cause and, when given, refusal_code. A verdict is ok true with answer (admitted, refused or errored), admitted, disclosed, checks, and optional fields such as refusing_check, failure_kind, template_id, draws and note. An unknown authored key is ok false with key and cause. spellkave_docs doc=can-i says which checks run and that an admitted answer holds for this instant only, not a promise that the act succeeds; to test an expression offline use spellkave_eval.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -12,17 +12,16 @@
 		"properties": {
 			"action": {
 				"type": "string",
-				"description": "The action id."
+				"description": "Action id, e.g. 'core/cast_mark'."
 			},
 			"as": {
 				"type": "string",
-				"description": "The body the question is about, as its authored entity key or its entity id."
+				"description": "Authored entity_key or numeric entity id of the body, e.g. 'core/hero'."
 			},
 			"target": {
 				"anyOf": [
 					{
-						"type": "string",
-						"description": "An authored entity key, entity id, or world."
+						"type": "string"
 					},
 					{
 						"type": "object",
@@ -52,22 +51,27 @@
 										"type": "string",
 										"const": "world"
 									}
-								]
+								],
+								"description": "What `id` names."
 							},
 							"id": {
-								"type": "string"
+								"type": "string",
+								"description": "Sent as given: a node id for place_node, the world's decimal id for entity (numeric_id in spellkave_get) and place_edge, a string for location; none for world."
 							}
-						}
+						},
+						"additionalProperties": false
 					}
 				],
-				"description": "The target of the attempt, as an authored key, entity id, or target reference."
+				"description": "'world', a numeric entity id or an authored entity_key; or an object for a place node, edge, location, the world, or an entity by numeric id."
 			},
 			"args": {
 				"type": "object",
 				"patternProperties": {
-					"^.*$": {}
+					"^.*$": {
+						"description": "One argument by name."
+					}
 				},
-				"description": "Literal manipulation arguments for the probe. Supply the same selected items and either fresh expected_participants or participant_context as the intended dispatch; can-i does not compose a participant context."
+				"description": "Manipulation arguments sent as given, default {}; supply the selected items and fresh expected_participants or participant_context as the real act would (spellkave_docs doc=can-i)."
 			},
 			"expect": {
 				"anyOf": [
@@ -80,9 +84,10 @@
 						"const": "refused"
 					}
 				],
-				"description": "Closed-door expectation. A differing answer is a rejection."
+				"description": "Expected answer; a verdict with another answer becomes ok false with expected and actual."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Ask the world whether this actor may perform this action, and which check decides",
@@ -103,6 +108,7 @@
 			}
 		]
 	},
+	"group": "access",
 	"roles": [
 		"AUTHOR"
 	],

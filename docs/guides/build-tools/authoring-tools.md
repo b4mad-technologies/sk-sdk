@@ -1,6 +1,6 @@
 # Shared authoring tools
 
-Applyset diff and apply accept exactly one input mode: `dir` for a local host
+`spellkave_applyset_apply` accepts exactly one input mode: `dir` for a local host
 with a filesystem port, or `source` for an invocation-local payload:
 
 ```json
@@ -23,15 +23,16 @@ supply unreadable state. A successful offline diff is not a server grant.
 ## Preview a payload
 
 Supply a root manifest that includes `actors.toml`, together with that file's
-text. This function builds the diff invocation for the same logical paths:
+text. This function builds the dry-run invocation for the same logical paths:
 
 ```ts
-import { APPLYSET_DIFF_TOOL } from "@spellkave/tool-contracts/schemas";
+import { APPLYSET_APPLY_TOOL } from "@spellkave/tool-contracts/schemas";
 
 export function previewScene(rootToml: string, actorsToml: string) {
   return {
-    name: APPLYSET_DIFF_TOOL,
+    name: APPLYSET_APPLY_TOOL,
     arguments: {
+      dry_run: true,
       source: {
         root_path: "scene/manifest.toml",
         root_toml: rootToml,

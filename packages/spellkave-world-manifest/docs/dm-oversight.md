@@ -10,7 +10,7 @@ for admission, expiry and persistent rollout.
 Hidden rows are delivered to their owning body and to an admitted caller with
 extent-bearing grants covering that body. `Internal` rows require a higher
 elevation ceiling; `Discoverable` rows normally require knowledge, while that
-higher ceiling admits them without a knowledge row (ADR-0081/0084). A DM needs
+higher ceiling admits them without a knowledge row. A DM needs
 that reach within the scene, rather than across the whole world.
 
 ## The mechanism: an extent-bearing grant
@@ -39,9 +39,9 @@ merged role, and durably mirrors the subject's identity bindings with
 `role = "presence"`. `frontier.read_internal` derives `elevation_class =
 "internal"`; otherwise the derived class is `"hidden"`, including roles with
 no read capability. This preserves the existing extent-grant Hidden floor. This bridge is implemented in
-the world API; the .35 compatibility stage also reads the `frontier.read_internal` ID
+the world API; the compatibility stage also reads the `frontier.read_internal` ID
 directly. Legacy authored and derived classes remain active until hosted
-backfill (.67) and cutover (.82). The scoped reader (.44) delivers admitted
+backfill and cutover. The scoped reader delivers admitted
 authored instances and runtime tags with explicit completion metadata; pending
 briefings retain separate coverage and redact opaque payloads. See
 [reading a world](reading-a-world.md) for the supported reader contract.
@@ -74,7 +74,7 @@ affordance capability requirements so they do not acquire act reach.
 3. Author one `role_bindings` row per desired scope, using an identity hex,
    `$sender`, or an unambiguous non-playable NPC entity key as `subject`.
 4. Apply with an admitted author and sufficient D6 authority to realise it.
-5. Inspect the exact row with `sk explain binding <binding_id> --target live`.
+5. Inspect the exact row with `sk explain binding <binding_id> --source live`.
    An inert row has no presence body or grants; a realised row has both.
 
 The `spellkave_write_rows` tool accepts `kind = "role_bindings"`; the frozen
@@ -82,7 +82,7 @@ natural key is `binding_id`. Binding explanation reports scope, merged
 capabilities, expiry and derived elevation. An ordinary connected caller sees
 its own identity mirrors; foreign identities are redacted. The publisher uses a detached HTTP SQL snapshot of raw tables for fuller
 identity inspection; ordinary views remain caller-scoped. This is explicit
-binding inspection (AUTH-34-01), before owned-actor selection (.45).
+binding inspection; hosted owned-actor selection remains transitional.
 
 ## Invariants worth knowing
 
@@ -102,7 +102,7 @@ binding inspection (AUTH-34-01), before owned-actor selection (.45).
   are mirrored; connection-scoped player claims are excluded.
 - The binding table identifies presence bodies. Claim, release, possession,
   direct binding and forged `role = "presence"` declarations cannot turn those
-  bodies into player characters (`role_binding.rs`, actor claim/release gates).
+  bodies into player characters (actor claim/release gates).
 - Scope remains bounded. Use distinct binding IDs for two regions. Changing
   an existing realised binding requires authority over its old and new scope.
 
@@ -123,7 +123,7 @@ The host hydrates `presenceActRequiredTables` on its existing caller connection.
 The real local-node proof is `spellkave-npc-tests/src/live/presence-act.test.ts`;
 the recorded SDK, CLI and NPC evidence (internal record, not in this repository)
 names the exact supported routes and their measured cost.
-Hosted selection and MCP composition remain transitional under `.45`.
+Hosted selection and MCP composition remain transitional.
 
 ## Controlling the shared clock
 
@@ -138,14 +138,13 @@ The local `createPaceTimeTools` factory offers `spellkave_pace_time` with
 `seconds` within the world's configured bounds (default 5–86400).
 The factory omits the tool without a current pacing presence and rejects
 publisher execution. Revoking a binding removes pacing authority immediately,
-including while the clock is paused. Hosted composition belongs to
-`authority-tools-over-mcp` (.45); these parameters describe the local tool
+including while the clock is paused. Hosted composition is not built yet; these parameters describe the local tool
 contract, not an available hosted invocation.
 
 `spellkave clock status` reports paused state, tick, configured and armed
 cadence, an estimated next fire time, and publisher-only pacing attribution in this compatibility stage. Ordinary
 timekeepers and `read_internal` callers receive no private pacing rows; the
-read extension is deferred to `sk-jay0.3.24.86` after ADR-0151 acceptance. The
+read extension is deferred. The
 estimate comes from the timer's arming time; it is not the host scheduler's
 actual next deadline. Pacing events record each admitted call, including
 no-ops, while the durable last-pacer row survives event retention. The local
@@ -182,7 +181,7 @@ Character-seat writers remain distinct:
 | An NPC host before startup | publisher-authored `actor_identities` naming the host identity | durable (`connection_id: None`) |
 | An ordinary character handed to another identity | operator `r_bind_actor_identity` | durable; presence bodies excluded |
 | Host-signed or anonymous player | `r_claim_actor`, eligible primary character only | released on disconnect |
-| Player from a trusted identity issuer | `r_claim_actor`, eligible primary character only | durable (ADR-0102) |
+| Player from a trusted identity issuer | `r_claim_actor`, eligible primary character only | durable |
 
 ### The default: the publisher bootstraps the NPC host
 
@@ -225,8 +224,6 @@ A fixed illustrative identity hex is not evidence of a real occupant.
 - [Privileges](./privileges.md) — current gates and temporary bare-grant lane.
 - [Manifest format](./manifest-format.md) — role-binding and ordinary grant rows.
 - [Ordinary extent example](./examples/dm-oversight.toml) — the visibility substrate.
-- ADR-0007, ADR-0081, ADR-0084 — extent membership and elevation ceilings.
-- ADR-0097, ADR-0102 — connection-scoped and durable character bindings.
 
 ## Working around prepared places
 
@@ -270,8 +267,7 @@ with perception; preview never replaces it at dispatch. SessionMove and
 compound-intent steering use the current actor's same admission through the
 SDK reducers. Their admission and step composition are proved at the server
 tier, with live refusal cases; the positive production walk remains
-transitional until `sk-jay0.3.24.147` supplies its compound-intent bootstrap and
-authoring path. These calls remain subject to authored action gates and seals.
+transitional until its compound-intent bootstrap and authoring path exist. These calls remain subject to authored action gates and seals.
 
 `spellkave_take_npc_control` acquires an eligible Service-driven NPC using an
 observed world/generation, caller-owned presence, request id and reason.
@@ -296,9 +292,8 @@ private control state, history, frozen continuations, publisher refusal audit an
 steering attribution. Driver-only and sight-only callers do not receive the
 DM's steering login. The local synthetic MCP/CLI consumer proof is
 `packages/spellkave-play-tools/src/__tests__/act-as-consent.local-node.test.ts`.
-Proximity host integration remains transitional under `sk-jay0.3.24.144`;
-persistent hosted activation and legacy backfill/classification are owned by
-`sk-jay0.3.24.145`. A local proof does not certify public availability.
+Proximity host integration remains transitional;
+persistent hosted activation and legacy backfill/classification are open. A local proof does not certify public availability.
 
 
 The versioned local control walkthrough (internal record, not in this repository)
@@ -317,4 +312,4 @@ The installed package exposes this full guide through
 relevant control guidance. Both invocations were executed outside the checkout.
 The captures measure scripted elapsed time, bytes, calls and developer setup
 separately, with zero model calls. They do not measure unaided discovery or
-certify hosted tool availability; `.45`/`.56` own that composition/publication.
+certify hosted tool availability; hosted composition and publication remain open.

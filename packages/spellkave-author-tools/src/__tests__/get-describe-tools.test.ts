@@ -27,7 +27,7 @@ describe("spellkave_get / spellkave_describe", () => {
 		expect(describeTool).toBeDefined();
 		const g = await get?.execute("t", { kind: "entities" });
 		expect(g?.details).toMatchObject({ ok: false, code: "not_publisher" });
-		const d = await describeTool?.execute("t", { kind: "entities", key: "x" });
+		const d = await describeTool?.execute("t", { key: "x" });
 		expect(d?.details).toMatchObject({ ok: false, code: "not_publisher" });
 	});
 
@@ -91,7 +91,7 @@ describe("spellkave_get / spellkave_describe", () => {
 			},
 		}, authorInvocation());
 		const describeTool = tools.find((t) => t.name === "spellkave_describe");
-		const d = await describeTool?.execute("t", { kind: "entities", key: "chest" });
+		const d = await describeTool?.execute("t", { key: "chest" });
 		const parsed = JSON.parse(modelText(d)) as Record<string, unknown>;
 		expect(parsed.ok).toBe(true);
 		expect(parsed.row).toEqual({ entity_key: "chest" });
@@ -128,7 +128,6 @@ describe("spellkave_get / spellkave_describe", () => {
 		}, authorInvocation());
 		const describeTool = tools.find((t) => t.name === "spellkave_describe");
 		await describeTool?.execute("t", {
-			kind: "entities",
 			key: "shared",
 			bundle: "a",
 			limit: 3,

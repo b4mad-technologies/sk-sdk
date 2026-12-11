@@ -32,21 +32,19 @@ a different audience, not served through `spellkave_docs` — see
 - [`spellkave_map_graph`](#spellkave_map_graph) — Map Graph
 - [`spellkave_declare_inexpressible`](#spellkave_declare_inexpressible) — Declare Inexpressible
 - [`spellkave_note_doc_gap`](#spellkave_note_doc_gap) — Note Doc Gap
-- [`spellkave_author_place`](#spellkave_author_place) — Author Place (verb PoC)
+- [`spellkave_author_place`](#spellkave_author_place) — Author Place
 - [`spellkave_link_places`](#spellkave_link_places) — Link Places
 - [`spellkave_bind_edge_affordance`](#spellkave_bind_edge_affordance) — Bind Edge Affordance
 - [`spellkave_set_movement_default`](#spellkave_set_movement_default) — Set Movement Default
 - [`spellkave_attach_map_layer`](#spellkave_attach_map_layer) — Attach Map Layer
-- [`spellkave_annotate_place`](#spellkave_annotate_place) — Annotate Place
-- [`spellkave_define_resource`](#spellkave_define_resource) — Define Resource (verb PoC)
-- [`spellkave_place_entity`](#spellkave_place_entity) — Place entity
+- [`spellkave_define_resource`](#spellkave_define_resource) — Define Resource
+- [`spellkave_place`](#spellkave_place) — Place
 - [`spellkave_remove_entity`](#spellkave_remove_entity) — Remove Entity
-- [`spellkave_place_actor`](#spellkave_place_actor) — Place actor
 - [`spellkave_bind_actor`](#spellkave_bind_actor) — Bind Actor (verb)
 - [`spellkave_tag_entity`](#spellkave_tag_entity) — Tag Entity (verb)
 - [`spellkave_equip_item`](#spellkave_equip_item) — Equip Item (verb)
 - [`spellkave_stow_item`](#spellkave_stow_item) — Stow Item (verb)
-- [`spellkave_define_behavior`](#spellkave_define_behavior) — Define Behavior (verb PoC)
+- [`spellkave_define_behavior`](#spellkave_define_behavior) — Define Behavior
 - [`spellkave_define_entity_type`](#spellkave_define_entity_type) — Define Entity Type (verb)
 - [`spellkave_define_roll_table`](#spellkave_define_roll_table) — Define Roll Table (verb)
 - [`spellkave_define_modifier_target`](#spellkave_define_modifier_target) — Define Modifier Target (verb)
@@ -58,14 +56,13 @@ a different audience, not served through `spellkave_docs` — see
 - [`spellkave_define_action`](#spellkave_define_action) — Define Action (verb)
 - [`spellkave_define_session`](#spellkave_define_session) — Define Session (verb)
 - [`spellkave_define_action_verb`](#spellkave_define_action_verb) — Define Action Verb (verb)
-- [`spellkave_define_bundle`](#spellkave_define_bundle) — Define Bundle (deliberate [[bundles]] header)
+- [`spellkave_define_bundle`](#spellkave_define_bundle) — Define Bundle
 - [`spellkave_define_trace_kind`](#spellkave_define_trace_kind) — Define Trace Kind (verb)
 - [`spellkave_set_metadata`](#spellkave_set_metadata) — Set Metadata
 - [`spellkave_write_rows`](#spellkave_write_rows) — Write Rows (generic escape hatch)
 - [`spellkave_apply_manifest_delta`](#spellkave_apply_manifest_delta) — Apply Manifest Delta
 - [`spellkave_export`](#spellkave_export) — Export Manifest
 - [`spellkave_diff`](#spellkave_diff) — Diff Manifests
-- [`spellkave_applyset_diff`](#spellkave_applyset_diff) — Diff Applyset
 - [`spellkave_applyset_apply`](#spellkave_applyset_apply) — Apply Applyset
 - [`spellkave_can_i`](#spellkave_can_i) — Can I
 - [`spellkave_explain`](#spellkave_explain) — Spellkave Explain
@@ -84,17 +81,17 @@ a different audience, not served through `spellkave_docs` — see
 
 **Modding Docs** — execution mode `parallel`.
 
-Orient on the packaged authoring corpus (DOCS-ONLY). Index (`shape: "index"`): id/title/kind/summary/has_example. Query (`shape: "hits"`): ranked summary+excerpt only (not full bodies). Doc (`shape: "doc"`): one id — oversized docs default to outline (headings); pass `section` for one heading or `full` for the entire body. Narrow hits with `doc_paths`; `limit` default 3. Reads ONLY the packaged corpus.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `doc` | no | string |  | Exact corpus id (a `rel` from the index or a hit, e.g. 'dm-oversight') — returns that ONE doc whole: its prose body, the worked-example walkthrough when the id has both halves, and the complete example manifest TOML when `has_example` is true. This is how you get something copyable rather than only readable. Mutually exclusive with `query`; takes precedence if both are set. |
-| `doc_paths` | no | array<string> |  | Optional corpus-id filter (substring match) restricting the search to specific packaged docs. Only applies with `query` set; can only narrow the corpus, never widen it. |
-| `full` | no | boolean |  | With `doc`, force the complete body even when oversized (tool-reference, long references). Prefer `section` instead. Default false. |
-| `limit` | no | number |  | Max number of doc slices to return when `query` is set (default 3). |
-| `outline` | no | boolean |  | With `doc`, return title + summary + heading list only (no full body). Default for oversized docs when neither `section` nor `full` is set. |
-| `query` | no | string |  | Free-text question about how to author something, e.g. 'how do I express object decay over time'. Matched (keyword/heading) against the packaged authoring corpus. Omit to list the bounded corpus index instead of querying it. |
-| `section` | no | string |  | Optional heading text or anchor within `doc` — returns only that section's markdown instead of the full body. Unknown section fails (does not silently return the whole doc). Ignored without `doc`. |
+| `doc` | no | string |  | Exact doc id: the `rel` of an index entry or a hit. |
+| `doc_paths` | no | array<string> |  | With `query`: search only docs whose id equals or contains one of these strings, e.g. ['patterns/']. |
+| `full` | no | boolean |  | With `doc`: the whole doc or `section`, whatever its size; `outline` wins over it unless `section` is set. |
+| `limit` | no | number |  | With `query`: most hits returned, default 3. |
+| `outline` | no | boolean |  | With `doc`: the body becomes title, summary and the list of headings, with the doc's worked example kept; `section` wins over it. |
+| `query` | no | string |  | Search text, e.g. 'reaction window'; docs that contain more of its words rank higher. Ignored when `doc` is set. |
+| `section` | no | string |  | With `doc`: heading text or anchor of one section, e.g. 'Fact shape', or 'Parent > Heading' for a repeated name; that heading with all its subheadings comes back. Ignored without `doc`. |
 
 ### Example
 
@@ -233,2237 +230,66 @@ Result:
       "title": "Installed CLI workflows",
       "kind": "guide",
       "summary": "Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "containment-policies",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "containment-policies",
-      "title": "Containment exposure and access",
-      "kind": "guide",
-      "summary": "Author definition defaults and instance overrides for perceived contents and removal access, preserving personal possession.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "damage-type-routing",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "damage-type-routing",
-      "title": "Damage-type routing pattern",
-      "kind": "guide",
-      "summary": "Author typed damage via a delta_source DSL expression that reads target resistance/immunity tags.",
-      "has_example": true
-    },
-    {
-      "metadata": {
-        "document_id": "dm-oversight",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "dm-oversight",
-      "title": "Defining a DM: region oversight (see-as extent)",
-      "kind": "guide",
-      "summary": "Bind a DM role to a principal through a separate presence body, with bounded read oversight and authorised handover.",
-      "has_example": true
-    },
-    {
-      "metadata": {
-        "document_id": "find-an-authoring-pattern",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "find-an-authoring-pattern",
-      "title": "Find an authoring pattern without a checkout",
-      "kind": "guide",
-      "summary": "Search by task, retrieve a complete pattern and worked example, and distinguish source evidence from installed or hosted proof.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "getting-started-with-verbs",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "getting-started-with-verbs",
-      "title": "Getting started with verbs",
-      "kind": "guide",
-      "summary": "AUTHOR verb deep-dive (4-call fireball) linked from onramp — not a rival start-here door.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "grants",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "grants",
-      "title": "Granting and recovering runtime roles",
-      "kind": "guide",
-      "summary": "Delegate roles as the caller, inspect private bindings, expand a complete world snapshot and export/restore with explicit expiry recovery.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "hosted-authoring-workflow",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp",
-          "hosted-mcp",
-          "web"
-        ],
-        "feature_prerequisites": [],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "hosted-authoring-workflow",
-      "title": "Author or run a session through hosted tools",
-      "kind": "guide",
-      "summary": "Retrieve public help, choose a caller-owned presence and use offered scoped portable tools without server files.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "lingering-hazard-zones",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "lingering-hazard-zones",
-      "title": "Lingering hazard zones (caster-attributed pulses)",
-      "kind": "guide",
-      "summary": "Author a self-pulsing hazard zone (Cloudkill, Stinking Cloud) that damages occupants each round, then fades.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "long-running-actions",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "long-running-actions",
-      "title": "Long-running actions, busy policy, and resumable progress",
-      "kind": "guide",
-      "summary": "Author actions with real in-world duration (rituals, crafting, rests): the §5.10 promotion threshold, busy allow/break predicates, authored expiry, and opt-in resumable progress.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "metadata-attachments",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "metadata-attachments",
-      "title": "Metadata attachments",
-      "kind": "guide",
-      "summary": "Validated annotations (provenance, art, narration, persona) that are for humans/tools, never server behavior.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "parameterized-scenes",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "parameterized-scenes",
-      "title": "Parameterized scene setup",
-      "kind": "guide",
-      "summary": "Preview a data package, explicitly stage separate graph and population phases, and inspect partial receipts and cleanup limits.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns",
-      "title": "Patterns of Spellkave Manifest Authoring",
-      "kind": "guide",
-      "summary": "Problem-indexed pattern catalog (extra action, hazards, XP grants, dialog slots, …) — look here before filing a kernel gap.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/actor-carried-feature-verb",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/actor-carried-feature-verb",
-      "title": "Actor-carried feature verb (a class feature the hero carries everywhere)",
-      "kind": "guide",
-      "summary": "A granted class feature (Second Wind, Rage, Channel Divinity) must be usable wherever the hero is — in the tomb, not only at the room where it was granted — and spend its own uses.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/advancement-choice",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/advancement-choice",
-      "title": "Advancement choice menus (choose-N metadata)",
-      "kind": "guide",
-      "summary": "I need a choose-N menu (fighting style, subclass, ASI-or-feat, expertise) that a DM dialogue can render without hardcoding the member list in TypeScript.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/advisory-action-cue",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/advisory-action-cue",
-      "title": "Advisory action cue (rank and explain a visible action)",
-      "kind": "guide",
-      "summary": "Several actions can be factually visible at once. An author wants to make a natural next step easier to discover (for example, speaking to a person or taking a visible exit), but …",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/advisory-action-default",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/advisory-action-default",
-      "title": "Advisory Action Default",
-      "kind": "guide",
-      "summary": "Advisory Action Default",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/before-filing-a-kernel-gap",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/before-filing-a-kernel-gap",
-      "title": "Before filing a kernel gap",
-      "kind": "guide",
-      "summary": "Three lanes filed Action Surge as a kernel gap although `extra-action-budget` existed; two filed \"concentration needs damage facts\" although condition hooks existed. Canon-warden …",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/blueprint-instance-override",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/blueprint-instance-override",
-      "title": "Blueprint instance with overrides (scenario spawn from a catalog definition)",
-      "kind": "guide",
-      "summary": "My scenario needs an NPC or encounter that \"is a Commoner\" / \"is a Goblin\" / \"is three wolves at the bridge\" — how do I place it without re-typing the stat block, and how do I cha…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/bundle-movement-default",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/bundle-movement-default",
-      "title": "Bundle movement default (walking with zero per-edge rows)",
-      "kind": "guide",
-      "summary": "I want every edge in my bundle's place graphs to be walkable with the standard step policy and reach budget, without authoring a `place_edge_affordance` row on each edge.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/companion-combat",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/companion-combat",
-      "title": "Companion combat seat",
-      "kind": "guide",
-      "summary": "A friendly companion should follow the hero out of combat, fight with a named combat role when a scene session opens, never target the hero, and optionally spend a healing consuma…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/companion-follow",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/companion-follow",
-      "title": "Companion follow seat",
-      "kind": "guide",
-      "summary": "After a quest, an NPC should follow the hero along place-graph edges without a kernel pathfinding primitive.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/computed-literal",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/computed-literal",
-      "title": "Computed-literal delta_source compositions",
-      "kind": "guide",
-      "summary": "I need to write a resource delta whose magnitude was computed outside the DSL (NPC host read another entity, TS chose N XP, etc.).",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/condition-grant-and-suppression",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/condition-grant-and-suppression",
-      "title": "Condition capability grant and suppression",
-      "kind": "guide",
-      "summary": "While a condition holds I need to grant or remove an ability to act (a capability), not just a fact a predicate might forget to read.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/condition-hook-on-event",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/condition-hook-on-event",
-      "title": "Condition hook on event (auto-resolving, per holder)",
-      "kind": "guide",
-      "summary": "\"While I am concentrating, any damage forces a CON save.\" \"While raging, the first hit each turn adds dice.\" \"When I would drop to 0 HP, drop to 1 instead.\" The rule must fire by …",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/consumable-inventory-consume",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/consumable-inventory-consume",
-      "title": "Consumable inventory consume",
-      "kind": "guide",
-      "summary": "A stackable inventory item (potion, scroll dose) must apply its own effect to the carrier and remove one unit from the stack when used, and must fail cleanly when the carrier does…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/container-with-loot",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/container-with-loot",
-      "title": "Container with loot",
-      "kind": "guide",
-      "summary": "A room needs a container (chest, cache, shelf) that visibly holds items a player can take, with no bespoke \"search\" or \"open\" action authored per adventure — reusing the SRD's own…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/cross-party-capability-gate",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/cross-party-capability-gate",
-      "title": "Cross-party capability gate",
-      "kind": "guide",
-      "summary": "A condition on one creature must open or close based on a capability held by someone else in the same roll — the attacker has Darkvision, the attacker has See Invisibility, the ta…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/damage-type-routing",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/damage-type-routing",
-      "title": "Damage-type routing via defense tags",
-      "kind": "guide",
-      "summary": "I need fire/cold/etc. damage that respects immunity, resistance, and vulnerability without a kernel damage subsystem.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/derived-value-mechanism",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/derived-value-mechanism",
-      "title": "Derived value mechanism (macro vs baked stat vs effective vs literal)",
-      "kind": "guide",
-      "summary": "I have a number that is computed rather than stored (a proficiency bonus, an ability modifier, a DC) — which mechanism do I author it with, and where is each one illegal?",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/dialog-choice-slots",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/dialog-choice-slots",
-      "title": "NPC dialog choice slots",
-      "kind": "guide",
-      "summary": "I need an NPC conversation with a small fixed set of answers (a menu, a quest accept/decline, a wizard step) without free text silently committing world state and without one affo…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/directed-speech-anchor",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/directed-speech-anchor",
-      "title": "Directed speech anchor (anchor says WHERE, payload says TO WHOM)",
-      "kind": "guide",
-      "summary": "I need an NPC or player to say something to someone — broadcast to the room or directed at one body — so the right bodies perceive it and it does not follow anyone around.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/dm-applied-extent-grant",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/dm-applied-extent-grant",
-      "title": "Condition-derived extent (reach activated by an authored act)",
-      "kind": "guide",
-      "summary": "A gift or agreement should activate cross-graph reach at a story moment. Seeding that reach can disclose a remote companion's location and knowledge before the bond. The carried i…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/draft-then-confirm-wizard",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/draft-then-confirm-wizard",
-      "title": "Draft-then-confirm wizard (multi-step form run by an NPC)",
-      "kind": "guide",
-      "summary": "I need a guided character-creation or advancement form where choices remain a draft until confirmation admits the sheet and inventory changes. Explicit name and description adopti…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/equip-gated-modifier",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/equip-gated-modifier",
-      "title": "Equip-gated modifier (numeric stat modifier active while item is equipped)",
-      "kind": "guide",
-      "summary": "An item (armor, shield, ring, magic item) provides a continuous numeric bonus or replacement (e.g. Armor Class, Speed, saving throw bonus) while equipped in a valid equipment slot…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/extra-action-budget",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/extra-action-budget",
-      "title": "Extra action budget (one-shot channel grant)",
-      "kind": "guide",
-      "summary": "I need a feature that gives the actor one extra action this round (Action Surge), without inventing a new kernel primitive.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/guided-dialogue",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/guided-dialogue",
-      "title": "Guided dialogue (an NPC asks its questions in the order a data tree holds)",
-      "kind": "guide",
-      "summary": "I need an NPC that leads someone through several questions, where the order of the questions, which ones are skipped and which ones hang on an earlier answer are content I can cha…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/identity-tag-capability-grant",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/identity-tag-capability-grant",
-      "title": "Identity-tag capability grant",
-      "kind": "guide",
-      "summary": "Every creature should be able to walk, attack, dodge, rest and attempt checks — how do I grant that once instead of copying capability rows onto every definition, and when is a di…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/item-sourced-damage",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/item-sourced-damage",
-      "title": "Item-sourced damage (weapon slot read by a shared attack)",
-      "kind": "guide",
-      "summary": "I need to give a weapon — manufactured or a monster's Bite/Slam — its own damage so ONE shared attack verb deals the right amount, without a bespoke action per weapon or per creat…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/kill-xp-grant",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/kill-xp-grant",
-      "title": "Kill-time XP grant",
-      "kind": "guide",
-      "summary": "When a creature dies I need the killer to receive that corpse's XP worth immediately — not when someone later takes a \"claim victory\" verb.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/lingering-hazard-zone",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/lingering-hazard-zone",
-      "title": "Lingering hazard zone (self-pulsing)",
-      "kind": "guide",
-      "summary": "I need a Cloudkill / burning-room hazard that damages whoever stands in it each round, then fades, without the player re-casting every turn.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/loot-table-drop",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/loot-table-drop",
-      "title": "Loot table drop",
-      "kind": "guide",
-      "summary": "A quest terminal or boss kill should pay a treasure item drawn from SRD rarity/CR guidance — without smuggling free-text item names into `roll_table` (int-draw only) and without a…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/mastery-gated-attack-variant",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/mastery-gated-attack-variant",
-      "title": "Mastery-gated attack variant (stricter sibling of a shared attack)",
-      "kind": "guide",
-      "summary": "I need an on-hit rider (Weapon Mastery Sap/Vex, Sneak Attack dice, …) that cannot live inside the shared melee/ranged success consequence, because the shared write either (a) rebo…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/milestone-gate-terminal-flags",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/milestone-gate-terminal-flags",
-      "title": "Milestone gate on prior terminal flags",
-      "kind": "guide",
-      "summary": "My advancement beat gates on flags a much larger prior beat already set — do I have to replay that whole beat?",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/multiattack-ordinals",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/multiattack-ordinals",
-      "title": "Multiattack as baked ordinals",
-      "kind": "guide",
-      "summary": "I need a creature to make several attacks in one action (Multiattack), or an action whose numbers the shared attack archetype cannot host (flat damage, ability math that does not …",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/offer-gate-consume-guard-parity",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/offer-gate-consume-guard-parity",
-      "title": "Offer gate / consume guard parity",
-      "kind": "guide",
-      "summary": "An authored action is offered behind a gate (a phase state, a tag, a predicate on the world) and consumed by code that re-checks whether the thing is really ready. Two lists, two …",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/offer-vs-resolution-roll",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/offer-vs-resolution-roll",
-      "title": "Offer vs resolution roll (the d20 lives in act-time resolution)",
-      "kind": "guide",
-      "summary": "I need an attack or check that can miss: where does the d20 go so the verb is always offered when it is attemptable, and only the act decides hit or miss?",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/operable-door",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/operable-door",
-      "title": "An operable door between two places",
-      "kind": "guide",
-      "summary": "A player should open and close a door from either side. A closed or locked door should refuse a step, while the usual movement budget still applies.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/party-extent-grant",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/party-extent-grant",
-      "title": "Party-extent grant (addressability across graphs as a privilege)",
-      "kind": "guide",
-      "summary": "My DM (or a bonded item) must address a party member who is on ANOTHER place graph — the inn hearth to the tomb crypt — and a bigger `range_m` does not work.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/post-commit-hit-reaction",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/post-commit-hit-reaction",
-      "title": "Post-commit hit reaction (OA-shaped mitigate)",
-      "kind": "guide",
-      "summary": "A feature should fire as an off-turn reaction after another creature's manipulate commits against you (a counter-blow, a post-hit heal). Opportunity Attack already shows the off-t…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/proactive-level-up",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/proactive-level-up",
-      "title": "Proactive level-up watch",
-      "kind": "guide",
-      "summary": "When the hero crosses the next XP threshold, the DM should call them over and offer the level-up — the player should not have to poll their own sheet.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/prompt-occurrence",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/prompt-occurrence",
-      "title": "Dialogue prompt occurrence (which question is open, for whom)",
-      "kind": "guide",
-      "summary": "A speaker asks a closed question (\"Which class?\", \"Stand with me? 1: yes, 2: I must pass\"). The answers are ordinary authored actions the addressee could also fire for a totally d…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/quest-composition",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/quest-composition",
-      "title": "Quest composition (giver slot + objective + terminal watch + reward)",
-      "kind": "guide",
-      "summary": "I need a quest: an NPC offers it, the hero does something in the world, and when it is done the hero is rewarded — and there is no quest row kind.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/quest-xp-grant",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/quest-xp-grant",
-      "title": "Quest XP grant",
-      "kind": "guide",
-      "summary": "When a quest terminal fires I need to grant a fixed XP reward to the present party (not the killer).",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/resource-spend-with-option-menu",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/resource-spend-with-option-menu",
-      "title": "Resource spend with option menu",
-      "kind": "guide",
-      "summary": "I have a shared pool (spell slots, Channel Divinity uses) and several effects that each spend one use — how do I author the pool once and branch the menu?",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/rest-boundary-resource-refill",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/rest-boundary-resource-refill",
-      "title": "Rest-boundary resource refill",
-      "kind": "guide",
-      "summary": "Class features and spell slots declare `recovery_rule` (`long_rest`, `short_rest_partial_long_rest_full`, …) but that field is **documentary** — the kernel never scans it. Complet…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/role-driven-brain",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/role-driven-brain",
-      "title": "Role-driven brain (fight behavior selected by an instance tag)",
-      "kind": "guide",
-      "summary": "I have many enemies in many encounters and need each to fight sensibly (archers keep range, brutes charge, leaders hang back) without writing a bespoke seat per creature.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/tag-membership-menu",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/tag-membership-menu",
-      "title": "Tag-membership menu (derive lists from tags, tables from tag metadata)",
-      "kind": "guide",
-      "summary": "I need a list (all fighting styles, all wizard spells of level 1, every skill) for a menu or a filter, or a finite reference table (ability-score meaning bands, DC bands) for auth…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/trace-perceptibility-window",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/trace-perceptibility-window",
-      "title": "Trace perceptibility window (event vs standing mark)",
-      "kind": "guide",
-      "summary": "I need a perceivable thing that is either an event (heard only as it happens — speech) or a standing mark (a slime trail, a scorch — findable whenever someone walks in), or someth…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "patterns/watch-reader-manifest-closure",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "patterns/watch-reader-manifest-closure",
-      "title": "Watch reader-manifest closure",
-      "kind": "guide",
-      "summary": "An NPC watch runs on one connection and declares that connection's tables once, in its own `subscribeReaders` call. Hosts then inject callbacks — \"who is the hero\", \"who is presen…",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "personas/access",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "personas/access",
-      "title": "Choose guidance for your task and access",
-      "kind": "guide",
-      "summary": "Route author, DM, player, observer and operator tasks to package-owned guidance using the available access surface, without inferring authority.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "place-graph-occupancy",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "place-graph-occupancy",
-      "title": "Intent — place graph + occupancy (who is where)",
-      "kind": "guide",
-      "summary": "Two-call playbook: map_graph for the picture, entities fields=preferred for names by place_node_id.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "playable-seats",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "playable-seats",
-      "title": "Discovering playable seats",
-      "kind": "guide",
-      "summary": "Distinguish authored SRD seat offers from current live claimed/embodied state, with Explorer searches and the existing seat reader.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "player/workflows",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "player/workflows",
-      "title": "Observe, attempt and recover through offered gameplay tools",
-      "kind": "guide",
-      "summary": "Orient a connected actor, use offered observation and attempt tools, then recover a refusal without guessing hidden targets or broader credentials.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "reading-a-world",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "reading-a-world",
-      "title": "Reading a running world",
-      "kind": "guide",
-      "summary": "get and describe read admitted authored instances through publisher or role-scoped readers; inspect reads files; query reads definitions and the workspace.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "roles",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "roles",
-      "title": "Roles as authored content",
-      "kind": "guide",
-      "summary": "Define and aggregate capability vocabulary, bind roles to principals through presences, and inspect composition and realised or inert bindings with explain.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "rule-bench",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "rule-bench",
-      "title": "Offline rule evaluation bench (`spellkave_eval` / `sk eval`)",
-      "kind": "guide",
-      "summary": "Offline DSL expression and rule benching without a running node: facts shapes, chosen dice mechanics, traces, and resolution timing.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "spell-authoring-best-practices",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "spell-authoring-best-practices",
-      "title": "Spell authoring best practices",
-      "kind": "guide",
-      "summary": "How to add a spell without hand-wiring a dozen rows or drifting into lint-flagged duplication.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "dsl-grammar",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Reference",
-      "rel": "dsl-grammar",
-      "title": "DSL grammar reference",
-      "kind": "reference",
-      "summary": "Generated operator reference for the predicate/outcome DSL used inside `_source` fields.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "fixture-correctness",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Reference",
-      "rel": "fixture-correctness",
-      "title": "Fixture correctness — the catalog",
-      "kind": "reference",
-      "summary": "The single source of truth for authoring a world-fixtures bundle correctly — every enforcer points here.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "index",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Reference",
-      "rel": "index",
-      "title": "Authoring docs — corpus index",
-      "kind": "reference",
-      "summary": "Generated index of every corpus doc, grouped by kind, with a one-line summary each (#1968 browsable docs).",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "interaction-dsl-and-world-authoring",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Reference",
-      "rel": "interaction-dsl-and-world-authoring",
-      "title": "Interaction model and world authoring",
-      "kind": "reference",
-      "summary": "The broader interaction model: entities, containment, affordances, niches, outcomes, conditions, target refs.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "manifest-format",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Reference",
-      "rel": "manifest-format",
-      "title": "Manifest format reference",
-      "kind": "reference",
-      "summary": "Generated TOML row/field reference for every manifest row kind, derived from the Rust schema crate.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "osm-mapping",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Reference",
-      "rel": "osm-mapping",
-      "title": "OSM mapping — how authored places become a map",
-      "kind": "reference",
-      "summary": "What to author (origin cell, sheet positions, portal edges, floors, extents, map layers) for a place to appear on the OSM-native world map, and the tags external OSM tools see (ADR-0123).",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "privileges",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Reference",
-      "rel": "privileges",
-      "title": "Privileges: who may do and see what",
-      "kind": "reference",
-      "summary": "Every authority gate compiled into the server: named capabilities, operator identity, and elevation grants.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "tool-reference",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Reference",
-      "rel": "tool-reference",
-      "title": "Tool reference — AUTHOR surface",
-      "kind": "reference",
-      "summary": "Generated schema reference for the AUTHOR verb registry (`authorFacingToolDefinitions` / `AUTHOR_TOOL_NAMES`), walked structurally from their own TypeBox parameters.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "actor-identity-bindings",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "actor-identity-bindings",
-      "title": "Actor Identity Bindings",
-      "kind": "repair",
-      "summary": "[[actor_identities]] binds a SpacetimeDB login identity to an authored actor.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "actor-stat-self-only",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "actor-stat-self-only",
-      "title": "`actor.stat(...)` and a self-eligible `ModifyResource`'s `TargetActor` only ever read/write the ACTING entity's own row — never a third party",
-      "kind": "repair",
-      "summary": "Gotcha — there is no cross-actor resource read/write shape. In an",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "adjacent-moves-ungated",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "adjacent-moves-ungated",
-      "title": "`adjacentMoves()` lists raw graph geometry, not gated traversability; to prove an edge now rejects, attempt `.move()` and check the status",
-      "kind": "repair",
-      "summary": "listAdjacentMoves (packages/spellkave-world-client/src/core/movement.ts) iterates",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "affordance-needs-niche-attachment",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "affordance-needs-niche-attachment",
-      "title": "An affordance `niche_id` needs a `spatial_niche_attachment` only when its niche is place-provided — pick the niche's `provider` deliberately",
-      "kind": "repair",
-      "summary": "**Gotcha — granting a capability via actor_capabilities does not, by",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "apply-status-claim-lock",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "apply-status-claim-lock",
-      "title": "Any consequence containing `ApplyStatus` acquires a 10-tick claim-lock on its target — a second actor's manipulate against that same target can hit `claim_contended`",
-      "kind": "repair",
-      "summary": "r_manipulate classifies a resolved action's consequence as *steering-shaped*",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "authoring-observability",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "authoring-observability",
-      "title": "Observability",
-      "kind": "repair",
-      "summary": "Observer knowledge is the canonical read surface for fog-of-war style",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "condition-capability-grant-and-suppression",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "condition-capability-grant-and-suppression",
-      "title": "`grants_capability_while_active` grants a capability while a condition holds — and `suppresses_capability_while_active` takes one away",
-      "kind": "repair",
-      "summary": "Both fields on `[[condition_definitions]]` are lists of `capability_id`s, and",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "edge-traversal-resource-seed",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "edge-traversal-resource-seed",
-      "title": "an edge-traversal affordance predicate reading a resource via `actor.stat(...)` needs that resource seeded on EVERY actor who might traverse the edge, and multiple `place_edge_affordance` rows on one `edge_key` AND-chain",
-      "kind": "repair",
-      "summary": "Two facts compound here. First, evaluate_edge_traversal_affordances",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "effective-condition-modifiers",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "effective-condition-modifiers",
-      "title": "Numeric condition modifiers need explicit `effective(...)` consumers",
-      "kind": "repair",
-      "summary": "actor.stat(\"my/state\") and target.stat(\"my/state\") always read the authored",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "empty-predicate-source",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "empty-predicate-source",
-      "title": "An empty `predicate_source` needs `predicate_bool = true`, or the affordance silently never resolves",
-      "kind": "repair",
-      "summary": "**Gotcha — predicate_bool is not a decorative default; it is the literal",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "equip-item-target-ref",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "equip-item-target-ref",
-      "title": "Equipping items: target-ref prefix, ownership depth, and `core/drop`'s real scope",
-      "kind": "repair",
-      "summary": "**Gotcha — entity:<id> vs item:<id> target refs resolve through DIFFERENT",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "grid-anchor-forfeits-kill-zone",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "grid-anchor-forfeits-kill-zone",
-      "title": "Placing an actor's manifest position on a session's grid ANCHOR node forfeits its authored kill-zone cell — it row-major-falls-back instead",
-      "kind": "repair",
-      "summary": "An actor's combat_grid_blueprint seat is normally snapped from its authored",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "has-item-dead-in-manipulate",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "has-item-dead-in-manipulate",
-      "title": "`has_item` works inside a manipulate predicate — RETIRED gotcha, kept for readers of old manifests",
-      "kind": "repair",
-      "summary": "**This gotcha no longer applies.** Since bead sk-vjh.7,",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "hosted-world-observability",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "hosted-world-observability",
-      "title": "Hosted-world observability for authors",
-      "kind": "repair",
-      "summary": "A hosted world's NPC cycles and tool outcomes are visible to the world",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "join-session-global-scope",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "join-session-global-scope",
-      "title": "`JoinSession`/`LeaveSession` read a GLOBAL `turn_state.scope_session_id` — the acting entity does not need to be a participant, but the room-alarm gate it often pairs with is a `spatial_environment_state`, not an `object_state`",
-      "kind": "repair",
-      "summary": "A JoinSession { participant_ref: \"Actor\" } frame-write (mid-combat",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "leave-session-relocates",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "leave-session-relocates",
-      "title": "`LeaveSession` always relocates the leaver off the tactical grid — it removes a participant from the turn order at the cost of taking the body out of the scene, so it is the wrong tool for a corpse",
-      "kind": "repair",
-      "summary": "Skip a body without removing it via turn_eligibility_pred; LeaveSession relocates the leaver",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "manipulate-ref-niche-attachment",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "manipulate-ref-niche-attachment",
-      "title": "An item-scoped place niche needs a `spatial_niche_attachment` (or `provider = \"entity\"`), however the manipulate ref is built",
-      "kind": "repair",
-      "summary": "**Gotcha — the generic (entity:<id>/item:<id>) manipulate-target",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "manipulate-success-on-provenance",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "manipulate-success-on-provenance",
-      "title": "`manipulate()`'s `successPredicate` has no fixed world-state signal for a stochastic (d20-driven) action — pass `successOnProvenance: true` on the client instead",
-      "kind": "repair",
-      "summary": "createActorClient(session, id, { successOnProvenance: true }) makes",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "mass-stand-down-apply-status",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "mass-stand-down-apply-status",
-      "title": "Mass stand-down: `ForEachActorInRadius` + `ApplyStatus`, not per-entity writes",
-      "kind": "repair",
-      "summary": "A single deterministic act (e.g. an NPC leader calling off its allies) can",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "milestone-gate-terminal-flags",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "milestone-gate-terminal-flags",
-      "title": "A milestone gate composing over a prior beat's terminal flags only needs the ONE action each flag's own predicate requires — not a full re-derivation of that beat",
-      "kind": "repair",
-      "summary": "A milestone/advancement beat that gates on flags a much larger prior beat",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "modify-resource-floored-noop",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "modify-resource-floored-noop",
-      "title": "A `ModifyResource` against an already-floored resource is a silent no-op — use a dedicated counter to prove repeated harm",
-      "kind": "repair",
-      "summary": "Resources clamp at min_value (srd/hp's is 0). A consequence that deals",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "no-knowledge-seed-primitive",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "no-knowledge-seed-primitive",
-      "title": "No manifest knowledge-seed primitive — OR-extend the reading predicate instead",
-      "kind": "repair",
-      "summary": "**Gotcha — the only manifest knowledge-writer is CopyKnowledgeRow",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "npc-needs-driver",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "npc-needs-driver",
-      "title": "NPCs need a driver — there is no autonomous NPC behavior",
-      "kind": "repair",
-      "summary": "Spellkave's module has a hard rule: **it contains no actor decision",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "ordered-resource-grants",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "ordered-resource-grants",
-      "title": "Ordered resource grants can read earlier frame writes",
-      "kind": "repair",
-      "summary": "consequence_frame_writes execute by ascending ordinal, and each",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "region-scale-geography",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "region-scale-geography",
-      "title": "Region-scale geography: check the live place graph, not a stale brief",
-      "kind": "repair",
-      "summary": "**Gotcha — a beat brief's \"region nodes: ZERO\" open flank can go stale the",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "relocate-entity-ungated",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "relocate-entity-ungated",
-      "title": "`RelocateEntity` is the un-gated, world-scoped forced-move leaf — no `place_edge` required, unlike `JoinSession`/`LeaveSession` it never touches a session",
-      "kind": "repair",
-      "summary": "A consequence that must move an actor somewhere it did NOT choose to walk",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "remove-item-deletes-stack",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "remove-item-deletes-stack",
-      "title": "`RemoveItem` deletes a fully-consumed stack — it does not leave a zero-quantity row",
-      "kind": "repair",
-      "summary": "RemoveItem's quantity split (remove_item.rs::decide_quantity) has two",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "running-an-authored-act",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "running-an-authored-act",
-      "title": "Running an authored act through r_manipulate",
-      "kind": "repair",
-      "summary": "Runbook of non-obvious requirements for an authored act to actually fire through r_manipulate, in bite order.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "self-eligible-reaction-budget",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "self-eligible-reaction-budget",
-      "title": "MF-VAL-263's budget requirement narrowed to self-eligible REACTIONS (2026-08-01, PR #2079) — a plain self-target action needs no `spends_channel` or `ModifyResource`",
-      "kind": "repair",
-      "summary": "The rule, as it stands today. self_eligible = true has two independent",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "sibling-resource-predicate-seeds",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "sibling-resource-predicate-seeds",
-      "title": "Sibling resource pools each need their OWN predicate-safety seed",
-      "kind": "repair",
-      "summary": "**Gotcha — seeding one resource pool does NOT seed a sibling pool with the",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "target-has-capability-dead",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "target-has-capability-dead",
-      "title": "`target.has_capability(...)` is dead — capability facts are Actor-only; gate a TARGET's kind via `target.has_niche(...)` (an entity-def tag) instead",
-      "kind": "repair",
-      "summary": "**Gotcha — target.has_capability(...) parses and seeds cleanly, then never",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "weapon-stricter-affordance-variant",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Troubleshooting",
-      "rel": "weapon-stricter-affordance-variant",
-      "title": "Opting ONE weapon copy into a stricter affordance variant without regressing its siblings",
-      "kind": "repair",
-      "summary": "Two entity_definitions can represent \"the same\" item (e.g. srd/item/shortbow",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "aoe-damage-spell",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Worked examples",
-      "rel": "aoe-damage-spell",
-      "title": "Area-of-effect damage spell",
-      "kind": "example",
-      "summary": "Add an area-of-effect blast that damages every co-located actor (ForEachActorInRadius + ModifyResource).",
-      "has_example": true
-    },
-    {
-      "metadata": {
-        "document_id": "authored-dark-cave",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Worked examples",
-      "rel": "authored-dark-cave",
-      "title": "Author a dark cave passage",
-      "kind": "example",
-      "summary": "Seed ambient spatial state from TOML and make authored traversal and manipulation predicates read it.",
-      "has_example": true
-    },
-    {
-      "metadata": {
-        "document_id": "communicate-with-actor",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Worked examples",
-      "rel": "communicate-with-actor",
-      "title": "Communicate with a co-located actor",
-      "kind": "example",
-      "summary": "Add a co-located NPC that can be addressed with core communication.",
-      "has_example": true
-    },
-    {
-      "metadata": {
-        "document_id": "definition-seed-statblock",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Worked examples",
-      "rel": "definition-seed-statblock",
-      "title": "Statblock stats & innate capability on a definition",
-      "kind": "example",
-      "summary": "Give a creature definition its own HP and innate Multiattack so every spawned instance inherits them; also covers the definition-level containment/equipment seeds that spawn a fresh carried/equipped child instance.",
-      "has_example": true
-    },
-    {
-      "metadata": {
-        "document_id": "spatial-minimal-cell",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Worked examples",
-      "rel": "spatial-minimal-cell",
-      "title": "Minimal spatial cell",
-      "kind": "example",
-      "summary": "Add the smallest valid spatial cell with one graph and one node.",
-      "has_example": true
-    },
-    {
-      "metadata": {
-        "document_id": "spell-identity-minimal",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Worked examples",
-      "rel": "spell-identity-minimal",
-      "title": "Minimal single-identity spell",
-      "kind": "example",
-      "summary": "Author the clean, lint-clean end-state of a spell: one identity (capability_id == entity_def_id == required_capability), one cast action with no twin, taxonomy tags on the identity only.",
-      "has_example": true
-    },
-    {
-      "metadata": {
-        "document_id": "weighted-int-roll-table",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Worked examples",
-      "rel": "weighted-int-roll-table",
-      "title": "Weighted int roll table",
-      "kind": "example",
-      "summary": "Add a weighted non-identity int roll_table for non-die DSL draws (not a smuggled dN).",
-      "has_example": true
-    }
-  ]
-}
 ```
+
+Result shortened: the first 3,992 of 83,095 characters are shown.
 
 ## `spellkave_query`
 
 **Query Manifest / Definitions** — execution mode `parallel`.
 
-Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `target` overrides the source for THIS call only (read-only — write verbs offer no such override).
+Read authored rows in one of two modes; mixing the flat fields with `explore` is refused. Flat mode works on every host and reads the scratch workspace plus `source`: no `kind` gives a summary of bundle ids and row counts per kind, `kind` a sorted id list, `kind` with `id` one whole row and its references, `schema` a row kind's fields; summary and list name their sources, and failures are thrown errors. `explore` pages through one source, finding places, definitions and instances by text, tag or containment and following links, but shows declared fields, not whole rows; it needs a reader the host provides. Use flat mode to see what a world holds, to check an id before writing, or to read a whole row or schema; for live instance rows use spellkave_get, for an entity's place and belongings spellkave_describe.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | Restrict to rows stamped with this bundle_id (summary/list shapes only). |
-| `explore` | no | object |  | Bounded admitted discovery. Summary inventories all three collections with coverage and per-kind counts (incomplete kinds are lower bounds). Instance summary/search count objects once by default; view rows preserves technical rows and explicit kind selects rows. Defaults to live; search collection follows kind, otherwise unrestricted text searches all collections and empty text defaults to places. An explicit collection must agree with kind. Explicit workspace/local source is never unioned. Follow exact returned references; no read grants write permission. |
-| `fields` | no | "preferred" \\| array<string> |  | List shape only (`kind` without `id`; ignored for detail/summary/schema). Default (omit): token-safe catalog — each item is only `{ id, bundle_id? }`. `preferred`: project a small kind-specific field set (e.g. entities → name, place_node_id, kind, entity_def_id) so one list call can answer who-is-where without N detail round-trips. Explicit string[]: project exactly those column names from each row (unknown/missing names omitted; nested values skipped). `id` is always present; `bundle_id` is included when the row has it. |
-| `id` | no | string |  | An exact natural-key value within `kind` — returns the complete authored row (detail shape), its source, and (by default) its refs. For a composite-keyed `*_tag` satellite kind, this is its ordered key fields' values joined by '::' (e.g. 'srd/wis::ability_score' for resource_definition_tag's `{resource_definition_id, tag}` — get the exact ids from a `kind`-only list call first). Mutually exclusive with `pattern`; requires `kind`. |
-| `kind` | no | string |  | A manifest row-kind name (a ROW_KIND_NATURAL_KEY key — e.g. 'capability_definitions', 'affordance_templates', 'action_definitions', 'outcome_templates', 'entity_definitions', 'area_shape_definitions', 'resource_definitions'), the SAME vocabulary spellkave_write_rows and every define_* verb already use — not a closed enum. Also accepts a `*_tag` satellite kind (e.g. 'resource_definition_tag', 'capability_definition_tag') — these have a TWO-field composite key (parent id + tag) instead of a single natural key; see `schema: true` for the field order. Omit for a workspace/target summary (bundle ids + a row-kind -> count map) instead of listing one kind. |
-| `pattern` | no | string |  | A substring filter on `kind`'s ids (its natural-key value, or its '::'-joined composite-key value for a `*_tag` satellite kind) — returns a filtered list instead of the full catalog. Mutually exclusive with `id`; requires `kind`. |
-| `refs` | no | "none" \\| "outbound" \\| "both" |  | Detail shape only (`kind`+`id`; ignored otherwise). 'outbound': fields on this row pointing elsewhere (already-computed string-ref heuristic). 'both' additionally computes inbound_refs — every OTHER row anywhere in the resolved source whose own outbound ref points AT this row, grouped by referencing kind — so a caller traverses a chain (e.g. capability -> affordance -> action -> outcome) by re-calling spellkave_query with a ref's own {kind, id}, no separate traversal tool needed. Default: 'both' when `id` is set. |
-| `schema` | no | boolean |  | Ask what a row of `kind` may CONTAIN instead of which rows exist : with `kind`, that row kind's required fields, field types, and natural/composite key; without `kind`, the row-kind vocabulary itself (every kind the manifest schema defines, flagged for whether this tool can also list its rows). Schema covers all 79 manifest row kinds — a superset of the ~53 `id`/`pattern` can address: the 40 with a single-column natural key, plus the `*_tag` satellite kinds and `tag_capability_grant` with a two-field composite key (finding ; sk-bwd). Ignores `id`/`pattern`/`bundle`/`target`: a row kind's shape is the same everywhere, so no source is consulted. |
-| `target` | no | "workspace" \\| "local" \\| "live" |  | connection-level target override (READ-only — no write verb offers this): 'workspace' reads ONLY the workspace scratch manifest, ignoring any connection-level target/live db this call would otherwise consult. 'local' reads ONLY the active local folder target — errors if none is configured. 'live' reads ONLY the active live target (or the legacy live db when no target is wired at all) — errors if neither is available. Omit for the default union: workspace + whatever is configured (result.source says which). |
+| `bundle` | no | string |  | Only rows owned by this bundle, e.g. 'aoe_blast', in a summary or a list; ignored with `id`. |
+| `explore` | no | object |  | Explore mode, without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page`, and up to four requests in `next` to send as `explore`. A refusal is ok false with status, reason and error_class; 'reader_unavailable' with `valid`: that source is out here (see `cause`); use one in `valid` or flat mode, not a repeat. An argument the operation does not take (`fields` with summary or neighbors, `view` 'objects' with `kind`, an undeclared field name) is a thrown argument error naming the valid choices. Only rows this connection may read are shown. |
+| `fields` | no | "preferred" \\| array<string> |  | List only: scalar columns copied onto each item besides id and bundle_id; 'preferred' picks a few per kind, e.g. name and place_node_id for entities. |
+| `id` | no | string |  | Key of one row of `kind`; the answer has `found`, and when found `source` and the whole `row`. Join a `*_tag` key with '::', e.g. 'srd/wis::ability_score'. Needs `kind`; not with `pattern`. |
+| `kind` | no | string |  | Manifest row kind as spellkave_write_rows names it, e.g. 'resource_definitions'; `*_tag` kinds have a two-field key. Omit for a summary; an unknown kind is refused. |
+| `pattern` | no | string |  | List only ids of `kind` containing this text. Needs `kind`; not with `id`. |
+| `refs` | no | "none" \\| "outbound" \\| "both" |  | With `id`: 'both' (default) adds outbound_refs and inbound_refs, 'outbound' only outbound, 'none' neither; follow one by calling again with its kind and id. Inbound ones come only from the row's own source; `*_tag` rows get outbound only. |
+| `schema` | no | boolean |  | Return row kind `kind`'s key, required fields and field types instead of rows; without `kind`, all row kinds and whether flat mode lists them. Reads no source, so id, pattern, bundle and source are ignored; an unknown kind answers ok false. |
+| `source` | no | "workspace" \\| "local" \\| "live" |  | Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. Omit to add the configured target or, without one, a connected world if the host has one. A scratch row replaces one with the same key; map_graph keeps keyless actor locations from both. |
 
 #### `explore`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  |  |
-| `collection` | no | "places" \\| "definitions" \\| "instances" |  |  |
-| `cursor` | no | string |  |  |
-| `direction` | no | "outbound" \\| "inbound" |  |  |
+| `bundle` | no | string |  | Search only: Only rows owned by this bundle, e.g. 'aoe_blast'. |
+| `collection` | no | "places" \\| "definitions" \\| "instances" |  | Search only. Omit to take it from `kind`; without `kind`, a non-empty `text` searches all collections, else places. It must agree with `kind`. |
+| `cursor` | no | string |  | `page.next_cursor` of the previous answer, with the same request; a changed source answers status 'stale_cursor'. |
+| `direction` | no | "outbound" \\| "inbound" |  | References only: 'outbound' (default) links from `ref`, 'inbound' links to it. |
 | `facets` | no | boolean |  | Summary only: include definition counts by kind and detailed authored tag facets. Default false; the compact summary offers this as a follow-up. |
-| `field` | no | string |  |  |
-| `fields` | no | array<string> |  | search/detail only: scalar names from the collection schema for search, or the selected row kind's schema for detail; `label` is also selectable. |
-| `kind` | no | string |  |  |
-| `limit` | no | integer |  | Page size. Default 12 tag facets for summary, 5 for search (ranked: label equals, starts with, contains, then other text), 20 otherwise. |
-| `offset` | no | integer |  |  |
-| `operation` | yes | "summary" \\| "search" \\| "detail" \\| "neighbors" \\| "references" \\| "field" |  |  |
-| `ref` | no | object |  |  |
-| `source` | no | "live" \\| "workspace" \\| "local" |  |  |
-| `source_id` | no | string |  | The `source.source_id` of the response that returned `ref`/`within`. Required with `ref` and `within`; another source, world or connection is refused. |
+| `field` | no | string |  | Field operation: the declared text field of `ref` to read; long text comes in parts, continued with `cursor`. |
+| `fields` | no | array<string> |  | Search and detail only: declared scalar fields to show instead of the defaults, e.g. ['label']. |
+| `kind` | no | string |  | Search only: the row kind to list, e.g. 'capability_definitions' or 'entities'; it sets the collection. An undeclared kind answers reason 'unsupported_family' with `valid`. |
+| `limit` | no | integer |  | Rows per page, default 5 for search, 20 otherwise; for summary the tag-facet cap (default 12), only with facets. |
+| `offset` | no | integer |  | Field operation: code point to start at, default 0. |
+| `operation` | yes | "summary" \\| "search" \\| "detail" \\| "neighbors" \\| "references" \\| "field" |  | 'summary' counts rows; 'search' finds rows; 'detail' shows the declared fields of `ref`; 'neighbors' lists rows linked to `ref` either way; 'references' its links in one `direction`; 'field' the text of one `field` of `ref`. |
+| `ref` | no | object |  | Returned row that detail, neighbors, references and field act on; needs `source_id`. |
+| `source` | no | "live" \\| "workspace" \\| "local" |  | Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace, 'local' the local folder target or manifest file, only on a host that reads files. |
+| `source_id` | no | string |  | `source.source_id` of the answer that returned `ref` or `within`; required with them. One from another source or connection answers reason 'reference_source_changed'. |
 | `tags` | no | array<string> |  | Summary: count these literal tags separately on definitions and distinct objects. Search: require all tags. Tags are never inherited from definitions. |
-| `text` | no | string |  |  |
-| `view` | no | "objects" \\| "rows" |  | Summary/search/neighbors only. Default objects: instance bodies once, without tag rows. Explicit kind selects rows. Use rows for the technical inventory. |
-| `within` | no | object |  |  |
+| `text` | no | string |  | Search only: matched in id, label, description and tags, ignoring case; label matches rank first. Text over 256 characters is refused. |
+| `view` | no | "objects" \\| "rows" |  | Summary, search and neighbors: 'objects' merges an actor with its entity and drops entity_tag rows; 'rows' keeps every row. Default 'rows' with `kind`, else 'objects'. |
+| `within` | no | object |  | Search only: keep rows inside this returned row, at any depth. Needs `source_id`. |
 
 ##### `explore.ref`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  |  |
-| `id` | yes | string |  |  |
-| `kind` | yes | string |  |  |
+| `bundle` | no | string |  | Copied from the returned reference. |
+| `id` | yes | string |  | Copied from the returned reference. |
+| `kind` | yes | string |  | Copied from the returned reference. |
 
 ##### `explore.within`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  |  |
-| `id` | yes | string |  |  |
-| `kind` | yes | string |  |  |
+| `bundle` | no | string |  | Copied from the returned reference. |
+| `id` | yes | string |  | Copied from the returned reference. |
+| `kind` | yes | string |  | Copied from the returned reference. |
 
 ### Example
 
@@ -2471,8 +297,8 @@ Call:
 
 ```json
 {
-  "kind": "resource_definitions",
-  "id": "aoe_blast/hp"
+  "kind": "place_nodes",
+  "pattern": "arena"
 }
 ```
 
@@ -2480,23 +306,19 @@ Result:
 
 ```json
 {
-  "shape": "detail",
-  "kind": "resource_definitions",
-  "id": "aoe_blast/hp",
-  "found": true,
+  "shape": "list",
+  "kind": "place_nodes",
   "source": "workspace",
-  "row": {
-    "resource_definition_id": "aoe_blast/hp",
-    "bundle_id": "aoe_blast",
-    "display_name": "Hit Points",
-    "value_kind": "int",
-    "min_value": 0,
-    "max_value": 30,
-    "recovery_rule": "long_rest",
-    "initial_value": 30
-  },
-  "outbound_refs": [],
-  "inbound_refs": []
+  "items": [
+    {
+      "id": "aoe_blast/arena/center",
+      "bundle_id": "aoe_blast"
+    },
+    {
+      "id": "aoe_blast/arena/fringe",
+      "bundle_id": "aoe_blast"
+    }
+  ]
 }
 ```
 
@@ -2504,32 +326,32 @@ Result:
 
 **Evaluate DSL Expression** — execution mode `parallel`.
 
-Evaluate a Spellkave DSL expression offline using the wasm-compiled resolution evaluator. Accepts expression source, kind (predicate, int, or text), author-supplied facts grouped by subject or pool, and die faces in draw order. Returns the result value with its type, draws used, and evaluation trace, or a named rejection naming the cause.
+Evaluate one DSL expression offline against the facts and dice you supply, not world state; macros and roll-table entries come from the scratch workspace, then the host's target (a local folder or the connected world), and facts.roll_tables overrides both. Success is ok true with value {type, value} (a false predicate included), draws and trace; failure is ok false with rejection {kind, message} or error. spellkave_docs doc=rule-bench explains facts, dice and traces; to ask whether a body may act in the world use spellkave_can_i.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `dice` | no | array<integer> |  | Die faces in draw order consumed by stochastic roll operators and roll tables. |
-| `expression` | yes | string |  | DSL source text to evaluate offline. |
-| `facts` | no | object |  | The values the expression reads, grouped by subject (actor, target, location, session, world, actor.wielded_item, equipped items, bindings, event), plus roll_tables, item_sources, roll_modifier_bias, event_kind, occupants_at, peers_near_target, channel_pools. Validated strictly in Rust. |
-| `kind` | yes | "predicate" \\| "int" \\| "text" |  | Expression result kind: 'predicate', 'int', or 'text'. |
+| `dice` | no | array<integer> |  | Faces drawn in order: one per die, one raw entropy value per roll-table draw; running out is rejected as dice_exhausted. |
+| `expression` | yes | string |  | DSL source text to evaluate. |
+| `facts` | no | object |  | Values the expression reads, keyed by subject such as 'actor', 'target' or 'actor.wielded_item', each with pools such as stat and tag, plus bindings, roll_tables and item_sources. An unknown pool is rejected even when unread; full shape: spellkave_docs doc=rule-bench section='Fact shape'. |
+| `kind` | yes | "predicate" \\| "int" \\| "text" |  | Result type expected; a predicate gives a Bool. |
 
 ## `spellkave_map_graph`
 
 **Map Graph** — execution mode `parallel`.
 
-Render the authored place-graph as the shared spatial-graph view. Sources rows only through the same workspace/target/live resolution as spellkave_query (place_graphs, place_nodes, place_edges, actor_spatial_locations). output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
+Draw the place graph as a picture or a text map. It reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the scratch workspace plus the source `source` names, like spellkave_query's flat mode. The answer's details give source, graph, has_layout, places, routes, actors, unreachable and inventory, plus the artifact `output_type` asks for. The inventory lists each place with its position, actor count and neighbours. To name who stands where, list entities and group them by place_node_id: spellkave_get kind 'entities' in the connected world, spellkave_query kind 'entities' with fields 'preferred' for workspace or local rows (spellkave_docs doc=place-graph-occupancy). Map-layer backdrops come from the scratch workspace only, whatever `source` says, and are drawn only when `graph` is set.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `graph` | no | string |  | Optional place_graph_id filter — when set, draw that graph (any substrate). Omit to compose every outdoor positioned graph (world map). |
-| `lod` | no | "structure" \\| "furnished" |  | structure = rooms/routes only (no occupancy badges); furnished = + actor counts (default). |
-| `output_dir` | no | string |  | output_type='jpg' only; ignored otherwise. Directory to write the map-art JPEG into — absolute, or RELATIVE to the host process's own cwd. Optional: omit for a fresh temp directory (mkdtemp). Resolves this graph's authored [[map_layers]] backdrop (unmasked — same drawn-in-full contract every backdrop render in this package follows), rasterizes via resvg then encodes JPEG in-process, skipping the rewrite when an unchanged render already sits there (deterministic churn guard). |
-| `output_name` | no | string |  | output_type='jpg' only; ignored otherwise. Base filename (no extension) for the JPEG written under output_dir. Optional: omit for a name derived from graph, or 'map' when graph itself is also omitted (a world-compose call). |
-| `output_type` | no | "utf8" \\| "ascii" \\| "braille" \\| "inventory" \\| "svg" \\| "jpg" |  | Which single artifact to render — the engine computes ONLY this one (bead sk-due: the old `terminal` param picked the text body while the engine rendered svg + utf8 + ascii + braille + inventory regardless, every call). 'svg' (default) — this tool's own interactive picture-first use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response. |
-| `slice` | no | "elevation_band" \\| "all_floors_offset" \\| "topology_only" \\| "metric" \\| "h3_world" |  | How to project multi-floor / unpositioned graphs: elevation_band (one floor), all_floors_offset (floors side-by-side), topology_only (adjacency layout), metric (all z in one plane), h3_world (outdoor multi-graph from cell_res10 — same plane idea as web WorldMapView). Omit for auto (indoor multi-z → elevation_band at z=0; outdoor compose uses h3 when cells present). |
-| `target` | no | "workspace" \\| "local" \\| "live" |  | Same read-only source override as spellkave_query (`workspace` \| `local` \| `live`). Omit for the default workspace+configured-target union. |
-| `z` | no | number |  | Elevation for slice=elevation_band (default 0). Matches pose_elevation. |
-| `z_tolerance` | no | number |  | Half-width of elevation_band in elevation units (default 0.5). |
+| `graph` | no | string |  | place_graph_id of one graph to draw, any substrate, e.g. 'aoe_blast/arena'. Omit to compose every outdoor graph. |
+| `lod` | no | "structure" \\| "furnished" |  | 'furnished' (default) adds a badge with the actor count per place; 'structure' draws places and routes only. |
+| `output_dir` | no | string |  | With output_type 'jpg' only: directory for the file, absolute or relative to the host's working directory; omit for a new temporary directory. An unchanged picture is not rewritten. |
+| `output_name` | no | string |  | With output_type 'jpg' only: file name without extension; default the graph id in lower case with '-' for other characters, or 'map' without `graph`. |
+| `output_type` | no | "utf8" \\| "ascii" \\| "braille" \\| "inventory" \\| "svg" \\| "jpg" |  | The one artifact rendered: 'svg' (default) puts the SVG in details.svg and adds a PNG image; 'utf8', 'ascii' and 'braille' put that text map in the like-named details field; 'inventory' only the text inventory; 'jpg' writes a JPEG file and returns its path in details.jpg_path. Without a layout the artifact is null. |
+| `slice` | no | "elevation_band" \\| "all_floors_offset" \\| "topology_only" \\| "metric" \\| "h3_world" |  | Layout: 'elevation_band' one floor (see `z`), 'all_floors_offset' floors side by side, 'topology_only' by adjacency ignoring positions, 'metric' all floors in one plane, 'h3_world' outdoor nodes on their H3 cells. Omit to choose: h3_world without `graph` when two or more and at least half the nodes have cells, elevation_band for indoor or tactical graphs with several floors, else metric. Nodes without a position are drawn only with 'topology_only' or 'h3_world'; pass 'topology_only' for such a graph. |
+| `source` | no | "workspace" \\| "local" \\| "live" |  | Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. Omit to add the configured target or, without one, a connected world if the host has one. A scratch row replaces one with the same key; map_graph keeps keyless actor locations from both. |
+| `z` | no | number |  | Elevation of the floor drawn with slice 'elevation_band', default 0. |
+| `z_tolerance` | no | number |  | Half-width of that floor band in elevation units, default 0.5. |
 
 ### Example
 
@@ -2539,11 +361,11 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Declare Inexpressible** — execution mode `sequential`.
 
-Declare that no documented row kind / DSL form can express this intent within the validator's surface — a runtime/schema gap surfaced through authoring. A well-justified 'I cannot express this' is a SUCCESSFUL finding, not a failure.
+State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `reason` | yes | string |  | Precisely why no documented row kind / DSL form can express this intent within the validator's surface. |
+| `reason` | yes | string |  | Why nothing expresses the intent, naming the row kinds and DSL forms you checked. |
 
 ### Example
 
@@ -2559,7 +381,9 @@ Result:
 
 ```json
 {
-  "reason": "No documented row kind expresses a resource pool that regenerates on a delay after combat ends — every recovery_rule is a fixed enum (e.g. long_rest/short_rest), not a scheduled predicate."
+  "reason": "No documented row kind expresses a resource pool that regenerates on a delay after combat ends — every recovery_rule is a fixed enum (e.g. long_rest/short_rest), not a scheduled predicate.",
+  "recorded": true,
+  "where": "the author-findings log in the Spellkave state directory on the machine running this tool host; that machine's operator can read it"
 }
 ```
 
@@ -2567,12 +391,12 @@ Result:
 
 **Note Doc Gap** — execution mode `sequential`.
 
-Record a discrepancy between what the modding docs implied and what the validator actually accepted. Does NOT end your run — keep authoring. Sharpens the docs shipped to other authors.
+Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `actual` | yes | string |  | What the validator actually did — the discrepancy. |
-| `doc` | yes | string |  | Which corpus doc id you were working from, e.g. 'dsl-grammar'. |
+| `actual` | yes | string |  | What happened instead, e.g. the refusal code you got. |
+| `doc` | yes | string |  | Id of the doc you worked from, as spellkave_docs names it, e.g. 'dsl-grammar'. |
 | `expected` | yes | string |  | What the doc led you to expect. |
 
 ### Example
@@ -2593,42 +417,44 @@ Result:
 {
   "doc": "manifest-format",
   "expected": "resource_definitions.recovery_rule accepts an arbitrary string.",
-  "actual": "The validator rejects any recovery_rule outside the documented closed set."
+  "actual": "The validator rejects any recovery_rule outside the documented closed set.",
+  "recorded": true,
+  "where": "the author-findings log in the Spellkave state directory on the machine running this tool host; that machine's operator can read it"
 }
 ```
 
 ## `spellkave_author_place`
 
-**Author Place (verb PoC)** — execution mode `sequential`.
+**Author Place** — execution mode `sequential`.
 
-PoC : author ONE place_graph + its place_nodes (+ optional place_edges) in a single call, wrapping the existing patchManifest place ops. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). Nodes get metric positions (explicit x/y or auto circle/line) and optional elevation. substrate defaults to outdoor; pass substrate:'indoor' for buildings. PoC boundary: one place_graph per call. map_graph draws outdoor world-compose by default; pass graph=<id> to draw an indoor plan. Top-level `description` sets the GRAPH's own description; each `nodes[].description` sets that ONE node's own arrival prose instead (T5 follow-up) — author both when a node deserves its own sensory detail beyond the graph-level blurb.
+Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed place_edges row '<from>-><to>' per pair, plus a header for the bundle when the scratch workspace lacks one; with `place_graph_id` and `origin_cell_res10` alone, only that graph's origin. Link existing nodes, also across graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, `place_graph_id`, `layout` (each node's position) and `edges` (display strings, not edge keys), or with `place_graph_id` the three origin cells. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bearing` | no | number |  | Clockwise rotation degrees relative to parent/world frame (ADR-0029). Default 0. |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `description` | no | string |  | Sets the generated place_graph's own `description` column (— a first-class, never load-bearing authoring field, not a metadata_attachments row). |
-| `display_name` | no | string |  | place_graph display_name; default title-cased graph local id. |
-| `edges` | yes | array<array<string>> |  | [from_node_id, to_node_id] pairs; both ends must be in `nodes`. Pass [] for disconnected nodes (e.g. two same-radius cells with no traversal edge between them, as the worked example does). |
-| `metres_per_unit` | no | number |  | Graph unit → metres (ADR-0029). Default 1. Outdoor world maps often use >1. |
-| `nodes` | yes | array<object> |  | One or more place nodes. Every id must share ONE common parent path (one place_graph per call — a PoC boundary); the FIRST node becomes the place_graph's anchor_node_id. |
-| `origin_cell_res10` | no | string |  | Root outdoor H3 res10 anchor as decimal u64 string. Only composition roots should set this; res7/res4 parents are derived. Nested graphs omit (origin stays 0). |
-| `parent_graph_id` | no | string |  | Composition parent place_graph_id (ADR-0029 / Item 25). Empty/omit = root. Nested outdoor graphs project into the parent frame on the world map. |
-| `substrate` | no | string |  | substrate_id for the graph and every node (core: outdoor \| indoor \| tactical). Default 'outdoor'. Houses/interiors should use 'indoor'. |
+| `bearing` | no | number |  | Clockwise rotation of the graph in degrees against its parent or the world; default 0. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `description` | no | string |  | Text of the graph, e.g. 'A walled hamlet.'; omitted, the graph has none. |
+| `display_name` | no | string |  | Graph name; default the graph id's last segment in title case. |
+| `edges` | no | array<array<string>> |  | [from_node_id, to_node_id] pairs with both ends in `nodes`, each a one-way edge: list the reverse pair too for a two-way passage. Required with nodes, [] for none. |
+| `metres_per_unit` | no | number |  | Metres per graph unit, e.g. 5; default 1. |
+| `nodes` | no | array<object> |  | One or more place nodes sharing one place graph path, the graph id; the first becomes the graph's anchor_node_id. Required unless place_graph_id is given. |
+| `origin_cell_res10` | no | string |  | Resolution-10 H3 cell of the graph's origin, decimal (e.g. '622051492129996799') or hex; the resolution-7 and -4 cells are derived. Set it only on a root outdoor graph; the call checks neither. A call with nodes rewrites the graph row: without this field, or with '0', the origin becomes 0. To set only an existing graph's origin, use place_graph_id. |
+| `parent_graph_id` | no | string |  | Id of the place graph this one is nested in, e.g. 'kavemouth/hamlet'; omit for a root graph. |
+| `place_graph_id` | no | string |  | Id of a place graph in the scratch workspace, e.g. 'aoe_blast/arena', whose origin alone to set: with origin_cell_res10 and bundle only, the call changes that row's three origin cells and writes no other row, not even a bundle header. It refuses an unknown id, a graph of another bundle, a blank or '0' origin, and a scratch workspace without that bundle's header. |
+| `substrate` | no | string |  | Substrate id of the graph and every node, e.g. 'indoor' for a building; default 'outdoor'. |
 
 #### `nodes[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `cell_res10` | no | string |  | Retired in world epoch 3: a non-empty value is refused. Set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes; the server derives node cells from their projected centres. |
-| `description` | no | string |  | Sets THIS node's own `place_nodes.description` column (T5 follow-up, pattern: a first-class field, never a metadata_attachments detour — same shape as the top-level `description` param below, which sets the GRAPH's own description instead). Read by movement-observation tools (e.g. spellkave_move) as the arrival prose for THIS node; falls back to the graph's own description only on a graph-crossing move when omitted. |
-| `elevation` | no | number |  | Optional graph-local pose_elevation (metres-ish via graph metres_per_unit). Use for floors/cellars (e.g. 0 ground, -3 cellar). Omit for 0 with pose_elevation_present=true. |
-| `extent_params_json` | no | string |  | place_nodes.extent_params_json — the params_json paired with `extent_shape_id` (e.g. '{"radius_m": 2.5}' for core/area/sphere). Only meaningful alongside `extent_shape_id`. |
-| `extent_shape_id` | no | string |  | place_nodes.extent_shape_id (place-node-extent D-2, sk-71u): an explicit spatial extent for THIS node — one of the KNOWN_AREA_SHAPE_IDS kernel shapes (e.g. 'core/area/sphere', 'core/area/cube'). Overrides the bundle's own default_extent_shape_id (spellkave_define_bundle) for this node only. Pair with `extent_params_json`; omit both to fall back to the bundle default. |
-| `id` | yes | string |  | Fully-qualified place-node id '<place_graph_id>/<local_id>' (e.g. 'aoe_blast/arena/center'). PoC boundary: bare local ids are not supported. |
-| `name` | no | string |  | display_name; defaults to a title-cased local id. |
-| `x` | no | number |  | Optional metric graph-local pos_x (integer graph units). When any node omits x/y, author_place auto-layouts all nodes on a circle (n>=3) or a line (n=1..2). |
-| `y` | no | number |  | Optional metric graph-local pos_y (integer graph units). See `x`. |
+| `description` | no | string |  | Text shown on arrival at this node, e.g. 'A smoky common room.'; omitted, the node has none, and an arrival from another graph shows the graph's text. |
+| `elevation` | no | number |  | Elevation of the node, e.g. -3 for a cellar; default 0. |
+| `extent_params_json` | no | string |  | Parameters of `extent_shape_id` as JSON, e.g. '{"radius_m": 2.5}' for core/area/sphere. |
+| `extent_shape_id` | no | string |  | Area shape of this node, e.g. 'core/area/sphere', with `extent_params_json`; omit both for none. |
+| `id` | yes | string |  | Node id '<place_graph_id>/<local_id>', e.g. 'aoe_blast/arena/center'; all nodes of a call share the graph part. |
+| `name` | no | string |  | Node name; default the local id in title case. |
+| `x` | no | integer |  | Position in whole graph units, with `y`. If any node lacks x or y, every node is laid out automatically: a circle for three or more, a line for one or two. |
+| `y` | no | integer |  | Position in whole graph units; see `x`. |
 
 ### Example
 
@@ -2659,6 +485,7 @@ Result:
   "ok": true,
   "rows_added": 4,
   "diagnostics": [],
+  "bundle": "aoe_blast",
   "place_graph_id": "aoe_blast/arena",
   "layout": [
     "aoe_blast/arena/center \"Arena Center\" @ (0, 0, z=0)",
@@ -2672,51 +499,47 @@ Result:
 
 **Link Places** — execution mode `sequential`.
 
-Author a portal between two existing place_nodes (same graph or cross-graph). Writes place_edges with place_graph_id "" when graphs differ (Stonehill pattern), sets substrate_crossing automatically for outdoor↔indoor. Does NOT attach a place_edge_affordance by default (ADR-0101): an ordinary edge just inherits the bundle/graph movement_default (spellkave_set_movement_default) via place_edges.inherit_movement_default, which defaults to true — zero per-edge rows for ordinary walking. Pass portal:true (+ affordance_template_id / bindings_json) only for a special affordance you want attached to THIS edge at creation time; spellkave_bind_edge_affordance is the preferred (FK-validated) path for that, including after the edge already exists. Use after spellkave_author_place on both sides.
+Create edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs differ or both nodes name different substrates, unless substrate_crossing says otherwise. The edges carry no affordance of their own and are marked inherit_movement_default (spellkave_set_movement_default sets that default). Calling again rewrites each edge row it names: inherit_movement_default is reset to true and an omitted description is dropped, while affordance and metadata rows stay; a one-way call leaves the reverse edge as it is. On success the answer lists edge_keys, cross_graph and substrate_crossing. To give an edge its own affordance, link first and then use spellkave_bind_edge_affordance (pass bidirectional false after a one-way link); after a re-link, bind again to restore an inherit_movement_default the bind set. To mark it as a door, use spellkave_set_metadata with key 'place.door' and target {kind: 'place_edge', ref: <edge key>}, one annotation per direction (spellkave_docs doc=patterns/operable-door); the annotation alone creates neither an affordance nor a lock.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `affordance_template_id` | no | string |  | place_edge_affordance.affordance_template_id when portal is true (portal defaults to false — see that field). Default "core/affordance/traverse_open_portal" when portal is true and this is omitted. Self-sufficient packs pass e.g. "srd/affordance/step". |
-| `bidirectional` | no | boolean |  | Author reverse edge too (default true). |
-| `bindings_json` | no | string |  | place_edge_affordance.bindings_json when portal is true (default ""). e.g. '{"movement_reach_resource":"srd/speed-walk","long_running_move_session":"srd/long_running_move"}' for srd Step. |
-| `bundle` | no | string |  | bundle_id stamped on generated edges. Omit to fall back to `context.defaultBundle`. |
-| `cell_anchor` | no | string |  | H3 res10 cell anchor as decimal u64 string for substrate_crossing edges (MF-VAL-102). Omit to use dummy 1 (legacy); outdoor portals should pass a real cell. |
-| `description` | no | string |  | Optional edge description. |
-| `door` | no | boolean |  | If true, attach metadata namespace place.door on each edge_key (inert; locks later). |
-| `from` | yes | string |  | Fully-qualified place_node id (must already exist in workspace/target). |
-| `portal` | no | boolean |  | Attach a place_edge_affordance on each edge (default FALSE, ADR-0101 — ordinary edges inherit the bundle/graph movement_default instead, no per-edge row needed). Pass true only to attach a special affordance right at creation time; template defaults to core/affordance/traverse_open_portal unless affordance_template_id is set. |
-| `substrate_crossing` | no | boolean |  | Force substrate_crossing. Omit to auto: true when the two nodes' substrates differ, or when they belong to different place_graphs (cross-graph portal). |
-| `to` | yes | string |  | Fully-qualified place_node id (must already exist in workspace/target). |
+| `bidirectional` | no | boolean |  | Also create the edge from to back to from. Defaults to true; pass false for a one-way edge. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `cell_anchor` | no | string |  | H3 cell of the crossing as a decimal string, e.g. '622051492129996799', written as given on substrate-crossing edges only. Pass the real resolution-10 cell: omitted or '0', the edges get the placeholder 1. |
+| `description` | no | string |  | Text stored on each edge this call writes, e.g. 'a drafty doorway'; omitted, those edges have none. |
+| `from` | yes | string |  | Exact id of the place node where the edge starts, e.g. 'tb/out/pad'. It must already be in the scratch workspace. |
+| `substrate_crossing` | no | boolean |  | Mark the edges as crossing between substrates, such as outdoor to indoor. Omit to set it when the two nodes are in different graphs, or when both name a substrate and they differ. |
+| `to` | yes | string |  | Exact id of the place node where the edge ends; it must already be in the scratch workspace and differ from from. |
 
 ## `spellkave_bind_edge_affordance`
 
 **Bind Edge Affordance** — execution mode `sequential`.
 
-Attach a place_edge_affordance to an edge that ALREADY exists (author it first via spellkave_link_places / spellkave_author_place) — closes the write_rows-only gap where a raw place_edge_affordance write validated nothing against edge_key (sk-9ll.2). Derives edge_key(s) exactly as spellkave_link_places does (from->to), validates the edge AND the affordance_template_id both already resolve (workspace, live, or the active target), then upserts by (edge_key, affordance_template_id, mode_id) — re-authoring the SAME triple REPLACES bindings_json rather than duplicating (mirrors the Rust add-place-edge-affordance patch op; ADR-0101 widened the key with mode_id). Optionally also REPLACES the edge's own inherit_movement_default flag (requires the edge already authored in THIS workspace).
+Give existing place edges an affordance template of their own, one place_edge_affordance row per direction (both by default); for every edge of a bundle or graph use spellkave_set_movement_default, and create edges with spellkave_link_places or spellkave_author_place. The edges and the template must exist in the scratch workspace, the live world or the active target; the call adds no bundle header. A repeat call with the same edge, template and mode_id replaces bindings_json, another template or mode_id adds a row. A row on another template than the movement default must pass as well as the default, e.g. a locked door, and does not replace walking (spellkave_docs doc=running-an-authored-act section='Movement defaults'). On success the answer names `edge_keys`, `affordance_template_id`, `bindings_json`, `mode_id`, `bidirectional` and `inherit_movement_default` (null when not given). Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `affordance_template_id` | yes | string |  | place_edge_affordance.affordance_template_id — must already resolve to an authored affordance_templates row (workspace, live, or the active target); this call does not auto-create it. |
-| `bidirectional` | no | boolean |  | Attach to both from->to and to->from edges (default true) — mirrors spellkave_link_places' own default. Both edges must already exist when true. Pass false to bind only the from->to direction. |
-| `bindings_json` | no | string |  | place_edge_affordance.bindings_json (default ""). e.g. '{"movement_reach_resource":"srd/speed-walk"}' for srd Step. |
-| `from` | yes | string |  | place_edges.from_node_id of an edge that ALREADY exists (workspace, live, or the active target) — this call never creates one. Author it first via spellkave_link_places / spellkave_author_place. |
-| `inherit_movement_default` | no | boolean |  | place_edges.inherit_movement_default (ADR-0101 D-1, schema default true) — REPLACES the flag on every already-existing edge this call targets (from->to, and to->from too when bidirectional). false means the edge owns its FULL mode set from its own place_edge_affordance rows alone (the fly-only-chasm idiom); true (or omitting this param) leaves/restores the resolved bundle/graph movement_default in play. Requires the edge to already be an authored [[place_edges]] row IN THIS WORKSPACE (not just live/target) — this is a whole-row re-author under the hood, so it needs the edge's other columns already in hand to avoid silently dropping them. |
-| `mode_id` | no | string |  | place_edge_affordance.mode_id (ADR-0101 D-1, default "" — the implicit default mode). An open author-chosen id (e.g. "fly", "swim") — rows sharing one (edge_key, mode_id) AND-join (all must pass); distinct mode_ids on the SAME edge OR (the cheapest passing mode charges and supplies the long-running-move session). Upserts by (edge_key, affordance_template_id, mode_id) — the SAME template under two different mode_ids on one edge is a sibling row, not a replace. |
-| `to` | yes | string |  | place_edges.to_node_id of the same already-existing edge. |
+| `affordance_template_id` | yes | string |  | Affordance template id, e.g. 'srd/affordance/step'; it must already exist, the call never creates it. |
+| `bidirectional` | no | boolean |  | Default true: bind both '<from>-><to>' and '<to>-><from>'; false binds only the first. |
+| `bindings_json` | no | string |  | Binding JSON stored on the row, e.g. '{"movement_reach_resource":"srd/speed-walk"}'; default ''. |
+| `from` | yes | string |  | Node id where the edge starts, e.g. 'tb/out/pad'; the edge '<from>-><to>' must already exist. |
+| `inherit_movement_default` | no | boolean |  | Also set the edges' inherit_movement_default: false keeps the bundle and graph movement default off them, true lets it apply. Only for edges in the scratch workspace; a later spellkave_link_places or spellkave_author_place call that writes the edge resets it to true. |
+| `mode_id` | no | string |  | Traversal mode of the row, an id you choose, e.g. 'fly'; default '' (the default mode). One template under two mode_ids on one edge gets a warning. |
+| `to` | yes | string |  | Node id where the edge ends; with `bidirectional` the edge '<to>-><from>' must exist too. |
 
 ## `spellkave_set_movement_default`
 
 **Set Movement Default** — execution mode `sequential`.
 
-Author a bundle- or graph-scoped default traversal mode (ADR-0101) — the primitive that makes ordinary walking need ZERO per-edge place_edge_affordance rows (A-1). Validates affordance_template_id (and place_graph_id, when given) both already resolve, then upserts by (bundle_id, place_graph_id, mode_id, affordance_template_id) — re-authoring the SAME scope+mode+template REPLACES bindings_json; a second template in the same scope+mode is a sibling row (AND-join); a distinct mode_id is a third alternative (OR, cheapest-mode charges).
+Write one movement_defaults row: the affordance template that the bundle's edges, or with `place_graph_id` one graph's edges, use unless an edge's inherit_movement_default is false, so ordinary walking needs no per-edge rows (spellkave_docs doc=patterns/bundle-movement-default); for single edges use spellkave_bind_edge_affordance. The template and a given graph must exist in the scratch workspace, the live world or the active target. A repeat call with the same bundle, place_graph_id, mode_id and template replaces bindings_json, another template or mode_id adds a row; how they combine: spellkave_docs doc=running-an-authored-act section='Movement defaults'. On success the answer names `bundle`, `place_graph_id`, `mode_id`, `affordance_template_id` and `bindings_json`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `affordance_template_id` | yes | string |  | movement_defaults.affordance_template_id — must already resolve to an authored affordance_templates row (workspace, live, or the active target); this call does not auto-create it. |
-| `bindings_json` | no | string |  | movement_defaults.bindings_json (default ""). e.g. '{"movement_reach_resource":"srd/speed-walk","long_running_move_session":"srd/long_running_move"}' for srd Step. |
-| `bundle` | no | string |  | movement_defaults.bundle_id. Omit to fall back to `context.defaultBundle`. ALWAYS the scope owner, even when place_graph_id narrows the row to one graph. |
-| `mode_id` | no | string |  | movement_defaults.mode_id (default "" — the implicit default mode, same open author-chosen vocabulary as spellkave_bind_edge_affordance's mode_id, e.g. "fly"). Rows sharing one (scope, mode_id) AND-join; a distinct mode_id under the same scope is an alternative the kernel OR-picks the cheapest passing one from. |
-| `place_graph_id` | no | string |  | movement_defaults.place_graph_id (default "" — bundle scope, applies to every edge in the bundle with no closer graph default). Set to scope this default to ONE place_graph instead (must already exist in workspace/live/target) — a graph-scoped default beats a bundle-scoped one for edges in that graph (D-2: edge > graph > bundle). |
+| `affordance_template_id` | yes | string |  | Affordance template id, e.g. 'srd/affordance/step'; it must already exist, the call never creates it. |
+| `bindings_json` | no | string |  | Binding JSON stored on the row, e.g. '{"movement_reach_resource":"srd/speed-walk","long_running_move_session":"srd/long_running_move"}'; default ''. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `mode_id` | no | string |  | Traversal mode of the row, an id you choose, e.g. 'fly'; default '' (the default mode). |
+| `place_graph_id` | no | string |  | Place graph the default applies to, e.g. 'tb/hamlet'; default '' for the bundle's edges. |
 
 ### Example
 
@@ -2726,67 +549,51 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Attach Map Layer** — execution mode `sequential`.
 
-Author a [[map_layers]] backdrop pointer for a place_graph. Does NOT vendor the image — asset_path resolves at map_graph time via SPELLKAVE_MAP_ASSETS_ROOT/<asset_module> or FVTT_DATA_ROOT. The caller names asset_module, source_kind and posture; nothing is assumed. Optionally stamps provenance metadata on the graph. When the file is present, image_width/height are filled from PNG IHDR if unset.
+Write a map_layers row that points a place graph in the scratch workspace at a backdrop image, and by default a provenance.source attachment on the graph; the layer covers the whole graph, not one node, and the image is not copied and need not exist yet. An image output of spellkave_map_graph with `graph` draws the layer when it finds the file, reading layers from the scratch workspace whatever its `source`. A repeat call with the same map_layer_id replaces the layer but adds a second provenance attachment, so pass provenance false then. On success the answer names `bundle`, `map_layer_id`, `place_graph_id`, `asset_module`, `asset_path`, `image_width_px` and `image_height_px`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `asset_module` | yes | string |  | Asset module id: the folder that holds the image. Resolves SPELLKAVE_MAP_ASSETS_ROOT/<module> and FVTT_DATA_ROOT/<module>. No default. |
-| `asset_path` | yes | string |  | Relative path under the asset module, e.g. "maps/hamlet.jpg". |
-| `bundle` | no | string |  |  |
-| `display_name` | no | string |  |  |
-| `grid_distance_m` | no | number |  |  |
-| `grid_size_px` | no | number |  |  |
-| `image_height_px` | no | number |  |  |
-| `image_origin_x` | no | number |  |  |
-| `image_origin_y` | no | number |  |  |
-| `image_width_px` | no | number |  |  |
-| `license_url` | no | string |  | License text URL for the provenance payload. No default. |
-| `local_height_cells` | no | number |  |  |
-| `local_width_cells` | no | number |  |  |
-| `map_id` | no | string |  | Catalog map id for provenance payload. |
-| `map_layer_id` | no | string |  | Defaults to <place_graph_id>/backdrop. |
-| `place_graph_id` | yes | string |  | place_graph this backdrop belongs to. |
-| `posture` | yes | string |  | License posture stamp of the image, e.g. "cc-by-4.0" or "proprietary". No default. |
-| `provenance` | no | boolean |  |  |
-| `rotation_deg` | no | number |  |  |
-| `source_kind` | yes | string |  | Where the image comes from, e.g. "first-party" or a named map source. No default. |
-| `source_url` | no | string |  | Source page URL for the provenance payload. No default. |
-| `state` | no | string |  | aligned \| provisional \| unmatched \| template (default "template"). |
-
-## `spellkave_annotate_place`
-
-**Annotate Place** — execution mode `sequential`.
-
-Attach inert metadata (terrain.hint / custom) to a place_graph, place_node, or place_edge, and/or stamp demo H3 origin cells on a graph. Does not create playable niches yet — tags are the authoring vocabulary for later niche wiring (E prep).
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `bundle` | no | string |  |  |
-| `h3_origin_res10` | no | string |  | When target_kind=place_graph, stamp origin_cell_res10 (res7/res4 parents derived) as a resolution-10 H3 cell in decimal u64 form (it exceeds Number.MAX_SAFE_INTEGER). The server derives node cells from the projected positions. |
-| `namespace` | no | string |  | Override namespace (default terrain.hint when terrain set, else "place.note"). |
-| `payload` | no | object |  |  |
-| `target_kind` | yes | "place_graph" \\| "place_node" \\| "place_edge" |  | What the annotation attaches to. |
-| `target_ref` | yes | string |  | place_graph_id / node_id / edge_key. |
-| `terrain` | no | array<string> |  | Tags e.g. ["road","difficult","hazard_slime"] → namespace terrain.hint |
+| `asset_module` | yes | string |  | Folder that holds the image, e.g. "kavemouth-maps", first looked for under SPELLKAVE_MAP_ASSETS_ROOT (search order: spellkave_docs doc=place-graph-occupancy). No default; a blank value is refused. |
+| `asset_path` | yes | string |  | Path of the image in the asset module, e.g. "maps/hamlet.jpg". |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `display_name` | no | string |  | Layer name; default the graph id's last segment in title case. |
+| `grid_distance_m` | no | number |  | Metres per grid square; default 1.524 (5 feet). |
+| `grid_size_px` | no | number |  | Pixels per grid square in the image, e.g. 140; default 0. |
+| `image_height_px` | no | number |  | Image height in pixels; see image_width_px. |
+| `image_origin_x` | no | number |  | Offset of the image's corner along x, in grid squares; default 0. |
+| `image_origin_y` | no | number |  | Offset of the image's corner along y, in grid squares; default 0. |
+| `image_width_px` | no | number |  | Image width in pixels. When this or image_height_px is not above 0, both are read from a PNG found at the asset path; without one a given value stays and a missing one is 0. |
+| `license_url` | no | string |  | URL of the licence text, stored in the provenance attachment; default ''. |
+| `local_height_cells` | no | number |  | Image height in grid squares; default derived like local_width_cells. |
+| `local_width_cells` | no | number |  | Image width in grid squares; default image_width_px / grid_size_px when both are above 0, else 0. |
+| `map_id` | no | string |  | Catalog map id, stored in the provenance attachment; default ''. |
+| `map_layer_id` | no | string |  | Layer id; default '<place_graph_id>/backdrop'. |
+| `place_graph_id` | yes | string |  | Place graph in the scratch workspace that the image belongs to, e.g. 'kavemouth/hamlet'. |
+| `posture` | yes | string |  | Licence of the image, e.g. "cc-by-4.0" or "proprietary". No default; a blank value is refused. |
+| `provenance` | no | boolean |  | Default true: also write a provenance.source attachment on the graph from map_id, asset_path, asset_module, posture, license_url and source_url, and the namespace row when missing. |
+| `rotation_deg` | no | number |  | Rotation of the image in degrees; default 0. |
+| `source_kind` | yes | string |  | Where the image comes from, e.g. "first-party" or a named map source. No default; a blank value is refused. |
+| `source_url` | no | string |  | URL of the source page, stored in the provenance attachment; default ''. |
+| `state` | no | string |  | Alignment state: 'aligned', 'provisional', 'unmatched' or 'template' (default). |
 
 ## `spellkave_define_resource`
 
-**Define Resource (verb PoC)** — execution mode `sequential`.
+**Define Resource** — execution mode `sequential`.
 
-PoC (FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.write.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `description` | no | string |  | Sets the generated resource_definitions row's own `description` column . |
-| `display_name` | no | string |  | resource_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `id` | yes | string |  | Local resource stem; the full resource_definition_id is '<bundle>/<id>' (e.g. bundle='aoe_blast', id='hp' -> 'aoe_blast/hp'). |
-| `initial_value` | no | number |  | resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an HP-shaped pool that must start full. |
-| `max_value` | yes | number |  | resource_definitions.max_value. |
-| `min_value` | yes | number |  | resource_definitions.min_value. |
-| `recovery_rule` | no | "none" \\| "persistent" \\| "long_rest" \\| "short_rest_partial_long_rest_full" |  | resource_definitions.recovery_rule (default 'none'). Closed PoC enum over the corpus's own observed vocabulary — the field itself is open-string at the schema level (ADR-0018). |
-| `tags` | no | array<string> |  | One resource_definition_tag row per tag (verb-UX round 2 — mirrors spellkave_define_entity_type/_condition/_niche's own `tags` fold instead of a separate spellkave_write_rows call). |
-| `value_kind` | no | string |  | resource_definitions.value_kind (default 'int' — the only value observed corpus-wide). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `description` | no | string |  | Free-text description stored on the row. |
+| `display_name` | no | string |  | Name of the resource, default the id in title case, e.g. 'Hit Points' for 'hit_points'. |
+| `id` | yes | string |  | Local part of the resource id: the call writes '<bundle>/<id>', e.g. 'hp' gives 'aoe_blast/hp'. |
+| `initial_value` | no | integer |  | Starting value stored on the definition, e.g. 30; omit to store none. It seeds no instance: spellkave_place `resources` or spellkave_define_entity_type `initial_states` sets one. |
+| `max_value` | yes | integer |  | Upper bound of the pool, e.g. 30. The call does not compare the bounds and `initial_value`; keep `min_value` <= `initial_value` <= `max_value`. |
+| `min_value` | yes | integer |  | Lower bound of the pool, e.g. 0. |
+| `recovery_rule` | no | "none" \\| "persistent" \\| "long_rest" \\| "short_rest_partial_long_rest_full" |  | Recovery rule stored on the row, default 'none'. spellkave_docs doc=patterns/rest-boundary-resource-refill says the rule refills nothing and shows how a rest does. |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.pool'. Without a target, a tag whose namespace the bundle header does not declare blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it has no '.'; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
+| `value_kind` | no | string |  | Value kind stored on the row, default 'int'; the call accepts any string. |
 
 ### Example
 
@@ -2811,72 +618,90 @@ Result:
   "ok": true,
   "rows_added": 1,
   "diagnostics": [],
+  "bundle": "aoe_blast",
   "resource_definition_id": "aoe_blast/hp"
 }
 ```
 
-## `spellkave_place_entity`
+## `spellkave_place`
 
-**Place entity** — execution mode `sequential`.
+**Place** — execution mode `sequential`.
 
-Declaratively place authored world instances at build time. Emits an entity (+ optional object_state) without actor rows; use it for authored instances that are not steerable actors. Place them all at ONE node with the flat `at`/`count`/`resources`/`tags`, or split them across MULTIPLE nodes in the SAME call with `placements`; the two shapes are mutually exclusive. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). `kind` is explicit; optional `entity_def` is a separate fully-qualified catalog reference. Resolves `entity_def`/every `at` against the workspace, the active connection-level `target` when wired , and (legacy) live world when `context.db` is set directly — fails loudly on a dangling ref rather than authoring a broken instance. Returns the generated `entity_keys` (in placement order) for a later spellkave_define_behavior `grant_to`. workspace idempotency: pass `key_prefix` (flat shape) / `placements[].key_prefix` (placements shape) to give a placement an EXPLICIT, reproducible identity — a re-run with the SAME key_prefix upserts its owned rows. Anonymous placements are ADDITIVE — every call adds genuinely NEW instances, named '<bundle>/<short entity_def slug>_<n>' by default (falling back to the fully-qualified slug only on a short-slug collision across different entity_defs, addendum); name placements for idempotent scripts. sk-9ll.6: pass `entity_key` (flat) / `placements[].entity_key` (placements shape) instead of `key_prefix` for an explicit, LITERAL key with NO ordinal minted at all (e.g. a fixture-mandated 'bundle/hero') — mutually exclusive with `key_prefix`, only legal for a single instance. sk-9ll.7: pass `tags` (flat) / `placements[].tags` (placements shape) for INSTANCE-level `entity_tag` rows seeded on every instance in that shape — clear-and-reseed idempotent exactly like `resources` (a re-run with FEWER tags drops the stale ones). Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking). sk-ntz.1: pass `name` (flat) / `placements[].name` (placements shape) for a VERBATIM `entities.name`/`actors.name` override (no ordinal suffix appended) instead of the default title-cased `kind`/`entity_def` naming — the per-placement value wins when both flat `name` and a placement's own `name` are set. Pass `quantity` (flat) / `placements[].quantity` (placements shape) for an explicit `entities.quantity` (stack size) override instead of the schema default (1) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` outright (actors carry no stack) — the per-placement value wins here too. This authors manifest rows; runtime creation belongs to future DM spawn tools.
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `at` | no | string |  | FLAT single-location shape: an already-authored place_node id every instance is placed at. Mutually exclusive with `placements` (FIX①) — set `at` (+ `count`/`resources`) for ONE location, or `placements` to split a batch across MULTIPLE locations in one call, never both. |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `count` | no | number |  | FLAT shape only: how many identical instances to place (default 1). |
-| `description` | no | string |  | Sets EVERY placed entity's own `description` column (across every placement) — e.g. 'the guard with the limp' (— a first-class, never load-bearing authoring field, not a metadata_attachments row). |
-| `entity_def` | no | string |  | Optional fully-qualified catalog entity_def_id (contains '/', e.g. 'srd/monster/goblin') that must already resolve in the workspace or live world. `kind` remains explicit and independent. |
-| `entity_key` | no | string |  | FLAT shape only (mutually exclusive with `placements` — set `placements[].entity_key` there instead). sk-9ll.6: see `placements[].entity_key`'s description for the full semantics — this is the same field, for the single-location flat shape. |
-| `key_prefix` | no | string |  | FLAT shape only (mutually exclusive with `placements` — set `placements[].key_prefix` there instead). workspace idempotency: see `placements[].key_prefix`'s description for the full semantics — this is the same field, for the single-location flat shape. Mutually exclusive with `entity_key`. |
-| `kind` | yes | "player" \\| "npc" \\| "item" \\| "place" |  | Manifest entity kind accepted by the current authoritative schema. The placement tool controls whether actor steering rows exist; `kind` does not. The open-vocabulary migration is tracked by. |
-| `name` | no | string |  | sk-ntz.1: FLAT shape (also `placements[].name`, which wins when both are set): sets EVERY placed entity's own `entities.name`/`actors.name` verbatim (no ordinal suffix), instead of the default title-cased `kind`/`entity_def` naming. A first-class, never load-bearing authoring field, mirrors `description`'s own shared-across-every-placement convention. Mutually exclusive with `name_prefix`. Omit for the existing default — unchanged. |
-| `name_prefix` | no | string |  | sk-jay0.7.15.3: FLAT shape (also `placements[].name_prefix`, which wins when both are set): replaces only the title-cased `kind`/`entity_def` half of the derived name and KEEPS the ordinal (`'<name_prefix> <n>'`) across every placed instance. The group-placement counterpart to verbatim `name`. Mutually exclusive with `name`. Illegal with `entity_key`. Omit for the existing default — unchanged. |
-| `placements` | no | array<object> |  | MULTI-LOCATION shape (FIX①): one or more {at, count?, resources?, tags?} groups placing the SAME kind/entity_def split across DIFFERENT place_nodes in a single call (e.g. 3 targets at the blast center + 1 bystander at the fringe). Mutually exclusive with the flat `at`/`count`/`resources`/`tags` — set ONE shape or the other, never both. |
-| `quantity` | no | integer |  | sk-ntz.1: FLAT shape (also `placements[].quantity`, which wins when both are set): sets EVERY placed entity's own `entities.quantity` (stack size) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` (actors carry no stack — use spellkave_place_entity for a stackable item instance instead). Omit for the schema default (1) — unchanged. |
-| `resources` | no | array<object> |  | FLAT shape only: per-instance object_state overrides seeded on EVERY placed entity in this call (e.g. a non-default starting pool value). Does NOT declare the resource_definitions row itself (use spellkave_define_resource first). |
-| `tags` | no | array<string> |  | One INSTANCE-level entity_tag row per tag ('this goblin is the leader / faction X') — NOT an entity_definition_tag. Tag-grammar membership (MF-VAL-300) and dedup are enforced by the shared validator at commit; an unknown-grammar tag is reported as a diagnostic, not persisted. When a tag has authored tag_capability_grant rows (workspace/live), the result surfaces 'tag X grants capability Y' so the author sees the consequence — informational, never blocking. |
-
-#### `placements[]`
+Place instances at one existing place node: per instance an entities row, plus object_state and entity_tag rows from `resources` and `tags`, and with `as: "actor"` also actors and actor_spatial_locations rows. Use `as: "actor"` for bodies that act or are steered and `as: "entity"` for items and fixed props; make one call per node, and bind an actor's identity separately with spellkave_bind_actor. A given `entity_def` and `at` must already exist, or the call fails naming the field. On success returns `entity_keys` in placement order for later calls such as spellkave_bind_actor, spellkave_tag_entity, spellkave_stow_item, spellkave_equip_item or spellkave_define_behavior `grant_to`. Re-placing a key replaces its rows and clears the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys are numbered after the scratch workspace only, so name keys when the target may already hold instances. Rows are saved to the scratch workspace only; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta later writes the scratch to the target.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `at` | yes | string |  | An already-authored place_node id (e.g. from spellkave_author_place) every instance in THIS placement is placed at. |
-| `count` | no | number |  | How many identical instances at this placement (default 1). |
-| `entity_key` | no | string |  | sk-9ll.6: THIS placement's own explicit, LITERAL entity_key, used verbatim — NO bundle prefix and NO ordinal suffix minted (contrast `key_prefix`'s derived '<bundle>/<key_prefix>_<n>'). For a pre-known exact key a script/fixture depends on (e.g. 'fastlane/hero') that does not follow the '<bundle>/<stem>_<n>' convention — the escape hatch that let raw write_rows chains mint exact keys this verb previously could not reproduce. Re-running with the SAME entity_key upserts its owned rows, same as `key_prefix`. Mutually exclusive with `key_prefix`; only legal for a single instance — omit `count` or set it to 1. |
-| `key_prefix` | no | string |  | workspace idempotency: THIS placement's own explicit identity stem — keys become '<bundle>/<key_prefix>_<n>' (n restarts at 1 for this placement's own prefix, EVERY call — never derived from what already exists in the workspace). A re-run with the SAME key_prefix therefore reproduces the SAME keys and UPSERTS the rows owned by the selected placement tool. Omit for an anonymous, additive placement (default '<bundle>/<slugified entity_def>_<n>', numbered onward from whatever already exists in the workspace so repeated calls never collide) — name placements for idempotent scripts. Mutually exclusive with `entity_key`. |
-| `name` | no | string |  | sk-ntz.1: THIS placement's own explicit, VERBATIM `entities.name`/`actors.name` override — used AS-IS on every instance in THIS placement, no ordinal suffix appended (contrast the default title-cased `kind`/`entity_def` naming, which DOES append an ordinal for multi-instance placements). Overrides the flat `name` when both are set (THIS placement's own `name` wins) — the escape hatch that let raw write_rows chains author a custom display name this verb previously could not reproduce (the fold this verb was widened for, sk-ntz.1, otherwise had no way to keep a fixture's own 'Fast-lane Hero' style name). Mutually exclusive with `name_prefix`. Omit for the existing default: title-cased `kind`/`entity_def`, ordinal-suffixed for multi-instance placements — unchanged. |
-| `name_prefix` | no | string |  | sk-jay0.7.15.3: THIS placement's own display-name STEM — replaces only the title-cased `kind`/`entity_def` half of the derived name and KEEPS the ordinal (`'<name_prefix> <n>'`). The group-placement counterpart to verbatim `name` (which is used AS-IS with no ordinal, so a count>1 batch would otherwise share one identical name). Overrides the flat `name_prefix` when both are set (THIS placement's own `name_prefix` wins). Mutually exclusive with `name`. Illegal with `entity_key` (no ordinal is minted — use `name` for a single literal key). Omit for the existing default — unchanged. |
-| `quantity` | no | integer |  | sk-ntz.1: THIS placement's own explicit `entities.quantity` (stack size) override for every instance in THIS placement — spellkave_place_entity ONLY (a stackable item's own on-instance count, e.g. a 10-credit purse); spellkave_place_actor rejects a set `quantity` outright (actors carry no stack — use spellkave_place_entity instead). Overrides the flat `quantity` when both are set (THIS placement's own `quantity` wins). Omit for the schema default (1) — unchanged. |
-| `resources` | no | array<object> |  | Per-instance object_state overrides seeded on EVERY instance in THIS placement. |
-| `tags` | no | array<string> |  | One INSTANCE-level entity_tag row per tag ('this goblin is the leader / faction X') — NOT an entity_definition_tag. Tag-grammar membership (MF-VAL-300) and dedup are enforced by the shared validator at commit; an unknown-grammar tag is reported as a diagnostic, not persisted. When a tag has authored tag_capability_grant rows (workspace/live), the result surfaces 'tag X grants capability Y' so the author sees the consequence — informational, never blocking. |
-
-##### `placements[].resources[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `resource` | yes | string |  | A resource_definition_id (or any object_state state_id). |
-| `value` | yes | number |  | The per-instance value_int override. |
+| `as` | yes | "actor" \\| "entity" |  | 'actor' for bodies that act or are steered, such as player characters or NPCs: each instance also gets actors and actor_spatial_locations rows. 'entity' for items and fixed props: no actor rows, and placing an existing key removes its actor rows from the scratch workspace, not from the target. |
+| `at` | yes | string |  | Id of an existing place node for every instance, from spellkave_author_place. To place at several nodes, make one call per node. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `count` | no | integer |  | Number of instances to place at `at` (default 1). |
+| `description` | no | string |  | Text written to the `description` column of every placed instance, e.g. 'the guard with the limp'. |
+| `entity_def` | no | string |  | Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the workspace or the active target (local folder or live world). Default keys use its last segment ('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no entity_def already uses that stem. |
+| `entity_key` | no | string |  | Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1); not with `key_prefix` or `name_prefix`. |
+| `key_prefix` | no | string |  | Stem for reproducible keys '<bundle>/<key_prefix>_<n>', with n from 1 on every call: a re-run replaces those keys' rows, a smaller `count` leaves the higher-numbered ones in place, and a second call that should add instances needs another stem. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`. |
+| `kind` | yes | "player" \\| "npc" \\| "item" \\| "place" |  | Entity kind written to `entities.kind`. It does not decide whether actor rows are written; `as` does. Without `entity_def` it also names keys and display names, e.g. 'npc' gives 'npc_1' and 'Npc 1'. |
+| `name` | no | string |  | Display name written as given to every instance's `entities.name` (and `actors.name` with `as: "actor"`); no number is added, and it is never combined with `name_prefix`. Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set. |
+| `name_prefix` | no | string |  | Display-name stem that keeps the instance number, e.g. 'Caster' gives 'Caster 1'. Not with `name` or `entity_key`; not empty. |
+| `quantity` | no | integer |  | Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only with `as: "entity"`; with `as: "actor"` the call is refused naming `quantity`, because actors have no stack. |
+| `resources` | no | array<object> |  | Starting values seeded as object_state rows on every instance, e.g. [{resource: 'aoe_blast/hp', value: 20}]. Does not define the resource; use spellkave_define_resource for that. A re-run of the same key replaces the earlier seeds. |
+| `tags` | no | array<string> |  | Instance tags, one entity_tag row per tag on every instance, e.g. ['aoe_blast.leader']; not entity-type tags. Re-placing a key replaces its tags; to add tags to an already placed instance use spellkave_tag_entity. A tag outside the tag grammar is reported as a diagnostic; a tag with a tag_capability_grant is listed under `tag_capability_grants`. |
 
 #### `resources[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `resource` | yes | string |  | A resource_definition_id (or any object_state state_id). |
-| `value` | yes | number |  | The per-instance value_int override. |
+| `resource` | yes | string |  | resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'. |
+| `value` | yes | integer |  | Starting value written to object_state.value_int, e.g. 20. |
 
-### Example
+### Example 1
 
 Call:
 
 ```json
 {
+  "as": "actor",
+  "bundle": "aoe_blast",
+  "kind": "npc",
+  "at": "aoe_blast/arena/center",
+  "count": 2,
+  "key_prefix": "caster",
+  "name_prefix": "Caster",
+  "resources": [
+    {
+      "resource": "aoe_blast/hp",
+      "value": 20
+    }
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "ok": true,
+  "rows_added": 8,
+  "diagnostics": [],
+  "bundle": "aoe_blast",
+  "entity_keys": [
+    "aoe_blast/caster_1",
+    "aoe_blast/caster_2"
+  ]
+}
+```
+
+### Example 2
+
+Call:
+
+```json
+{
+  "as": "entity",
   "bundle": "aoe_blast",
   "kind": "item",
   "at": "aoe_blast/arena/center",
-  "key_prefix": "lever",
-  "description": "A fixed brass lever set into the arena wall."
+  "entity_key": "aoe_blast/lever",
+  "name": "Brass Lever"
 }
 ```
 
@@ -2887,8 +712,9 @@ Result:
   "ok": true,
   "rows_added": 1,
   "diagnostics": [],
+  "bundle": "aoe_blast",
   "entity_keys": [
-    "aoe_blast/lever_1"
+    "aoe_blast/lever"
   ]
 }
 ```
@@ -2897,130 +723,40 @@ Result:
 
 **Remove Entity** — execution mode `sequential`.
 
-Remove a placed entity and its dependent instance rows from the active local root file, and clean matching staged scratch rows so a later flush cannot recreate it. Requires a local target; live targets are refused. Root headers, definitions and unrelated rows remain. Include-owned rows and surviving containment/ownership references are refused with recovery guidance before writes. Reports removed row counts. Does not change the running world: use diff/apply with prune separately.
+Delete a placed entity and the rows that hang on it, such as its tags, states, actor, location, identity and metadata rows, from the scratch and, with a local target, from its root file, so a later apply cannot write it back. It never writes to a live world, which keeps an entity applied there; without a local target the answer has target 'scratch' and references only the live world holds are not checked. spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files no longer name. It refuses, writing nothing, when another row names the entity, as a binding's `subject` does, the scratch has include rows, rows hang on a key with no entities row, or the result fails validation, applied to the local target or else as the scratch; a failed write is restored unless the refusal says otherwise. No undo. The answer counts deleted rows per kind in `removed.root` and `removed.workspace`; a key no row names answers ok false.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `entity_key` | yes | string |  | Exact authored key of the placed entity to remove from the local root and staged scratch, e.g. my_adventure/torch. This edits files only; preview and apply world pruning separately. |
+| `entity_key` | yes | string |  | Exact key of the placed entity, e.g. 'my_adventure/torch'. |
 
 ### Example
 
 _Requires an active connection — no offline example; this tool cannot be demonstrated without a live/local target wired._
 
-## `spellkave_place_actor`
-
-**Place actor** — execution mode `sequential`.
-
-Declaratively place authored world instances at build time. Emits an entity plus actor and actor_spatial_location rows; use it only for world participants that can be steered as actors. Place them all at ONE node with the flat `at`/`count`/`resources`/`tags`, or split them across MULTIPLE nodes in the SAME call with `placements`; the two shapes are mutually exclusive. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). `kind` is explicit; optional `entity_def` is a separate fully-qualified catalog reference. Resolves `entity_def`/every `at` against the workspace, the active connection-level `target` when wired , and (legacy) live world when `context.db` is set directly — fails loudly on a dangling ref rather than authoring a broken instance. Returns the generated `entity_keys` (in placement order) for a later spellkave_define_behavior `grant_to`. workspace idempotency: pass `key_prefix` (flat shape) / `placements[].key_prefix` (placements shape) to give a placement an EXPLICIT, reproducible identity — a re-run with the SAME key_prefix upserts its owned rows. Anonymous placements are ADDITIVE — every call adds genuinely NEW instances, named '<bundle>/<short entity_def slug>_<n>' by default (falling back to the fully-qualified slug only on a short-slug collision across different entity_defs, addendum); name placements for idempotent scripts. sk-9ll.6: pass `entity_key` (flat) / `placements[].entity_key` (placements shape) instead of `key_prefix` for an explicit, LITERAL key with NO ordinal minted at all (e.g. a fixture-mandated 'bundle/hero') — mutually exclusive with `key_prefix`, only legal for a single instance. sk-9ll.7: pass `tags` (flat) / `placements[].tags` (placements shape) for INSTANCE-level `entity_tag` rows seeded on every instance in that shape — clear-and-reseed idempotent exactly like `resources` (a re-run with FEWER tags drops the stale ones). Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking). sk-ntz.1: pass `name` (flat) / `placements[].name` (placements shape) for a VERBATIM `entities.name`/`actors.name` override (no ordinal suffix appended) instead of the default title-cased `kind`/`entity_def` naming — the per-placement value wins when both flat `name` and a placement's own `name` are set. Pass `quantity` (flat) / `placements[].quantity` (placements shape) for an explicit `entities.quantity` (stack size) override instead of the schema default (1) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` outright (actors carry no stack) — the per-placement value wins here too. This authors manifest rows; runtime creation belongs to future DM spawn tools.
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `at` | no | string |  | FLAT single-location shape: an already-authored place_node id every instance is placed at. Mutually exclusive with `placements` (FIX①) — set `at` (+ `count`/`resources`) for ONE location, or `placements` to split a batch across MULTIPLE locations in one call, never both. |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `count` | no | number |  | FLAT shape only: how many identical instances to place (default 1). |
-| `description` | no | string |  | Sets EVERY placed entity's own `description` column (across every placement) — e.g. 'the guard with the limp' (— a first-class, never load-bearing authoring field, not a metadata_attachments row). |
-| `entity_def` | no | string |  | Optional fully-qualified catalog entity_def_id (contains '/', e.g. 'srd/monster/goblin') that must already resolve in the workspace or live world. `kind` remains explicit and independent. |
-| `entity_key` | no | string |  | FLAT shape only (mutually exclusive with `placements` — set `placements[].entity_key` there instead). sk-9ll.6: see `placements[].entity_key`'s description for the full semantics — this is the same field, for the single-location flat shape. |
-| `key_prefix` | no | string |  | FLAT shape only (mutually exclusive with `placements` — set `placements[].key_prefix` there instead). workspace idempotency: see `placements[].key_prefix`'s description for the full semantics — this is the same field, for the single-location flat shape. Mutually exclusive with `entity_key`. |
-| `kind` | yes | "player" \\| "npc" \\| "item" \\| "place" |  | Manifest entity kind accepted by the current authoritative schema. The placement tool controls whether actor steering rows exist; `kind` does not. The open-vocabulary migration is tracked by. |
-| `name` | no | string |  | sk-ntz.1: FLAT shape (also `placements[].name`, which wins when both are set): sets EVERY placed entity's own `entities.name`/`actors.name` verbatim (no ordinal suffix), instead of the default title-cased `kind`/`entity_def` naming. A first-class, never load-bearing authoring field, mirrors `description`'s own shared-across-every-placement convention. Mutually exclusive with `name_prefix`. Omit for the existing default — unchanged. |
-| `name_prefix` | no | string |  | sk-jay0.7.15.3: FLAT shape (also `placements[].name_prefix`, which wins when both are set): replaces only the title-cased `kind`/`entity_def` half of the derived name and KEEPS the ordinal (`'<name_prefix> <n>'`) across every placed instance. The group-placement counterpart to verbatim `name`. Mutually exclusive with `name`. Illegal with `entity_key`. Omit for the existing default — unchanged. |
-| `placements` | no | array<object> |  | MULTI-LOCATION shape (FIX①): one or more {at, count?, resources?, tags?} groups placing the SAME kind/entity_def split across DIFFERENT place_nodes in a single call (e.g. 3 targets at the blast center + 1 bystander at the fringe). Mutually exclusive with the flat `at`/`count`/`resources`/`tags` — set ONE shape or the other, never both. |
-| `quantity` | no | integer |  | sk-ntz.1: FLAT shape (also `placements[].quantity`, which wins when both are set): sets EVERY placed entity's own `entities.quantity` (stack size) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` (actors carry no stack — use spellkave_place_entity for a stackable item instance instead). Omit for the schema default (1) — unchanged. |
-| `resources` | no | array<object> |  | FLAT shape only: per-instance object_state overrides seeded on EVERY placed entity in this call (e.g. a non-default starting pool value). Does NOT declare the resource_definitions row itself (use spellkave_define_resource first). |
-| `tags` | no | array<string> |  | One INSTANCE-level entity_tag row per tag ('this goblin is the leader / faction X') — NOT an entity_definition_tag. Tag-grammar membership (MF-VAL-300) and dedup are enforced by the shared validator at commit; an unknown-grammar tag is reported as a diagnostic, not persisted. When a tag has authored tag_capability_grant rows (workspace/live), the result surfaces 'tag X grants capability Y' so the author sees the consequence — informational, never blocking. |
-
-#### `placements[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `at` | yes | string |  | An already-authored place_node id (e.g. from spellkave_author_place) every instance in THIS placement is placed at. |
-| `count` | no | number |  | How many identical instances at this placement (default 1). |
-| `entity_key` | no | string |  | sk-9ll.6: THIS placement's own explicit, LITERAL entity_key, used verbatim — NO bundle prefix and NO ordinal suffix minted (contrast `key_prefix`'s derived '<bundle>/<key_prefix>_<n>'). For a pre-known exact key a script/fixture depends on (e.g. 'fastlane/hero') that does not follow the '<bundle>/<stem>_<n>' convention — the escape hatch that let raw write_rows chains mint exact keys this verb previously could not reproduce. Re-running with the SAME entity_key upserts its owned rows, same as `key_prefix`. Mutually exclusive with `key_prefix`; only legal for a single instance — omit `count` or set it to 1. |
-| `key_prefix` | no | string |  | workspace idempotency: THIS placement's own explicit identity stem — keys become '<bundle>/<key_prefix>_<n>' (n restarts at 1 for this placement's own prefix, EVERY call — never derived from what already exists in the workspace). A re-run with the SAME key_prefix therefore reproduces the SAME keys and UPSERTS the rows owned by the selected placement tool. Omit for an anonymous, additive placement (default '<bundle>/<slugified entity_def>_<n>', numbered onward from whatever already exists in the workspace so repeated calls never collide) — name placements for idempotent scripts. Mutually exclusive with `entity_key`. |
-| `name` | no | string |  | sk-ntz.1: THIS placement's own explicit, VERBATIM `entities.name`/`actors.name` override — used AS-IS on every instance in THIS placement, no ordinal suffix appended (contrast the default title-cased `kind`/`entity_def` naming, which DOES append an ordinal for multi-instance placements). Overrides the flat `name` when both are set (THIS placement's own `name` wins) — the escape hatch that let raw write_rows chains author a custom display name this verb previously could not reproduce (the fold this verb was widened for, sk-ntz.1, otherwise had no way to keep a fixture's own 'Fast-lane Hero' style name). Mutually exclusive with `name_prefix`. Omit for the existing default: title-cased `kind`/`entity_def`, ordinal-suffixed for multi-instance placements — unchanged. |
-| `name_prefix` | no | string |  | sk-jay0.7.15.3: THIS placement's own display-name STEM — replaces only the title-cased `kind`/`entity_def` half of the derived name and KEEPS the ordinal (`'<name_prefix> <n>'`). The group-placement counterpart to verbatim `name` (which is used AS-IS with no ordinal, so a count>1 batch would otherwise share one identical name). Overrides the flat `name_prefix` when both are set (THIS placement's own `name_prefix` wins). Mutually exclusive with `name`. Illegal with `entity_key` (no ordinal is minted — use `name` for a single literal key). Omit for the existing default — unchanged. |
-| `quantity` | no | integer |  | sk-ntz.1: THIS placement's own explicit `entities.quantity` (stack size) override for every instance in THIS placement — spellkave_place_entity ONLY (a stackable item's own on-instance count, e.g. a 10-credit purse); spellkave_place_actor rejects a set `quantity` outright (actors carry no stack — use spellkave_place_entity instead). Overrides the flat `quantity` when both are set (THIS placement's own `quantity` wins). Omit for the schema default (1) — unchanged. |
-| `resources` | no | array<object> |  | Per-instance object_state overrides seeded on EVERY instance in THIS placement. |
-| `tags` | no | array<string> |  | One INSTANCE-level entity_tag row per tag ('this goblin is the leader / faction X') — NOT an entity_definition_tag. Tag-grammar membership (MF-VAL-300) and dedup are enforced by the shared validator at commit; an unknown-grammar tag is reported as a diagnostic, not persisted. When a tag has authored tag_capability_grant rows (workspace/live), the result surfaces 'tag X grants capability Y' so the author sees the consequence — informational, never blocking. |
-
-##### `placements[].resources[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `resource` | yes | string |  | A resource_definition_id (or any object_state state_id). |
-| `value` | yes | number |  | The per-instance value_int override. |
-
-#### `resources[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `resource` | yes | string |  | A resource_definition_id (or any object_state state_id). |
-| `value` | yes | number |  | The per-instance value_int override. |
-
-### Example
-
-Call:
-
-```json
-{
-  "bundle": "aoe_blast",
-  "kind": "npc",
-  "placements": [
-    {
-      "at": "aoe_blast/arena/center",
-      "count": 3,
-      "key_prefix": "caster"
-    },
-    {
-      "at": "aoe_blast/arena/fringe",
-      "count": 1,
-      "key_prefix": "bystander"
-    }
-  ],
-  "description": "Fireball proof cast: caster_1 is the mage; caster_2/caster_3 are targets; bystander_1 is the control."
-}
-```
-
-Result:
-
-```json
-{
-  "ok": true,
-  "rows_added": 12,
-  "diagnostics": [],
-  "entity_keys": [
-    "aoe_blast/caster_1",
-    "aoe_blast/caster_2",
-    "aoe_blast/caster_3",
-    "aoe_blast/bystander_1"
-  ]
-}
-```
-
 ## `spellkave_bind_actor`
 
 **Bind Actor (verb)** — execution mode `sequential`.
 
-verb-UX round 6: bind an already-placed actor's identity (actor_identities, upsert-by-entity_key) and, optionally, grant it one or more capabilities (actor_capabilities) in a single call — folds the genesis-window self-grant idiom (an identity bind + a `frontier.apply_manifest` grant, the `srd/regdar`/`phandelver/hero` pattern every ad-hoc live-authored actor bundle needs post-core/player-retirement) from 2 spellkave_write_rows calls into 1. `entity_key` must already carry an actor_spatial_locations row (workspace, live, or the active target) — place it first via spellkave_place_actor (mirrors spellkave_define_behavior's own `grant_to` precondition). workspace idempotency: re-authoring the SAME entity_key's identity bind REPLACES it (never duplicates — the server itself upserts on (actor_id, identity), and every corpus fixture binds one entity_key to exactly one identity); each capabilities[] grant upserts by (actor_entity_key, capability_id, source), mirroring add-capability-grant.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `capabilities` | no | array<object> |  | actor_capabilities grants issued to the SAME entity_key, alongside the identity bind. Default `[]` (identity-only bind — no grant). Ordinary capability rows are supported; frontier.* capability requests are refused with a pointer to spellkave_grant_role. |
-| `entity_key` | yes | string |  | entity_key of an already-placed actor (e.g. via spellkave_place_actor) — must already carry an actor_spatial_locations row (workspace, live, or the active target); this call does not place one. |
-| `identity` | no | string |  | actor_identities.identity. Default '$sender' resolves to whoever submits the applying delta. Pass a concrete identity hex string only when binding to a KNOWN, fixed identity instead. |
-| `role` | no | string |  | actor_identities.role: the seat kind, 'primary' (default) or 'co-pilot'. World epoch 3 refuses any other value (MF-VAL-397), including the former 'dm'. A co-pilot binding is the kind r_offer_control grants; releasing the primary binding removes it. Visibility and write authority come from the capability grant alone. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `capabilities` | no | array<object> |  | Grants, one actor_capabilities row each; default none. |
+| `entity_key` | yes | string |  | Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'. |
+| `identity` | no | string |  | Login identity: 64 hex digits ('0x' and case optional), written as lower-case hex; or '$sender' (default), the applying login. |
+| `provenance` | no | "service" \\| "person" |  | 'person' for a human login, 'service' (default) for a program; omitted on a repeat call, the row's own is kept. A co-pilot needs a 'service' primary and no 'person' row (MF-VAL-377). |
+| `role` | no | "primary" \\| "co-pilot" |  | 'primary' (default) gives direct control; 'co-pilot' gives steering consent without direct control, sight or character selection. |
 
 #### `capabilities[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `capability_id` | yes | string |  | actor_capabilities.capability_id — must already resolve to an authored capability_definitions row (workspace, live, or the active target); this call does not auto-create it. Privileged frontier.* ids use spellkave_grant_role with an explicit role and extent. |
-| `extent_kind_ref` | no | string |  | actor_capabilities.extent_kind_ref. |
-| `extent_ref` | no | string |  | actor_capabilities.extent_ref (ADR-0007 D-4 see-as scope). |
-| `source` | no | string |  | actor_capabilities.source. Omit for the schema default 'manifest' (mirrors `add-capability-grant`'s own default). This is grant provenance, not authority over a role or extent. |
-| `visibility` | no | string |  | actor_capabilities.visibility (ADR-0120 read-visibility override). |
+| `capability_id` | yes | string |  | Capability id, e.g. 'aoe_blast/walk'. The call does not look it up; validation refuses an unknown one (MF-VAL-365), and the call refuses a frontier.* id (use spellkave_grant_role). |
+| `extent_kind_ref` | no | string |  | Kind of `extent_ref`, stored as given. |
+| `extent_ref` | no | string |  | Extent the grant is limited to, stored as given; omit for none. |
+| `source` | no | string |  | Grant source, default 'manifest'. A repeat with the same capability_id and source replaces the row; another source for that id warns WA-CAP-001. |
+| `visibility` | no | string |  | Read-visibility override stored on the grant; omit for none. |
 
 ### Example
 
@@ -3046,6 +782,7 @@ Result:
   "ok": true,
   "rows_added": 2,
   "diagnostics": [],
+  "bundle": "aoe_blast",
   "entity_key": "aoe_blast/caster_1"
 }
 ```
@@ -3054,27 +791,27 @@ Result:
 
 **Tag Entity (verb)** — execution mode `sequential`.
 
-sk-ntz.2: retag an already-placed entity's INSTANCE-level entity_tag rows from a call/file OTHER than the one that placed it (e.g. crypt-fight.ts tagging a hero placed by hero.ts) — the narrow post-placement counterpart to spellkave_place_entity/spellkave_place_actor's own `tags` param, for exactly the case those verbs cannot cover: an entity_key placed elsewhere. `entity_key` must already carry an entities row (workspace or the active target) — place it first via spellkave_place_entity/spellkave_place_actor (mirrors spellkave_bind_actor's own precondition). Default `mode: 'add'` upserts the listed tags and leaves every OTHER tag on the entity untouched (idempotent); `mode: 'replace'` clears every existing entity_tag row for `entity_key` first, then reseeds exactly `tags` — use `replace` only when THIS call owns the entity's complete tag set, since it WOULD clobber tags authored by the entity's own placement call otherwise. Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking).
+Add instance tags, one entity_tag row each, to an entity that an earlier call placed, also one of another bundle; to tag while placing use spellkave_place `tags`. The rows carry this call's `bundle` even on another bundle's entity, and `mode` decides whether existing tags stay. A tag is a label until a predicate or grant reads it. On success the answer names `bundle`, `entity_key` and `mode`, and `tag_capability_grants` lists each capability a tag grants through a tag_capability_grant row, when there is one. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on every generated entity_tag row. Omit to fall back to `context.defaultBundle` (smart default). NOTE: this is the bundle OWNING the new tag row(s), not necessarily the bundle that placed `entity_key` — a cross-bundle caller stamps ITS own bundle_id here (the kavemouth idiom this verb replaces: crypt-fight.ts/dm-npc.ts tag the hero placed in hero.ts, all three sharing one bundle in that fixture, but nothing requires it). |
-| `entity_key` | yes | string |  | entity_key of an already-placed entity (e.g. via spellkave_place_entity/spellkave_place_actor, in THIS bundle or another) — must already carry an entities row (workspace or the active target); this call does not place one. Use this verb instead of re-invoking the placement tool when the entity's placement call lives in a DIFFERENT file/call than the one adding this tag. |
-| `mode` | no | "add" \\| "replace" |  | Default 'add': upsert the listed tags, leaving every OTHER tag already on this entity_key untouched (idempotent — re-listing an already-present tag is a no-op) — the safe default for a cross-file caller that does not own the entity's full tag set (this verb's whole reason to exist: REPLACING would clobber tags the entity's OWN placement call already authored elsewhere). Set 'replace' only when THIS call owns the entity's complete tag set: it clears EVERY existing entity_tag row for `entity_key` first, then reseeds exactly `tags` (a re-run with fewer tags drops the stale ones, mirroring spellkave_place_entity/spellkave_place_actor's own clear-and-reseed). |
-| `tags` | yes | array<string> |  | One INSTANCE-level entity_tag row per tag, mirroring spellkave_place_entity/spellkave_place_actor's own `tags` param exactly (same row shape, same MF-VAL-300 grammar, same tag_capability_grant diagnostic) — the difference is WHEN: this verb runs AFTER the entity already exists, against an entity_key placed by a DIFFERENT call/file. |
+| `bundle` | no | string |  | Bundle that owns the tag rows this call writes; it may differ from the bundle that placed entity_key. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `entity_key` | yes | string |  | Key of a placed entity, e.g. 'kavemouth/hero_1', with an entities row in the scratch workspace or the active local target; an entity only in a live world is not found. |
+| `mode` | no | "add" \\| "replace" |  | 'add' (default) writes only the tags the entity lacks and keeps the rest. 'replace' first removes every tag row of the entity in the scratch workspace, other bundles' included, but not tags already applied to a target; use it only when this call owns all of the entity's tags. |
+| `tags` | yes | array<string> |  | Tags to write, e.g. ['kavemouth.party_member']. A tag without a '.' (MF-VAL-297) or outside the namespaces of the rows' bundle (MF-VAL-298) gets a warning. |
 
 ## `spellkave_equip_item`
 
 **Equip Item (verb)** — execution mode `sequential`.
 
-sk-9ll.3: equip an already-placed, already-stowed item into a named equipment slot on an actor (actor_equipment_slots, upsert-by-(actor_entity_key, slot_id)) — folds the 'give the hero a starter weapon' idiom's raw actor_equipment_slots write into one checked call. `slot_id` existence and `item_entity_key`'s existence/placeability are enforced by the SAME validator the linter and manifest admission use (no bespoke re-check here); THIS call's own precondition is the one thing only it can see across separate tool calls — a slot already occupied by a DIFFERENT item is a hard rejection (matches the runtime EquipItem affordance's SlotAlreadyOccupied check), while re-equipping the SAME item into the SAME slot is idempotent.
+Put an item that an actor holds into one of its equipment slots: one actor_equipment_slots row. Stow the item on the actor first with spellkave_stow_item. The call refuses a slot that holds another item in the scratch workspace or the active local target, not seeing a live world's slots; equipping the same item into the same slot again replaces the row. On success the answer names `bundle`, `actor_entity_key`, `item_entity_key` and `slot_id`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `actor_entity_key` | yes | string |  | actor_equipment_slots.actor_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place_actor. |
-| `bundle` | no | string |  | bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `item_entity_key` | yes | string |  | actor_equipment_slots.item_key — an already-authored entities row that entity_containment already places inside actor_entity_key (stow it first via spellkave_stow_item). |
-| `slot_id` | yes | string |  | actor_equipment_slots.slot_id — must already resolve to an authored equipment_slot_definitions row. |
+| `actor_entity_key` | yes | string |  | Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'. |
+| `bundle` | no | string |  | Bundle whose header the call adds when the scratch workspace has none; the actor_equipment_slots row has no bundle. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `item_entity_key` | yes | string |  | Key of an item the actor holds, e.g. 'aoe_blast/lever': an entities row and a containment row in the actor, both in the scratch workspace or the active local target (spellkave_stow_item). |
+| `slot_id` | yes | string |  | Equipment slot id, e.g. 'aoe_blast/slot/main_hand'; validation refuses a slot without an equipment_slot_definitions row (MF-VAL-319), which spellkave_write_rows writes. |
 
 ### Example
 
@@ -3084,7 +821,7 @@ Call:
 {
   "bundle": "aoe_blast",
   "actor_entity_key": "aoe_blast/caster_1",
-  "item_entity_key": "aoe_blast/lever_1",
+  "item_entity_key": "aoe_blast/lever",
   "slot_id": "aoe_blast/slot/main_hand"
 }
 ```
@@ -3096,8 +833,9 @@ Result:
   "ok": true,
   "rows_added": 1,
   "diagnostics": [],
+  "bundle": "aoe_blast",
   "actor_entity_key": "aoe_blast/caster_1",
-  "item_entity_key": "aoe_blast/lever_1",
+  "item_entity_key": "aoe_blast/lever",
   "slot_id": "aoe_blast/slot/main_hand"
 }
 ```
@@ -3106,16 +844,16 @@ Result:
 
 **Stow Item (verb)** — execution mode `sequential`.
 
-sk-9ll.3: place an already-authored entity inside a container (entity_containment, upsert-by-entity_key — a re-authored containment MOVES the entity, mirroring add-entity-containment's own upsert semantics). Folds the 'starter pack straight into the hero' / 'item straight onto its holder' idiom (container_entity_key omitted, defaults to actor_entity_key) AND the nested-container idiom (container_entity_key explicit, e.g. a torch into an already-stowed field kit) into one checked call, replacing a raw spellkave_write_rows entity_containment call.
+Put an entity inside a container, one entity_containment row: into the actor when only `actor_entity_key` is given, or into `container_entity_key`, such as a chest or a kit, with or without an actor. Stowing the same item again moves it: the row is replaced. On success the answer names `bundle`, `item_entity_key` and `container_entity_key`; then spellkave_equip_item can equip an item the actor holds. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `actor_entity_key` | no | string |  | The actor stowing item_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place_actor. Also the DEFAULT container when container_entity_key is omitted. Omit it to put an item into a placed container with no actor involved (a potion in a chest): then container_entity_key is required. |
-| `bundle` | no | string |  | bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `container_entity_key` | no | string |  | entity_containment.container_entity_key. Default actor_entity_key — the common 'give the actor this item directly' case (a starter weapon straight into the hero's inventory). Pass a DIFFERENT already-placed container (e.g. a field kit already stowed on the actor) to nest item_entity_key inside IT instead (the torch-inside-the-field-kit idiom). |
-| `direction` | no | string |  | entity_containment.direction — machine-port direction ('in'/'out'). Default '' (loose carriage). |
-| `item_entity_key` | yes | string |  | entity_containment.entity_key — an already-placed entity (workspace or the active target) to move into container_entity_key (or actor_entity_key when container_entity_key is omitted). |
-| `slot_id` | no | string |  | entity_containment.slot_id — machine-port slot id. Default '' (loose carriage — the common item-in-backpack/actor-holding-item case, not a machine port). |
+| `actor_entity_key` | no | string |  | Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace, or a player or npc of a live target, then copied into the scratch workspace under its own bundle; one only in a local target's files is refused. It is the container when container_entity_key is omitted. |
+| `bundle` | no | string |  | Bundle whose header the call adds when the scratch workspace has none; the entity_containment row has no bundle. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `container_entity_key` | no | string |  | Key of the container, e.g. a chest or a kit the actor holds, with an entities row in the scratch workspace or the active local target; default actor_entity_key. |
+| `direction` | no | string |  | Machine-port direction stored on the row, 'in' or 'out'; default ''. |
+| `item_entity_key` | yes | string |  | Key of the entity to stow, e.g. 'aoe_blast/lever', with an entities row in the scratch workspace or the active local target; not the container itself. |
+| `slot_id` | no | string |  | Machine-port slot stored on the row; default '' (loose carriage). |
 
 ### Example
 
@@ -3125,7 +863,7 @@ Call:
 {
   "bundle": "aoe_blast",
   "actor_entity_key": "aoe_blast/caster_1",
-  "item_entity_key": "aoe_blast/lever_1"
+  "item_entity_key": "aoe_blast/lever"
 }
 ```
 
@@ -3136,155 +874,238 @@ Result:
   "ok": true,
   "rows_added": 1,
   "diagnostics": [],
-  "item_entity_key": "aoe_blast/lever_1",
+  "bundle": "aoe_blast",
+  "item_entity_key": "aoe_blast/lever",
   "container_entity_key": "aoe_blast/caster_1"
 }
 ```
 
 ## `spellkave_define_behavior`
 
-**Define Behavior (verb PoC)** — execution mode `sequential`.
+**Define Behavior** — execution mode `sequential`.
 
-PoC : author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Builds one bundle-namespaced behavior cluster from the supplied capability, action and consequence. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
+Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities granted to actors; use spellkave_define_action_verb for an action chain on an existing capability with your own frame writes and no grant, spellkave_define_affordance for an affordance at an existing niche that holders of an existing capability trigger, and spellkave_write_rows for single rows of any kind. Ids derive from `bundle`, `id` and `action_prefix`; calling again replaces the earlier rows only while `action_prefix`, `capability_id`, `bind_to_definition`, `def_instance.entity_key` and `effect.primitive` stay the same. Resources, conditions and entity definitions the effect names must already exist. Rows go to the scratch workspace and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta applies them.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `action_class` | yes | string |  | action_definition_tag applied to the generated action (e.g. 'spell'). REQUIRED — has no default (finding A1): omitting it throws a named-param error rather than silently authoring a corrupt row. Overridden (not supplemented) by `tags` when that param is set. |
-| `action_prefix` | no | string |  | srd-migration round: override the derived action id's prefix — the full action id is '<bundle>/<action_prefix><id>' (default 'cast_', e.g. id='fireball' -> '<bundle>/cast_fireball'). Pass '' to derive a BARE '<bundle>/<id>' action id (e.g. the Hex/Bless/Bardic-Inspiration condition-modified-roll family's WRITER/CONSUMER pair, whose action ids are '<bundle>/<key>', not '<bundle>/cast_<key>') — mirrors compose.ts's BehaviorConfig.actionPrefix verbatim; outcome/affordance/success ids all derive from the SAME action id, so this affects all four. |
-| `bind_to_definition` | no | string |  | An already-authored entity_definitions catalog id (workspace, live, or the active target — same 3-way resolution as the placement tools' `entity_def`) that inherits this call's capability at instance birth via entity_definition_initial_capability. This PoC does not auto-create the definition (use spellkave_define_entity_type first). |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `capability_id` | no | string |  | verb-UX round 2: override the derived '<bundle>/spell/<id>' capability_id — e.g. for a CATALOG spell whose entity_definitions.entity_def_id already exists under a different id shape (mirrors compose.ts's ActorBehavior.capabilityId — for a catalog spell this MUST equal the catalog entity_def_id so the capability IS the catalog identity). `action_id` is never touched by this — only the capability's own id changes. |
-| `communication_speech_act_id` | no | string |  | verb-UX round 4 (SPEECH-ACT lens, Searle) — when set, the generated action's outcome_templates row carries this `communication_speech_act_id`, so the affordance SURFACES as a communication speech act while r_manipulate still EXECUTES the gated consequence normally via `manipulation_action_id` (mirrors compose.ts's ActorBehavior.communicationSpeechActId — the Persuasion 'directive' worked example). Omit for the legacy default: no speech-act framing. |
-| `cost` | no | object |  |  |
-| `def_instance` | no | object |  |  |
-| `description` | no | string |  | Sets the generated capability_definitions row's own `description` column — the capability is this behavior's natural authoring-identity anchor, so that is where the description lands (NOT the affordance/action/outcome/consequence/resource rows this verb also generates). |
-| `display_name` | no | string |  | verb-UX round 2: overrides the derived 'Cast <TitleCase id>' display name stamped onto every generated row that carries one (capability/action/affordance/outcome). Omit for the smart default — naive per-word title-casing mangles a multi-word id containing a preposition (e.g. 'circle_of_death' -> 'Cast Circle Of Death' instead of 'Cast Circle of Death'). |
-| `effect` | yes | object |  |  |
-| `emit_capability` | no | boolean |  | srd-migration round: whether this call authors a capability_definitions row for `capability_id`/the derived id. Default true. Pass false when the capability ALREADY exists (authored by ANOTHER call/fragment, e.g. a feat grant that already created it) and this call should REUSE it — `required_capability`/`actor_capabilities`/the niche all still key on `capability_id` (which then MUST be set — omitting it AND setting false derives an id no prior call could have authored), but no duplicate capability_definitions row is emitted (mirrors compose.ts's ActorBehavior.emitCapability, a required field there, made an optional smart default here since every prior verb caller wanted true). |
-| `grant_to` | yes | string \\| array<string> |  | entity_key of the caster (already placed via spellkave_place_actor) granted the capability — or an ARRAY of entity_keys to grant the SAME capability to several actors in one call (finding B4: 'author once, grant twice' — e.g. two mechanically-identical monsters sharing one scimitar). The capability/action/affordance/outcome/consequence cluster is authored exactly ONCE regardless (keyed off the FIRST entry, which also becomes `defaultCaster` for any `[[actors]]`/entities the shape itself emits, e.g. Spawn's `def_instance`) — every entry gets its OWN `actor_capabilities` grant + `spatial_niche_attachments` row (attached to ITS OWN node, resolved independently per entity_key, exactly like the single-actor case). Each caster needs a nonblank place_node_id, resolved from the workspace before the active target. If a live AUTHOR cannot read the caster's placement, the call fails before writing scratch; supply its known current actor_spatial_locations workspace row. workspace idempotency: re-authoring the SAME bundle+id REPLACES the WHOLE grant set — an entity_key dropped from the array on a later call has its grant and attachment rows cleared, not left behind (mirrors every other satellite this verb folds). |
-| `id` | yes | string |  | Behavior key stem — derives capability_id '<bundle>/spell/<id>' and action_id '<bundle>/cast_<id>' (+ its outcome/affordance/consequence siblings), unless overridden by `capability_id`. |
-| `observation` | no | string |  | B-9: authored PLAYER-facing prose for what a player perceives on a successful manipulate or sensing outcome — distinct from `description` above, which stays operator-only on capability_definitions. Sets the generated outcome_templates row's own `description` column (its actual authoring/read home — see outcome_template.rs's doc comment for why that table, not action_definitions/consequence_templates). May reference ONLY the frozen placeholders `{target_name}`, `{actor_name}`, `{place_name}` (resolved from data the player already sees, never a raw id) — a state-dereferencing value (HP, a resource, a condition) belongs in the DSL outcome expression, not here, and an unknown placeholder or a description over 500 chars is rejected at validation. Omit for the existing default: the tool result carries an honest `observation: null` + `observation_gap`, byte-identical to today. |
-| `offered_when` | yes | object |  |  |
-| `tags` | no | array<string> |  | verb-UX round 2: the FULL capability_definition_tag AND action_definition_tag row set — when set, REPLACES the single `action_class` tag as the authoritative list for BOTH satellites (include `action_class`'s own value in `tags` too, if wanted — it is not auto-prepended). Omit for the legacy default: `action_class` alone becomes the one action tag, no capability tags — `action_class` itself is REQUIRED either way (no default of its own, finding A1): this param only controls what ELSE joins it, never whether it is needed. |
+| `action_class` | yes | string |  | Tag of the generated action, stored as '<bundle>.<action_class>', e.g. 'spell'. Required even when `tags` is set, which replaces it. |
+| `action_prefix` | no | string |  | Prefix in the action id '<bundle>/<action_prefix><id>', default 'cast_'; '' gives '<bundle>/<id>'. The outcome, affordance and consequence ids follow the action id. |
+| `bind_to_definition` | no | string |  | Existing entity definition whose instances also get the capability, through an entity_definition_initial_capability row, e.g. 'srd/monster/polar-bear'. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `capability_id` | no | string |  | Capability id to use instead of '<bundle>/spell/<id>'; the action ids still follow `id`. |
+| `communication_speech_act_id` | no | string |  | Speech act the generated outcome is marked with, e.g. 'directive'; the effect still applies. |
+| `cost` | no | object |  | What the caster spends: the call adds `pool` >= `amount` to the affordance's predicate and subtracts `amount` in the success consequence. |
+| `def_instance` | no | object |  | Places one actor of `bind_to_definition` without its own grant, to check that the definition passes the capability on; requires `bind_to_definition`. |
+| `description` | no | string |  | Description of the generated capability row only; text for players goes in `observation`. |
+| `display_name` | no | string |  | Display name of the generated capability, action and affordance, default 'Cast ' plus the id in title case, e.g. 'Cast Circle Of Death' for circle_of_death. |
+| `effect` | yes | object by `primitive` |  | What a successful use does. `primitive` chooses the effect, and each primitive takes only its own fields. |
+| `emit_capability` | no | boolean |  | Default true. false reuses an existing capability instead of writing one; then set `capability_id` to its id and call once, as a second call duplicates the grant. |
+| `grant_to` | yes | array<string> |  | Entity keys of placed actors that get the capability, each at its own place node; the action is built for the first. Each needs an actor_spatial_locations row with a place node, read from the scratch workspace before the active target (place it with spellkave_place). Calling again replaces the grants, so a key you leave out loses its grant. |
+| `id` | yes | string |  | Key stem of the generated ids: capability '<bundle>/spell/<id>', action '<bundle>/cast_<id>' and the outcome, affordance and consequence ids under the action id. |
+| `observation` | no | string |  | What a player is told after a successful use, written to the generated outcome. Up to 500 characters; the only placeholders are {target_name}, {actor_name} and {place_name}. |
+| `offered_when` | no | object |  | Reach and target of the action. Omit for the defaults. |
+| `tags` | no | array<string> |  | Full tag list for both the capability and the action, replacing the single action tag `action_class` gives; repeat that tag here to keep it. |
 
 #### `cost`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `amount` | yes | number |  | How much to debit per cast. |
-| `pool` | yes | string |  | resource_definition_id debited on cast (e.g. a spell-slot pool). |
+| `amount` | yes | integer |  | Amount spent per use. |
+| `pool` | yes | string |  | Resource spent, e.g. a spell-slot pool. If it does not exist yet, the call creates it in the scratch workspace as an integer resource from 0 to 100 with initial_value 100 and recovery_rule 'long_rest'. |
 
 #### `def_instance`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `entity_key` | yes | string |  | The proof instance's fully-qualified entity_key, e.g. 'srd/actor/polar-bear-def'. |
-| `name` | yes | string |  | entities.name / actors.name for the proof instance. |
-| `node` | no | string |  | An already-authored place_node id the proof instance is placed at. Omit to default to the resolved caster node (`grant_to`'s own node) — the niche this behavior's capability attaches is already anchored there. |
+| `entity_key` | yes | string |  | Key of the instance, e.g. 'srd/actor/polar-bear-def'. |
+| `name` | yes | string |  | Name of the instance. |
+| `node` | no | string |  | Place node of the instance; default the first `grant_to` actor's node. |
 
-#### `effect`
+#### `effect` (primitive "ModifyResource")
 
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `per_target_gate` | no | string |  | Authored Bool DSL expression gating the write, e.g. 'd20 < 13' (a failed save) or 'd20 >= 13' (a hit). Omit for an ungated write. aoe (effect.shape set): gates the body PER SELECTED ACTOR. single-target (effect.shape omitted): gates the AFFORDANCE itself (a miss/failed-check skips the whole consequence — the attack-roll seam). ModifyResource only — MUST be omitted for 'Spawn'/'Inscribe'. |
-| `primitive` | yes | "ForEachActorInRadius" |  | Closed PoC enum — only 'ForEachActorInRadius' is wired. |
-| `shape` | no | object |  |  |
-| `write` | yes | object |  |  |
-
-##### `effect.shape`
+Changes `resource` by `delta` on one target or on every actor in `shape`, or srd/hp once per entry of `attacks`: damage, healing or any counter.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `id` | yes | "core/area/node_ball" \\| "core/area/sphere" |  | Closed PoC enum: 'core/area/node_ball' (topological — radius = ball_radius graph-edge hops, 0 = same node) or 'core/area/sphere' (metric — radius = radius_m). Other area shapes need direct authoring. |
-| `radius` | yes | number |  | node_ball: integer edge-hop radius. sphere: metric radius_m. |
+| `attacks` | no | array<object> |  | Several attacks in one action, each changing srd/hp of the one target by its own `delta`, so the bundle must be srd or depend on it. Do not combine with `resource`, `delta`, `shape` or `per_target_gate`. |
+| `delta` | no | string |  | Int DSL expression added to `resource`, e.g. '0 - 2d6' for damage or '1d8' for healing. Required unless `attacks` is set. |
+| `per_target_gate` | no | string |  | Bool DSL expression. With `shape` it is each actor's gate for the write, e.g. the save 'd20 < 13'. Without `shape` it goes to the affordance's predicate, not the write; for a hit roll fold it into `delta`, e.g. 'cond(d20 >= 13, 0 - 1d8, 0)', or use OutcomeGraph. |
+| `primitive` | yes | "ModifyResource" |  |  |
+| `resource` | no | string |  | Resource the write changes; it must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_resource). Required unless `attacks` is set. |
+| `shape` | no | object by `id` |  | Area around the caster: every actor inside that passes `per_target_gate` gets the write. Omit for one target. Other area shapes need spellkave_write_rows. |
 
-##### `effect.write`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `attacks` | no | array<object> |  | One entry per sub-attack (2+ for an SRD Multiattack, but generalises to any N) — see this field's own top-level description for the full shape. |
-| `branches` | no | array<object> |  | OutcomeGraph only: one entry per branch arm (2+ — see this field's own top-level description). Required, and must be non-empty, when effect.write.primitive is 'OutcomeGraph'. |
-| `condition` | no | string |  | ApplyStatus/RemoveCondition only: the condition_definitions condition_definition_id landed on (ApplyStatus) or deleted from (RemoveCondition) the single TargetActor — must already resolve (workspace, live, or the active target); this PoC does not auto-create the condition (use spellkave_define_condition first). |
-| `content` | no | string |  | Inscribe only: the trace's `payload_json` content — a JSON-encodable string describing the mark (e.g. '{"action":"relieve"}'). |
-| `delta` | no | string |  | ModifyResource only: authored Int DSL expression evaluated per target, e.g. '-d6'. aoe: applied to every selected actor. single-target: applied once, to the ONE TargetActor. Ignored (may be omitted) when `attacks` is set. |
-| `entity_def` | no | string |  | Spawn only: the entity_definitions catalog id to instantiate at the actor's own node (e.g. 'srd/monster/cat', mirroring srd/cast_find_familiar) — must already resolve (workspace or live); this PoC does not auto-create the blueprint. |
-| `env_state_center` | no | "actor" \\| "target" |  | EnvState only: 'actor' (default) writes the CASTER'S OWN cell (ActorSpatialRef — follows the caster, a Darkness-shaped ambient cast). 'target' anchors on the cast's TARGET cell (TargetSpatialRef) instead. |
-| `env_state_id` | no | string |  | EnvState only: the spatial_state_definitions id this write flips (e.g. 'srd/darkness') — auto-created by this call as a BOOL state def with writer_policy 'world_interaction' (so the apply path may write it at cast time) and a long freshness, mirroring `cost.pool`'s auto-create; this PoC never requires it pre-authored. A separately-authored consumer affordance reads target.state(env_state_id) — this call does not author the consumer. |
-| `env_state_value` | no | boolean |  | EnvState only: the bool value the marker Inscribe writes. Default true ('on'). |
-| `primitive` | yes | "ModifyResource" \\| "Spawn" \\| "Inscribe" \\| "ApplyStatus" \\| "RemoveCondition" \\| "EnvState" \\| "OutcomeGraph" \\| "ScheduledZone" \\| "Clock" |  | Closed PoC enum — the REAL kernel primitive names (US9/srd-migration round, never invented; verified against world-fixtures/srd/base/summon.toml + world-fixtures/core/base/affordances.toml + world-fixtures/srd/base/hold-monster.toml + world-fixtures/srd/base/lesser-restoration.toml + world-fixtures/srd/base/darkness.toml + world-fixtures/srd/base/acid-arrow.toml + world-fixtures/srd/base/moonbeam.toml + world-fixtures/srd/base/death-saves.toml): 'ModifyResource' (a resource/state delta — the original fireball-wired primitive), 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node, the find_familiar shape; requires `offered_when.target`), 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom core/mark/core/pickup/core/drop use — a durable typed footprint, NO ModifyResource delta and NO companion definition row; requires `offered_when.target`), 'ApplyStatus' (lands a condition on the single TargetActor — the B9 Hold-Person/Hold-Monster/Bless-family shape; single-target only, no `offered_when.target`), 'RemoveCondition' (the INVERSE — deletes a matching target_condition row, the Lesser-Restoration cleanse shape; single-target only, no `offered_when.target`), 'EnvState' (verb-UX round 4 — the Darkness/Silence/Fog AMBIENT-EFFECT shape, compose.ts's 'env-state': the cast's ONLY write is an Inscribe{kind:'spatial_environment_state'} bool marker on the caster's cell (or the target cell — see `env_state_center`); this call auto-creates the backing spatial_state_definitions row, mirroring `cost.pool`'s auto-create; a SEPARATELY-authored consumer affordance reads target.state(env_state_id); single-target only, no `offered_when.target`), 'OutcomeGraph' (verb-UX round 4 — the branch-on-outcome shape, compose.ts's 'outcome-graph': the action's outcome invokes a graph whose `branches` (see that field) each carry their OWN ModifyResource(TargetActor, srd/hp,...) consequence, selected by the first true edge guard in array order — unlike a gated single-target write, EVERY branch can apply an effect (a Melf's Acid Arrow miss still deals half damage); single-target only, no `offered_when.target`), 'ScheduledZone' (verb-UX round 5 — the TRUE LINGERING hazard shape, compose.ts's 'scheduled-zone' (ADR-0054): the cast's ONLY direct write is the SAME Inscribe{kind:'spatial_environment_state'} marker EnvState uses (auto-creates the backing spatial_state_definitions row, `zone_state_id`/`zone_intensity`/ `zone_visibility`/`zone_center` — see those fields); it ALSO schedules a subject-bound ScheduleAutonomyJob (`schedule` — repeats/frequency/liveness/source) that re-fires a SEPARATE, self-contained pulse consequence each round — a node-local ForEachActorInRadius (fixed radius, ball_radius 0) wrapping `effect.write.pulse`, which REUSES this same closed enum's two autonomy-clock-eligible bodies ('ModifyResource' damage/heal via `pulse.delta`, or 'ApplyStatus' condition via `pulse.condition`) rather than inventing a third write vocabulary; `effect.per_target_gate` (if set) gates the PULSE body per occupant (the save-negate seam — Stinking Cloud), not the affordance; single-target-only, no `offered_when.target`), 'Clock' (finding C2 — the SELF-TARGETED multi-ordinal clock shape, compose.ts's 'clock' (the death-saves death-and-dying pattern): unlike every OTHER primitive above (each writes a TargetActor or a radius-selected OTHER actor), a clock's every write targets the ACTING subject alone. `tallies` (see that field) — N bare ModifyResource(actor='Actor',...) ordinals, authored first, array order = ordinal order — followed by `thresholds` (see that field) — M ForEachActorInRadius(node_ball, ball_radius 0) ordinals wrapping an ApplyStatus/RemoveCondition on 'Actor', reading the tallies' just-written state; requires `offered_when.target: 'self'` (a clock is inherently self-only — there is no 'hit others' reading of it) and needs no separate `cost` (the tallies themselves satisfy MF-VAL-263's on_success ModifyResource requirement); single-target-topology-only, no `effect.shape`/`effect.per_target_gate` (each threshold carries its OWN `when` instead of one shared per-target gate — `effect.per_target_gate`, if set, becomes the AFFORDANCE's own eligibility gate instead, e.g. "actor.status('dying') == true &&...", the same seam single-target's attack-roll gate reuses)). 'Spawn'/'Inscribe' are NOT FrameWriteOp arms nestable inside a ForEachActorInRadius body — they never combine with `effect.shape`/`effect.per_target_gate` (PoC boundary: only 'ModifyResource' selects actors in a radius). 'ApplyStatus'/'RemoveCondition'/'EnvState'/'OutcomeGraph'/'ScheduledZone'/'Clock' are single-target-only too (PoC boundary: no aoe condition/env-state/outcome-graph/scheduled-zone-CAST/clock pulse is wired — the scheduled-zone shape's OWN pulse is always the fixed node_ball-0 radius, never `effect.shape`) — they never combine with `effect.shape` either ('ScheduledZone' reuses `effect.per_target_gate` for its pulse's per-occupant gate instead, 'Clock' reuses it for the affordance's eligibility gate instead, see above). |
-| `pulse` | no | object |  | ScheduledZone only: the pulse's own write. Required when effect.write.primitive is 'ScheduledZone' — a zone with no pulse body would schedule a job that fires nothing. |
-| `remove_source` | no | string |  | RemoveCondition only: an exact source key to match (FrameWriteOp::RemoveCondition's `source_match: Exact`). Omit for the default 'Any' — source-agnostic removal (matches ANY target_condition row for `condition`, regardless of what applied it). |
-| `resource` | no | string |  | ModifyResource only: must already resolve to an authored resource_definitions row (workspace, live, or the active target) — this PoC does not auto-create write-target resources (only `cost.pool` auto-creates, see the tool description). aoe (effect.shape set): the resource every selected actor's body write targets. single-target (effect.shape omitted, verb-UX round 2): the resource the ONE TargetActor write targets — defaults to 'srd/hp'-shaped combat use but any already-authored resource/state works (e.g. a non-HP disposition state). |
-| `schedule` | no | object |  | ScheduledZone only: the ADR-0054 autonomy-pulse cadence + provenance. Every field optional — omit the whole object for compose.ts's defaults (repeats 10, frequency_ms 6000, requires_subject_alive false, source 'srd/<id>'). |
-| `tallies` | no | array<object> |  | Clock only: one entry per self-targeted tally ordinal, authored FIRST (array order = ordinal order, before every `thresholds` entry) — see this field's own top-level description. Required, non-empty, when effect.write.primitive is 'Clock'. |
-| `thresholds` | no | array<object> |  | Clock only: one entry per self-targeted threshold ordinal, authored AFTER every `tallies` entry (array order = ordinal order) — see this field's own top-level description. Required, non-empty, when effect.write.primitive is 'Clock'. |
-| `trace_kind` | no | string |  | Inscribe only: the trace's `kind` discriminant (e.g. 'puddle_mark') — an arbitrary authored string; unlike `resource`, this is NEVER ref-checked against a definitions row (core/mark's own 'scrape_marks' has none either — FrameWriteOp::Inscribe's own doc: 'a durable typed footprint without a resource delta'). |
-| `zone_center` | no | "actor" \\| "target" |  | ScheduledZone only: 'actor' (default) anchors the marker AND every pulse on the CASTER'S CURRENT cell each fire (ActorSpatialRef — a mobile aura that follows the caster). 'target' anchors on the cast's TARGET cell instead (TargetSpatialRef — the captured anchor_place_node_id stays FIXED even if the caster moves; the faithful 'dropped at range' hazard every shipped scheduled-zone spell today uses — Cloudkill/Moonbeam/Stinking Cloud/the scheduled-damage-zone batch). Mirrors EnvState's `env_state_center` — same two-value anchor concept, kept as its own field because it is scoped to a different write primitive. |
-| `zone_intensity` | no | number |  | ScheduledZone only: the documentary int value the marker Inscribe stamps (e.g. the spell's damage magnitude — Cloudkill's 5d8 stamps 5). Default 0. Never read by the pulse itself (the pulse's own damage/condition comes from `pulse.delta`/`pulse.condition`) — purely an observable marker value. |
-| `zone_state_id` | no | string |  | ScheduledZone only: the spatial_state_definitions id the marker Inscribe (and every pulse) reads/writes (e.g. 'srd/hazard/cloudkill') — auto-created by this call as an INT state def with writer_policy 'world_interaction' and a long freshness, mirroring EnvState's `env_state_id` auto-create (and `cost.pool`'s). Required when effect.write.primitive is 'ScheduledZone'. |
-| `zone_visibility` | no | string |  | ScheduledZone only: the marker Inscribe's visibility class. Default 'Public'. |
-
-###### `effect.write.attacks[]`
+##### `effect.attacks[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `delta` | yes | string |  | This sub-attack's authored Int DSL expression, self-gating its OWN attack roll (e.g. 'cond(d20 >= 11, 0 - (1d8 + 5), 0)') — a miss on THIS roll must resolve to 0, not skip the whole action (unlike the single-attack affordance-gated shape). |
-| `label` | no | string |  | Human tag for this sub-attack (e.g. 'Rend'), report-only. |
+| `delta` | yes | string |  | This attack's Int DSL expression with its own roll folded in, e.g. 'cond(d20 >= 11, 0 - (1d8 + 5), 0)'; a miss should come out as 0. |
+| `label` | no | string |  | Name of the attack, e.g. 'Rend'; the generated rows do not use it. |
 
-###### `effect.write.branches[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `delta` | yes | string |  | This branch's authored Int DSL expression — the ModifyResource delta its terminal node's consequence applies when selected (e.g. '0 - 4d4'), written against `subject`'s `resource`. |
-| `guard` | yes | string |  | This branch's edge guard predicate, evaluated root→node in array order — the FIRST true guard wins (e.g. 'd20 >= 13'); the LAST branch should carry a '1 == 1' fallthrough so some branch always selects. |
-| `label` | no | string |  | Human tag for this branch, report-only. |
-| `node` | yes | string |  | This branch's outcome_graph node id (e.g. 'hit'/'miss'; also the outcome/consequence id stem). |
-| `resource` | no | string |  | This branch's own write resource — must already resolve to an authored resource_definitions row, same rule as the top-level `resource` field. Defaults to 'srd/hp'. Omit to keep today's byte-identical shape. |
-| `subject` | no | string |  | This branch's own write subject — a kernel symbolic actor ref: 'TargetActor' (default, the damage-against-target shape every prior branch authored) or 'Actor' (the CASTER, e.g. a defeat-consequence XP credit back to the attacker — playable-fighter-l1-20 D-1). Omit to keep today's byte-identical shape. |
-
-###### `effect.write.pulse`
+##### `effect.shape` (id "core/area/node_ball")
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `condition` | no | string |  | pulse.primitive 'ApplyStatus' only: the condition_definitions id landed on every occupant whose `effect.per_target_gate` passes (e.g. 'srd/poisoned') — must already resolve (workspace, live, or the active target); this PoC does not auto-create it (use spellkave_define_condition first). Required when pulse.primitive is 'ApplyStatus'. |
-| `delta` | no | string |  | pulse.primitive 'ModifyResource' only: the authored Int DSL expression applied to EVERY occupant's srd/hp each pulse (e.g. 'cond(d20 >= 13, 0 - (5d8 / 2), 0 - 5d8)' for save-for-half — fold the save into the delta the same way single-target/aoe do). Required when pulse.primitive is 'ModifyResource'. |
-| `primitive` | yes | "ModifyResource" \\| "ApplyStatus" |  | The scheduled pulse's OWN per-round frame_write body (wrapped in a fixed node-local ForEachActorInRadius, ball_radius 0, by clusterRows — never `effect.shape`) — REUSES this tool's two autonomy-clock-eligible write shapes rather than a new vocabulary: 'ModifyResource' (a damage/heal delta on 'srd/hp', the Cloudkill/Moonbeam/scheduled-damage-zone-batch shape) or 'ApplyStatus' (lands a condition on each occupant, the Stinking Cloud save-or-condition shape — admits ApplyStatus to the subject-bound autonomy fence). |
+| `id` | yes | "core/area/node_ball" |  |  |
+| `radius` | yes | integer |  | Place-graph hops from the caster's node; 0 is the caster's node only. |
 
-###### `effect.write.schedule`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `frequency_ms` | no | number |  | Fiction-millisecond period between pulses. Default 6000 (fires every round). |
-| `repeats` | no | number |  | How many rounds the pulse re-fires — bounds the duration (a subject-bound actor-reaching autonomy job MUST be bounded, server fence + MF-VAL-249). Default 10 (SRD's common 'concentration up to 1 minute' → 10 one-tick rounds). |
-| `requires_subject_alive` | no | boolean |  | Whether the zone dissipates if the caster's entity is removed. Default false (the zone lingers its full duration regardless — the SRD Cloudkill/Moonbeam behaviour). Set true for a concentration-style hazard that ends with its caster. |
-| `source` | no | string |  | The cancel-by-source/provenance key stamped on the runtime autonomy_job — author with the {Actor}/{ResponsibleSubject}/{tick} placeholders (ADR-0055 D-3), e.g. '<bundle>/<id>/{Actor}/{tick}', so the scheduler interpolates a PER-CAST-UNIQUE job_id at cast time (two concurrent casts never collide on the autonomy_job PK). Omit for the compose.ts legacy default ('srd/<id>', UNqualified by `bundle` — pass this explicitly for any non-'srd' bundle). |
-
-###### `effect.write.tallies[]`
+##### `effect.shape` (id "core/area/sphere")
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `delta` | no | string |  | Clock only: with `predicate` set, the increment amount (default '1') — the expression becomes 'cond(<predicate>, <delta>, 0)'. With `predicate` OMITTED, this is the WHOLE raw delta_source expression verbatim (the scratch-cell-capture idiom — see `predicate`'s own doc). Required when `predicate` is omitted. |
-| `predicate` | no | string |  | Clock only: an authored Bool DSL expression — when set, this ordinal's delta_source becomes 'cond(<predicate>, <delta ?? "1">, 0)', the increment-on-condition idiom every tally-split ordinal needs (e.g. "actor.stat('death_save_last_roll') >= 10" to tally a success). Omit for a raw (non-conditional) `delta` expression instead — the scratch-cell-capture idiom a clock's FIRST ordinal often needs (e.g. "d20 - actor.stat('death_save_last_roll')", a set-via-delta that lands exactly on a fresh roll). Exactly one of `predicate`/`delta` must convey the real expression: set `predicate` alone for a plain +1-on-condition tally, `delta` alone for a raw capture, or both when the increment amount is not 1. |
-| `resource` | yes | string |  | Clock only: the resource_definitions id this tally ordinal's bare ModifyResource(actor='Actor',...) reads/writes — must already resolve (workspace, live, or the active target); this PoC does not auto-create tally resources (use spellkave_define_resource first, same posture as effect.write.resource). |
+| `id` | yes | "core/area/sphere" |  |  |
+| `radius` | yes | number |  | Radius in metres around the caster. |
 
-###### `effect.write.thresholds[]`
+#### `effect` (primitive "Spawn")
+
+Creates an instance of `entity_def` at the caster's location, e.g. a summoned familiar.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `apply_status` | no | string |  | Clock only: the condition_definitions id this threshold lands on 'Actor' when `when` is true — must already resolve (workspace, live, or the active target); this PoC does not auto-create it (use spellkave_define_condition first). Exactly one of `apply_status`/`remove_condition` must be set per threshold entry. |
-| `remove_condition` | no | string |  | Clock only: the condition_definitions id this threshold REMOVES from 'Actor' when `when` is true (the inverse of `apply_status`) — must already resolve. Exactly one of `apply_status`/`remove_condition` must be set per threshold entry. |
-| `remove_condition_source` | no | string |  | Clock + `remove_condition` only: an exact source key to match (RemoveCondition's `source_match: Exact`). Omit for the default 'Any' — source-agnostic removal. |
-| `when` | yes | string |  | Clock only: this threshold ordinal's own ForEachActorInRadius(node_ball, ball_radius 0) predicate_source, evaluated against the POST-tally state (this ordinal runs after every `tallies` entry) — e.g. "actor.stat('death_save_failures') >= 3", or an OR-branched short-circuit like a nat-20 immediate-stabilize check. A bare ApplyStatus/RemoveCondition carries no delta/predicate of its own to fold a `cond(..)` into, so this wrapper's own predicate_source is the only way to gate one — safe here specifically because every `tallies` ordinal already wrote 'Actor' alone (never a co-located bystander). |
+| `entity_def` | yes | string |  | Entity definition to instantiate, e.g. 'srd/monster/cat'. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_entity_type). |
+| `primitive` | yes | "Spawn" |  |  |
+
+#### `effect` (primitive "Inscribe")
+
+Leaves a trace at the caster's location, such as a mark or footprint.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `content` | yes | string |  | Trace payload as a JSON string, e.g. '{"action":"relieve"}'. |
+| `primitive` | yes | "Inscribe" |  |  |
+| `trace_kind` | yes | string |  | Kind of the trace, e.g. 'puddle_mark'; it needs no definition row. |
+
+#### `effect` (primitive "ApplyStatus")
+
+Puts a condition on one target, e.g. a hold or a curse.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `condition` | yes | string |  | Condition put on the target. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_condition). |
+| `per_target_gate` | no | string |  | Bool DSL expression written to the generated affordance's predicate, not to the effect, e.g. "actor.status('srd/dying') == true"; it is no per-use roll. |
+| `primitive` | yes | "ApplyStatus" |  |  |
+
+#### `effect` (primitive "RemoveCondition")
+
+Removes a condition from one target, e.g. a cure.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `condition` | yes | string |  | Condition removed from the target. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_condition). |
+| `per_target_gate` | no | string |  | Bool DSL expression written to the generated affordance's predicate, not to the effect, e.g. "actor.status('srd/dying') == true"; it is no per-use roll. |
+| `primitive` | yes | "RemoveCondition" |  |  |
+| `remove_source` | no | string |  | Remove only the instance applied by this source key; omit to remove it whatever applied it. |
+
+#### `effect` (primitive "EnvState")
+
+Sets a boolean place state on a cell, for ambient effects such as darkness or fog.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `env_state_center` | no | "actor" \\| "target" |  | 'actor' (default) sets the state on the caster's cell, 'target' on the targeted cell. |
+| `env_state_id` | yes | string |  | Place state to set, e.g. 'srd/darkness'. The call writes its definition as a boolean place state but no affordance that reads it. |
+| `env_state_value` | no | boolean |  | Value written; default true. |
+| `primitive` | yes | "EnvState" |  |  |
+
+#### `effect` (primitive "OutcomeGraph")
+
+Gives the action one outcome and one resource change per branch, e.g. full damage on a hit and half on a miss.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `branches` | yes | array<object> |  | Branches in array order, each a graph edge with `guard` as its condition; end with a '1 == 1' fallback. |
+| `primitive` | yes | "OutcomeGraph" |  |  |
+
+##### `effect.branches[]`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `delta` | yes | string |  | Int DSL expression this branch adds to `resource` of `subject`, e.g. '0 - 4d4'. |
+| `guard` | yes | string |  | Bool DSL condition for this branch, e.g. 'd20 >= 13'. |
+| `label` | no | string |  | Name in the display name of this branch's outcome, e.g. 'Hit' gives 'Cast Acid Arrow (Hit)'; default `node`. |
+| `node` | yes | string |  | Branch id, also part of the generated outcome and consequence ids, e.g. 'hit'. |
+| `resource` | no | string |  | Resource this branch changes; default 'srd/hp', which needs a bundle that is srd or depends on it. |
+| `subject` | no | "TargetActor" \\| "Actor" |  | Whose resource changes: 'TargetActor' (default) or 'Actor', the caster, e.g. to credit the attacker. |
+
+#### `effect` (primitive "ScheduledZone")
+
+Marks a zone with a place state and applies `pulse` to each actor at the zone's place node at every pulse, for lingering hazards.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `per_target_gate` | no | string |  | Bool DSL expression checked for each actor on every pulse, e.g. the save 'd20 < 13'. |
+| `primitive` | yes | "ScheduledZone" |  |  |
+| `pulse` | yes | object by `primitive` |  | What every pulse does to each actor at the zone's place node that passes `per_target_gate`. |
+| `schedule` | no | object |  | How often and how long the zone pulses. |
+| `zone_center` | no | "actor" \\| "target" |  | 'actor' (default) writes the marker on the caster's cell and centres every pulse on the caster; 'target' uses the targeted cell for both. |
+| `zone_intensity` | no | integer |  | Value stored in the zone state, default 0; pulses do not read it. |
+| `zone_state_id` | yes | string |  | Integer place state that marks the zone, e.g. 'srd/hazard/cloudkill'; the call writes its definition. |
+| `zone_visibility` | no | string |  | Visibility of the zone state, default 'Public'. |
+
+##### `effect.pulse` (primitive "ModifyResource")
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `delta` | yes | string |  | Int DSL expression added to srd/hp of each actor on every pulse, e.g. '0 - 2d8'; the bundle must be srd or depend on it. |
+| `primitive` | yes | "ModifyResource" |  |  |
+
+##### `effect.pulse` (primitive "ApplyStatus")
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `condition` | yes | string |  | Condition put on each actor on every pulse. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_condition). |
+| `primitive` | yes | "ApplyStatus" |  |  |
+
+##### `effect.schedule`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `frequency_ms` | no | integer |  | Game milliseconds between pulses, default 6000. |
+| `repeats` | no | integer |  | Number of pulses, default 10. |
+| `requires_subject_alive` | no | boolean |  | Sets the job's requires_subject_alive flag, the subject being the caster; default false. |
+| `source` | no | string |  | Cancel and provenance key of the scheduled job. The default is 'srd/<id>' in every bundle, so set your own, e.g. '<bundle>/<id>/{Actor}/{tick}'; placeholders are in spellkave_docs doc=lingering-hazard-zones. |
+
+#### `effect` (primitive "Clock")
+
+A track on the caster itself, such as death saves: `tallies` update the caster's resources, then `thresholds` add or remove conditions.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `per_target_gate` | no | string |  | Bool DSL expression written to the generated affordance's predicate, not to the effect, e.g. "actor.status('srd/dying') == true"; it is no per-use roll. |
+| `primitive` | yes | "Clock" |  |  |
+| `tallies` | yes | array<object> |  | Changes to the caster's resources, applied in order before `thresholds`. |
+| `thresholds` | yes | array<one of 2 objects> |  | Checks applied in order after all tallies; each whose `when` is true puts on or removes a condition on the caster. |
+
+##### `effect.tallies[]`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `delta` | no | string |  | Int DSL expression. Required without `predicate`, then it is the whole change, e.g. "d20 - actor.stat('srd/death_save_last_roll')" to store a fresh roll. |
+| `predicate` | no | string |  | Bool DSL expression; when set, the tally adds `delta` (default '1') only while it is true. |
+| `resource` | yes | string |  | Resource changed on the caster. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_resource). |
+
+##### `effect.thresholds[]` (shape 1 of 2)
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `apply_status` | yes | string |  | Condition put on the caster. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_condition). |
+| `when` | yes | string |  | Bool DSL expression read after the tallies, e.g. "actor.stat('srd/death_save_failures') >= 3". |
+
+##### `effect.thresholds[]` (shape 2 of 2)
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `remove_condition` | yes | string |  | Condition removed from the caster. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_condition). |
+| `remove_condition_source` | no | string |  | Remove only the instance applied by this source key; omit to remove it whatever applied it. |
+| `when` | yes | string |  | Bool DSL expression read after the tallies. |
 
 #### `offered_when`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `range_m` | no | number |  | Affordance range_m (metres, ADR-0053 metric embedding) — author via the ft feet→metric helper (e.g. ft(5) for standard 5-ft melee reach), never a raw metre literal. Omit for the default range_m=0 (touch/same-node only). |
-| `reach` | yes | "same_node" |  | Closed PoC enum — only 'same_node' is wired (its own range_m default, see `range_m`). |
-| `target` | no | "self" \\| "place" |  | US9 — a target concept beyond 'ForEachActorInRadius hits others in a radius'. Omit for the legacy default (`effect.write.primitive` must be 'ModifyResource', wrapped in `effect.shape`'s ForEachActorInRadius — unaffected by this param). 'self': the acting actor targets ITSELF (action_definitions.self_eligible=true, mirrors srd/cast_find_familiar's self_eligible=true) — MF-VAL-263 then requires SOME ModifyResource in the on_success chain; `effect.write.primitive: 'ModifyResource'` satisfies it on its own, but 'Spawn'/'Inscribe' need an explicit `cost` (else this tool errors BEFORE validation with a hint). 'place': the write lands at the actor's OWN place_node with NO target-actor selection and NO self-targeting at all (self_eligible stays false — MF-VAL-263 never engages, so no `cost` pool is required or accepted); only 'Spawn'/'Inscribe' support 'place' (no fixture idiom modifies a resource with neither an actor nor a self target). |
+| `range_m` | no | number |  | Reach in metres, default 0 (the caster's own place); e.g. 1.524 for 5 feet. |
+| `target` | no | "self" \\| "place" |  | 'self' lets the caster target itself. 'place' is accepted only with Spawn and Inscribe, which act at the caster's location, and does not let the caster target itself. Spawn and Inscribe need one of the two, and 'self' with them needs `cost`; Clock needs 'self'. |
 
-### Example
+### Example 1
 
 Call:
 
@@ -3292,25 +1113,24 @@ Call:
 {
   "bundle": "aoe_blast",
   "id": "firebloom",
-  "grant_to": "aoe_blast/caster_1",
-  "offered_when": {
-    "reach": "same_node"
-  },
+  "grant_to": [
+    "aoe_blast/caster_1"
+  ],
   "action_class": "spell",
+  "cost": {
+    "pool": "aoe_blast/slot",
+    "amount": 1
+  },
   "effect": {
-    "primitive": "ForEachActorInRadius",
+    "primitive": "ModifyResource",
+    "resource": "aoe_blast/hp",
+    "delta": "0 - 1d6",
     "shape": {
       "id": "core/area/node_ball",
       "radius": 0
     },
-    "per_target_gate": "d20 < 13",
-    "write": {
-      "primitive": "ModifyResource",
-      "resource": "aoe_blast/hp",
-      "delta": "-d6"
-    }
-  },
-  "description": "Firebloom: AoE blast, flat DEX save DC13 negates, 1d6 damage on a failed save."
+    "per_target_gate": "d20 < 13"
+  }
 }
 ```
 
@@ -3319,8 +1139,52 @@ Result:
 ```json
 {
   "ok": true,
-  "rows_added": 10,
-  "diagnostics": []
+  "rows_added": 12,
+  "diagnostics": [],
+  "bundle": "aoe_blast"
+}
+```
+
+### Example 2
+
+Call:
+
+```json
+{
+  "bundle": "aoe_blast",
+  "id": "acid_arrow",
+  "grant_to": [
+    "aoe_blast/caster_1"
+  ],
+  "action_class": "spell",
+  "effect": {
+    "primitive": "OutcomeGraph",
+    "branches": [
+      {
+        "node": "hit",
+        "guard": "d20 >= 13",
+        "resource": "aoe_blast/hp",
+        "delta": "0 - 4d4"
+      },
+      {
+        "node": "miss",
+        "guard": "1 == 1",
+        "resource": "aoe_blast/hp",
+        "delta": "0 - 2d4"
+      }
+    ]
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "ok": true,
+  "rows_added": 22,
+  "diagnostics": [],
+  "bundle": "aoe_blast"
 }
 ```
 
@@ -3328,66 +1192,66 @@ Result:
 
 **Define Entity Type (verb)** — execution mode `sequential`.
 
-Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/initial_state/initial_capability/initial_condition/initial_containment/initial_equipment satellites) in a single call — the 53%-of-authored-rows cluster, folding what would otherwise be a per-tag/per-seed spellkave_write_rows call each. Self-scaffolds the [[bundles]] header if `bundle` has none yet. This authors the CATALOG blueprint only (placement tools instantiate entities that may reference it via entity_def). workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/seeds on a re-run means the stale ones are gone, not left behind). initial_containment/initial_equipment are structural (each spawns a child instance), not a flat-value copy like the other three satellites — the equipment/containment graph is cycle-checked server-side (MF-VAL-314) at admission, not re-validated here.
+Write one entity definition '<bundle>/<id>', the type an instance names in `entity_def`, with its tags and starting rows: states, capabilities, conditions, contents and equipment. It writes no instance; spellkave_place places instances of the type, and spellkave_define_behavior's Spawn effect needs it to exist. Calling again with the same `bundle` and `id` replaces the row, its tags and all its starting rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `entity_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `affordance_seed_id` | no | string |  | entity_definitions.affordance_seed_id (default ''). |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `description` | no | string |  | entity_definitions.description (first-class column). PLAYER-REACHABLE: Item detail reads fall back to this column whenever a placed instance has no per-instance `entity_description` row, so it must hold only what any observer may plausibly know on sight — never stat-block numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an `srd.text` `metadata_attachments` row instead, which keeps it out of description-reading tool responses — but that is not an access-control boundary today (audience enforcement doesn't exist yet, see metadata-attachments.md). |
-| `display_name` | no | string |  | entity_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `grants_capability_while_equipped` | no | string |  | CSV capability ids granted to the bearer while it equips an entity of this definition (default ''). |
-| `grants_capability_while_present_in_location` | no | string |  | CSV capability ids granted to entities at locations where an entity of this definition is present (default ''). |
-| `id` | yes | string |  | Local entity_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='item/sword' -> 'core/item/sword'). May itself contain '/' for sub-namespacing (matches the corpus convention, e.g. 'npc/caravan', 'class/barbarian'). |
-| `initial_capabilities` | no | array<object> |  | entity_definition_initial_capability rows — innate capability grants. |
-| `initial_conditions` | no | array<object> |  | entity_definition_initial_condition rows — conditions born active on every placed instance. |
-| `initial_containment` | no | array<object> |  | entity_definition_initial_containment rows — each spawns a child instance carried loose (no equipment slot) on every placed/spawned instance. Structural, not a flat-value copy; MF-VAL-314 cycle-checked server-side at admission (not duplicated here). |
-| `initial_equipment` | no | array<object> |  | entity_definition_initial_equipment rows — each spawns a child instance and equips it into the named slot on every placed/spawned instance. Structural, not a flat-value copy; MF-VAL-314 cycle-checked server-side at admission (not duplicated here). |
-| `initial_states` | no | array<object> |  | entity_definition_initial_state rows — seeded onto every placed instance at admission/spawn. |
-| `lineage_id` | no | string |  | entity_definitions.lineage_id (default ''). |
-| `on_consume_consequence_id` | no | string |  | entity_definitions.on_consume_consequence_id (default ''). |
-| `on_destroy_consequence_id` | no | string |  | entity_definitions.on_destroy_consequence_id (default ''). |
-| `slot_compatibility_predicate` | no | string |  | Closed three-form slot-compatibility grammar (not spellkave-dsl); '' or 'true' means any slot, 'false' means none, slot_id == <quoted id> means only that slot. |
-| `stackable` | no | boolean |  | entity_definitions.stackable — may authored instances use quantity>1 (default false). |
-| `tags` | no | array<string> |  | One entity_definition_tag row per tag. |
+| `affordance_seed_id` | no | string |  | Affordance seed id stored on the row, default ''; not checked by validation. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `description` | no | string |  | Text stored on the definition. spellkave_item_detail can show it to players, so keep rules and hidden facts out; spellkave_docs doc=metadata-attachments shows where rules text goes. |
+| `display_name` | no | string |  | Name of the type, default the id in title case, e.g. 'Npc Goblin' for 'npc/goblin'. |
+| `grants_capability_while_equipped` | no | string |  | Comma-separated capability ids stored as grants_capability_while_equipped, e.g. 'aoe_blast/darkvision'; default '' and not checked by validation. |
+| `grants_capability_while_present_in_location` | no | string |  | Comma-separated capability ids stored as grants_capability_while_present_in_location, e.g. 'aoe_blast/darkvision'; default '' and not checked by validation. |
+| `id` | yes | string |  | Local part of the entity definition id: the call writes '<bundle>/<id>', e.g. 'npc/goblin' gives 'aoe_blast/npc/goblin'. |
+| `initial_capabilities` | no | array<object> |  | Starting capabilities, one entity_definition_initial_capability row each. |
+| `initial_conditions` | no | array<object> |  | Starting conditions, one entity_definition_initial_condition row each. |
+| `initial_containment` | no | array<object> |  | Starting contents, one entity_definition_initial_containment row each. Contents or equipment that lead back to this type are refused (MF-VAL-314). |
+| `initial_equipment` | no | array<object> |  | Starting equipment, one entity_definition_initial_equipment row each. |
+| `initial_states` | no | array<object> |  | Starting states, one entity_definition_initial_state row each, e.g. [{state: 'aoe_blast/hp', value_int: 30}]. |
+| `lineage_id` | no | string |  | Lineage id stored on the row, default ''; not checked by validation. |
+| `on_consume_consequence_id` | no | string |  | On-consume consequence template id stored on the row, default ''; not checked by validation. |
+| `on_destroy_consequence_id` | no | string |  | On-destroy consequence template id stored on the row, default ''; not checked by validation. |
+| `slot_compatibility_predicate` | no | string |  | Slots an instance fits, in exactly one of four forms: '' (default) or 'true' for any slot, 'false' for none, or slot_id == "<slot id>" with double quotes for one, e.g. slot_id == "srd/slot/main-hand". It is no DSL expression. |
+| `stackable` | no | boolean |  | true lets an instance carry a quantity above 1, such as a stack of coins; with the default false, validation refuses spellkave_place `quantity` above 1 (MF-VAL-339). |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 #### `initial_capabilities[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `capability` | yes | string |  | capability_definitions capability_id granted unconditionally to every placed instance of this entity_def (an entity_definition_initial_capability seed row). |
-| `extent_kind_ref` | no | string |  | Authored extent kind for this innate grant; preserve the same paired kind/ref contract as actor_capabilities. Omit both fields for an unscoped grant. |
-| `extent_ref` | no | string |  | Extent reference paired with extent_kind_ref, copied to every spawned instance's innate capability grant. |
+| `capability` | yes | string |  | Capability id, e.g. 'aoe_blast/walk' from spellkave_define_capability; validation refuses one it cannot find (MF-VAL-254). |
+| `extent_kind_ref` | no | string |  | Extent kind that scopes the grant, set together with `extent_ref`; omit both for an unscoped grant. Validation refuses an unknown kind (MF-VAL-101). |
+| `extent_ref` | no | string |  | Extent reference paired with `extent_kind_ref`. |
 
 #### `initial_conditions[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `condition` | yes | string |  | condition_definitions condition_definition_id seeded onto every placed instance of this entity_def. |
-| `duration_ticks` | no | number |  | Ticks until auto-expiry; 0 or omitted = permanent (schema default 0). |
+| `condition` | yes | string |  | Condition id, e.g. 'aoe_blast/burning' from spellkave_define_condition. Without a target, validation refuses one the scratch workspace lacks (MF-VAL-255); with a target it is not checked. |
+| `duration_ticks` | no | integer |  | Duration in ticks stored on the row; omitted, 0 is stored. |
 
 #### `initial_containment[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `contained_entity_def_id` | yes | string |  | entity_def_id of the child instance spawned and carried loose (entity_containment, slot_id = '') on every placed/spawned instance of this entity_def (an entity_definition_initial_containment seed row). Structural, not a flat-value copy: the child's OWN initial_* seeds apply to it first (recursion). The containment/equipment graph is cycle-checked server-side (MF-VAL-314) at admission. |
-| `quantity` | no | number |  | Stack-vs-instance-count rule (ADR-0028 D-6): when the contained definition is stackable, ONE instance is spawned carrying this as its stack count; otherwise this many separate instances are spawned. Default 1. |
+| `contained_entity_def_id` | yes | string |  | Entity definition of the contained item, e.g. 'aoe_blast/item/coin'; validation refuses one it cannot find (MF-VAL-358). |
+| `quantity` | no | integer |  | Quantity stored on the row, default 1. |
 
 #### `initial_equipment[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `equipped_entity_def_id` | yes | string |  | entity_def_id of the child instance spawned and equipped into `slot_id` on every placed/spawned instance of this entity_def (an entity_definition_initial_equipment seed row) — a child, one slot, implicit quantity 1. The containment/equipment graph is cycle-checked server-side (MF-VAL-314) at admission, and the equipped definition's slot_compatibility_predicate is checked at commit (MF-VAL-311/-312/-313). |
-| `slot_id` | yes | string |  | equipment_slot_definitions slot_id the spawned child is equipped into. |
+| `equipped_entity_def_id` | yes | string |  | Entity definition of the equipped item, e.g. 'aoe_blast/item/sword'; validation refuses one it cannot find (MF-VAL-359). Its `slot_compatibility_predicate` must admit `slot_id` (MF-VAL-315). |
+| `slot_id` | yes | string |  | Equipment slot id, e.g. 'srd/slot/main-hand'; validation refuses one it cannot find (MF-VAL-360). spellkave_write_rows writes slots (kind 'equipment_slot_definitions'). |
 
 #### `initial_states[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `state` | yes | string |  | object_state_definitions OR resource_definitions state_id (MF-VAL-253 accepts either catalog) seeded as an object_state row onto every placed instance of this entity_def. Visibility caveat: a resource-only id has no default_visibility authoring surface, so the seeded row falls back to Public — author a parallel object_state_definitions row when Local/Hidden visibility is wanted. |
-| `value_bool` | no | boolean |  | Bool carrier (schema default true when neither value_int nor value_text is set). Carrier precedence at commit: value_int > value_text > value_bool. |
-| `value_int` | no | number |  | Int carrier — highest commit precedence. |
-| `value_text` | no | string |  | Text carrier — commit precedence between value_int and value_bool. |
+| `state` | yes | string |  | Resource or object-state definition id, e.g. 'aoe_blast/hp'; validation refuses one it cannot find (MF-VAL-253). |
+| `value_bool` | no | boolean |  | Boolean value; when none of the three values is set, the row stores true. |
+| `value_int` | no | integer |  | Integer value, e.g. 30. |
+| `value_text` | no | string |  | Text value. Set only one of `value_int`, `value_text` and `value_bool`. |
 
 ### Example
 
@@ -3446,6 +1310,7 @@ Result:
       "param": "tags[0].tag"
     }
   ],
+  "bundle": "aoe_blast",
   "entity_def_id": "aoe_blast/npc/goblin_scout"
 }
 ```
@@ -3454,25 +1319,25 @@ Result:
 
 **Define Roll Table (verb)** — execution mode `sequential`.
 
-Author ONE roll_tables row + its ordered roll_table_entries (+ roll_table_tag/roll_table_entry_tag satellites) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer/reordered entries on a re-run means the stale ones are gone, not left behind).
+Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each entry; it draws nothing. spellkave_docs doc=weighted-int-roll-table shows a weighted 'int' table and its DSL draw; doc=patterns/loot-table-drop maps drawn numbers to items in the host, which it says is not wired yet. An empty `entries` is refused before anything is written. Calling again with the same `bundle` and `id` replaces the table, all its entries and all their tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `roll_table_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on every generated row (roll_table_entries excepted — that row kind carries no bundle_id column). Omit to fall back to `context.defaultBundle` (smart default). |
-| `description` | no | string |  | roll_tables.description (first-class column). |
-| `display_name` | no | string |  | roll_tables.display_name. Omit to derive a title-cased `id` (smart default). |
-| `entries` | yes | array<object> |  | One row per entry, in AUTHORED order. `authored_order` (1-based) and `roll_table_entry_id` ('<roll_table_id>:<authored_order>') are BOTH derived from array position + the parent id, matching the corpus convention verbatim — never hand-specified. |
-| `id` | yes | string |  | Local roll_table_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='d20' -> 'core/d20'). |
-| `result_kind` | yes | string |  | roll_tables.result_kind — an open string (the corpus already uses more than one value, e.g. 'int', 'outcome_graph'); no closed PoC enum. |
-| `tags` | no | array<string> |  | One roll_table_tag row per tag. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `description` | no | string |  | Free-text description stored on the row. |
+| `display_name` | no | string |  | Name of the table, default the id in title case, e.g. 'Loot Scout Drops' for 'loot/scout_drops'. |
+| `entries` | yes | array<object> |  | Entries in array order; entry n gets authored_order n and the id '<roll_table_id>:<n>'. An 'int' table whose entries are 1 to n, all of weight 1, is refused unless tagged 'die' (MF-VAL-317). |
+| `id` | yes | string |  | Local part of the roll table id: the call writes '<bundle>/<id>', e.g. 'loot/scout_drops' gives 'aoe_blast/loot/scout_drops'. |
+| `result_kind` | yes | string |  | Kind of every `result_ref`, stored on the table, e.g. 'int'. Validation refuses an 'int' entry that is not a whole number and an 'outcome_graph' entry that names no outcome template (MF-VAL-210); 'text' is not checked. The DSL's roll_table('<id>') draws only from an 'int' table. Validation looks for the outcome template in the scratch workspace only, not in the active target (MF-VAL-210). |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 #### `entries[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `result_ref` | yes | string |  | roll_table_entries.result_ref — the drawn value/reference text for this entry. |
-| `tags` | no | array<string> |  | One roll_table_entry_tag row per tag, for THIS entry. |
-| `weight` | no | number |  | roll_table_entries.weight (default 1). |
+| `result_ref` | yes | string |  | Result of this entry as text, e.g. '4' in an 'int' table. |
+| `tags` | no | array<string> |  | Tags of this entry, one roll_table_entry_tag row each, namespaced like `tags`. |
+| `weight` | no | integer |  | Weight stored on the entry, default 1. |
 
 ### Example
 
@@ -3528,6 +1393,7 @@ Result:
       "path": "entity_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "roll_table_id": "aoe_blast/loot/scout_drops"
 }
 ```
@@ -3536,80 +1402,15 @@ Result:
 
 **Define Modifier Target (verb)** — execution mode `sequential`.
 
-Author ONE modifier_target_definitions row in the authoring bundle. target_id is exact and never qualified. Choose Numeric, Mode or Reference composition and optionally Target (rolls against bearer) or Actor (rolls by bearer) routing; Reference cannot set roll_axis. Omit roll_axis for no roll routing, including action-specific actor scopes. Repeating the same target_id in the same workspace bundle replaces its row; a visible workspace or target row owned by another bundle is refused, naming its owner and directing the author to add it to depends_on or pick another id. No modifier targets are silently created. Define each target before a condition modifier names it; targets in the transitive depends_on closure may be reused. Self-scaffolds the bundle header if absent.
+Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | Owning bundle_id. Omit to use context.defaultBundle. |
-| `display_name` | no | string |  | Display name; omit to derive a title-cased target_id. |
-| `roll_axis` | no | "Target" \\| "Actor" |  | Target selects rolls against the condition bearer, and Actor selects rolls the bearer makes. Omit for no roll routing (including action-specific actor scopes). Reference targets cannot set an axis. |
-| `shape` | yes | "Numeric" \\| "Mode" \\| "Reference" |  | Fold algebra: Numeric adds, multiplies, sets and supports replacement/advantage/disadvantage; Mode combines advantage/disadvantage; Reference accepts Replace naming a consequence template. |
-| `target_id` | yes | string |  | Exact modifier_target_definitions.target_id; never bundle-prefixed by this tool. |
-
-## `spellkave_define_condition`
-
-**Define Condition (verb)** — execution mode `sequential`.
-
-Author ONE condition_definitions row (+ condition_definition_tag satellites) in a single call, optionally ALSO authoring the condition_remove_policy_definitions/stacking_discipline_definitions vocabulary rows it references (shared cross-condition vocabulary — upserted by their OWN id, never duplicated, mirroring the server's own upsert-in-place discipline for these two kinds, ADR-0085) and any modifier_templates (+ modifier_template_tag) it needs (also upserted by their own modifier_template_id). DSL-bearing fields (gate_predicate_source, hooks[]._source, remove_predicate_source, *_outcome_source, predicate_source, modifier_expression_source) are passed through as free text verbatim — single-parse discipline is the server's job. Nonempty modifiers[].applies_to must name an explicitly authored target in this bundle or its transitive depends_on closure; otherwise refuses before writing and names spellkave_define_modifier_target. Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the condition row + its tag satellites wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `description` | no | string |  | condition_definitions.description (first-class column). |
-| `display_name` | no | string |  | condition_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `gate_predicate_source` | no | string |  | DSL Bool expression gating condition-triggered modifier application (default ''). |
-| `grants_capability_while_active` | no | array<string> |  | Capability ids GRANTED to the bearer while this condition is active (default []). Enforced in capability_ids_for_actor; use this rather than a status when the thing granted is an ability to act, because affordance_template.capability_id is a structural gate a status cannot reproduce. |
-| `hooks` | no | array<object> |  | condition_definitions.hooks[]. |
-| `id` | yes | string |  | Local condition_definition_id stem; full id '<bundle>/<id>'. |
-| `implies` | no | array<string> |  | condition_definitions.implies — cascade edges (each id is ALSO applied when this condition is applied). |
-| `modifier_template_id` | no | string |  | condition_definitions.modifier_template_id — REFERENCE an existing modifier (default ''). Omit when `modifiers` has EXACTLY one entry (auto-wired to it); REQUIRED when `modifiers` has more than one entry (which one is the FK, otherwise ambiguous). |
-| `modifiers` | no | array<object> |  | modifier_templates rows (+ their modifier_template_tag satellites) authored in this call. |
-| `observable` | no | boolean |  | condition_definitions.observable (default true). |
-| `remove_policy` | no | object |  |  |
-| `remove_time_policy` | no | string |  | condition_definitions.remove_time_policy — REFERENCE an existing policy id (default 'core/remove_policy/independent_lifetime'). Pass `remove_policy` instead to ALSO author the row. |
-| `stacking` | no | object |  |  |
-| `stacking_rule` | no | string |  | condition_definitions.stacking_rule — REFERENCE an existing discipline id (default 'core/stacking/single'). Pass `stacking` instead to ALSO author the row. |
-| `suppresses_capability_while_active` | no | array<string> |  | Capability ids SUPPRESSED on the bearer AS AN ACTOR while this condition is active (default []). Suppression beats a grant of the same id. Applies to the bearer's own attempts to act only — it never makes the bearer an illegal TARGET, so a spell like Speak with Dead stays authorable against a corpse that cannot itself speak. |
-| `tags` | no | array<string> |  | One condition_definition_tag row per tag. |
-
-#### `hooks[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `detail_filter_source` | no | string |  | Inline-DSL Bool sub-expression gating which event instances this hook fires for. Passed through verbatim (single-parse discipline is the server's job, not this verb's). |
-| `event_kind` | yes | string |  | condition_definitions.hooks[].event_kind, e.g. 'Layer2.ApplyConsequence'. |
-| `expression_source` | no | string |  | Inline-DSL Int sub-expression evaluated when the hook fires. Passed through verbatim. |
-
-#### `modifiers[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `applies_to` | yes | string |  | modifier_templates.applies_to — the composition-axis vocabulary id (an authored modifier_target_definitions row in this bundle or its depends_on closure; define it first with spellkave_define_modifier_target; open string). |
-| `delta_kind` | no | "Advantage" \\| "Disadvantage" \\| "Plus" \\| "Times" \\| "FlatSet" \\| "Replace" |  | modifier_templates.delta_kind (default 'Plus') — the validator's OWN closed vocabulary (MF-VAL-243), not a PoC-narrower enum. |
-| `display_name` | no | string |  | modifier_templates.display_name. Omit to derive a title-cased `id` (smart default). |
-| `id` | yes | string |  | Local modifier_templates id stem; full id '<bundle>/<id>'. |
-| `modifier_expression_source` | yes | string |  | DSL expression producing the modifier's magnitude. |
-| `predicate_source` | no | string |  | DSL Bool gate; '' (default) means always-active. |
-| `priority` | no | number |  | modifier_templates.priority (default 0). |
-| `replace_template_id` | no | string |  | Required (by the validator) when delta_kind='Replace' — the modifier_template id this one replaces. |
-| `tags` | no | array<string> |  | One modifier_template_tag row per tag, for THIS modifier. |
-
-#### `remove_policy`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `display_name` | no | string |  | condition_remove_policy_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `id` | yes | string |  | The FULL condition_remove_policy_definitions policy_id (cross-bundle vocabulary — e.g. 'core/remove_policy/independent_lifetime'; NOT bundle-prefixed by this verb, unlike `id`). |
-| `remove_predicate_source` | yes | string |  | DSL Bool expression; the removal path evaluates this instead of branching on the policy id. |
-
-#### `stacking`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `display_name` | no | string |  | stacking_discipline_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `expires_at_tick_outcome_source` | yes | string |  | Int-valued DSL expression; -1 means 'leave the existing expiry unchanged'. |
-| `id` | yes | string |  | The FULL stacking_discipline_definitions discipline_id (cross-bundle vocabulary — e.g. 'core/stacking/single'; NOT bundle-prefixed by this verb, unlike `id`). |
-| `stack_count_outcome_source` | yes | string |  | Int-valued DSL expression over the existing row state (facts: stack_count, expires_at_tick, world_tick). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `display_name` | no | string |  | Name of the target, default the target_id in title case, e.g. 'Aoe Blast Attack Roll'. |
+| `roll_axis` | no | "Target" \\| "Actor" |  | Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate shows a 'Target' axis and a target without one; it has no 'Actor' example. |
+| `shape` | yes | "Numeric" \\| "Mode" \\| "Reference" |  | Shape stored on the row; spellkave_docs doc=patterns/cross-party-capability-gate uses 'Numeric' for roll targets. The call does not check modifiers against it, and refuses `roll_axis` with 'Reference'. |
+| `target_id` | yes | string |  | Exact target id, never prefixed by this call, e.g. 'aoe_blast/attack_roll' or 'ResolutionCheck'. |
 
 ### Example
 
@@ -3618,12 +1419,10 @@ Call:
 ```json
 {
   "bundle": "aoe_blast",
-  "id": "burning",
-  "description": "Ongoing fire damage from a failed Firebloom save.",
-  "tags": [
-    "debuff",
-    "damage_over_time"
-  ]
+  "target_id": "aoe_blast/attack_roll",
+  "display_name": "Attack roll",
+  "shape": "Numeric",
+  "roll_axis": "Actor"
 }
 ```
 
@@ -3632,22 +1431,8 @@ Result:
 ```json
 {
   "ok": true,
-  "rows_added": 3,
+  "rows_added": 1,
   "diagnostics": [
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag",
-      "param": "tags[1].tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag",
-      "param": "tags[0].tag"
-    },
     {
       "code": "MF-VAL-297",
       "severity": "warning",
@@ -3663,16 +1448,123 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag",
-      "param": "tags[1].tag"
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag",
-      "param": "tags[0].tag"
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    }
+  ],
+  "bundle": "aoe_blast",
+  "target_id": "aoe_blast/attack_roll"
+}
+```
+
+## `spellkave_define_condition`
+
+**Define Condition (verb)** — execution mode `sequential`.
+
+Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before anything names it, such as spellkave_define_behavior's ApplyStatus effect or an entity type's `initial_conditions`, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `description` | no | string |  | Free-text description stored on the row. |
+| `display_name` | no | string |  | Name of the condition, default the id in title case, e.g. 'On Fire' for 'on_fire'. |
+| `gate_predicate_source` | no | string |  | Bool DSL gate stored on the condition, e.g. "actor.has_capability('aoe_blast/true_sight') == false"; default '' for none. A non-Bool expression is refused (MF-VAL-201). |
+| `grants_capability_while_active` | no | array<string> |  | Capability ids stored as grants_capability_while_active; validation refuses one it cannot find (MF-VAL-316). spellkave_docs doc=patterns/condition-grant-and-suppression explains grants and suppressions. |
+| `hooks` | no | array<object> |  | Event hooks of the condition; spellkave_docs doc=patterns/condition-hook-on-event shows one. |
+| `id` | yes | string |  | Local part of the condition id: the call writes '<bundle>/<id>', e.g. 'burning' gives 'aoe_blast/burning'. |
+| `implies` | no | array<string> |  | Condition ids stored as implies, e.g. ['aoe_blast/prone']. Without a target, validation refuses one the scratch workspace lacks (MF-VAL-226); with a target they are not checked. |
+| `modifier_template_id` | no | string |  | Modifier template the condition names, default ''. Omit it with exactly one `modifiers` entry, which it then names; with several, set it or the call is refused. Validation refuses an id it cannot find (MF-VAL-101) and looks for it in the scratch workspace only, not in the active target. |
+| `modifiers` | no | array<object> |  | Modifier templates written with the condition, each '<bundle>/<id>' with its tags. |
+| `observable` | no | boolean |  | Observable flag stored on the condition, default true. |
+| `remove_policy` | no | object |  | Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row but resets `remove_time_policy` to its default, so pass it on every call. |
+| `remove_time_policy` | no | string |  | Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime'; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused. |
+| `stacking` | no | object |  | Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row but resets `stacking_rule` to its default, so pass it on every call. |
+| `stacking_rule` | no | string |  | Stacking rule id stored on the condition, default 'core/stacking/single'; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused. |
+| `suppresses_capability_while_active` | no | array<string> |  | Capability ids stored as suppresses_capability_while_active; validation refuses one it cannot find (MF-VAL-316). |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
+
+#### `hooks[]`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `detail_filter_source` | no | string |  | Bool DSL filter on the event, stored as given; omit for none. |
+| `event_kind` | yes | string |  | Event kind the hook reacts to, e.g. 'Layer2.ResourceDelta'; an unknown kind is refused (MF-VAL-206). |
+| `expression_source` | no | string |  | DSL expression of the hook, stored as given. Validation requires it on every hook (MF-VAL-209). |
+
+#### `modifiers[]`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `applies_to` | yes | string |  | Modifier target id, e.g. 'aoe_blast/attack_roll'. A target not defined in this bundle or its depends_on closure is refused before writing (spellkave_define_modifier_target writes one); '' skips the check. |
+| `delta_kind` | no | "Advantage" \\| "Disadvantage" \\| "Plus" \\| "Times" \\| "FlatSet" \\| "Replace" |  | How the value applies, stored on the template, default 'Plus'. The call does not check it against the target's shape. |
+| `display_name` | no | string |  | Name of the template, default the id in title case, e.g. 'Blinded Attack Penalty' for 'blinded/attack_penalty'. |
+| `id` | yes | string |  | Local part of the template id: the call writes '<bundle>/<id>', e.g. 'blinded/attack_penalty'. The id is per bundle, not per condition: another condition's modifier with the same id replaces this one. |
+| `modifier_expression_source` | yes | string |  | DSL expression for the modifier's value, written as a let binding, e.g. 'let bonus = 2; bonus'; a bare '2' is refused (MF-VAL-204). |
+| `predicate_source` | no | string |  | Bool DSL gate of the modifier, default '' for none; a non-Bool expression is refused (MF-VAL-201). |
+| `priority` | no | integer |  | Priority stored on the template, default 0. |
+| `replace_template_id` | no | string |  | Template id stored for a 'Replace' modifier; not checked by validation. |
+| `tags` | no | array<string> |  | Tags of this modifier, one modifier_template_tag row each, namespaced like `tags`. |
+
+#### `remove_policy`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `display_name` | no | string |  | Name of the policy, default the full id in title case, e.g. 'Aoe Blast Remove Policy On Save' for 'aoe_blast/remove_policy/on_save'. |
+| `id` | yes | string |  | Exact policy id, not prefixed, e.g. 'aoe_blast/remove_policy/on_save'. An id outside this bundle's namespace gets the non-blocking warning MF-VAL-291. |
+| `remove_predicate_source` | yes | string |  | Bool DSL expression stored as the policy's remove predicate; this call does not parse it. |
+
+#### `stacking`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `display_name` | no | string |  | Name of the stacking rule, default the full id in title case, e.g. 'Aoe Blast Stacking Refresh' for 'aoe_blast/stacking/refresh'. |
+| `expires_at_tick_outcome_source` | yes | string |  | Int DSL expression stored as the rule's expiry outcome; this call does not parse it. |
+| `id` | yes | string |  | Exact stacking rule id, not prefixed, e.g. 'aoe_blast/stacking/refresh'. An id outside this bundle's namespace gets the non-blocking warning MF-VAL-291. |
+| `stack_count_outcome_source` | yes | string |  | Int DSL expression stored as the rule's stack-count outcome; this call does not parse it. |
+
+### Example
+
+Call:
+
+```json
+{
+  "bundle": "aoe_blast",
+  "id": "blinded",
+  "modifiers": [
+    {
+      "id": "blinded/attack_penalty",
+      "applies_to": "aoe_blast/attack_roll",
+      "modifier_expression_source": "let bonus = 0; bonus",
+      "delta_kind": "Disadvantage"
+    }
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "ok": true,
+  "rows_added": 2,
+  "diagnostics": [
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -3687,7 +1579,8 @@ Result:
       "path": "entity_definition_tag.tag"
     }
   ],
-  "condition_definition_id": "aoe_blast/burning"
+  "bundle": "aoe_blast",
+  "condition_definition_id": "aoe_blast/blinded"
 }
 ```
 
@@ -3695,27 +1588,27 @@ Result:
 
 **Define Niche (verb)** — execution mode `sequential`.
 
-Author ONE niche_definitions row (+ niche_definition_tag satellites, + spatial_niche_attachments binding it to place nodes/edges) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. NOTE: an attachment referencing a BOOTSTRAP-seeded niche (one with no niche_definitions row of its own in any bundle, e.g. core's 'core/passable_portal') cannot be authored through THIS verb (it always emits a niche_definitions parent row) — use spellkave_write_rows for a standalone spatial_niche_attachments row in that case. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/attachments on a re-run means the stale ones are gone, not left behind).
+Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every attachment with this niche id, those written with spellkave_write_rows included. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `attachments` | no | array<object> |  | spatial_niche_attachments rows binding this niche to place nodes/edges. |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `description` | yes | string |  | niche_definitions.description — REQUIRED (unlike every OTHER verb's optional `description?`): NicheDefinitionRow kept its own PRE-EXISTING required description column through the description-column decision (no `#[serde(default)]` in the schema); omitting it would author an invalid row, not merely a less-documented one. |
-| `display_name` | no | string |  | niche_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `id` | yes | string |  | Local niche_id stem; full id '<bundle>/<id>'. |
-| `predicate_source` | no | string |  | DSL Bool predicate (default '' = trivially-true, matches any candidate target). |
-| `tags` | no | array<string> |  | One niche_definition_tag row per tag. |
+| `attachments` | no | array<object> |  | Attachments of the niche to place nodes or edges, one spatial_niche_attachments row each. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `description` | yes | string |  | Description stored on the niche, e.g. 'A pressure plate in the floor.'; '' is accepted. |
+| `display_name` | no | string |  | Name of the niche, default the id in title case, e.g. 'Trap Plate' for 'trap/plate'. |
+| `id` | yes | string |  | Local part of the niche id: the call writes '<bundle>/<id>', e.g. 'trap/plate' gives 'aoe_blast/trap/plate'. |
+| `predicate_source` | no | string |  | Bool DSL predicate stored on the niche, e.g. "target.has_tag('aoe_blast.trap')"; default '' for none. A non-Bool expression is refused (MF-VAL-201). |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 #### `attachments[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `condition_bool` | no | boolean |  | spatial_niche_attachments.condition_bool (default true). |
-| `ecological_invariant` | no | boolean |  | spatial_niche_attachments.ecological_invariant (default false). |
-| `edge` | no | number |  | spatial_niche_attachments.place_edge_id — a place_edge numeric id (0 is the SpacetimeDB 'every edge' wildcard convention, e.g. a global passable-portal gate). EXACTLY ONE of `node`/`edge`. |
-| `node` | no | string |  | spatial_niche_attachments.place_node_id — an authored place_node id. EXACTLY ONE of `node`/`edge` must be set per attachment (the two authored attachment shapes the corpus actually uses). |
-| `visibility` | no | string |  | spatial_niche_attachments.visibility (default 'Public'). |
+| `condition_bool` | no | boolean |  | condition_bool flag stored on the attachment, default true. |
+| `ecological_invariant` | no | boolean |  | ecological_invariant flag stored on the attachment, default false. |
+| `edge` | no | integer |  | Numeric place edge id, stored as given; not checked by validation. |
+| `node` | no | string |  | Place node id, e.g. 'aoe_blast/arena/fringe'; not checked by validation. Set exactly one of `node` and `edge`, or the call is refused. |
+| `visibility` | no | string |  | Visibility of the attachment: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337). |
 
 ### Example
 
@@ -3753,18 +1646,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -3790,18 +1671,6 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "entity_definition_tag.tag"
     },
@@ -3819,6 +1688,7 @@ Result:
       "param": "tags[0].tag"
     }
   ],
+  "bundle": "aoe_blast",
   "niche_id": "aoe_blast/trap/plate"
 }
 ```
@@ -3827,19 +1697,21 @@ Result:
 
 **Define Affordance (verb)** — execution mode `sequential`.
 
-verb-UX round 6: author ONE niche-triggered ENVIRONMENTAL affordance — an outcome_templates row + an affordance_templates row referencing an ALREADY-authored `niche_id`/`capability_id` — in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds a capability to a `grant_to` caster). The US5-7 live-dungeon pressure-plate trap shape: 'any actor holding an existing capability (e.g. core/walk) that steps onto an existing niche triggers this'. Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES both rows wholesale.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `capability_id` | yes | string |  | affordance_templates.capability_id — an ALREADY-authored capability_definitions id (workspace, live, or the active target, e.g. 'core/walk') this call never creates — the pre-existing capability any qualifying actor already holds (no NEW grant is authored by this call). |
-| `display_name` | no | string |  | Overrides the derived title-cased `id` for BOTH the outcome and affordance rows. |
-| `id` | yes | string |  | Local affordance key stem — derives template_id '<bundle>/<id>/affordance' and outcome_template_id '<bundle>/<id>/outcome'. |
-| `manipulation_action_id` | no | string |  | outcome_templates.manipulation_action_id — executes a pre-authored action_definitions row instead (the darkness-consumer idiom, packages/spellkave-srd/src/author/author-darkness.ts's `act_in_dark`). Exactly ONE of `outcome_expression_source`/`manipulation_action_id` is required. |
-| `niche_id` | yes | string |  | affordance_templates.niche_id — an ALREADY-authored niche_definitions id (workspace, live, or the active target, e.g. via spellkave_define_niche) this call never creates — the trigger surface (a trap/trigger niche, e.g. a pressure plate). |
-| `outcome_expression_source` | no | string |  | outcome_templates.outcome_expression_source — invokes a pre-authored effect (e.g. "invoke_outcome_graph('<bundle>/<id>/graph')"). Exactly ONE of `outcome_expression_source`/`manipulation_action_id` is required — an affordance with neither would trigger nothing. |
-| `predicate_source` | no | string |  | affordance_templates.predicate_source — the deterministic ELIGIBILITY gate for whether this affordance offers (e.g. a capability/state check like 'target.stat("srd/ac") >= 1'). A stochastic comparison here (e.g. 'd20 >= 13') is treated as satisfied at materialise time and never gates offer — author dice on the action's resolution_predicate_source (resolution_mode = 'Stochastic') instead. Omit for an ungated trigger (predicate_bool = true). |
-| `range_m` | no | number |  | affordance_templates.range_m (ADR-0053 metric embedding). Default 0. |
+| `accepts_global_storm` | no | boolean |  | true allows a `predicate_source` that reads world-wide state, such as world.tick, which is otherwise refused (MF-VAL-202); default false. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `capability_id` | no | string |  | Capability the affordance requires, granted to nobody here; it must exist like `niche_id`. Required unless `no_capability_gate` is true; '' is refused. |
+| `display_name` | no | string |  | Name of the outcome and the affordance, default the id in title case, e.g. 'Trap Plate'. |
+| `id` | yes | string |  | Key stem of both rows, e.g. 'trap/plate'. spellkave_define_action_verb with the same `bundle` and `id` writes the same two ids, so each call replaces the other's rows. |
+| `manipulation_action_id` | no | string |  | Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both. |
+| `niche_id` | yes | string |  | Niche the affordance sits at, e.g. 'aoe_blast/trap/plate' from spellkave_define_niche. It needs a niche_definitions row in the scratch workspace, the live world or the active target, or the call is refused. |
+| `no_capability_gate` | no | boolean |  | true writes the affordance without a capability gate of its own, as the answer reports; its action may still require one. Not with a capability id. |
+| `outcome_expression_source` | no | string |  | DSL outcome expression stored on the outcome, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')". Set this or `manipulation_action_id`, not both. |
+| `predicate_source` | no | string |  | Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. |
+| `range_m` | no | number |  | Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates. |
 
 ### Example
 
@@ -3871,18 +1743,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -3907,18 +1767,6 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "entity_definition_tag.tag"
     },
@@ -3935,6 +1783,7 @@ Result:
       "path": "niche_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "outcome_template_id": "aoe_blast/trap/plate/outcome",
   "template_id": "aoe_blast/trap/plate/affordance"
 }
@@ -3944,17 +1793,17 @@ Result:
 
 **Define Capability (verb)** — execution mode `sequential`.
 
-Author ONE capability_definitions row (+ capability_definition_tag satellites) in a single call — the verb-UX round's named missing bare-vocabulary verb. Self-scaffolds the [[bundles]] header if `bundle` has none yet. capability_definitions is referenced from MANY affordance_templates/action_definitions rows (not satellite-owned by a single parent) — those stay on spellkave_write_rows/spellkave_define_behavior, whichever fits the calling context. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one capability definition '<bundle>/<id>' with its tags; it grants the capability to nobody. Use it before spellkave_define_action, spellkave_define_action_verb or spellkave_define_affordance, which refuse a capability id that does not exist yet. To grant one to a placed actor, spellkave_bind_actor also writes the actor's identity row, by default binding the caller as 'primary', while spellkave_write_rows with kind 'actor_capabilities' grants without it; spellkave_define_behavior writes its own capability, or reuses one with `emit_capability: false`, and grants it. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `capability_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `actor_kind` | yes | string |  | capability_definitions.actor_kind — an open string (the corpus already uses more than one value, e.g. 'entity', 'operator'); no closed PoC enum. |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `default_visibility` | no | string |  | capability_definitions.default_visibility — the ADR-0120 read-visibility default concrete grants inherit unless overridden. Omit to default 'Public' (smart default — matches the schema's own `default_public` serde default). |
-| `description` | yes | string |  | capability_definitions.description — REQUIRED (unlike every OTHER verb's optional `description?`): CapabilityDefinitionRow kept its own PRE-EXISTING required description column through the description-column decision (no `#[serde(default)]` in the schema); omitting it would author an invalid row, not merely a less-documented one (same carve-out as spellkave_define_niche's own required `description`). |
-| `display_name` | no | string |  | capability_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `id` | yes | string |  | Local capability_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='walk' -> 'core/walk'). A handful of corpus capability ids are DELIBERATELY cross-namespace (e.g. 'frontier.apply_manifest' under bundle_id='core') — this verb always derives '<bundle>/<id>', so a cross-namespace id stays on spellkave_write_rows (mirrors spellkave_define_entity_type's own cross-namespace carve-out). |
-| `tags` | no | array<string> |  | One capability_definition_tag row per tag. |
+| `actor_kind` | yes | string |  | Actor kind stored on the definition as given, e.g. 'entity'; no value is checked, and '' passes too. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `default_visibility` | no | string |  | Default visibility class stored on the definition: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337). spellkave_docs doc=interaction-dsl-and-world-authoring explains the classes and the per-grant override. |
+| `description` | yes | string |  | Description stored on the definition, e.g. 'Can trip the arena pressure plate.'; the row needs one, but '' is accepted. |
+| `display_name` | no | string |  | Name of the capability, default the id in title case, e.g. 'Trigger Plate' for 'trigger/plate'. |
+| `id` | yes | string |  | Local part of the capability id: the call writes '<bundle>/<id>', e.g. 'trigger/plate' gives 'aoe_blast/trigger/plate'. Write an id without that prefix, such as 'frontier.apply_manifest', with spellkave_write_rows. |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 ### Example
 
@@ -3989,18 +1838,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -4020,18 +1857,6 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "entity_definition_tag.tag"
     },
@@ -4042,6 +1867,7 @@ Result:
       "path": "entity_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "capability_id": "aoe_blast/trigger/plate"
 }
 ```
@@ -4050,15 +1876,15 @@ Result:
 
 **Define Consequence (verb)** — execution mode `sequential`.
 
-Author ONE consequence_templates row (+ its consequence_frame_writes satellites, in authored order) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated consequence to a `grant_to` caster's action cluster). Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + every consequence_frame_writes row wholesale (fewer frame_writes on a re-run means the stale ones are gone, not left behind).
+Write one consequence template '<bundle>/<id>' with its frame writes, for the ids that spellkave_define_action's `on_success` and `on_failure` name. To change only an existing action's consequence, call it with that template's bundle and local id, e.g. 'trap/plate/inspect/success'; a later spellkave_define_action_verb or spellkave_define_behavior run for the action writes its own again. spellkave_write_rows appends frame writes without replacing the earlier ones. Calling again with the same `bundle` and `id` replaces the template and all its frame writes. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on the consequence_templates row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `description` | no | string |  | consequence_templates.description (first-class column). |
-| `effect_ref` | no | string |  | consequence_templates.effect_refs_csv — an already-authored effect_definitions id this consequence invokes (e.g. a scheduled-zone/summon effect). The corpus never joins more than one id here despite the column's '_csv' name — a single ref, not a real CSV list. Omit for a consequence with no effect_definitions reference. |
-| `frame_writes` | no | array<object \\| "BreakPlaceSeal"> |  | consequence_frame_writes rows, in AUTHORED order — each a raw FrameWriteOp body object or the unit string BreakPlaceSeal (e.g. {Inscribe: {...}}, {ModifyResource: {...}}, {PickupTargetItem: {...}}), mirroring spellkave_write_rows' own untyped row shape (the closed Rust FrameWriteOp enum is never modeled in TypeBox here). `ordinal` (0-based) is derived from array position — never hand-specified. |
-| `id` | yes | string |  | Local consequence_template_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='pickup/success' -> 'core/pickup/success'). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `description` | no | string |  | Free-text description stored on the row. |
+| `effect_ref` | no | string |  | Effect definition id stored as the template's effect_refs_csv; omit for none. |
+| `frame_writes` | no | array<object \\| "BreakPlaceSeal"> |  | Frame writes in order, each index becoming its row's ordinal: an object keyed by the operation, e.g. {"Inscribe": {...}} or {"ModifyResource": {...}}, or the string 'BreakPlaceSeal'. Copy the fields from a docs example, such as spellkave_docs doc=interaction-dsl-and-world-authoring; omit for none. |
+| `id` | yes | string |  | Local part of the template id: the call writes '<bundle>/<id>', e.g. 'trap/plate/success' gives 'aoe_blast/trap/plate/success'. |
 
 ### Example
 
@@ -4097,18 +1923,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -4127,18 +1941,6 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "entity_definition_tag.tag"
     },
@@ -4149,6 +1951,7 @@ Result:
       "path": "entity_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "template_id": "aoe_blast/trap/plate/success"
 }
 ```
@@ -4157,31 +1960,31 @@ Result:
 
 **Define Action (verb)** — execution mode `sequential`.
 
-Author ONE action_definitions row (+ action_definition_tag satellites) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated action to a `grant_to` caster). `required_capability` must already resolve (workspace, live, or the active target) — this verb never auto-creates it (use spellkave_define_capability first). Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale.
+Write one action definition '<bundle>/<id>' with its tags, naming the capability it requires and its consequence ids; it grants nothing and writes no affordance. Use it for an action that spellkave_define_affordance names in `manipulation_action_id`, or for a reaction, which needs no affordance; spellkave_define_action_verb writes an action with its outcome, affordance and success consequence, and spellkave_define_behavior writes a whole ability and grants it. `required_capability` must already exist in the scratch workspace, the live world or the active target; the consequence ids are not checked, so write them with spellkave_define_consequence. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on the action_definitions row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `cost_time_ms` | no | number |  | action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered. |
-| `description` | no | string |  | action_definitions.description (first-class column). |
-| `display_name` | no | string |  | action_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `id` | yes | string |  | Local action_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='pickup' -> 'core/pickup'). |
-| `non_steering` | no | boolean |  | Explicit author assertion that target effects are cooperative/non-steering and need no target claim. Omit/false for conservative automatic classification; marking a hostile effect true is a content bug. |
-| `on_failure` | no | string |  | action_definitions.on_failure — the consequence_templates id applied on failure. Omit for none (schema default: empty string). |
-| `on_success` | yes | string |  | action_definitions.on_success — the consequence_templates id (e.g. via spellkave_define_consequence) applied when this action resolves successfully. |
-| `reaction_eligibility` | no | string |  | action_definitions.reaction_eligibility — a DSL predicate over a candidate reactor (§8.4 WHO axis). Omit for not-a-reaction-candidate (schema default: absent). |
-| `reaction_trigger` | no | string |  | action_definitions.reaction_trigger — a DSL predicate over the triggering event (§8.4 WHAT axis). Omit to provoke on every co-located trigger (schema default: absent). |
-| `reaction_window_ms` | no | number |  | action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set. |
-| `required_capability` | yes | string |  | action_definitions.required_capability — an ALREADY-authored capability_definitions id (workspace, live, or the active target, e.g. via spellkave_define_capability) this call never creates. |
-| `resolution_mode` | no | "Deterministic" \\| "Stochastic" \\| "Deferred" |  | action_definitions.resolution_mode. Omit for the schema default ('Deterministic'). |
-| `resolution_predicate_source` | no | string |  | action_definitions.resolution_predicate_source — authored boolean DSL for Stochastic resolution. Omit for empty (Deterministic/Deferred). |
-| `resolution_scope` | no | string |  | action_definitions.resolution_scope — open authored id selecting scoped actor-side roll modifiers. Omit for no narrow scope. |
-| `resumable` | no | boolean |  | action_definitions.resumable — interrupted long-running progress is credited on the next matching promotion (same actor, action, target). Omit for the schema default (false). |
-| `self_eligible` | no | boolean |  | action_definitions.self_eligible. Omit for the schema default (false). |
-| `self_only` | no | boolean |  | action_definitions.self_only (ADR-0075). Omit for the schema default (false). |
-| `session_def_id` | no | string |  | action_definitions.session_def_id. Required when the action costs time and promotes to a session (MF-VAL-395); otherwise omit for the schema default (empty string). |
-| `spends_channel` | no | string |  | action_definitions.spends_channel — an open FK into economy_channel_definitions.id (action-economy budgeting). Omit for unmetered (schema default: absent). |
-| `tags` | no | array<string> |  | One action_definition_tag row per tag. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `cost_time_ms` | no | integer |  | Fiction time the action costs in milliseconds, default 0. Above 5000 validation requires `session_def_id` (MF-VAL-395); spellkave_docs doc=action-economy and doc=long-running-actions explain how the time is spent. |
+| `description` | no | string |  | Free-text description stored on the row. |
+| `display_name` | no | string |  | Name of the action, default the id in title case, e.g. 'Trigger Plate' for 'trigger_plate'. |
+| `id` | yes | string |  | Local part of the action id: the call writes '<bundle>/<id>', e.g. 'trigger_plate' gives 'aoe_blast/trigger_plate'. |
+| `non_steering` | no | boolean |  | true marks the action's writes on its target as non-steering; default false. spellkave_docs doc=patterns/operable-door sets it on cooperative world-state actions; never set it for a hostile effect. |
+| `on_failure` | no | string |  | Consequence template id for a failure, default '' (none); required with resolution_mode 'Stochastic' (MF-VAL-348). |
+| `on_success` | yes | string |  | Consequence template id for a success, e.g. 'aoe_blast/trap/plate/success'; the call does not check that it exists, so write it with spellkave_define_consequence. |
+| `reaction_eligibility` | no | string |  | Bool DSL expression over a candidate reactor, e.g. "actor.has_capability('aoe_blast/trigger/plate')". With it or `reaction_trigger` the action is a reaction (spellkave_docs doc=patterns/post-commit-hit-reaction); omit both for an ordinary action. |
+| `reaction_trigger` | no | string |  | Bool DSL expression over the triggering event, e.g. "$event.kind == 'r_move'"; omit for none. Reading world.* or session.* is refused (MF-VAL-239). |
+| `reaction_window_ms` | no | integer |  | Reaction window length in milliseconds stored on the action, e.g. 3000; omit to store none. |
+| `required_capability` | yes | string |  | Capability the action requires, e.g. 'aoe_blast/trigger/plate'. It must be non-empty and already exist in the scratch workspace, the live world or the active target, or the call is refused; spellkave_define_action_verb writes an action without one. |
+| `resolution_mode` | no | "Deterministic" \\| "Stochastic" \\| "Deferred" |  | Default 'Deterministic'. 'Stochastic' requires a non-empty `resolution_predicate_source` and an `on_failure` (MF-VAL-348). |
+| `resolution_predicate_source` | no | string |  | Bool DSL roll expression stored for a 'Stochastic' action, e.g. 'd20 >= 13'; default ''. spellkave_docs doc=patterns/offer-vs-resolution-roll explains why the roll belongs here, not in the predicate. |
+| `resolution_scope` | no | string |  | Resolution scope id stored on the action, e.g. 'srd/attack_roll'; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate shows a modifier target that a matching scope selects. |
+| `resumable` | no | boolean |  | Stored on the action, default false; spellkave_docs doc=long-running-actions explains how true credits an interrupted session's progress to the next one. |
+| `self_eligible` | no | boolean |  | true lets the acting actor target itself; default false. On a reaction it also makes the actor a candidate reactor, and the success consequence then needs a ModifyResource budget or the action a `spends_channel` (MF-VAL-263; spellkave_docs doc=self-eligible-reaction-budget). |
+| `self_only` | no | boolean |  | true refuses every target but the acting actor; default false. Set `self_eligible` too: the SDK's NPC brain lets an actor target itself only with `self_eligible`. |
+| `session_def_id` | no | string |  | Session definition id, required when `cost_time_ms` is above 5000 (MF-VAL-395); write it with spellkave_define_session. Default ''. |
+| `spends_channel` | no | string |  | Economy channel id stored on the action, e.g. 'srd/economy_channel/primary'; omit for none. spellkave_docs doc=action-economy keeps the same id on the affordance, which spellkave_define_action_verb or spellkave_write_rows writes. |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 ### Example
 
@@ -4213,18 +2016,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -4243,18 +2034,6 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "entity_definition_tag.tag"
     },
@@ -4265,6 +2044,7 @@ Result:
       "path": "entity_definition_tag.tag"
     }
   ],
+  "bundle": "aoe_blast",
   "action_id": "aoe_blast/trigger_plate"
 }
 ```
@@ -4273,81 +2053,80 @@ Result:
 
 **Define Session (verb)** — execution mode `sequential`.
 
-Author ONE session_definitions row in a single call — the first-class shape for sessions: a long-running/timed solo session (smart defaults: turn_rule 'Sequential', visibility 'Public'; set round_duration_ms=6000 + a termination_pred for tick-paced expiry) or a combat encounter (point turn_scheduler_id / combat_grid_blueprint_id at already-authored rows — this verb never creates or ref-checks them; the validator's cross-row pass judges FKs at validate/apply). Busy policy (busy_allow_pred / busy_break_pred) governs what a busy participant may attempt; both absent = full block. Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row wholesale.
+Write one session definition '<bundle>/<id>'. An action whose `cost_time_ms` is above 5000 needs one as its `session_def_id` in spellkave_define_action or spellkave_define_action_verb (MF-VAL-395); spellkave_docs doc=long-running-actions explains that session and its busy policy. A session such as a combat encounter with rounds is opened on its own: the DM tool spellkave_session_open opens one by `session_def_id`, and doc=running-an-authored-act shows one opened with participants. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred` and no other field. Calling again with the same `bundle` and `id` replaces the row, so a field left out returns to its default. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `session_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `auto_join_on_targeting` | no | boolean |  | session_definitions.auto_join_on_targeting (ADR-0037 D-7). Omit for the schema default (false). |
-| `bundle` | no | string |  | bundle_id stamped on the session_definitions row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `busy_allow_pred` | no | string |  | session_definitions.busy_allow_pred — actions matching this DSL predicate (attempted action tags via target.has_tag(..), id via target.text('action_id')) stay ALLOWED while a participant is busy in this session. Omit for none (with busy_break_pred also absent: full block). |
-| `busy_break_pred` | no | string |  | session_definitions.busy_break_pred — actions matching this predicate ABANDON the session (abort semantics: on_failure + progress record), then proceed. Omit for none. |
-| `combat_grid_blueprint_id` | no | string |  | session_definitions.combat_grid_blueprint_id — FK into an ALREADY-authored combat_grid_blueprint row (ADR-0045/0052 tactical grid). Omit for no automatic grid (schema default: empty). |
-| `description` | no | string |  | session_definitions.description (first-class column). |
-| `grid_edge_affordance_bindings_json` | no | string |  | Retired in world epoch 3 (MF-VAL-406): set edge_affordance_bindings_json on the combat_grid_blueprints row instead. A non-empty value is refused. |
-| `grid_edge_affordance_template_id` | no | string |  | Retired in world epoch 3 (MF-VAL-406): set edge_affordance_template_id on the combat_grid_blueprints row instead. A non-empty value is refused. |
-| `id` | yes | string |  | Local session_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='long_running_action' -> 'core/long_running_action'). |
-| `initial_state` | no | string |  | session_definitions.initial_state (JSON). Omit for the schema default (empty). |
-| `legal_moves_csv` | no | string |  | session_definitions.legal_moves_csv — comma-separated move-template ids `r_session_move` accepts. Omit for the schema default (empty). |
-| `on_terminate` | no | string |  | session_definitions.on_terminate — a consequence_templates id applied on 'completed' termination, before the originating action's own on_success (binding order). Omit for none (schema default: empty). |
-| `participants_pred` | no | string |  | session_definitions.participants_pred. Omit for the schema default (empty; currently not validated at open — architecture Phase E/F). |
-| `round_duration_ms` | no | number |  | session_definitions.round_duration_ms (ADR-0037 D-5). Omit for the schema default (0 = unbound). Set 6000 for a default-tick-paced session whose termination_pred should be re-evaluated every world tick (the `core/long_running_action` shape). |
-| `stakes_required` | no | string |  | session_definitions.stakes_required. Omit for the schema default (empty). |
-| `termination_pred` | no | string |  | session_definitions.termination_pred — DSL predicate evaluated after every turn advance; on match the session terminates 'completed'. For a time-bound session use "world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')". Omit for none (schema default: empty). |
-| `turn_eligibility_pred` | no | string |  | session_definitions.turn_eligibility_pred (ADR-0143) — Bool DSL predicate evaluated per participant as `actor` when the turn advances; a false result skips that participant without removing it (it stays targetable and counted). Actor-subject reads only (MF-VAL-334), e.g. "actor.status('<condition_id>') == false" or a Bool macro. Omit to hand every participant the turn. |
-| `turn_rule` | no | string |  | session_definitions.turn_rule. Omit for 'Sequential' (smart default — the only rule `r_session_open`/`r_advance_turn` schedule today; other values pass through verbatim). |
-| `turn_scheduler_id` | no | string |  | session_definitions.turn_scheduler_id — FK into an ALREADY-authored turn_scheduler row (ADR-0037 D-3/D-4, e.g. a RolledOrder d20 initiative). Omit for the world-active scheduler (schema default: empty). |
-| `visibility_policy` | no | string |  | session_definitions.visibility_policy. Omit for 'Public' (smart default). |
-| `winner_predicate` | no | string |  | session_definitions.winner_predicate. Omit for the schema default (empty). |
+| `auto_join_on_targeting` | no | boolean |  | auto_join_on_targeting flag stored on the row, default false. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `busy_allow_pred` | no | string |  | Busy-policy allow predicate, stored as given; omit for none. spellkave_docs doc=long-running-actions explains the busy policy. |
+| `busy_break_pred` | no | string |  | Busy-policy break predicate, stored as given; omit for none. spellkave_docs doc=long-running-actions explains the busy policy. |
+| `combat_grid_blueprint_id` | no | string |  | Combat grid blueprint id stored on the row, default ''; not checked by validation. spellkave_write_rows writes blueprints, kind 'combat_grid_blueprints'. |
+| `description` | no | string |  | Free-text description stored on the row. |
+| `id` | yes | string |  | Local part of the session id: the call writes '<bundle>/<id>', e.g. 'channel_ritual' gives 'aoe_blast/channel_ritual'. |
+| `initial_state` | no | string |  | Initial state as JSON text stored on the row, default ''; not checked by validation. |
+| `legal_moves_csv` | no | string |  | Comma-separated move-template ids stored on the row, default ''; not checked by validation. |
+| `on_terminate` | no | string |  | On-terminate consequence template id stored on the row, default ''; not checked by validation. |
+| `participants_pred` | no | string |  | Participants predicate stored on the row, default ''; one that does not parse is refused (MF-VAL-398). |
+| `round_duration_ms` | no | integer |  | Round duration in milliseconds stored on the row, e.g. 6000; default 0. spellkave_docs doc=running-an-authored-act says combat turns advance by an end-of-turn call, not by this value. |
+| `stakes_required` | no | string |  | Required stakes stored on the row, default ''; not checked by validation. |
+| `termination_pred` | no | string |  | Termination predicate, e.g. "world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')" for a timed session; default ''. Not checked by validation. |
+| `turn_eligibility_pred` | no | string |  | Bool DSL predicate over each participant as `actor`, e.g. "actor.status('aoe_blast/prone') == false"; omit for none. Validation refuses one that does not parse or reads more than the actor, such as world.tick (MF-VAL-334). |
+| `turn_rule` | no | string |  | Turn rule stored on the row, default 'Sequential'; not checked by validation. |
+| `turn_scheduler_id` | no | string |  | Turn scheduler id, e.g. 'aoe_blast/initiative'; default '' for none, which spellkave_docs doc=long-running-actions keeps for clock-only sessions, not combat. Validation refuses an id with no turn_scheduler row (MF-VAL-241); write one with spellkave_write_rows, kind 'turn_scheduler'. Validation looks for the turn_scheduler row in the scratch workspace only, not in the active target (MF-VAL-241). |
+| `visibility_policy` | no | string |  | Visibility policy stored on the row, default 'Public'; not checked by validation. |
+| `winner_predicate` | no | string |  | Winner predicate stored on the row, default ''; not checked by validation. |
 
 ## `spellkave_define_action_verb`
 
 **Define Action Verb (verb)** — execution mode `sequential`.
 
-Author ONE action-verb chain — action_definitions + outcome_templates + affordance_templates + consequence_templates (+ optional consequence_frame_writes) — in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated cluster to a `grant_to` caster). The composite fold for the action/affordance/outcome/consequence chain (executable finding): `required_capability`/`niche_id` must already resolve (workspace, live, or the active target) — this verb never auto-creates either (use spellkave_define_capability first; `niche_id` needs no niche_definitions row at all for the two common synthetic-niche shapes, see this verb's own file-header note). Omit `consequence.frame_writes` entirely for MF-VAL-222's own no-op consequence shape. Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES all four rows + every satellite wholesale.
+Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same; the answer names a changed gate in `replaced_required_capability` or `replaced_affordance_capability_id`. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `accepts_global_storm` | no | boolean |  | affordance_templates.accepts_global_storm — modder opt-in acknowledging this template's predicate classifies as Global. Default false. |
-| `affordance_capability_id` | no | string |  | actor-carried-verbs D6: overrides affordance_templates.capability_id independently of action_definitions.required_capability — for the creature-carried-statblock shape, where the ACTION stays keyed on a shared discriminator (e.g. 'srd/action/attack', an initiative-watch read site) while the AFFORDANCE's actual admission gate is a per-creature capability (e.g. 'srd/creature/black-bear/action') granted only to that creature. An ALREADY-authored capability_definitions id (workspace, live, or the active target) this call never creates — same existence-check posture as `required_capability` (a non-empty value is checked; '' is not). Omit for the verb's original single-id posture (default: `required_capability`'s own value). |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `communication_speech_act_id` | no | string |  | sk-9ll.6: outcome_templates.communication_speech_act_id — when set, the generated outcome surfaces as a communication speech act (mirrors spellkave_define_behavior's own identical pass-through) while r_manipulate still EXECUTES the gated consequence normally. Omit for the legacy default: no speech-act framing. |
-| `composes` | no | array<string> |  | sk-9ll.6: affordance_templates.composes — child affordance_template ids this template unrolls into on a successful manipulate (the action-composition slice, `r_manipulate`'s own composition unroll). Pass-through, verbatim, in AUTHORED order. Omit for the schema default (no composition, this verb's own consequence fires alone). |
-| `consequence` | no | object |  |  |
-| `consequence_id_suffix` | no | string |  | sk-9ll.6: the local suffix qualifying the generated consequence_templates id (and `action_definitions.on_success`) as '<action_id>/<consequence_id_suffix>'. Omit for the legacy default 'success'. Raw write_rows chains this verb is meant to fold use several different suffixes here (e.g. 'consequence') — set this to match an existing convention instead of falling back to spellkave_write_rows. |
-| `cost_time_ms` | no | number |  | action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered. |
-| `description` | no | string |  | action_definitions.description (first-class column). |
-| `display_name` | no | string |  | Overrides the derived title-cased `id` for the action/outcome/affordance rows alike (mirrors spellkave_define_affordance's own shared display_name). Omit for the smart default . |
-| `id` | yes | string |  | Local id stem every derived id qualifies against '<bundle>/<id>': action_id itself, plus '<action_id>/outcome' (outcome_templates), '<action_id>/affordance' (affordance_templates), and '<action_id>/success' (consequence_templates, also `action_definitions.on_success`) — matches both grounding call sites' own naming convention verbatim, never a caller override. |
-| `niche_id` | yes | string |  | affordance_templates.niche_id. NOT existence-checked against niche_definitions (see this verb's own file-header note) — a bare entity_definition_tag value (e.g. 'creature') or the 'capability:<capability_id>' synthetic-niche convention are both LEGAL here despite authoring no niche_definitions row of their own, but a bare entity_definition_tag with no niche_definitions row resolves to the 'place' provider's fail-closed default (requires_spatial_attachment: true) and REJECTS every dispatch with attachment_presence — an actor-carried tag has no place attachment to satisfy it. Pair the tag with an explicit spellkave_write_rows niche_definitions row (provider = 'entity') whenever the niche is entity-provided, not place-attached. An authored niche_definitions id (via spellkave_define_niche) works too. |
-| `non_steering` | no | boolean |  | Explicit author assertion that target effects are cooperative/non-steering and need no target claim. Omit/false for conservative automatic classification; marking a hostile effect true is a content bug. |
-| `on_failure` | no | string |  | action_definitions.on_failure — the consequence_templates id applied on failure. Omit for none (schema default: empty string) — this verb only ever AUTHORS the on_success consequence, never an on_failure one (neither grounding call site needs one; author it separately, e.g. via spellkave_define_consequence, if wanted). |
-| `outcome_expression_source` | no | string |  | outcome_templates.outcome_expression_source (playable-fighter-l1-20 D-1) — e.g. "invoke_outcome_graph('<bundle>/<id>/graph')" to ALSO fire a pre-authored outcome graph, in addition to this action's own `consequence` (independent, sequential — the action runs first, followed by the expression in the same binding context). Every prior corpus example (`srd/acid_arrow`, `srd/outcome_guard_state_branch`) sets this INSTEAD of `consequence` (an empty-consequence, graph-only action) — setting BOTH on this verb's own generated outcome row is new with this field, structurally supported (no validator or runtime exclusivity found), used to bolt a defeat-consequence (e.g. an XP credit) onto an action whose own damage/ condition writes are unchanged. Omit for '' (schema default) — today's byte-identical behavior. |
-| `outcome_id_suffix` | no | string |  | sk-9ll.6: the local suffix qualifying the generated outcome_templates id as '<action_id>/<outcome_id_suffix>' (also `affordance_templates.outcome_template_id`). Omit for the legacy default 'outcome'. Raw write_rows chains this verb is meant to fold use several different suffixes here (e.g. 'hit') — set this to match an existing convention instead of falling back to spellkave_write_rows. |
-| `predicate_source` | no | string |  | affordance_templates.predicate_source — the deterministic ELIGIBILITY gate for whether this affordance offers. A stochastic comparison here (e.g. 'd20 >= 13') is treated as satisfied at materialise time and never gates offer — use this verb's own resolution_predicate_source (with resolution_mode = 'Stochastic') for dice instead. Omit for an ungated trigger (predicate_bool = true) — mirrors spellkave_define_affordance's identical omit-for-ungated convention. |
-| `range_m` | no | number |  | affordance_templates.range_m (ADR-0053 metric embedding). Default 0. |
-| `reaction_eligibility` | no | string |  | action_definitions.reaction_eligibility — a DSL predicate over a candidate reactor (§8.4 WHO axis). Omit for not-a-reaction-candidate (schema default: absent). |
-| `reaction_trigger` | no | string |  | action_definitions.reaction_trigger — a DSL predicate over the triggering event (§8.4 WHAT axis). Omit to provoke on every co-located trigger (schema default: absent). |
-| `reaction_window_ms` | no | number |  | action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set. |
-| `required_capability` | no | string |  | An ALREADY-authored capability_definitions id (workspace, live, or the active target, e.g. via spellkave_define_capability) this call never creates — reused for BOTH action_definitions.required_capability AND affordance_templates.capability_id (this verb's own grounding call sites always use the SAME id in both places), UNLESS `affordance_capability_id` overrides the affordance half (see that param). sk-9ll.6: omit (or pass '') for an UNGATED verb — some authored chains (e.g. an always-hit attack with no gating capability at all) need no capability row, matching the schema's own empty-string default; an empty value is never existence-checked — only a non-empty value still requires a matching capability_definitions row. |
-| `resolution_mode` | no | "Deterministic" \\| "Stochastic" \\| "Deferred" |  | action_definitions.resolution_mode. Omit for the schema default ('Deterministic'). |
-| `resolution_predicate_source` | no | string |  | action_definitions.resolution_predicate_source — authored boolean DSL for Stochastic resolution. Omit for empty (Deterministic/Deferred). |
-| `resolution_scope` | no | string |  | action_definitions.resolution_scope — open authored id selecting scoped actor-side roll modifiers. Omit for no narrow scope. |
-| `self_eligible` | no | boolean |  | action_definitions.self_eligible. Omit for the schema default (false). |
-| `self_only` | no | boolean |  | action_definitions.self_only (ADR-0075). Omit for the schema default (false). |
-| `session_def_id` | no | string |  | action_definitions.session_def_id. Required when the action costs time and promotes to a session (MF-VAL-395); otherwise omit for the schema default (empty string). |
-| `spends_channel` | no | string |  | action_definitions.spends_channel — an open FK into economy_channel_definitions.id (action-economy budgeting). Omit for unmetered (schema default: absent). |
-| `spends_channel_placement` | no | "affordance" \\| "action" \\| "both" |  | sk-9ll.6: where a set `spends_channel` value is written. Default 'both' (this verb's original mirrored behavior) — the server reads `spends_channel` off BOTH rows for DIFFERENT purposes: an on-turn action reads the resolved affordance template, while an off-turn reaction uses the originating action definition. A reaction action with no action-row spends_channel is UNMETERED (free). Pass 'affordance' to write it only on affordance_templates (a non-reaction, on-turn-only verb where the action-row copy is genuinely dead), or 'action' to write it only on action_definitions. Ignored when `spends_channel` itself is omitted. |
-| `tags` | no | array<string> |  | One action_definition_tag row per tag. |
+| `accepts_global_storm` | no | boolean |  | true allows a `predicate_source` that reads world-wide state, such as world.tick, which is otherwise refused (MF-VAL-202); default false. |
+| `affordance_capability_id` | no | string |  | Capability the affordance requires instead of `required_capability`; '' leaves the affordance without one. A non-empty id must exist like `required_capability`. |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `communication_speech_act_id` | no | string |  | Speech act the outcome is marked with, e.g. 'srd/speech_act/persuasion_directive'; omit for none. |
+| `composes` | no | array<string> |  | Affordance template ids stored in order as this affordance's composition, e.g. ['aoe_blast/claw/affordance', 'aoe_blast/bite/affordance'] for a multiattack; omit for none. A listed template must not compose others itself (MF-VAL-237). |
+| `consequence` | no | object |  | The success consequence '<action>/<consequence_id_suffix>' the action's on_success names; omit for one without frame writes or effect. |
+| `consequence_id_suffix` | no | string |  | Last segment of the success consequence id '<action>/<suffix>', which the action's on_success names; default 'success', e.g. 'consequence'. |
+| `cost_time_ms` | no | integer |  | Fiction time the action costs in milliseconds, default 0. Above 5000 validation requires `session_def_id` (MF-VAL-395); spellkave_docs doc=action-economy and doc=long-running-actions explain how the time is spent. |
+| `description` | no | string |  | Free-text description stored on the action row. |
+| `display_name` | no | string |  | Name of the action, outcome and affordance, default the id in title case, e.g. 'Trap Plate Inspect'. |
+| `id` | yes | string |  | Local part of the action id '<bundle>/<id>'; the outcome, affordance and consequence ids extend it, e.g. 'trap/plate/inspect' gives affordance 'aoe_blast/trap/plate/inspect/affordance'. With the default `outcome_id_suffix` it shares these ids with spellkave_define_affordance, so each call replaces the other's rows. |
+| `niche_id` | yes | string |  | Niche the affordance sits at; not checked. For 'capability:<capability id>' it writes that niche with provider 'actor' when the scratch workspace has none, without looking in the live world or target, so it can shadow a target-only 'place' row; a scratch row's provider is kept. Give any other niche a row with spellkave_define_niche (place) or spellkave_write_rows (entity); spellkave_docs doc=getting-started-with-verbs explains providers. |
+| `no_capability_gate` | no | boolean |  | true writes the affordance without a capability gate of its own, as the answer reports; its action may still require one. Not with a capability id. |
+| `non_steering` | no | boolean |  | true marks the action's writes on its target as non-steering; default false. spellkave_docs doc=patterns/operable-door sets it on cooperative world-state actions; never set it for a hostile effect. |
+| `on_failure` | no | string |  | Consequence template id for a failure, default '' (none); this call writes only the success consequence, so write it with spellkave_define_consequence. Required with resolution_mode 'Stochastic' (MF-VAL-348). |
+| `outcome_expression_source` | no | string |  | DSL outcome expression stored on the outcome beside the action it names, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')"; omit for none. |
+| `outcome_id_suffix` | no | string |  | Last segment of the outcome id '<action>/<suffix>', default 'outcome', e.g. 'hit'. |
+| `predicate_source` | no | string |  | Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. |
+| `range_m` | no | number |  | Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates. |
+| `reaction_eligibility` | no | string |  | Bool DSL expression over a candidate reactor, e.g. "actor.has_capability('aoe_blast/trigger/plate')". With it or `reaction_trigger` the action is a reaction (spellkave_docs doc=patterns/post-commit-hit-reaction); omit both for an ordinary action. |
+| `reaction_trigger` | no | string |  | Bool DSL expression over the triggering event, e.g. "$event.kind == 'r_move'"; omit for none. Reading world.* or session.* is refused (MF-VAL-239). |
+| `reaction_window_ms` | no | integer |  | Reaction window length in milliseconds stored on the action, e.g. 3000; omit to store none. |
+| `required_capability` | no | string |  | Capability the action requires, and the affordance unless `affordance_capability_id` or `no_capability_gate` is set, e.g. 'aoe_blast/trigger/plate'; omit or '' for none. A non-empty id must exist in the scratch workspace, the live world or the active target, or the call is refused. |
+| `resolution_mode` | no | "Deterministic" \\| "Stochastic" \\| "Deferred" |  | Default 'Deterministic'. 'Stochastic' requires a non-empty `resolution_predicate_source` and an `on_failure` (MF-VAL-348). |
+| `resolution_predicate_source` | no | string |  | Bool DSL roll expression stored for a 'Stochastic' action, e.g. 'd20 >= 13'; default ''. spellkave_docs doc=patterns/offer-vs-resolution-roll explains why the roll belongs here, not in the predicate. |
+| `resolution_scope` | no | string |  | Resolution scope id stored on the action, e.g. 'srd/attack_roll'; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate shows a modifier target that a matching scope selects. |
+| `self_eligible` | no | boolean |  | true lets the acting actor target itself; default false. On a reaction it also makes the actor a candidate reactor, and the success consequence then needs a ModifyResource budget or the action a `spends_channel` (MF-VAL-263; spellkave_docs doc=self-eligible-reaction-budget). |
+| `self_only` | no | boolean |  | true refuses every target but the acting actor; default false. Set `self_eligible` too: the SDK's NPC brain lets an actor target itself only with `self_eligible`. |
+| `session_def_id` | no | string |  | Session definition id, required when `cost_time_ms` is above 5000 (MF-VAL-395); write it with spellkave_define_session. Default ''. |
+| `spends_channel` | no | string |  | Economy channel id, e.g. 'srd/economy_channel/primary', written to the rows `spends_channel_placement` names; omit for none. spellkave_docs doc=action-economy explains channels. |
+| `spends_channel_placement` | no | "affordance" \\| "action" \\| "both" |  | Rows that get `spends_channel`: 'both' (default), 'affordance' or 'action'; spellkave_docs doc=action-economy keeps the same id on both. Ignored without `spends_channel`. |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 #### `consequence`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `description` | no | string |  | consequence_templates.description (first-class column). |
-| `effect_ref` | no | string |  | consequence_templates.effect_refs_csv — an already-authored effect_definitions id this consequence invokes. Omit for a consequence with no effect_definitions reference (the common case for a check-shaped action). |
-| `frame_writes` | no | array<object \\| "BreakPlaceSeal"> |  | consequence_frame_writes rows, in AUTHORED order — each a raw FrameWriteOp body object or the unit string BreakPlaceSeal, mirroring spellkave_define_consequence's own `frame_writes` param verbatim. Omit entirely for MF-VAL-222's own documented no-op shape: a manipulation-dispatchable action needs a non-empty `on_success`, and a consequence_templates row with NO frame_writes at all is the validator-sanctioned way to satisfy that with no actual effect (both this verb's grounding call sites use exactly this shape for most of their generated checks). |
+| `description` | no | string |  | Free-text description stored on the row. |
+| `effect_ref` | no | string |  | Effect definition id stored as the template's effect_refs_csv; omit for none. |
+| `frame_writes` | no | array<object \\| "BreakPlaceSeal"> |  | Frame writes in order, each index becoming its row's ordinal: an object keyed by the operation, e.g. {"Inscribe": {...}} or {"ModifyResource": {...}}, or the string 'BreakPlaceSeal'. Copy the fields from a docs example, such as spellkave_docs doc=interaction-dsl-and-world-authoring; omit for none. |
 
-### Example
+### Example 1
 
 Call:
 
@@ -4356,9 +2135,7 @@ Call:
   "bundle": "aoe_blast",
   "id": "trap/plate/inspect",
   "required_capability": "aoe_blast/trigger/plate",
-  "niche_id": "aoe_blast/trap/plate",
-  "display_name": "Inspect Pressure Plate",
-  "predicate_source": "target.state(\"aoe_blast/plate_disarmed\") == false"
+  "niche_id": "aoe_blast/trap/plate"
 }
 ```
 
@@ -4378,14 +2155,91 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
     },
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "niche_definition_tag row 'aoe_blast/trap/plate' has flat tag 'trap' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "niche_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "capability_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "niche_definition_tag row 'aoe_blast/trap/plate' has tag 'trap' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "niche_definition_tag.tag"
+    }
+  ],
+  "bundle": "aoe_blast",
+  "action_id": "aoe_blast/trap/plate/inspect",
+  "outcome_template_id": "aoe_blast/trap/plate/inspect/outcome",
+  "template_id": "aoe_blast/trap/plate/inspect/affordance",
+  "consequence_template_id": "aoe_blast/trap/plate/inspect/success"
+}
+```
+
+### Example 2
+
+Call:
+
+```json
+{
+  "bundle": "aoe_blast",
+  "id": "trap/plate/disarm",
+  "required_capability": "aoe_blast/trigger/plate",
+  "niche_id": "capability:aoe_blast/trigger/plate",
+  "consequence": {
+    "frame_writes": [
+      {
+        "Inscribe": {
+          "kind": "trap_disarmed",
+          "location_kind": "binding",
+          "location_ref": "ActorSpatialRef",
+          "payload_json": "{}"
+        }
+      }
+    ]
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "ok": true,
+  "rows_added": 6,
+  "diagnostics": [
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has flat tag 'trigger' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "capability_definition_tag.tag"
     },
     {
       "code": "MF-VAL-297",
@@ -4414,18 +2268,6 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "entity_definition_tag.tag"
     },
@@ -4442,80 +2284,123 @@ Result:
       "path": "niche_definition_tag.tag"
     }
   ],
-  "action_id": "aoe_blast/trap/plate/inspect",
-  "outcome_template_id": "aoe_blast/trap/plate/inspect/outcome",
-  "template_id": "aoe_blast/trap/plate/inspect/affordance",
-  "consequence_template_id": "aoe_blast/trap/plate/inspect/success"
+  "bundle": "aoe_blast",
+  "action_id": "aoe_blast/trap/plate/disarm",
+  "outcome_template_id": "aoe_blast/trap/plate/disarm/outcome",
+  "template_id": "aoe_blast/trap/plate/disarm/affordance",
+  "consequence_template_id": "aoe_blast/trap/plate/disarm/success"
 }
 ```
 
 ## `spellkave_define_bundle`
 
-**Define Bundle (deliberate [[bundles]] header)** — execution mode `sequential`.
+**Define Bundle** — execution mode `sequential`.
 
-Author (or upsert) the workspace's own `[[bundles]]` header row DELIBERATELY — the first-class alternative to every other write verb's silent `depends_on: ["core"]` auto-scaffold, named by srd-cc executable finding (ledger/findings.md). `depends_on` is REQUIRED and explicit (pass [] for a foundational bundle) — there is no default, unlike the casual auto-scaffold. workspace idempotency: re-authoring the SAME `bundle_id` REPLACES the header row (changed params land; an unchanged re-run is a no-op). Does NOT touch `context.defaultBundle` — combine this verb with a host-side `context.defaultBundle` set to the same id so later calls omit `bundle`. The generic spellkave_write_rows escape hatch (kind: "bundles") remains available for raw row access.
+Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `author` | no | string |  | bundles.author (default 'spellkave-verb-tools'). |
-| `bundle_id` | yes | string |  | bundles.bundle_id — the bundle's own id (e.g. 'srd', 'core'). This verb authors the [[bundles]] header row itself, so there is no separate `bundle` scoping param the way other define_* verbs have: the row being defined IS the bundle. |
-| `default_extent_params_json` | no | string |  | bundles.default_extent_params_json — the params_json paired with default_extent_shape_id (e.g. '{"extent_m": 9}' for core/area/cube). Only meaningful alongside default_extent_shape_id. |
-| `default_extent_shape_id` | no | string |  | bundles.default_extent_shape_id (place-node-extent D-2): the shape a place_node in this bundle resolves its extent from when it authors none of its own (an area_shape_definition.shape_id reference, e.g. 'core/area/cube'). Omit to leave the bundle without a default — every place_node then MUST author its own explicit extent or fail admission. |
-| `depends_on` | yes | array<string> |  | bundles.depends_on — REQUIRED and explicit on purpose (srd-cc executable finding): deliberateness is the whole point of this verb over the auto-scaffold every other write verb falls back to (which silently defaults to ['core']). Pass [] for a foundational, drop-in-identity bundle (mirroring core's own depends_on = []), or the real dependency list otherwise. |
-| `description` | no | string |  | Sets the generated bundles row's own `description` column. |
-| `display_name` | no | string |  | bundles.display_name. Omit to derive a title-cased `bundle_id` (smart default). |
-| `version` | no | string |  | bundles.version (default '1.0.0'). |
+| `author` | no | string |  | Header author; defaults to 'spellkave-verb-tools'. |
+| `bundle_id` | yes | string |  | Id of the bundle whose header this call writes, e.g. 'aoe_blast'. |
+| `default_extent_params_json` | no | string |  | Parameters for default_extent_shape_id as a JSON string, e.g. '{"extent_m": 9}' for 'core/area/cube'. |
+| `default_extent_shape_id` | no | string |  | Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'core/area/cube'. Without it, every place node of the bundle needs its own extent. |
+| `depends_on` | yes | array<string> |  | Bundle ids this bundle depends on, e.g. ['core']; [] for none. Required: this call has no default. |
+| `description` | no | string |  | Header description. |
+| `display_name` | no | string |  | Header display name; defaults to bundle_id in title case. |
+| `version` | no | string |  | Header version; defaults to '1.0.0'. |
 
 ## `spellkave_define_trace_kind`
 
 **Define Trace Kind (verb)** — execution mode `sequential`.
 
-Author ONE trace_kind_definitions row (+ optional place_node_traces satellites placing that kind at already-authored place nodes as standing, ambient traces) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the parent row + every `places[]` satellite wholesale (fewer places on a re-run means the stale ones are gone, not left behind). Both `node_id` and `trace_kind_id` are validated at commit (sk-9ll.8): an unknown place_node or an unregistered trace kind now fails the commit instead of silently defaulting.
+Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place nodes. spellkave_define_behavior's Inscribe effect names a trace kind without needing this row; write one to record where traces of the kind may attach, their payload schema and how long they can be perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces row of that kind. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `kind_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `description` | no | string |  | trace_kind_definitions.description — human-readable, for authors and operator tooling. Default ''. |
-| `id` | yes | string |  | Local trace-kind id stem; full id '<bundle>/<id>'. |
-| `location_kinds` | no | string |  | trace_kind_definitions.location_kinds — comma-joined registered scopes this kind can attach to (e.g. "place_node", or "place_node,location_definition"). Default 'place_node' — the scope every corpus trace kind uses today, and the only scope `places[]` (below) can target. |
-| `perceptible_for_ticks` | no | number |  | trace_kind_definitions.perceptible_for_ticks — how many ticks after inscription this kind stays admissible to an ARRIVING observer (ADR-0040 seam B). Omit for unbounded (a standing mark — footprints, a slime trail, a scorch); 0 = perceptible only at the moment of inscription (an EVENT, not a mark — bead sk-n16). |
-| `places` | no | array<object> |  | place_node_traces rows binding this trace kind to already-authored place nodes as a standing, ambient trace. Omit to author only the vocabulary. |
-| `schema_json` | no | string |  | trace_kind_definitions.schema_json — canonical JSON schema for the trace payload (flat object mapping a required key to its type name, '?' suffix marks it optional, e.g. '{"text":"string","addressee":"integer?"}'). Default '' (no contract — most trace kinds carry no structured payload). |
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `description` | no | string |  | Description stored on the kind, default ''. |
+| `id` | yes | string |  | Local part of the trace kind id: the call writes '<bundle>/<id>', e.g. 'trace/slime_trail' gives 'aoe_blast/trace/slime_trail'. |
+| `location_kinds` | no | string |  | Comma-separated scopes the kind may attach to, e.g. 'place_node,entity'; default 'place_node'. Validation accepts place_node, place_edge, place_graph, trace, entity and any (MF-VAL-251). |
+| `perceptible_for_ticks` | no | integer |  | Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window says omitted makes a standing mark later arrivals find, 0 an event and a larger value a fading trace. |
+| `places` | no | array<object> |  | Standing traces of this kind, one place_node_traces row per node; omit to write the kind only. |
+| `schema_json` | no | string |  | Payload schema as a JSON string, e.g. '{"text":"string"}'; default '' for none. Not checked by validation. |
 
 #### `places[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `node` | yes | string |  | place_node_traces.node_id — an already-authored place_node id (workspace, live, or the active target) this call never creates. Rejected at commit if it does not resolve to a place_node (sk-9ll.8: no more silent fallback to bundle 'core'). |
+| `node` | yes | string |  | Place node id, e.g. 'aoe_blast/arena/center'; validation refuses one it cannot find (MF-VAL-101), so write the node first with spellkave_author_place. It looks in the scratch workspace and, with a local target, at that target's nodes of the bundles the scratch workspace holds; a node only in a live target is refused. |
 
 ## `spellkave_set_metadata`
 
 **Set Metadata** — execution mode `sequential`.
 
-Set open metadata with one flat target/key/value update or an explicit atomic updates batch. target 'manifest' replaces one root metadata key, target 'namespace' registers one namespace, and target {kind, ref} upserts one object annotation. Attachment identity follows live admission: target_kind + target_ref + namespace + bundle_id; source and payload are replaced on a repeat call. The shared validator owns namespace payload semantics and admitted target kinds.
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added (an added header included), rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `audience` | no | string |  | Singleton attachment form: registers an absent namespace in this atomic call; never defaults. |
-| `bundle` | no | string |  | Owning bundle for namespace and attachment updates. Omit to use context.defaultBundle; manifest updates need none. |
-| `description` | no | string |  | Singleton attachment form: optional description when this call registers the namespace. |
-| `key` | no | string |  | Singleton form: the top-level [metadata] key, or the metadata namespace for a registration or attachment. |
-| `source` | no | string |  | Attachment source for the singleton attachment form; defaults to 'manifest'. |
-| `target` | no | "manifest" \\| "namespace" \\| object |  | Singleton form: 'manifest' for a top-level [metadata] key, 'namespace' to register a namespace, or {kind, ref} to attach metadata to an admitted target. Omit when passing updates[]. |
-| `updates` | no | array<object \\| object \\| object> |  | Explicit atomic batch. Do not combine with singleton target/key/value fields; every update is validated before anything persists. |
-| `value` | no | value |  | Singleton form: a JSON-compatible scalar, array, or object for target 'manifest'; {audience, description?} for target 'namespace'; an open metadata object for an attachment target. |
+| `audience` | no | string |  | Registers the namespace if needed, e.g. 'public'; a registered one must be this bundle's with this audience. In updates[], once per namespace. |
+| `bundle` | no | string |  | Bundle that owns the namespaces and annotations this call writes; 'manifest' updates need none. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `description` | no | string |  | Description stored on the namespace this call registers; needs audience. |
+| `key` | no | string |  | The root [metadata] key for 'manifest'; otherwise the namespace, e.g. 'terrain.hint'. |
+| `source` | no | string |  | Source recorded on the annotation; defaults to 'manifest'. |
+| `target` | no | "manifest" \\| "namespace" \\| object |  | One update: 'manifest' for a top-level [metadata] key, 'namespace' to register a namespace, or {kind, ref} to annotate one target. Give target, key and value together, or updates[] instead. |
+| `updates` | no | array<one of 3 objects> |  | Several updates, each shaped like one target/key/value update with its own source, audience and description. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation. |
+| `value` | no | value |  | For 'manifest' any JSON value; for 'namespace' {audience, description?, on_demand?}; for {kind, ref} a JSON object. Non-finite numbers are refused. |
+
+#### `updates[]` (shape 1 of 3)
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `key` | yes | string |  | Top-level [metadata] key to replace; other root keys stay as they are. |
+| `target` | yes | "manifest" |  |  |
+| `value` | yes | value |  | Any JSON value: scalar, array or object; a reserved root key such as 'profile' keeps its manifest rules. Non-finite numbers are refused. |
+
+#### `updates[]` (shape 2 of 3)
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `key` | yes | string |  | Namespace to register or update, e.g. 'mymod.hints'. A namespace another bundle owns is refused. |
+| `target` | yes | "namespace" |  |  |
+| `value` | yes | object |  | The whole registration: audience, description and on_demand. It replaces the stored one, so an omitted description or on_demand is dropped. |
+
+##### `updates[].value`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `audience` | yes | string |  | Audience stored on the registration, e.g. 'public', 'owned' or a capability id such as 'frontier.apply_manifest'; spellkave_docs doc=metadata-attachments describes who may read each. |
+| `description` | no | string |  | Description stored on the namespace registration. |
+| `on_demand` | no | boolean |  | Stored as on_demand on the registration and left out when omitted; doc metadata-attachments describes how clients receive on-demand namespaces. |
+
+#### `updates[]` (shape 3 of 3)
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `audience` | no | string |  | Registers the namespace if needed, e.g. 'public'; a registered one must be this bundle's with this audience. In updates[], once per namespace. |
+| `description` | no | string |  | Description stored on the namespace this call registers; needs audience. |
+| `key` | yes | string |  | Namespace of the annotation, e.g. 'terrain.hint'. It must be registered already unless audience is given. |
+| `source` | no | string |  | Source recorded on the annotation; defaults to 'manifest'. |
+| `target` | yes | object |  | The target to annotate: one row, such as a place node, place edge or place graph. |
+| `value` | yes | object |  | The annotation as a JSON object, stored unchanged. Non-finite numbers are refused. |
+
+##### `updates[].target`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `kind` | yes | string |  | Target kind, e.g. 'place_node', 'place_edge' or 'place_graph'. |
+| `ref` | yes | string |  | Stable id of the target, e.g. node id 'mymod/shrine' or edge key 'mymod/a->mymod/b'. |
 
 ## `spellkave_write_rows`
 
 **Write Rows (generic escape hatch)** — execution mode `sequential`.
 
-The generic long-tail authoring verb : write one or more rows of ANY Manifest row kind not covered by the narrower verbs — kernel/substrate content (extent kinds, conditions, modifiers, niches, roll tables, action-economy scheduling, metadata namespaces,...) has no narrative-authoring shape a spell/place/spawn verb was ever meant to fit. `kind` is validated against the ACTUAL schema surface at call time (never a hand-maintained list) — an unsupported kind fails loudly naming the valid set. Rows are merged into the scratch bundle and re-validated whole (merge → validate → persist-only-if-clean, the SAME safety net every other write verb uses) — never a partial/poisoned write. workspace idempotency: when `kind` has its OWN single-column natural key (`ROW_KIND_NATURAL_KEY` — the same table `commit.rs`'s ADR-0085 upsert/collision discipline is keyed against, e.g. entity_def_id/action_id/capability_id/roll_table_id/...), a row whose key already exists in the workspace REPLACES it instead of duplicating (closing MF-VAL-272 on a re-run). ADR-0146 (sk-jay0.7.174.30) extended the same upsert discipline to kinds with a WIDER ordered composite identity (`ROW_KIND_STORAGE_KEY` — junction/satellite rows such as `*_tag`, `entity_definition_initial_*`, `roll_table_entry_tag`, `spatial_niche_attachments`, `actor_capabilities`, `object_state`, `entity_containment`, `metadata_attachments`, and more): a row whose FULL key tuple already matches an existing row REPLACES it; a row that omits any of that kind's key fields can only ever append, never accidentally collide with an unrelated row that also omits the same field. The one kind absent from BOTH key tables is `consequence_frame_writes` — a Class-β 'set-level' kind (design.md D3) whose identity is the WHOLE ordered list per `template_id`, not a per-row key — so it stays APPEND-ONLY through THIS verb; author it via spellkave_define_behavior/spellkave_define_action_verb's own consequence-authoring path instead, which replaces the set wholesale. For a WHOLESALE reseed of a satellite set (not just avoiding a duplicate), the parent folding verb remains the better tool even though the composite-key upsert now prevents duplicates here too: DEFINITION-level `*_tag` (e.g. entity_definition_tag, resource_definition_tag, condition_definition_tag) via spellkave_define_entity_type/_resource/_condition/_niche/_capability's own `tags` param; INSTANCE-level entity_tag AND object_state via spellkave_place_entity/spellkave_place_actor's own `tags`/`resources` params (sk-9ll.7 — the parent verb here IS the placement verb, not a `define_*` verb). `turn_scheduler` and `combat_grid_blueprints` are DOCUMENTED-INTENTIONAL raw kinds (sk-9ll.4): each is a narrow one-off definition row with its own natural key (upserted here like any other kind), and spellkave_define_session's own FK columns (`turn_scheduler_id`, `combat_grid_blueprint_id`) deliberately never create or ref-check them — that verb's cross-row validation happens at validate/apply, not at authoring time — so this escape hatch is the sole author-facing path for either row kind today; no narrower verb is planned.
+Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id stamped on the scaffolded `[[bundles]]` header (self-scaffolds if new) and defaulted onto every row that doesn't already set its own `bundle_id` (only when the target kind's schema has that column). Omit to fall back to `context.defaultBundle` (smart default) — an error names `bundle` when neither is set. |
-| `kind` | yes | string |  | The exact Manifest row-kind name — a `[[kind]]` TOML table, e.g. 'extent_kind_definitions' or 'roll_table_entries'. The generic escape hatch for any row kind the other verbs (author_place/spawn/define_resource/define_behavior) don't cover — validated at call time against the live manifest schema, never a fixed list here; an unsupported kind fails loudly naming the current valid set. See spellkave_docs (manifest-format) for the full row/field reference. |
-| `rows` | yes | array<object> |  | One or more row objects in this kind's own field shape (see the manifest-format reference doc). Each row is merged as-is into the scratch bundle and re-validated with everything else already authored — nothing is persisted unless the WHOLE merged manifest is clean. |
+| `bundle` | no | string |  | Bundle filled into rows without bundle_id, required anyway; its header is added if missing, except for kind 'bundles'. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `kind` | yes | string |  | Row kind, a top-level manifest table; spellkave_query with schema true lists its fields. |
+| `rows` | yes | array<object> |  | Rows as column objects; an unknown column throws. |
 
 ### Example
 
@@ -4524,13 +2409,12 @@ Call:
 ```json
 {
   "bundle": "aoe_blast",
-  "kind": "capability_definition_tag",
+  "kind": "turn_scheduler",
   "rows": [
     {
-      "capability_id": "aoe_blast/trigger/plate",
-      "tag": "hazard",
-      "bundle_id": "aoe_blast",
-      "source": "manifest"
+      "id": "aoe_blast/rounds",
+      "scheduler_kind": "round_robin",
+      "active": true
     }
   ]
 }
@@ -4546,28 +2430,8 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has flat tag 'hazard' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "capability_definition_tag.tag",
-      "param": "rows[0].tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has flat tag 'trigger' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "capability_definition_tag.tag",
-      "param": "rows[0].tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
+      "path": "capability_definition_tag.tag"
     },
     {
       "code": "MF-VAL-297",
@@ -4590,28 +2454,8 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'hazard' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "capability_definition_tag.tag",
-      "param": "rows[0].tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "capability_definition_tag.tag",
-      "param": "rows[0].tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
+      "path": "capability_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -4632,8 +2476,9 @@ Result:
       "path": "niche_definition_tag.tag"
     }
   ],
-  "kind": "capability_definition_tag",
-  "description_per_row_allowed": false
+  "bundle": "aoe_blast",
+  "kind": "turn_scheduler",
+  "description_per_row_allowed": true
 }
 ```
 
@@ -4641,24 +2486,24 @@ Result:
 
 **Apply Manifest Delta** — execution mode `sequential`.
 
-Commit/flush authored rows to the ACTIVE connection-level target ('connection-level target' decision): default (no params) reads the workspace scratch and flushes it — the transaction end after write verbs (author_place/spawn/define_*). Optional `toml` is an escape hatch for an external delta string. `live` dispatches through r_apply_manifest_delta (upsert semantics, ADR-0085); `local` renders/merges into the target folder's manifest.toml. Falls back to the legacy `context.applyDelta` live port when no `target` is wired (back-compat). Requires EITHER to be wired — throws if neither is (offline authoring with no target has no flush destination). A live apply waits for a subscribed outcome: a new digest seal (ok) or a manifest_apply_outcome row (MF-APPLY code). A mid-segment commit error rolls the world back but may publish no failure row; the waiter then hits the scheduler watchdog, not a short poll. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. It has no preview, refuses ('not connected') without a target, and throws on an empty scratch workspace without `toml`. In an MCP or Pi caller session, and on any connection without publisher access, it sends only rows the world does not hold yet: an existing row or a retraction other than a role binding is refused before sending with detail 'unchecked_scoped_write: …', an entity retraction with 'scope_prune_unsupported'; change existing rows with spellkave_applyset_apply, which needs publisher access. A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. The scratch workspace stays after sending while the connection lasts.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `toml` | no | string |  | Optional escape hatch: a full manifest-delta TOML string to flush. Omit to commit the active workspace scratch (workspace.readToml) — the normal transaction end after write verbs. Pass only when applying an external/ad-hoc delta that is not the scratch pad. |
+| `toml` | no | string |  | Manifest TOML to send instead of the scratch workspace. |
 
 ## `spellkave_export`
 
 **Export Manifest** — execution mode `sequential`.
 
-Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Write one bundle of the connected world to a manifest TOML file; the world builds the export, and only a publisher may call it. With `actor` only that actor and what hangs off it are kept. No connection, or both or neither of `out` and `out_dir`, is a thrown error before the world is asked. A written file is ok true with bundle_id, status, row_count, diagnostics and out_path; check status and diagnostics. A refusal by the world, e.g. to a non-publisher, is ok false with error and code (an MF-EXPORT code, else empty). Compare the file with a reference using spellkave_diff.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `actor` | no | string |  | entity_key of the hero to keep. When set, only that actor and what hangs off it remain. |
-| `bundle` | yes | string |  | bundle_id to reconstruct via r_export_manifest (ADR-0086). |
-| `out` | no | string |  | Write the rendered TOML to this file path. |
-| `out_dir` | no | string |  | Write <slug>.toml into this directory (slug from --actor, else the bundle id). |
+| `actor` | no | string |  | entity_key of one actor, e.g. 'kavemouth/adventure/hero_1'; the file keeps only its instance rows and those of what it contains, owns or equips. An unknown key answers ok false. |
+| `bundle` | yes | string |  | Bundle to export, e.g. 'kavemouth'. |
+| `out` | no | string |  | File path, absolute or relative to the host's working directory; overwritten if present. Give exactly one of out and out_dir. |
+| `out_dir` | no | string |  | Directory for '<slug>.toml', slug `actor` else `bundle` with '/' and ':' as '-'. |
 
 ### Example
 
@@ -4668,16 +2513,16 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Diff Manifests** — execution mode `parallel`.
 
-Compare two manifest TOML files semantically: rows matched by natural/composite identity, line order ignored. only-left = gaps (in the reference, missing from the export); only-right = snapshot/play; changed = same key, field-level diffs. Offline. Default ignore list drops snapshot/enrichment noise (elevation_class, visibility, expires_at_tick, place_node_id on entities/locations, object_state.bundle_id, value_bool beside value_int/value_text). Repeatable --map-key from=to rewrites entity/actor key prefixes (and fields that carry them) before compare.
+Compare two manifest TOML files, matching rows by identity and ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. Use it to check a world export against a reference; it needs a host that reads local files. Some fields an export fills in, such as entities' place_node_id and object_state's expires_at_tick, are ignored by default; kinds without row identity are listed in unkeyed_kinds. The answer has ok, counts only_left, only_right and changed, per-kind counts in kinds, and the three lists; differences are not a failure. An unreadable file throws.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `ignore_fields` | no | string |  | Comma-separated extra field names to ignore on every kind (merged with the default snapshot/enrichment list). |
-| `kinds` | no | string |  | Comma-separated row kinds to compare (default: every array-valued kind). |
-| `left` | yes | string |  | Reference manifest TOML (only-left rows are gaps). |
-| `map_key` | no | array<string> |  | Repeatable from=to key-prefix maps (sk-0m4.54). Rewrites entity/actor keys and every string field that is or embeds that key before compare, so an export keyed candidate_1 can match a reference keyed hero_1. |
-| `only` | no | "gaps" \\| "snapshot" \\| "changed" |  | Restrict the report: gaps = only-left, snapshot = only-right, changed = same key with field diffs. |
-| `right` | yes | string |  | Compared manifest TOML (only-right rows are snapshot/play). |
+| `ignore_fields` | no | string |  | Comma-separated field names to ignore on every kind as well, e.g. 'name,description'. |
+| `kinds` | no | string |  | Comma-separated row kinds to compare, e.g. 'entities,actors'; default every kind. |
+| `left` | yes | string |  | Path of the reference manifest TOML file. |
+| `map_key` | no | array<string> |  | Key rewrites 'from=to', e.g. 'kave/candidate_1=kave/hero_1', applied on both sides to strings equal to from, starting 'from/' or containing ':from'. |
+| `only` | no | "gaps" \\| "snapshot" \\| "changed" |  | Keep only this list; the others come back empty. |
+| `right` | yes | string |  | Path of the compared manifest TOML file, such as an export. |
 
 ### Example
 
@@ -4710,67 +2555,35 @@ Result:
 }
 ```
 
-## `spellkave_applyset_diff`
-
-**Diff Applyset** — execution mode `sequential`.
-
-Compare an applyset root (its manifest.toml and includes) with what the world remembers applying from it (the applyset memory, ADR-0145), like kubectl diff. Every row is create (not applied yet), configure (applied with other content), move (same content, other file), prune (applied before, in no file now) or unchanged. Rows the world holds but this applyset never applied are left alone. Publisher export or complete caller-scoped instance projections supply live comparison. Rows whose live value differs from the files carry a drift warning (information only); incomplete, masked, unsupported or unavailable observations are explicit. With prune=true, previews world-added rows on each entity candidate; unreadable contents are refused explicitly, and entity-content inspection requires publisher closure. Sends nothing. Requires a live connection. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `dep` | no | array<string> |  | Repeatable dependency root manifests (or their directories), loaded for validation only and never sent. |
-| `dir` | no | string |  | The applyset root: a directory holding manifest.toml, or the root manifest file itself. Its includes are read too; only the root's own rows are compared and sent. |
-| `prune` | no | boolean |  | Preview an apply with pruning: inspect world-added rows on each removed entity, without writing. Requires publisher closure to inspect entity contents; an unreadable candidate is reported as a refusal. Off by default. |
-| `source` | no | object |  |  |
-
-#### `source`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `fragments` | yes | array<object> |  |  |
-| `root_path` | yes | string |  | Stable logical relative root name recorded in applyset provenance; never a server file path. |
-| `root_toml` | yes | string |  |  |
-
-##### `source.fragments[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `path` | yes | string |  |  |
-| `toml` | yes | string |  |  |
-
-### Example
-
-_Requires an active connection — no offline example; this tool cannot be demonstrated without a live/local target wired._
-
 ## `spellkave_applyset_apply`
 
 **Apply Applyset** — execution mode `sequential`.
 
-Apply an applyset root to the world like kubectl apply: compute the same difference as spellkave_applyset_diff, send only the create and configure rows (and, with prune, retractions for rows the files no longer name) in one r_apply_bundle call with the changed part lists and the memory generation it read, and wait for the seal. Refuses before sending when a changed row cannot be updated by a delta or the validator rejects the built root plus retractions. A concurrent apply (stale generation), another root path owning the name (without force) or a world without apply authority is refused by the world. Scoped ordinary writes need a fresh complete comparable observation and a known baseline, or complete authorized Bundle absence for a new row. Force overrides known conflicts only; it cannot supply missing read coverage. Scoped entity-prune and whole-world export require publisher closure. Binding-only deltas retain their separate authority lane; mixed unchecked rows refuse. Comparison remains optimistic against later world changes. Requires a live connection. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Compare an applyset root, a manifest declaring `applyset = "<name>"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, or when conflicts or seal_drift_not_checked is not empty and force is not set. ok false with sent true means the world refused the call or no verdict arrived in time, and part may be written: read the world and run dry_run again before retrying. It needs publisher access, dry_run included, and fails with 'baseline_unavailable' without it; without an applyset connection it throws.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `dep` | no | array<string> |  | Repeatable dependency root manifests (or their directories), loaded for validation only and never sent. |
-| `dir` | no | string |  | The applyset root: a directory holding manifest.toml, or the root manifest file itself. Its includes are read too; only the root's own rows are compared and sent. |
-| `dry_run` | no | boolean |  | Compute and report the difference; send nothing (same as diff). |
-| `force` | no | boolean |  | Let the files win over observed world changes, let this root take over an applyset name recorded under another root path, and retract an entity with world-added rows or unreadable prune contents. The answer reports the meanings used as a force_used list containing world_changed, root_takeover, and/or world_added_rows. |
-| `prune` | no | boolean |  | Also retract rows the applyset applied before and the files no longer name. Retracting an entity covers its authored containment, state, resource bound, equipment (the wearer side), actor, position, identity, and capability rows (those kinds cannot be removed alone); tag rows stay. Pruning an equipped item together with its slot row while the wearer stays is refused. A containment row the files replace with another containment for the same contained entity needs no retraction. Retracting an entity on which the world holds rows beyond what the files put there, or any entity prune when those rows cannot be read, is refused unless --force. Off by default. |
-| `source` | no | object |  |  |
+| `dep` | no | array<string> |  | Local paths of dependency roots (a root manifest or its directory), read only to validate the root. Leave it empty with source. |
+| `dir` | no | string |  | Local path of the applyset's root manifest, or of the directory that holds it under the default root manifest name. The files the root includes are read too. Give exactly one of dir and source; dir needs a host that can read local files. |
+| `dry_run` | no | boolean |  | Report and send nothing. ok true does not mean an apply would pass; review conflicts, not_checked, seal_drift_not_checked, refused_by_extent and prune_candidates. |
+| `force` | no | boolean |  | Write the files' rows over the rows listed in conflicts, re-seal the graphs listed in seal_drift_not_checked, and with prune retract an entity with world-added or unreadable rows. Drift alone needs no force. After a send that used it, force_used names what it overrode: world_changed, world_added_rows, and root_takeover when the applyset was recorded under another root path. |
+| `prune` | no | boolean |  | Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true. With dry_run, world_added_rows lists those rows per entity, and the answer is ok false with a 'cannot look' error when they cannot be read, force or not. |
+| `source` | no | object |  | The applyset root passed as text, for a host that cannot read local files. Give exactly one of dir and source. At most 128 fragments, and at most 1 MiB for all paths and texts together. |
 
 #### `source`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `fragments` | yes | array<object> |  |  |
-| `root_path` | yes | string |  | Stable logical relative root name recorded in applyset provenance; never a server file path. |
-| `root_toml` | yes | string |  |  |
+| `fragments` | yes | array<object> |  | Every file the root includes; a missing one, or two with the same path, is refused. |
+| `root_path` | yes | string |  | Relative logical path of the root manifest, recorded as this applyset's root path. No leading slash, no '..' segment, no backslash or colon. |
+| `root_toml` | yes | string |  | Text of the root manifest; it must declare `applyset = "<name>"`. |
 
 ##### `source.fragments[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `path` | yes | string |  |  |
-| `toml` | yes | string |  |  |
+| `path` | yes | string |  | Logical path of the included file: the directory of root_path joined with the include path as the root writes it. The root_path rules apply, so an include path with a '..' segment cannot be sent as source. |
+| `toml` | yes | string |  | Text of the included file. |
 
 ### Example
 
@@ -4780,71 +2593,70 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Can I** — execution mode `sequential`.
 
-Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Ask the connected world's admission probe whether body `as` may perform `action` on `target` now; the scratch workspace is not read. The caller's bound actor needs frontier.apply_manifest; without it the answer is ok false with cause and, when given, refusal_code. A verdict is ok true with answer (admitted, refused or errored), admitted, disclosed, checks, and optional fields such as refusing_check, failure_kind, template_id, draws and note. An unknown authored key is ok false with key and cause. spellkave_docs doc=can-i says which checks run and that an admitted answer holds for this instant only, not a promise that the act succeeds; to test an expression offline use spellkave_eval.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `action` | yes | string |  | The action id. |
-| `args` | no | object |  | Literal manipulation arguments for the probe. Supply the same selected items and either fresh expected_participants or participant_context as the intended dispatch; can-i does not compose a participant context. |
-| `as` | yes | string |  | The body the question is about, as its authored entity key or its entity id. |
-| `expect` | no | "admitted" \\| "refused" |  | Closed-door expectation. A differing answer is a rejection. |
-| `target` | yes | string \\| object |  | The target of the attempt, as an authored key, entity id, or target reference. |
+| `action` | yes | string |  | Action id, e.g. 'core/cast_mark'. |
+| `args` | no | object |  | Manipulation arguments sent as given, default {}; supply the selected items and fresh expected_participants or participant_context as the real act would (spellkave_docs doc=can-i). |
+| `as` | yes | string |  | Authored entity_key or numeric entity id of the body, e.g. 'core/hero'. |
+| `expect` | no | "admitted" \\| "refused" |  | Expected answer; a verdict with another answer becomes ok false with expected and actual. |
+| `target` | yes | string \\| object |  | 'world', a numeric entity id or an authored entity_key; or an object for a place node, edge, location, the world, or an entity by numeric id. |
 
 ## `spellkave_explain`
 
 **Spellkave Explain** — execution mode `parallel`.
 
-Read authored role, binding, capability or extent-kind vocabulary. Files read the workspace closure (world epoch 3 seeds no roles or capabilities, so vocabulary comes from authored bundles such as the core fixture); live reads the connected world. Role answers include merged capabilities, contributing bundles and bound-to rows. Binding answers inspect the exact binding ID, its state, scope and derived elevation; identity details are self-only unless the publisher reads them. This grants no authority.
+Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `id` | yes | string |  |  |
-| `kind` | yes | "verb" \\| "persona" \\| "role" \\| "binding" \\| "capability" \\| "extent-kind" \\| "place" |  |  |
-| `target` | no | "files" \\| "live" |  |  |
+| `id` | yes | string |  | Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without 'spellkave_' (verb), or a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens). |
+| `kind` | yes | "verb" \\| "persona" \\| "role" \\| "binding" \\| "capability" \\| "extent-kind" \\| "place" |  | What `id` names. role answers list merged capability_ids, capabilities, contributing bundles and bound_to bindings. binding answers give state (planned in files, inert or realised live), capability_ids and derived_elevation_class. capability answers list the roles, affordance_templates and action_definitions that use it; place reports seal_state; verb returns a tool's description and admission; persona returns its documented roles. |
+| `source` | no | "files" \\| "live" |  | Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb and persona. |
 
 ## `spellkave_get`
 
 **Get** — execution mode `sequential`.
 
-Read running-world instance rows from the publisher HTTP SQL snapshot or a separate caller-scoped reader. Scoped reads support entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag and object_state with binding-held Hidden/Internal read authority. Answers include caller/world source epochs and complete, masked or incomplete coverage; inaccessible keys report not_found_in_scope. Does not read files or workspace scratch. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Read authored instance rows of the connected world: one whole row by `key`, or a listing. It needs a live connection holding frontier.read_hidden or frontier.read_internal, or a publisher; it reads no workspace or files and returns no object without an authored key. Success is ok true with tick, labels and row, or rows with match_count and left_out; failure is ok false with code (not_publisher, usage, unknown_key, ambiguous_bundle, not_found_in_scope or reader_unavailable) and message. A caller-scoped read also carries `source` (spellkave_docs doc=reading-a-world). For definitions use spellkave_query; for one entity with its belongings spellkave_describe.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id. Omit when the authored key is unique. |
-| `fields` | no | array<string> |  | Listing columns. Omit for the compact preferred set. Key fields are always kept. Keyed get ignores this (whole row). |
-| `key` | no | string |  | Key field values joined with:: in schema natural- or storage-key order. Omit to list. |
-| `kind` | yes | string |  | Instance row kind: entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag, or object_state. |
-| `limit` | no | integer |  | Listing cap (default 50). |
-| `pattern` | no | string |  | Substring filter on key fields for listings. |
+| `bundle` | no | string |  | Bundle the authored key belongs to, e.g. 'kavemouth'; needed when the key is recorded in more than one bundle. A listing keeps the rows of entities authored in this bundle; their tag, capability and state rows may name another bundle. |
+| `fields` | no | array<string> |  | Listing only: columns to return; key fields are always kept. Omit for a compact set; a keyed read returns the whole row. |
+| `key` | no | string |  | Key fields joined with '::' in key order, e.g. the authored entity_key for entities or '<entity_key>::<state_id>' for object_state. Omit to list. |
+| `kind` | yes | string |  | Instance row kind: entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag or object_state. |
+| `limit` | no | integer |  | Listing only: row cap, default 50. |
+| `pattern` | no | string |  | Listing only: text the key fields must contain. |
 
 ## `spellkave_describe`
 
 **Describe** — execution mode `sequential`.
 
-Read one admitted authored entity, its place or containment chain and admitted containment, ownership and equipment. Publisher closure and caller-scoped reads use separate sources. Scoped relationships require both endpoints; an outside endpoint is marked outside_scope without its identity or label. Answers carry source and coverage information. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Describe one authored entity of the connected world: its row, the instance rows naming it (`slices`), its place and container chain, and what it contains, equips or owns (`belonging`). It needs the same connection and read authority as spellkave_get and reads no workspace or files. Success is ok true with row, slices, numeric_id, place when known, container_chain, chain_end (reason place, none, cycle or outside_read_scope), belonging, match_count and left_out; failure is ok false with code and message as for spellkave_get. A caller-scoped read adds `source`, and incomplete coverage of entities or containment ends the chain with outside_read_scope.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  | bundle_id when the key is not unique. |
-| `key` | yes | string |  | Authored entity_key or numeric id of an authored entity. |
-| `kind` | yes | string |  | Must be entities. |
-| `limit` | no | integer |  | Belonging-list cap (default 50). |
+| `bundle` | no | string |  | Bundle the authored key belongs to, e.g. 'kavemouth'; needed when the key is recorded in more than one bundle. |
+| `key` | yes | string |  | Authored entity_key or numeric id, e.g. 'kavemouth/adventure/item/loft_chest_1'. |
+| `limit` | no | integer |  | Cap on `belonging`, default 50; match_count counts all. |
 
 ## `spellkave_grant_role`
 
 **Grant role** — execution mode `sequential`.
 
-Delegate a role through a binding-only manifest delta as the caller. Exact covering frontier.bind.<role> OR all nonempty merged role ids admit the request; no apply or prune privilege is required. Whole-world extent * requires complete inventory and never covers later roots or bundles.
+Bind `subject` to role `role` over one extent; calling again with the same arguments rewrites the same binding. With the caller grant protocol the binding is sent to the connected world at once, as you: it throws before sending when your grant inventory denies it, else answers binding_ids, coverage and preview, ok false carrying the world's refusal. Without the protocol it writes the local folder target's files, answering ok false with detail when they do not validate, or else the scratch workspace, validated alone so role and extent must be defined there, throwing on a fatal finding; a live connection without it throws. Bind a character's identity with spellkave_bind_actor; spellkave_docs doc=grants covers bind authority and expiry.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `bundle` | no | string |  |  |
-| `description` | no | string |  |  |
-| `expires_at_tick` | no | string |  |  |
-| `extent` | yes | string |  |  |
-| `extent_kind` | yes | string | `"place_graph"` |  |
-| `role` | yes | string |  |  |
-| `subject` | yes | string |  |  |
+| `bundle` | no | string |  | Owner of a scratch or local-target binding; a live grant ignores it. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `description` | no | string |  | Free text stored on the binding. |
+| `expires_at_tick` | no | string |  | Expiry tick stored on the binding, e.g. '1200'. |
+| `extent` | yes | string |  | Extent id, e.g. 'kavemouth/inn'. Live only: '*' binds every extent of the role's whole-world expansion in your grant inventory, of any kind, and needs that inventory complete and bindable. |
+| `extent_kind` | yes | string | `"place_graph"` | Extent kind, e.g. 'place_graph' or 'bundle'. |
+| `role` | yes | string |  | Role id, e.g. 'dm'. |
+| `subject` | yes | string |  | A 64-hex identity, an NPC key, or '$sender' for you (live only). |
 
 ### Example
 
@@ -4854,11 +2666,11 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Revoke role** — execution mode `sequential`.
 
-Retract a manageable binding through the same D-6-checked apply lane as the caller. No apply or prune privilege is required.
+Remove one role binding from the connected world at once, as you; it throws when the binding is not visible to you or your grant inventory cannot manage it. A world refusal comes back as ok false with its detail and code. Otherwise it reads the bindings again: ok only when the binding is confirmed gone, else ok false with detail 'revocation not confirmed: …' and the binding may still hold; a changed destination throws. Without a live connection offering the caller grant protocol it throws.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `binding_id` | yes | string |  |  |
+| `binding_id` | yes | string |  | Binding id, from spellkave_list_grants or spellkave_grant_role. |
 
 ### Example
 
@@ -4868,13 +2680,13 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **List grants** — execution mode `sequential`.
 
-List only subject-owned or D-6-manageable bindings; filters narrow the authorized set.
+List the role bindings the connected world shows you, read only: ok, bindings (role binding rows) and coverage, 'complete' for a publisher, else 'scoped'. Without a live connection offering the caller grant protocol it throws.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `extent` | no | string |  |  |
-| `role` | no | string |  |  |
-| `subject` | no | string |  |  |
+| `extent` | no | string |  | Exact extent id to keep, any extent kind. |
+| `role` | no | string |  | Exact role id to keep, e.g. 'dm'. |
+| `subject` | no | string |  | Exact subject to keep. |
 
 ### Example
 
@@ -4884,11 +2696,11 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Export grants** — execution mode `sequential`.
 
-Return an artifact of authorized world-owned runtime bindings with source world instance, tick, endpoint, original expiry, digest and complete or scoped coverage. Only a complete publisher export is a reset backup. Optional out uses a host filesystem; hosted delivery returns the artifact.
+Return the role bindings no bundle owns that the connected world shows you, as artifact 'spellkave-grants/v1': a manifest, a receipt with endpoint, world instance, tick, original expiries, coverage and artifact digest, and an envelope digest. Coverage is 'complete' for a publisher, else 'scoped' to what you can see. It changes no world and throws on a binding without a concrete subject. Without a live connection offering the caller grant protocol it throws. No tool restores it; spellkave_docs doc=grants section='Restore after reset' describes the operator's restore.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `out` | no | string |  |  |
+| `out` | no | string |  | Also write the artifact as JSON to this file path, overwriting it; a host that cannot write files throws. |
 
 ### Example
 
@@ -4898,12 +2710,12 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Prepare role handover** — execution mode `sequential`.
 
-Review one live binding and bounded authorized context as the caller. The preview is not a frozen snapshot; copy every returned precondition into the explicit commit. Shared notes are text, never authority.
+Show what handing one role binding to a new holder involves, changing nothing: the binding, the expected_* values spellkave_hand_over_role needs, the normalised subject, and pending requests, scheduled jobs and held blockers with their coverage. The values are preconditions, not a frozen snapshot. It throws when the binding is not available to you, the subject already holds it, or the connection lacks the caller hand-over protocol. spellkave_docs doc=grants section='Hand over one binding' lists what moves.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `binding_id` | yes | string |  |  |
-| `subject` | yes | string |  |  |
+| `binding_id` | yes | string |  | Binding id, from spellkave_list_grants. |
+| `subject` | yes | string |  | New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '$sender' for you. |
 
 ### Example
 
@@ -4913,18 +2725,18 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Hand over role** — execution mode `sequential`.
 
-Commit one reviewed subject replacement through guarded apply as the caller. Preserve binding, presence, extent and expiry. Personal consent and NPC holds never transfer. Completion requires a server receipt; reuse the same request UUID to reconcile a lost response.
+Give one role binding a new holder in the connected world at once, as you; role, extent and expiry stay. Copy the expected_* values from spellkave_prepare_hand_over. It succeeds only with the world's transfer receipt (ok, receipt, reconciled), else throws. A retry with the same request_id and arguments returns the receipt when the world shows one, else sends again; spellkave_docs doc=grants section='Hand over one binding' says an identical retry gets the same receipt, and other arguments under a receipted request_id throw. It throws without a connection offering the caller hand-over protocol.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `binding_id` | yes | string |  |  |
-| `expected_digest` | yes | string |  |  |
-| `expected_incarnation` | yes | string |  |  |
-| `expected_merged_role_digest` | yes | string |  |  |
-| `expected_revision` | yes | string |  |  |
-| `reason` | yes | string |  |  |
-| `request_id` | yes | string |  |  |
-| `subject` | yes | string |  |  |
+| `binding_id` | yes | string |  | Binding id, as prepared. |
+| `expected_digest` | yes | string |  | From the spellkave_prepare_hand_over answer. |
+| `expected_incarnation` | yes | string |  | From the spellkave_prepare_hand_over answer. |
+| `expected_merged_role_digest` | yes | string |  | From the spellkave_prepare_hand_over answer. |
+| `expected_revision` | yes | string |  | From the spellkave_prepare_hand_over answer. |
+| `reason` | yes | string |  | Why it moves, stored on the receipt. |
+| `request_id` | yes | string |  | A new UUID, reused on every retry of this hand-over. |
+| `subject` | yes | string |  | New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '$sender' for you. |
 
 ### Example
 
@@ -4934,14 +2746,14 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Render scene** — execution mode `sequential`.
 
-Render a spellkave-scene/v1 data package, values and dependency TOML payloads into validated ordinary manifests and deterministic setup keys. Offline render never mutates or proves live admission. On a caller connection, preview pins a complete empty blueprint and the selected caller/world. Hosted calls accept payloads, never filesystem paths or executable packages.
+Turn a scene package (a blueprint place graph plus figure groups) into a plan for one run: a copy of the blueprint at an anchor node, then figures, keyed under '<bundle_id>/<setup_name>'. It validates both phases offline against the dependency TOML and writes nothing; an invalid field throws, naming it. On a live caller connection serving scene sources it also requires the world's blueprint to be complete and empty, else throws, and pins caller and world in plan.source_review; only such a plan can be staged. The answer is ok with plan. spellkave_docs doc=parameterized-scenes shows a package and the workflow.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `dependencies` | yes | array<string> |  | Resolved dependency TOML payloads for offline validation. |
-| `package` | yes | object |  | Resolved spellkave-scene/v1 data package; no executable templates or filesystem paths. |
-| `setup_name` | yes | string |  |  |
-| `values` | yes | object |  | Data values: anchor_id, optional bearing_deg and counts. |
+| `dependencies` | yes | array<string> |  | TOML text of each bundle in package.dependencies, at most 1,048,576 characters each, holding the blueprint, anchor and entity definitions. |
+| `package` | yes | object |  | Exactly: format 'spellkave-scene/v1', id, version, bundle_id (owner of the run), blueprint_id, dependencies (bundle ids) and figures (key, entity_def_id, node_local_id, name, kind, default_count, max_count). |
+| `setup_name` | yes | string |  | Name of this run, e.g. 'trial-b'; a name whose graph or figure keys the dependencies already hold is refused. |
+| `values` | yes | object |  | anchor_id (a dependency place node), optional bearing_deg and counts per figure key, e.g. {"anchor_id": "catalog/room/entry", "counts": {"targets": 2}}. |
 
 ### Example
 
@@ -4951,12 +2763,12 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Stage scene** — execution mode `sequential`.
 
-Explicitly stage an unmodified connected scene preview as the same caller in the expected world instance. Existing apply admission guards graph expansion and population; each phase reports committed, refused or unknown. Never retries an unknown result, resets a reused name or grants controller/deletion authority. Inspect the world before recovery; graph Despawn ejects occupants and leaves cleanup residuals.
+Create a rendered scene in the connected world at once, as you, in two applies, graph then population; a later failure does not undo the first. Pass a plan rendered on this connection, unmodified: an offline or changed plan, an expected_world_instance_id other than the plan's, or a connection without scene sources throws. The answer is a receipt: each phase 'committed', 'refused' or 'unknown', figures with entity ids when readable, cleanup guidance; ok only when both committed. A changed caller, world or blueprint since rendering answers ok false with the graph phase 'refused' before sending; a phase the world refused or did not confirm in time is also 'refused' and may have written. Nothing is retried: after 'unknown' or 'refused' read the world, and render again under a new setup_name.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `expected_world_instance_id` | yes | string |  |  |
-| `plan` | yes | object |  | Unmodified plan from a connected render_scene preview. |
+| `expected_world_instance_id` | yes | string |  | plan.source_review.world_instance_id. |
+| `plan` | yes | object |  | plan from spellkave_render_scene, unmodified. |
 
 ### Example
 

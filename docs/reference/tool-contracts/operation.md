@@ -25,6 +25,7 @@ Entry point: `packages/spellkave-tool-contracts/src/operation.ts`
 - [`ToolArgumentValidationError`](#export-toolargumentvalidationerror)
 - [`ToolCapabilityUnavailableError`](#export-toolcapabilityunavailableerror)
 - [`defineOperation`](#export-defineoperation)
+- [`toolArgumentIssues`](#export-toolargumentissues)
 
 ## Export declarations
 
@@ -343,4 +344,19 @@ Infer parameters/rejections; validate arguments, cancellation, world grants and 
 function defineOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown, const Code extends string = never>(operation: Omit<Operation<P, V, W, Client, NoInfer<Code>>, "rejections"> & {
     readonly rejections?: readonly Code[];
 }): Operation<P, V, W, Client, Code>;
+```
+
+<a id="export-toolargumentissues"></a>
+
+### `toolArgumentIssues`
+
+[Source](../../../packages/spellkave-tool-contracts/src/operation-errors.ts)
+
+Argument-validation findings for `value` against `schema`, in TypeBox order. A refused
+unknown key gets its own finding whose path names the key, so a caller sees which field
+to drop instead of only the object that holds it. Inside a discriminated union only the
+arm the value names is reported, or one finding when it names none.
+
+```ts
+function toolArgumentIssues(schema: TSchema, value: unknown): ToolArgumentIssue[];
 ```

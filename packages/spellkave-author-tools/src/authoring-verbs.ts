@@ -7,7 +7,7 @@ import { EXPLORATION_ARGUMENT_REASONS, explore } from "./exploration";
 //
 // PROOF OF CONCEPT — do not read this file as the final architecture. Its one
 // job is to test TOOL ERGONOMICS: can a handful of verb calls (`spellkave_
-// author_place` → `spellkave_define_resource` → `spellkave_place_actor` →
+// author_place` → `spellkave_define_resource` → `spellkave_place` →
 // `spellkave_define_behavior` → the existing `spellkave_apply_manifest_delta`)
 // reproduce a hand-authored 259-line example manifest (`packages/spellkave-
 // world-manifest/docs/examples/aoe-damage-spell.toml`) as cleanly as the doc's
@@ -23,17 +23,15 @@ import { EXPLORATION_ARGUMENT_REASONS, explore } from "./exploration";
 // `description` a first-class column on the row kinds themselves, so there is
 // no target-kind gap left to widen. Any FUTURE metadata-attachment widening is
 // #1764's separate arbitrary-namespaced-key surface, not this one):
-//   ① actor placement gained `placements` — an alternative array shape that
-//      spawns the SAME entity_def split across MULTIPLE place_nodes in one call
-//      (mutually exclusive with the flat `at`/`count`/`resources`), so a scene
-//      like "3 targets at the blast center + 1 bystander at the fringe" no
-//      longer needs a second call.
+//   ① actor placement once gained a multi-node `placements` array; it was
+//      removed again when the two placement tools merged into spellkave_place,
+//      which places at one node per call.
 //   ② EVERY write verb now self-scaffolds a `[[bundles]]` header the first time
 //      it sees a new `bundle` (idempotent, `depends_on: ["core"]`) — a truly
 //      EMPTY workspace needs no `spellkave_write_manifest_toml` pre-seed call
 //      any more. A new micro-verb, `spellkave_define_resource`, authors a bare
 //      `resource_definitions` row (the scaffolding step actor placement's
-//      `resources` seeds and `spellkave_define_behavior`'s `effect.write.
+//      `resources` seeds and `spellkave_define_behavior`'s `effect.
 //      resource`/`cost.pool` both need to already exist against).
 //   ③ `spellkave_define_behavior` no longer hand-mirrors `compose.ts`'s "aoe"
 //      row recipe — `clusterRows` (`@spellkave/world-manifest`) gained a bundle-
@@ -104,8 +102,6 @@ import { EXPLORATION_ARGUMENT_REASONS, explore } from "./exploration";
 // silently author an invalid row.
 
 import {
-	ANNOTATE_PLACE_PARAMS,
-	ANNOTATE_PLACE_TOOL,
 	ATTACH_MAP_LAYER_PARAMS,
 	ATTACH_MAP_LAYER_TOOL,
 	AUTHOR_PLACE_PARAMS,
@@ -152,11 +148,9 @@ import {
 	LINK_PLACES_TOOL,
 	MAP_GRAPH_PARAMS,
 	MAP_GRAPH_TOOL,
-	PLACE_ACTOR_TOOL,
-	PLACE_ENTITY_TOOL,
 	PLACE_PARAMS,
 	PLACE_SUBSTRATE_DEFAULT,
-	type PLACEMENT_PARAMS,
+	PLACE_TOOL,
 	QUERY_PARAMS,
 	QUERY_TOOL,
 	SET_METADATA_PARAMS,
@@ -203,8 +197,9 @@ import {
 import type { Static } from "typebox";
 import { Check, Errors } from "typebox/value";
 import type { AuthorSnapshotDb } from "./author-target";
-import { type AuthorTarget, resolveAuthorTarget } from "./author-target";
+import { type AuthorTarget, AuthorTargetUnreadableError, resolveAuthorTarget } from "./author-target";
 import type { AuthorToolContext, AuthorToolResult } from "./authoring";
+import { requireWriteBundle } from "./write-bundle.ts";
 import { defineTool } from "./tool-registry.ts";
 
 /**
@@ -283,29 +278,6 @@ function currentDb(context: AuthorToolContext): AuthorSnapshotDb | undefined {
 	} catch {
 		return undefined;
 	}
-}
-
-/**
- * #1968 verb-UX round smart default (bundle_id from context): resolve a write
- * verb's `bundle` — the CALL's own `params.bundle` always wins; falling back
- * to `context.defaultBundle` (a value or a thunk, mirroring `context.db`/
- * `context.target`) only when the caller omits it. Throws naming `bundle` as
- * the offending param when NEITHER is set — never silently authors under an
- * empty-string bundle_id.
- */
-function resolveBundle(
-	context: AuthorToolContext,
-	provided: string | undefined,
-	toolName: string,
-): string {
-	if (provided !== undefined) return provided;
-	const fallback =
-		typeof context.defaultBundle === "function" ? context.defaultBundle() : context.defaultBundle;
-	if (fallback !== undefined) return fallback;
-	throw new Error(
-		`${toolName}: \`bundle\` is required — no per-call value was given and no context.defaultBundle is ` +
-			"wired for this session. The offending param is `bundle`.",
-	);
 }
 
 /**
@@ -450,7 +422,7 @@ function ensureMetadataNamespace(
 }
 
 const scaffoldBundleDescription = (bundleId: string): string =>
-	`Bundle scaffolded by the #1968 verb-authoring tools on first write to '${bundleId}'.`;
+	`Bundle scaffolded by the verb-authoring tools on first write to '${bundleId}'.`;
 
 /*
  * Drop the scaffolded `[[bundles]]` rows whose bundle the target already
@@ -1292,6 +1264,39 @@ function setNamespaceRow(
 	return { added: 0, replaced: 1 };
 }
 
+/**
+ * Validate a scratch manifest the way the write verbs do: against (target ∪ scratch) when a
+ * target is wired, closed-world otherwise, with target-deferred diagnostics dropped.
+ */
+export function validateScratchAgainstTarget(
+	manifest: Record<string, unknown>,
+	target: AuthorTarget | undefined,
+	toml: string = renderSchemaManifest(manifest),
+): Diagnostic[] {
+	let validationToml = toml;
+	if (target !== undefined) {
+		try {
+			const augmented = sanitizeForSchemaRender(augmentForValidation(manifest, target)) as Record<
+				string,
+				unknown
+			>;
+			validationToml = renderSchemaManifest(augmented);
+		} catch (err) {
+			// Live projection may still carry non-round-trippable shapes; fall back to
+			// workspace-only validation (depends_on fatals still deferred when target set).
+			validationToml = toml;
+			void err;
+		}
+	}
+	const diagnostics = validateManifestToml(
+		validationToml,
+		containmentValidationContext(manifest, target),
+	);
+	return target !== undefined
+		? dropTargetDeferredDiagnostics(diagnostics, manifest, target)
+		: diagnostics;
+}
+
 function commitOrReport(
 	context: AuthorToolContext,
 	manifest: Record<string, unknown>,
@@ -1310,29 +1315,18 @@ function commitOrReport(
 	// standalone, honest fatal — offline single-file authoring stays exactly
 	// as strict as today.
 	const target = resolveAuthorTarget(context.target);
-	assertLiveScaffoldPrerequisites(manifest, target);
-	assertModifierTargetAdmission(manifest, target, toolName);
-	let validationToml = toml;
-	if (target !== undefined) {
-		try {
-			const augmented = sanitizeForSchemaRender(augmentForValidation(manifest, target)) as Record<
-				string,
-				unknown
-			>;
-			validationToml = renderSchemaManifest(augmented);
-		} catch (err) {
-			// Live projection may still carry non-round-trippable shapes; fall back to
-			// workspace-only validation (depends_on fatals still deferred when target set).
-			validationToml = toml;
-			void err;
-		}
+	let diagnostics: Diagnostic[];
+	try {
+		assertLiveScaffoldPrerequisites(manifest, target);
+		assertModifierTargetAdmission(manifest, target, toolName);
+		diagnostics = validateScratchAgainstTarget(manifest, target, toml);
+	} catch (error) {
+		// Only a target that reports it cannot be read becomes an answer; every other error,
+		// typed refusals included, keeps its own path.
+		if (!(error instanceof AuthorTargetUnreadableError)) throw error;
+		const detail = `${toolName}: the target could not be read, so nothing was saved: ${error.message}`;
+		return { content: [{ type: "text", text: detail }], details: { ok: false, detail } as VerbResult };
 	}
-	let diagnostics = validateManifestToml(
-		validationToml,
-		containmentValidationContext(manifest, target),
-	);
-	if (target !== undefined)
-		diagnostics = dropTargetDeferredDiagnostics(diagnostics, manifest, target);
 	// A target's own already-committed content may carry pre-existing, accepted
 	// WARNINGS (the SAME "empirically confirmed... every one of them" posture
 	// `spellkave_write_rows`'s own `blockOn: "fatal"` doc comment names for
@@ -1389,12 +1383,21 @@ function commitOrReport(
 	}
 	const warningNote =
 		mapped.length > 0 ? ` (${mapped.length} non-blocking warning(s) — see diagnostics)` : "";
+	// Writes name the bundle they wrote to (`extra.bundle`, or `extra.bundles`
+	// when write_rows wrote rows of several) in the text too, since some hosts
+	// show the model only the text.
+	const destination =
+		typeof extra?.bundle === "string"
+			? `bundle '${extra.bundle}' in the scratch workspace`
+			: Array.isArray(extra?.bundles)
+				? `bundles ${(extra.bundles as string[]).map((id) => `'${id}'`).join(", ")} in the scratch workspace`
+				: "the scratch workspace";
 	const replacedNote = rowsReplaced > 0 ? ` (${rowsReplaced} replaced a pre-existing row)` : "";
 	return {
 		content: [
 			{
 				type: "text",
-				text: `VALID — ${rowsAdded} row(s) merged into the scratch bundle${replacedNote}${warningNote}.`,
+				text: `VALID — ${rowsAdded} row(s) merged into ${destination}${replacedNote}${warningNote}.`,
 			},
 		],
 		details: {
@@ -1422,7 +1425,7 @@ export interface QuerySummaryResult {
 	row_kinds: Record<string, number>;
 	/**
 	 * Optional guidance when neither a live db nor a local target is available and no
-	 * explicit `target: "workspace"` override was requested.
+	 * explicit `source: "workspace"` override was requested.
 	 */
 	guidance?: string;
 }
@@ -1436,7 +1439,7 @@ export interface QueryListResult {
 	fields?: "preferred" | string[];
 	/**
 	 * Optional guidance when neither a live db nor a local target is available and no
-	 * explicit `target: "workspace"` override was requested.
+	 * explicit `source: "workspace"` override was requested.
 	 */
 	guidance?: string;
 }
@@ -1566,7 +1569,7 @@ function parseCompositeQueryId(id: string, compositeFields: readonly string[]): 
 	return parts;
 }
 
-type QueryTargetOverride = Static<typeof QUERY_PARAMS>["target"];
+type QueryReadSource = Static<typeof QUERY_PARAMS>["source"];
 
 /** Every single-natural-key row kind `spellkave_query`'s target-aware full-manifest-ref-graph walk (`fullManifestFrom`) can probe (mirrors `local`'s own generic-over-any-keyed-kind lookup; a target's non-keyed/junction rows are outside this generic walk's reach, same bound `LIVE_TABLE_ACCESSORS` documents). Deliberately excludes `ROW_KIND_COMPOSITE_KEY` kinds (finding #9's `*_tag` satellites) — a composite-keyed row is never itself a ref TARGET (nothing points at a `*_tag` row by natural key), so the generic ref-graph walk has no reason to carry the satellite tables themselves; `resolveQuerySummary`'s own target-row-count merge, below, is NOT scoped to this list — see `summaryAugmentableRowKinds` (executable finding #42). */
 function allKnownRowKinds(): string[] {
@@ -1655,23 +1658,23 @@ function workspaceHasRows(manifest: Record<string, unknown>): boolean {
 
 function readOnlyGuidance(): string {
 	return [
-		"No connected world is wired. Configure or connect a source to read richer results:",
-		"• Connect to a live session: run `spellkave_connect` from the CLI for this authoring context.",
-		"• Configure author.target (Pi: `spellkave_config`; CLI: `sk config set --project author.target <dir>`; or `.spellkave/config.toml` / `SPELLKAVE_AUTHOR_LOCAL_TARGET=<dir>`).",
+		"Only the scratch workspace was read: this host has no connected world and no author.target. To read more:",
+		"• Connect this host to a world; on the CLI pass `--live`.",
+		"• Configure author.target (CLI: `sk config set --project author.target <dir>`; or `.spellkave/config.toml` / `SPELLKAVE_AUTHOR_LOCAL_TARGET=<dir>`).",
 	].join("\n");
 }
 
 function shouldAttachGuide(
-	paramsTarget: QueryTargetOverride,
+	paramsSource: QueryReadSource,
 	hasExtraSource: boolean,
 	hasWorkspaceRows: boolean,
 ): boolean {
-	return paramsTarget !== "workspace" && !hasExtraSource && !hasWorkspaceRows;
+	return paramsSource !== "workspace" && !hasExtraSource && !hasWorkspaceRows;
 }
 
 /**
  * Resolve which extra-rows source (beyond the workspace) THIS call reads,
- * honoring `params.target` (#1968 connection-level target override — READ
+ * honoring `params.source` (#1968 connection-level target override — READ
  * tools only). Default (no override): `context.target` when wired, else
  * (back-compat, unchanged) the legacy `context.db`-based live read — the
  * SAME resolution `spellkave_lookup` used before this merge.
@@ -1679,7 +1682,7 @@ function shouldAttachGuide(
 function resolveQueryExtraSource(
 	context: AuthorToolContext,
 	db: AuthorSnapshotDb | undefined,
-	requested: QueryTargetOverride,
+	requested: QueryReadSource,
 ): QueryExtraSource | undefined {
 	if (requested === "workspace") return undefined;
 	const target = resolveAuthorTarget(context.target);
@@ -1689,7 +1692,7 @@ function resolveQueryExtraSource(
 		const local = target?.kind === "local" ? target : resolveAuthorTarget(context.localTarget);
 		if (local?.kind !== "local") {
 			throw new Error(
-				`${QUERY_TOOL}: target: "local" requested but no local target is configured — the offending param is \`target\`.`,
+				`${QUERY_TOOL}: source: "local" requested but no local target is configured — the offending param is \`source\`.`,
 			);
 		}
 		return queryTargetSource(local);
@@ -1703,7 +1706,7 @@ function resolveQueryExtraSource(
 			return { label: "live", rows, fullManifest: () => fullManifestFrom(rows) };
 		}
 		throw new Error(
-			`${QUERY_TOOL}: target: "live" requested but not connected — the offending param is \`target\`.`,
+			`${QUERY_TOOL}: source: "live" requested but not connected — the offending param is \`source\`.`,
 		);
 	}
 	if (target !== undefined) {
@@ -2123,7 +2126,6 @@ function resolveQueryDetail(
 export const queryToolDef = defineTool({
 	contract: QUERY_TOOL,
 	schema: QUERY_PARAMS,
-	exampleParams: { kind: "resource_definitions", id: "aoe_blast/hp" },
 	run: async (
 		context: AuthorToolContext,
 		params: Static<typeof QUERY_PARAMS>,
@@ -2169,11 +2171,11 @@ export const queryToolDef = defineTool({
 		const manifest =
 			toml === null ? {} : (inspectManifest(toml).manifest as Record<string, unknown>);
 		const db = currentDb(context);
-		const extra = resolveQueryExtraSource(context, db, params.target);
+		const extra = resolveQueryExtraSource(context, db, params.source);
 
 		if (params.kind === undefined) {
 			const summary = resolveQuerySummary(manifest, extra, params.bundle);
-			if (shouldAttachGuide(params.target, extra !== undefined, workspaceHasRows(manifest))) {
+			if (shouldAttachGuide(params.source, extra !== undefined, workspaceHasRows(manifest))) {
 				summary.guidance = readOnlyGuidance();
 			}
 			return toolResult(summary);
@@ -2191,7 +2193,7 @@ export const queryToolDef = defineTool({
 			params.pattern,
 			params.fields,
 		);
-		if (shouldAttachGuide(params.target, extra !== undefined, workspaceHasRows(manifest))) {
+		if (shouldAttachGuide(params.source, extra !== undefined, workspaceHasRows(manifest))) {
 			list.guidance = readOnlyGuidance();
 		}
 		return toolResult(list);
@@ -2253,15 +2255,6 @@ function resolveEvalManifestToml(context: AuthorToolContext): string | null {
 export const evalToolDef = defineTool({
 	contract: EVAL_TOOL,
 	schema: EVAL_PARAMS,
-	exampleParams: {
-		expression: "1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')",
-		kind: "predicate",
-		facts: {
-			actor: { stat: { "demo/bonus": 3 } },
-			target: { stat: { "demo/threshold": 15 } },
-		},
-		dice: [12],
-	},
 	run: async (
 		context: AuthorToolContext,
 		params: Static<typeof EVAL_PARAMS>,
@@ -2288,7 +2281,7 @@ const SPATIAL_ROW_KINDS = [
 /** Collect full tool-shaped rows for spatial kinds via the same sources as spellkave_query. */
 function collectSpatialToolRows(
 	context: AuthorToolContext,
-	target: QueryTargetOverride,
+	source: QueryReadSource,
 ): {
 	rows: {
 		place_graphs: Record<string, unknown>[];
@@ -2303,7 +2296,7 @@ function collectSpatialToolRows(
 	const toml = context.workspace.readToml();
 	const manifest = toml === null ? {} : (inspectManifest(toml).manifest as Record<string, unknown>);
 	const db = currentDb(context);
-	const extra = resolveQueryExtraSource(context, db, target);
+	const extra = resolveQueryExtraSource(context, db, source);
 	const collected: Record<(typeof SPATIAL_ROW_KINDS)[number], Record<string, unknown>[]> = {
 		place_graphs: [],
 		place_nodes: [],
@@ -2388,7 +2381,7 @@ export const mapGraphToolDef = defineTool<
 		);
 		const { rows, source, hasExtraSource, workspaceHasRows } = collectSpatialToolRows(
 			context,
-			params.target,
+			params.source,
 		);
 		// Optional out-of-repo bitmap overlay from [[map_layers]] (asset modules / FVTT).
 		const toml = context.workspace.readToml();
@@ -2424,7 +2417,7 @@ export const mapGraphToolDef = defineTool<
 		});
 		const actors = view.model.actorClusters.reduce((sum, cluster) => sum + cluster.count, 0);
 		const placeCount = countMapPlaces(view.model);
-		const guidance = shouldAttachGuide(params.target, hasExtraSource, workspaceHasRows)
+		const guidance = shouldAttachGuide(params.source, hasExtraSource, workspaceHasRows)
 			? readOnlyGuidance()
 			: undefined;
 		const inventory = `${view.inventory}${guidance ? `\n\n${guidance}` : ""}`;
@@ -2534,7 +2527,7 @@ function placeNodePositions(
 	);
 	if (allExplicit) {
 		for (const n of nodes) {
-			out.set(n.id, { x: Math.round(n.x as number), y: Math.round(n.y as number) });
+			out.set(n.id, { x: n.x as number, y: n.y as number });
 		}
 		return out;
 	}
@@ -2572,7 +2565,7 @@ function commonPlaceGraphId(nodeIds: string[], toolName: string): string {
 		if (idx <= 0) {
 			throw new Error(
 				`${toolName}: nodes[].id must be a fully-qualified '<place_graph_id>/<local_id>' path — got ` +
-					`'${id}'. The offending param is \`nodes\` (PoC boundary, #1968).`,
+					`'${id}'. The offending param is \`nodes\`.`,
 			);
 		}
 		return { graphId: id.slice(0, idx), localId: id.slice(idx + 1) };
@@ -2584,12 +2577,87 @@ function commonPlaceGraphId(nodeIds: string[], toolName: string): string {
 	for (const { graphId: other } of split) {
 		if (other !== graphId) {
 			throw new Error(
-				`${toolName}: \`nodes\` must share ONE common place_graph per call (PoC boundary, #1968) — got ` +
+				`${toolName}: \`nodes\` must share ONE common place_graph per call — got ` +
 					`both '${graphId}' and '${other}'. Call ${AUTHOR_PLACE_TOOL} once per place_graph.`,
 			);
 		}
 	}
 	return graphId;
+}
+
+/** Fields the origin-only form of author_place accepts besides place_graph_id. */
+const PLACE_ORIGIN_FORM_FIELDS = new Set(["place_graph_id", "origin_cell_res10", "bundle"]);
+
+/**
+ * The origin-only form of author_place: stamp the three H3 origin cells on a
+ * place graph already in the scratch workspace, leaving its other columns,
+ * nodes and edges as they are. The checks and the written cells are those of
+ * the retired annotate_place origin path; it additionally refuses a graph
+ * owned by another bundle.
+ */
+async function setPlaceGraphOrigin(
+	context: AuthorToolContext,
+	manifest: Record<string, unknown>,
+	bundle: string,
+	params: Static<typeof AUTHOR_PLACE_PARAMS>,
+): Promise<AuthorToolResult<VerbResult>> {
+	const graphId = params.place_graph_id ?? "";
+	const extra = Object.keys(params).filter(
+		(key) => !PLACE_ORIGIN_FORM_FIELDS.has(key) && params[key as keyof typeof params] !== undefined,
+	);
+	if (extra.length > 0) {
+		throw new Error(
+			`${AUTHOR_PLACE_TOOL}: place_graph_id sets only a graph's origin; pass it with origin_cell_res10 and bundle ` +
+				`only (got ${extra.join(", ")}). To author nodes, leave place_graph_id out.`,
+		);
+	}
+	if (params.origin_cell_res10 === undefined) {
+		throw new Error(`${AUTHOR_PLACE_TOOL}: place_graph_id needs origin_cell_res10.`);
+	}
+	let cells: Awaited<ReturnType<typeof resolveH3CellFamily>>;
+	try {
+		cells = await resolveH3CellFamily(params.origin_cell_res10);
+	} catch (err) {
+		throw new Error(
+			`${AUTHOR_PLACE_TOOL}: origin_cell_res10 must be a resolution-10 H3 cell as a decimal string ` +
+				`(got ${params.origin_cell_res10}): ${err instanceof Error ? err.message : String(err)}`,
+		);
+	}
+	if (cells === null) {
+		throw new Error(`${AUTHOR_PLACE_TOOL}: origin_cell_res10 must be a nonzero H3 cell.`);
+	}
+	const graph = stringRows(manifest, "place_graphs").find((r) => r.place_graph_id === graphId);
+	if (graph === undefined) {
+		throw new Error(
+			`${AUTHOR_PLACE_TOOL}: place_graph '${graphId}' not found in the scratch workspace; author it with nodes first.`,
+		);
+	}
+	if (graph.bundle_id !== bundle) {
+		throw new Error(
+			`${AUTHOR_PLACE_TOOL}: place_graph '${graphId}' belongs to bundle '${String(graph.bundle_id)}', not '${bundle}'.`,
+		);
+	}
+	// Only the graph's datum is stamped: no bundle header is added, unlike the
+	// nodes form, and the server derives node cells from the projected
+	// positions (world epoch 3).
+	graph.origin_cell_res10 = cells.cell_res10;
+	graph.origin_cell_res7 = cells.cell_res7;
+	graph.origin_cell_res4 = cells.cell_res4;
+	return commitOrReport(
+		context,
+		manifest,
+		0,
+		1,
+		AUTHOR_PLACE_TOOL,
+		(d) => (d.path.includes(graphId) ? "origin_cell_res10" : undefined),
+		{
+			bundle,
+			place_graph_id: graphId,
+			origin_cell_res10: cells.cell_res10,
+			origin_cell_res7: cells.cell_res7,
+			origin_cell_res4: cells.cell_res4,
+		},
+	);
 }
 
 export const authorPlaceToolDef = defineTool({
@@ -2606,15 +2674,17 @@ export const authorPlaceToolDef = defineTool({
 			"Blast arena: center holds the caster + targets, fringe proves the radius-0 boundary.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof AUTHOR_PLACE_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, AUTHOR_PLACE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, AUTHOR_PLACE_TOOL);
 		const manifest = requireManifest(context);
-		if (params.nodes.length === 0) {
+		if (params.place_graph_id !== undefined) {
+			return setPlaceGraphOrigin(context, manifest, bundle, params);
+		}
+		if (params.nodes === undefined || params.nodes.length === 0) {
 			throw new Error(`${AUTHOR_PLACE_TOOL}: \`nodes\` must include at least one place node.`);
 		}
-		if (params.nodes.some((node) => (node.cell_res10 ?? "") !== "")) {
+		if (params.edges === undefined) {
 			throw new Error(
-				`${AUTHOR_PLACE_TOOL}: nodes[].cell_res10 is retired in world epoch 3. ` +
-					"Set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes; the server derives node cells.",
+				`${AUTHOR_PLACE_TOOL}: \`edges\` is required with \`nodes\`; pass [] for nodes without a traversal edge.`,
 			);
 		}
 		const graphId = commonPlaceGraphId(
@@ -2665,12 +2735,7 @@ export const authorPlaceToolDef = defineTool({
 			// Every node below carries an inline elevation, which world epoch 3
 			// requires to name its pose component (MF-VAL-415).
 			elevation_component_id: SCAFFOLD_ELEVATION_COMPONENT_ID,
-			metres_per_unit:
-				typeof params.metres_per_unit === "number" &&
-				Number.isFinite(params.metres_per_unit) &&
-				params.metres_per_unit > 0
-					? params.metres_per_unit
-					: 1.0,
+			metres_per_unit: params.metres_per_unit ?? 1.0,
 			bearing:
 				typeof params.bearing === "number" && Number.isFinite(params.bearing)
 					? params.bearing
@@ -2759,6 +2824,7 @@ export const authorPlaceToolDef = defineTool({
 					? "nodes"
 					: undefined,
 			{
+				bundle,
 				place_graph_id: graphId,
 				layout: layoutSummary,
 				edges: edges.map(([from, to]) => `${from}—${to}`),
@@ -2781,8 +2847,8 @@ export const authorPlaceToolDef = defineTool({
 
 /*
  * sk-9ll.7: one instance-level `entity_tag` per string, mirroring
- * `resources`'s clear-and-reseed idempotency exactly (see `placements[].tags`
- * / top-level `tags` below). NOT the same axis as a `spellkave_define_*`
+ * `resources`'s clear-and-reseed idempotency exactly (see spellkave_place's `tags`
+ * below). NOT the same axis as a `spellkave_define_*`
  * verb's own `tags` param (entity_definition_tag et al, DEFINITION-level) —
  * this is INSTANCE-level `entity_tag`; the server reads the UNION of both
  * (`collect_entity_tags`) for `has_tag(...)` predicates and
@@ -2853,21 +2919,6 @@ function resolveAt(
 				`${target ? ` or the active ${target.kind} target` : ""}) — the offending param is \`at\`.`,
 		);
 	}
-}
-
-/**
- * #1968 workspace idempotency: the next 1-based ordinal for an EXPLICIT
- * `key_prefix` — ALWAYS restarts at 1 for this prefix on every call (never
- * derived from what already exists in the workspace), so a re-run with the
- * SAME `key_prefix` reproduces the SAME keys deterministically and upserts.
- * `counters` is scoped to one placement-tool call (shared across placements
- * so two placements reusing the same literal prefix never collide within
- * that one call).
- */
-function nextNamedIndex(counters: Map<string, number>, prefix: string): number {
-	const next = (counters.get(prefix) ?? 0) + 1;
-	counters.set(prefix, next);
-	return next;
 }
 
 /**
@@ -2980,264 +3031,184 @@ function resolvePlacementSlug(
 	return short;
 }
 
-function placementToolDef(toolName: string, withActor: boolean) {
-	return defineTool({
-		contract: toolName,
-		schema: PLACE_PARAMS,
-		exampleParams: withActor
-			? {
-					bundle: "aoe_blast",
-					kind: "npc",
-					placements: [
-						{ at: "aoe_blast/arena/center", count: 3, key_prefix: "caster" },
-						{ at: "aoe_blast/arena/fringe", count: 1, key_prefix: "bystander" },
-					],
-					description:
-						"Fireball proof cast: caster_1 is the mage; caster_2/caster_3 are targets; bystander_1 is the control.",
-				}
-			: {
-					bundle: "aoe_blast",
-					kind: "item",
-					at: "aoe_blast/arena/center",
-					key_prefix: "lever",
-					description: "A fixed brass lever set into the arena wall.",
-				},
-		run: async (context: AuthorToolContext, params: Static<typeof PLACE_PARAMS>) => {
-			const bundle = resolveBundle(context, params.bundle, toolName);
-			const manifest = requireManifest(context);
-			let rowsAdded = ensureBundleScaffold(manifest, bundle);
-			let rowsReplaced = 0;
-			const db = currentDb(context);
-			if (params.kind.trim().length === 0) {
-				throw new Error(`${toolName}: \`kind\` must not be empty.`);
-			}
-
-			const flatGiven =
-				params.at !== undefined ||
-				params.count !== undefined ||
-				params.resources !== undefined ||
-				params.tags !== undefined ||
-				params.key_prefix !== undefined ||
-				params.entity_key !== undefined;
-			const placementsGiven = params.placements !== undefined;
-			if (flatGiven && placementsGiven) {
-				throw new Error(
-					`${toolName}: \`at\`/\`count\`/\`resources\`/\`tags\`/\`key_prefix\`/\`entity_key\` and \`placements\` are ` +
-						"mutually exclusive — pass ONE shape, never both. The offending params are `at`, `count`, " +
-						"`resources`, `tags`, `key_prefix`, `entity_key`, `placements`. (`description`/`name`/`name_prefix`/`quantity` are " +
-						"shared defaults across EVERY placement in either shape — not part of this mutual exclusivity.)",
-				);
-			}
-			if (!flatGiven && !placementsGiven) {
-				throw new Error(
-					`${toolName}: either \`at\` (+ optional count/resources/tags/key_prefix/entity_key) or \`placements\` is ` +
-						"required — the offending param is `at`.",
-				);
-			}
-			const placements: Static<typeof PLACEMENT_PARAMS>[] = placementsGiven
-				? (params.placements as Static<typeof PLACEMENT_PARAMS>[])
-				: [
-						{
-							at: params.at as string,
-							count: params.count,
-							resources: params.resources,
-							tags: params.tags,
-							key_prefix: params.key_prefix,
-							entity_key: params.entity_key,
-							name: params.name,
-							name_prefix: params.name_prefix,
-							quantity: params.quantity,
-						},
-					];
-			if (placements.length === 0) {
-				throw new Error(`${toolName}: \`placements\` must include at least one entry.`);
-			}
-			if (withActor) {
-				const quantityOnActor =
-					params.quantity !== undefined || placements.some((p) => p.quantity !== undefined);
-				if (quantityOnActor) {
-					throw new Error(
-						`${toolName}: \`quantity\` is not supported here — actors carry no stack (only ` +
-							`${PLACE_ENTITY_TOOL}'s own entities row does). Use ${PLACE_ENTITY_TOOL} for a stackable ` +
-							"item instance instead. The offending param is `quantity`.",
-					);
-				}
-			}
-			for (const placement of placements) {
-				if (placement.entity_key !== undefined && placement.key_prefix !== undefined) {
-					throw new Error(
-						`${toolName}: \`entity_key\` and \`key_prefix\` are mutually exclusive — pass ONE, never both. ` +
-							"The offending params are `entity_key`, `key_prefix`.",
-					);
-				}
-				if (
-					placement.entity_key !== undefined &&
-					placement.count !== undefined &&
-					placement.count > 1
-				) {
-					throw new Error(
-						`${toolName}: \`entity_key\` is an explicit LITERAL key and only legal for a single instance — ` +
-							"omit `count` or set it to 1. The offending params are `entity_key`, `count`.",
-					);
-				}
-			}
-
-			const target = resolveAuthorTarget(context.target);
-			const entityDefId = resolveEntityDef(manifest, db, params.entity_def, toolName, target);
-			for (const placement of placements) resolveAt(manifest, db, placement.at, toolName, target);
-
-			const entityKeys: string[] = [];
-			const tagCapabilityGrantDiagnostics: Array<{
-				entity_key: string;
-				tag: string;
-				capability_id: string;
-			}> = [];
-			const namedCounters = new Map<string, number>();
-			const anonymousCounters = new Map<string, number>();
-			const identitySource = params.entity_def ?? params.kind;
-			const slug = resolvePlacementSlug(manifest, target, bundle, identitySource, entityDefId);
-			for (const placement of placements) {
-				const count =
-					placement.count !== undefined && placement.count > 0 ? Math.trunc(placement.count) : 1;
-				for (let i = 0; i < count; i++) {
-					let entityKey: string;
-					let ordinalLabel: number | undefined;
-					if (placement.entity_key !== undefined) {
-						entityKey = placement.entity_key;
-					} else if (placement.key_prefix !== undefined) {
-						ordinalLabel = nextNamedIndex(namedCounters, placement.key_prefix);
-						entityKey = `${bundle}/${placement.key_prefix}_${ordinalLabel}`;
-					} else {
-						ordinalLabel = nextAnonymousIndex(manifest, anonymousCounters, bundle, slug);
-						entityKey = `${bundle}/${slug}_${ordinalLabel}`;
-					}
-					entityKeys.push(entityKey);
-					// #1968 workspace idempotency: `add-entity`/`add-actor` ALREADY upsert
-					// by entity_key internally (patch.ts) — a repeated `key_prefix` call
-					// therefore replaces those two kinds for FREE. `existed` (peeked BEFORE
-					// either call) is only for honest `rows_replaced` accounting.
-					const existed = stringRows(manifest, "entities").some((r) => r.entity_key === entityKey);
-					// sk-ntz.1: an explicit `name` (per-placement, else flat) is used VERBATIM — no ordinal suffix
-					// — the escape hatch that lets this verb reproduce a fixture's own custom display name (the
-					// entity/actor name-cosmetic diff the sk-ntz.1 fold's own fixture regeneration surfaced).
-					const explicitName = placement.name ?? params.name;
-					const namePrefix = placement.name_prefix ?? params.name_prefix;
-					if (explicitName !== undefined && namePrefix !== undefined) {
-						throw new Error(
-							`${toolName}: \`name\` and \`name_prefix\` are mutually exclusive — pass ONE, never both. ` +
-								"The offending params are `name`, `name_prefix`.",
-						);
-					}
-					if (namePrefix !== undefined && namePrefix.trim().length === 0) {
-						throw new Error(
-							`${toolName}: \`name_prefix\` must not be empty. The offending param is \`name_prefix\`.`,
-						);
-					}
-					if (namePrefix !== undefined && ordinalLabel === undefined) {
-						throw new Error(
-							`${toolName}: \`name_prefix\` keeps the ordinal suffix and is not legal with \`entity_key\` ` +
-								"(no ordinal is minted). Use `name` for a verbatim single-instance display name. " +
-								"The offending params are `name_prefix`, `entity_key`.",
-						);
-					}
-					const name =
-						explicitName !== undefined
-							? explicitName
-							: ordinalLabel !== undefined
-								? `${namePrefix ?? titleCase(identitySource)} ${ordinalLabel}`
-								: titleCase(identitySource);
-					// sk-ntz.1: an explicit `quantity` (per-placement, else flat) is entities-only — `withActor`
-					// already rejected it above for spellkave_place_actor, so it is safe to forward here unconditionally.
-					const quantity = placement.quantity ?? params.quantity;
-					patchManifest(manifest, "add-entity", {
-						entity_key: entityKey,
-						bundle_id: bundle,
-						name,
-						kind: params.kind,
-						place_node_id: placement.at,
-						...(entityDefId !== undefined ? { entity_def_id: entityDefId } : {}),
-						...(params.description !== undefined ? { description: params.description } : {}),
-						...(quantity !== undefined ? { quantity } : {}),
-					});
-					rowsAdded += 1;
-					if (existed) rowsReplaced += 1;
-					if (withActor) {
-						patchManifest(manifest, "add-actor", {
-							entity_key: entityKey,
-							bundle_id: bundle,
-							name,
-							place_node_id: placement.at,
-						});
-						rowsAdded += 2; // add-actor also emits the actor_spatial_locations sidecar.
-						if (existed) rowsReplaced += 2;
-					} else {
-						rowsReplaced += clearRowsByKey(manifest, "actors", "entity_key", entityKey);
-						rowsReplaced += clearRowsByKey(
-							manifest,
-							"actor_spatial_locations",
-							"entity_key",
-							entityKey,
-						);
-					}
-
-					// object_state is placement's OWN satellite (not a patchManifest op) — clear
-					// wholesale, scoped to this entity_key, mirroring add-actor's cascade to
-					// its actor_spatial_locations sidecar (a re-run with FEWER `resources`
-					// must not leave a stale seed behind).
-					rowsReplaced += clearRowsByKey(manifest, "object_state", "entity_key", entityKey);
-					for (const seed of placement.resources ?? []) {
-						rowArray(manifest, "object_state").push({
-							entity_key: entityKey,
-							state_id: seed.resource,
-							value_int: seed.value,
-							source_template_id: "manifest",
-							bundle_id: bundle,
-						});
-						rowsAdded += 1;
-					}
-
-					// sk-9ll.7: instance entity_tag is placement's OWN satellite too — same
-					// clear-and-reseed idempotency as object_state above (a re-run with
-					// FEWER `tags` must not leave a stale one behind). Tag-grammar
-					// membership (MF-VAL-300) is enforced by the shared validator at
-					// `commitOrReport` time below, never re-validated here.
-					rowsReplaced += clearRowsByKey(manifest, "entity_tag", "entity_key", entityKey);
-					const tagGroup = tagRows("entity_key", entityKey, bundle, placement.tags);
-					rowArray(manifest, "entity_tag").push(...tagGroup);
-					rowsAdded += tagGroup.length;
-					for (const tagRow of tagGroup) {
-						const tag = tagRow.tag as string;
-						for (const capabilityId of tagCapabilityGrants(manifest, db, tag, target)) {
-							tagCapabilityGrantDiagnostics.push({
-								entity_key: entityKey,
-								tag,
-								capability_id: capabilityId,
-							});
-						}
-					}
-				}
-			}
-
-			return commitOrReport(
-				context,
-				manifest,
-				rowsAdded,
-				rowsReplaced,
-				toolName,
-				(d) => (entityKeys.some((k) => d.path.includes(k)) ? "entity_def/at" : undefined),
-				{
-					entity_keys: entityKeys,
-					...(tagCapabilityGrantDiagnostics.length > 0
-						? { tag_capability_grants: tagCapabilityGrantDiagnostics }
-						: {}),
-				},
+export const placeToolDef = defineTool({
+	contract: PLACE_TOOL,
+	schema: PLACE_PARAMS,
+	run: async (context: AuthorToolContext, params: Static<typeof PLACE_PARAMS>) => {
+		const toolName = PLACE_TOOL;
+		const withActor = params.as === "actor";
+		const bundle = requireWriteBundle(context, params.bundle, toolName);
+		const manifest = requireManifest(context);
+		let rowsAdded = ensureBundleScaffold(manifest, bundle);
+		let rowsReplaced = 0;
+		const db = currentDb(context);
+		if (params.kind.trim().length === 0) {
+			throw new Error(`${toolName}: \`kind\` must not be empty.`);
+		}
+		if (withActor && params.quantity !== undefined) {
+			throw new Error(
+				`${toolName}: \`quantity\` is not supported with \`as: "actor"\` — actors carry no stack. ` +
+					'Place a stackable item instance with `as: "entity"` instead. The offending param is `quantity`.',
 			);
-		},
-	});
-}
+		}
+		if (params.entity_key !== undefined && params.key_prefix !== undefined) {
+			throw new Error(
+				`${toolName}: \`entity_key\` and \`key_prefix\` are mutually exclusive — pass ONE, never both. ` +
+					"The offending params are `entity_key`, `key_prefix`.",
+			);
+		}
+		if (params.entity_key !== undefined && params.count !== undefined && params.count > 1) {
+			throw new Error(
+				`${toolName}: \`entity_key\` is an explicit LITERAL key and only legal for a single instance — ` +
+					"omit `count` or set it to 1. The offending params are `entity_key`, `count`.",
+			);
+		}
+		if (params.name !== undefined && params.name_prefix !== undefined) {
+			throw new Error(
+				`${toolName}: \`name\` and \`name_prefix\` are mutually exclusive — pass ONE, never both. ` +
+					"The offending params are `name`, `name_prefix`.",
+			);
+		}
+		if (params.name_prefix !== undefined && params.name_prefix.trim().length === 0) {
+			throw new Error(
+				`${toolName}: \`name_prefix\` must not be empty. The offending param is \`name_prefix\`.`,
+			);
+		}
+		if (params.name_prefix !== undefined && params.entity_key !== undefined) {
+			throw new Error(
+				`${toolName}: \`name_prefix\` keeps the ordinal suffix and is not legal with \`entity_key\` ` +
+					"(no ordinal is minted). Use `name` for a verbatim single-instance display name. " +
+					"The offending params are `name_prefix`, `entity_key`.",
+			);
+		}
 
-export const placeEntityToolDef = placementToolDef(PLACE_ENTITY_TOOL, false);
-export const placeActorToolDef = placementToolDef(PLACE_ACTOR_TOOL, true);
+		const target = resolveAuthorTarget(context.target);
+		const entityDefId = resolveEntityDef(manifest, db, params.entity_def, toolName, target);
+		resolveAt(manifest, db, params.at, toolName, target);
+
+		const entityKeys: string[] = [];
+		const tagCapabilityGrantDiagnostics: Array<{
+			entity_key: string;
+			tag: string;
+			capability_id: string;
+		}> = [];
+		const anonymousCounters = new Map<string, number>();
+		const identitySource = params.entity_def ?? params.kind;
+		const slug = resolvePlacementSlug(manifest, target, bundle, identitySource, entityDefId);
+		const count = params.count ?? 1;
+		for (let i = 0; i < count; i++) {
+			let entityKey: string;
+			let ordinalLabel: number | undefined;
+			if (params.entity_key !== undefined) {
+				entityKey = params.entity_key;
+			} else if (params.key_prefix !== undefined) {
+				// #1968 workspace idempotency: an explicit `key_prefix` restarts at 1 on every
+				// call, so a re-run with the same prefix reproduces the same keys and upserts.
+				ordinalLabel = i + 1;
+				entityKey = `${bundle}/${params.key_prefix}_${ordinalLabel}`;
+			} else {
+				ordinalLabel = nextAnonymousIndex(manifest, anonymousCounters, bundle, slug);
+				entityKey = `${bundle}/${slug}_${ordinalLabel}`;
+			}
+			entityKeys.push(entityKey);
+			// #1968 workspace idempotency: `add-entity`/`add-actor` ALREADY upsert
+			// by entity_key internally (patch.ts) — a repeated `key_prefix` call
+			// therefore replaces those two kinds for FREE. `existed` (peeked BEFORE
+			// either call) is only for honest `rows_replaced` accounting.
+			const existed = stringRows(manifest, "entities").some((r) => r.entity_key === entityKey);
+			// An explicit `name` is used VERBATIM — no ordinal suffix — so this verb can
+			// reproduce a fixture's own custom display name.
+			const name =
+				params.name !== undefined
+					? params.name
+					: ordinalLabel !== undefined
+						? `${params.name_prefix ?? titleCase(identitySource)} ${ordinalLabel}`
+						: titleCase(identitySource);
+			patchManifest(manifest, "add-entity", {
+				entity_key: entityKey,
+				bundle_id: bundle,
+				name,
+				kind: params.kind,
+				place_node_id: params.at,
+				...(entityDefId !== undefined ? { entity_def_id: entityDefId } : {}),
+				...(params.description !== undefined ? { description: params.description } : {}),
+				...(params.quantity !== undefined ? { quantity: params.quantity } : {}),
+			});
+			rowsAdded += 1;
+			if (existed) rowsReplaced += 1;
+			if (withActor) {
+				patchManifest(manifest, "add-actor", {
+					entity_key: entityKey,
+					bundle_id: bundle,
+					name,
+					place_node_id: params.at,
+				});
+				rowsAdded += 2; // add-actor also emits the actor_spatial_locations sidecar.
+				if (existed) rowsReplaced += 2;
+			} else {
+				rowsReplaced += clearRowsByKey(manifest, "actors", "entity_key", entityKey);
+				rowsReplaced += clearRowsByKey(
+					manifest,
+					"actor_spatial_locations",
+					"entity_key",
+					entityKey,
+				);
+			}
+
+			// object_state is placement's OWN satellite (not a patchManifest op) — clear
+			// wholesale, scoped to this entity_key, mirroring add-actor's cascade to
+			// its actor_spatial_locations sidecar (a re-run with FEWER `resources`
+			// must not leave a stale seed behind).
+			rowsReplaced += clearRowsByKey(manifest, "object_state", "entity_key", entityKey);
+			for (const seed of params.resources ?? []) {
+				rowArray(manifest, "object_state").push({
+					entity_key: entityKey,
+					state_id: seed.resource,
+					value_int: seed.value,
+					source_template_id: "manifest",
+					bundle_id: bundle,
+				});
+				rowsAdded += 1;
+			}
+
+			// Instance entity_tag is placement's OWN satellite too — same
+			// clear-and-reseed idempotency as object_state above (a re-run with
+			// FEWER `tags` must not leave a stale one behind). Tag-grammar
+			// membership (MF-VAL-300) is enforced by the shared validator at
+			// `commitOrReport` time below, never re-validated here.
+			rowsReplaced += clearRowsByKey(manifest, "entity_tag", "entity_key", entityKey);
+			const tagGroup = tagRows("entity_key", entityKey, bundle, params.tags);
+			rowArray(manifest, "entity_tag").push(...tagGroup);
+			rowsAdded += tagGroup.length;
+			for (const tagRow of tagGroup) {
+				const tag = tagRow.tag as string;
+				for (const capabilityId of tagCapabilityGrants(manifest, db, tag, target)) {
+					tagCapabilityGrantDiagnostics.push({
+						entity_key: entityKey,
+						tag,
+						capability_id: capabilityId,
+					});
+				}
+			}
+		}
+
+		return commitOrReport(
+			context,
+			manifest,
+			rowsAdded,
+			rowsReplaced,
+			toolName,
+			(d) => (entityKeys.some((k) => d.path.includes(k)) ? "entity_def/at" : undefined),
+			{
+				bundle,
+				entity_keys: entityKeys,
+				...(tagCapabilityGrantDiagnostics.length > 0
+					? { tag_capability_grants: tagCapabilityGrantDiagnostics }
+					: {}),
+			},
+		);
+	},
+});
 
 export const linkPlacesToolDef = defineTool({
 	contract: LINK_PLACES_TOOL,
@@ -3246,10 +3217,10 @@ export const linkPlacesToolDef = defineTool({
 		from: "srd_playing_the_game_proof/hamlet/inn_front",
 		to: "srd_playing_the_game_proof/inn/foyer",
 		bidirectional: true,
-		description: "ADR-0101: no per-edge affordance — relies on a bundle-wide movement_default.",
+		description: "The inn's front door.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof LINK_PLACES_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, LINK_PLACES_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, LINK_PLACES_TOOL);
 		const manifest = requireManifest(context);
 		const from = params.from.trim();
 		const to = params.to.trim();
@@ -3274,16 +3245,10 @@ export const linkPlacesToolDef = defineTool({
 		const crossing =
 			params.substrate_crossing !== undefined ? params.substrate_crossing : autoCrossing;
 		const bidirectional = params.bidirectional !== false;
-		// ADR-0101 D-7: opt-IN, not opt-out — an ordinary edge now inherits the
-		// bundle/graph movement_default (place_edges.inherit_movement_default
-		// defaults to true) instead of getting its own place_edge_affordance row.
-		const portal = params.portal === true;
-		const affordanceTemplateId =
-			typeof params.affordance_template_id === "string" &&
-			params.affordance_template_id.trim().length > 0
-				? params.affordance_template_id.trim()
-				: "core/affordance/traverse_open_portal";
-		const bindingsJson = typeof params.bindings_json === "string" ? params.bindings_json : "";
+		// ADR-0101 D-7: an edge inherits the bundle/graph movement_default
+		// (place_edges.inherit_movement_default defaults to true). A per-edge
+		// affordance is spellkave_bind_edge_affordance's job, an edge
+		// annotation spellkave_set_metadata's.
 		const pairs: Array<[string, string]> = bidirectional
 			? [
 					[from, to],
@@ -3330,37 +3295,6 @@ export const linkPlacesToolDef = defineTool({
 				...(params.description !== undefined ? { description: params.description } : {}),
 			});
 			rowsAdded += 1;
-			if (portal) {
-				patchManifest(manifest, "add-place-edge-affordance", {
-					edge_key: edgeKey,
-					affordance_template_id: affordanceTemplateId,
-					bindings_json: bindingsJson,
-				});
-				rowsAdded += 1;
-			}
-			if (params.door === true) {
-				rowsAdded += ensureMetadataNamespace(
-					manifest,
-					bundle,
-					"place.door",
-					AUTHOR_AUDIENCE,
-					"Door/portal annotation (locks not enforced yet).",
-				);
-				rowArray(manifest, "metadata_attachments").push({
-					bundle_id: bundle,
-					namespace: "place.door",
-					target_kind: "place_edge",
-					target_ref: edgeKey,
-					source: "manifest",
-					payload_json: JSON.stringify({
-						kind: "door",
-						locked: false,
-						secret: false,
-						note: "E-prep: lock/secret mechanics not wired yet",
-					}),
-				});
-				rowsAdded += 1;
-			}
 		}
 
 		return commitOrReport(
@@ -3371,13 +3305,10 @@ export const linkPlacesToolDef = defineTool({
 			LINK_PLACES_TOOL,
 			() => undefined,
 			{
+				bundle,
 				edge_keys: edgeKeys,
 				cross_graph: crossGraph,
 				substrate_crossing: crossing,
-				portal,
-				affordance_template_id: portal ? affordanceTemplateId : null,
-				bindings_json: portal ? bindingsJson : null,
-				door: params.door === true,
 			},
 		);
 	},
@@ -3386,8 +3317,8 @@ export const linkPlacesToolDef = defineTool({
 // ---------------------------------------------------------------------------
 // 2b-1. spellkave_bind_edge_affordance — attach a place_edge_affordance to
 // an edge that already exists. sk-9ll.2 (child of sk-9ll, the author-tool gap
-// review): `spellkave_link_places` only wires a `place_edge_affordance` when
-// it ALSO creates the edge (the `portal` branch above); attaching to an
+// review): `spellkave_link_places` once wired a `place_edge_affordance` only
+// while it created the edge (its removed `portal` option); attaching to an
 // edge some EARLIER call already created was write_rows-only, so a typo'd
 // `edge_key` validated against nothing (the Rust `add-place-edge-affordance`
 // patch op upserts by (edge_key, affordance_template_id) but deliberately
@@ -3409,7 +3340,7 @@ export const linkPlacesToolDef = defineTool({
 // `inherit_movement_default` (a per-edge REPLACE of whether the edge also
 // receives the resolved bundle/graph movement_default) land here rather than
 // on `spellkave_link_places`, per the design's own split: link_places only
-// creates edges now, this verb owns everything about what stands on one.
+// creates edges, this verb owns everything about what stands on one.
 // ---------------------------------------------------------------------------
 
 /** Does `edgeKeyValue` resolve to an authored place_edges row (workspace, live db, or the
@@ -3592,7 +3523,7 @@ export const setMovementDefaultToolDef = defineTool({
 	contract: SET_MOVEMENT_DEFAULT_TOOL,
 	schema: SET_MOVEMENT_DEFAULT_PARAMS,
 	run: async (context: AuthorToolContext, params: Static<typeof SET_MOVEMENT_DEFAULT_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, SET_MOVEMENT_DEFAULT_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, SET_MOVEMENT_DEFAULT_TOOL);
 		const manifest = requireManifest(context);
 		const db = currentDb(context);
 		const target = resolveAuthorTarget(context.target);
@@ -3648,7 +3579,7 @@ export const setMovementDefaultToolDef = defineTool({
 				return undefined;
 			},
 			{
-				bundle_id: bundle,
+				bundle,
 				place_graph_id: placeGraphId,
 				mode_id: modeId,
 				affordance_template_id: params.affordance_template_id,
@@ -3691,7 +3622,7 @@ export const attachMapLayerToolDef = defineTool<
 		const map = capabilities?.node?.map;
 		if (map === undefined)
 			throw new Error("spellkave_attach_map_layer requires Node map capability.");
-		const bundle = resolveBundle(context, params.bundle, ATTACH_MAP_LAYER_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, ATTACH_MAP_LAYER_TOOL);
 		const manifest = requireManifest(context);
 		const graphId = params.place_graph_id.trim();
 		if (!stringRows(manifest, "place_graphs").some((r) => r.place_graph_id === graphId)) {
@@ -3822,111 +3753,13 @@ export const attachMapLayerToolDef = defineTool<
 			ATTACH_MAP_LAYER_TOOL,
 			() => undefined,
 			{
+				bundle,
 				map_layer_id: layerId,
 				place_graph_id: graphId,
 				asset_module: assetModule,
 				asset_path: assetPath,
 				image_width_px: widthPx,
 				image_height_px: heightPx,
-			},
-		);
-	},
-});
-
-export const annotatePlaceToolDef = defineTool({
-	contract: ANNOTATE_PLACE_TOOL,
-	schema: ANNOTATE_PLACE_PARAMS,
-	exampleParams: {
-		target_kind: "place_graph",
-		target_ref: "kavemouth/region",
-		terrain: ["road", "crossroads", "wilderness"],
-		h3_origin_res10: "622051492129996799",
-	},
-	run: async (context: AuthorToolContext, params: Static<typeof ANNOTATE_PLACE_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, ANNOTATE_PLACE_TOOL);
-		const manifest = requireManifest(context);
-		let rowsAdded = ensureBundleScaffold(manifest, bundle);
-		const rowsReplaced = 0;
-
-		if (params.h3_origin_res10 !== undefined) {
-			if (params.target_kind !== "place_graph") {
-				throw new Error(
-					`${ANNOTATE_PLACE_TOOL}: h3_origin_res10 requires target_kind=place_graph.`,
-				);
-			}
-			// A resolution-10 H3 cell is larger than 2^53, so it travels as a
-			// decimal string; world epoch 3 refuses invalid cells (MF-APPLY-027).
-			let cells: Awaited<ReturnType<typeof resolveH3CellFamily>>;
-			try {
-				cells = await resolveH3CellFamily(String(params.h3_origin_res10));
-			} catch (err) {
-				throw new Error(
-					`${ANNOTATE_PLACE_TOOL}: h3_origin_res10 must be a resolution-10 H3 cell as a decimal string ` +
-						`(got ${params.h3_origin_res10}): ${err instanceof Error ? err.message : String(err)}`,
-				);
-			}
-			if (cells === null) {
-				throw new Error(`${ANNOTATE_PLACE_TOOL}: h3_origin_res10 must be a nonzero H3 cell.`);
-			}
-			const graphs = stringRows(manifest, "place_graphs");
-			const g = graphs.find((r) => r.place_graph_id === params.target_ref);
-			if (g === undefined) {
-				throw new Error(`${ANNOTATE_PLACE_TOOL}: place_graph '${params.target_ref}' not found.`);
-			}
-			// The server derives node cells from the projected positions (world
-			// epoch 3), so only the graph's datum is stamped.
-			g.origin_cell_res10 = cells.cell_res10;
-			g.origin_cell_res7 = cells.cell_res7;
-			g.origin_cell_res4 = cells.cell_res4;
-			rowsAdded += 1;
-		}
-
-		const hasTerrain = (params.terrain?.length ?? 0) > 0;
-		const hasPayload = params.payload !== undefined;
-		if (hasTerrain || hasPayload || params.namespace) {
-			const ns = params.namespace?.trim() || (hasTerrain ? "terrain.hint" : "place.note");
-			rowsAdded += ensureMetadataNamespace(
-				manifest,
-				bundle,
-				ns,
-				AUTHOR_AUDIENCE,
-				ns === "terrain.hint"
-					? "Terrain vocabulary tags for later niche wiring."
-					: "Author notes on place rows.",
-			);
-			const payload = {
-				...(hasTerrain ? { hints: params.terrain } : {}),
-				...(params.payload ?? {}),
-			};
-			rowArray(manifest, "metadata_attachments").push({
-				bundle_id: bundle,
-				namespace: ns,
-				target_kind: params.target_kind,
-				target_ref: params.target_ref,
-				source: "manifest",
-				payload_json: JSON.stringify(payload),
-			});
-			rowsAdded += 1;
-		}
-
-		if (rowsAdded === 0 && rowsReplaced === 0) {
-			throw new Error(
-				`${ANNOTATE_PLACE_TOOL}: nothing to write — pass terrain, payload, namespace, and/or h3_origin_res10.`,
-			);
-		}
-
-		return commitOrReport(
-			context,
-			manifest,
-			rowsAdded,
-			rowsReplaced,
-			ANNOTATE_PLACE_TOOL,
-			() => undefined,
-			{
-				target_kind: params.target_kind,
-				target_ref: params.target_ref,
-				terrain: params.terrain ?? null,
-				h3_origin_res10: params.h3_origin_res10 ?? null,
 			},
 		);
 	},
@@ -4004,7 +3837,24 @@ function ensureWorkspaceEntityForLiveActor(
 		`${toolName}: ${paramName} '${entityKey}' has no entities row in the workspace ` +
 			`(looked for entity_key '${entityKey}'; live actor_spatial_location is id-keyed by entity_id ` +
 			`and entity_containment apply cannot resolve a live-only container). Include the actor's ` +
-			`entities row in this delta or place it first, e.g. via ${PLACE_ACTOR_TOOL} — the offending param is \`${paramName}\`.`,
+			`entities row in this delta or place it first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`${paramName}\`.`,
+	);
+}
+
+// A SpacetimeDB identity is 32 bytes. Sessions report it, and role handover compares it, as
+// 64 hex digits without '0x' in lower case; that is the form a binding is written in.
+const IDENTITY_HEX = /^(?:0x)?[0-9a-f]{64}$/i;
+
+/** The canonical form of a login: 64 lower-case hex digits; anything else as given. */
+function canonicalIdentity(identity: string): string {
+	const value = identity.trim();
+	return IDENTITY_HEX.test(value) ? value.replace(/^0x/i, "").toLowerCase() : identity;
+}
+
+/** Comparison key of a login: its canonical form; '$sender' as `sender` when known. */
+function loginKey(identity: string, sender: string | undefined): string {
+	return canonicalIdentity(
+		identity === "$sender" && sender !== undefined && sender !== "" ? sender : identity,
 	);
 }
 
@@ -4022,7 +3872,7 @@ export const bindActorToolDef = defineTool({
 				`${BIND_ACTOR_TOOL}: privileged capabilities require spellkave_grant_role with an explicit role and extent`,
 			);
 		}
-		const bundle = resolveBundle(context, params.bundle, BIND_ACTOR_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, BIND_ACTOR_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		let rowsReplaced = 0;
@@ -4033,21 +3883,56 @@ export const bindActorToolDef = defineTool({
 			throw new Error(
 				`${BIND_ACTOR_TOOL}: entity_key '${params.entity_key}' has no actor_spatial_locations row in the ` +
 					`workspace${db ? " or live world" : ""}${target ? ` or the active ${target.kind} target` : ""} ` +
-					`(place it first, e.g. via ${PLACE_ACTOR_TOOL}) — the offending param is \`entity_key\`.`,
+					`(place it first, e.g. via ${PLACE_TOOL} with as "actor") — the offending param is \`entity_key\`.`,
 			);
 		}
 
-		const existedIdentity = stringRows(manifest, "actor_identities").some(
+		// actor_identities is keyed by (entity_key, identity): a co-pilot is an extra
+		// row beside the primary, never a replacement for it. Logins compare by
+		// canonical hex; '$sender' resolves only when a live connection names it.
+		const given = params.identity ?? "$sender";
+		if (given !== "$sender" && !IDENTITY_HEX.test(given.trim()))
+			throw new Error(
+				`${BIND_ACTOR_TOOL}: identity '${given}' is not a login identity; give 64 hex digits, optionally ` +
+					"with '0x', or '$sender' — the offending param is `identity`.",
+			);
+		const identity = canonicalIdentity(given);
+		const role = params.role ?? "primary";
+		const sender =
+			target?.kind === "live" ? context.explainDisclosure?.connectedIdentity : undefined;
+		const sameLogin = (a: unknown, b: unknown) =>
+			loginKey(String(a), sender) === loginKey(String(b), sender);
+		const ownRows = stringRows(manifest, "actor_identities").filter(
 			(r) => r.entity_key === params.entity_key,
 		);
-		patchManifest(manifest, "add-actor-identity", {
+		if (role === "co-pilot" && ownRows.some((r) => sameLogin(r.identity, identity) && r.role !== "co-pilot")) {
+			throw new Error(
+				`${BIND_ACTOR_TOOL}: identity '${identity}' already holds a direct binding of '${params.entity_key}'; ` +
+					"a co-pilot cannot replace it — name another login in the offending param `identity`.",
+			);
+		}
+		const replaces = (r: Record<string, unknown>) =>
+			r.entity_key === params.entity_key &&
+			(sameLogin(r.identity, identity) || (role === "primary" && r.role === "primary"));
+		// An omitted `provenance` keeps the one this login's row already carries.
+		const provenance =
+			params.provenance ??
+			ownRows.find((r) => sameLogin(r.identity, identity) && typeof r.provenance === "string")
+				?.provenance;
+		rowsReplaced += clearRowsWhere(manifest, "actor_identities", replaces);
+		rowArray(manifest, "actor_identities").push({
 			bundle_id: bundle,
 			entity_key: params.entity_key,
-			identity: params.identity ?? "$sender",
-			role: params.role ?? "primary",
+			identity,
+			role,
+			...(provenance !== undefined ? { provenance } : {}),
 		});
 		rowsAdded += 1;
-		if (existedIdentity) rowsReplaced += 1;
+		const noPrimary =
+			role === "co-pilot" &&
+			!stringRows(manifest, "actor_identities").some(
+				(r) => r.entity_key === params.entity_key && r.role === "primary",
+			);
 
 		for (const grant of params.capabilities ?? []) {
 			const source = grant.source ?? "manifest";
@@ -4077,7 +3962,17 @@ export const bindActorToolDef = defineTool({
 			rowsReplaced,
 			BIND_ACTOR_TOOL,
 			(d) => (d.path.includes(params.entity_key) ? "entity_key" : undefined),
-			{ entity_key: params.entity_key },
+			{
+				bundle,
+				entity_key: params.entity_key,
+				...(noPrimary
+					? {
+							warning:
+								`no 'primary' binding of '${params.entity_key}' is in the scratch workspace; a live ` +
+								"apply refuses a co-pilot without a Service primary, a local apply does not check it.",
+						}
+					: {}),
+			},
 		);
 	},
 });
@@ -4091,7 +3986,7 @@ export const tagEntityToolDef = defineTool({
 		tags: ["faction:heroes"],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof TAG_ENTITY_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, TAG_ENTITY_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, TAG_ENTITY_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		let rowsReplaced = 0;
@@ -4102,7 +3997,7 @@ export const tagEntityToolDef = defineTool({
 			throw new Error(
 				`${TAG_ENTITY_TOOL}: entity_key '${params.entity_key}' does not resolve to any authored entities ` +
 					`row (workspace${target ? ` or the active ${target.kind} target` : ""}) — place it first, e.g. via ` +
-					`${PLACE_ENTITY_TOOL} or ${PLACE_ACTOR_TOOL} — the offending param is \`entity_key\`.`,
+					`${PLACE_TOOL} — the offending param is \`entity_key\`.`,
 			);
 		}
 
@@ -4150,6 +4045,7 @@ export const tagEntityToolDef = defineTool({
 			TAG_ENTITY_TOOL,
 			(d) => (d.path.includes(params.entity_key) ? "entity_key" : undefined),
 			{
+				bundle,
 				entity_key: params.entity_key,
 				mode,
 				...(tagCapabilityGrantDiagnostics.length > 0
@@ -4215,11 +4111,11 @@ export const equipItemToolDef = defineTool({
 	exampleParams: {
 		bundle: "aoe_blast",
 		actor_entity_key: "aoe_blast/caster_1",
-		item_entity_key: "aoe_blast/lever_1",
+		item_entity_key: "aoe_blast/lever",
 		slot_id: "aoe_blast/slot/main_hand",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof EQUIP_ITEM_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, EQUIP_ITEM_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, EQUIP_ITEM_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		let rowsReplaced = 0;
@@ -4230,7 +4126,7 @@ export const equipItemToolDef = defineTool({
 			throw new Error(
 				`${EQUIP_ITEM_TOOL}: actor_entity_key '${params.actor_entity_key}' has no actor_spatial_locations row ` +
 					`in the workspace${db ? " or live world" : ""}${target ? ` or the active ${target.kind} target` : ""} ` +
-					`(place it first, e.g. via ${PLACE_ACTOR_TOOL}) — the offending param is \`actor_entity_key\`.`,
+					`(place it first, e.g. via ${PLACE_TOOL} with as "actor") — the offending param is \`actor_entity_key\`.`,
 			);
 		}
 
@@ -4238,7 +4134,7 @@ export const equipItemToolDef = defineTool({
 			throw new Error(
 				`${EQUIP_ITEM_TOOL}: item_entity_key '${params.item_entity_key}' does not resolve to any authored ` +
 					`entities row (workspace${target ? ` or the active ${target.kind} target` : ""}) — place it first, ` +
-					`e.g. via ${PLACE_ENTITY_TOOL} — the offending param is \`item_entity_key\`.`,
+					`e.g. via ${PLACE_TOOL} — the offending param is \`item_entity_key\`.`,
 			);
 		}
 
@@ -4289,6 +4185,7 @@ export const equipItemToolDef = defineTool({
 							? "actor_entity_key"
 							: undefined,
 			{
+				bundle,
 				actor_entity_key: params.actor_entity_key,
 				item_entity_key: params.item_entity_key,
 				slot_id: params.slot_id,
@@ -4303,10 +4200,10 @@ export const stowItemToolDef = defineTool({
 	exampleParams: {
 		bundle: "aoe_blast",
 		actor_entity_key: "aoe_blast/caster_1",
-		item_entity_key: "aoe_blast/lever_1",
+		item_entity_key: "aoe_blast/lever",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof STOW_ITEM_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, STOW_ITEM_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, STOW_ITEM_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		let rowsReplaced = 0;
@@ -4328,7 +4225,7 @@ export const stowItemToolDef = defineTool({
 					`${STOW_ITEM_TOOL}: actor_entity_key '${actorEntityKey}' has no actor_spatial_locations row ` +
 						`in the workspace${db ? " or live world" : ""}${target ? ` or the active ${target.kind} target` : ""} ` +
 						`(looked for entity_key '${actorEntityKey}'; live actor_spatial_location is id-keyed by entity_id). ` +
-						`Place it first, e.g. via ${PLACE_ACTOR_TOOL} — the offending param is \`actor_entity_key\`.`,
+						`Place it first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`actor_entity_key\`.`,
 				);
 			}
 			rowsAdded += ensureWorkspaceEntityForLiveActor(
@@ -4345,7 +4242,7 @@ export const stowItemToolDef = defineTool({
 			throw new Error(
 				`${STOW_ITEM_TOOL}: item_entity_key '${params.item_entity_key}' does not resolve to any authored ` +
 					`entities row (workspace${target ? ` or the active ${target.kind} target` : ""}) — place it first, ` +
-					`e.g. via ${PLACE_ENTITY_TOOL} — the offending param is \`item_entity_key\`.`,
+					`e.g. via ${PLACE_TOOL} — the offending param is \`item_entity_key\`.`,
 			);
 		}
 
@@ -4357,7 +4254,7 @@ export const stowItemToolDef = defineTool({
 			throw new Error(
 				`${STOW_ITEM_TOOL}: container_entity_key '${containerEntityKey}' does not resolve to any authored ` +
 					`entities row (workspace${target ? ` or the active ${target.kind} target` : ""}) — place it first, ` +
-					`e.g. via ${PLACE_ENTITY_TOOL} — the offending param is \`container_entity_key\`.`,
+					`e.g. via ${PLACE_TOOL} — the offending param is \`container_entity_key\`.`,
 			);
 		}
 
@@ -4392,7 +4289,7 @@ export const stowItemToolDef = defineTool({
 					: d.path.includes(containerEntityKey)
 						? "container_entity_key"
 						: undefined,
-			{ item_entity_key: params.item_entity_key, container_entity_key: containerEntityKey },
+			{ bundle, item_entity_key: params.item_entity_key, container_entity_key: containerEntityKey },
 		);
 	},
 });
@@ -4410,7 +4307,7 @@ export const defineResourceToolDef = defineTool({
 		initial_value: 30,
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_RESOURCE_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_RESOURCE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_RESOURCE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 
@@ -4456,32 +4353,11 @@ export const defineResourceToolDef = defineTool({
 					{ kind: "resource_definitions", rows: [resourceRow], param: "id", isArray: false },
 					{ kind: "resource_definition_tag", rows: tagGroup, param: "tags", isArray: true },
 				]),
-			{ resource_definition_id: resourceId },
+			{ bundle, resource_definition_id: resourceId },
 		);
 	},
 });
 
-const SHAPE_ID_VALUES = ["core/area/node_ball", "core/area/sphere"] as const;
-
-// #1968 R7 slice 4.3 (ADR-0087): ported to spellkave-authoring's Rust
-// `compose::aoe::shape_params_json` — the SAME function `compose.ts`'s aoe
-// shape default now calls, closing the hand-mirror incident (ADR-0087
-// Context) that originally motivated this whole migration: two independent
-// TypeScript implementations of this exact formatting drifted
-// (`JSON.stringify`'s compact form vs. the literal `{"radius_m": 5.0}`
-// spacing) until the srd-migration round's byte-diff gate caught it. The
-// tool-specific error text/`SHAPE_ID_VALUES` validation stays here (host
-// ergonomics) — the Rust function's own error is a defensive fallback, not
-// the caller-facing message.
-function shapeParamsJson(shapeId: string, radius: number): string {
-	if (!SHAPE_ID_VALUES.includes(shapeId as (typeof SHAPE_ID_VALUES)[number])) {
-		throw new Error(
-			`${DEFINE_BEHAVIOR_TOOL}: unsupported effect.shape.id '${shapeId}' — PoC boundary (#1968): only ` +
-				`${SHAPE_ID_VALUES.join(", ")} are wired.`,
-		);
-	}
-	return shape_params_json(shapeId, JSON.stringify(radius));
-}
 
 /**
  * Does `resourceId` resolve to an authored resource_definitions row (workspace,
@@ -4489,7 +4365,7 @@ function shapeParamsJson(shapeId: string, radius: number): string {
  * `entityDefExists`'s own three-way check (#1968 gap② — a pre-check consistency
  * fix: this was the one PRE-CHECK in this file still workspace/db-only while
  * `resolveEntityDef`/`resolveAt`/`entityDefExists` were already target-aware,
- * leaving `spellkave_define_behavior`'s `effect.write.resource`/`cost.pool`
+ * leaving `spellkave_define_behavior`'s `effect.resource`/`cost.pool`
  * refs blocked BEFORE ever reaching `commitOrReport`'s own target-aware
  * validation for the SAME row kind).
  */
@@ -4600,7 +4476,7 @@ function capabilityExists(
  * Spawn only (#1968 US9): does `entityDefId` resolve to an authored
  * entity_definitions row (workspace, live db, or the active connection-level
  * `AuthorTarget`)? Mirrors `resolveEntityDef`'s catalog-id branch
- * (the placement tools above) — runtime `effect.write.primitive: "Spawn"` (unlike
+ * (the placement tools above) — runtime `effect.primitive: "Spawn"` (unlike
  * placement tools' `entity_def`) never accepts a bare kind literal; it
  * always instantiates a concrete catalog blueprint (Brief 26
  * `EffectPrimitive::Spawn`, e.g. 'srd/monster/cat' — verified against
@@ -4652,482 +4528,302 @@ function resolveCasterNode(
 	}
 	throw new Error(
 		`${DEFINE_BEHAVIOR_TOOL}: grant_to '${grantTo}' has no actor_spatial_locations row in the workspace` +
-			`${target ? ` or the active ${target.kind} target` : ""} (place it first, e.g. via ${PLACE_ACTOR_TOOL}) — ` +
+			`${target ? ` or the active ${target.kind} target` : ""} (place it first, e.g. via ${PLACE_TOOL} with as "actor") — ` +
 			"the offending param is `grant_to`.",
 	);
+}
+
+type DefineBehaviorParams = Static<typeof DEFINE_BEHAVIOR_PARAMS>;
+
+/** One refusal naming the offending field. */
+function behaviorRefusal(message: string, param: string): Error {
+	return new Error(`${DEFINE_BEHAVIOR_TOOL}: ${message} — the offending param is \`${param}\`.`);
+}
+
+/**
+ * The cross-field rules of define_behavior that its schema cannot state, and the
+ * reference checks against the workspace, the live db and the active target.
+ * Each union arm already fixes which fields its primitive takes.
+ */
+function checkBehaviorEffect(
+	params: DefineBehaviorParams,
+	manifest: Record<string, unknown>,
+	db: AuthorSnapshotDb | undefined,
+	authorTarget: AuthorTarget | undefined,
+): void {
+	const effect = params.effect;
+	const targetMode = params.offered_when?.target;
+	const where = `in the workspace${db ? " or live world" : ""}${authorTarget ? ` or the active ${authorTarget.kind} target` : ""}`;
+	const requireCondition = (conditionId: string, param: string) => {
+		if (!conditionExists(manifest, db, conditionId, authorTarget)) {
+			throw behaviorRefusal(
+				`${param} '${conditionId}' has no matching condition_definitions row ${where}; create it with ` +
+					"spellkave_define_condition first",
+				param,
+			);
+		}
+	};
+	const requireResource = (resourceId: string, param: string) => {
+		if (!resourceExists(manifest, db, resourceId, authorTarget)) {
+			throw behaviorRefusal(
+				`${param} '${resourceId}' has no matching resource_definitions row ${where}; create it with ` +
+					"spellkave_define_resource first",
+				param,
+			);
+		}
+	};
+
+	// Only Spawn and Inscribe act on the caster's place without a target actor.
+	if (targetMode === "place" && effect.primitive !== "Spawn" && effect.primitive !== "Inscribe") {
+		throw behaviorRefusal(
+			`offered_when.target 'place' is unsupported with effect.primitive '${effect.primitive}'; only Spawn and ` +
+				"Inscribe act on a place",
+			"offered_when.target",
+		);
+	}
+
+	switch (effect.primitive) {
+		case "ModifyResource":
+			if (effect.attacks !== undefined) {
+				// Every attack writes srd/hp and gates itself, so these fields would
+				// have no effect.
+				for (const field of ["resource", "delta", "shape", "per_target_gate"] as const) {
+					if (effect[field] !== undefined) {
+						throw behaviorRefusal(`effect.${field} does not combine with effect.attacks`, `effect.${field}`);
+					}
+				}
+				return;
+			}
+			if (effect.resource === undefined || effect.delta === undefined) {
+				throw behaviorRefusal(
+					"effect.resource and effect.delta are required when effect.attacks is not set",
+					effect.resource === undefined ? "effect.resource" : "effect.delta",
+				);
+			}
+			requireResource(effect.resource, "effect.resource");
+			return;
+		case "ApplyStatus":
+		case "RemoveCondition":
+			requireCondition(effect.condition, "effect.condition");
+			return;
+		case "ScheduledZone":
+			if (effect.pulse.primitive === "ApplyStatus") requireCondition(effect.pulse.condition, "effect.pulse.condition");
+			return;
+		case "Clock":
+			// Every tally and threshold writes the acting actor itself.
+			if (targetMode !== "self") {
+				throw behaviorRefusal("effect.primitive 'Clock' requires offered_when.target 'self'", "offered_when.target");
+			}
+			for (const tally of effect.tallies) {
+				if (tally.predicate === undefined && tally.delta === undefined) {
+					throw behaviorRefusal(
+						`effect.tallies[].resource '${tally.resource}' needs \`predicate\` or \`delta\``,
+						"effect.tallies",
+					);
+				}
+				requireResource(tally.resource, "effect.tallies");
+			}
+			for (const threshold of effect.thresholds) {
+				requireCondition(
+					"apply_status" in threshold ? threshold.apply_status : threshold.remove_condition,
+					"effect.thresholds",
+				);
+			}
+			return;
+		case "Spawn":
+		case "Inscribe":
+			if (targetMode === undefined) {
+				throw behaviorRefusal(
+					`effect.primitive '${effect.primitive}' requires offered_when.target 'self' or 'place'`,
+					"offered_when.target",
+				);
+			}
+			// A self-eligible action needs a ModifyResource in its success chain
+			// (MF-VAL-263); for these two only the cost debit provides one.
+			if (targetMode === "self" && params.cost === undefined) {
+				throw behaviorRefusal(
+					`offered_when.target 'self' with effect.primitive '${effect.primitive}' needs a \`cost\` (MF-VAL-263); ` +
+						"or did you mean target 'place'?",
+					"cost",
+				);
+			}
+			if (effect.primitive === "Spawn" && !entityDefExists(manifest, db, effect.entity_def, authorTarget)) {
+				throw behaviorRefusal(
+					`effect.entity_def '${effect.entity_def}' has no matching entity_definitions row ${where}; create it ` +
+						"with spellkave_define_entity_type first",
+					"effect.entity_def",
+				);
+			}
+			return;
+		case "EnvState":
+		case "OutcomeGraph":
+			return;
+	}
+}
+
+/**
+ * The `ActorBehavior` fields of one effect primitive. `clusterRows` picks its row
+ * shape from `shape`; fields a shape does not read are left out or set to "".
+ */
+function behaviorEffectFields(effect: DefineBehaviorParams["effect"]): Partial<ActorBehavior> {
+	switch (effect.primitive) {
+		case "ModifyResource":
+			if (effect.shape !== undefined) {
+				// The area shape: a ForEachActorInRadius body over every actor in `shape`,
+				// gated per actor.
+				return {
+					shape: "aoe",
+					predicateSource: effect.per_target_gate ?? "",
+					// biome-ignore lint/style/noNonNullAssertion: checked in checkBehaviorEffect.
+					deltaSource: effect.delta!,
+					areaShapeId: effect.shape.id,
+					areaShapeParamsJson: shape_params_json(effect.shape.id, JSON.stringify(effect.shape.radius)),
+					// biome-ignore lint/style/noNonNullAssertion: checked in checkBehaviorEffect.
+					aoeResource: effect.resource!,
+				};
+			}
+			// One bare ModifyResource(TargetActor); with `attacks`, compose's multiattack
+			// branch emits one srd/hp write per attack instead.
+			return {
+				shape: "single-target",
+				predicateSource: effect.per_target_gate ?? "",
+				...(effect.attacks !== undefined
+					? { deltaSource: "", attacks: effect.attacks.map((a) => ({ deltaSource: a.delta, label: a.label })) }
+					: {
+							// biome-ignore lint/style/noNonNullAssertion: checked in checkBehaviorEffect.
+							deltaSource: effect.delta!,
+							// biome-ignore lint/style/noNonNullAssertion: checked in checkBehaviorEffect.
+							resourceStateId: effect.resource!,
+						}),
+			};
+		case "ApplyStatus":
+			return {
+				shape: "single-target",
+				predicateSource: effect.per_target_gate ?? "",
+				deltaSource: "",
+				applyCondition: effect.condition,
+			};
+		case "RemoveCondition":
+			return {
+				shape: "single-target",
+				predicateSource: effect.per_target_gate ?? "",
+				deltaSource: "",
+				removeCondition: effect.condition,
+				removeConditionSource: effect.remove_source,
+			};
+		case "Spawn":
+			// No frame write of its own: the success consequence references a Spawn
+			// effect_definitions row that instantiates the blueprint at the caster's node.
+			return {
+				shape: "summon",
+				predicateSource: "",
+				deltaSource: "",
+				summonBlueprint: effect.entity_def,
+				summonAtCaster: true,
+			};
+		case "Inscribe":
+			// compose has no bare-Inscribe shape: single-target supplies the cluster and
+			// its placeholder frame write is replaced after `clusterRows`.
+			return { shape: "single-target", predicateSource: "", deltaSource: "0" };
+		case "EnvState":
+			// compose's env-state shape writes the bool marker Inscribe and its
+			// spatial_state_definitions row (writer_policy world_interaction).
+			return {
+				shape: "env-state",
+				predicateSource: "",
+				deltaSource: "",
+				zoneStateId: effect.env_state_id,
+				envStateValue: effect.env_state_value ?? true,
+				zoneCenterRef: effect.env_state_center === "target" ? "TargetSpatialRef" : "ActorSpatialRef",
+			};
+		case "OutcomeGraph":
+			// The success consequence stays empty; each branch carries its own
+			// consequence, selected by the first true edge guard.
+			return {
+				shape: "outcome-graph",
+				predicateSource: "",
+				deltaSource: "",
+				branches: effect.branches.map((b) => ({
+					node: b.node,
+					guard: b.guard,
+					deltaSource: b.delta,
+					label: b.label,
+					subject: b.subject,
+					resource: b.resource,
+				})),
+			};
+		case "ScheduledZone": {
+			// The cast writes only the zone marker; a ScheduleAutonomyJob re-fires the
+			// separate `<action>/pulse` consequence, a node-local ForEachActorInRadius
+			// whose per-occupant gate is `per_target_gate`.
+			const pulse = effect.pulse;
+			return {
+				shape: "scheduled-zone",
+				predicateSource: effect.per_target_gate ?? "",
+				deltaSource: pulse.primitive === "ModifyResource" ? pulse.delta : "",
+				...(pulse.primitive === "ApplyStatus" ? { applyCondition: pulse.condition } : {}),
+				zoneStateId: effect.zone_state_id,
+				zoneIntensity: effect.zone_intensity,
+				zoneVisibility: effect.zone_visibility,
+				zoneCenterRef: effect.zone_center === "target" ? "TargetSpatialRef" : "ActorSpatialRef",
+				scheduleRepeats: effect.schedule?.repeats,
+				scheduleFrequencyMs: effect.schedule?.frequency_ms,
+				requiresSubjectAlive: effect.schedule?.requires_subject_alive,
+				scheduleSource: effect.schedule?.source,
+			};
+		}
+		case "Clock":
+			// Self-only: tallies are bare ModifyResource(Actor) ordinals, thresholds
+			// node-local ForEachActorInRadius ordinals after them; `per_target_gate`
+			// is the affordance's eligibility gate.
+			return {
+				shape: "clock",
+				predicateSource: effect.per_target_gate ?? "",
+				deltaSource: "",
+				clockTallies: effect.tallies.map((t) => ({ resource: t.resource, predicate: t.predicate, delta: t.delta })),
+				clockThresholds: effect.thresholds.map((t) =>
+					"apply_status" in t
+						? { when: t.when, applyStatus: t.apply_status }
+						: { when: t.when, removeCondition: t.remove_condition, removeConditionSource: t.remove_condition_source },
+				),
+			};
+	}
 }
 
 export const defineBehaviorToolDef = defineTool({
 	contract: DEFINE_BEHAVIOR_TOOL,
 	schema: DEFINE_BEHAVIOR_PARAMS,
-	exampleParams: {
-		bundle: "aoe_blast",
-		id: "firebloom",
-		grant_to: "aoe_blast/caster_1",
-		offered_when: { reach: "same_node" },
-		action_class: "spell",
-		effect: {
-			primitive: "ForEachActorInRadius",
-			shape: { id: "core/area/node_ball", radius: 0 },
-			per_target_gate: "d20 < 13",
-			write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d6" },
-		},
-		description: "Firebloom: AoE blast, flat DEX save DC13 negates, 1d6 damage on a failed save.",
-	},
-	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_BEHAVIOR_PARAMS>) => {
-		// #1968 combat-sim finding A1: `action_class` has NO serde/schema default
-		// on either side of the wire — `action_definition_tag.tag` is a required
-		// Rust `String` (no `#[serde(default)]`), and `tags`'s own doc comment
-		// only widens/replaces the ONE tag `action_class` derives, never supplies
-		// a fallback value for it. TypeBox declaring the param non-Optional is
-		// NOT runtime-enforced here (this file never runs params through a
-		// TypeBox `Value.Check`/Ajv pass before `run` — a caller that bypasses
-		// or skips the tool-declaration JSON Schema, e.g. a raw TS script
-		// spreading a partial object, reaches this line with `action_class`
-		// `undefined`). Left unchecked, `actionTags: params.tags ?? [params.
-		// action_class]` silently becomes `[undefined]`, which `compose.ts`
-		// pushes as an `action_definition_tag` row carrying `tag: undefined` —
-		// `JSON.stringify` then silently DROPS that key, so the manifest commits
-		// in-process and the failure only surfaces at the NEXT call, as an opaque
-		// wasm-level `manifest JSON parse failed: missing field 'tag'` naming
-		// neither this call nor `action_class`. Fail loudly HERE instead, before
-		// any row is generated — a graceful named-param error, never a corrupt
-		// row.
-		if (
-			(params.action_class === undefined ||
-				params.action_class === null ||
-				(typeof params.action_class === "string" && params.action_class.trim() === "")) &&
-			params.tags === undefined
-		) {
-			throw new Error(
-				`${DEFINE_BEHAVIOR_TOOL}: action_class is required — it has no default (the generated ` +
-					"action_definition_tag row needs a real tag value; omitting it would silently corrupt the " +
-					"workspace with a `tag: undefined` row). Pass a class string (e.g. 'spell'), or set `tags` to " +
-					"fully control both the capability_definition_tag AND action_definition_tag row sets instead " +
-					"— the offending param is `action_class`.",
-			);
-		}
-		const bundle = resolveBundle(context, params.bundle, DEFINE_BEHAVIOR_TOOL);
+	run: async (context: AuthorToolContext, params: DefineBehaviorParams) => {
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_BEHAVIOR_TOOL);
 		const manifest = requireManifest(context);
 		const db = currentDb(context);
 		const authorTarget = resolveAuthorTarget(context.target);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 
-		// #1968 finding B4: `grant_to` accepts a single entity_key (unchanged) OR
-		// an array of entity_keys — normalize to an array once, up front. The
-		// FIRST entry stays the sole `caster`/`defaultCaster` the capability/
-		// action/affordance/outcome/consequence cluster is generated against
-		// below (exactly the single-actor pipeline, unchanged) — every OTHER
-		// entry gets its OWN `actor_capabilities` grant + `spatial_niche_
-		// attachments` row after the cluster is built (see the grant-fan-out
-		// block below `commonFields`/`clusterRows`).
-		const grantTo = Array.isArray(params.grant_to) ? params.grant_to : [params.grant_to];
-		if (grantTo.length === 0) {
-			throw new Error(
-				`${DEFINE_BEHAVIOR_TOOL}: grant_to must name at least one entity_key — the offending param is ` +
-					"`grant_to`.",
-			);
-		}
+		// The first `grant_to` entry is the caster the cluster is generated against;
+		// every other entry gets its own grant and niche attachment further down.
+		const grantTo = params.grant_to;
 		const primaryGrantTo = grantTo[0] as string;
+		const effect = params.effect;
+		const targetMode = params.offered_when?.target;
 
-		if (params.effect.primitive !== "ForEachActorInRadius") {
-			throw new Error(
-				`${DEFINE_BEHAVIOR_TOOL}: effect.primitive '${params.effect.primitive}' is unsupported — PoC boundary ` +
-					"(#1968): only 'ForEachActorInRadius' is wired.",
-			);
-		}
-		if (params.offered_when.reach !== "same_node") {
-			throw new Error(
-				`${DEFINE_BEHAVIOR_TOOL}: offered_when.reach '${params.offered_when.reach}' is unsupported — PoC ` +
-					"boundary (#1968): only 'same_node' is wired.",
-			);
-		}
-
-		const writePrimitive = params.effect.write.primitive;
-		const targetMode = params.offered_when.target;
-		const attacksParam = params.effect.write.attacks;
-
-		// #1968 verb-UX round 3 — `def_instance` REQUIRES `bind_to_definition`: an
-		// instance with no bound definition would carry an empty `entity_def_id`,
-		// breaking the very inheritance it exists to prove (mirrors compose.ts's
-		// `b.bindToDefinition ?? ""` fallback, which this call never wants to hit).
+		// An instance with no bound definition would carry an empty entity_def_id.
 		if (params.def_instance !== undefined && params.bind_to_definition === undefined) {
-			throw new Error(
-				`${DEFINE_BEHAVIOR_TOOL}: def_instance requires bind_to_definition (an instance with no bound ` +
-					"definition would carry an empty entity_def_id) — the offending param is `bind_to_definition`.",
+			throw behaviorRefusal(
+				"def_instance requires bind_to_definition (an instance with no bound definition would carry an empty " +
+					"entity_def_id)",
+				"bind_to_definition",
 			);
 		}
-
-		if (writePrimitive === "ModifyResource") {
-			if (targetMode === "place") {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: offered_when.target 'place' with effect.write.primitive 'ModifyResource' ` +
-						"is unsupported — PoC boundary (#1968): place-targeted writes support only 'Spawn'/'Inscribe' " +
-						"(no fixture idiom modifies a resource with neither an actor nor a self target) — the " +
-						"offending param is `effect.write.primitive`.",
-				);
-			}
-			if (attacksParam !== undefined) {
-				// #1968 verb-UX round 3 — MULTIATTACK: single-target only (mirrors
-				// ApplyStatus/RemoveCondition's own PoC boundary), no affordance gate
-				// (each sub-attack self-gates its own roll in `attacks[].delta`), and
-				// `resource`/`delta` are IGNORED (every write targets `srd/hp`, compose.ts's
-				// attacks-branch hardcode) so neither is required nor ref-checked here.
-				if (params.effect.shape !== undefined) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.shape does not apply when effect.write.attacks is set ` +
-							"(Multiattack is single-target only — PoC boundary, #1968) — the offending param is " +
-							"`effect.shape`.",
-					);
-				}
-				if (params.effect.per_target_gate !== undefined) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.per_target_gate does not apply when effect.write.attacks is ` +
-							"set (each sub-attack self-gates its own roll in `attacks[].delta`) — the offending param " +
-							"is `effect.per_target_gate`.",
-					);
-				}
-				if (attacksParam.length === 0) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.attacks must include at least one entry — the ` +
-							"offending param is `effect.write.attacks`.",
-					);
-				}
-			} else {
-				// #1968 verb-UX round 2: effect.shape PRESENT -> aoe (unchanged);
-				// effect.shape OMITTED -> single-target (NEW — see effect.shape's own
-				// doc comment). No further requirement here; both modes need
-				// effect.write.resource/delta, checked next.
-				if (params.effect.write.resource === undefined || params.effect.write.delta === undefined) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.resource and effect.write.delta are required when ` +
-							"effect.write.primitive is 'ModifyResource' — the offending param is `effect.write`.",
-					);
-				}
-				if (!resourceExists(manifest, db, params.effect.write.resource, authorTarget)) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.resource '${params.effect.write.resource}' has no matching ` +
-							`resource_definitions row in the workspace${db ? " or live world" : ""}` +
-							`${authorTarget ? ` or the active ${authorTarget.kind} target` : ""} — this PoC does not ` +
-							"auto-create write-target resources (only cost.pool auto-creates); the offending param is " +
-							"`effect.write.resource`.",
-					);
-				}
-			}
-		} else if (writePrimitive === "ApplyStatus" || writePrimitive === "RemoveCondition") {
-			// #1968 srd-migration round: single-target-only condition writes — the
-			// B9 Hold-Person/Hold-Monster/Bless-family shape (ApplyStatus) and its
-			// inverse, the Lesser-Restoration cleanse shape (RemoveCondition).
-			// Neither is a ForEachActorInRadius body arm today (PoC boundary — no
-			// aoe condition pulse is wired, mirroring the Spawn/Inscribe PoC
-			// boundary above), so `effect.shape` never applies and there is no
-			// `offered_when.target` concept either (both write the ONE TargetActor,
-			// same topology as single-target ModifyResource).
-			if (targetMode === "place") {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: offered_when.target 'place' with effect.write.primitive '${writePrimitive}' ` +
-						"is unsupported — PoC boundary (#1968): place-targeted writes support only 'Spawn'/'Inscribe' " +
-						"(no fixture idiom applies/removes a condition with neither an actor nor a self target) — the " +
-						"offending param is `effect.write.primitive`.",
-				);
-			}
-			if (params.effect.shape !== undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.shape does not apply to effect.write.primitive '${writePrimitive}' ` +
-						"(no aoe condition pulse is wired — PoC boundary, #1968) — the offending param is " +
-						"`effect.shape`.",
-				);
-			}
-			if (params.effect.write.condition === undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.write.condition is required when effect.write.primitive is ` +
-						`'${writePrimitive}' — the offending param is \`effect.write.condition\`.`,
-				);
-			}
-			if (!conditionExists(manifest, db, params.effect.write.condition, authorTarget)) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.write.condition '${params.effect.write.condition}' has no matching ` +
-						`condition_definitions row in the workspace${db ? " or live world" : ""}` +
-						`${authorTarget ? ` or the active ${authorTarget.kind} target` : ""} — this PoC does not ` +
-						"auto-create the condition (use spellkave_define_condition first) — the offending param is " +
-						"`effect.write.condition`.",
-				);
-			}
-		} else if (writePrimitive === "EnvState") {
-			// #1968 verb-UX round 4 — the Darkness/Silence/Fog AMBIENT-EFFECT shape
-			// (compose.ts's "env-state"): single-target-only, same topology as ApplyStatus/
-			// RemoveCondition above (no ForEachActorInRadius body, no `offered_when.target`
-			// concept). `env_state_id` is NEVER pre-checked against an existing
-			// spatial_state_definitions row — this call auto-creates it, mirroring
-			// `cost.pool`'s own auto-create posture (checked below, after the manifest
-			// scaffold, so the def exists by the time clusterRows's env-state branch emits it).
-			if (targetMode === "place") {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: offered_when.target 'place' with effect.write.primitive 'EnvState' is ` +
-						"unsupported — PoC boundary (#1968): place-targeted writes support only 'Spawn'/'Inscribe' (no " +
-						"fixture idiom writes ambient env-state with neither an actor nor a self target) — the " +
-						"offending param is `effect.write.primitive`.",
-				);
-			}
-			if (params.effect.shape !== undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.shape does not apply to effect.write.primitive 'EnvState' (no aoe ` +
-						"env-state pulse is wired — PoC boundary, #1968) — the offending param is `effect.shape`.",
-				);
-			}
-			if (params.effect.write.env_state_id === undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.write.env_state_id is required when effect.write.primitive is ` +
-						"'EnvState' — the offending param is `effect.write.env_state_id`.",
-				);
-			}
-		} else if (writePrimitive === "OutcomeGraph") {
-			// #1968 verb-UX round 4 — the branch-on-outcome shape (compose.ts's
-			// "outcome-graph"): single-target-only, same topology as ApplyStatus/
-			// RemoveCondition/EnvState above. `effect.per_target_gate` never applies — each
-			// branch carries its OWN edge guard in `branches[].guard` instead of one shared
-			// affordance gate (mirrors Multiattack's `attacks[].delta` self-gating posture).
-			if (targetMode === "place") {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: offered_when.target 'place' with effect.write.primitive 'OutcomeGraph' is ` +
-						"unsupported — PoC boundary (#1968): place-targeted writes support only 'Spawn'/'Inscribe' (no " +
-						"fixture idiom branches an outcome graph with neither an actor nor a self target) — the " +
-						"offending param is `effect.write.primitive`.",
-				);
-			}
-			if (params.effect.shape !== undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.shape does not apply to effect.write.primitive 'OutcomeGraph' (no ` +
-						"aoe outcome-graph pulse is wired — PoC boundary, #1968) — the offending param is `effect.shape`.",
-				);
-			}
-			if (params.effect.per_target_gate !== undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.per_target_gate does not apply when effect.write.primitive is ` +
-						"'OutcomeGraph' (each branch self-gates its own edge guard in `branches[].guard`) — the " +
-						"offending param is `effect.per_target_gate`.",
-				);
-			}
-			if (params.effect.write.branches === undefined || params.effect.write.branches.length === 0) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.write.branches must include at least one entry when ` +
-						"effect.write.primitive is 'OutcomeGraph' — the offending param is `effect.write.branches`.",
-				);
-			}
-		} else if (writePrimitive === "ScheduledZone") {
-			// #1968 verb-UX round 5 — the TRUE lingering hazard shape (compose.ts's
-			// "scheduled-zone", ADR-0054): same topology boundary as EnvState/OutcomeGraph
-			// above (no ForEachActorInRadius body on the CAST's OWN consequence, no
-			// `offered_when.target` place concept). `zone_state_id` is auto-created exactly
-			// like EnvState's `env_state_id` (checked below, after the manifest scaffold).
-			// `effect.per_target_gate`, when set, is REUSED for the PULSE's own per-occupant
-			// gate (not the affordance) — see the field's own doc note in the primitive enum.
-			if (targetMode === "place") {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: offered_when.target 'place' with effect.write.primitive 'ScheduledZone' is ` +
-						"unsupported — PoC boundary (#1968): place-targeted writes support only 'Spawn'/'Inscribe' (no " +
-						"fixture idiom schedules a lingering zone with neither an actor nor a self target) — the " +
-						"offending param is `effect.write.primitive`.",
-				);
-			}
-			if (params.effect.shape !== undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.shape does not apply to effect.write.primitive 'ScheduledZone' (the ` +
-						"zone's own pulse is always a FIXED node-local radius, ball_radius 0 — PoC boundary, #1968) — the " +
-						"offending param is `effect.shape`.",
-				);
-			}
-			if (params.effect.write.zone_state_id === undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.write.zone_state_id is required when effect.write.primitive is ` +
-						"'ScheduledZone' — the offending param is `effect.write.zone_state_id`.",
-				);
-			}
-			const pulse = params.effect.write.pulse;
-			if (pulse === undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.write.pulse is required when effect.write.primitive is ` +
-						"'ScheduledZone' (a zone with no pulse body would schedule a job that fires nothing) — the " +
-						"offending param is `effect.write.pulse`.",
-				);
-			}
-			if (pulse.primitive === "ModifyResource") {
-				if (pulse.delta === undefined) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.pulse.delta is required when effect.write.pulse.primitive ` +
-							"is 'ModifyResource' — the offending param is `effect.write.pulse.delta`.",
-					);
-				}
-			} else {
-				// pulse.primitive === "ApplyStatus".
-				if (pulse.condition === undefined) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.pulse.condition is required when ` +
-							"effect.write.pulse.primitive is 'ApplyStatus' — the offending param is " +
-							"`effect.write.pulse.condition`.",
-					);
-				}
-				if (!conditionExists(manifest, db, pulse.condition, authorTarget)) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.pulse.condition '${pulse.condition}' has no matching ` +
-							`condition_definitions row in the workspace${db ? " or live world" : ""}` +
-							`${authorTarget ? ` or the active ${authorTarget.kind} target` : ""} — this PoC does not ` +
-							"auto-create the condition (use spellkave_define_condition first) — the offending param is " +
-							"`effect.write.pulse.condition`.",
-					);
-				}
-			}
-		} else if (writePrimitive === "Clock") {
-			// #1968 finding C2 — the SELF-TARGETED multi-ordinal clock shape
-			// (compose.ts's "clock", the death-saves death-and-dying pattern): a
-			// clock is inherently self-only (there is no "hit others" reading of
-			// it), so — unlike every other primitive above — `offered_when.target`
-			// is REQUIRED to be 'self', never omitted or 'place'. No `effect.shape`
-			// (no aoe geometry); `effect.per_target_gate`, if set, becomes the
-			// AFFORDANCE's own eligibility gate (mirrors single-target's attack-roll
-			// gate reuse of the same field) rather than a per-target body gate —
-			// each threshold carries its OWN `when` instead.
-			if (targetMode !== "self") {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.write.primitive 'Clock' requires offered_when.target: 'self' — a ` +
-						"clock has no 'hit others' reading (every tally/threshold ordinal targets the ACTING actor " +
-						"alone) — the offending param is `offered_when.target`.",
-				);
-			}
-			if (params.effect.shape !== undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.shape does not apply to effect.write.primitive 'Clock' (no aoe ` +
-						"geometry — a clock's radius wrapper is always the fixed node_ball-0, PoC boundary, #1968) — the " +
-						"offending param is `effect.shape`.",
-				);
-			}
-			const tallies = params.effect.write.tallies;
-			if (tallies === undefined || tallies.length === 0) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.write.tallies must include at least one entry when ` +
-						"effect.write.primitive is 'Clock' — the offending param is `effect.write.tallies`.",
-				);
-			}
-			for (const tally of tallies) {
-				if (tally.predicate === undefined && tally.delta === undefined) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.tallies[].resource '${tally.resource}' needs at least ` +
-							"one of `predicate`/`delta` set (predicate alone -> a +1-on-condition tally; delta alone -> a " +
-							"raw capture expression) — the offending param is `effect.write.tallies`.",
-					);
-				}
-				if (!resourceExists(manifest, db, tally.resource, authorTarget)) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.tallies[].resource '${tally.resource}' has no matching ` +
-							`resource_definitions row in the workspace${db ? " or live world" : ""}` +
-							`${authorTarget ? ` or the active ${authorTarget.kind} target` : ""} — this PoC does not ` +
-							"auto-create tally resources (use spellkave_define_resource first) — the offending param is " +
-							"`effect.write.tallies`.",
-					);
-				}
-			}
-			const thresholds = params.effect.write.thresholds;
-			if (thresholds === undefined || thresholds.length === 0) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.write.thresholds must include at least one entry when ` +
-						"effect.write.primitive is 'Clock' — the offending param is `effect.write.thresholds`.",
-				);
-			}
-			for (const threshold of thresholds) {
-				const hasApply = threshold.apply_status !== undefined;
-				const hasRemove = threshold.remove_condition !== undefined;
-				if (hasApply === hasRemove) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.thresholds[].when '${threshold.when}' must set EXACTLY ONE ` +
-							"of `apply_status`/`remove_condition` — the offending param is `effect.write.thresholds`.",
-					);
-				}
-				const conditionId = (threshold.apply_status ?? threshold.remove_condition) as string;
-				if (!conditionExists(manifest, db, conditionId, authorTarget)) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.thresholds[].${hasApply ? "apply_status" : "remove_condition"} ` +
-							`'${conditionId}' has no matching condition_definitions row in the workspace` +
-							`${db ? " or live world" : ""}${authorTarget ? ` or the active ${authorTarget.kind} target` : ""} ` +
-							"— this PoC does not auto-create the condition (use spellkave_define_condition first) — the " +
-							"offending param is `effect.write.thresholds`.",
-					);
-				}
-			}
-		} else {
-			// Spawn / Inscribe.
-			if (targetMode === undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.write.primitive '${writePrimitive}' requires \`offered_when.target\`: ` +
-						"'self' or 'place' — PoC boundary (#1968): only 'ModifyResource' supports the legacy others-in-a-" +
-						"radius default (no `offered_when.target`) — the offending param is `offered_when.target`.",
-				);
-			}
-			if (params.effect.shape !== undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.shape does not apply to effect.write.primitive '${writePrimitive}' ` +
-						"(no actor-radius selection happens for a place/self target) — the offending param is " +
-						"`effect.shape`.",
-				);
-			}
-			if (params.effect.per_target_gate !== undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: effect.per_target_gate does not apply to effect.write.primitive ` +
-						`'${writePrimitive}' (no per-actor body to gate) — the offending param is ` +
-						"`effect.per_target_gate`.",
-				);
-			}
-			if (targetMode === "self" && params.cost === undefined) {
-				throw new Error(
-					`${DEFINE_BEHAVIOR_TOOL}: offered_when.target 'self' with effect.write.primitive '${writePrimitive}' ` +
-						"has no ModifyResource budget resource in its on_success chain and no `cost` was given — self-" +
-						'targeted needs a cost pool — or did you mean target: "place"? (MF-VAL-263, #1968) — the ' +
-						"offending param is `cost`.",
-				);
-			}
-			if (writePrimitive === "Spawn") {
-				if (params.effect.write.entity_def === undefined) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.entity_def is required when effect.write.primitive is ` +
-							"'Spawn' — the offending param is `effect.write.entity_def`.",
-					);
-				}
-				if (!entityDefExists(manifest, db, params.effect.write.entity_def, authorTarget)) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.entity_def '${params.effect.write.entity_def}' does not ` +
-							`resolve to any authored entity_definitions row (workspace${db ? " or live world" : ""}` +
-							`${authorTarget ? ` or the active ${authorTarget.kind} target` : ""}) — this PoC does not ` +
-							"auto-create the blueprint (use spellkave_define_entity_type first) — the offending param " +
-							"is `effect.write.entity_def`.",
-					);
-				}
-			} else {
-				// Inscribe.
-				if (
-					params.effect.write.trace_kind === undefined ||
-					params.effect.write.content === undefined
-				) {
-					throw new Error(
-						`${DEFINE_BEHAVIOR_TOOL}: effect.write.trace_kind and effect.write.content are required when ` +
-							"effect.write.primitive is 'Inscribe' — the offending param is `effect.write`.",
-					);
-				}
-			}
-		}
+		checkBehaviorEffect(params, manifest, db, authorTarget);
 
 		const casterNode = resolveCasterNode(manifest, primaryGrantTo, authorTarget);
-		// #1968 verb-UX round 2: `display_name` overrides the derived 'Cast
-		// <TitleCase id>' — the derivation naively title-cases EVERY word
-		// (`titleCase`'s own doc comment), so a multi-word id containing a
-		// preposition (e.g. 'circle_of_death' -> 'Cast Circle Of Death') needs an
-		// override to match a hand-authored capitalization ('Cast Circle of
-		// Death').
+		// The derived name title-cases every word ('Cast Circle Of Death');
+		// `display_name` overrides it.
 		const displayName = params.display_name ?? `Cast ${titleCase(params.id)}`;
 
-		// Generic, documented PoC defaults — see the tool description: define_behavior
-		// has no bounds/seed params, so a leveled pool's bespoke values (e.g. max
-		// charges) cannot be authored here. `clusterRows` itself never creates this
-		// row (fixture-authoring convention, not this verb's concern) — done BEFORE
-		// the cluster call so the resource exists by the time its frame_write refs it.
+		// `clusterRows` never creates the cost pool, so a missing one is created here
+		// with generic bounds before its debit frame write refers to it.
 		if (params.cost && !resourceExists(manifest, db, params.cost.pool, authorTarget)) {
 			rowArray(manifest, "resource_definitions").push({
 				resource_definition_id: params.cost.pool,
@@ -5142,33 +4838,19 @@ export const defineBehaviorToolDef = defineTool({
 			rowsAdded += 1;
 		}
 
-		// FIX③ (#1968 de-fork): ONE `ActorBehavior` + `clusterRows` replaces the six
-		// hand-assembled row pushes this verb used to carry. `idNamespace: params.bundle`
-		// is what makes the SRD-shaped builder emit `<bundle>/...` ids instead of its
-		// `srd/...` default.
-		// #1968 verb-UX round 2: capability_id/tags are common across every
-		// writePrimitive branch below — `capabilityId` overrides the derived id
-		// (#835 catalog-binding); `tags`, when set, REPLACES the single
-		// `action_class` tag as the authoritative action_definition_tag AND
-		// capability_definition_tag row set (see the params' own doc comments).
-		const commonFields = {
+		// `idNamespace: bundle` makes the SRD-shaped builder emit `<bundle>/...` ids.
+		// Without `tags`, the single action tag is namespaced as
+		// `<bundle>.<action_class>`, which the scaffolded bundle's tag_prefixes
+		// declare (MF-VAL-297/298).
+		const behavior = {
+			key: params.id,
+			displayName,
+			emitCapability: params.emit_capability ?? true,
+			capabilityDescription: params.description,
 			capabilityId: params.capability_id,
 			capabilityTags: params.tags,
-			// tag-vocabulary-declaration change: the legacy-default single tag is
-			// namespaced under the bundle's own dot-namespace
-			// (`<bundle>.<action_class>`) rather than emitted as a bare flat
-			// value — `action_class` alone (e.g. "spell") is exactly the kind of
-			// bundle-unscoped flat tag `docs/data-model-concepts/tagging.md`'s
-			// convention warns against, and `ensureBundleScaffold` above already
-			// declares this bundle's own `tag_prefixes` entry, so the namespaced
-			// form resolves clean of MF-VAL-297/298 instead of every caller that
-			// omits an explicit `tags` override drawing new staged-advisory
-			// warnings against previously-clean content.
 			actionTags: params.tags ?? [`${bundle}.${params.action_class}`],
-			...(params.offered_when.range_m !== undefined ? { rangeM: params.offered_when.range_m } : {}),
-			// #1968 verb-UX round 3 — def-binding is common across every writePrimitive
-			// branch below too (mirrors capabilityId/tags): compose.ts's `bindToDefinition`/
-			// `defInstance` apply regardless of the frame_write body shape.
+			...(params.offered_when?.range_m !== undefined ? { rangeM: params.offered_when.range_m } : {}),
 			...(params.bind_to_definition ? { bindToDefinition: params.bind_to_definition } : {}),
 			...(params.def_instance
 				? {
@@ -5179,332 +4861,16 @@ export const defineBehaviorToolDef = defineTool({
 						},
 					}
 				: {}),
-			// #1968 verb-UX round 4 — the speech-act framing is common across every
-			// writePrimitive branch too (mirrors bindToDefinition/defInstance): it only
-			// touches the outcome_templates row, independent of the frame_write body shape.
 			...(params.communication_speech_act_id
 				? { communicationSpeechActId: params.communication_speech_act_id }
 				: {}),
-			// #1968 B-9: authored PLAYER-facing observation narrative — common across
-			// every writePrimitive branch (same shape as communicationSpeechActId
-			// above): it only touches the outcome_templates row (its `description`
-			// column) as a sibling to `capabilityDescription` above, which stays
-			// operator-only on `capability_definitions`. Omitted → today's
-			// `observation: null` + `observation_gap` behaviour, byte-identical.
 			...(params.observation ? { observation: params.observation } : {}),
-		};
-		let behavior: ActorBehavior;
-		if (writePrimitive === "ModifyResource" && params.effect.shape !== undefined) {
-			// aoe — unchanged (FIX③, #1968 de-fork).
-			const shape = params.effect.shape;
-			const shapeParams = shapeParamsJson(shape.id, shape.radius);
-			behavior = {
-				key: params.id,
-				displayName,
-				emitCapability: params.emit_capability ?? true,
-				capabilityDescription: params.description,
-				...commonFields,
-				shape: "aoe",
-				predicateSource: params.effect.per_target_gate ?? "",
-				// biome-ignore lint/style/noNonNullAssertion: validated above.
-				deltaSource: params.effect.write.delta!,
-				areaShapeId: shape.id,
-				areaShapeParamsJson: shapeParams,
-				// biome-ignore lint/style/noNonNullAssertion: validated above.
-				aoeResource: params.effect.write.resource!,
-				caster: primaryGrantTo,
-				casterNode,
-				selfEligible: targetMode === "self",
-				...(params.cost
-					? { resourceCost: { resource: params.cost.pool, amount: params.cost.amount } }
-					: {}),
-			};
-		} else if (writePrimitive === "ModifyResource") {
-			// single-target (#1968 verb-UX round 2, NEW): effect.shape omitted —
-			// one bare ModifyResource(TargetActor) write, no area-shape geometry, no
-			// actor-radius selection. `clusterRows`'s "single-target" shape is the
-			// SAME builder `author-spell-behavior.ts`/`author-monster-actions.ts`
-			// drive directly (compose.ts) — reused here, not hand-mirrored (`ids()`
-			// already respects `cfg.idNamespace`, so there is nothing left to fork).
-			// MULTIATTACK (#1968 verb-UX round 3, `attacksParam` set): the SAME
-			// single-target shape, but `attacks` replaces `deltaSource` — compose.ts's
-			// `b.attacks` branch takes over the frame_write emission (N self-gating
-			// ModifyResource(TargetActor, "srd/hp", ...) writes) and ignores both
-			// `deltaSource` and `resourceStateId` entirely, so neither is set here.
-			behavior = {
-				key: params.id,
-				displayName,
-				emitCapability: params.emit_capability ?? true,
-				capabilityDescription: params.description,
-				...commonFields,
-				shape: "single-target",
-				predicateSource: params.effect.per_target_gate ?? "",
-				...(attacksParam
-					? {
-							deltaSource: "", // ignored — `attacks` is set.
-							attacks: attacksParam.map((a) => ({ deltaSource: a.delta, label: a.label })),
-						}
-					: {
-							// biome-ignore lint/style/noNonNullAssertion: validated above.
-							deltaSource: params.effect.write.delta!,
-							// biome-ignore lint/style/noNonNullAssertion: validated above.
-							resourceStateId: params.effect.write.resource!,
-						}),
-				caster: primaryGrantTo,
-				casterNode,
-				selfEligible: targetMode === "self",
-				...(params.cost
-					? { resourceCost: { resource: params.cost.pool, amount: params.cost.amount } }
-					: {}),
-			};
-		} else if (writePrimitive === "ApplyStatus") {
-			// #1968 srd-migration round: single-target ApplyStatus — the B9
-			// Hold-Person/Hold-Monster/Bless-family shape. Same topology as
-			// single-target ModifyResource (bare TargetActor write, affordance-gated
-			// via `predicateSource`); only the frame_write op differs (`compose.ts`'s
-			// `b.applyCondition` branch).
-			behavior = {
-				key: params.id,
-				displayName,
-				emitCapability: params.emit_capability ?? true,
-				capabilityDescription: params.description,
-				...commonFields,
-				shape: "single-target",
-				predicateSource: params.effect.per_target_gate ?? "",
-				deltaSource: "", // ignored — applyCondition is set.
-				// biome-ignore lint/style/noNonNullAssertion: validated above.
-				applyCondition: params.effect.write.condition!,
-				caster: primaryGrantTo,
-				casterNode,
-				selfEligible: targetMode === "self",
-				...(params.cost
-					? { resourceCost: { resource: params.cost.pool, amount: params.cost.amount } }
-					: {}),
-			};
-		} else if (writePrimitive === "RemoveCondition") {
-			// #1968 srd-migration round: single-target RemoveCondition — the
-			// Lesser-Restoration cleanse shape, the INVERSE of ApplyStatus (deletes a
-			// matching target_condition row instead of landing one).
-			behavior = {
-				key: params.id,
-				displayName,
-				emitCapability: params.emit_capability ?? true,
-				capabilityDescription: params.description,
-				...commonFields,
-				shape: "single-target",
-				predicateSource: params.effect.per_target_gate ?? "",
-				deltaSource: "", // ignored — removeCondition is set.
-				// biome-ignore lint/style/noNonNullAssertion: validated above.
-				removeCondition: params.effect.write.condition!,
-				removeConditionSource: params.effect.write.remove_source,
-				caster: primaryGrantTo,
-				casterNode,
-				selfEligible: targetMode === "self",
-				...(params.cost
-					? { resourceCost: { resource: params.cost.pool, amount: params.cost.amount } }
-					: {}),
-			};
-		} else if (writePrimitive === "Spawn") {
-			// Brief 26 EffectPrimitive::Spawn (the find_familiar shape,
-			// world-fixtures/srd/base/summon.toml): the cast has NO frame_write of its
-			// own — `clusterRows`'s "summon" shape dispatches an effect_definitions row
-			// (primitives_csv "Spawn") off the success consequence's effect_refs_csv,
-			// instantiating `entity_def` at the CASTER'S OWN node (`summonAtCaster`).
-			behavior = {
-				key: params.id,
-				displayName,
-				emitCapability: params.emit_capability ?? true,
-				capabilityDescription: params.description,
-				...commonFields,
-				shape: "summon",
-				predicateSource: "",
-				deltaSource: "", // ignored for summon — the effect is the Spawn, not a resource delta.
-				// biome-ignore lint/style/noNonNullAssertion: validated above.
-				summonBlueprint: params.effect.write.entity_def!,
-				summonAtCaster: true,
-				caster: primaryGrantTo,
-				casterNode,
-				selfEligible: targetMode === "self",
-				...(params.cost
-					? { resourceCost: { resource: params.cost.pool, amount: params.cost.amount } }
-					: {}),
-			};
-		} else if (writePrimitive === "EnvState") {
-			// #1968 verb-UX round 4 — the Darkness/Silence/Fog AMBIENT-EFFECT shape
-			// (compose.ts's "env-state"): the cast's ONLY write is the bool env-state
-			// marker Inscribe; no actor effect, no pulse. `zoneStateId`/`envStateValue`/
-			// `zoneCenterRef` drive compose.ts's own env-state branch, which ALSO
-			// auto-emits the backing spatial_state_definitions row (writer_policy
-			// "world_interaction") — this verb never pre-checks env_state_id against an
-			// existing definition (mirrors `cost.pool`'s own auto-create).
-			behavior = {
-				key: params.id,
-				displayName,
-				emitCapability: params.emit_capability ?? true,
-				capabilityDescription: params.description,
-				...commonFields,
-				shape: "env-state",
-				predicateSource: "", // ignored for env-state
-				deltaSource: "", // ignored for env-state
-				// biome-ignore lint/style/noNonNullAssertion: validated above.
-				zoneStateId: params.effect.write.env_state_id!,
-				envStateValue: params.effect.write.env_state_value ?? true,
-				zoneCenterRef:
-					params.effect.write.env_state_center === "target"
-						? "TargetSpatialRef"
-						: "ActorSpatialRef",
-				caster: primaryGrantTo,
-				casterNode,
-				selfEligible: targetMode === "self",
-				...(params.cost
-					? { resourceCost: { resource: params.cost.pool, amount: params.cost.amount } }
-					: {}),
-			};
-		} else if (writePrimitive === "OutcomeGraph") {
-			// #1968 verb-UX round 4 — the branch-on-outcome shape (compose.ts's
-			// "outcome-graph"): the cast's success consequence is EMPTY — the action's
-			// outcome invokes a graph whose branches each carry their OWN ModifyResource
-			// consequence, selected by the first true edge guard in array order (mirrors
-			// Melf's Acid Arrow: a miss still deals half damage, which a gated
-			// single-target write cannot express). Each branch defaults to
-			// TargetActor/srd/hp (playable-fighter-l1-20 D-1: byte-identical when a
-			// branch omits `subject`/`resource`) but may name its own write subject
-			// (e.g. 'Actor' — the caster — for a defeat-consequence XP credit) and
-			// resource instead.
-			behavior = {
-				key: params.id,
-				displayName,
-				emitCapability: params.emit_capability ?? true,
-				capabilityDescription: params.description,
-				...commonFields,
-				shape: "outcome-graph",
-				predicateSource: "", // ignored for outcome-graph — each branch self-gates its own guard.
-				deltaSource: "", // ignored — each branch carries its own delta.
-				// biome-ignore lint/style/noNonNullAssertion: validated above (non-empty).
-				branches: params.effect.write.branches!.map((b) => ({
-					node: b.node,
-					guard: b.guard,
-					deltaSource: b.delta,
-					label: b.label,
-					subject: b.subject,
-					resource: b.resource,
-				})),
-				caster: primaryGrantTo,
-				casterNode,
-				selfEligible: targetMode === "self",
-				...(params.cost
-					? { resourceCost: { resource: params.cost.pool, amount: params.cost.amount } }
-					: {}),
-			};
-		} else if (writePrimitive === "ScheduledZone") {
-			// #1968 verb-UX round 5 — the TRUE lingering hazard shape (compose.ts's
-			// "scheduled-zone", ADR-0054): the cast's OWN consequence carries only the
-			// marker Inscribe (`clusterRows` emits it automatically for this shape,
-			// exactly like EnvState's marker); `deltaSource`/`applyCondition` here
-			// describe the SCHEDULED PULSE's body (its own SEPARATE consequence_template,
-			// `<action>/pulse`, that the ScheduleAutonomyJob effect re-fires each round) —
-			// `effect.write.pulse` REUSES ModifyResource/ApplyStatus rather than a new
-			// vocabulary. `effect.per_target_gate` (if set) becomes the pulse's own
-			// per-occupant ForEachActorInRadius gate (the save-negate seam), not an
-			// affordance gate — this shape's affordance is always ungated.
-			// biome-ignore lint/style/noNonNullAssertion: validated above.
-			const pulse = params.effect.write.pulse!;
-			behavior = {
-				key: params.id,
-				displayName,
-				emitCapability: params.emit_capability ?? true,
-				capabilityDescription: params.description,
-				...commonFields,
-				shape: "scheduled-zone",
-				predicateSource: params.effect.per_target_gate ?? "",
-				deltaSource: pulse.primitive === "ModifyResource" ? (pulse.delta ?? "") : "",
-				...(pulse.primitive === "ApplyStatus" ? { applyCondition: pulse.condition } : {}),
-				// biome-ignore lint/style/noNonNullAssertion: validated above.
-				zoneStateId: params.effect.write.zone_state_id!,
-				zoneIntensity: params.effect.write.zone_intensity,
-				zoneVisibility: params.effect.write.zone_visibility,
-				zoneCenterRef:
-					params.effect.write.zone_center === "target" ? "TargetSpatialRef" : "ActorSpatialRef",
-				scheduleRepeats: params.effect.write.schedule?.repeats,
-				scheduleFrequencyMs: params.effect.write.schedule?.frequency_ms,
-				requiresSubjectAlive: params.effect.write.schedule?.requires_subject_alive,
-				scheduleSource: params.effect.write.schedule?.source,
-				caster: primaryGrantTo,
-				casterNode,
-				selfEligible: targetMode === "self",
-				...(params.cost
-					? { resourceCost: { resource: params.cost.pool, amount: params.cost.amount } }
-					: {}),
-			};
-		} else if (writePrimitive === "Clock") {
-			// #1968 finding C2 — the SELF-TARGETED multi-ordinal clock shape
-			// (compose.ts's "clock", the death-saves death-and-dying pattern):
-			// `tallies`/`thresholds` map straight onto `ActorBehavior.clockTallies`/
-			// `clockThresholds` — no hand-mirrored row assembly, the SAME `clusterRows`
-			// builder every other define_behavior branch already drives.
-			// `effect.per_target_gate` becomes the AFFORDANCE's eligibility gate
-			// (`predicateSource`), the same seam single-target's attack-roll gate uses
-			// — validated above to always be self-targeted (targetMode === "self").
-			// biome-ignore lint/style/noNonNullAssertion: validated above (non-empty).
-			const tallies = params.effect.write.tallies!;
-			// biome-ignore lint/style/noNonNullAssertion: validated above (non-empty).
-			const thresholds = params.effect.write.thresholds!;
-			behavior = {
-				key: params.id,
-				displayName,
-				emitCapability: params.emit_capability ?? true,
-				capabilityDescription: params.description,
-				...commonFields,
-				shape: "clock",
-				predicateSource: params.effect.per_target_gate ?? "",
-				deltaSource: "", // ignored for clock — tallies/thresholds carry the writes.
-				clockTallies: tallies.map((t) => ({
-					resource: t.resource,
-					predicate: t.predicate,
-					delta: t.delta,
-				})),
-				clockThresholds: thresholds.map((t) => ({
-					when: t.when,
-					applyStatus: t.apply_status,
-					removeCondition: t.remove_condition,
-					removeConditionSource: t.remove_condition_source,
-				})),
-				caster: primaryGrantTo,
-				casterNode,
-				selfEligible: true, // Clock is always self-eligible (enforced above).
-				...(params.cost
-					? { resourceCost: { resource: params.cost.pool, amount: params.cost.amount } }
-					: {}),
-			};
-		} else {
-			// Inscribe — the raw FrameWriteOp::Inscribe trace idiom
-			// (core/mark/core/pickup/core/drop, world-fixtures/core/base/
-			// affordances.toml): a durable typed footprint, no resource delta, no
-			// companion definition row. `clusterRows` has no shape emitting a BARE
-			// Inscribe with an arbitrary `kind` (its "zone"/"env-state" shapes always
-			// pair the marker with a spatial_state_definitions row — a heavier,
-			// different mechanism this PoC's trace idiom does not need). Drive
-			// "single-target" purely for its capability/outcome/affordance/action
-			// boilerplate (no TargetActor selection actually happens — `predicateSource`
-			// is "" so the affordance is ungated) and OVERRIDE the single generated
-			// frame_write below with the real bare Inscribe.
-			behavior = {
-				key: params.id,
-				displayName,
-				emitCapability: params.emit_capability ?? true,
-				capabilityDescription: params.description,
-				...commonFields,
-				shape: "single-target",
-				predicateSource: "",
-				deltaSource: "0", // placeholder — overridden below, never rendered.
-				caster: primaryGrantTo,
-				casterNode,
-				selfEligible: targetMode === "self",
-				...(params.cost
-					? { resourceCost: { resource: params.cost.pool, amount: params.cost.amount } }
-					: {}),
-			};
-		}
+			...behaviorEffectFields(effect),
+			caster: primaryGrantTo,
+			casterNode,
+			selfEligible: effect.primitive === "Clock" || targetMode === "self",
+			...(params.cost ? { resourceCost: { resource: params.cost.pool, amount: params.cost.amount } } : {}),
+		} as ActorBehavior;
 		const cfg: BehaviorConfig = {
 			bundleId: bundle,
 			manifestPath: "",
@@ -5516,11 +4882,10 @@ export const defineBehaviorToolDef = defineTool({
 		};
 		const generated = clusterRows([behavior], cfg);
 
-		if (writePrimitive === "Inscribe") {
-			// Replace the single-target boilerplate's placeholder ModifyResource(
-			// TargetActor) with the real bare Inscribe at the actor's OWN location
-			// (ActorSpatialRef) — any trailing cost-debit frame_write `clusterRows`
-			// already appended (ordinal 1+) is left untouched.
+		if (effect.primitive === "Inscribe") {
+			// Replace the single-target placeholder ModifyResource(TargetActor) with the
+			// bare Inscribe at the actor's own location; a trailing cost debit (ordinal
+			// 1+) stays as generated.
 			const frameWrites = generated.consequence_frame_writes as Record<string, unknown>[];
 			const first = frameWrites[0];
 			if (first !== undefined) {
@@ -5528,10 +4893,10 @@ export const defineBehaviorToolDef = defineTool({
 					...first,
 					frame_write: {
 						Inscribe: {
-							kind: params.effect.write.trace_kind,
+							kind: effect.trace_kind,
 							location_kind: "binding",
 							location_ref: "ActorSpatialRef",
-							payload_json: params.effect.write.content,
+							payload_json: effect.content,
 						},
 					},
 				};
@@ -5588,7 +4953,7 @@ export const defineBehaviorToolDef = defineTool({
 		// column, so their identity is read off the STALE nodes about to be removed
 		// (their own `outcome_template_id`/`consequence_template_id` fields) — still
 		// exact-match, derived from the id-derivation scheme, not guessed.
-		if (writePrimitive === "OutcomeGraph" && actionId !== undefined) {
+		if (effect.primitive === "OutcomeGraph" && actionId !== undefined) {
 			const graphId = `${actionId}/graph`;
 			const staleNodes = rowArray(manifest, "outcome_graph_nodes").filter(
 				(row) => row.outcome_graph_id === graphId,
@@ -5722,28 +5087,18 @@ export const defineBehaviorToolDef = defineTool({
 		const successId = `${bundle}/${params.action_prefix ?? "cast_"}${params.id}/success`;
 		return commitOrReport(context, manifest, rowsAdded, rowsReplaced, DEFINE_BEHAVIOR_TOOL, (d) => {
 			if (!d.path.includes(successId)) return undefined;
-			if (writePrimitive === "ModifyResource") {
-				const deltaText = params.effect.write.delta ?? "";
-				if (deltaText.length > 0 && d.message.includes(deltaText)) return "effect.write.delta";
-				const gateText = params.effect.per_target_gate;
-				if (gateText !== undefined && gateText.length > 0 && d.message.includes(gateText)) {
-					return "effect.per_target_gate";
-				}
-			} else if (writePrimitive === "Inscribe") {
-				const contentText = params.effect.write.content ?? "";
-				if (contentText.length > 0 && d.message.includes(contentText))
-					return "effect.write.content";
-			} else if (writePrimitive === "ApplyStatus" || writePrimitive === "RemoveCondition") {
-				const conditionText = params.effect.write.condition ?? "";
-				if (conditionText.length > 0 && d.message.includes(conditionText))
-					return "effect.write.condition";
-				const gateText = params.effect.per_target_gate;
-				if (gateText !== undefined && gateText.length > 0 && d.message.includes(gateText)) {
-					return "effect.per_target_gate";
-				}
+			const mentions = (text: string | undefined) => text !== undefined && text.length > 0 && d.message.includes(text);
+			if (effect.primitive === "ModifyResource") {
+				if (mentions(effect.delta)) return "effect.delta";
+				if (mentions(effect.per_target_gate)) return "effect.per_target_gate";
+			} else if (effect.primitive === "Inscribe") {
+				if (mentions(effect.content)) return "effect.content";
+			} else if (effect.primitive === "ApplyStatus" || effect.primitive === "RemoveCondition") {
+				if (mentions(effect.condition)) return "effect.condition";
+				if (mentions(effect.per_target_gate)) return "effect.per_target_gate";
 			}
-			return "effect.write";
-		});
+			return "effect";
+		}, { bundle });
 	},
 });
 
@@ -5814,7 +5169,7 @@ export const defineEntityTypeToolDef = defineTool({
 		initial_capabilities: [{ capability: "aoe_blast/walk" }],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_ENTITY_TYPE_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_ENTITY_TYPE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_ENTITY_TYPE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const entityDefId = qualifyId(bundle, params.id);
@@ -5966,7 +5321,7 @@ export const defineEntityTypeToolDef = defineTool({
 						isArray: true,
 					},
 				]),
-			{ entity_def_id: entityDefId },
+			{ bundle, entity_def_id: entityDefId },
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",
 		);
@@ -5989,7 +5344,7 @@ export const defineRollTableToolDef = defineTool({
 		if (params.entries.length === 0) {
 			throw new Error(`${DEFINE_ROLL_TABLE_TOOL}: \`entries\` must include at least one entry.`);
 		}
-		const bundle = resolveBundle(context, params.bundle, DEFINE_ROLL_TABLE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_ROLL_TABLE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const rollTableId = qualifyId(bundle, params.id);
@@ -6053,7 +5408,7 @@ export const defineRollTableToolDef = defineTool({
 					{ kind: "roll_table_entries", rows: entryRows, param: "entries", isArray: true },
 					{ kind: "roll_table_entry_tag", rows: entryTagRows, param: "entries", isArray: true },
 				]),
-			{ roll_table_id: rollTableId },
+			{ bundle, roll_table_id: rollTableId },
 			"fatal",
 		);
 	},
@@ -6070,7 +5425,7 @@ export const defineModifierTargetToolDef = defineTool({
 		roll_axis: "Actor",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_MODIFIER_TARGET_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_MODIFIER_TARGET_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_MODIFIER_TARGET_TOOL);
 		if (params.shape === "Reference" && params.roll_axis !== undefined) {
 			throw new Error(
 				`${DEFINE_MODIFIER_TARGET_TOOL}: Reference targets cannot set \`roll_axis\`; omit the offending param \`roll_axis\`.`,
@@ -6112,7 +5467,7 @@ export const defineModifierTargetToolDef = defineTool({
 				mapFoldedVerbParam(d, [
 					{ kind: "modifier_target_definitions", rows: [row], param: "target_id", isArray: false },
 				]),
-			{ target_id: params.target_id },
+			{ bundle, target_id: params.target_id },
 			"fatal",
 		);
 	},
@@ -6121,14 +5476,8 @@ export const defineModifierTargetToolDef = defineTool({
 export const defineConditionToolDef = defineTool({
 	contract: DEFINE_CONDITION_TOOL,
 	schema: DEFINE_CONDITION_PARAMS,
-	exampleParams: {
-		bundle: "aoe_blast",
-		id: "burning",
-		description: "Ongoing fire damage from a failed Firebloom save.",
-		tags: ["debuff", "damage_over_time"],
-	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_CONDITION_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_CONDITION_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_CONDITION_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const conditionId = qualifyId(bundle, params.id);
@@ -6327,7 +5676,7 @@ export const defineConditionToolDef = defineTool({
 						isArray: true,
 					},
 				]),
-			{ condition_definition_id: conditionId },
+			{ bundle, condition_definition_id: conditionId },
 			"fatal",
 		);
 	},
@@ -6344,7 +5693,7 @@ export const defineNicheToolDef = defineTool({
 		attachments: [{ node: "aoe_blast/arena/fringe" }],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_NICHE_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_NICHE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_NICHE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const nicheId = qualifyId(bundle, params.id);
@@ -6412,7 +5761,7 @@ export const defineNicheToolDef = defineTool({
 						isArray: true,
 					},
 				]),
-			{ niche_id: nicheId },
+			{ bundle, niche_id: nicheId },
 			"fatal",
 		);
 	},
@@ -6439,7 +5788,7 @@ export const defineAffordanceToolDef = defineTool({
 			);
 		}
 
-		const bundle = resolveBundle(context, params.bundle, DEFINE_AFFORDANCE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_AFFORDANCE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const db = currentDb(context);
@@ -6453,9 +5802,23 @@ export const defineAffordanceToolDef = defineTool({
 					"param is `niche_id`.",
 			);
 		}
-		if (!capabilityExists(manifest, db, params.capability_id, target)) {
+		// No gate is an explicit choice: a blank capability_id is refused, never read as "none".
+		const noGate = params.no_capability_gate === true;
+		const capabilityId = params.capability_id ?? "";
+		if (params.capability_id === "" || noGate === (capabilityId !== "")) {
 			throw new Error(
-				`${DEFINE_AFFORDANCE_TOOL}: capability_id '${params.capability_id}' has no matching ` +
+				`${DEFINE_AFFORDANCE_TOOL}: ` +
+					(params.capability_id === ""
+						? "capability_id '' is refused; omit it and set no_capability_gate true for an affordance without a capability gate"
+						: noGate
+							? `no_capability_gate true and capability_id '${capabilityId}' contradict each other`
+							: "capability_id is required; for an affordance without a capability gate set no_capability_gate true") +
+					" — the offending param is `capability_id`.",
+			);
+		}
+		if (!noGate && !capabilityExists(manifest, db, capabilityId, target)) {
+			throw new Error(
+				`${DEFINE_AFFORDANCE_TOOL}: capability_id '${capabilityId}' has no matching ` +
 					`capability_definitions row in the workspace${db ? " or live world" : ""}` +
 					`${target ? ` or the active ${target.kind} target` : ""} — this verb does not auto-create the ` +
 					"capability (use spellkave_define_capability first) — the offending param is `capability_id`.",
@@ -6476,6 +5839,9 @@ export const defineAffordanceToolDef = defineTool({
 			"outcome_template_id",
 			outcomeId,
 		);
+		const previousGate = stringRows(manifest, "affordance_templates").find(
+			(row) => row.template_id === templateId,
+		)?.capability_id;
 		rowsReplaced += clearRowsByKey(manifest, "affordance_templates", "template_id", templateId);
 
 		const outcomeRow: Record<string, unknown> = {
@@ -6494,13 +5860,16 @@ export const defineAffordanceToolDef = defineTool({
 			template_id: templateId,
 			bundle_id: bundle,
 			niche_id: params.niche_id,
-			capability_id: params.capability_id,
+			capability_id: capabilityId,
 			display_name: displayName,
 			...(gateOnAffordance
 				? { predicate_source: params.predicate_source }
 				: { predicate_bool: true }),
 			outcome_template_id: outcomeId,
 			range_m: params.range_m ?? 0,
+			...(params.accepts_global_storm !== undefined
+				? { accepts_global_storm: params.accepts_global_storm }
+				: {}),
 		};
 		rowArray(manifest, "affordance_templates").push(affordanceRow);
 		rowsAdded += 1;
@@ -6516,7 +5885,15 @@ export const defineAffordanceToolDef = defineTool({
 					{ kind: "outcome_templates", rows: [outcomeRow], param: "id", isArray: false },
 					{ kind: "affordance_templates", rows: [affordanceRow], param: "id", isArray: false },
 				]),
-			{ outcome_template_id: outcomeId, template_id: templateId },
+			{
+				bundle,
+				outcome_template_id: outcomeId,
+				template_id: templateId,
+				...(noGate ? { no_capability_gate: true } : {}),
+				...(typeof previousGate === "string" && previousGate !== capabilityId
+					? { replaced_capability_id: previousGate }
+					: {}),
+			},
 			"fatal",
 		);
 	},
@@ -6533,7 +5910,7 @@ export const defineCapabilityToolDef = defineTool({
 		tags: ["trigger"],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_CAPABILITY_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_CAPABILITY_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_CAPABILITY_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const capabilityId = qualifyId(bundle, params.id);
@@ -6579,7 +5956,7 @@ export const defineCapabilityToolDef = defineTool({
 					{ kind: "capability_definitions", rows: [capabilityRow], param: "id", isArray: false },
 					{ kind: "capability_definition_tag", rows: tagGroup, param: "tags", isArray: true },
 				]),
-			{ capability_id: capabilityId },
+			{ bundle, capability_id: capabilityId },
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",
 		);
@@ -6589,22 +5966,8 @@ export const defineCapabilityToolDef = defineTool({
 export const defineConsequenceToolDef = defineTool({
 	contract: DEFINE_CONSEQUENCE_TOOL,
 	schema: DEFINE_CONSEQUENCE_PARAMS,
-	exampleParams: {
-		bundle: "aoe_blast",
-		id: "trap/plate/success",
-		frame_writes: [
-			{
-				Inscribe: {
-					kind: "trap_triggered",
-					location_kind: "binding",
-					location_ref: "ActorSpatialRef",
-					payload_json: '{"trap":"plate"}',
-				},
-			},
-		],
-	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_CONSEQUENCE_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_CONSEQUENCE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_CONSEQUENCE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const templateId = qualifyId(bundle, params.id);
@@ -6648,7 +6011,7 @@ export const defineConsequenceToolDef = defineTool({
 						isArray: true,
 					},
 				]),
-			{ template_id: templateId },
+			{ bundle, template_id: templateId },
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",
 		);
@@ -6666,7 +6029,7 @@ export const defineActionToolDef = defineTool({
 		display_name: "Trigger Pressure Plate",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_ACTION_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_ACTION_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_ACTION_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const db = currentDb(context);
@@ -6730,7 +6093,7 @@ export const defineActionToolDef = defineTool({
 					{ kind: "action_definitions", rows: [actionRow], param: "id", isArray: false },
 					{ kind: "action_definition_tag", rows: tagGroup, param: "tags", isArray: true },
 				]),
-			{ action_id: actionId },
+			{ bundle, action_id: actionId },
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",
 		);
@@ -6749,7 +6112,7 @@ export const defineSessionToolDef = defineTool({
 		busy_break_pred: "target.has_tag('attack')",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_SESSION_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_SESSION_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_SESSION_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const sessionDefId = qualifyId(bundle, params.id);
@@ -6763,17 +6126,6 @@ export const defineSessionToolDef = defineTool({
 			sessionDefId,
 		);
 
-		// World epoch 3 (MF-VAL-406): grid edges are configured on the
-		// combat_grid_blueprint, and the session row refuses both legacy fields.
-		if (
-			(params.grid_edge_affordance_template_id ?? "") !== "" ||
-			(params.grid_edge_affordance_bindings_json ?? "") !== ""
-		) {
-			throw new Error(
-				`${DEFINE_SESSION_TOOL}: grid_edge_affordance_template_id and grid_edge_affordance_bindings_json are retired (MF-VAL-406). ` +
-					"Set edge_affordance_template_id and edge_affordance_bindings_json on the combat_grid_blueprints row the session references.",
-			);
-		}
 		const sessionRow: Record<string, unknown> = {
 			session_def_id: sessionDefId,
 			bundle_id: bundle,
@@ -6810,7 +6162,7 @@ export const defineSessionToolDef = defineTool({
 				mapFoldedVerbParam(d, [
 					{ kind: "session_definitions", rows: [sessionRow], param: "id", isArray: false },
 				]),
-			{ session_def_id: sessionDefId },
+			{ bundle, session_def_id: sessionDefId },
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",
 		);
@@ -6820,16 +6172,8 @@ export const defineSessionToolDef = defineTool({
 export const defineActionVerbToolDef = defineTool({
 	contract: DEFINE_ACTION_VERB_TOOL,
 	schema: DEFINE_ACTION_VERB_PARAMS,
-	exampleParams: {
-		bundle: "aoe_blast",
-		id: "trap/plate/inspect",
-		required_capability: "aoe_blast/trigger/plate",
-		niche_id: "aoe_blast/trap/plate",
-		display_name: "Inspect Pressure Plate",
-		predicate_source: 'target.state("aoe_blast/plate_disarmed") == false',
-	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_ACTION_VERB_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_ACTION_VERB_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_ACTION_VERB_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const db = currentDb(context);
@@ -6846,6 +6190,12 @@ export const defineActionVerbToolDef = defineTool({
 					`${target ? ` or the active ${target.kind} target` : ""} — this verb does not auto-create the ` +
 					"capability (use spellkave_define_capability first) — the offending param is " +
 					"`required_capability`.",
+			);
+		}
+		if (params.no_capability_gate === true && (params.affordance_capability_id ?? "") !== "") {
+			throw new Error(
+				`${DEFINE_ACTION_VERB_TOOL}: no_capability_gate true and affordance_capability_id ` +
+					`'${params.affordance_capability_id}' contradict each other — the offending param is \`no_capability_gate\`.`,
 			);
 		}
 		if (
@@ -6885,6 +6235,22 @@ export const defineActionVerbToolDef = defineTool({
 		const spendsChannelOnAffordance =
 			params.spends_channel !== undefined &&
 			(spendsChannelPlacement === "affordance" || spendsChannelPlacement === "both");
+
+		// A repeat call rewrites both gates; the answer names each earlier one it changed, from
+		// the scratch row or else a target row an apply replaces (not an include's or a
+		// dependency's), when the target can be read.
+		const earlier = (kind: string, key: string, id: string, field: string): unknown => {
+			const own = stringRows(manifest, kind).find((r) => r[key] === id);
+			if (own !== undefined) return own[field];
+			try {
+				return (target?.ownRows?.(kind) ?? target?.lookup(kind))?.find((r) => r[key] === id)?.[field];
+			} catch (error) {
+				if (error instanceof AuthorTargetUnreadableError) return undefined;
+				throw error;
+			}
+		};
+		const previousRequired = earlier("action_definitions", "action_id", actionId, "required_capability");
+		const previousAffordanceGate = earlier("affordance_templates", "template_id", affordanceId, "capability_id");
 
 		// #1968 workspace idempotency: clear every one of the four rows + their
 		// satellites, scoped to THIS call's own derived ids, BEFORE pushing the
@@ -6952,7 +6318,8 @@ export const defineActionVerbToolDef = defineTool({
 			template_id: affordanceId,
 			bundle_id: bundle,
 			niche_id: params.niche_id,
-			capability_id: params.affordance_capability_id ?? requiredCapability,
+			capability_id:
+				params.no_capability_gate === true ? "" : (params.affordance_capability_id ?? requiredCapability),
 			display_name: displayName,
 			...(gateOnAffordance
 				? { predicate_source: params.predicate_source }
@@ -7018,10 +6385,19 @@ export const defineActionVerbToolDef = defineTool({
 					},
 				]),
 			{
+				bundle,
 				action_id: actionId,
 				outcome_template_id: outcomeId,
 				template_id: affordanceId,
 				consequence_template_id: consequenceId,
+				...(affordanceRow.capability_id === "" ? { no_capability_gate: true } : {}),
+				...(typeof previousRequired === "string" && previousRequired !== requiredCapability
+					? { replaced_required_capability: previousRequired }
+					: {}),
+				...(typeof previousAffordanceGate === "string" &&
+				previousAffordanceGate !== affordanceRow.capability_id
+					? { replaced_affordance_capability_id: previousAffordanceGate }
+					: {}),
 			},
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",
@@ -7238,13 +6614,13 @@ function missingNicheAttachmentWarnings(
 		.filter((n) => !attached.has(n))
 		.map(
 			(n) =>
-				`WARNING (#1968 A2): niche '${n}' authored via ${WRITE_ROWS_TOOL} (kind '${kind}') has no ` +
-				"spatial_niche_attachments row in the workspace or target — r_manipulate will never select this " +
-				"row on any actor's node until one is authored (spellkave_define_behavior grants this " +
-				"automatically; spellkave_write_rows does not, by design — it has no caster node to attach " +
+				`WARNING: niche '${n}' authored via ${WRITE_ROWS_TOOL} (kind '${kind}') has no ` +
+				"spatial_niche_attachments row in the workspace or target, so manipulation never selects this " +
+				"row on any actor's node until one is authored (spellkave_define_behavior adds it " +
+				"automatically; spellkave_write_rows does not, as it has no caster node to attach " +
 				"against). Author one via spellkave_write_rows (kind: 'spatial_niche_attachments') before relying " +
-				`on this ${kind === "action_definitions" ? "action" : "affordance"} — see "` +
-				'spellkave_write_rows and spatial niche attachments" in getting-started-with-verbs.md.',
+				`on this ${kind === "action_definitions" ? "action" : "affordance"}; see spellkave_docs ` +
+				"doc=getting-started-with-verbs section='spellkave_write_rows and spatial niche attachments'.",
 		);
 }
 
@@ -7383,7 +6759,7 @@ export const setMetadataToolDef = defineTool({
 		}
 		const needsBundle = updates.some((update) => update.target !== "manifest");
 		const bundle = needsBundle
-			? resolveBundle(context, params.bundle, SET_METADATA_TOOL)
+			? requireWriteBundle(context, params.bundle, SET_METADATA_TOOL)
 			: undefined;
 		const authorTarget = resolveAuthorTarget(context.target);
 		let rowsAdded = 0;
@@ -7510,27 +6886,26 @@ export const setMetadataToolDef = defineTool({
 			rowsReplaced,
 			SET_METADATA_TOOL,
 			(d) => (d.path.startsWith("metadata") ? "updates" : undefined),
-			{ updates: updates.length },
+			{ ...(bundle === undefined ? {} : { bundle }), updates: updates.length },
 			"fatal",
 		);
 	},
 });
 
+/**
+ * The answer field naming what a write_rows call wrote: `bundle` for one
+ * bundle, `bundles` (sorted) for several, nothing when no written row carries
+ * a bundle_id.
+ */
+function writtenBundleField(ids: readonly string[]): { bundle?: string; bundles?: string[] } {
+	if (ids.length === 0) return {};
+	if (ids.length === 1) return { bundle: ids[0] };
+	return { bundles: [...ids].sort() };
+}
+
 export const writeRowsToolDef = defineTool({
 	contract: WRITE_ROWS_TOOL,
 	schema: WRITE_ROWS_PARAMS,
-	exampleParams: {
-		bundle: "aoe_blast",
-		kind: "capability_definition_tag",
-		rows: [
-			{
-				capability_id: "aoe_blast/trigger/plate",
-				tag: "hazard",
-				bundle_id: "aoe_blast",
-				source: "manifest",
-			},
-		],
-	},
 	run: async (context: AuthorToolContext, params: Static<typeof WRITE_ROWS_PARAMS>) => {
 		const rowKinds = manifestRowKinds();
 		const kindInfo = rowKinds.get(params.kind);
@@ -7545,7 +6920,7 @@ export const writeRowsToolDef = defineTool({
 			throw new Error(`${WRITE_ROWS_TOOL}: \`rows\` must include at least one row.`);
 		}
 
-		const bundle = resolveBundle(context, params.bundle, WRITE_ROWS_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, WRITE_ROWS_TOOL);
 		const manifest = requireManifest(context);
 		// `kind === "bundles"`: the caller IS authoring the `[[bundles]]` header
 		// itself (e.g. a foundational bundle like `core`, whose `depends_on` must
@@ -7559,7 +6934,8 @@ export const writeRowsToolDef = defineTool({
 		// `packages/spellkave-srd-cc/ledger/findings.md`) — this raw-row
 		// escape hatch remains available for direct `[[bundles]]` row access
 		// (e.g. a caller already assembling a full row object generically).
-		let rowsAdded = params.kind === "bundles" ? 0 : ensureBundleScaffold(manifest, bundle);
+		const scaffolded = params.kind === "bundles" ? 0 : ensureBundleScaffold(manifest, bundle);
+		let rowsAdded = scaffolded;
 		let rowsReplaced = 0;
 		const naturalKeyField = ROW_KIND_NATURAL_KEY[params.kind];
 		// sk-jay0.7.174.30: ADR-0146 gave every one of these satellite/junction
@@ -7577,11 +6953,15 @@ export const writeRowsToolDef = defineTool({
 		const storageKeyFields =
 			naturalKeyField === undefined ? ROW_KIND_STORAGE_KEY[params.kind] : undefined;
 		const rows = params.rows as Record<string, unknown>[];
+		// The bundles this call writes rows of: its own rows' bundle_id, and the
+		// header the scaffold above may have added.
+		const writtenBundles = new Set<string>(scaffolded > 0 ? [bundle] : []);
 		for (const row of rows) {
 			const finalRow: Record<string, unknown> =
 				kindInfo.hasBundleId && row.bundle_id === undefined
 					? { ...row, bundle_id: bundle }
 					: { ...row };
+			if (typeof finalRow.bundle_id === "string") writtenBundles.add(finalRow.bundle_id);
 			// #1968 workspace idempotency: upsert by natural key where this kind has
 			// one — `rowArray` is re-fetched fresh (not a captured reference) since
 			// `clearRowsByKey` may replace `manifest[kind]` with a new filtered array.
@@ -7625,7 +7005,7 @@ export const writeRowsToolDef = defineTool({
 			rowsReplaced,
 			WRITE_ROWS_TOOL,
 			(d) => mapWriteRowsParam(d, params.kind, rows),
-			extra,
+			{ ...writtenBundleField([...writtenBundles]), ...extra },
 			// "fatal": write_rows reproduces EXISTING kernel/substrate content, which
 			// may already carry accepted, informational warnings (see commitOrReport's
 			// doc comment) — matching the REAL r_apply_world_manifest admission
@@ -7701,7 +7081,7 @@ export const defineBundleToolDef = defineTool({
 				mapFoldedVerbParam(d, [
 					{ kind: "bundles", rows: [bundleRow], param: "bundle_id", isArray: false },
 				]),
-			{ bundle_id: params.bundle_id },
+			{ bundle: params.bundle_id },
 			// "fatal": this verb generates the SAME kernel/substrate vocabulary
 			// (the bundle header) the write_rows escape hatch it replaces already
 			// authors under blockOn: "fatal" — matching the REAL
@@ -7722,7 +7102,7 @@ export const defineTraceKindToolDef = defineTool({
 		places: [{ node: "kavemouth/tomb/entrance" }],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_TRACE_KIND_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_TRACE_KIND_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_TRACE_KIND_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const kindId = qualifyId(bundle, params.id);
@@ -7768,14 +7148,13 @@ export const defineTraceKindToolDef = defineTool({
 					},
 					{ kind: "place_node_traces", rows: placeRows, param: "places", isArray: true },
 				]),
-			{ kind_id: kindId },
+			{ bundle, kind_id: kindId },
 			"fatal",
 		);
 	},
 });
 
 export {
-	ANNOTATE_PLACE_TOOL,
 	APPLY_MANIFEST_DELTA_TOOL,
 	ATTACH_MAP_LAYER_TOOL,
 	AUTHOR_PLACE_TOOL,
@@ -7805,8 +7184,7 @@ export {
 	LINK_PLACES_TOOL,
 	MAP_GRAPH_TOOL,
 	NOTE_DOC_GAP_TOOL,
-	PLACE_ACTOR_TOOL,
-	PLACE_ENTITY_TOOL,
+	PLACE_TOOL,
 	QUERY_TOOL,
 	SET_METADATA_TOOL,
 	SET_MOVEMENT_DEFAULT_TOOL,

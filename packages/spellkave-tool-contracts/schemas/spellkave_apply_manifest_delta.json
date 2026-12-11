@@ -5,9 +5,10 @@
 	"properties": {
 		"toml": {
 			"type": "string",
-			"description": "Optional escape hatch: a full manifest-delta TOML string to flush. Omit to commit the active workspace scratch (workspace.readToml) — the normal transaction end after write verbs. Pass only when applying an external/ad-hoc delta that is not the scratch pad.",
+			"description": "Manifest TOML to send instead of the scratch workspace.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

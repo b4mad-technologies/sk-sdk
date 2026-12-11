@@ -22,8 +22,10 @@ The HTTP gateway and local stdio server project the session's tool roster. See t
 
 Both transports also register these supplemental tools:
 
-- `spellkave_docs` — Modding Docs
+- `spellkave_docs` — Modding Docs for a session whose roster holds it (AUTHOR), Spellkave Help with only the player pages for any other roster or none. A hosted docs call is answered without asking for the roster, so it still reads every page.
 - `spellkave_feedback` — Spellkave Feedback
+
+The local stdio server in `on-demand` tool loading also registers `spellkave_load_tools` (Load tools) for an AUTHOR roster. The HTTP gateway always lists every tool.
 
 ## HTTP endpoints
 
@@ -103,8 +105,11 @@ Map and OSM reads use the authenticated caller through session map ports. There 
 
 `--profile <name>` — Selects the persona profile used for the stdio session.
 
+`--tool-loading <mode>` — Selects AUTHOR tool loading: `all` (default) lists every tool; `on-demand` starts with the core tools and a loader for the other groups.
+
 | Variable | Purpose |
 | --- | --- |
+| `SPELLKAVE_AUTHOR_TOOL_LOADING` | AUTHOR tool loading when `--tool-loading` is omitted: `all` (default) or `on-demand`. `on-demand` lists the core tools and `spellkave_load_tools`; the other AUTHOR tools stay disabled until it loads their group. |
 | `SPELLKAVE_PLAYER_PROFILE` | Profile name when `--profile` is omitted. If both are absent, the worktree must contain exactly one profile. |
 | `SPELLKAVE_FEEDBACK_GH_REPO` | GitHub repository for feedback through the local `gh` CLI, with JSONL fallback. |
 | `SPELLKAVE_IMAGE_TAG` | Deployment revision reported by the MCP server and included in gateway feedback. |

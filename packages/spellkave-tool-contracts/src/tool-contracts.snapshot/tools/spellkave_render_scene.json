@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_render_scene",
 	"label": "Render scene",
-	"description": "Render a spellkave-scene/v1 data package, values and dependency TOML payloads into validated ordinary manifests and deterministic setup keys. Offline render never mutates or proves live admission. On a caller connection, preview pins a complete empty blueprint and the selected caller/world. Hosted calls accept payloads, never filesystem paths or executable packages.",
+	"description": "Turn a scene package (a blueprint place graph plus figure groups) into a plan for one run: a copy of the blueprint at an anchor node, then figures, keyed under '<bundle_id>/<setup_name>'. It validates both phases offline against the dependency TOML and writes nothing; an invalid field throws, naming it. On a live caller connection serving scene sources it also requires the world's blueprint to be complete and empty, else throws, and pins caller and world in plan.source_review; only such a plan can be staged. The answer is ok with plan. spellkave_docs doc=parameterized-scenes shows a package and the workflow.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -14,20 +14,25 @@
 			"package": {
 				"type": "object",
 				"patternProperties": {
-					"^.*$": {}
+					"^.*$": {
+						"description": "A package field."
+					}
 				},
-				"description": "Resolved spellkave-scene/v1 data package; no executable templates or filesystem paths."
+				"description": "Exactly: format 'spellkave-scene/v1', id, version, bundle_id (owner of the run), blueprint_id, dependencies (bundle ids) and figures (key, entity_def_id, node_local_id, name, kind, default_count, max_count)."
 			},
 			"values": {
 				"type": "object",
 				"patternProperties": {
-					"^.*$": {}
+					"^.*$": {
+						"description": "A value."
+					}
 				},
-				"description": "Data values: anchor_id, optional bearing_deg and counts."
+				"description": "anchor_id (a dependency place node), optional bearing_deg and counts per figure key, e.g. {\"anchor_id\": \"catalog/room/entry\", \"counts\": {\"targets\": 2}}."
 			},
 			"setup_name": {
 				"type": "string",
-				"pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+				"pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+				"description": "Name of this run, e.g. 'trial-b'; a name whose graph or figure keys the dependencies already hold is refused."
 			},
 			"dependencies": {
 				"type": "array",
@@ -35,12 +40,13 @@
 					"type": "string"
 				},
 				"maxItems": 32,
-				"description": "Resolved dependency TOML payloads for offline validation."
+				"description": "TOML text of each bundle in package.dependencies, at most 1,048,576 characters each, holding the blueprint, anchor and entity definitions."
 			}
 		},
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "scenes",
 	"roles": [
 		"AUTHOR"
 	],

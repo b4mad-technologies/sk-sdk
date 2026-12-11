@@ -1,13 +1,13 @@
 {
 	"name": "spellkave_set_metadata",
 	"label": "Set Metadata",
-	"description": "Set open metadata with one flat target/key/value update or an explicit atomic updates batch. target 'manifest' replaces one root metadata key, target 'namespace' registers one namespace, and target {kind, ref} upserts one object annotation. Attachment identity follows live admission: target_kind + target_ref + namespace + bundle_id; source and payload are replaced on a repeat call. The shared validator owns namespace payload semantics and admitted target kinds.",
+	"description": "Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added (an added header included), rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.",
 	"parameters": {
 		"type": "object",
 		"properties": {
 			"bundle": {
 				"type": "string",
-				"description": "Owning bundle for namespace and attachment updates. Omit to use context.defaultBundle; manifest updates need none."
+				"description": "Bundle that owns the namespaces and annotations this call writes; 'manifest' updates need none. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
 			},
 			"target": {
 				"anyOf": [
@@ -28,36 +28,36 @@
 						"properties": {
 							"kind": {
 								"type": "string",
-								"description": "An admitted metadata target kind. The shared manifest validator owns the current vocabulary; unsupported values fail at commit."
+								"description": "Target kind, e.g. 'place_node', 'place_edge' or 'place_graph'."
 							},
 							"ref": {
 								"type": "string",
-								"description": "The admitted target's stable id/ref."
+								"description": "Stable id of the target, e.g. node id 'mymod/shrine' or edge key 'mymod/a->mymod/b'."
 							}
 						},
 						"additionalProperties": false
 					}
 				],
-				"description": "Singleton form: 'manifest' for a top-level [metadata] key, 'namespace' to register a namespace, or {kind, ref} to attach metadata to an admitted target. Omit when passing updates[]."
+				"description": "One update: 'manifest' for a top-level [metadata] key, 'namespace' to register a namespace, or {kind, ref} to annotate one target. Give target, key and value together, or updates[] instead."
 			},
 			"key": {
 				"type": "string",
-				"description": "Singleton form: the top-level [metadata] key, or the metadata namespace for a registration or attachment."
+				"description": "The root [metadata] key for 'manifest'; otherwise the namespace, e.g. 'terrain.hint'."
 			},
 			"value": {
-				"description": "Singleton form: a JSON-compatible scalar, array, or object for target 'manifest'; {audience, description?} for target 'namespace'; an open metadata object for an attachment target."
+				"description": "For 'manifest' any JSON value; for 'namespace' {audience, description?, on_demand?}; for {kind, ref} a JSON object. Non-finite numbers are refused."
 			},
 			"source": {
 				"type": "string",
-				"description": "Attachment source for the singleton attachment form; defaults to 'manifest'."
+				"description": "Source recorded on the annotation; defaults to 'manifest'."
 			},
 			"audience": {
 				"type": "string",
-				"description": "Singleton attachment form: registers an absent namespace in this atomic call; never defaults."
+				"description": "Registers the namespace if needed, e.g. 'public'; a registered one must be this bundle's with this audience. In updates[], once per namespace."
 			},
 			"description": {
 				"type": "string",
-				"description": "Singleton attachment form: optional description when this call registers the namespace."
+				"description": "Description stored on the namespace this call registers; needs audience."
 			},
 			"updates": {
 				"type": "array",
@@ -77,10 +77,10 @@
 								},
 								"key": {
 									"type": "string",
-									"description": "Top-level [metadata] key to replace."
+									"description": "Top-level [metadata] key to replace; other root keys stay as they are."
 								},
 								"value": {
-									"description": "A JSON-compatible scalar, array, or object. Open metadata has no shared docs/UI schema."
+									"description": "Any JSON value: scalar, array or object; a reserved root key such as 'profile' keeps its manifest rules. Non-finite numbers are refused."
 								}
 							},
 							"additionalProperties": false
@@ -99,7 +99,7 @@
 								},
 								"key": {
 									"type": "string",
-									"description": "Namespace to register, e.g. 'mymod.hints'."
+									"description": "Namespace to register or update, e.g. 'mymod.hints'. A namespace another bundle owns is refused."
 								},
 								"value": {
 									"type": "object",
@@ -109,17 +109,19 @@
 									"properties": {
 										"audience": {
 											"type": "string",
-											"description": "Explicit namespace audience; no implicit default."
+											"description": "Audience stored on the registration, e.g. 'public', 'owned' or a capability id such as 'frontier.apply_manifest'; spellkave_docs doc=metadata-attachments describes who may read each."
 										},
 										"description": {
-											"type": "string"
+											"type": "string",
+											"description": "Description stored on the namespace registration."
 										},
 										"on_demand": {
 											"type": "boolean",
-											"description": "ADR-0130: reference content (rules text, creation data, docs) delivered only to a client that subscribes public_reference_metadata, never to a play session on connect. Defaults to false (kernel default) when omitted."
+											"description": "Stored as on_demand on the registration and left out when omitted; doc metadata-attachments describes how clients receive on-demand namespaces."
 										}
 									},
-									"additionalProperties": false
+									"additionalProperties": false,
+									"description": "The whole registration: audience, description and on_demand. It replaces the stored one, so an omitted description or on_demand is dropped."
 								}
 							},
 							"additionalProperties": false
@@ -141,37 +143,40 @@
 									"properties": {
 										"kind": {
 											"type": "string",
-											"description": "An admitted metadata target kind. The shared manifest validator owns the current vocabulary; unsupported values fail at commit."
+											"description": "Target kind, e.g. 'place_node', 'place_edge' or 'place_graph'."
 										},
 										"ref": {
 											"type": "string",
-											"description": "The admitted target's stable id/ref."
+											"description": "Stable id of the target, e.g. node id 'mymod/shrine' or edge key 'mymod/a->mymod/b'."
 										}
 									},
-									"additionalProperties": false
+									"additionalProperties": false,
+									"description": "The target to annotate: one row, such as a place node, place edge or place graph."
 								},
 								"key": {
 									"type": "string",
-									"description": "Registered metadata namespace for this annotation."
+									"description": "Namespace of the annotation, e.g. 'terrain.hint'. It must be registered already unless audience is given."
 								},
 								"value": {
 									"type": "object",
 									"patternProperties": {
-										"^.*$": {}
+										"^.*$": {
+											"description": "One metadata entry: any JSON value."
+										}
 									},
-									"description": "An open JSON-compatible metadata object. Values are authored unchanged: this shared tool does not reserve a docs, UI, or ruleset schema."
+									"description": "The annotation as a JSON object, stored unchanged. Non-finite numbers are refused."
 								},
 								"source": {
 									"type": "string",
-									"description": "Attachment source; defaults to 'manifest'."
+									"description": "Source recorded on the annotation; defaults to 'manifest'."
 								},
 								"audience": {
 									"type": "string",
-									"description": "Registers an absent namespace in this atomic call; never defaults."
+									"description": "Registers the namespace if needed, e.g. 'public'; a registered one must be this bundle's with this audience. In updates[], once per namespace."
 								},
 								"description": {
 									"type": "string",
-									"description": "Optional description when this call registers the namespace."
+									"description": "Description stored on the namespace this call registers; needs audience."
 								}
 							},
 							"additionalProperties": false
@@ -179,12 +184,13 @@
 					]
 				},
 				"minItems": 1,
-				"description": "Explicit atomic batch. Do not combine with singleton target/key/value fields; every update is validated before anything persists."
+				"description": "Several updates, each shaped like one target/key/value update with its own source, audience and description. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation."
 			}
 		},
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "map",
 	"roles": [
 		"AUTHOR"
 	],

@@ -593,7 +593,7 @@
 | `fields` | `derived` |
 | `fields[]` | `derived` |
 | `refs` | `derived` |
-| `target` | `derived` |
+| `source` | `derived` |
 | `schema` | `derived` |
 
 ### spellkave_eval
@@ -619,7 +619,7 @@
 | `output_type` | `derived` |
 | `output_dir` | `derived` |
 | `output_name` | `derived` |
-| `target` | `derived` |
+| `source` | `derived` |
 
 ### spellkave_declare_inexpressible
 
@@ -643,6 +643,7 @@
 | `substrate` | `derived` |
 | `parent_graph_id` | `derived` |
 | `origin_cell_res10` | `derived` |
+| `place_graph_id` | `derived` |
 | `bearing` | `derived` |
 | `metres_per_unit` | `derived` |
 | `display_name` | `derived` |
@@ -653,7 +654,6 @@
 | `nodes[].x` | `derived` |
 | `nodes[].y` | `derived` |
 | `nodes[].elevation` | `derived` |
-| `nodes[].cell_res10` | `derived` |
 | `nodes[].description` | `derived` |
 | `nodes[].extent_shape_id` | `derived` |
 | `nodes[].extent_params_json` | `derived` |
@@ -671,10 +671,6 @@
 | `to` | `derived` |
 | `bidirectional` | `derived` |
 | `substrate_crossing` | `derived` |
-| `portal` | `derived` |
-| `affordance_template_id` | `derived` |
-| `bindings_json` | `derived` |
-| `door` | `derived` |
 | `description` | `derived` |
 | `cell_anchor` | `derived` |
 
@@ -727,20 +723,6 @@
 | `license_url` | `derived` |
 | `source_url` | `derived` |
 
-### spellkave_annotate_place
-
-| Field | Source |
-| --- | --- |
-| `bundle` | `derived` |
-| `target_kind` | `derived` |
-| `target_ref` | `derived` |
-| `terrain` | `derived` |
-| `terrain[]` | `derived` |
-| `payload` | `derived` |
-| `payload{^.*$}` | `derived` |
-| `namespace` | `derived` |
-| `h3_origin_res10` | `derived` |
-
 ### spellkave_define_resource
 
 | Field | Source |
@@ -757,11 +739,12 @@
 | `tags` | `derived` |
 | `tags[]` | `derived` |
 
-### spellkave_place_entity
+### spellkave_place
 
 | Field | Source |
 | --- | --- |
 | `bundle` | `derived` |
+| `as` | `derived` |
 | `kind` | `derived` |
 | `entity_def` | `derived` |
 | `at` | `derived` |
@@ -772,21 +755,6 @@
 | `resources[].value` | `derived` |
 | `tags` | `derived` |
 | `tags[]` | `derived` |
-| `placements` | `derived` |
-| `placements[]` | `derived` |
-| `placements[].at` | `derived` |
-| `placements[].count` | `derived` |
-| `placements[].resources` | `derived` |
-| `placements[].resources[]` | `derived` |
-| `placements[].resources[].resource` | `derived` |
-| `placements[].resources[].value` | `derived` |
-| `placements[].key_prefix` | `derived` |
-| `placements[].entity_key` | `derived` |
-| `placements[].name` | `derived` |
-| `placements[].name_prefix` | `derived` |
-| `placements[].quantity` | `derived` |
-| `placements[].tags` | `derived` |
-| `placements[].tags[]` | `derived` |
 | `description` | `derived` |
 | `key_prefix` | `derived` |
 | `entity_key` | `derived` |
@@ -800,43 +768,6 @@
 | --- | --- |
 | `entity_key` | `derived` |
 
-### spellkave_place_actor
-
-| Field | Source |
-| --- | --- |
-| `bundle` | `derived` |
-| `kind` | `derived` |
-| `entity_def` | `derived` |
-| `at` | `derived` |
-| `count` | `derived` |
-| `resources` | `derived` |
-| `resources[]` | `derived` |
-| `resources[].resource` | `derived` |
-| `resources[].value` | `derived` |
-| `tags` | `derived` |
-| `tags[]` | `derived` |
-| `placements` | `derived` |
-| `placements[]` | `derived` |
-| `placements[].at` | `derived` |
-| `placements[].count` | `derived` |
-| `placements[].resources` | `derived` |
-| `placements[].resources[]` | `derived` |
-| `placements[].resources[].resource` | `derived` |
-| `placements[].resources[].value` | `derived` |
-| `placements[].key_prefix` | `derived` |
-| `placements[].entity_key` | `derived` |
-| `placements[].name` | `derived` |
-| `placements[].name_prefix` | `derived` |
-| `placements[].quantity` | `derived` |
-| `placements[].tags` | `derived` |
-| `placements[].tags[]` | `derived` |
-| `description` | `derived` |
-| `key_prefix` | `derived` |
-| `entity_key` | `derived` |
-| `name` | `derived` |
-| `name_prefix` | `derived` |
-| `quantity` | `derived` |
-
 ### spellkave_bind_actor
 
 | Field | Source |
@@ -845,6 +776,7 @@
 | `entity_key` | `derived` |
 | `identity` | `derived` |
 | `role` | `derived` |
+| `provenance` | `derived` |
 | `capabilities` | `derived` |
 | `capabilities[]` | `derived` |
 | `capabilities[].capability_id` | `derived` |
@@ -901,7 +833,6 @@
 | `grant_to` | `derived` |
 | `grant_to[]` | `derived` |
 | `offered_when` | `derived` |
-| `offered_when.reach` | `derived` |
 | `offered_when.range_m` | `derived` |
 | `offered_when.target` | `derived` |
 | `action_class` | `derived` |
@@ -910,58 +841,56 @@
 | `cost.amount` | `derived` |
 | `effect` | `derived` |
 | `effect.primitive` | `derived` |
+| `effect.resource` | `derived` |
+| `effect.delta` | `derived` |
+| `effect.attacks` | `derived` |
+| `effect.attacks[]` | `derived` |
+| `effect.attacks[].delta` | `derived` |
+| `effect.attacks[].label` | `derived` |
 | `effect.shape` | `derived` |
 | `effect.shape.id` | `derived` |
 | `effect.shape.radius` | `derived` |
 | `effect.per_target_gate` | `derived` |
-| `effect.write` | `derived` |
-| `effect.write.primitive` | `derived` |
-| `effect.write.resource` | `derived` |
-| `effect.write.delta` | `derived` |
-| `effect.write.attacks` | `derived` |
-| `effect.write.attacks[]` | `derived` |
-| `effect.write.attacks[].delta` | `derived` |
-| `effect.write.attacks[].label` | `derived` |
-| `effect.write.entity_def` | `derived` |
-| `effect.write.trace_kind` | `derived` |
-| `effect.write.content` | `derived` |
-| `effect.write.condition` | `derived` |
-| `effect.write.remove_source` | `derived` |
-| `effect.write.env_state_id` | `derived` |
-| `effect.write.env_state_value` | `derived` |
-| `effect.write.env_state_center` | `derived` |
-| `effect.write.branches` | `derived` |
-| `effect.write.branches[]` | `derived` |
-| `effect.write.branches[].node` | `derived` |
-| `effect.write.branches[].guard` | `derived` |
-| `effect.write.branches[].delta` | `derived` |
-| `effect.write.branches[].label` | `derived` |
-| `effect.write.branches[].subject` | `derived` |
-| `effect.write.branches[].resource` | `derived` |
-| `effect.write.zone_state_id` | `derived` |
-| `effect.write.zone_intensity` | `derived` |
-| `effect.write.zone_visibility` | `derived` |
-| `effect.write.zone_center` | `derived` |
-| `effect.write.schedule` | `derived` |
-| `effect.write.schedule.repeats` | `derived` |
-| `effect.write.schedule.frequency_ms` | `derived` |
-| `effect.write.schedule.requires_subject_alive` | `derived` |
-| `effect.write.schedule.source` | `derived` |
-| `effect.write.pulse` | `derived` |
-| `effect.write.pulse.primitive` | `derived` |
-| `effect.write.pulse.delta` | `derived` |
-| `effect.write.pulse.condition` | `derived` |
-| `effect.write.tallies` | `derived` |
-| `effect.write.tallies[]` | `derived` |
-| `effect.write.tallies[].resource` | `derived` |
-| `effect.write.tallies[].predicate` | `derived` |
-| `effect.write.tallies[].delta` | `derived` |
-| `effect.write.thresholds` | `derived` |
-| `effect.write.thresholds[]` | `derived` |
-| `effect.write.thresholds[].when` | `derived` |
-| `effect.write.thresholds[].apply_status` | `derived` |
-| `effect.write.thresholds[].remove_condition` | `derived` |
-| `effect.write.thresholds[].remove_condition_source` | `derived` |
+| `effect.entity_def` | `derived` |
+| `effect.trace_kind` | `derived` |
+| `effect.content` | `derived` |
+| `effect.condition` | `derived` |
+| `effect.remove_source` | `derived` |
+| `effect.env_state_id` | `derived` |
+| `effect.env_state_value` | `derived` |
+| `effect.env_state_center` | `derived` |
+| `effect.branches` | `derived` |
+| `effect.branches[]` | `derived` |
+| `effect.branches[].node` | `derived` |
+| `effect.branches[].guard` | `derived` |
+| `effect.branches[].delta` | `derived` |
+| `effect.branches[].label` | `derived` |
+| `effect.branches[].subject` | `derived` |
+| `effect.branches[].resource` | `derived` |
+| `effect.zone_state_id` | `derived` |
+| `effect.zone_intensity` | `derived` |
+| `effect.zone_visibility` | `derived` |
+| `effect.zone_center` | `derived` |
+| `effect.schedule` | `derived` |
+| `effect.schedule.repeats` | `derived` |
+| `effect.schedule.frequency_ms` | `derived` |
+| `effect.schedule.requires_subject_alive` | `derived` |
+| `effect.schedule.source` | `derived` |
+| `effect.pulse` | `derived` |
+| `effect.pulse.primitive` | `derived` |
+| `effect.pulse.delta` | `derived` |
+| `effect.pulse.condition` | `derived` |
+| `effect.tallies` | `derived` |
+| `effect.tallies[]` | `derived` |
+| `effect.tallies[].resource` | `derived` |
+| `effect.tallies[].predicate` | `derived` |
+| `effect.tallies[].delta` | `derived` |
+| `effect.thresholds` | `derived` |
+| `effect.thresholds[]` | `derived` |
+| `effect.thresholds[].when` | `derived` |
+| `effect.thresholds[].apply_status` | `derived` |
+| `effect.thresholds[].remove_condition` | `derived` |
+| `effect.thresholds[].remove_condition_source` | `derived` |
 | `bind_to_definition` | `derived` |
 | `def_instance` | `derived` |
 | `def_instance.entity_key` | `derived` |
@@ -1113,8 +1042,10 @@
 | `id` | `derived` |
 | `niche_id` | `derived` |
 | `capability_id` | `derived` |
+| `no_capability_gate` | `derived` |
 | `display_name` | `derived` |
 | `predicate_source` | `derived` |
+| `accepts_global_storm` | `derived` |
 | `range_m` | `derived` |
 | `outcome_expression_source` | `derived` |
 | `manipulation_action_id` | `derived` |
@@ -1192,8 +1123,6 @@
 | `turn_scheduler_id` | `derived` |
 | `auto_join_on_targeting` | `derived` |
 | `combat_grid_blueprint_id` | `derived` |
-| `grid_edge_affordance_template_id` | `derived` |
-| `grid_edge_affordance_bindings_json` | `derived` |
 | `turn_eligibility_pred` | `derived` |
 | `description` | `derived` |
 
@@ -1205,6 +1134,7 @@
 | `id` | `derived` |
 | `required_capability` | `derived` |
 | `affordance_capability_id` | `derived` |
+| `no_capability_gate` | `derived` |
 | `niche_id` | `derived` |
 | `display_name` | `derived` |
 | `description` | `derived` |
@@ -1333,22 +1263,6 @@
 | `map_key` | `derived` |
 | `map_key[]` | `derived` |
 
-### spellkave_applyset_diff
-
-| Field | Source |
-| --- | --- |
-| `dir` | `derived` |
-| `source` | `derived` |
-| `source.root_path` | `derived` |
-| `source.root_toml` | `derived` |
-| `source.fragments` | `derived` |
-| `source.fragments[]` | `derived` |
-| `source.fragments[].path` | `derived` |
-| `source.fragments[].toml` | `derived` |
-| `dep` | `derived` |
-| `dep[]` | `derived` |
-| `prune` | `derived` |
-
 ### spellkave_applyset_apply
 
 | Field | Source |
@@ -1386,7 +1300,7 @@
 | --- | --- |
 | `kind` | `derived` |
 | `id` | `derived` |
-| `target` | `derived` |
+| `source` | `derived` |
 
 ### spellkave_get
 
@@ -1404,7 +1318,6 @@
 
 | Field | Source |
 | --- | --- |
-| `kind` | `derived` |
 | `key` | `derived` |
 | `bundle` | `derived` |
 | `limit` | `derived` |

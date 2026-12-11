@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_note_doc_gap",
 	"label": "Note Doc Gap",
-	"description": "Record a discrepancy between what the modding docs implied and what the validator actually accepted. Does NOT end your run — keep authoring. Sharpens the docs shipped to other authors.",
+	"description": "Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_declare_inexpressible when no row kind can express the intent at all.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -12,7 +12,7 @@
 		"properties": {
 			"doc": {
 				"type": "string",
-				"description": "Which corpus doc id you were working from, e.g. 'dsl-grammar'."
+				"description": "Id of the doc you worked from, as spellkave_docs names it, e.g. 'dsl-grammar'."
 			},
 			"expected": {
 				"type": "string",
@@ -20,11 +20,13 @@
 			},
 			"actual": {
 				"type": "string",
-				"description": "What the validator actually did — the discrepancy."
+				"description": "What happened instead, e.g. the refusal code you got."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "feedback",
 	"roles": [
 		"AUTHOR"
 	],

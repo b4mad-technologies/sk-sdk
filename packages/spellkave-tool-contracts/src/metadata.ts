@@ -1,15 +1,24 @@
 import type { TSchema } from "typebox";
 import { admitsTool } from "./admission";
 
-import { RAW_TOOL_CONTRACT_DATA, type ToolContractData, type ToolRole } from "./contract-data";
-import { getToolParameters } from "./schema-registry";
+import {
+	RAW_TOOL_CONTRACT_DATA,
+	type ToolContractData,
+	type ToolGroup,
+	type ToolRole,
+} from "./contract-data";
+import { TOOL_DECLARATIONS } from "./tool-declarations";
 
 export {
 	TOOL_EXECUTION_MODES,
+	TOOL_GROUP_IDS,
+	TOOL_GROUPS,
 	TOOL_ROLES,
 	type ToolCliMetadata,
+	type ToolGroup,
 	type ToolContractData,
 	type ToolExecutionMode,
+	type ToolExample,
 	type ToolRole,
 } from "./contract-data";
 
@@ -21,9 +30,7 @@ export interface ToolContract extends Omit<ToolContractData, "parameters"> {
 /**
  * Canonical descriptor list joined to each tool’s actual TypeBox parameter schema.
  */
-export const TOOL_CONTRACTS: readonly ToolContract[] = RAW_TOOL_CONTRACT_DATA.tools.map(
-	(contract) => ({ ...contract, parameters: getToolParameters(contract.name) }),
-);
+export const TOOL_CONTRACTS: readonly ToolContract[] = TOOL_DECLARATIONS;
 
 /** Ordered host-presentation rosters captured before the package cut. */
 export const TOOL_ROLE_ROSTERS = RAW_TOOL_CONTRACT_DATA.rosters;
@@ -46,6 +53,19 @@ export function getToolContract(name: string): ToolContract {
  */
 export function toolContractsForRole(role: ToolRole): readonly ToolContract[] {
 	return TOOL_ROLE_ROSTERS[role].map(getToolContract);
+}
+
+/**
+ * The role roster's contracts whose group is one of `groups`, in roster order. Tools
+ * without a group (every PLAYER and DM tool) are never included.
+ */
+export function toolContractsForGroups(
+	role: ToolRole,
+	groups: readonly ToolGroup[],
+): readonly ToolContract[] {
+	return toolContractsForRole(role).filter(
+		(contract) => contract.group !== undefined && groups.includes(contract.group),
+	);
 }
 
 /** Canonical PLAYER order followed by admitted elevated contracts in registry order. */

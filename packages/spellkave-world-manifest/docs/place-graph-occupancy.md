@@ -5,11 +5,17 @@ optional third call, fixture quirks. The default path is already on the tools:
 
 | Goal | Call |
 |---|---|
-| Picture + density badges + scale | `spellkave_map_graph` (`target` if needed) |
-| Who sits on which node | `spellkave_query` `{ kind: "entities", fields: "preferred" }` |
+| Picture + density badges + scale | `spellkave_map_graph` (`source` if needed) |
+| Who sits on which node (workspace or local rows) | `spellkave_query` `{ kind: "entities", fields: "preferred" }` |
+| Who sits on which node (connected world) | `spellkave_get` `{ kind: "entities" }` |
 
 Then **group** entities by `place_node_id` and match to map places. That is
 usually **two calls**. Do **not** N× detail each entity.
+
+A live author target does not list `entities` through `spellkave_query`, so a
+flat query of a connected world shows only scratch entities. `spellkave_get`
+lists the world's authored entities with `name` and `place_node_id` by default;
+it needs `frontier.read_hidden`, `frontier.read_internal` or a publisher.
 
 ## Optional third call
 
@@ -23,8 +29,8 @@ Skip if node ids / map inventory already suffice.
 
 ## Prerequisites
 
-- Authored/local: `author.target` (or `spellkave_config` `author.target`) on the
-  manifest or directory you care about; pass `target: "local"` when you must
+- Authored/local: `author.target` on the
+  manifest or directory you care about; pass `source: "local"` when you must
   force that source.
 - For `sk` local registry calls, configure `author.dependencies.<bundle-id>` with
   `sk config set --project author.dependencies.<bundle-id> <manifest-path>` when
@@ -36,7 +42,8 @@ Skip if node ids / map inventory already suffice.
   global config directory. An explicit `--fixtures-root` overrides the mappings
   for that call with a stderr warning. The real-CLI configure-once regression is
   `packages/spellkave-cli/behaviour/exploration/configured-world.feature`.
-- Live world: connect first; same tools with `target: "live"` when available.
+- Live world: connect first; `map_graph` with `source: "live"` when available,
+  and `spellkave_get` for the entities.
 - Empty map: configure a source — map_graph guidance text says how.
 
 ### Terminal font (UTF-8 / braille maps)
@@ -90,13 +97,22 @@ Beyond `author_place` + `map_graph`:
 
 | Tool | Purpose |
 |---|---|
-| `spellkave_link_places` | Portal between two existing nodes (cross-graph OK; auto `substrate_crossing`; optional `door` metadata) |
+| `spellkave_link_places` | Portal between two existing nodes (cross-graph OK; auto `substrate_crossing`) |
 | `spellkave_attach_map_layer` | `[[map_layers]]` pointer + provenance; image stays under `SPELLKAVE_MAP_ASSETS_ROOT` / `FVTT_DATA_ROOT` |
-| `spellkave_annotate_place` | `terrain.hint` metadata and/or demo `h3_origin_res10` on a graph |
 
-`map_graph` overlays resolved `map_layers` when the asset file is on disk
-(`SPELLKAVE_MAP_ASSETS_ROOT/<asset_module>/` or a git-sibling
-`<asset_module>/`). Missing assets are skipped (CI-safe). details.backdrops_resolved / backdrops_skipped report counts.
+`map_graph` overlays resolved `map_layers` when the asset file is on disk.
+An existing absolute `asset_path` is used as is. Otherwise the file is looked
+for in these folders, in order, each also with `asset_path` under `maps/`:
+
+1. `SPELLKAVE_MAP_ASSETS_ROOT/<asset_module>/`
+2. `SPELLKAVE_MAP_ASSETS_ROOT/`
+3. a folder named `<asset_module>` at the top of the main git checkout of the
+   current directory
+4. `FVTT_DATA_ROOT/`, or without it a `foundry-data` folder in the same place
+5. `<asset_module>/` inside the folder of step 4
+
+`spellkave_attach_map_layer` reads a PNG's size from the same file. Missing
+assets are skipped (CI-safe). details.backdrops_resolved / backdrops_skipped report counts.
 
 An [operable-door pattern](./patterns/operable-door.md) composes open/closed
 and locked traversal with authored spatial states and edge gates; its live
@@ -135,4 +151,4 @@ not wrong — the fixture is mechanical.
 
 - Spatial minimal cell: `spatial-minimal-cell`
 - Tool parameters: `tool-reference` (`spellkave_map_graph`, `spellkave_query`)
-- Metric embedding concept: package docs / ADR-0029 (graph `metres_per_unit`, not H3)
+- Metric embedding concept: package docs (graph `metres_per_unit`, not H3)

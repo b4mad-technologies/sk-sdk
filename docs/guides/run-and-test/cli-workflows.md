@@ -34,7 +34,7 @@ most of its shape:
 
 | Group | What it is | Connection | Examples |
 |---|---|---|---|
-| **AUTHOR tools** | edit a world's *content* — place entities and actors, define capabilities, write typed rows, query schema; read admitted authored instances on publisher or role-scoped sessions | offline, except the connected tools (`get` / `describe` and `can-i` / `diff -k` / `apply -k` on the author path; `apply_manifest_delta` when it flushes `--live`; `export`) | `sk query`, `sk get`, `sk describe`, `sk place_entity`, `sk place_actor`, `sk define_capability`, `sk write_rows` |
+| **AUTHOR tools** | edit a world's *content* — place entities and actors, define capabilities, write typed rows, query schema; read admitted authored instances on publisher or role-scoped sessions | offline, except the connected tools (`get` / `describe` and `can-i` / `diff -k` / `apply -k` on the author path; `apply_manifest_delta` when it flushes `--live`; `export`) | `sk query`, `sk get`, `sk describe`, `sk place`, `sk define_capability`, `sk write_rows` |
 | **PLAYER tools** | perceive and act *as* one connected in-world actor | always connected, through a session daemon | `sk scene`, `sk move`, `sk inventory`, `sk react_option` |
 | **File commands** | take a manifest PATH; read commands may use configured `author.target` (a manifest file or directory), including its `[[include]]` closure; dependency manifests are explicit `--dep` inputs | none (local files) | `sk validate`, `sk lint`, `sk patch`, `sk render`, `sk inspect`, `sk map-inspect`, `sk map-render`, `sk skill` |
 | **Plugin groups** | a command group from a workspace package listed in `sk.plugins` (`sk plugin list`); flags derive from the verb's schema like a registry tool's | per verb | `sk plugin list`, help for each configured group |
@@ -68,7 +68,7 @@ the separate `actor_spatial_locations` row).
 | `0` | success |
 | `1` | usage or infrastructure error (bad flags, unresolvable connection, a tool that threw) |
 | `2` | in-world rejection — an explicit tool refusal or a rejected/unobserved PLAYER receipt, even with outer `ok: true` (invalid manifest, refused delta, rejected move) |
-| `3` | `sk lint --strict` — root-bundle findings present; `sk diff -k` — differences found (not `1` as in `kubectl diff`) |
+| `3` | `sk lint --strict` — root-bundle findings present; `sk apply -k --dry-run` — differences found (not `1` as in `kubectl diff`) |
 
 An unclassified tool exception is infrastructure (`1`). A structured
 `baseline_unavailable` error is a named AUTHOR refusal (`2`); its message alone
@@ -133,7 +133,7 @@ fallback for a *named, unresolved* question — never the default first move.
 | Failure symptom | `sk docs --query "<error or DSL name>"` (repair sheets) | scrolling onramp gotchas |
 | Current world/bundle state | `sk inspect <root> --bundle` | reading whole fixture files by hand |
 | Find a place, definition or placed instance by name, then follow it | `sk --target <manifest> explore search "<text>"`, then run the printed `next` commands as printed (`explore detail`, `neighbors`, `references`, `field`) | guessing row ids, or hand-writing a `sk query --json '{"explore":...}'` request |
-| Authored instance on the live world | `sk get <kind> [<key>]` / `sk describe entities <key>` | export or `sk query --kind entities` without a live author connection |
+| Authored instance on the live world | `sk get <kind> [<key>]` / `sk describe <key>` | export or `sk query --kind entities` without a live author connection |
 | A question the queries can't resolve | `sk docs <id>` for the named doc, targeted | a full-corpus read |
 | May this actor do this, and why not | `sk can-i <action> --as <body> --target <target>` | performing the act, or recomputing the checks offline |
 
@@ -351,7 +351,7 @@ sk render --input <manifest.json> --output <manifest.toml>
 surfaces a worked example and its doc id — reserve `sk patch` for
 incremental single-row edits.
 
-The registry write verbs (`author_place`, `place_entity`, `place_actor`,
+The registry write verbs (`author_place`, `place`,
 `define_*`, `write_rows`) are the other edit path: they write into a
 workspace scratch, not into a file or a world. `sk apply_manifest_delta` is
 the transaction end — with no params it flushes that scratch to the active
@@ -360,9 +360,9 @@ dispatches `r_apply_manifest_delta`). Until then nothing outside the
 workspace changes. `sk patch`, by contrast, writes the FILE you name.
 
 Files of a root that is already on a world (a seeded root with an
-`applyset = "<name>"` line) reach that world with `sk diff -k <dir>` and
-`sk apply -k <dir>`, like `kubectl diff -k` / `apply -k`: `diff` classifies
-every row against the world's applyset memory (`create`, `configure`,
+`applyset = "<name>"` line) reach that world with `sk apply -k <dir> --dry-run`
+and `sk apply -k <dir>`, like `kubectl diff -k` / `apply -k`: `--dry-run` classifies
+every row against the world's applyset memory (`create`, `adopt`, `configure`,
 `move`, `prune`, `unchanged`; exit `3` on differences), `apply` sends only
 the changed rows in one call and retracts dropped rows only with `--prune`; a placed entity's one `bundle_id:entity_key` retraction covers its authored instance rows (tag rows stay).
 With publisher closure on a played test world, `--prune` of an entity the player touched needs `--force` so the tool can retract world-added rows (a carried item, a claimed seat); without it the apply refuses and lists them. Caller-scoped entity prune refuses even with force because that closure is unavailable. Rows the world holds but the applyset never applied are left alone. Kinds
@@ -452,7 +452,7 @@ binding this invocation resolves:
    disconnects — the **daemon** keeps the live session open, not `sk`
    itself. Successive `sk` calls against the same binding (`sk scene`, then
    `sk move ...`, then `sk scene` again) reuse that one live session
-   instead of reconnecting each time. The daemon also holds one ADR-0093
+   instead of reconnecting each time. The daemon also holds one
    `WorldEventBuilder` for that lifetime and piggybacks pending world-push
    events (hits, XP, turn transitions) on every invoke; `sk` prints each as
    its own JSONL line (`kind: "push"`) after the `tool_result`.
@@ -472,7 +472,7 @@ sk events --drain              # drain pending world-push events without running
 ## Connection resolution
 
 `sk get` and `sk describe` use the **AUTHOR** path and connect on their own
-(no `--live`), the same ladder as `sk can-i` / `sk diff -k` / `sk apply -k`.
+(no `--live`), the same ladder as `sk can-i` / `sk apply -k`.
 Publisher inspection uses a detached HTTP SQL snapshot of raw tables; ordinary
 views remain caller-scoped. Neither instance reader calls `r_export_manifest`.
 
@@ -538,8 +538,13 @@ on disk are preserved but do not enter effective config. The core no longer
 reads `SPELLKAVE_DEV_SEED`, `SPELLKAVE_DEV_BACKEND`, `SPELLKAVE_NODE_SEED`,
 `SPACETIME_PORT`, `SPELLKAVE_LOCAL_DIR` or `SPACETIME_DATA_DIR`.
 
-`sk get` and `sk describe` answers include `reads_as_publisher` and
-`connected_identity` from their authenticated session. A true publisher flag selects publisher
+Every `sk` tool answer that ran on a live connection includes
+`reads_as_publisher` and `connected_identity` from its authenticated session;
+`reads_as_publisher` is true when that identity matches the configured
+publisher. These fields come from the CLI: the same tools reached through the
+MCP server or the Pi adapter do not add them. On tools that read placed
+instances, such as `sk get` and `sk describe`, a caller that is not the
+publisher also gets a `note` that scoped reads follow its current role grants. A true publisher flag selects publisher
 inspection through detached HTTP SQL raw-table reads; the tables are read
 separately, without subscriptions or an atomic cross-table snapshot. A false
 flag uses admitted caller-scoped instance projections for `sk get` and

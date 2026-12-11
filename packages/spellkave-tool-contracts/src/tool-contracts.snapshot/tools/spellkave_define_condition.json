@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_condition",
 	"label": "Define Condition (verb)",
-	"description": "Author ONE condition_definitions row (+ condition_definition_tag satellites) in a single call, optionally ALSO authoring the condition_remove_policy_definitions/stacking_discipline_definitions vocabulary rows it references (shared cross-condition vocabulary — upserted by their OWN id, never duplicated, mirroring the server's own upsert-in-place discipline for these two kinds, ADR-0085) and any modifier_templates (+ modifier_template_tag) it needs (also upserted by their own modifier_template_id). DSL-bearing fields (gate_predicate_source, hooks[]._source, remove_predicate_source, *_outcome_source, predicate_source, modifier_expression_source) are passed through as free text verbatim — single-parse discipline is the server's job. Nonempty modifiers[].applies_to must name an explicitly authored target in this bundle or its transitive depends_on closure; otherwise refuses before writing and names spellkave_define_modifier_target. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the condition row + its tag satellites wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).",
+	"description": "Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before anything names it, such as spellkave_define_behavior's ApplyStatus effect or an entity type's `initial_conditions`, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -10,55 +10,55 @@
 		"properties": {
 			"bundle": {
 				"type": "string",
-				"description": "bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default)."
+				"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
 			},
 			"id": {
 				"type": "string",
-				"description": "Local condition_definition_id stem; full id '<bundle>/<id>'."
+				"description": "Local part of the condition id: the call writes '<bundle>/<id>', e.g. 'burning' gives 'aoe_blast/burning'."
 			},
 			"display_name": {
 				"type": "string",
-				"description": "condition_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default)."
+				"description": "Name of the condition, default the id in title case, e.g. 'On Fire' for 'on_fire'."
 			},
 			"description": {
 				"type": "string",
-				"description": "condition_definitions.description (#1968 first-class column)."
+				"description": "Free-text description stored on the row."
 			},
 			"tags": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "One condition_definition_tag row per tag."
+				"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none."
 			},
 			"gate_predicate_source": {
 				"type": "string",
-				"description": "DSL Bool expression gating condition-triggered modifier application (default '')."
+				"description": "Bool DSL gate stored on the condition, e.g. \"actor.has_capability('aoe_blast/true_sight') == false\"; default '' for none. A non-Bool expression is refused (MF-VAL-201)."
 			},
 			"observable": {
 				"type": "boolean",
-				"description": "condition_definitions.observable (default true)."
+				"description": "Observable flag stored on the condition, default true."
 			},
 			"grants_capability_while_active": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "Capability ids GRANTED to the bearer while this condition is active (default []). Enforced in capability_ids_for_actor; use this rather than a status when the thing granted is an ability to act, because affordance_template.capability_id is a structural gate a status cannot reproduce."
+				"description": "Capability ids stored as grants_capability_while_active; validation refuses one it cannot find (MF-VAL-316). spellkave_docs doc=patterns/condition-grant-and-suppression explains grants and suppressions."
 			},
 			"suppresses_capability_while_active": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "Capability ids SUPPRESSED on the bearer AS AN ACTOR while this condition is active (default []). Suppression beats a grant of the same id. Applies to the bearer's own attempts to act only — it never makes the bearer an illegal TARGET, so a spell like Speak with Dead stays authorable against a corpse that cannot itself speak."
+				"description": "Capability ids stored as suppresses_capability_while_active; validation refuses one it cannot find (MF-VAL-316)."
 			},
 			"implies": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "condition_definitions.implies — cascade edges (each id is ALSO applied when this condition is applied)."
+				"description": "Condition ids stored as implies, e.g. ['aoe_blast/prone']. Without a target, validation refuses one the scratch workspace lacks (MF-VAL-226); with a target they are not checked."
 			},
 			"hooks": {
 				"type": "array",
@@ -70,23 +70,24 @@
 					"properties": {
 						"event_kind": {
 							"type": "string",
-							"description": "condition_definitions.hooks[].event_kind, e.g. 'Layer2.ApplyConsequence'."
+							"description": "Event kind the hook reacts to, e.g. 'Layer2.ResourceDelta'; an unknown kind is refused (MF-VAL-206)."
 						},
 						"detail_filter_source": {
 							"type": "string",
-							"description": "Inline-DSL Bool sub-expression gating which event instances this hook fires for. Passed through verbatim (single-parse discipline is the server's job, not this verb's)."
+							"description": "Bool DSL filter on the event, stored as given; omit for none."
 						},
 						"expression_source": {
 							"type": "string",
-							"description": "Inline-DSL Int sub-expression evaluated when the hook fires. Passed through verbatim."
+							"description": "DSL expression of the hook, stored as given. Validation requires it on every hook (MF-VAL-209)."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
-				"description": "condition_definitions.hooks[]."
+				"description": "Event hooks of the condition; spellkave_docs doc=patterns/condition-hook-on-event shows one."
 			},
 			"remove_time_policy": {
 				"type": "string",
-				"description": "condition_definitions.remove_time_policy — REFERENCE an existing policy id (default 'core/remove_policy/independent_lifetime'). Pass `remove_policy` instead to ALSO author the row."
+				"description": "Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime'; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused."
 			},
 			"remove_policy": {
 				"type": "object",
@@ -97,21 +98,23 @@
 				"properties": {
 					"id": {
 						"type": "string",
-						"description": "The FULL condition_remove_policy_definitions policy_id (cross-bundle vocabulary — e.g. 'core/remove_policy/independent_lifetime'; NOT bundle-prefixed by this verb, unlike `id`)."
+						"description": "Exact policy id, not prefixed, e.g. 'aoe_blast/remove_policy/on_save'. An id outside this bundle's namespace gets the non-blocking warning MF-VAL-291."
 					},
 					"display_name": {
 						"type": "string",
-						"description": "condition_remove_policy_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default)."
+						"description": "Name of the policy, default the full id in title case, e.g. 'Aoe Blast Remove Policy On Save' for 'aoe_blast/remove_policy/on_save'."
 					},
 					"remove_predicate_source": {
 						"type": "string",
-						"description": "DSL Bool expression; the removal path evaluates this instead of branching on the policy id."
+						"description": "Bool DSL expression stored as the policy's remove predicate; this call does not parse it."
 					}
-				}
+				},
+				"additionalProperties": false,
+				"description": "Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row but resets `remove_time_policy` to its default, so pass it on every call."
 			},
 			"stacking_rule": {
 				"type": "string",
-				"description": "condition_definitions.stacking_rule — REFERENCE an existing discipline id (default 'core/stacking/single'). Pass `stacking` instead to ALSO author the row."
+				"description": "Stacking rule id stored on the condition, default 'core/stacking/single'; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused."
 			},
 			"stacking": {
 				"type": "object",
@@ -123,25 +126,27 @@
 				"properties": {
 					"id": {
 						"type": "string",
-						"description": "The FULL stacking_discipline_definitions discipline_id (cross-bundle vocabulary — e.g. 'core/stacking/single'; NOT bundle-prefixed by this verb, unlike `id`)."
+						"description": "Exact stacking rule id, not prefixed, e.g. 'aoe_blast/stacking/refresh'. An id outside this bundle's namespace gets the non-blocking warning MF-VAL-291."
 					},
 					"display_name": {
 						"type": "string",
-						"description": "stacking_discipline_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default)."
+						"description": "Name of the stacking rule, default the full id in title case, e.g. 'Aoe Blast Stacking Refresh' for 'aoe_blast/stacking/refresh'."
 					},
 					"stack_count_outcome_source": {
 						"type": "string",
-						"description": "Int-valued DSL expression over the existing row state (facts: stack_count, expires_at_tick, world_tick)."
+						"description": "Int DSL expression stored as the rule's stack-count outcome; this call does not parse it."
 					},
 					"expires_at_tick_outcome_source": {
 						"type": "string",
-						"description": "Int-valued DSL expression; -1 means 'leave the existing expiry unchanged'."
+						"description": "Int DSL expression stored as the rule's expiry outcome; this call does not parse it."
 					}
-				}
+				},
+				"additionalProperties": false,
+				"description": "Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row but resets `stacking_rule` to its default, so pass it on every call."
 			},
 			"modifier_template_id": {
 				"type": "string",
-				"description": "condition_definitions.modifier_template_id — REFERENCE an existing modifier (default ''). Omit when `modifiers` has EXACTLY one entry (auto-wired to it); REQUIRED when `modifiers` has more than one entry (which one is the FK, otherwise ambiguous)."
+				"description": "Modifier template the condition names, default ''. Omit it with exactly one `modifiers` entry, which it then names; with several, set it or the call is refused. Validation refuses an id it cannot find (MF-VAL-101) and looks for it in the scratch workspace only, not in the active target."
 			},
 			"modifiers": {
 				"type": "array",
@@ -155,27 +160,29 @@
 					"properties": {
 						"id": {
 							"type": "string",
-							"description": "Local modifier_templates id stem; full id '<bundle>/<id>'."
+							"description": "Local part of the template id: the call writes '<bundle>/<id>', e.g. 'blinded/attack_penalty'. The id is per bundle, not per condition: another condition's modifier with the same id replaces this one."
 						},
 						"display_name": {
 							"type": "string",
-							"description": "modifier_templates.display_name. Omit to derive a title-cased `id` (#1968 smart default)."
+							"description": "Name of the template, default the id in title case, e.g. 'Blinded Attack Penalty' for 'blinded/attack_penalty'."
 						},
 						"applies_to": {
 							"type": "string",
-							"description": "modifier_templates.applies_to — the composition-axis vocabulary id (an authored modifier_target_definitions row in this bundle or its depends_on closure; define it first with spellkave_define_modifier_target; open string)."
+							"description": "Modifier target id, e.g. 'aoe_blast/attack_roll'. A target not defined in this bundle or its depends_on closure is refused before writing (spellkave_define_modifier_target writes one); '' skips the check."
 						},
 						"modifier_expression_source": {
 							"type": "string",
-							"description": "DSL expression producing the modifier's magnitude."
+							"description": "DSL expression for the modifier's value, written as a let binding, e.g. 'let bonus = 2; bonus'; a bare '2' is refused (MF-VAL-204)."
 						},
 						"predicate_source": {
 							"type": "string",
-							"description": "DSL Bool gate; '' (default) means always-active."
+							"description": "Bool DSL gate of the modifier, default '' for none; a non-Bool expression is refused (MF-VAL-201)."
 						},
 						"priority": {
-							"type": "number",
-							"description": "modifier_templates.priority (default 0)."
+							"type": "integer",
+							"minimum": -2147483648,
+							"maximum": 2147483647,
+							"description": "Priority stored on the template, default 0."
 						},
 						"delta_kind": {
 							"anyOf": [
@@ -204,26 +211,46 @@
 									"const": "Replace"
 								}
 							],
-							"description": "modifier_templates.delta_kind (default 'Plus') — the validator's OWN closed vocabulary (MF-VAL-243), not a PoC-narrower enum."
+							"description": "How the value applies, stored on the template, default 'Plus'. The call does not check it against the target's shape."
 						},
 						"replace_template_id": {
 							"type": "string",
-							"description": "Required (by the validator) when delta_kind='Replace' — the modifier_template id this one replaces."
+							"description": "Template id stored for a 'Replace' modifier; not checked by validation."
 						},
 						"tags": {
 							"type": "array",
 							"items": {
 								"type": "string"
 							},
-							"description": "One modifier_template_tag row per tag, for THIS modifier."
+							"description": "Tags of this modifier, one modifier_template_tag row each, namespaced like `tags`."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
-				"description": "modifier_templates rows (+ their modifier_template_tag satellites) authored in this call."
+				"description": "Modifier templates written with the condition, each '<bundle>/<id>' with its tags."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"examples": [
+		{
+			"description": "Writes condition aoe_blast/blinded and modifier aoe_blast/blinded/attack_penalty, a Disadvantage on the target aoe_blast/attack_roll, which spellkave_define_modifier_target writes first.",
+			"args": {
+				"bundle": "aoe_blast",
+				"id": "blinded",
+				"modifiers": [
+					{
+						"id": "blinded/attack_penalty",
+						"applies_to": "aoe_blast/attack_roll",
+						"modifier_expression_source": "let bonus = 0; bonus",
+						"delta_kind": "Disadvantage"
+					}
+				]
+			}
+		}
+	],
+	"group": "catalog",
 	"roles": [
 		"AUTHOR"
 	],

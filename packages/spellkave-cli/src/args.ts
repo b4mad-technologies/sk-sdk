@@ -310,3 +310,78 @@ export function parseToolArgs(
 
 	return params;
 }
+
+/** A shell word as typed: bare when it is plainly safe, otherwise in single quotes. */
+export function shellWord(word: string): string {
+	return /^[\w./:@%+,=-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`;
+}
+
+/**
+ * The argv tail that `parseToolArgs` turns back into `args`: the leading declared
+ * positionals that are present, then one flag per remaining parameter. Undefined when a
+ * value cannot be typed that way (an unknown parameter, or a value whose type does not
+ * match its flag), so callers fall back to hand-written examples.
+ */
+export function toolArgv(
+	flags: readonly FlagSpec[],
+	args: Readonly<Record<string, unknown>>,
+	positionalNames: readonly string[] = [],
+): string[] | undefined {
+	const byName = new Map(flags.map((spec) => [spec.name, spec]));
+	const argv: string[] = [];
+	const done = new Set<string>();
+	for (const name of positionalNames) {
+		const value = args[name];
+		const spec = byName.get(name);
+		// A positional token starting with `--` would be read as a flag.
+		if (typeof value !== "string" || spec?.kind !== "string" || value.startsWith("--")) break;
+		argv.push(value);
+		done.add(name);
+	}
+	for (const [name, value] of Object.entries(args)) {
+		if (done.has(name) || value === undefined) continue;
+		const spec = byName.get(name);
+		if (spec === undefined) return undefined;
+		const tokens = flagTokens(spec, value);
+		if (tokens === undefined) return undefined;
+		argv.push(...tokens);
+	}
+	return argv;
+}
+
+function flagTokens(spec: FlagSpec, value: unknown): string[] | undefined {
+	const json = JSON.stringify(value);
+	switch (spec.kind) {
+		case "string":
+			return typeof value === "string" ? [spec.flag, value] : undefined;
+		case "string-or-json":
+			// A plain string that looks like JSON is passed as a JSON string instead.
+			if (typeof value === "string") return [spec.flag, /^\s*[{"]/.test(value) ? json : value];
+			return typeof value === "object" && value !== null && !Array.isArray(value) ? [spec.flag, json] : undefined;
+		case "number":
+		case "integer":
+			return typeof value === "number" && Number.isFinite(value) ? [spec.flag, String(value)] : undefined;
+		case "boolean":
+			return typeof value === "boolean" ? (value ? [spec.flag] : [spec.flag, "false"]) : undefined;
+		case "string-list":
+			return Array.isArray(value) && value.every((item) => typeof item === "string") ? [spec.flag, json] : undefined;
+		case "number-list":
+			return Array.isArray(value) && value.every((item) => typeof item === "number" && Number.isFinite(item))
+				? [spec.flag, json]
+				: undefined;
+		default:
+			return [spec.flag, json];
+	}
+}
+
+/** `sk <tool> …` for one example call, or undefined when its args cannot be typed as flags. */
+export function exampleCommand(
+	toolName: string,
+	parameters: TSchema,
+	args: Readonly<Record<string, unknown>>,
+	positionalNames: readonly string[] = [],
+): string | undefined {
+	const argv = toolArgv(deriveFlags(parameters), args, positionalNames);
+	if (argv === undefined) return undefined;
+	return ["sk", toolName.replace(/^spellkave_/, ""), ...argv].map(shellWord).join(" ");
+}

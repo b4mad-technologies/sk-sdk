@@ -71,7 +71,8 @@ describe("getting-started-with-verbs.md — live authoring: role grants and char
 			nodes: [{ id: "us_dungeon/vault" }],
 			edges: [],
 		});
-		await toolByName(context, "spellkave_place_actor").execute("place-actor", {
+		await toolByName(context, "spellkave_place").execute("place-actor", {
+			as: "actor",
 			bundle: "us_dungeon",
 			kind: "npc",
 			at: "us_dungeon/vault",

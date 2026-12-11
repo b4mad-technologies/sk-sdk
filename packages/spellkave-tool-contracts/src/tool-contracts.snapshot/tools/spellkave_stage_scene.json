@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_stage_scene",
 	"label": "Stage scene",
-	"description": "Explicitly stage an unmodified connected scene preview as the same caller in the expected world instance. Existing apply admission guards graph expansion and population; each phase reports committed, refused or unknown. Never retries an unknown result, resets a reused name or grants controller/deletion authority. Inspect the world before recovery; graph Despawn ejects occupants and leaves cleanup residuals.",
+	"description": "Create a rendered scene in the connected world at once, as you, in two applies, graph then population; a later failure does not undo the first. Pass a plan rendered on this connection, unmodified: an offline or changed plan, an expected_world_instance_id other than the plan's, or a connection without scene sources throws. The answer is a receipt: each phase 'committed', 'refused' or 'unknown', figures with entity ids when readable, cleanup guidance; ok only when both committed. A changed caller, world or blueprint since rendering answers ok false with the graph phase 'refused' before sending; a phase the world refused or did not confirm in time is also 'refused' and may have written. Nothing is retried: after 'unknown' or 'refused' read the world, and render again under a new setup_name.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -12,18 +12,22 @@
 			"plan": {
 				"type": "object",
 				"patternProperties": {
-					"^.*$": {}
+					"^.*$": {
+						"description": "A plan field."
+					}
 				},
-				"description": "Unmodified plan from a connected render_scene preview."
+				"description": "plan from spellkave_render_scene, unmodified."
 			},
 			"expected_world_instance_id": {
 				"type": "string",
-				"minLength": 1
+				"minLength": 1,
+				"description": "plan.source_review.world_instance_id."
 			}
 		},
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "scenes",
 	"roles": [
 		"AUTHOR"
 	],

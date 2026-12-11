@@ -33,6 +33,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.ts`
 - [`AuthoringDoc`](#export-authoringdoc)
 - [`AuthoringDocKind`](#export-authoringdockind)
 - [`AuthoringDocSection`](#export-authoringdocsection)
+- [`AuthoringDocSectionLookup`](#export-authoringdocsectionlookup)
 - [`AuthoringExample`](#export-authoringexample)
 - [`BehaviorConfig`](#export-behaviorconfig)
 - [`BundleHeader`](#export-bundleheader)
@@ -106,6 +107,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.ts`
 - [`OutcomeTemplateRow`](#export-outcometemplaterow)
 - [`OwnerSnapshot`](#export-ownersnapshot)
 - [`OwnerSnapshotHandle`](#export-ownersnapshothandle)
+- [`PLAYER_DOCS_COLLECTION_ID`](#export-player_docs_collection_id)
 - [`PRESENT_GROUPS`](#export-present_groups)
 - [`ROW_KIND_COMPOSITE_KEY`](#export-row_kind_composite_key)
 - [`ROW_KIND_NATURAL_KEY`](#export-row_kind_natural_key)
@@ -138,6 +140,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.ts`
 - [`assertIdentityStable`](#export-assertidentitystable)
 - [`assertSpellCatalogBinding`](#export-assertspellcatalogbinding)
 - [`authorBehaviorFragment`](#export-authorbehaviorfragment)
+- [`authoringCollectionMetadata`](#export-authoringcollectionmetadata)
 - [`authoringCorpusRevision`](#export-authoringcorpusrevision)
 - [`authoringDocMetadata`](#export-authoringdocmetadata)
 - [`authoringDocSourcePath`](#export-authoringdocsourcepath)
@@ -170,6 +173,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.ts`
 - [`extractAuthoringDocSection`](#export-extractauthoringdocsection)
 - [`filterManifestForActor`](#export-filtermanifestforactor)
 - [`filteredRowCount`](#export-filteredrowcount)
+- [`findAuthoringDocSection`](#export-findauthoringdocsection)
 - [`findRowByCompositeKey`](#export-findrowbycompositekey)
 - [`flattenManifestDiff`](#export-flattenmanifestdiff)
 - [`getAuthoringDoc`](#export-getauthoringdoc)
@@ -181,6 +185,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.ts`
 - [`inspectRowReferences`](#export-inspectrowreferences)
 - [`inspectSchemaManifest`](#export-inspectschemamanifest)
 - [`instanceKeyFields`](#export-instancekeyfields)
+- [`isAuthoringDocForAudience`](#export-isauthoringdocforaudience)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
 - [`isValid`](#export-isvalid)
 - [`lintManifest`](#export-lintmanifest)
@@ -278,6 +283,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`InboundRowRef`](#export-inboundrowref-2)
 - [`OutboundRowRef`](#export-outboundrowref-2)
 - [`OwnerSnapshot`](#export-ownersnapshot)
+- [`PLAYER_DOCS_COLLECTION_ID`](#export-player_docs_collection_id)
 - [`ROW_KIND_COMPOSITE_KEY`](#export-row_kind_composite_key-2)
 - [`ROW_KIND_NATURAL_KEY`](#export-row_kind_natural_key-2)
 - [`ROW_KIND_STORAGE_KEY`](#export-row_kind_storage_key-2)
@@ -293,6 +299,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`VocabularyLookup`](#export-vocabularylookup)
 - [`VocabularyRow`](#export-vocabularyrow)
 - [`applysetRootInfo`](#export-applysetrootinfo-3)
+- [`authoringCollectionMetadata`](#export-authoringcollectionmetadata)
 - [`authoringDocMetadata`](#export-authoringdocmetadata)
 - [`bootstrapVocabularyRows`](#export-bootstrapvocabularyrows-2)
 - [`classifyAndBuildDelta`](#export-classifyandbuilddelta-2)
@@ -310,12 +317,14 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`extractAuthoringDocSection`](#export-extractauthoringdocsection)
 - [`filterManifestForActor`](#export-filtermanifestforactor)
 - [`filteredRowCount`](#export-filteredrowcount)
+- [`findAuthoringDocSection`](#export-findauthoringdocsection)
 - [`findRowByCompositeKey`](#export-findrowbycompositekey)
 - [`flattenManifestDiff`](#export-flattenmanifestdiff)
 - [`grantDelta`](#export-grantdelta-2)
 - [`inspectManifest`](#export-inspectmanifest-2)
 - [`inspectRowReferences`](#export-inspectrowreferences-2)
 - [`inspectSchemaManifest`](#export-inspectschemamanifest)
+- [`isAuthoringDocForAudience`](#export-isauthoringdocforaudience)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
 - [`listAuthoringDocSections`](#export-listauthoringdocsections)
 - [`listAuthoringDocs`](#export-listauthoringdocs)
@@ -916,6 +925,12 @@ interface AuthoringDoc {
     body: string;
     /** Repository-relative build input for a guide owned by another product package. */
     source_path?: string;
+    /**
+     * Readers the page is true for. Absent means author-only. A page tagged
+     * `player` is served to callers without the AUTHOR role; tag it only when
+     * every statement holds for a reader who has no AUTHOR tools.
+     */
+    audience?: DocsAudience[];
     /** Authored publication facts; omitted for established corpus material. */
     publication?: Pick<DocsMetadata, "content_status" | "supported_surfaces" | "feature_prerequisites">;
     /**
@@ -964,6 +979,31 @@ interface AuthoringDocSection {
     body: string;
     level: number;
 }
+```
+
+<a id="export-authoringdocsectionlookup"></a>
+
+### `AuthoringDocSectionLookup`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Outcome of looking up one heading in a doc body.
+
+```ts
+type AuthoringDocSectionLookup = {
+    kind: "found";
+    /** The heading with its whole subtree as `body`. */
+    section: AuthoringDocSection;
+    /** The heading's own text, up to its first subheading. */
+    ownBody: string;
+    /** A selector for each direct subheading, as `findAuthoringDocSection` accepts it. */
+    subsections: string[];
+} | {
+    kind: "ambiguous";
+    matches: string[];
+} | {
+    kind: "unknown";
+};
 ```
 
 <a id="export-authoringexample"></a>
@@ -2162,6 +2202,18 @@ type OwnerSnapshotHandle = {
 };
 ```
 
+<a id="export-player_docs_collection_id"></a>
+
+### `PLAYER_DOCS_COLLECTION_ID`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Collection id of the player view's answers that are not about one page.
+
+```ts
+const PLAYER_DOCS_COLLECTION_ID = "player-help";
+```
+
 <a id="export-present_groups"></a>
 
 ### `PRESENT_GROUPS`
@@ -2758,6 +2810,20 @@ function authorBehaviorFragment(opts: {
 }): Promise<void>;
 ```
 
+<a id="export-authoringcollectionmetadata"></a>
+
+### `authoringCollectionMetadata`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Metadata for an answer about the collection rather than one page (index, hits,
+unknown id). The author view names its `index` page; the player view names the
+collection itself, so it points at no page the player cannot open.
+
+```ts
+function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;
+```
+
 <a id="export-authoringcorpusrevision"></a>
 
 ### `authoringCorpusRevision`
@@ -2765,7 +2831,7 @@ function authorBehaviorFragment(opts: {
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:c12fede2cb6b8b47f20b4678c5d1d98eec6cb8254fc7826e5476d3428c970447";
+const authoringCorpusRevision: string;
 ```
 
 <a id="export-authoringdocmetadata"></a>
@@ -2774,8 +2840,11 @@ const authoringCorpusRevision = "sha256:c12fede2cb6b8b47f20b4678c5d1d98eec6cb825
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
+Metadata for one page. `audience` limits structured links to pages that view
+serves, before they are counted or truncated.
+
 ```ts
-function authoringDocMetadata(id: string, deliveredBody?: string): DocsMetadata | undefined;
+function authoringDocMetadata(id: string, deliveredBody?: string, audience?: DocsAudience): DocsMetadata | undefined;
 ```
 
 <a id="export-authoringdocsourcepath"></a>
@@ -2964,7 +3033,7 @@ function createScopedInstanceRead(port: ScopedSnapshotPort): ScopedInstanceRead;
 Snapshot / enrichment noise every diff ignores by default: the fields
 `r_export_manifest` does not round-trip, read from the Rust-owned list
 (`spellkave_schema::export_round_trip`, an earlier change) that
-`sk diff -k` masks with too.
+`sk apply -k` masks with too.
 
 ```ts
 function defaultDiffIgnoreFields(kind: string): readonly string[];
@@ -3130,8 +3199,10 @@ function extra_rows_by_natural_key_json(kind: string, existing_json: string, can
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Return one section of a doc body by heading text or anchor (first match).
-Matching is case-insensitive; heading may be a substring of the full heading.
+Return one heading's subtree by heading text, anchor or `Parent > Heading` selector;
+`undefined` when no heading or more than one matches. It returns the heading with
+every deeper heading below it, not only the text up to the next heading, and
+`undefined` rather than the first of several matches. See `findAuthoringDocSection`.
 
 ```ts
 function extractAuthoringDocSection(body: string, section: string): AuthoringDocSection | undefined;
@@ -3155,6 +3226,25 @@ function filterManifestForActor(src: SchemaManifest, actorKey: string): SchemaMa
 
 ```ts
 function filteredRowCount(manifest: SchemaManifest): number;
+```
+
+<a id="export-findauthoringdocsection"></a>
+
+### `findAuthoringDocSection`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Look up one heading of a doc body by heading text, anchor, or a `Parent > Heading`
+selector (whitespace around `>` is free; each part matches like a heading, and the
+heading may sit at any depth below its parent). The result is the heading's whole
+subtree: its own text and every deeper heading below it, up to the next heading of
+the same or a higher level. Matching is case-insensitive: exact heading text wins over
+an anchor match, which wins over a heading that only contains the text. When several
+headings match at the winning tier, nothing is returned; `matches` gives a selector
+for each that names it alone.
+
+```ts
+function findAuthoringDocSection(body: string, section: string): AuthoringDocSectionLookup;
 ```
 
 <a id="export-findrowbycompositekey"></a>
@@ -3331,6 +3421,18 @@ D-4: natural key if defined, else storage-key fields in schema order.
 function instanceKeyFields(kind: string): readonly string[];
 ```
 
+<a id="export-isauthoringdocforaudience"></a>
+
+### `isAuthoringDocForAudience`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+The author view is the whole corpus; the player view holds only pages tagged `player`.
+
+```ts
+function isAuthoringDocForAudience(doc: AuthoringDoc, audience: DocsAudience): boolean;
+```
+
 <a id="export-issupportedauthoringdoc"></a>
 
 ### `isSupportedAuthoringDoc`
@@ -3374,7 +3476,11 @@ function lintManifest(manifest: Record<string, unknown>, options?: LintManifestO
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Split a markdown body into heading sections (ATX #..###### only).
+Split a markdown body into heading sections (ATX `#`..`######` only, indented by at
+most three spaces, closing `#`s dropped). Lines inside fenced code blocks are body
+text, never headings, so a `#` comment in a TOML or shell example does not start a
+section. The corpus has no setext headings and no headings inside HTML comments; a
+corpus test keeps it that way instead of this parser handling them.
 
 ```ts
 function listAuthoringDocSections(body: string): AuthoringDocSection[];
@@ -3588,7 +3694,7 @@ function outboundRefsExcluding(row: Record<string, unknown>, excludeFields: read
 
 [Source](../../../packages/spellkave-world-manifest/src/diff-manifest-core.ts)
 
-Parse one `--map-key from=to` token. First `=` splits; both sides required.
+Parse one `map_key` entry, `from=to`. First `=` splits; both sides required.
 
 ```ts
 function parseMapKey(token: string): KeyMap;

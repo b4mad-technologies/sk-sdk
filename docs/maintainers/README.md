@@ -16,6 +16,8 @@ For contributors who build, test, package, and review the Spellkave SDK workspac
 - [Gateway behaviour report](../../packages/spellkave-player-mcp/docs/scenarios.md)
 - [Gateway identity behaviour guide](../../packages/spellkave-player-mcp/docs/identity-guide.md)
 - [Gateway identity behaviour report](../../packages/spellkave-player-mcp/docs/identity-scenarios.md)
+- [Writing tool descriptions](tool-descriptions.md)
+- [Tool contract compatibility](contract-compatibility.md)
 - [Installed CLI evidence](installed-cli-evidence.md)
 - [CLI session ownership](cli-session-ownership.md)
 - [Actorless session map export](session-map-export.md)
@@ -24,3 +26,18 @@ For contributors who build, test, package, and review the Spellkave SDK workspac
 - [Gateway identity litmus](../../packages/spellkave-player-mcp/behaviour/identity/litmus.md)
 - [Gateway font assets](../../packages/spellkave-player-mcp/static/fonts/README.md)
 - [SDK test fixtures](../../packages/spellkave-world-client/src/__tests__/fixtures/README.md)
+
+## Author findings
+
+The SDK's tool hosts (CLI, session daemon, Pi) keep each `spellkave_note_doc_gap` and
+`spellkave_declare_inexpressible` finding on the machine that runs the host, as one
+`gap_report` line in `author-findings/agent-run-events.jsonl` under the Spellkave state
+directory (`$SPELLKAVE_HOME/state`, else `$XDG_STATE_HOME/spellkave`). A line holds the
+tool's arguments (at most 2,000 characters each, cut fields listed in
+`truncated_fields`), the host surface and the time. Nothing is sent over the network.
+The log rotates to `agent-run-events.jsonl.1` at 1 MiB, so it holds two generations.
+`controller_kind` on these lines is `service` and says nothing about who made the call.
+
+Read both generations with `readAuthorFindings()` from `@spellkave/host/node`; it
+resolves the state directory the same way the hosts do and returns the findings and
+their `gap_reports` count.

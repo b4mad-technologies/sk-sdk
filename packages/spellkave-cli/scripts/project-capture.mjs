@@ -23,4 +23,4 @@ const projection = projectScenarioGuide(capture, {
 if (projection.status !== "verified") throw new Error(projection.reasons.join("; "));
 const raw = JSON.stringify({ capture, cost: proof.cost, limitations: proof.limitations }, null, 2);
 if (sanitizeScenarioText(raw, {}) !== raw) throw new Error("Capture needs explicit fixture alias redaction");
-writeFileSync(process.argv[4], `# Installed CLI candidate evidence — AUTH-56-01\n\n## Scope\n\n${scope}\nThe guide projection below is scoped to that artifact alone.\n\n## Captured commands\n\n${projection.body}\n\n## Sanitized transcript, assertions and cost\n\n\`\`\`json\n${raw}\n\`\`\`\n`);
+writeFileSync(process.argv[4], `# Installed CLI candidate evidence\n\n## Scope\n\n${scope}\nThe guide projection below is scoped to that artifact alone.\n\n## Captured commands\n\n${projection.body}\n\n## Sanitized transcript, assertions and cost\n\n\`\`\`json\n${raw}\n\`\`\`\n`);

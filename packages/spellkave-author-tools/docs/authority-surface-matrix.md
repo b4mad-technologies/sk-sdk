@@ -61,11 +61,9 @@ versioned live evidence is linked from the implementing change.
 | spellkave_bind_edge_affordance | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_set_movement_default | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_attach_map_layer | AUTHOR | frontier.apply_manifest OR publisher | node | local host only |
-| spellkave_annotate_place | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_define_resource | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
-| spellkave_place_entity | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
-| spellkave_remove_entity | AUTHOR | frontier.apply_manifest OR publisher | node | local host only |
-| spellkave_place_actor | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
+| spellkave_place | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
+| spellkave_remove_entity | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_bind_actor | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_tag_entity | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_equip_item | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
@@ -89,7 +87,6 @@ versioned live evidence is linked from the implementing change.
 | spellkave_apply_manifest_delta | AUTHOR | frontier.apply_manifest OR publisher OR frontier.bind.* (argument-specific server checks) OR role-capabilities OR frontier.escalate | applyDelta | current authority and ports |
 | spellkave_export | AUTHOR | publisher | exportManifest, node | local host only |
 | spellkave_diff | AUTHOR | frontier.* (argument-specific server checks) OR publisher | node | local host only |
-| spellkave_applyset_diff | AUTHOR | frontier.apply_manifest OR publisher OR frontier.bind.* (argument-specific server checks) OR role-capabilities OR frontier.escalate | applyset | current authority and ports |
 | spellkave_applyset_apply | AUTHOR | frontier.apply_manifest OR publisher OR frontier.bind.* (argument-specific server checks) OR role-capabilities OR frontier.escalate | applyset | current authority and ports |
 | spellkave_can_i | AUTHOR | frontier.* (argument-specific server checks) OR publisher | canI | current authority and ports |
 | spellkave_explain | AUTHOR | frontier.* (argument-specific server checks) OR publisher | portable | current authority and ports |

@@ -6,7 +6,7 @@ import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 import { bindTool } from "@spellkave/tool-contracts/runtime";
 import { classifyAndBuildDelta, type ApplysetMemory, type ScopedInstanceSnapshot } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it, vi } from "vitest";
-import { type ApplyBundleCall, applysetApplyToolDef, applysetDiffToolDef } from "../applyset-tools";
+import { type ApplyBundleCall, applysetApplyToolDef } from "../applyset-tools";
 import type { WorldRowsOnEntity } from "../applyset-world-rows.ts";
 
 const EIGHT_WORLD_ROWS: WorldRowsOnEntity = {
@@ -171,9 +171,10 @@ function tools(context: AuthorToolContext, files: Record<string, string>) {
 			execute(id: string, params: unknown): Promise<{ details: Record<string, unknown> }>;
 		};
 	return {
+		/** The dry run: the difference an apply would send, sending nothing. */
 		diff: (params: Record<string, unknown>) =>
-			bind(applysetDiffToolDef)
-				.execute("t", params)
+			bind(applysetApplyToolDef)
+				.execute("t", { ...params, dry_run: true })
 				.then((r) => r.details),
 		apply: (params: Record<string, unknown>) =>
 			bind(applysetApplyToolDef)
@@ -223,7 +224,7 @@ function scopedChest(place = "", status = "complete"): ScopedInstanceSnapshot {
 	};
 }
 
-describe("spellkave_applyset_diff / spellkave_applyset_apply", () => {
+describe("spellkave_applyset_apply", () => {
 	it("portable source shares the local normalized plan and logical provenance without consulting host files", async () => {
 		const toml = root(entity("demo/torch"), ["part.toml"]);
 		const fragment = def("demo/torch", "Portable");
@@ -294,6 +295,13 @@ describe("spellkave_applyset_diff / spellkave_applyset_apply", () => {
 		const { diff, apply } = tools(world.context, files);
 		expect((await diff({ dir: "fx" })).conflicts).toHaveLength(1);
 		expect(await apply({ dir: "fx" })).toMatchObject({ ok: false, sent: false });
+		expect(world.calls).toHaveLength(0);
+		// A dry run with force still sends nothing, answers ok with the conflict listed,
+		// and names no override.
+		const preview = await apply({ dir: "fx", dry_run: true, force: true });
+		expect(preview).toMatchObject({ ok: true, sent: false, dry_run: true });
+		expect(preview.conflicts).toHaveLength(1);
+		expect(preview.force_used).toBeUndefined();
 		expect(world.calls).toHaveLength(0);
 		const forced = await apply({ dir: "fx", force: true });
 		expect(forced.force_used).toEqual(["world_changed"]);
@@ -479,7 +487,7 @@ place_node_id = ""
 			),
 		).toBe(true);
 		expect(world.calls).toHaveLength(1);
-		expect(String(refused.error ?? "")).not.toMatch(/--force/);
+		expect(String(refused.error ?? "")).not.toMatch(/force/);
 	});
 
 	it("dry-run sends nothing", async () => {
@@ -665,7 +673,7 @@ place_node_id = ""
 		const refused = await apply({ dir: "fx", prune: true });
 		expect(refused.ok).toBe(false);
 		expect(refused.sent).toBe(false);
-		expect(String(refused.error)).toMatch(/--force/);
+		expect(String(refused.error)).toMatch(/force: true/);
 		expect(world.calls).toHaveLength(1);
 		const listed = refused.world_added_rows as {
 			"demo/torch": { taken: Array<{ table: string }>; left_behind: Array<{ table: string }> };
@@ -760,7 +768,7 @@ place_node_id = ""
 			ok: false,
 			sent: false,
 			force_used: undefined,
-			error: /--force/,
+			error: /force: true/,
 			headings: true,
 		},
 		{

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_declare_inexpressible",
 	"label": "Declare Inexpressible",
-	"description": "Declare that no documented row kind / DSL form can express this intent within the validator's surface — a runtime/schema gap surfaced through authoring. A well-justified 'I cannot express this' is a SUCCESSFUL finding, not a failure.",
+	"description": "State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_note_doc_gap when a doc and the tools disagree.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -10,11 +10,13 @@
 		"properties": {
 			"reason": {
 				"type": "string",
-				"description": "Precisely why no documented row kind / DSL form can express this intent within the validator's surface."
+				"description": "Why nothing expresses the intent, naming the row kinds and DSL forms you checked."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "feedback",
 	"roles": [
 		"AUTHOR"
 	],

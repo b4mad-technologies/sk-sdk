@@ -1,0 +1,171 @@
+{
+	"name": "spellkave_place",
+	"label": "Place",
+	"description": "Place instances at one existing place node: per instance an entities row, plus object_state and entity_tag rows from `resources` and `tags`, and with `as: \"actor\"` also actors and actor_spatial_locations rows. Use `as: \"actor\"` for bodies that act or are steered and `as: \"entity\"` for items and fixed props; make one call per node, and bind an actor's identity separately with spellkave_bind_actor. A given `entity_def` and `at` must already exist, or the call fails naming the field. On success returns `entity_keys` in placement order for later calls such as spellkave_bind_actor, spellkave_tag_entity, spellkave_stow_item, spellkave_equip_item or spellkave_define_behavior `grant_to`. Re-placing a key replaces its rows and clears the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys are numbered after the scratch workspace only, so name keys when the target may already hold instances. Rows are saved to the scratch workspace only; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta later writes the scratch to the target.",
+	"parameters": {
+		"type": "object",
+		"required": [
+			"as",
+			"kind",
+			"at"
+		],
+		"properties": {
+			"bundle": {
+				"type": "string",
+				"description": "Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
+			},
+			"as": {
+				"anyOf": [
+					{
+						"type": "string",
+						"const": "actor"
+					},
+					{
+						"type": "string",
+						"const": "entity"
+					}
+				],
+				"description": "'actor' for bodies that act or are steered, such as player characters or NPCs: each instance also gets actors and actor_spatial_locations rows. 'entity' for items and fixed props: no actor rows, and placing an existing key removes its actor rows from the scratch workspace, not from the target."
+			},
+			"kind": {
+				"anyOf": [
+					{
+						"type": "string",
+						"const": "player"
+					},
+					{
+						"type": "string",
+						"const": "npc"
+					},
+					{
+						"type": "string",
+						"const": "item"
+					},
+					{
+						"type": "string",
+						"const": "place"
+					}
+				],
+				"description": "Entity kind written to `entities.kind`. It does not decide whether actor rows are written; `as` does. Without `entity_def` it also names keys and display names, e.g. 'npc' gives 'npc_1' and 'Npc 1'."
+			},
+			"entity_def": {
+				"type": "string",
+				"description": "Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the workspace or the active target (local folder or live world). Default keys use its last segment ('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no entity_def already uses that stem."
+			},
+			"at": {
+				"type": "string",
+				"description": "Id of an existing place node for every instance, from spellkave_author_place. To place at several nodes, make one call per node."
+			},
+			"count": {
+				"type": "integer",
+				"minimum": 1,
+				"description": "Number of instances to place at `at` (default 1)."
+			},
+			"resources": {
+				"type": "array",
+				"items": {
+					"type": "object",
+					"required": [
+						"resource",
+						"value"
+					],
+					"properties": {
+						"resource": {
+							"type": "string",
+							"description": "resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'."
+						},
+						"value": {
+							"type": "integer",
+							"description": "Starting value written to object_state.value_int, e.g. 20."
+						}
+					},
+					"additionalProperties": false
+				},
+				"description": "Starting values seeded as object_state rows on every instance, e.g. [{resource: 'aoe_blast/hp', value: 20}]. Does not define the resource; use spellkave_define_resource for that. A re-run of the same key replaces the earlier seeds."
+			},
+			"tags": {
+				"type": "array",
+				"items": {
+					"type": "string"
+				},
+				"description": "Instance tags, one entity_tag row per tag on every instance, e.g. ['aoe_blast.leader']; not entity-type tags. Re-placing a key replaces its tags; to add tags to an already placed instance use spellkave_tag_entity. A tag outside the tag grammar is reported as a diagnostic; a tag with a tag_capability_grant is listed under `tag_capability_grants`."
+			},
+			"description": {
+				"type": "string",
+				"description": "Text written to the `description` column of every placed instance, e.g. 'the guard with the limp'."
+			},
+			"key_prefix": {
+				"type": "string",
+				"description": "Stem for reproducible keys '<bundle>/<key_prefix>_<n>', with n from 1 on every call: a re-run replaces those keys' rows, a smaller `count` leaves the higher-numbered ones in place, and a second call that should add instances needs another stem. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`."
+			},
+			"entity_key": {
+				"type": "string",
+				"description": "Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1); not with `key_prefix` or `name_prefix`."
+			},
+			"name": {
+				"type": "string",
+				"description": "Display name written as given to every instance's `entities.name` (and `actors.name` with `as: \"actor\"`); no number is added, and it is never combined with `name_prefix`. Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set."
+			},
+			"name_prefix": {
+				"type": "string",
+				"description": "Display-name stem that keeps the instance number, e.g. 'Caster' gives 'Caster 1'. Not with `name` or `entity_key`; not empty."
+			},
+			"quantity": {
+				"type": "integer",
+				"minimum": 1,
+				"description": "Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only with `as: \"entity\"`; with `as: \"actor\"` the call is refused naming `quantity`, because actors have no stack."
+			}
+		},
+		"additionalProperties": false
+	},
+	"executionMode": "sequential",
+	"examples": [
+		{
+			"description": "Two actors with starting hp at one node: keys aoe_blast/caster_1 and aoe_blast/caster_2, names 'Caster 1' and 'Caster 2'.",
+			"args": {
+				"as": "actor",
+				"bundle": "aoe_blast",
+				"kind": "npc",
+				"at": "aoe_blast/arena/center",
+				"count": 2,
+				"key_prefix": "caster",
+				"name_prefix": "Caster",
+				"resources": [
+					{
+						"resource": "aoe_blast/hp",
+						"value": 20
+					}
+				]
+			}
+		},
+		{
+			"description": "One item under an exact key with a display name: key aoe_blast/lever, name 'Brass Lever'.",
+			"args": {
+				"as": "entity",
+				"bundle": "aoe_blast",
+				"kind": "item",
+				"at": "aoe_blast/arena/center",
+				"entity_key": "aoe_blast/lever",
+				"name": "Brass Lever"
+			}
+		}
+	],
+	"group": "core",
+	"roles": [
+		"AUTHOR"
+	],
+	"admission": {
+		"anyOf": [
+			{
+				"kind": "all",
+				"capabilities": [
+					"frontier.apply_manifest"
+				]
+			},
+			{
+				"kind": "publisher"
+			}
+		],
+		"ports": []
+	}
+}

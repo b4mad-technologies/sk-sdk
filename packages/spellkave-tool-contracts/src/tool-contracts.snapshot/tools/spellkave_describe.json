@@ -1,47 +1,43 @@
 {
 	"name": "spellkave_describe",
 	"label": "Describe",
-	"description": "Read one admitted authored entity, its place or containment chain and admitted containment, ownership and equipment. Publisher closure and caller-scoped reads use separate sources. Scoped relationships require both endpoints; an outside endpoint is marked outside_scope without its identity or label. Answers carry source and coverage information.",
+	"description": "Describe one authored entity of the connected world: its row, the instance rows naming it (`slices`), its place and container chain, and what it contains, equips or owns (`belonging`). It needs the same connection and read authority as spellkave_get and reads no workspace or files. Success is ok true with row, slices, numeric_id, place when known, container_chain, chain_end (reason place, none, cycle or outside_read_scope), belonging, match_count and left_out; failure is ok false with code and message as for spellkave_get. A caller-scoped read adds `source`, and incomplete coverage of entities or containment ends the chain with outside_read_scope.",
 	"parameters": {
 		"type": "object",
 		"required": [
-			"kind",
 			"key"
 		],
 		"properties": {
-			"kind": {
-				"type": "string",
-				"description": "Must be entities."
-			},
 			"key": {
 				"type": "string",
-				"description": "Authored entity_key or numeric id of an authored entity."
+				"description": "Authored entity_key or numeric id, e.g. 'kavemouth/adventure/item/loft_chest_1'."
 			},
 			"bundle": {
 				"type": "string",
-				"description": "bundle_id when the key is not unique."
+				"description": "Bundle the authored key belongs to, e.g. 'kavemouth'; needed when the key is recorded in more than one bundle."
 			},
 			"limit": {
 				"type": "integer",
 				"minimum": 0,
-				"description": "Belonging-list cap (default 50)."
+				"description": "Cap on `belonging`, default 50; match_count counts all."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Describe one placed authored entity and what belongs to it",
 	"cli": {
 		"positionals": [
-			"kind",
 			"key"
 		],
 		"examples": [
 			{
-				"command": "sk describe entities kavemouth/adventure/item/loft_chest_1",
+				"command": "sk describe kavemouth/adventure/item/loft_chest_1",
 				"description": "describe the loft chest and its contents"
 			}
 		]
 	},
+	"group": "inventory",
 	"roles": [
 		"AUTHOR"
 	],

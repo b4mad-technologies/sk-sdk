@@ -8,8 +8,11 @@ import { observeWorldManifestApply } from "../world-manifest.ts";
 import { createWorldPublisherSqlReader } from "../world-publisher.ts";
 import { createLiveAuthorTarget } from "../authoring/live-author-target.ts";
 import { createLiveExplorationPort } from "../authoring/live-exploration-port.ts";
+import { createSessionScratch, type SessionScratch } from "../authoring/session-scratch.ts";
+import { composeExplorationPort, type ExplorationPort } from "@spellkave/author-tools";
 import { createLiveCanIPort } from "../authoring/live-can-i-port.ts";
 import { localCredentialLeaseDeadline } from "../node/local-credential.ts";
+import { createAuthorFindingRecorder } from "../node/author-findings.ts";
 import { createCallerPiTools, createLocalPublisherPiTools, type CallerPiApi, type CallerPiOptions } from "./index.ts";
 import { credentialDeadline, credentialExpiry } from "../world-binding.ts";
 import { createRenewablePiConnection, PiConnectionError, type PiTransport } from "./renewable-connection.ts";
@@ -25,14 +28,17 @@ export interface PiConnectionOptions {
 }
 export async function openPiConnection(pi: CallerPiApi, options: PiConnectionOptions) {
 	// Author scratch belongs to the Pi session, not a particular transport lease.
-	const scratch = { toml: null as string | null };
+	const scratch = createSessionScratch();
+	// So are its findings: one local log, whichever lease records them.
+	const onFinding = createAuthorFindingRecorder({ surface: options.localPublisher ? "pi-local-publisher" : "pi-caller" });
 	let call = 0;
 	const measure: CallerPiOptions["measure"] = options.measure
 		? row => options.measure!({ ...row, call: ++call }) : undefined;
-	return createRenewablePiConnection(pi, options.signal, api => openPiTransport(api, { ...options, measure }, scratch));
+	return createRenewablePiConnection(pi, options.signal, api => openPiTransport(api, { ...options, measure }, scratch, onFinding));
 }
 
-async function openPiTransport(pi: CallerPiApi, options: PiConnectionOptions, scratch: { toml: string | null }): Promise<PiTransport> {
+async function openPiTransport(pi: CallerPiApi, options: PiConnectionOptions, scratch: SessionScratch,
+	onFinding: ReturnType<typeof createAuthorFindingRecorder>): Promise<PiTransport> {
 	const { profile, signal, role, measure } = options;
 	const target = { url: profile.url, db: profile.db };
 	const invocation = { host: createNodeOperationHost(process.env, process.cwd()), config: {}, signal };
@@ -56,13 +62,18 @@ async function openPiTransport(pi: CallerPiApi, options: PiConnectionOptions, sc
 			const refresh = async () => { snapshot = await readPublisherSnapshot(sql); };
 			const read = createOwnerInstanceRead({ snapshot: () => snapshot, worldTick: () => world.session.currentWorldTick(), readsAsPublisher: true });
 			exploration = createLiveExplorationPort({ session: () => world.session, world: target, publisher: { snapshot: () => snapshot, query: sql } });
+			// Each live explore reads current instances, like its catalog and place queries.
+			const freshLive = (port: ExplorationPort): ExplorationPort => ({
+				get readsAsPublisher() { return port.readsAsPublisher; },
+				snapshot: async source => { await refresh(); return port.snapshot(source); },
+			});
 			const adapter = createLocalPublisherPiTools(pi, { enabled: true, world, invocation, measure, author: {
-				workspace: { readToml: () => scratch.toml, writeToml: text => { scratch.toml = text; return "session-scratch"; } },
+				workspace: scratch.workspace, onFinding,
 				target: createLiveAuthorTarget({ db: () => world.snapshot(), readsAsPublisher: () => world.session.readsAsPublisher,
 					applyDelta: async toml => { const result = await ports.applyDelta(toml); await refresh(); return result; } }),
 				db: () => world.snapshot(), exportManifest: ports.exportManifest,
 				readInstance: { get: async input => { await refresh(); return read.get(input); }, describe: async input => { await refresh(); return read.describe(input); } },
-				exploration, canI: createLiveCanIPort({ conn: world.session.conn as never, db: () => world.snapshot() }),
+				exploration: composeExplorationPort({ live: freshLive(exploration), workspace: scratch.exploration }), canI: createLiveCanIPort({ conn: world.session.conn as never, db: () => world.snapshot() }),
 			} });
 			return { ...lease, refresh: adapter.refresh, close() { adapter.close(); exploration?.close(); signal.removeEventListener("abort", abort); world.close(); } };
 		} catch (error) { exploration?.close(); signal.removeEventListener("abort", abort); world.close(); throw error; }
@@ -82,7 +93,7 @@ async function openPiTransport(pi: CallerPiApi, options: PiConnectionOptions, sc
 	signal.addEventListener("abort", abort, { once: true });
 	try {
 		signal.throwIfAborted();
-		const adapter = createCallerPiTools(pi, { live, role, invocation, measure, playerContext: {
+		const adapter = createCallerPiTools(pi, { live, role, invocation, measure, scratch, onFinding, playerContext: {
 			controlReducers: liveReducerPorts(live.session.conn), db: () => snapshotDb(live.session),
 			act: { actorId: () => live.actorId, actorClient: () => live.actorClient },
 			worldEvents: { builder: live.session.worldEvents, replyDelivery: "bundled", replyWindowCapMs: 8_000,

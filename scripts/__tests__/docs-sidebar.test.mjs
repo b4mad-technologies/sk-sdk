@@ -53,6 +53,16 @@ test("a product reference link cannot hide missing generated reference coverage"
   assert.throws(() => documentationSidebars(root, pages, route), /docs\/reference\/orphan.md: reference sidebar has 0 entries/);
 });
 
+test("a multi-page generated reference nests the pages its index lists under Pages", (t) => {
+  const { root, pages, write, route } = fixture(t);
+  write("docs/README.md", "# Docs\n\n## Products\n\n- [SDK](sdk/README.md)\n\n## Reference\n\n- [Reference](reference/index.md)\n- [Terms](reference/terms.md)\n- [View](reference/view/index.md)\n");
+  write("docs/reference/view/index.md", "# View\n\n## Pages\n\n- [One](one.md)\n\n## Other\n\n- [Terms](../terms.md)\n");
+  write("docs/reference/view/one.md", "# One\n");
+  const view = documentationSidebars(root, pages, route)["/docs/reference/"][0].items
+    .find(({ link }) => link === "/docs/reference/view/");
+  assert.deepEqual(view.items, [{ text: "One", link: "/docs/reference/view/one" }]);
+});
+
 test("program navigation uses commands without inventing API entry points", (t) => {
   const { root, pages, write, route } = fixture(t);
   write("docs/reference/index.md", "# Reference\n\n## Programs\n\n- [CLI](cli.md)\n- [MCP](player-mcp.md)\n\n## Packages on npm\n\n- [Sample](sample.md)\n");

@@ -3,10 +3,11 @@
 // a real bundle, so the write guard accepts any bundle id and dependency set
 // while rejecting the core profile to avoid poisoning it.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { mkdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 
 import type { AuthorWorkspace } from "@spellkave/author-tools";
+import { writeFileAtomically } from "@spellkave/author-tools/node";
 
 /** Default scratch location under the caller's cwd. */
 export const SK_SCRATCH_DIR = join(".local", "sk-author-scratch");
@@ -41,11 +42,13 @@ export function createFileAuthorWorkspace(dir: string): AuthorWorkspace {
 				return null;
 			}
 		},
+		filePath: () => resolve(scratchManifestPath(dir)),
 		writeToml(toml: string): string {
 			assertNotCoreProfile(toml);
 			const path = scratchManifestPath(dir);
 			mkdirSync(dirname(path), { recursive: true });
-			writeFileSync(path, toml, "utf8");
+			// Never leaves a truncated scratch: see writeFileAtomically.
+			writeFileAtomically(path, toml);
 			return dir;
 		},
 	};

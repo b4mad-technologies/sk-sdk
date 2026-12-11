@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { appConfigFile } from "@spellkave/world-client";
 import { resolveCliPaths } from "@spellkave/world-client/node";
 import { parse, stringify, type TomlTable } from "smol-toml";
+import { TOOL_LOADING_MODES, type ToolLoadingMode } from "@spellkave/tool-contracts";
 
 import { CORE_CONFIG_KEYS as CONFIG_KEYS, NO_PLUGIN_CONFIG, readPluginValues, editPluginValue, validatePluginValue, type PluginConfigRegistry } from "./plugin-config.ts";
 import { UsageError } from "./args.ts";
@@ -14,12 +15,14 @@ import { cliEnvironment } from "./program-config.ts";
 const AUTHOR_WORKSPACE_ENV = cliEnvironment.authorWorkspace.name;
 const AUTHOR_TARGET_ENV = cliEnvironment.authorTarget.name;
 const AUTHOR_BUNDLE_ENV = cliEnvironment.authorBundle.name;
+const AUTHOR_TOOL_LOADING_ENV = cliEnvironment.authorToolLoading.name;
 
 export type ConfigSource = "built-in" | "defaults" | "global" | "project" | "environment" | "flag";
 export type ConfigKey =
 	| "author.workspace"
 	| "author.target"
 	| "author.default-bundle"
+	| "author.tool-loading"
 	| `author.dependencies.${string}`
 	| "output.format"
 	| "plugins.manifest";
@@ -48,6 +51,11 @@ export interface ResolvedSkConfig {
 	workspace: ResolvedConfigValue<string>;
 	target: ResolvedConfigValue<string | undefined>;
 	defaultBundle: ResolvedConfigValue<string | undefined>;
+	/**
+	 * How `sk agent dm` asks pi to present grouped AUTHOR tools, as written. Only its
+	 * consumers validate it (see `checkedToolLoading`), so a bad value never breaks other commands.
+	 */
+	toolLoading: ResolvedConfigValue<string>;
 }
 
 interface SkConfigFile {
@@ -57,6 +65,7 @@ interface SkConfigFile {
 		workspace?: string;
 		target?: string;
 		default_bundle?: string;
+		tool_loading?: string;
 		dependencies?: Record<string, string>;
 	};
 	output?: {
@@ -164,6 +173,9 @@ function readConfig(path: string, registry: PluginConfigRegistry = NO_PLUGIN_CON
 	const target = optionalString(author?.target, "author.target", path);
 	const defaultBundle = optionalString(author?.default_bundle, "author.default_bundle", path);
 	const format = optionalString(output?.format, "output.format", path);
+	// Kept as written; `sk agent dm` and `sk config show` judge it.
+	const toolLoading = author?.tool_loading === undefined ? undefined
+		: typeof author.tool_loading === "string" ? author.tool_loading : JSON.stringify(author.tool_loading);
 	if (
 		format !== undefined &&
 		format !== "auto" &&
@@ -186,12 +198,27 @@ function readConfig(path: string, registry: PluginConfigRegistry = NO_PLUGIN_CON
 						...(workspace === undefined ? {} : { workspace }),
 						...(target === undefined ? {} : { target }),
 						...(defaultBundle === undefined ? {} : { default_bundle: defaultBundle }),
+						...(toolLoading === undefined ? {} : { tool_loading: toolLoading }),
 					},
 				}),
 		...(output === undefined || format === undefined
 			? {}
 			: { output: { format: format as "auto" | "human" | "jsonl" | "toon" } }),
 	};
+}
+
+function isToolLoading(value: string): value is ToolLoadingMode {
+	return (TOOL_LOADING_MODES as readonly string[]).includes(value);
+}
+
+const toolLoadingDisplay = (value: string) =>
+	isToolLoading(value) ? value : `${value} (invalid: expected ${TOOL_LOADING_MODES.join(" or ")})`;
+
+/** The configured AUTHOR tool loading mode; a usage error naming where a bad value came from. */
+export function checkedToolLoading(entry: ResolvedConfigValue<string>): ToolLoadingMode {
+	if (isToolLoading(entry.value)) return entry.value;
+	const where = entry.source === "environment" ? AUTHOR_TOOL_LOADING_ENV : `${entry.source} config author.tool-loading`;
+	throw new UsageError(`${where} must be ${TOOL_LOADING_MODES.join(" or ")}; received ${JSON.stringify(entry.value)}.`);
 }
 
 function configuredPath(value: string, source: ConfigSource, paths: SkConfigPaths): string {
@@ -267,6 +294,11 @@ export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: P
 		display: "none",
 		source: "built-in",
 	};
+	let toolLoading: ResolvedSkConfig["toolLoading"] = {
+		value: "all",
+		display: "all",
+		source: "built-in",
+	};
 	for (const [source, config] of [
 		["defaults", defaults],
 		["global", global],
@@ -307,6 +339,9 @@ export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: P
 				source,
 			};
 		}
+		if (config.author?.tool_loading !== undefined) {
+			toolLoading = { value: config.author.tool_loading, display: toolLoadingDisplay(config.author.tool_loading), source };
+		}
 	}
 
 	if (env[AUTHOR_WORKSPACE_ENV]) {
@@ -331,6 +366,11 @@ export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: P
 		};
 	}
 
+	const envToolLoading = env[AUTHOR_TOOL_LOADING_ENV];
+	if (envToolLoading) {
+		toolLoading = { value: envToolLoading, display: toolLoadingDisplay(envToolLoading), source: "environment" };
+	}
+
 	return {
 		paths, registry, pluginValues,
 		manifest: manifestValue(env, cwd, paths, global, project),
@@ -339,6 +379,7 @@ export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: P
 		workspace,
 		target,
 		defaultBundle,
+		toolLoading,
 	};
 }
 
@@ -356,6 +397,7 @@ export function configRows(config: ResolvedSkConfig): Array<{
 			value: config.defaultBundle.display,
 			source: config.defaultBundle.source,
 		},
+		{ key: "author.tool-loading", value: config.toolLoading.display, source: config.toolLoading.source },
 		{ key: "output.format", value: config.format.display, source: config.format.source },
 		...Object.entries(config.dependencies)
 			.sort(([a], [b]) => a.localeCompare(b))
@@ -384,6 +426,7 @@ export function configValues(
 			value: config.defaultBundle.value,
 			source: config.defaultBundle.source,
 		},
+		"author.tool-loading": { value: config.toolLoading.value, source: config.toolLoading.source },
 		"output.format": { value: config.format.value, source: config.format.source },
 		...Object.fromEntries(
 			Object.entries(config.dependencies).map(([id, entry]) => [
@@ -423,6 +466,9 @@ export function setConfigValue(
 	) {
 		throw new UsageError("sk config set: output.format must be auto, human, jsonl, or toon.");
 	}
+	if (key === "author.tool-loading" && !isToolLoading(value)) {
+		throw new UsageError(`sk config set: author.tool-loading must be ${TOOL_LOADING_MODES.join(" or ")}.`);
+	}
 
 	const path = scope === "project" ? paths.project : paths.global;
 	if ((dependencyId(key) !== undefined || key === "plugins.manifest") && value.startsWith("~")) {
@@ -456,9 +502,9 @@ function configParent(document: TomlTable, key: string, path: string, create: bo
 function tomlLocation(key: ConfigKey): [string, string] {
 	const id = dependencyId(key);
 	if (id !== undefined) return ["dependencies", id];
-	return key === "author.default-bundle"
-		? ["author", "default_bundle"]
-		: (key.split(".") as [string, string]);
+	if (key === "author.default-bundle") return ["author", "default_bundle"];
+	if (key === "author.tool-loading") return ["author", "tool_loading"];
+	return key.split(".") as [string, string];
 }
 
 function writeConfig(path: string, document: TomlTable): void {

@@ -14,8 +14,8 @@ manifest export.
 | You want | Run |
 |---|---|
 | Authored instance rows of one kind | `sk get <kind> [key]` (compact listings; keyed get returns the whole admitted row) |
-| One placed entity, admitted place or containment chain and belonging | `sk describe entities <key>` |
-| Definitions / workspace | `sk query --target live` |
+| One placed entity, admitted place or containment chain and belonging | `sk describe <key>` |
+| Definitions / workspace | `sk query --source live` |
 | Files | `sk inspect` |
 
 The supported instance kinds are `entities`, `actors`,
@@ -51,13 +51,13 @@ identity. Runtime instance tags, including tags on unauthored spawned objects,
 use the separate caller-admitted gameplay membership view. They are not added
 to authored comparison. Definition tags remain public vocabulary.
 
-`sk diff -k`, `sk apply -k` and the shared MCP applyset diff/apply tools currently
+`sk apply -k` (with or without `--dry-run`) and the shared MCP applyset tool currently
 require the exact publisher's baseline access. Other callers receive the typed
 `baseline_unavailable` refusal before baseline subscription or enqueue, including
 with `--force` or a new logical root. This temporarily removes the non-publisher
 HTTP and local stdio MCP diff/apply workflow. Binding-only direct deltas and
 scoped `get`/`describe` retain their independent admission lanes. Regional
-comparable baseline delivery is tracked in sk-jay0.3.24.160.
+comparable baseline delivery is not available yet.
 
 Publisher comparison reads the root, parts and comparable hashes together through
 one required operator-view subscription. Missing secure views return
@@ -66,15 +66,13 @@ The server checks generation and current extent admission at commit. Runtime
 changes can still race an optimistic comparison.
 
 Local installed CLI and migration evidence: the role-scoped proof (internal record, not in this repository).
-Hosted MCP transport and the complete exploration journey are proved by their
-owning changes, `authority-tools-over-mcp` (.45) and
-`persona-world-exploration` (.58). The publisher loft-chest example remains in
+Hosted MCP transport and the complete exploration journey are not covered by
+this evidence. The publisher loft-chest example remains in
 `sandbox/apply-loop/README.md`; its full dependency closure is broader than a
 regional read.
 
 The root, parts, comparable hashes and authored mapping bases are private.
-`private-applyset-baselines` closes this historical channel; refusal receipts,
+Private applyset baselines close this historical channel; refusal receipts,
 runtime-event satellites, validator audit and digest classification remain
-separate follow-ups (.156, .157, .159 and .161). Complete authored-metadata
-secrecy is not claimed. Hosted activation and .44 backfills remain release work
-under .139.
+open. Complete authored-metadata
+secrecy is not claimed. Hosted activation and scoped-reader backfills remain release work.

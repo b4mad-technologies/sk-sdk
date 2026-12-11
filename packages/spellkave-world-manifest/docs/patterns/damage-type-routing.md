@@ -41,7 +41,7 @@ resource = "damage_routing/hp"
 - The worked example above: `docs/examples/damage-type-routing.toml`, validated by
   `packages/spellkave-world-manifest/src/__tests__/doc-evidence-examples.test.ts`.
 - The helpers: `packages/spellkave-world-manifest/src/__tests__/damage.test.ts`.
-- srd-cc offline: `src/test/offline/spells-coverage.test.ts` (BL-57),
+- srd-cc offline: `src/test/offline/spells-coverage.test.ts`,
   `thrown-consumables.test.ts`, `area-hazards.test.ts`.
 
 ## Related
@@ -57,7 +57,7 @@ Hand-rolling a different ladder order. Putting defense tags on capability_defini
 - Every typed SRD spell and breath/area monster attack that calls `routeDamage`
   (Fireball, Scorching Ray, dragon breath, …). **Not** the baked Multiattack
   ordinals: they subtract raw damage (see
-  [`multiattack-ordinals`](./multiattack-ordinals.md); `sk-jay0.3.10.5`).
+  [`multiattack-ordinals`](./multiattack-ordinals.md)).
 - Thrown Acid, Alchemist's Fire, Holy Water (`srd/item/<slug>/throw`).
 - Caltrops pulse (`srd/item/caltrops/spread/pulse`): 1 Piercing, routed with
   `subject: "actor"` because the pulse binds each occupant as Actor.

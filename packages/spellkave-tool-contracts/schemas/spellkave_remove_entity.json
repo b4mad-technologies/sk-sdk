@@ -9,7 +9,7 @@
 		"entity_key": {
 			"type": "string",
 			"minLength": 1,
-			"description": "Exact authored key of the placed entity to remove from the local root and staged scratch, e.g. my_adventure/torch. This edits files only; preview and apply world pruning separately.",
+			"description": "Exact key of the placed entity, e.g. 'my_adventure/torch'.",
 			"x-source": "derived"
 		}
 	},

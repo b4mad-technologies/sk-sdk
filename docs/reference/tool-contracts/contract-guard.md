@@ -9,20 +9,32 @@
 Entry point: `packages/spellkave-tool-contracts/src/contract-guard.ts`
 
 - [`ACKNOWLEDGEMENTS_FORMAT`](#export-acknowledgements_format)
+- [`ACKNOWLEDGEMENT_INLINE_BYTES`](#export-acknowledgement_inline_bytes)
+- [`AcknowledgedDigest`](#export-acknowledgeddigest)
 - [`AcknowledgementsFile`](#export-acknowledgementsfile)
 - [`BreakingChange`](#export-breakingchange)
 - [`BreakingChangeAcknowledgement`](#export-breakingchangeacknowledgement)
 - [`CONTRACT_SNAPSHOT_FORMAT`](#export-contract_snapshot_format)
 - [`ContractSnapshotFile`](#export-contractsnapshotfile)
+- [`LEGACY_ACKNOWLEDGEMENTS_FORMAT`](#export-legacy_acknowledgements_format)
 - [`SerialisedContract`](#export-serialisedcontract)
 - [`SerialisedSchema`](#export-serialisedschema)
+- [`acknowledgedValue`](#export-acknowledgedvalue)
+- [`acknowledgementEntry`](#export-acknowledgemententry)
+- [`acknowledgementKey`](#export-acknowledgementkey)
+- [`canonicalJson`](#export-canonicaljson)
 - [`captureSnapshot`](#export-capturesnapshot)
 - [`compareSchemaNode`](#export-compareschemanode)
 - [`computeBreakingChanges`](#export-computebreakingchanges)
 - [`formatBreakingChange`](#export-formatbreakingchange)
 - [`serialiseContract`](#export-serialisecontract)
+- [`sha256Hex`](#export-sha256hex)
+- [`staleAcknowledgements`](#export-staleacknowledgements)
 - [`unacknowledgedBreakingChanges`](#export-unacknowledgedbreakingchanges)
 - [`unknownContractFields`](#export-unknowncontractfields)
+- [`unmatchedAcknowledgements`](#export-unmatchedacknowledgements)
+- [`variantLabel`](#export-variantlabel)
+- [`withoutDescriptions`](#export-withoutdescriptions)
 
 ## Export declarations
 
@@ -35,7 +47,38 @@ Entry point: `packages/spellkave-tool-contracts/src/contract-guard.ts`
 Format discriminator used by the breaking-change acknowledgement sidecar.
 
 ```ts
-const ACKNOWLEDGEMENTS_FORMAT = "spellkave-tool-contracts/breaking-change-acknowledgements/v1";
+const ACKNOWLEDGEMENTS_FORMAT = "spellkave-tool-contracts/breaking-change-acknowledgements/v2";
+```
+
+<a id="export-acknowledgement_inline_bytes"></a>
+
+### `ACKNOWLEDGEMENT_INLINE_BYTES`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Serialized values at most this many UTF-8 bytes long are stored inline in an
+acknowledgement; longer ones are stored as a SHA-256 digest of the same serialization.
+
+```ts
+const ACKNOWLEDGEMENT_INLINE_BYTES = 256;
+```
+
+<a id="export-acknowledgeddigest"></a>
+
+### `AcknowledgedDigest`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Stand-in for a large acknowledged value: the SHA-256 of its canonical serialization
+(descriptions removed, keys sorted) plus a human hint. `variants` labels the members when the
+value is a union (`anyOf`) or other array of schemas.
+
+```ts
+interface AcknowledgedDigest {
+    sha256: string;
+    summary: string;
+    variants?: string[];
+}
 ```
 
 <a id="export-acknowledgementsfile"></a>
@@ -48,7 +91,7 @@ Acknowledgement sidecar envelope containing exact before/after change entries.
 
 ```ts
 interface AcknowledgementsFile {
-    format: typeof ACKNOWLEDGEMENTS_FORMAT;
+    format: typeof ACKNOWLEDGEMENTS_FORMAT | typeof LEGACY_ACKNOWLEDGEMENTS_FORMAT;
     entries: readonly BreakingChangeAcknowledgement[];
 }
 ```
@@ -77,15 +120,20 @@ interface BreakingChange {
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
 
-Reasoned acknowledgement keyed by exact tool, field and before/after values, with an
-acknowledgement timestamp.
+Reasoned acknowledgement of one exact breaking change: tool, field, and the before/after
+values. Each side is either the value itself (`from`/`to`, absent for "no value") or, when
+its serialization exceeds `ACKNOWLEDGEMENT_INLINE_BYTES`, a digest
+(`fromDigest`/`toDigest`). Matching is exact in both forms, except that `description` text
+inside schema values is not part of a change (see `withoutDescriptions`).
 
 ```ts
 interface BreakingChangeAcknowledgement {
     tool: string;
     field: string;
-    from: unknown;
-    to: unknown;
+    from?: unknown;
+    fromDigest?: AcknowledgedDigest;
+    to?: unknown;
+    toDigest?: AcknowledgedDigest;
     reason: string;
     acknowledgedAt: string;
 }
@@ -131,6 +179,18 @@ interface ContractSnapshotFile {
 }
 ```
 
+<a id="export-legacy_acknowledgements_format"></a>
+
+### `LEGACY_ACKNOWLEDGEMENTS_FORMAT`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Earlier sidecar format with every value inline; still readable, e.g. at an old merge base.
+
+```ts
+const LEGACY_ACKNOWLEDGEMENTS_FORMAT = "spellkave-tool-contracts/breaking-change-acknowledgements/v1";
+```
+
 <a id="export-serialisedcontract"></a>
 
 ### `SerialisedContract`
@@ -152,6 +212,11 @@ interface SerialisedContract {
     promptSnippet?: string;
     promptGuidelines?: readonly string[];
     cli?: Record<string, unknown>;
+    examples?: readonly {
+        args: Record<string, unknown>;
+        description: string;
+    }[];
+    group?: string;
     roles: readonly ToolRole[];
 }
 ```
@@ -166,6 +231,68 @@ Serialised parameter shape: a plain JSON-Schema object (TypeBox IS JSON Schema).
 
 ```ts
 type SerialisedSchema = Record<string, unknown>;
+```
+
+<a id="export-acknowledgedvalue"></a>
+
+### `acknowledgedValue`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+The stored form of one side of a change: `{ value }` when short (descriptions removed), else
+`{ digest }`.
+
+```ts
+function acknowledgedValue(field: string, value: unknown): {
+    value: unknown;
+} | {
+    digest: AcknowledgedDigest;
+};
+```
+
+<a id="export-acknowledgemententry"></a>
+
+### `acknowledgementEntry`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Builds the compact stored acknowledgement for a change (or re-encodes an existing entry):
+short values inline without descriptions, long values as digests.
+
+```ts
+function acknowledgementEntry(change: Pick<BreakingChangeAcknowledgement, "tool" | "field" | "from" | "to" | "fromDigest" | "toDigest">, reason: string, acknowledgedAt: string): BreakingChangeAcknowledgement;
+```
+
+<a id="export-acknowledgementkey"></a>
+
+### `acknowledgementKey`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Identity of a change or acknowledgement: tool, field, and both sides in their compared form.
+Inline and digest forms of the same value produce the same key.
+
+```ts
+function acknowledgementKey(entry: {
+    tool: string;
+    field: string;
+    from?: unknown;
+    to?: unknown;
+    fromDigest?: AcknowledgedDigest;
+    toDigest?: AcknowledgedDigest;
+}): string;
+```
+
+<a id="export-canonicaljson"></a>
+
+### `canonicalJson`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+JSON with object keys sorted at every depth; `undefined` (no value) serializes as `null`.
+
+```ts
+function canonicalJson(value: unknown): string;
 ```
 
 <a id="export-capturesnapshot"></a>
@@ -186,6 +313,10 @@ function captureSnapshot(contracts: readonly {
     promptSnippet?: string;
     promptGuidelines?: readonly string[];
     cli?: object;
+    examples?: readonly {
+        args: object;
+        description: string;
+    }[];
     roles: readonly ToolRole[];
 }[], rosters: Readonly<Record<ToolRole, readonly string[]>>): ContractSnapshotFile;
 ```
@@ -222,8 +353,8 @@ function computeBreakingChanges(previous: ContractSnapshotFile | null, current: 
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
 
-Formats a compatibility finding as one diagnostic line with tool, field and serialized
-before/after values.
+Formats a compatibility finding as one diagnostic line with tool, field and before/after
+values; values too long to store inline are shown as a type and size hint.
 
 ```ts
 function formatBreakingChange(change: BreakingChange): string;
@@ -247,10 +378,42 @@ function serialiseContract(contract: {
     promptSnippet?: string;
     promptGuidelines?: readonly string[];
     cli?: object;
+    examples?: readonly {
+        args: object;
+        description: string;
+    }[];
+    group?: string;
     authority?: object;
     admission?: object;
     roles: readonly ToolRole[];
 }): SerialisedContract;
+```
+
+<a id="export-sha256hex"></a>
+
+### `sha256Hex`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Lowercase hex SHA-256 of the UTF-8 encoding of `text`.
+
+```ts
+function sha256Hex(text: string): string;
+```
+
+<a id="export-staleacknowledgements"></a>
+
+### `staleAcknowledgements`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Entries this change set adds (absent from `base`, the sidecar at the merge base) that match
+none of the breaking changes against that merge base: acknowledgements of nothing. Entries
+already present at the merge base are history from merged changes and never count, so a merge
+does not oblige the next change to edit the sidecar.
+
+```ts
+function staleAcknowledgements(changes: readonly BreakingChange[], acknowledgements: AcknowledgementsFile, base: AcknowledgementsFile): BreakingChangeAcknowledgement[];
 ```
 
 <a id="export-unacknowledgedbreakingchanges"></a>
@@ -276,4 +439,44 @@ without discarding it.
 
 ```ts
 function unknownContractFields(contract: object): string[];
+```
+
+<a id="export-unmatchedacknowledgements"></a>
+
+### `unmatchedAcknowledgements`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Acknowledgement entries that match none of the given breaking changes.
+
+```ts
+function unmatchedAcknowledgements(changes: readonly BreakingChange[], acknowledgements: AcknowledgementsFile): BreakingChangeAcknowledgement[];
+```
+
+<a id="export-variantlabel"></a>
+
+### `variantLabel`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Short label of one union member: its constant, its first constant property, or its type.
+
+```ts
+function variantLabel(variant: unknown): string;
+```
+
+<a id="export-withoutdescriptions"></a>
+
+### `withoutDescriptions`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Copies a JSON Schema value without its `description` annotations: every `description` key
+whose value is a string, at any depth, except inside instance data (`const`, `enum`,
+`default`, `examples`). A property NAMED `description` survives because its value is a
+schema object, not a string. Description text is governed by the tool-text gate, not by the
+compatibility gate, so it never decides whether a change is breaking or acknowledged.
+
+```ts
+function withoutDescriptions(value: unknown): unknown;
 ```

@@ -1,5 +1,5 @@
-// The live `ApplysetPort` (ADR-0145) the two applyset tools
-// (`spellkave_applyset_diff` / `_apply`) bind against: it reads the applyset
+// The live `ApplysetPort` (ADR-0145) the applyset tool
+// (`spellkave_applyset_apply`) binds against: it reads the applyset
 // memory over an SDK session and sends one `r_apply_bundle` call. Shared by
 // `sk` (one connection per invocation) and in-process hosts (the connected
 // session).

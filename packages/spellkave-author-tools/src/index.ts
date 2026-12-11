@@ -10,7 +10,16 @@ export type { CanIPort, CanIProbeAnswer, CanITarget } from "./can-i-tools";
 export { EXPLAIN_VOCABULARY_TABLES } from "./explain-tools";
 export * from "./exploration";
 export * from "./exploration-manifest";
+export * from "./exploration-sources";
 export * from "./grant-tools";
+export {
+	entityMentionFields,
+	entityReferenceFields,
+	newFatalDiagnostics,
+	planEntityRemoval,
+	removeEntityFromScratch,
+} from "./remove-entity.ts";
+export * from "./write-bundle.ts";
 
 export * from "./hand-over-tools";
 

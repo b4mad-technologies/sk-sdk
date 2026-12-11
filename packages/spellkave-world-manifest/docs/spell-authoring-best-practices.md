@@ -9,7 +9,7 @@ primitive in `@spellkave/world-manifest`.
 The guiding maxim: **one spell is one identity, declared once, rendered by a
 primitive.** Everything below follows from that.
 
-## 1. One identity, three agreeing rows (#835)
+## 1. One identity, three agreeing rows
 
 A spell shows up across several row-kinds, but it has a single identity. Three rows
 must carry the *same* id:
@@ -85,7 +85,7 @@ copy-paste:
 
 ⚠️ **Guardrail.** Reuse stays in the **authoring layer** that renders flat rows. Do
 **not** ask for a substrate-level "base spell" row-kind that other spells inherit
-from — that breaks the content-neutral substrate (ADR-0021, Gibson discipline). The
+from — that breaks the content-neutral substrate (Gibson discipline). The
 blessed reuse points above already exist; spell authoring uses them, it does not add
 new ones.
 
@@ -94,8 +94,8 @@ new ones.
 Prefer authoring only the fields that differ from a row-kind's schema default.
 Template rows carry constant boilerplate (`outcome_bool = true`,
 `discovery_validated = false`, empty csv/json fields); when a field equals its
-default, leaving it out keeps the manifest readable and the diff honest. (The schema
-default omission is tracked under #836-A; `emitSpell` already emits the lean form.)
+default, leaving it out keeps the manifest readable and the diff honest. (Schema-level
+default omission is open; `emitSpell` already emits the lean form.)
 
 ## Where this lives
 
@@ -104,4 +104,3 @@ default omission is tracked under #836-A; `emitSpell` already emits the lean for
 - Lint: `lintManifest` in `packages/spellkave-world-manifest/src/lint.ts`; CLI
   `sk lint`.
 - Worked example: [spell-identity-minimal](./examples/spell-identity-minimal.md).
-- Identity unification rationale: issue #835; render-discipline + lint: issue #836.

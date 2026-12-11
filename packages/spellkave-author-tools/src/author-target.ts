@@ -37,11 +37,37 @@ export interface AuthorTarget {
 	resolveRef(rowKind: string, id: string): boolean;
 	lookup(rowKind: string, filter?: AuthorTargetLookupFilter): ManifestRow[];
 	applyBatch(toml: string): Promise<AuthorTargetApplyResult>;
+	/**
+	 * Apply a scratch workspace: drop the scaffold headers of bundles the target defines, judged
+	 * against the target as read in this same call, then apply like `applyBatch`. Absent: the
+	 * caller strips them with `withoutRedundantScaffoldBundles` and calls `applyBatch`.
+	 */
+	applyScratch?(toml: string): Promise<AuthorTargetApplyResult>;
+	/**
+	 * Rows of `rowKind` an apply replaces in place: a local target's root file rows. Rows outside
+	 * it, such as an include's or a dependency's, are not replaced. Absent: every lookup row is.
+	 */
+	ownRows?(rowKind: string): ManifestRow[];
 	/** Local file edit, including staged rows that would otherwise resurrect the entity. */
 	removeEntity?(
 		entityKey: string,
-		workspace: { readToml(): string | null; writeToml(toml: string): string },
+		workspace: {
+			readToml(): string | null;
+			writeToml(toml: string): string;
+			/** The file the scratch is stored in, when it is one. */
+			filePath?(): string | undefined;
+		},
 	): Promise<AuthorTargetRemoveResult>;
+}
+/**
+ * Thrown by a target's `lookup` or `resolveRef` when it cannot be read at all. A write tool
+ * answers it with ok false and a detail; any other error keeps its own path.
+ */
+export class AuthorTargetUnreadableError extends Error {
+	constructor(message: string, options?: ErrorOptions) {
+		super(message, options);
+		this.name = "AuthorTargetUnreadableError";
+	}
 }
 /**
  * Direct authoring target or a getter that follows the host’s current target selection.

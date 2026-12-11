@@ -10,10 +10,11 @@ Any `action_definitions` row with `cost_time_ms > 5000` (strictly greater;
 committing its consequence immediately, the kernel opens a session and the
 consequence lands when the session completes. You never choose between
 "frame action" and "session" for a long action — the cost declares the
-fiction, the kernel decides the shape. The validator warns on every row
-that crosses the threshold and names the session definition the promotion
-will resolve (`session_def_id` if you set one, else
-`core/long_running_action` from the core bundle).
+fiction, the kernel decides the shape. A row that crosses the threshold
+must name its session definition in `session_def_id`, or the validator
+refuses it (MF-VAL-395, fatal); set `core/long_running_action` from the
+core bundle or your own definition. The validator then warns on the row
+(MF-VAL-302) and names the session the promotion will resolve.
 
 Fiction time is measured in **world ticks**, converted once at promotion:
 `duration_ticks = ceil(cost_time_ms / fiction_ms_per_tick)`, minimum 1.
@@ -75,7 +76,7 @@ clock-only Sequential sessions (`core/long_running_action` and a bundle's
 own long-running-move session, e.g. `core/long_running_move` or
 `srd/long_running_move`) author an empty `turn_scheduler_id` on purpose:
 the heartbeat still fires TurnStart/termination without pretending this
-is initiative combat (#2232). Combat Sequential sessions still need a
+is initiative combat. Combat Sequential sessions still need a
 real scheduler. Terminal
 consequences then fire in binding order: the session definition's
 `on_terminate` first (if authored), then the **originating action's**

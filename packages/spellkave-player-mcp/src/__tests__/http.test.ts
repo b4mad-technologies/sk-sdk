@@ -11,7 +11,12 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { AmbiguousAuthorityWorldError } from "@spellkave/player-mcp/identity";
 import { SessionDaemonTransportError } from "@spellkave/host/node";
-import { DOCS_TOOL, PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
+import {
+	DOCS_TOOL,
+	docsToolPresentation,
+	PLAYER_TOOL_NAMES,
+	toolContractsForRole,
+} from "@spellkave/tool-contracts";
 import { parse } from "smol-toml";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PlayerSessionClient } from "../daemon-handler.ts";
@@ -168,6 +173,36 @@ describe("PLAYER MCP HTTP service", () => {
 		expect(legacy.body).toContain("container");
 		expect(toolNames).not.toHaveBeenCalled();
 		expect(invoke).not.toHaveBeenCalled();
+	});
+	it("lists the docs tool as the session's roster gives it, and still answers docs calls from the whole corpus", async () => {
+		const listedDocs = async (roster: readonly string[]) => {
+			service = createPlayerMcpHttpService({
+				client: { invoke: vi.fn(), toolNames: async () => ({ id: 1, ok: true, result: [...roster] }) },
+			});
+			const answer = await responseJson(await service.fetch(request(rpc("tools/list"))));
+			await service.close();
+			return (answer.result as { tools: Array<{ name: string; title?: string; description?: string }> }).tools.find(
+				(tool) => tool.name === DOCS_TOOL,
+			);
+		};
+		const asListed = (audience: "player" | "author") => {
+			const { label, description } = docsToolPresentation(audience);
+			return { title: label, description };
+		};
+		expect(await listedDocs(PLAYER_TOOL_NAMES)).toMatchObject(asListed("player"));
+		expect(await listedDocs(toolContractsForRole("DM").map((tool) => tool.name))).toMatchObject(asListed("player"));
+		expect(await listedDocs(toolContractsForRole("AUTHOR").map((tool) => tool.name))).toMatchObject(asListed("author"));
+
+		// A docs call skips roster discovery, so the gateway cannot tell the caller's
+		// role and keeps serving every page, author-only pages included.
+		const toolNames = vi.fn();
+		service = createPlayerMcpHttpService({ client: { invoke: vi.fn(), toolNames } });
+		const answer = await responseJson(
+			await service.fetch(request(rpc("tools/call", { name: DOCS_TOOL, arguments: { doc: "tool-reference" } }))),
+		);
+		const details = JSON.parse((answer.result as { content: Array<{ text: string }> }).content[0]!.text);
+		expect(details.doc.rel).toBe("tool-reference");
+		expect(toolNames).not.toHaveBeenCalled();
 	});
 	it("deduplicates docs returned by a dynamic authority roster", async () => {
 		service = createPlayerMcpHttpService({
@@ -328,12 +363,12 @@ describe("PLAYER MCP HTTP service", () => {
 		const endpoint = createPlayerMcpHttpService({
 			client: {
 				invoke,
-				toolNames: async () => ({ id: 1, ok: true, result: ["spellkave_applyset_diff"] }),
+				toolNames: async () => ({ id: 1, ok: true, result: ["spellkave_applyset_apply"] }),
 			},
 		});
 		service = endpoint;
 		const body = JSON.stringify(
-			rpc("tools/call", { name: "spellkave_applyset_diff", arguments: { source } }),
+			rpc("tools/call", { name: "spellkave_applyset_apply", arguments: { source, dry_run: true } }),
 		).padEnd(DEFAULT_MCP_MAX_BODY_BYTES, " ");
 		const server = createServer(createPlayerMcpNodeHandler(endpoint));
 		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_revoke_role",
 	"label": "Revoke role",
-	"description": "Retract a manageable binding through the same D-6-checked apply lane as the caller. No apply or prune privilege is required.",
+	"description": "Remove one role binding from the connected world at once, as you; it throws when the binding is not visible to you or your grant inventory cannot manage it. A world refusal comes back as ok false with its detail and code. Otherwise it reads the bindings again: ok only when the binding is confirmed gone, else ok false with detail 'revocation not confirmed: …' and the binding may still hold; a changed destination throws. Without a live connection offering the caller grant protocol it throws.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -9,9 +9,11 @@
 		],
 		"properties": {
 			"binding_id": {
-				"type": "string"
+				"type": "string",
+				"description": "Binding id, from spellkave_list_grants or spellkave_grant_role."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"cli": {
@@ -25,6 +27,7 @@
 			}
 		]
 	},
+	"group": "access",
 	"roles": [
 		"AUTHOR"
 	],

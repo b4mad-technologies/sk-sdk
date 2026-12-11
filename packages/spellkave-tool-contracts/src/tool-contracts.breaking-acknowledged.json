@@ -1,235 +1,27 @@
 {
-	"format": "spellkave-tool-contracts/breaking-change-acknowledgements/v1",
+	"format": "spellkave-tool-contracts/breaking-change-acknowledgements/v2",
 	"entries": [
 		{
 			"tool": "spellkave_set_metadata",
 			"field": "parameters.properties.updates.items.anyOf",
-			"from": [
-				{
-					"type": "object",
-					"required": [
-						"target",
-						"key",
-						"value"
-					],
-					"properties": {
-						"target": {
-							"type": "string",
-							"const": "manifest"
-						},
-						"key": {
-							"type": "string",
-							"description": "Top-level [metadata] key to replace."
-						},
-						"value": {
-							"description": "A JSON-compatible scalar, array, or object. Open metadata has no shared docs/UI schema."
-						}
-					},
-					"additionalProperties": false
-				},
-				{
-					"type": "object",
-					"required": [
-						"target",
-						"key",
-						"value"
-					],
-					"properties": {
-						"target": {
-							"type": "string",
-							"const": "namespace"
-						},
-						"key": {
-							"type": "string",
-							"description": "Namespace to register, e.g. 'mymod.hints'."
-						},
-						"value": {
-							"type": "object",
-							"required": [
-								"audience"
-							],
-							"properties": {
-								"audience": {
-									"type": "string",
-									"description": "Explicit namespace audience; no implicit default."
-								},
-								"description": {
-									"type": "string"
-								}
-							},
-							"additionalProperties": false
-						}
-					},
-					"additionalProperties": false
-				},
-				{
-					"type": "object",
-					"required": [
-						"target",
-						"key",
-						"value"
-					],
-					"properties": {
-						"target": {
-							"type": "object",
-							"required": [
-								"kind",
-								"ref"
-							],
-							"properties": {
-								"kind": {
-									"type": "string",
-									"description": "An admitted metadata target kind. The shared manifest validator owns the current vocabulary; unsupported values fail at commit."
-								},
-								"ref": {
-									"type": "string",
-									"description": "The admitted target's stable id/ref."
-								}
-							},
-							"additionalProperties": false
-						},
-						"key": {
-							"type": "string",
-							"description": "Registered metadata namespace for this annotation."
-						},
-						"value": {
-							"type": "object",
-							"patternProperties": {
-								"^.*$": {}
-							},
-							"description": "An open JSON-compatible metadata object. Values are authored unchanged: this shared tool does not reserve a docs, UI, or ruleset schema."
-						},
-						"source": {
-							"type": "string",
-							"description": "Attachment source; defaults to 'manifest'."
-						},
-						"audience": {
-							"type": "string",
-							"description": "Registers an absent namespace in this atomic call; never defaults."
-						},
-						"description": {
-							"type": "string",
-							"description": "Optional description when this call registers the namespace."
-						}
-					},
-					"additionalProperties": false
-				}
-			],
-			"to": [
-				{
-					"type": "object",
-					"required": [
-						"target",
-						"key",
-						"value"
-					],
-					"properties": {
-						"target": {
-							"type": "string",
-							"const": "manifest"
-						},
-						"key": {
-							"type": "string",
-							"description": "Top-level [metadata] key to replace."
-						},
-						"value": {
-							"description": "A JSON-compatible scalar, array, or object. Open metadata has no shared docs/UI schema."
-						}
-					},
-					"additionalProperties": false
-				},
-				{
-					"type": "object",
-					"required": [
-						"target",
-						"key",
-						"value"
-					],
-					"properties": {
-						"target": {
-							"type": "string",
-							"const": "namespace"
-						},
-						"key": {
-							"type": "string",
-							"description": "Namespace to register, e.g. 'mymod.hints'."
-						},
-						"value": {
-							"type": "object",
-							"required": [
-								"audience"
-							],
-							"properties": {
-								"audience": {
-									"type": "string",
-									"description": "Explicit namespace audience; no implicit default."
-								},
-								"description": {
-									"type": "string"
-								},
-								"on_demand": {
-									"type": "boolean",
-									"description": "ADR-0130: reference content (rules text, creation data, docs) delivered only to a client that subscribes public_reference_metadata, never to a play session on connect. Defaults to false (kernel default) when omitted."
-								}
-							},
-							"additionalProperties": false
-						}
-					},
-					"additionalProperties": false
-				},
-				{
-					"type": "object",
-					"required": [
-						"target",
-						"key",
-						"value"
-					],
-					"properties": {
-						"target": {
-							"type": "object",
-							"required": [
-								"kind",
-								"ref"
-							],
-							"properties": {
-								"kind": {
-									"type": "string",
-									"description": "An admitted metadata target kind. The shared manifest validator owns the current vocabulary; unsupported values fail at commit."
-								},
-								"ref": {
-									"type": "string",
-									"description": "The admitted target's stable id/ref."
-								}
-							},
-							"additionalProperties": false
-						},
-						"key": {
-							"type": "string",
-							"description": "Registered metadata namespace for this annotation."
-						},
-						"value": {
-							"type": "object",
-							"patternProperties": {
-								"^.*$": {}
-							},
-							"description": "An open JSON-compatible metadata object. Values are authored unchanged: this shared tool does not reserve a docs, UI, or ruleset schema."
-						},
-						"source": {
-							"type": "string",
-							"description": "Attachment source; defaults to 'manifest'."
-						},
-						"audience": {
-							"type": "string",
-							"description": "Registers an absent namespace in this atomic call; never defaults."
-						},
-						"description": {
-							"type": "string",
-							"description": "Optional description when this call registers the namespace."
-						}
-					},
-					"additionalProperties": false
-				}
-			],
+			"fromDigest": {
+				"sha256": "832bd5d9f5b95a626bfa8c19b7936cad858b46b3657fecbdacca40e735cd6d3f",
+				"summary": "3-item array, 918 bytes",
+				"variants": [
+					"target: \"manifest\"",
+					"target: \"namespace\"",
+					"object"
+				]
+			},
+			"toDigest": {
+				"sha256": "058945c3dd07d5a033d25b8d3afa031e2be29e386b5736b671958652c965b58d",
+				"summary": "3-item array, 949 bytes",
+				"variants": [
+					"target: \"manifest\"",
+					"target: \"namespace\"",
+					"object"
+				]
+			},
 			"reason": "ADR-0130: adds optional on_demand boolean to the namespace target's value object (backward-compatible additive field)",
 			"acknowledgedAt": "2026-09-11T17:54:19.845Z"
 		},
@@ -245,7 +37,6 @@
 			"field": "parameters.properties.participant_entity_id",
 			"from": {
 				"type": "string",
-				"description": "Optional entity id of an item already bound as a participant on a current action. When set without target_ref, list those actions.",
 				"minLength": 1
 			},
 			"reason": "ADR-0140 reset-only cutover removes the retired participant_entity_id pair reader",
@@ -488,7 +279,6 @@
 			"field": "parameters.properties.target_id",
 			"from": {
 				"type": "string",
-				"description": "Typed target reference to communicate with — use an observed participant or location reference (e.g. 'entity:42'). The world authoritatively validates the attempt; a bare numeric id is ambiguous and may be rejected or misresolved.",
 				"minLength": 1
 			},
 			"reason": "Align manipulate and communicate inputs directly with shared reducer vocabulary.",
@@ -499,7 +289,6 @@
 			"field": "parameters.properties.speech_act_id",
 			"from": {
 				"type": "string",
-				"description": "Speech-act identifier to perform.",
 				"minLength": 1
 			},
 			"reason": "Align manipulate and communicate inputs directly with shared reducer vocabulary.",
@@ -509,8 +298,7 @@
 			"tool": "spellkave_communicate",
 			"field": "parameters.properties.utterance",
 			"from": {
-				"type": "string",
-				"description": "Optional words to say. On acceptance they are delivered to the world as dispatch_text, echoed in the receipt, and may open the bounded reply window."
+				"type": "string"
 			},
 			"reason": "Align manipulate and communicate inputs directly with shared reducer vocabulary.",
 			"acknowledgedAt": "2026-12-01T17:02:37.946Z"
@@ -528,7 +316,6 @@
 			"field": "parameters.properties.target_id",
 			"from": {
 				"type": "string",
-				"description": "Typed target reference to manipulate — prefer target_ref from spellkave_manipulation_context when it is ready (e.g. 'entity:42', 'item:7'). Direct typed attempts remain allowed; the world authoritatively validates them. A bare numeric id is ambiguous (defaults to entity) and will misresolve a contained item's location, e.g. rejecting a self-targeted item use as out_of_range (#1838). A carried item is an item: target; the inventory handle 'i:7' is read as 'item:7'.",
 				"minLength": 1
 			},
 			"reason": "Align manipulate and communicate inputs directly with shared reducer vocabulary.",
@@ -539,8 +326,7 @@
 			"field": "parameters.properties.target_id",
 			"from": {
 				"type": "string",
-				"minLength": 3,
-				"description": "Alternative addressing, the same typed id spellkave_manipulate and spellkave_communicate take (entity:156, item:157, actor:7): reads a current scene target or an item:N child disclosed through an exposed container, and returns its rev. One of {handle, rev} or target_id."
+				"minLength": 3
 			},
 			"reason": "Use target_ref consistently across player tools that accept typed target references.",
 			"acknowledgedAt": "2026-12-01T17:15:43.248Z"
@@ -550,8 +336,7 @@
 			"field": "parameters.properties.target_id",
 			"from": {
 				"type": "string",
-				"minLength": 3,
-				"description": "Alternative addressing, the same typed id spellkave_manipulate takes (item:157 or entity:157): the current inventory row for that item is read without a rev, and its rev is returned. One of {handle, rev} or target_id."
+				"minLength": 3
 			},
 			"reason": "Use target_ref consistently across player tools that accept typed target references.",
 			"acknowledgedAt": "2026-12-01T17:15:43.248Z"
@@ -569,7 +354,6 @@
 			"field": "parameters.properties.target_id",
 			"from": {
 				"type": "string",
-				"description": "Target entity identifier whose claim/lock this actor releases (multiplayer contention).",
 				"minLength": 1
 			},
 			"reason": "Use target_ref consistently across player tools that accept typed target references.",
@@ -938,18 +722,30 @@
 		{
 			"tool": "spellkave_manipulate",
 			"field": "parameters.properties.args_json.description",
+			"fromDigest": {
+				"sha256": "960135b0e38dad75c2a3ce043e6d2ceb260622725275b376906aad4010b7622a",
+				"summary": "string, 862 bytes"
+			},
+			"toDigest": {
+				"sha256": "b454790493c41933c0364d6ba0784c69363bdb14d8763fca1c4abe035ee7fe12",
+				"summary": "string, 770 bytes"
+			},
 			"reason": "R7 ruling C: Before: prompt answers send args_json {semantic_context: {source_ref, occurrence_id}}. After: supply occurrence_id from a disclosed open prompt; the tool builds semantic context. Both semantic_context and semanticContext in args_json are refused, including alongside occurrence_id. Other args_json fields remain supported; no dual form.",
-			"acknowledgedAt": "2026-12-09T12:30:00.000Z",
-			"from": "Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. May include participant_context (an mpc:<id> token from spellkave_manipulation_context.participants) when the action has more than one disclosed participant binding. A prompt-bound action (an action_id listed in a prompts[] row's responseActionIds in spellkave_manipulation_context) must carry that prompts[] row here as {\"semantic_context\": <row>}; without it the world rejects the attempt with prompt_context_required.",
-			"to": "Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. May include participant_context (an mpc:<id> token from spellkave_manipulation_context.participants) when the action has more than one disclosed participant binding. For a prompt-bound action, supply occurrence_id from the prompt row; the tool builds semantic context. Do not send semantic_context or semanticContext in args_json."
+			"acknowledgedAt": "2026-12-09T12:30:00.000Z"
 		},
 		{
 			"tool": "spellkave_communicate",
 			"field": "parameters.properties.args_json.description",
+			"fromDigest": {
+				"sha256": "7b5586b0a9dba1536601d5138a660bbe9f9ef33083416b29ebcb9300e2677cce",
+				"summary": "string, 719 bytes"
+			},
+			"toDigest": {
+				"sha256": "6fc8555a1c98dbb8f2450a558dea76c0a637e852976162b3dbd48cf7bc429885",
+				"summary": "string, 604 bytes"
+			},
 			"reason": "R7 ruling C: Before: prompt answers send args_json {semantic_context: {source_ref, occurrence_id}}. After: supply occurrence_id from a disclosed open prompt; the tool builds semantic context. Both semantic_context and semanticContext in args_json are refused, including alongside occurrence_id. Other args_json fields remain supported; no dual form.",
-			"acknowledgedAt": "2026-12-09T12:30:00.000Z",
-			"from": "Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. A prompt-bound answer (a action_id listed in a prompts[] row's responseActionIds in spellkave_manipulation_context, e.g. dm/dialog/choice/2) must carry that prompts[] row here as {\"semantic_context\": <row>}; without it the world rejects the answer with prompt_context_required.",
-			"to": "Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. For a prompt-bound answer, supply occurrence_id from the prompt row; the tool builds semantic context. Do not send semantic_context or semanticContext in args_json."
+			"acknowledgedAt": "2026-12-09T12:30:00.000Z"
 		},
 		{
 			"tool": "spellkave_move",
@@ -1200,71 +996,33 @@
 		{
 			"tool": "act-player-result",
 			"field": "rejected.properties.host_code.anyOf",
-			"to": [
-				{
-					"const": "ambiguous_handle"
-				},
-				{
-					"const": "cross_domain"
-				},
-				{
-					"const": "invalid_move_params"
-				},
-				{
-					"const": "invalid_sensing_descriptor"
-				},
-				{
-					"const": "malformed_args"
-				},
-				{
-					"const": "move_in_flight"
-				},
-				{
-					"const": "no_active_session"
-				},
-				{
-					"const": "not_configured"
-				},
-				{
-					"const": "not_connected"
-				},
-				{
-					"const": "not_your_turn"
-				},
-				{
-					"const": "option_unavailable"
-				},
-				{
-					"const": "participant_context_conflict"
-				},
-				{
-					"const": "participant_context_required"
-				},
-				{
-					"const": "stale_handle"
-				},
-				{
-					"const": "unknown_handle"
-				},
-				{
-					"const": "unknown_participant_context"
-				},
-				{
-					"const": "unsupported_manipulation_contract"
-				},
-				{
-					"const": "unsupported_scene_action"
-				},
-				{
-					"const": "unsupported_verb_class"
-				},
-				{
-					"const": "utterance_required"
-				},
-				{
-					"const": "unrecognized_host_code"
-				}
-			],
+			"toDigest": {
+				"sha256": "eaee5656cdf88c0f4ef19f3a35e22c5a6ee942907010e0a14e20dd87a080a9c7",
+				"summary": "21-item array, 678 bytes",
+				"variants": [
+					"\"ambiguous_handle\"",
+					"\"cross_domain\"",
+					"\"invalid_move_params\"",
+					"\"invalid_sensing_descriptor\"",
+					"\"malformed_args\"",
+					"\"move_in_flight\"",
+					"\"no_active_session\"",
+					"\"not_configured\"",
+					"\"not_connected\"",
+					"\"not_your_turn\"",
+					"\"option_unavailable\"",
+					"\"participant_context_conflict\"",
+					"\"participant_context_required\"",
+					"\"stale_handle\"",
+					"\"unknown_handle\"",
+					"\"unknown_participant_context\"",
+					"\"unsupported_manipulation_contract\"",
+					"\"unsupported_scene_action\"",
+					"\"unsupported_verb_class\"",
+					"\"utterance_required\"",
+					"\"unrecognized_host_code\""
+				]
+			},
 			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.",
 			"acknowledgedAt": "2026-12-09T12:59:52.427Z"
 		},
@@ -1307,118 +1065,1272 @@
 		{
 			"tool": "world-client",
 			"field": "ActorSnapshot.properties.current_node_id",
+			"from": "current_node_id",
 			"to": "place_node_id",
 			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
-			"from": "current_node_id"
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
 		},
 		{
 			"tool": "world-client",
 			"field": "ResolvedActor.properties.current_node_id",
+			"from": "current_node_id",
 			"to": "place_node_id",
 			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
-			"from": "current_node_id"
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
 		},
 		{
 			"tool": "world-client",
 			"field": "SelfSummaryProjection.properties.current_node_id",
+			"from": "current_node_id",
 			"to": "place_node_id",
 			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
-			"from": "current_node_id"
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
 		},
 		{
 			"tool": "world-client",
 			"field": "CurrentTraceProjection.properties.current_node_id",
+			"from": "current_node_id",
 			"to": "place_node_id",
 			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
-			"from": "current_node_id"
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
 		},
 		{
 			"tool": "world-client",
 			"field": "ActorSpatialLocationRow.properties.node_id",
+			"from": "node_id",
 			"to": "place_node_id",
 			"reason": "Live actor-location rows copy actor_spatial_location.place_node_id; use place_node_id instead of node_id. Place-node graph rows still use node_id. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
-			"from": "node_id"
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
 		},
 		{
 			"tool": "world-client",
 			"field": "ActorMoveResult.properties.to_node",
+			"from": "to_node",
 			"to": "to_node_id",
 			"reason": "Read to_node_id instead of to_node for the copied place_edge.to_node_id destination. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
-			"from": "to_node"
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
 		},
 		{
 			"tool": "world-client",
 			"field": "AdjacentMove.properties.to_node",
+			"from": "to_node",
 			"to": "to_node_id",
 			"reason": "Read to_node_id instead of to_node for the copied place_edge.to_node_id destination. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
-			"from": "to_node"
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
 		},
 		{
 			"tool": "world-client",
 			"field": "ActorMoveResult.properties.from_node",
+			"from": "from_node",
 			"to": "from_node_id",
 			"reason": "Read from_node_id instead of from_node for the copied place_edge.from_node_id origin. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
-			"from": "from_node"
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
 		},
 		{
 			"tool": "spellkave_self_summary",
 			"field": "result.self.current_node_id",
+			"from": "current_node_id",
 			"to": "place_node_id",
 			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
-			"from": "current_node_id"
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
 		},
 		{
 			"tool": "spellkave_orient",
 			"field": "result.view.selfSummary.current_node_id",
+			"from": "current_node_id",
 			"to": "place_node_id",
 			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
-			"from": "current_node_id"
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
 		},
 		{
 			"tool": "spellkave_traces",
 			"field": "result.current_node_id",
+			"from": "current_node_id",
 			"to": "place_node_id",
 			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
-			"from": "current_node_id"
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
 		},
 		{
 			"tool": "spellkave_move",
 			"field": "result.node_fields",
+			"from": {
+				"from_node": "string",
+				"to_node": "string"
+			},
 			"to": {
 				"from_node_id": "string",
 				"to_node_id": "string"
 			},
 			"reason": "Both raw-edge results and scene-handle receipt.move expose from_node_id/to_node_id instead of from_node/to_node, copied from place_edge endpoints. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
-			"from": {
-				"from_node": "string",
-				"to_node": "string"
-			}
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
 		},
 		{
 			"tool": "spellkave_move",
 			"field": "result.receipt.move.node_fields",
+			"from": {
+				"from_node": "string",
+				"to_node": "string"
+			},
 			"to": {
 				"from_node_id": "string",
 				"to_node_id": "string"
 			},
 			"reason": "Both raw-edge results and scene-handle receipt.move expose from_node_id/to_node_id instead of from_node/to_node, copied from place_edge endpoints. No alias.",
-			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z"
+		},
+		{
+			"tool": "spellkave_query",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_map_graph",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_declare_inexpressible",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_note_doc_gap",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_author_place",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_author_place",
+			"field": "parameters.properties.metres_per_unit.exclusiveMinimum",
+			"to": 0,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_author_place",
+			"field": "parameters.properties.nodes.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_author_place",
+			"field": "parameters.properties.nodes.items.properties.x.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_author_place",
+			"field": "parameters.properties.nodes.items.properties.y.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_author_place",
+			"field": "parameters.properties.nodes.items.properties.cell_res10",
 			"from": {
-				"from_node": "string",
-				"to_node": "string"
-			}
+				"type": "string",
+				"maxLength": 0
+			},
+			"reason": "Removed AUTHOR parameters that did nothing or were always refused: author_place nodes[].cell_res10, define_session grid_edge_affordance_template_id and grid_edge_affordance_bindings_json, and describe kind (entities was the only accepted value).",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_link_places",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_bind_edge_affordance",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_set_movement_default",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_attach_map_layer",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_annotate_place",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_resource",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_resource",
+			"field": "parameters.properties.min_value.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_resource",
+			"field": "parameters.properties.max_value.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_resource",
+			"field": "parameters.properties.initial_value.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_bind_actor",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_bind_actor",
+			"field": "parameters.properties.role.type",
+			"from": "string",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_bind_actor",
+			"field": "parameters.properties.role.anyOf",
+			"to": [
+				{
+					"type": "string",
+					"const": "primary"
+				},
+				{
+					"type": "string",
+					"const": "co-pilot"
+				}
+			],
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_bind_actor",
+			"field": "parameters.properties.capabilities.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_tag_entity",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_equip_item",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_stow_item",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.offered_when.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.cost.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.cost.properties.amount.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.properties.shape.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.properties.write.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.properties.write.properties.attacks.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.properties.write.properties.branches.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.properties.write.properties.schedule.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.properties.write.properties.pulse.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.properties.write.properties.tallies.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.properties.write.properties.thresholds.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.def_instance.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_entity_type",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_entity_type",
+			"field": "parameters.properties.initial_states.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_entity_type",
+			"field": "parameters.properties.initial_states.items.properties.value_int.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_entity_type",
+			"field": "parameters.properties.initial_capabilities.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_entity_type",
+			"field": "parameters.properties.initial_conditions.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_entity_type",
+			"field": "parameters.properties.initial_conditions.items.properties.duration_ticks.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_entity_type",
+			"field": "parameters.properties.initial_conditions.items.properties.duration_ticks.minimum",
+			"to": 0,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_entity_type",
+			"field": "parameters.properties.initial_containment.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_entity_type",
+			"field": "parameters.properties.initial_containment.items.properties.quantity.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_entity_type",
+			"field": "parameters.properties.initial_containment.items.properties.quantity.minimum",
+			"to": 0,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_entity_type",
+			"field": "parameters.properties.initial_equipment.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_roll_table",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_roll_table",
+			"field": "parameters.properties.entries.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_roll_table",
+			"field": "parameters.properties.entries.items.properties.weight.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_roll_table",
+			"field": "parameters.properties.entries.items.properties.weight.minimum",
+			"to": 0,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_roll_table",
+			"field": "parameters.properties.entries.items.properties.weight.maximum",
+			"to": 4294967295,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_modifier_target",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_condition",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_condition",
+			"field": "parameters.properties.hooks.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_condition",
+			"field": "parameters.properties.remove_policy.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_condition",
+			"field": "parameters.properties.stacking.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_condition",
+			"field": "parameters.properties.modifiers.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_condition",
+			"field": "parameters.properties.modifiers.items.properties.priority.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_condition",
+			"field": "parameters.properties.modifiers.items.properties.priority.minimum",
+			"to": -2147483648,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_condition",
+			"field": "parameters.properties.modifiers.items.properties.priority.maximum",
+			"to": 2147483647,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_niche",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_niche",
+			"field": "parameters.properties.attachments.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_niche",
+			"field": "parameters.properties.attachments.items.properties.edge.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_niche",
+			"field": "parameters.properties.attachments.items.properties.edge.minimum",
+			"to": 0,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_affordance",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_capability",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_consequence",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_action",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_action",
+			"field": "parameters.properties.cost_time_ms.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_action",
+			"field": "parameters.properties.cost_time_ms.minimum",
+			"to": 0,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_action",
+			"field": "parameters.properties.reaction_window_ms.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_action",
+			"field": "parameters.properties.reaction_window_ms.minimum",
+			"to": 0,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_session",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_session",
+			"field": "parameters.properties.round_duration_ms.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_session",
+			"field": "parameters.properties.round_duration_ms.minimum",
+			"to": 0,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_session",
+			"field": "parameters.properties.grid_edge_affordance_template_id",
+			"from": {
+				"type": "string"
+			},
+			"reason": "Removed AUTHOR parameters that did nothing or were always refused: author_place nodes[].cell_res10, define_session grid_edge_affordance_template_id and grid_edge_affordance_bindings_json, and describe kind (entities was the only accepted value).",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_session",
+			"field": "parameters.properties.grid_edge_affordance_bindings_json",
+			"from": {
+				"type": "string"
+			},
+			"reason": "Removed AUTHOR parameters that did nothing or were always refused: author_place nodes[].cell_res10, define_session grid_edge_affordance_template_id and grid_edge_affordance_bindings_json, and describe kind (entities was the only accepted value).",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_action_verb",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_action_verb",
+			"field": "parameters.properties.cost_time_ms.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_action_verb",
+			"field": "parameters.properties.cost_time_ms.minimum",
+			"to": 0,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_action_verb",
+			"field": "parameters.properties.reaction_window_ms.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_action_verb",
+			"field": "parameters.properties.reaction_window_ms.minimum",
+			"to": 0,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_action_verb",
+			"field": "parameters.properties.consequence.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_bundle",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_trace_kind",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_trace_kind",
+			"field": "parameters.properties.perceptible_for_ticks.type",
+			"from": "number",
+			"to": "integer",
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_trace_kind",
+			"field": "parameters.properties.perceptible_for_ticks.minimum",
+			"to": 0,
+			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_define_trace_kind",
+			"field": "parameters.properties.places.items.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_write_rows",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_apply_manifest_delta",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_export",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_diff",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_applyset_diff",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_applyset_apply",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_can_i",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_can_i",
+			"field": "parameters.properties.target.anyOf",
+			"fromDigest": {
+				"sha256": "299fe301e58fc28ac7d71af6d58a83c32698e36cc179fdc082e5fa5beefd6068",
+				"summary": "2-item array, 298 bytes",
+				"variants": [
+					"string",
+					"object"
+				]
+			},
+			"toDigest": {
+				"sha256": "82adf6e54e18486beb88fc5780cc895775a5d2c8b2a2951d39a060f434b74da4",
+				"summary": "2-item array, 327 bytes",
+				"variants": [
+					"string",
+					"object"
+				]
+			},
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_explain",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_get",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_describe",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_describe",
+			"field": "parameters.properties.kind",
+			"from": {
+				"type": "string"
+			},
+			"reason": "Removed AUTHOR parameters that did nothing or were always refused: author_place nodes[].cell_res10, define_session grid_edge_affordance_template_id and grid_edge_affordance_bindings_json, and describe kind (entities was the only accepted value).",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_grant_role",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_revoke_role",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_list_grants",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_export_grants",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_prepare_hand_over",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_hand_over_role",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
+			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_place_entity",
+			"field": "<tool>",
+			"from": "spellkave_place_entity",
+			"reason": "spellkave_place_entity and spellkave_place_actor are merged into spellkave_place: call spellkave_place with as \"entity\" or as \"actor\"; the placements array is gone, place at several nodes with one call per node.",
+			"acknowledgedAt": "2026-12-10T21:15:19.214Z"
+		},
+		{
+			"tool": "spellkave_place_actor",
+			"field": "<tool>",
+			"from": "spellkave_place_actor",
+			"reason": "spellkave_place_entity and spellkave_place_actor are merged into spellkave_place: call spellkave_place with as \"entity\" or as \"actor\"; the placements array is gone, place at several nodes with one call per node.",
+			"acknowledgedAt": "2026-12-10T21:15:19.214Z"
+		},
+		{
+			"tool": "spellkave_place_entity",
+			"field": "roles.AUTHOR",
+			"from": "AUTHOR",
+			"reason": "spellkave_place_entity and spellkave_place_actor are merged into spellkave_place: call spellkave_place with as \"entity\" or as \"actor\"; the placements array is gone, place at several nodes with one call per node.",
+			"acknowledgedAt": "2026-12-10T21:15:19.214Z"
+		},
+		{
+			"tool": "spellkave_place_actor",
+			"field": "roles.AUTHOR",
+			"from": "AUTHOR",
+			"reason": "spellkave_place_entity and spellkave_place_actor are merged into spellkave_place: call spellkave_place with as \"entity\" or as \"actor\"; the placements array is gone, place at several nodes with one call per node.",
+			"acknowledgedAt": "2026-12-10T21:15:19.214Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.grant_to.type",
+			"to": "array",
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.grant_to.anyOf",
+			"from": [
+				{
+					"type": "string"
+				},
+				{
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				}
+			],
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.grant_to.minItems",
+			"to": 1,
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.offered_when.properties.reach",
+			"from": {
+				"anyOf": [
+					{
+						"type": "string",
+						"const": "same_node"
+					}
+				]
+			},
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.offered_when.properties.range_m.minimum",
+			"to": 0,
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.cost.properties.amount.minimum",
+			"to": 1,
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.type",
+			"from": "object",
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.anyOf",
+			"toDigest": {
+				"sha256": "1e97afd1796783af69e34134b48f01891039a5ae21da67e26a5aafd7be3506fa",
+				"summary": "9-item array, 4357 bytes",
+				"variants": [
+					"primitive: \"ModifyResource\"",
+					"primitive: \"Spawn\"",
+					"primitive: \"Inscribe\"",
+					"primitive: \"ApplyStatus\"",
+					"primitive: \"RemoveCondition\"",
+					"primitive: \"EnvState\"",
+					"primitive: \"OutcomeGraph\"",
+					"primitive: \"ScheduledZone\"",
+					"primitive: \"Clock\""
+				]
+			},
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.additionalProperties",
+			"from": false,
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.properties.primitive",
+			"from": {
+				"anyOf": [
+					{
+						"type": "string",
+						"const": "ForEachActorInRadius"
+					}
+				]
+			},
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.properties.shape",
+			"from": {
+				"type": "object",
+				"required": [
+					"id",
+					"radius"
+				],
+				"properties": {
+					"id": {
+						"anyOf": [
+							{
+								"type": "string",
+								"const": "core/area/node_ball"
+							},
+							{
+								"type": "string",
+								"const": "core/area/sphere"
+							}
+						]
+					},
+					"radius": {
+						"type": "number"
+					}
+				},
+				"additionalProperties": false
+			},
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.properties.per_target_gate",
+			"from": {
+				"type": "string"
+			},
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.properties.write",
+			"fromDigest": {
+				"sha256": "ab125d0fe8b3c7ae6c32169c2222d4cb0210d198f9f1e47501a78e28d47972dc",
+				"summary": "object schema, 2433 bytes"
+			},
+			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
+			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.action_class.pattern",
+			"to": "\\S",
+			"reason": "spellkave_define_behavior action_class must contain a non-space character; the pattern replaces minLength 1, which accepted a whitespace-only tag",
+			"acknowledgedAt": "2026-12-10T22:15:08.291Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.action_class.minLength",
+			"from": 1,
+			"reason": "A whitespace-only action_class wrote a meaningless action tag; the pattern requiring a non-space character replaces the minimum length.",
+			"acknowledgedAt": "2026-12-10T22:38:38.998Z"
+		},
+		{
+			"tool": "spellkave_applyset_diff",
+			"field": "<tool>",
+			"from": "spellkave_applyset_diff",
+			"reason": "spellkave_applyset_apply with dry_run: true returns the same difference and, with prune, the same world-added-row preview; call it instead of spellkave_applyset_diff. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:27:27.303Z"
+		},
+		{
+			"tool": "spellkave_applyset_diff",
+			"field": "roles.AUTHOR",
+			"from": "AUTHOR",
+			"reason": "spellkave_applyset_apply with dry_run: true returns the same difference and, with prune, the same world-added-row preview; call it instead of spellkave_applyset_diff. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:27:27.303Z"
+		},
+		{
+			"tool": "spellkave_link_places",
+			"field": "parameters.properties.portal",
+			"from": {
+				"type": "boolean"
+			},
+			"reason": "link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:40:04.525Z"
+		},
+		{
+			"tool": "spellkave_link_places",
+			"field": "parameters.properties.affordance_template_id",
+			"from": {
+				"type": "string"
+			},
+			"reason": "link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:40:04.525Z"
+		},
+		{
+			"tool": "spellkave_link_places",
+			"field": "parameters.properties.bindings_json",
+			"from": {
+				"type": "string"
+			},
+			"reason": "link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:40:04.525Z"
+		},
+		{
+			"tool": "spellkave_link_places",
+			"field": "parameters.properties.door",
+			"from": {
+				"type": "boolean"
+			},
+			"reason": "link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:40:04.525Z"
+		},
+		{
+			"tool": "spellkave_annotate_place",
+			"field": "<tool>",
+			"from": "spellkave_annotate_place",
+			"reason": "spellkave_set_metadata with target {kind, ref}, the namespace as key and audience writes the annotation annotate_place wrote; spellkave_author_place with origin_cell_res10 sets a graph's H3 origin. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:46:36.596Z"
+		},
+		{
+			"tool": "spellkave_annotate_place",
+			"field": "roles.AUTHOR",
+			"from": "AUTHOR",
+			"reason": "spellkave_set_metadata with target {kind, ref}, the namespace as key and audience writes the annotation annotate_place wrote; spellkave_author_place with origin_cell_res10 sets a graph's H3 origin. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:46:36.596Z"
+		},
+		{
+			"tool": "spellkave_query",
+			"field": "parameters.properties.target",
+			"from": {
+				"anyOf": [
+					{
+						"type": "string",
+						"const": "workspace"
+					},
+					{
+						"type": "string",
+						"const": "local"
+					},
+					{
+						"type": "string",
+						"const": "live"
+					}
+				]
+			},
+			"reason": "Read tools name their read source 'source': spellkave_query, spellkave_map_graph and spellkave_explain rename 'target' to 'source' with the same values.",
+			"acknowledgedAt": "2026-12-10T22:54:14.513Z"
+		},
+		{
+			"tool": "spellkave_map_graph",
+			"field": "parameters.properties.target",
+			"from": {
+				"anyOf": [
+					{
+						"type": "string",
+						"const": "workspace"
+					},
+					{
+						"type": "string",
+						"const": "local"
+					},
+					{
+						"type": "string",
+						"const": "live"
+					}
+				]
+			},
+			"reason": "Read tools name their read source 'source': spellkave_query, spellkave_map_graph and spellkave_explain rename 'target' to 'source' with the same values.",
+			"acknowledgedAt": "2026-12-10T22:54:14.513Z"
+		},
+		{
+			"tool": "spellkave_explain",
+			"field": "parameters.properties.target",
+			"from": {
+				"anyOf": [
+					{
+						"type": "string",
+						"const": "files"
+					},
+					{
+						"type": "string",
+						"const": "live"
+					}
+				]
+			},
+			"reason": "Read tools name their read source 'source': spellkave_query, spellkave_map_graph and spellkave_explain rename 'target' to 'source' with the same values.",
+			"acknowledgedAt": "2026-12-10T22:54:14.513Z"
 		}
 	]
 }

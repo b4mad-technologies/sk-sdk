@@ -12,6 +12,8 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli, cliReference, CORE_COMMANDS, FILE_COMMAND_NAMES } from "../cli.ts";
+import { NO_WRITE_BUNDLE_MESSAGE } from "@spellkave/author-tools";
+
 import { collect } from "./helpers.ts";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -112,6 +114,37 @@ describe("sk dispatch", () => {
 		);
 	});
 
+	it("names the bundle a write went to, whether the call or the default gave it", async () => {
+		const whistle = [
+			"define_capability",
+			"--id",
+			"whistle",
+			"--actor-kind",
+			"actor",
+			"--description",
+			"Whistle a tune loud enough to carry across a clearing.",
+		];
+		const answers = [];
+		for (const bundleArgs of [
+			["--no-default-bundle", ...whistle, "--bundle", "sk_test"],
+			["--default-bundle", "sk_test", ...whistle],
+		]) {
+			const io = collect();
+			const scratch = mkdtempSync(join(workspace, "scratch-"));
+			expect(await runCli(["--workspace", scratch, ...bundleArgs], io.io)).toBe(EXIT_OK);
+			answers.push(parseOnly(io.out));
+		}
+		expect(answers[0]).toMatchObject({ ok: true, details: { bundle: "sk_test", capability_id: "sk_test/whistle" } });
+		expect(answers[1]).toEqual(answers[0]);
+
+		const refused = collect();
+		expect(await runCli(["--workspace", workspace, "--no-default-bundle", ...whistle], refused.io)).not.toBe(EXIT_OK);
+		expect(parseOnly(refused.out)).toMatchObject({
+			kind: "error",
+			message: `spellkave_define_capability: ${NO_WRITE_BUNDLE_MESSAGE}`,
+		});
+	});
+
 	// Deliberately a bundle directory that does NOT exist yet: authoring a new
 	// mod from nothing is the CLI's real entry case, and it is the path that
 	// `createLocalAuthorTarget`'s fresh-root leniency exists to serve.
@@ -184,6 +217,17 @@ describe("sk exit codes", () => {
 
 		expect(code).toBe(EXIT_USAGE);
 		expect(parseOnly(io.out).scope).toBe("usage");
+	});
+
+	it("names the refused field when a value breaks the schema", async () => {
+		const io = collect();
+		const code = await runCli(
+			["--workspace", workspace, "place", "--as", "entity", "--kind", "item", "--at", "x/y/z", "--count", "0"],
+			io.io,
+		);
+
+		expect(code).toBe(EXIT_USAGE);
+		expect(parseOnly(io.out).message).toContain("/count must be >= 1");
 	});
 
 	it("reports an unwired connected tool as usage, naming the remedy", async () => {

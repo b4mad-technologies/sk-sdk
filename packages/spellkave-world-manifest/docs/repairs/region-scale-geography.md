@@ -8,7 +8,7 @@ the rules still hold.)
 **Gotcha — a beat brief's "region nodes: ZERO" open flank can go stale the
 moment new topology lands, and the beat's own `units.toml` row inherits the
 staleness.** OV1's brief (written 2026-07-02) listed Thundertree/Old Owl
-Well/Wyvern Tor region nodes as entirely missing; the #1696 importer
+Well/Wyvern Tor region nodes as entirely missing; the importer
 (2026-07-03) had already emitted the FULL `region` place_graph (12 nodes with
 metric `pos_x`/`pos_y` from the scene's note pins) plus the site graphs, all
 wired into `manifest.toml` — the brief simply predated the import. At the
