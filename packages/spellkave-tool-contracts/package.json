@@ -1,6 +1,6 @@
 {
 	"name": "@spellkave/tool-contracts",
-	"version": "0.1.3",
+	"version": "0.2.0",
 	"private": true,
 	"description": "Browser-safe canonical tool contracts and transport-neutral execution runtime.",
 	"type": "module",
