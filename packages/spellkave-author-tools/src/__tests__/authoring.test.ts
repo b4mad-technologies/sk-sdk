@@ -373,6 +373,23 @@ describe("fetchDoc section selector", () => {
 		expect(doc.outline).toBeUndefined();
 	});
 
+	it("keeps every tool's entry within 20,000 characters", () => {
+		// The largest entries are the nested tools spellkave_define_behavior (about 18,000)
+		// and spellkave_define_action_verb (about 16,300); executed example results are
+		// cut at 4,000 characters by the page generator.
+		const index = fetchDoc("tool-reference");
+		if (!index || "error" in index) throw new Error("expected the index");
+		const oversized = (index.tools ?? []).flatMap((tool) => {
+			const entry = fetchDoc("tool-reference", { section: tool.name });
+			if (!entry || "error" in entry) throw new Error(`expected the entry of ${tool.name}`);
+			return entry.body.length > 20_000 ? [`${tool.name}: ${entry.body.length}`] : [];
+		});
+		expect(oversized).toEqual([]);
+		const docs = fetchDoc("tool-reference", { section: "spellkave_docs" });
+		if (!docs || "error" in docs) throw new Error("expected the docs entry");
+		expect(docs.body).toMatch(/^Result shortened: the first [\d,]+ of [\d,]+ characters are shown\.$/m);
+	});
+
 	it("stops a tool's entry before the next tool", async () => {
 		const result = await createDocsTool().execute("id", {
 			doc: "tool-reference",

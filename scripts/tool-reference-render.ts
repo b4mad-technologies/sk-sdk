@@ -186,6 +186,31 @@ export type ToolExampleRender =
 	| { kind: "executed"; params: unknown; result: unknown }
 	| { kind: "requires_connection" };
 
+/**
+ * Most characters of an executed example's result shown on the page. The largest result
+ * any tool needs is about 3,000 characters; a longer one (such as the whole docs index)
+ * is cut at a line boundary and followed by a plain line saying so, so that asking
+ * `spellkave_docs` for one tool's entry never returns a dump.
+ */
+export const EXAMPLE_RESULT_MAX_CHARS = 4_000;
+
+/** The result's JSON lines, cut at a line boundary to {@link EXAMPLE_RESULT_MAX_CHARS}. */
+function exampleResultLines(result: unknown): { lines: string[]; shortened?: string } {
+	const json = JSON.stringify(result, null, 2);
+	if (json.length <= EXAMPLE_RESULT_MAX_CHARS) return { lines: [json] };
+	const kept: string[] = [];
+	let length = 0;
+	for (const line of json.split("\n")) {
+		if (length + line.length + 1 > EXAMPLE_RESULT_MAX_CHARS) break;
+		kept.push(line);
+		length += line.length + 1;
+	}
+	return {
+		lines: kept,
+		shortened: `Result shortened: the first ${length.toLocaleString("en-US")} of ${json.length.toLocaleString("en-US")} characters are shown.`,
+	};
+}
+
 function renderExample(example: ToolExampleRender | undefined, headingLevel: number, title = "Example"): string[] {
 	if (example === undefined) return [];
 	const heading = "#".repeat(Math.min(headingLevel, 6));
@@ -205,10 +230,15 @@ function renderExample(example: ToolExampleRender | undefined, headingLevel: num
 	lines.push("");
 	lines.push("Result:");
 	lines.push("");
+	const result = exampleResultLines(example.result);
 	lines.push("```json");
-	lines.push(JSON.stringify(example.result, null, 2));
+	lines.push(...result.lines);
 	lines.push("```");
 	lines.push("");
+	if (result.shortened !== undefined) {
+		lines.push(result.shortened);
+		lines.push("");
+	}
 	return lines;
 }
 
