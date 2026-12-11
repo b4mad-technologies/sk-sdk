@@ -104,14 +104,18 @@ export interface CorpusQueryResult<T> {
 	score: number;
 }
 
+const STOP_WORDS = new Set(["the", "a", "an", "i", "do", "does", "how", "to", "of", "and", "or", "in", "on", "is", "it", "for", "with", "my", "can"]);
+
 function terms(query: string): string[] {
-	return query
-		.toLowerCase()
-		.split(/[^a-z0-9_/-]+/)
-		.filter(Boolean);
+	return [...new Set((query.toLowerCase().match(/[a-z0-9]+(?:[_-][a-z0-9]+)*/g) ?? [])
+		.filter((term) => !STOP_WORDS.has(term)))];
 }
 
-const variants = (term: string) => [term, term.replace(/_/g, "-"), term.replace(/-/g, "_")];
+/** Compound identifiers match as a whole and as individual words. */
+function words(text: string): Set<string> {
+	return new Set((text.toLowerCase().match(/[a-z0-9]+(?:[_-][a-z0-9]+)*/g) ?? [])
+		.flatMap((word) => [word.replace(/_/g, "-"), ...word.split(/[_-]/)]));
+}
 
 /**
  * Rank indexed pages for a query. Each term counts once, by the strongest
@@ -126,16 +130,18 @@ export function queryAuthoringDocs(
 	const queryTerms = terms(query);
 	return DOCS.filter(candidate)
 		.map((doc) => {
-			const head = `${doc.id} ${doc.title}`.toLowerCase();
-			const tags = doc.tags.map((tag) => tag.toLowerCase());
-			const summary = doc.summary.toLowerCase();
-			const body = doc.body.toLowerCase();
+			const head = words(`${doc.id} ${doc.title} ${doc.kind}`);
+			const tags = doc.tags.map((tag) => tag.toLowerCase().replace(/_/g, "-"));
+			const tagWords = words(tags.join(" "));
+			const summary = words(doc.summary);
+			const body = words(doc.body);
 			let score = 0;
-			for (const term of queryTerms) {
-				if (head.includes(term) || variants(term).some((v) => tags.includes(v) || v === doc.id)) score += 4;
-				else if (tags.some((tag) => tag.includes(term))) score += 3;
-				else if (summary.includes(term)) score += 2;
-				else if (body.includes(term)) score += 1;
+			for (const rawTerm of queryTerms) {
+				const term = rawTerm.replace(/_/g, "-");
+				if (head.has(term) || tags.includes(term)) score += 4;
+				else if (tagWords.has(term)) score += 3;
+				else if (summary.has(term)) score += 2;
+				else if (body.has(term)) score += 1;
 			}
 			return { item: doc, score };
 		})

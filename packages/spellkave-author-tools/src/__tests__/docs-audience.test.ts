@@ -40,7 +40,7 @@ describe("docs audience", () => {
 		]);
 		expect(index.metadata?.document_id).toBe("index");
 		const top = (query: string) => {
-			const hits = resolveDocsResult({ query });
+			const hits = resolveDocsResult({ query, limit: 3 });
 			if (hits.shape !== "hits") throw new Error("expected hits");
 			return hits.ids;
 		};

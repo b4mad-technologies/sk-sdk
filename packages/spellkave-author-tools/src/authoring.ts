@@ -389,13 +389,13 @@ export interface DocQueryHit {
 export interface DocQueryOptions {
 	/** Optional corpus-id filter (substring match). Narrows the packaged set. */
 	docPaths?: string[];
-	/** Max number of doc slices to return. Default 3. */
+	/** Max number of doc slices to return. Default 5. */
 	limit?: number;
 	/** Host-fixed reader view; default `author`, the whole corpus. */
 	audience?: DocsAudience;
 }
 
-const DEFAULT_QUERY_LIMIT = 3;
+const DEFAULT_QUERY_LIMIT = 5;
 const DOC_TOPIC_ORDER = [
 	"Start here",
 	"Recipes",

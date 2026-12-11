@@ -208,6 +208,19 @@ describe("docIndex — bounded catalogue derived from discoverDocs", () => {
 });
 
 describe("queryDocs — deterministic DOCS-ONLY retrieval (pull, not dump)", () => {
+	it("ignores stop words and matches words and page kinds", () => {
+		expect(queryDocs("the")).toEqual([]);
+		expect(queryDocs("how do I author a spell?")).toEqual(queryDocs("author spell"));
+		expect(queryDocs("tutorial", { limit: 1000 }).map((hit) => hit.rel)).toContain("first-world");
+		const substringOnly = listAuthoringDocs().filter((doc) => discoverDocs().includes(doc.id) &&
+			`${doc.id} ${doc.title} ${doc.tags.join(" ")} ${doc.summary} ${doc.body}`.toLowerCase().includes("door") &&
+			!/(^|[^a-z0-9])door([^a-z0-9]|$)/i.test(`${doc.id} ${doc.title} ${doc.tags.join(" ")} ${doc.summary} ${doc.body}`));
+		expect(substringOnly.length).toBeGreaterThan(0);
+		expect(queryDocs("door", { docPaths: substringOnly.map((doc) => doc.id) })).toEqual([]);
+		expect(queryDocs("spell")).toHaveLength(5);
+		expect(queryDocs("action_verb")).toEqual(queryDocs("action-verb"));
+	});
+
 	it("a known query surfaces the expected packaged doc among hits", () => {
 		const hits = queryDocs("dm oversight", { limit: 5 });
 		expect(hits[0]?.rel).toBe("dm-oversight");
@@ -284,7 +297,7 @@ describe("queryDocs — deterministic DOCS-ONLY retrieval (pull, not dump)", () 
 
 	it("searches a reference page when doc_paths names it, though plain search leaves it out", () => {
 		expect(queryDocs("spell", { limit: 1000 }).map((hit) => hit.rel)).not.toContain("dsl-grammar");
-		expect(queryDocs("spell", { docPaths: ["dsl-grammar"], limit: 3 }).map((hit) => hit.rel)).toEqual(["dsl-grammar"]);
+		expect(queryDocs("grammar", { docPaths: ["dsl-grammar"], limit: 3 }).map((hit) => hit.rel)).toEqual(["dsl-grammar"]);
 		expect(queryDocs("verb", { docPaths: ["tool-reference"] }).map((hit) => hit.rel)).toEqual(["tool-reference"]);
 	});
 
