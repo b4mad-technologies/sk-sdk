@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_action",
 	"label": "Define Action (verb)",
-	"description": "Author ONE action_definitions row (+ action_definition_tag satellites) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated action to a `grant_to` caster). `required_capability` must already resolve (workspace, live, or the active target) — this verb never auto-creates it (use spellkave_define_capability first). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale.",
+	"description": "Write one action definition '<bundle>/<id>' with its tags, naming the capability it requires and its consequence ids; it grants nothing and writes no affordance. Use it for an action that spellkave_define_affordance names in `manipulation_action_id`; spellkave_define_action_verb writes an action with its outcome, affordance and success consequence, and spellkave_define_behavior writes a whole ability and grants it. `required_capability` must already exist in the scratch workspace, the live world or the active target; the consequence ids are not checked, so write them with spellkave_define_consequence. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace; a successful answer names `action_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -16,28 +16,28 @@
 			},
 			"id": {
 				"type": "string",
-				"description": "Local action_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='pickup' -> 'core/pickup')."
+				"description": "Local part of the action id: the call writes '<bundle>/<id>', e.g. 'trigger_plate' gives 'aoe_blast/trigger_plate'."
 			},
 			"required_capability": {
 				"type": "string",
-				"description": "action_definitions.required_capability — an ALREADY-authored capability_definitions id (workspace, live, or the active target, e.g. via spellkave_define_capability) this call never creates."
+				"description": "Capability the action requires, e.g. 'aoe_blast/trigger/plate'. It must already exist in the scratch workspace, the live world or the active target, or the call is refused (create it with spellkave_define_capability)."
 			},
 			"on_success": {
 				"type": "string",
-				"description": "action_definitions.on_success — the consequence_templates id (e.g. via spellkave_define_consequence) applied when this action resolves successfully."
+				"description": "Consequence template id for a success, e.g. 'aoe_blast/trap/plate/success'; the call does not check that it exists, so write it with spellkave_define_consequence."
 			},
 			"on_failure": {
 				"type": "string",
-				"description": "action_definitions.on_failure — the consequence_templates id applied on failure. Omit for none (schema default: empty string)."
+				"description": "Consequence template id for a failure, default '' (none); required with resolution_mode 'Stochastic' (MF-VAL-348)."
 			},
 			"display_name": {
 				"type": "string",
-				"description": "action_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default)."
+				"description": "Name of the action, default the id in title case, e.g. 'Trigger Plate' for 'trigger_plate'."
 			},
 			"cost_time_ms": {
 				"type": "integer",
 				"minimum": 0,
-				"description": "action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered."
+				"description": "Fiction time the action costs in milliseconds, default 0. Above 5000 validation requires `session_def_id` (MF-VAL-395); spellkave_docs doc=action-economy and doc=long-running-actions explain how the time is spent."
 			},
 			"resolution_mode": {
 				"anyOf": [
@@ -54,63 +54,63 @@
 						"const": "Deferred"
 					}
 				],
-				"description": "action_definitions.resolution_mode. Omit for the schema default ('Deterministic')."
+				"description": "Default 'Deterministic'. 'Stochastic' requires a non-empty `resolution_predicate_source` and an `on_failure` (MF-VAL-348)."
 			},
 			"resolution_predicate_source": {
 				"type": "string",
-				"description": "action_definitions.resolution_predicate_source — authored boolean DSL for Stochastic resolution. Omit for empty (Deterministic/Deferred)."
+				"description": "Bool DSL expression evaluated once when a 'Stochastic' action resolves, e.g. 'd20 >= 13'; default ''."
 			},
 			"resolution_scope": {
 				"type": "string",
-				"description": "action_definitions.resolution_scope — open authored id selecting scoped actor-side roll modifiers. Omit for no narrow scope."
+				"description": "Scope id for actor-side resolution modifiers that apply to this action beyond those for every action of the actor; omit for none."
 			},
 			"non_steering": {
 				"type": "boolean",
-				"description": "Explicit author assertion that target effects are cooperative/non-steering and need no target claim. Omit/false for conservative automatic classification; marking a hostile effect true is a content bug."
+				"description": "true asserts that the action's writes on its target are non-steering, so it takes no claim on the target; default false leaves the runtime classifier in charge. Never set it for a hostile effect."
 			},
 			"session_def_id": {
 				"type": "string",
-				"description": "action_definitions.session_def_id. Required when the action costs time and promotes to a session (MF-VAL-395); otherwise omit for the schema default (empty string)."
+				"description": "Session definition id, required when `cost_time_ms` is above 5000 (MF-VAL-395); write it with spellkave_define_session. Default ''."
 			},
 			"resumable": {
 				"type": "boolean",
-				"description": "action_definitions.resumable (#2022) — interrupted long-running progress is credited on the next matching promotion (same actor, action, target). Omit for the schema default (false)."
+				"description": "true lets interrupted progress be credited on the next matching promotion to a session; default false. See spellkave_docs doc=long-running-actions."
 			},
 			"self_eligible": {
 				"type": "boolean",
-				"description": "action_definitions.self_eligible. Omit for the schema default (false)."
+				"description": "true lets the acting actor be its own reactor when the action is a reaction; default false."
 			},
 			"self_only": {
 				"type": "boolean",
-				"description": "action_definitions.self_only (ADR-0075). Omit for the schema default (false)."
+				"description": "true makes the action target only the acting actor, which admits the actor without `self_eligible`; default false."
 			},
 			"spends_channel": {
 				"type": "string",
-				"description": "action_definitions.spends_channel — an open FK into economy_channel_definitions.id (action-economy budgeting). Omit for unmetered (schema default: absent)."
+				"description": "Economy channel id the action spends, e.g. 'srd/economy_channel/primary'; without it a reaction through this action is unmetered. Affordances carry their own copy; spellkave_docs doc=action-economy explains both."
 			},
 			"reaction_eligibility": {
 				"type": "string",
-				"description": "action_definitions.reaction_eligibility — a DSL predicate over a candidate reactor (§8.4 WHO axis). Omit for not-a-reaction-candidate (schema default: absent)."
+				"description": "Bool DSL expression over a candidate reactor that makes the action a reaction, e.g. \"actor.has_capability('aoe_blast/trigger/plate')\"; omit for an action that is no reaction."
 			},
 			"reaction_window_ms": {
 				"type": "integer",
 				"minimum": 0,
-				"description": "action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set."
+				"description": "How long the reaction window stays open, in milliseconds; omitted while `reaction_eligibility` is set, a default applies."
 			},
 			"reaction_trigger": {
 				"type": "string",
-				"description": "action_definitions.reaction_trigger — a DSL predicate over the triggering event (§8.4 WHAT axis). Omit to provoke on every co-located trigger (schema default: absent)."
+				"description": "Bool DSL expression over the triggering event, e.g. \"$event.kind == 'r_move'\"; omit to react to every trigger at the same place. Reading world.* or session.* is refused (MF-VAL-239)."
 			},
 			"description": {
 				"type": "string",
-				"description": "action_definitions.description (#1968 first-class column)."
+				"description": "Free-text description stored on the row."
 			},
 			"tags": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "One action_definition_tag row per tag."
+				"description": "One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298."
 			}
 		},
 		"additionalProperties": false

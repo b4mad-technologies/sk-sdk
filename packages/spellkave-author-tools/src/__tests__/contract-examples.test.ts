@@ -4,6 +4,7 @@
 // description says.
 import { TOOL_CONTRACTS, type ToolExample } from "@spellkave/tool-contracts";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
+import { inspectManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
 import type { AuthorToolContext } from "../authoring";
@@ -104,6 +105,49 @@ async function runBehaviorExample(example: ToolExample, index: number) {
 	}
 }
 
+/** A workspace holding the capability and the place niche the action-chain examples name. */
+async function actionChainWorkspace() {
+	const { tools, toml } = await placementWorkspace();
+	const run = (name: string, args: object, id: string) => tools.find((tool) => tool.name === name)!.execute(id, args as never);
+	await run("spellkave_define_capability", { bundle: "aoe_blast", id: "trigger/plate", actor_kind: "entity", description: "Can trip the plate." }, "setup-capability");
+	await run("spellkave_define_niche", { bundle: "aoe_blast", id: "trap/plate", description: "A hidden plate.", attachments: [{ node: "aoe_blast/arena/fringe" }] }, "setup-niche");
+	const rows = (kind: string) => ((inspectManifest(toml()).manifest as Record<string, unknown>)[kind] ?? []) as Record<string, unknown>[];
+	return { run, rows };
+}
+
+async function runConsequenceExample(example: ToolExample, index: number) {
+	const { run, rows } = await actionChainWorkspace();
+	const result = await run("spellkave_define_consequence", example.args, `example-${index}`);
+	expect(result.details, JSON.stringify(result.details)).toMatchObject({ ok: true, template_id: "aoe_blast/trap/plate/success" });
+	expect(example.description).toContain("aoe_blast/trap/plate/success");
+	const writes = rows("consequence_frame_writes").filter((row) => row.template_id === "aoe_blast/trap/plate/success");
+	expect(writes).toMatchObject([{ ordinal: 0, frame_write: { Inscribe: { kind: "trap_triggered" } } }]);
+}
+
+async function runActionVerbExample(example: ToolExample, index: number) {
+	const { run, rows } = await actionChainWorkspace();
+	const result = await run("spellkave_define_action_verb", example.args, `example-${index}`);
+	const action = `aoe_blast/${example.args.id as string}`;
+	expect(result.details, JSON.stringify(result.details)).toMatchObject({
+		ok: true,
+		action_id: action,
+		outcome_template_id: `${action}/outcome`,
+		template_id: `${action}/affordance`,
+		consequence_template_id: `${action}/success`,
+	});
+	expect(example.description).toContain(action);
+	expect(example.description).toContain(`${action}/success`);
+	expect(rows("affordance_templates").find((row) => row.template_id === `${action}/affordance`)).toMatchObject({ niche_id: example.args.niche_id });
+	const writes = rows("consequence_frame_writes").filter((row) => row.template_id === `${action}/success`);
+	if (index === 0) {
+		expect(writes).toHaveLength(0);
+	} else {
+		// The capability niche is written with provider 'actor'; the consequence gets one Inscribe.
+		expect(rows("niche_definitions").find((row) => row.niche_id === "capability:aoe_blast/trigger/plate")).toMatchObject({ provider: "actor" });
+		expect(writes).toMatchObject([{ ordinal: 0, frame_write: { Inscribe: { kind: "trap_disarmed" } } }]);
+	}
+}
+
 /**
  * One runner per tool that declares examples: it calls the real tool offline and checks what
  * the example's description says. A declared example without a runner fails below, so no
@@ -112,6 +156,8 @@ async function runBehaviorExample(example: ToolExample, index: number) {
 const RUNNERS: Record<string, (example: ToolExample, index: number) => Promise<void>> = {
 	spellkave_place: runPlacementExample,
 	spellkave_define_behavior: runBehaviorExample,
+	spellkave_define_consequence: runConsequenceExample,
+	spellkave_define_action_verb: runActionVerbExample,
 	spellkave_explain: async (example, index) => {
 		const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace(), target: vocabularyTarget() }, invocation());
 		const result = await tools.find((tool) => tool.name === "spellkave_explain")!.execute(`example-${index}`, example.args as never);

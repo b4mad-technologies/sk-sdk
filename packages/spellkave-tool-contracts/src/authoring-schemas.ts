@@ -2798,60 +2798,115 @@ declareTool({
 	parameters: DEFINE_NICHE_PARAMS,
 });
 
+// Field texts shared by the action-chain tools (spellkave_define_capability,
+// _consequence, _action, _affordance, _action_verb), so the same column reads
+// the same in every tool. Each claim is checked offline in
+// packages/spellkave-author-tools/src/__tests__/action-chain-text.test.ts or
+// the host's authoring-verbs tests.
+/** Last two sentences of each tool description: where rows go, what a successful answer names. */
+const chainWriteTail = (ids: string): string =>
+	`Rows go to the scratch workspace; a successful answer names ${ids} and counts the rows in ` +
+	"`rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come " +
+	"back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.";
+const CHAIN_TAGS_TEXT =
+	"One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' " +
+	"namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.";
+const CHAIN_ROW_DESCRIPTION_TEXT = "Free-text description stored on the row.";
+const CHAIN_LOOKUP_TEXT = "the scratch workspace, the live world or the active target";
+const CHAIN_PREDICATE_TEXT =
+	"Bool DSL condition on the affordance, e.g. \"actor.has_capability('core/walk')\"; omit for none, " +
+	"which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs " +
+	"doc=interaction-dsl-and-world-authoring explains why.";
+const CHAIN_RANGE_TEXT = "Reach in metres, default 0 (the same place node); e.g. 1.524 for 5 feet.";
+const CHAIN_EFFECT_REF_TEXT = "Effect definition id stored as the template's effect_refs_csv; omit for none.";
+const CHAIN_FRAME_WRITES_TEXT =
+	"Frame writes in order, the array index becoming each row's ordinal: an object keyed by the " +
+	"operation, e.g. {\"Inscribe\": {...}} or {\"ModifyResource\": {...}}, or the string 'BreakPlaceSeal'. " +
+	"Copy each operation's fields from an existing row (spellkave_query, kind 'consequence_frame_writes') " +
+	"or a docs example. Omit for a consequence without frame writes.";
+
+/** Field texts of the action_definitions columns spellkave_define_action and spellkave_define_action_verb share. */
+const ACTION_ROW_TEXT = {
+	cost_time_ms:
+		"Fiction time the action costs in milliseconds, default 0. Above 5000 validation requires " +
+		"`session_def_id` (MF-VAL-395); spellkave_docs doc=action-economy and doc=long-running-actions explain " +
+		"how the time is spent.",
+	resolution_mode:
+		"Default 'Deterministic'. 'Stochastic' requires a non-empty `resolution_predicate_source` and an " +
+		"`on_failure` (MF-VAL-348).",
+	resolution_predicate_source:
+		"Bool DSL expression evaluated once when a 'Stochastic' action resolves, e.g. 'd20 >= 13'; default ''.",
+	resolution_scope:
+		"Scope id for actor-side resolution modifiers that apply to this action beyond those for every action " +
+		"of the actor; omit for none.",
+	non_steering:
+		"true asserts that the action's writes on its target are non-steering, so it takes no claim on the " +
+		"target; default false leaves the runtime classifier in charge. Never set it for a hostile effect.",
+	session_def_id:
+		"Session definition id, required when `cost_time_ms` is above 5000 (MF-VAL-395); write it with " +
+		"spellkave_define_session. Default ''.",
+	self_eligible: "true lets the acting actor be its own reactor when the action is a reaction; default false.",
+	self_only:
+		"true makes the action target only the acting actor, which admits the actor without `self_eligible`; " +
+		"default false.",
+	reaction_eligibility:
+		"Bool DSL expression over a candidate reactor that makes the action a reaction, e.g. " +
+		"\"actor.has_capability('aoe_blast/trigger/plate')\"; omit for an action that is no reaction.",
+	reaction_window_ms:
+		"How long the reaction window stays open, in milliseconds; omitted while `reaction_eligibility` is " +
+		"set, a default applies.",
+	reaction_trigger:
+		"Bool DSL expression over the triggering event, e.g. \"$event.kind == 'r_move'\"; omit to react to " +
+		"every trigger at the same place. Reading world.* or session.* is refused (MF-VAL-239).",
+} as const;
+
 export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
-			"Local affordance key stem — derives template_id '<bundle>/<id>/affordance' and outcome_template_id " +
-			"'<bundle>/<id>/outcome'.",
+			"Key stem of both rows: outcome '<bundle>/<id>/outcome' and affordance '<bundle>/<id>/affordance', " +
+			"e.g. 'trap/plate'.",
 	}),
 	niche_id: Type.String({
 		description:
-			"affordance_templates.niche_id — an ALREADY-authored niche_definitions id (workspace, live, or the " +
-			"active target, e.g. via spellkave_define_niche) this call never creates — the trigger surface (a " +
-			"trap/trigger niche, e.g. a pressure plate).",
+			`Niche the affordance sits at, e.g. 'aoe_blast/trap/plate' from spellkave_define_niche. It needs a ` +
+			`niche_definitions row in ${CHAIN_LOOKUP_TEXT}, or the call is refused.`,
 	}),
 	capability_id: Type.String({
 		description:
-			"affordance_templates.capability_id — an ALREADY-authored capability_definitions id (workspace, live, " +
-			"or the active target, e.g. 'core/walk') this call never creates — the pre-existing capability any " +
-			"qualifying actor already holds (no NEW grant is authored by this call).",
+			`Capability the affordance requires, e.g. 'core/walk'. It must already exist in ${CHAIN_LOOKUP_TEXT}, ` +
+			"or the call is refused; the call grants it to nobody.",
 	}),
 	display_name: Type.Optional(
 		Type.String({
 			description:
-				"Overrides the derived title-cased `id` for BOTH the outcome and affordance rows.",
+				"Name of the outcome and the affordance, default the id in title case, e.g. 'Trap Plate'.",
 		}),
 	),
 	predicate_source: Type.Optional(
 		Type.String({
 			description:
-				"affordance_templates.predicate_source — the deterministic ELIGIBILITY gate for whether this " +
-				"affordance offers (e.g. a capability/state check like 'target.stat(\"srd/ac\") >= 1'). A " +
-				"stochastic comparison here (e.g. 'd20 >= 13') is treated as satisfied at materialise time and " +
-				"never gates offer (#1891) — author dice on the action's resolution_predicate_source " +
-				"(resolution_mode = 'Stochastic') instead. Omit for an ungated trigger (predicate_bool = true).",
+				`${CHAIN_PREDICATE_TEXT} A condition reading world-wide state, such as world.tick, needs ` +
+				"accepts_global_storm, which only spellkave_define_action_verb sets (MF-VAL-202).",
 		}),
 	),
 	range_m: Type.Optional(
 		Type.Number({
-			description: "affordance_templates.range_m (ADR-0053 metric embedding). Default 0.",
+			description: CHAIN_RANGE_TEXT,
 		}),
 	),
 	outcome_expression_source: Type.Optional(
 		Type.String({
 			description:
-				"outcome_templates.outcome_expression_source — invokes a pre-authored effect (e.g. " +
-				"\"invoke_outcome_graph('<bundle>/<id>/graph')\"). Exactly ONE of `outcome_expression_source`/" +
-				"`manipulation_action_id` is required — an affordance with neither would trigger nothing.",
+				"DSL outcome expression stored on the outcome, e.g. \"invoke_outcome_graph('aoe_blast/trap/plate/graph')\". " +
+				"Set this or `manipulation_action_id`, not both.",
 		}),
 	),
 	manipulation_action_id: Type.Optional(
 		Type.String({
 			description:
-				"outcome_templates.manipulation_action_id — executes a pre-authored action_definitions row " +
-				"instead (the darkness-consumer idiom, packages/spellkave-srd/src/author/author-darkness.ts's `act_in_dark`). Exactly " +
-				"ONE of `outcome_expression_source`/`manipulation_action_id` is required.",
+				"Existing action the outcome names, e.g. 'aoe_blast/trigger_plate' from spellkave_define_action; " +
+				"the outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -2859,7 +2914,15 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_define_affordance",
 	label: "Define Affordance (verb)",
-	description: "#1968 verb-UX round 6: author ONE niche-triggered ENVIRONMENTAL affordance — an outcome_templates row + an affordance_templates row referencing an ALREADY-authored `niche_id`/`capability_id` — in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds a capability to a `grant_to` caster). The US5-7 live-dungeon pressure-plate trap shape: 'any actor holding an existing capability (e.g. core/walk) that steps onto an existing niche triggers this'. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES both rows wholesale.",
+	description:
+		"Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing " +
+		`niche for holders of an existing capability (both looked up in ${CHAIN_LOOKUP_TEXT}), such as a ` +
+		"pressure plate; it grants nothing. The outcome names an existing action in `manipulation_action_id` or an " +
+		"expression in `outcome_expression_source`: set exactly one, or the call is refused. Use " +
+		"spellkave_define_action_verb to write the action, outcome, affordance and success consequence " +
+		"together, and spellkave_define_behavior for an ability granted to actors. Calling again with the " +
+		"same `bundle` and `id` replaces both rows. " +
+		chainWriteTail("`outcome_template_id` and `template_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2876,48 +2939,46 @@ export const DEFINE_CAPABILITY_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
-			"Local capability_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='walk' -> " +
-			"'core/walk'). A handful of corpus capability ids are DELIBERATELY cross-namespace (e.g. " +
-			"'frontier.apply_manifest' under bundle_id='core') — this verb always derives '<bundle>/<id>', so a " +
-			"cross-namespace id stays on spellkave_write_rows (mirrors spellkave_define_entity_type's own " +
-			"cross-namespace carve-out).",
+			"Local part of the capability id: the call writes '<bundle>/<id>', e.g. 'trigger/plate' gives " +
+			"'aoe_blast/trigger/plate'. Write an id without that prefix, such as 'frontier.apply_manifest', with " +
+			"spellkave_write_rows.",
 	}),
 	actor_kind: Type.String({
-		description:
-			"capability_definitions.actor_kind — an open string (the corpus already uses more than one value, " +
-			"e.g. 'entity', 'operator'); no closed PoC enum.",
+		description: "Free-text actor kind stored on the definition, e.g. 'entity'; '' passes validation too.",
 	}),
 	display_name: Type.Optional(
 		Type.String({
-			description:
-				"capability_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
+			description: "Name of the capability, default the id in title case, e.g. 'Trigger Plate' for 'trigger/plate'.",
 		}),
 	),
 	description: Type.String({
 		description:
-			"capability_definitions.description — REQUIRED (unlike every OTHER verb's optional `description?`): " +
-			"CapabilityDefinitionRow kept its own PRE-EXISTING required description column through the #1968 " +
-			"description-column decision (no `#[serde(default)]` in the schema); omitting it would author an " +
-			"invalid row, not merely a less-documented one (same carve-out as spellkave_define_niche's own " +
-			"required `description`).",
+			"Description stored on the definition, e.g. 'Can trip the arena pressure plate.'; the row needs " +
+			"one, but '' is accepted.",
 	}),
 	default_visibility: Type.Optional(
 		Type.String({
 			description:
-				"capability_definitions.default_visibility — the ADR-0120 read-visibility default concrete grants " +
-				"inherit unless overridden. Omit to default 'Public' (#1968 smart default — matches the schema's " +
-				"own `default_public()` serde default).",
+				"Read visibility of grants of this capability whose actor_capabilities row sets none: 'Public' " +
+				"(default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337).",
 		}),
 	),
 	tags: Type.Optional(
-		Type.Array(Type.String(), { description: "One capability_definition_tag row per tag." }),
+		Type.Array(Type.String(), { description: CHAIN_TAGS_TEXT }),
 	),
 }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_capability",
 	label: "Define Capability (verb)",
-	description: "Author ONE capability_definitions row (+ capability_definition_tag satellites) in a single call — the #1968 verb-UX round's named missing bare-vocabulary verb. Self-scaffolds the [[bundles]] header if `bundle` has none yet. capability_definitions is referenced from MANY affordance_templates/action_definitions rows (not satellite-owned by a single parent) — those stay on spellkave_write_rows/spellkave_define_behavior, whichever fits the calling context. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).",
+	description:
+		"Write one capability definition '<bundle>/<id>' with its tags; it grants the capability to nobody. " +
+		"Use it before spellkave_define_action, spellkave_define_action_verb or spellkave_define_affordance, " +
+		"which refuse a capability id that does not exist yet; spellkave_define_behavior writes and grants " +
+		"its own capability, spellkave_bind_actor grants an existing one to a placed actor, and " +
+		"spellkave_write_rows writes single rows of any kind. Calling again with the same `bundle` and `id` " +
+		"replaces the row and all its tags. " +
+		chainWriteTail("`capability_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2934,30 +2995,22 @@ export const DEFINE_CONSEQUENCE_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
-			"Local consequence_template_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', " +
-			"id='pickup/success' -> 'core/pickup/success').",
+			"Local part of the template id: the call writes '<bundle>/<id>', e.g. 'trap/plate/success' gives " +
+			"'aoe_blast/trap/plate/success'.",
 	}),
 	effect_ref: Type.Optional(
 		Type.String({
-			description:
-				"consequence_templates.effect_refs_csv — an already-authored effect_definitions id this " +
-				"consequence invokes (e.g. a scheduled-zone/summon effect). The corpus never joins more than one " +
-				"id here despite the column's '_csv' name — a single ref, not a real CSV list. Omit for a " +
-				"consequence with no effect_definitions reference.",
+			description: CHAIN_EFFECT_REF_TEXT,
 		}),
 	),
 	description: Type.Optional(
-		Type.String({ description: "consequence_templates.description (#1968 first-class column)." }),
+		Type.String({ description: CHAIN_ROW_DESCRIPTION_TEXT }),
 	),
 	frame_writes: Type.Optional(
 		Type.Array(
 			Type.Union([Type.Record(Type.String(), Type.Unknown()), Type.Literal("BreakPlaceSeal")]),
 			{
-				description:
-					"consequence_frame_writes rows, in AUTHORED order — each a raw FrameWriteOp body object or the unit string BreakPlaceSeal (e.g. " +
-					"{Inscribe: {...}}, {ModifyResource: {...}}, {PickupTargetItem: {...}}), mirroring " +
-					"spellkave_write_rows' own untyped row shape (the closed Rust FrameWriteOp enum is never modeled " +
-					"in TypeBox here). `ordinal` (0-based) is derived from array position — never hand-specified.",
+				description: CHAIN_FRAME_WRITES_TEXT,
 			},
 		),
 	),
@@ -2966,7 +3019,13 @@ export const DEFINE_CONSEQUENCE_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_define_consequence",
 	label: "Define Consequence (verb)",
-	description: "Author ONE consequence_templates row (+ its consequence_frame_writes satellites, in authored order) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated consequence to a `grant_to` caster's action cluster). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + every consequence_frame_writes row wholesale (fewer frame_writes on a re-run means the stale ones are gone, not left behind).",
+	description:
+		"Write one consequence template '<bundle>/<id>' with its frame writes, for the ids that " +
+		"spellkave_define_action's `on_success` and `on_failure` name. spellkave_define_action_verb and " +
+		"spellkave_define_behavior write their own success consequence, and spellkave_write_rows appends " +
+		"frame writes without replacing the earlier ones. Calling again with the same `bundle` and `id` " +
+		"replaces the template and all its frame writes. " +
+		chainWriteTail("`template_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2977,135 +3036,155 @@ declareTool({
 		ports: [],
 	},
 	parameters: DEFINE_CONSEQUENCE_PARAMS,
+	// Run against an offline workspace in @spellkave/author-tools' contract-examples test and, in
+	// order, by the generated AUTHOR tool reference.
+	examples: [
+		{
+			description:
+				"Writes consequence aoe_blast/trap/plate/success with one Inscribe frame write of trace kind " +
+				"'trap_triggered' at ordinal 0.",
+			args: {
+				bundle: "aoe_blast",
+				id: "trap/plate/success",
+				frame_writes: [
+					{
+						Inscribe: {
+							kind: "trap_triggered",
+							location_kind: "binding",
+							location_ref: "ActorSpatialRef",
+							payload_json: '{"trap":"plate"}',
+						},
+					},
+				],
+			},
+		},
+	],
 });
 
 export const DEFINE_ACTION_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
-			"Local action_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='pickup' -> " +
-			"'core/pickup').",
+			"Local part of the action id: the call writes '<bundle>/<id>', e.g. 'trigger_plate' gives " +
+			"'aoe_blast/trigger_plate'.",
 	}),
 	required_capability: Type.String({
 		description:
-			"action_definitions.required_capability — an ALREADY-authored capability_definitions id (workspace, " +
-			"live, or the active target, e.g. via spellkave_define_capability) this call never creates.",
+			`Capability the action requires, e.g. 'aoe_blast/trigger/plate'. It must already exist in ` +
+			`${CHAIN_LOOKUP_TEXT}, or the call is refused (create it with spellkave_define_capability).`,
 	}),
 	on_success: Type.String({
 		description:
-			"action_definitions.on_success — the consequence_templates id (e.g. via spellkave_define_consequence) " +
-			"applied when this action resolves successfully.",
+			"Consequence template id for a success, e.g. 'aoe_blast/trap/plate/success'; the call does not " +
+			"check that it exists, so write it with spellkave_define_consequence.",
 	}),
 	on_failure: Type.Optional(
 		Type.String({
 			description:
-				"action_definitions.on_failure — the consequence_templates id applied on failure. Omit for none " +
-				"(schema default: empty string).",
+				"Consequence template id for a failure, default '' (none); required with resolution_mode " +
+				"'Stochastic' (MF-VAL-348).",
 		}),
 	),
 	display_name: Type.Optional(
 		Type.String({
-			description:
-				"action_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
+			description: "Name of the action, default the id in title case, e.g. 'Trigger Plate' for 'trigger_plate'.",
 		}),
 	),
 	cost_time_ms: Type.Optional(
 		Type.Integer({
 			minimum: 0,
-			description:
-				"action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered.",
+			description: ACTION_ROW_TEXT.cost_time_ms,
 		}),
 	),
 	resolution_mode: Type.Optional(
 		Type.Union(
 			[Type.Literal("Deterministic"), Type.Literal("Stochastic"), Type.Literal("Deferred")],
 			{
-				description:
-					"action_definitions.resolution_mode. Omit for the schema default ('Deterministic').",
+				description: ACTION_ROW_TEXT.resolution_mode,
 			},
 		),
 	),
 	resolution_predicate_source: Type.Optional(
 		Type.String({
-			description:
-				"action_definitions.resolution_predicate_source — authored boolean DSL for Stochastic resolution. Omit for empty (Deterministic/Deferred).",
+			description: ACTION_ROW_TEXT.resolution_predicate_source,
 		}),
 	),
 	resolution_scope: Type.Optional(
 		Type.String({
-			description:
-				"action_definitions.resolution_scope — open authored id selecting scoped actor-side roll modifiers. Omit for no narrow scope.",
+			description: ACTION_ROW_TEXT.resolution_scope,
 		}),
 	),
 	non_steering: Type.Optional(
 		Type.Boolean({
-			description:
-				"Explicit author assertion that target effects are cooperative/non-steering and need no target claim. Omit/false for conservative automatic classification; marking a hostile effect true is a content bug.",
+			description: ACTION_ROW_TEXT.non_steering,
 		}),
 	),
 	session_def_id: Type.Optional(
 		Type.String({
-			description: "action_definitions.session_def_id. Required when the action costs time and promotes to a session (MF-VAL-395); otherwise omit for the schema default (empty string).",
+			description: ACTION_ROW_TEXT.session_def_id,
 		}),
 	),
 	resumable: Type.Optional(
 		Type.Boolean({
 			description:
-				"action_definitions.resumable (#2022) — interrupted long-running progress is credited on the next " +
-				"matching promotion (same actor, action, target). Omit for the schema default (false).",
+				"true lets interrupted progress be credited on the next matching promotion to a session; default " +
+				"false. See spellkave_docs doc=long-running-actions.",
 		}),
 	),
 	self_eligible: Type.Optional(
 		Type.Boolean({
-			description: "action_definitions.self_eligible. Omit for the schema default (false).",
+			description: ACTION_ROW_TEXT.self_eligible,
 		}),
 	),
 	self_only: Type.Optional(
 		Type.Boolean({
-			description: "action_definitions.self_only (ADR-0075). Omit for the schema default (false).",
+			description: ACTION_ROW_TEXT.self_only,
 		}),
 	),
 	spends_channel: Type.Optional(
 		Type.String({
 			description:
-				"action_definitions.spends_channel — an open FK into economy_channel_definitions.id " +
-				"(action-economy budgeting). Omit for unmetered (schema default: absent).",
+				"Economy channel id the action spends, e.g. 'srd/economy_channel/primary'; without it a reaction " +
+				"through this action is unmetered. Affordances carry their own copy; spellkave_docs " +
+				"doc=action-economy explains both.",
 		}),
 	),
 	reaction_eligibility: Type.Optional(
 		Type.String({
-			description:
-				"action_definitions.reaction_eligibility — a DSL predicate over a candidate reactor (§8.4 WHO " +
-				"axis). Omit for not-a-reaction-candidate (schema default: absent).",
+			description: ACTION_ROW_TEXT.reaction_eligibility,
 		}),
 	),
 	reaction_window_ms: Type.Optional(
 		Type.Integer({
 			minimum: 0,
-			description:
-				"action_definitions.reaction_window_ms. Omit for an implementation default when " +
-				"`reaction_eligibility` is set.",
+			description: ACTION_ROW_TEXT.reaction_window_ms,
 		}),
 	),
 	reaction_trigger: Type.Optional(
 		Type.String({
-			description:
-				"action_definitions.reaction_trigger — a DSL predicate over the triggering event (§8.4 WHAT " +
-				"axis). Omit to provoke on every co-located trigger (schema default: absent).",
+			description: ACTION_ROW_TEXT.reaction_trigger,
 		}),
 	),
 	description: Type.Optional(
-		Type.String({ description: "action_definitions.description (#1968 first-class column)." }),
+		Type.String({ description: CHAIN_ROW_DESCRIPTION_TEXT }),
 	),
 	tags: Type.Optional(
-		Type.Array(Type.String(), { description: "One action_definition_tag row per tag." }),
+		Type.Array(Type.String(), { description: CHAIN_TAGS_TEXT }),
 	),
 }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_action",
 	label: "Define Action (verb)",
-	description: "Author ONE action_definitions row (+ action_definition_tag satellites) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated action to a `grant_to` caster). `required_capability` must already resolve (workspace, live, or the active target) — this verb never auto-creates it (use spellkave_define_capability first). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale.",
+	description:
+		"Write one action definition '<bundle>/<id>' with its tags, naming the capability it requires and " +
+		"its consequence ids; it grants nothing and writes no affordance. Use it for an action that " +
+		"spellkave_define_affordance names in `manipulation_action_id`; spellkave_define_action_verb writes an " +
+		"action with its outcome, affordance and success consequence, and spellkave_define_behavior writes a " +
+		`whole ability and grants it. \`required_capability\` must already exist in ${CHAIN_LOOKUP_TEXT}; ` +
+		"the consequence ids are not checked, so write them with spellkave_define_consequence. Calling again " +
+		"with the same `bundle` and `id` replaces the row and all its tags. " +
+		chainWriteTail("`action_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -3265,264 +3344,203 @@ declareTool({
 export const DEFINE_ACTION_VERB_CONSEQUENCE_PARAMS = Type.Object({
 	effect_ref: Type.Optional(
 		Type.String({
-			description:
-				"consequence_templates.effect_refs_csv — an already-authored effect_definitions id this " +
-				"consequence invokes. Omit for a consequence with no effect_definitions reference (the common case " +
-				"for a check-shaped action).",
+			description: CHAIN_EFFECT_REF_TEXT,
 		}),
 	),
 	description: Type.Optional(
-		Type.String({ description: "consequence_templates.description (#1968 first-class column)." }),
+		Type.String({ description: CHAIN_ROW_DESCRIPTION_TEXT }),
 	),
 	frame_writes: Type.Optional(
 		Type.Array(
 			Type.Union([Type.Record(Type.String(), Type.Unknown()), Type.Literal("BreakPlaceSeal")]),
 			{
-				description:
-					"consequence_frame_writes rows, in AUTHORED order — each a raw FrameWriteOp body object or the unit string BreakPlaceSeal, mirroring " +
-					"spellkave_define_consequence's own `frame_writes` param verbatim. Omit entirely for MF-VAL-222's " +
-					"own documented no-op shape: a manipulation-dispatchable action needs a non-empty `on_success`, and " +
-					"a consequence_templates row with NO frame_writes at all is the validator-sanctioned way to satisfy " +
-					"that with no actual effect (both this verb's grounding call sites use exactly this shape for most " +
-					"of their generated checks).",
+				description: CHAIN_FRAME_WRITES_TEXT,
 			},
 		),
 	),
-}, { additionalProperties: false });
+}, {
+	additionalProperties: false,
+	description:
+		"The success consequence '<action>/<consequence_id_suffix>' the action's on_success names; omit for one " +
+		"without frame writes or effect.",
+});
 
 export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
-			"Local id stem every derived id qualifies against '<bundle>/<id>': action_id itself, plus " +
-			"'<action_id>/outcome' (outcome_templates), '<action_id>/affordance' (affordance_templates), and " +
-			"'<action_id>/success' (consequence_templates, also `action_definitions.on_success`) — matches both " +
-			"grounding call sites' own naming convention verbatim, never a caller override.",
+			"Local part of the action id '<bundle>/<id>'; the outcome, affordance and consequence ids extend it, " +
+			"e.g. 'trap/plate/inspect' gives affordance 'aoe_blast/trap/plate/inspect/affordance'.",
 	}),
 	required_capability: Type.Optional(
 		Type.String({
 			description:
-				"An ALREADY-authored capability_definitions id (workspace, live, or the active target, e.g. via " +
-				"spellkave_define_capability) this call never creates — reused for BOTH " +
-				"action_definitions.required_capability AND affordance_templates.capability_id (this verb's own " +
-				"grounding call sites always use the SAME id in both places), UNLESS `affordance_capability_id` " +
-				"overrides the affordance half (see that param). sk-9ll.6: omit (or pass '') for an UNGATED verb — " +
-				"some authored chains (e.g. an always-hit attack with no gating capability at all) need no capability " +
-				"row, matching the schema's own empty-string default; an empty value is never existence-checked — " +
-				"only a non-empty value still requires a matching capability_definitions row.",
+				"Capability the action requires, and the affordance unless `affordance_capability_id` is set, e.g. " +
+				"'aoe_blast/trigger/plate'. Omit or pass '' for none; a non-empty id must already exist in " +
+				`${CHAIN_LOOKUP_TEXT}, or the call is refused.`,
 		}),
 	),
 	affordance_capability_id: Type.Optional(
 		Type.String({
 			description:
-				"actor-carried-verbs D6: overrides affordance_templates.capability_id independently of " +
-				"action_definitions.required_capability — for the creature-carried-statblock shape, where the " +
-				"ACTION stays keyed on a shared discriminator (e.g. 'srd/action/attack', an initiative-watch " +
-				"read site) while the AFFORDANCE's actual admission gate is a per-creature capability " +
-				"(e.g. 'srd/creature/black-bear/action') granted only to that creature. An ALREADY-authored " +
-				"capability_definitions id (workspace, live, or the active target) this call never creates — " +
-				"same existence-check posture as `required_capability` (a non-empty value is checked; '' is not). " +
-				"Omit for the verb's original single-id posture (default: `required_capability`'s own value).",
+				"Capability the affordance requires instead of `required_capability`, e.g. one only a single " +
+				"creature holds while the action keeps a shared one. A non-empty id must already exist like " +
+				"`required_capability`.",
 		}),
 	),
 	niche_id: Type.String({
 		description:
-			"affordance_templates.niche_id. NOT existence-checked against niche_definitions (see this verb's own " +
-			"file-header note) — a bare entity_definition_tag value (e.g. 'creature') or the " +
-			"'capability:<capability_id>' synthetic-niche convention are both LEGAL here despite authoring no " +
-			"niche_definitions row of their own, but a bare entity_definition_tag with no niche_definitions row " +
-			"resolves to the 'place' provider's fail-closed default (requires_spatial_attachment: true) and " +
-			"REJECTS every dispatch with attachment_presence — an actor-carried tag has no place attachment to " +
-			"satisfy it. Pair the tag with an explicit spellkave_write_rows niche_definitions " +
-			"row (provider = 'entity') whenever the niche is entity-provided, not place-attached. An authored " +
-			"niche_definitions id (via spellkave_define_niche) works too.",
+			"Niche the affordance sits at; the call does not check that it exists. For 'capability:<capability " +
+			"id>' it also writes that niche with provider 'actor' when the scratch workspace has none. Give any " +
+			"other niche its own niche_definitions row: a place niche with spellkave_define_niche, an entity " +
+			"niche with spellkave_write_rows (provider 'entity').",
 	}),
 	display_name: Type.Optional(
 		Type.String({
 			description:
-				"Overrides the derived title-cased `id` for the action/outcome/affordance rows alike (mirrors " +
-				"spellkave_define_affordance's own shared display_name). Omit for the smart default (#1968).",
+				"Name of the action, outcome and affordance, default the id in title case, e.g. 'Trap Plate Inspect'.",
 		}),
 	),
 	description: Type.Optional(
-		Type.String({ description: "action_definitions.description (#1968 first-class column)." }),
+		Type.String({ description: "Free-text description stored on the action row." }),
 	),
 	predicate_source: Type.Optional(
 		Type.String({
 			description:
-				"affordance_templates.predicate_source — the deterministic ELIGIBILITY gate for whether this " +
-				"affordance offers. A stochastic comparison here (e.g. 'd20 >= 13') is treated as satisfied at " +
-				"materialise time and never gates offer (#1891) — use this verb's own resolution_predicate_source " +
-				"(with resolution_mode = 'Stochastic') for dice instead. Omit for an ungated trigger " +
-				"(predicate_bool = true) — mirrors spellkave_define_affordance's identical omit-for-ungated " +
-				"convention.",
+				`${CHAIN_PREDICATE_TEXT} A condition reading world-wide state, such as world.tick, needs ` +
+				"`accepts_global_storm` (MF-VAL-202).",
 		}),
 	),
 	range_m: Type.Optional(
 		Type.Number({
-			description: "affordance_templates.range_m (ADR-0053 metric embedding). Default 0.",
+			description: CHAIN_RANGE_TEXT,
 		}),
 	),
 	accepts_global_storm: Type.Optional(
 		Type.Boolean({
 			description:
-				"affordance_templates.accepts_global_storm — modder opt-in acknowledging this template's predicate " +
-				"classifies as Global. Default false.",
+				"true acknowledges that `predicate_source` reads world-wide state and may re-check every actor " +
+				"holding the capability; without it such a predicate is refused (MF-VAL-202). Default false.",
 		}),
 	),
 	cost_time_ms: Type.Optional(
 		Type.Integer({
 			minimum: 0,
-			description:
-				"action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered.",
+			description: ACTION_ROW_TEXT.cost_time_ms,
 		}),
 	),
 	on_failure: Type.Optional(
 		Type.String({
 			description:
-				"action_definitions.on_failure — the consequence_templates id applied on failure. Omit for none " +
-				"(schema default: empty string) — this verb only ever AUTHORS the on_success consequence, never an " +
-				"on_failure one (neither grounding call site needs one; author it separately, e.g. via " +
-				"spellkave_define_consequence, if wanted).",
+				"Consequence template id for a failure, default '' (none); this call writes only the success " +
+				"consequence, so write it with spellkave_define_consequence. Required with resolution_mode " +
+				"'Stochastic' (MF-VAL-348).",
 		}),
 	),
 	outcome_expression_source: Type.Optional(
 		Type.String({
 			description:
-				"outcome_templates.outcome_expression_source (playable-fighter-l1-20 D-1) — e.g. " +
-				"\"invoke_outcome_graph('<bundle>/<id>/graph')\" to ALSO fire a pre-authored outcome graph, in " +
-				"addition to this action's own `consequence` (independent, sequential — " +
-				"the action runs first, followed by the expression in the same binding context). " +
-				"Every prior corpus example (`srd/acid_arrow`, `srd/outcome_guard_state_branch`) sets this INSTEAD of " +
-				"`consequence` (an empty-consequence, graph-only action) — setting BOTH on this verb's own generated " +
-				"outcome row is new with this field, structurally supported (no validator or runtime exclusivity " +
-				"found), used to bolt a defeat-consequence (e.g. an XP credit) onto an action whose own damage/ " +
-				"condition writes are unchanged. Omit for '' (schema default) — today's byte-identical behavior.",
+				"DSL outcome expression stored on the outcome beside the action it names, e.g. " +
+				"\"invoke_outcome_graph('aoe_blast/trap/plate/graph')\"; omit for none.",
 		}),
 	),
 	resolution_mode: Type.Optional(
 		Type.Union(
 			[Type.Literal("Deterministic"), Type.Literal("Stochastic"), Type.Literal("Deferred")],
 			{
-				description:
-					"action_definitions.resolution_mode. Omit for the schema default ('Deterministic').",
+				description: ACTION_ROW_TEXT.resolution_mode,
 			},
 		),
 	),
 	resolution_predicate_source: Type.Optional(
 		Type.String({
-			description:
-				"action_definitions.resolution_predicate_source — authored boolean DSL for Stochastic resolution. Omit for empty (Deterministic/Deferred).",
+			description: ACTION_ROW_TEXT.resolution_predicate_source,
 		}),
 	),
 	resolution_scope: Type.Optional(
 		Type.String({
-			description:
-				"action_definitions.resolution_scope — open authored id selecting scoped actor-side roll modifiers. Omit for no narrow scope.",
+			description: ACTION_ROW_TEXT.resolution_scope,
 		}),
 	),
 	non_steering: Type.Optional(
 		Type.Boolean({
-			description:
-				"Explicit author assertion that target effects are cooperative/non-steering and need no target claim. Omit/false for conservative automatic classification; marking a hostile effect true is a content bug.",
+			description: ACTION_ROW_TEXT.non_steering,
 		}),
 	),
 	session_def_id: Type.Optional(
 		Type.String({
-			description: "action_definitions.session_def_id. Required when the action costs time and promotes to a session (MF-VAL-395); otherwise omit for the schema default (empty string).",
+			description: ACTION_ROW_TEXT.session_def_id,
 		}),
 	),
 	self_eligible: Type.Optional(
 		Type.Boolean({
-			description: "action_definitions.self_eligible. Omit for the schema default (false).",
+			description: ACTION_ROW_TEXT.self_eligible,
 		}),
 	),
 	self_only: Type.Optional(
 		Type.Boolean({
-			description: "action_definitions.self_only (ADR-0075). Omit for the schema default (false).",
+			description: ACTION_ROW_TEXT.self_only,
 		}),
 	),
 	spends_channel: Type.Optional(
 		Type.String({
 			description:
-				"action_definitions.spends_channel — an open FK into economy_channel_definitions.id " +
-				"(action-economy budgeting). Omit for unmetered (schema default: absent).",
+				"Economy channel id, e.g. 'srd/economy_channel/primary', written to the rows " +
+				"`spends_channel_placement` names; omit for none. See spellkave_docs doc=action-economy.",
 		}),
 	),
 	reaction_eligibility: Type.Optional(
 		Type.String({
-			description:
-				"action_definitions.reaction_eligibility — a DSL predicate over a candidate reactor (§8.4 WHO " +
-				"axis). Omit for not-a-reaction-candidate (schema default: absent).",
+			description: ACTION_ROW_TEXT.reaction_eligibility,
 		}),
 	),
 	reaction_window_ms: Type.Optional(
 		Type.Integer({
 			minimum: 0,
-			description:
-				"action_definitions.reaction_window_ms. Omit for an implementation default when " +
-				"`reaction_eligibility` is set.",
+			description: ACTION_ROW_TEXT.reaction_window_ms,
 		}),
 	),
 	reaction_trigger: Type.Optional(
 		Type.String({
-			description:
-				"action_definitions.reaction_trigger — a DSL predicate over the triggering event (§8.4 WHAT " +
-				"axis). Omit to provoke on every co-located trigger (schema default: absent).",
+			description: ACTION_ROW_TEXT.reaction_trigger,
 		}),
 	),
 	tags: Type.Optional(
-		Type.Array(Type.String(), { description: "One action_definition_tag row per tag." }),
+		Type.Array(Type.String(), { description: CHAIN_TAGS_TEXT }),
 	),
 	consequence: Type.Optional(DEFINE_ACTION_VERB_CONSEQUENCE_PARAMS),
 	outcome_id_suffix: Type.Optional(
 		Type.String({
-			description:
-				"sk-9ll.6: the local suffix qualifying the generated outcome_templates id as " +
-				"'<action_id>/<outcome_id_suffix>' (also `affordance_templates.outcome_template_id`). Omit for the " +
-				"legacy default 'outcome'. Raw write_rows chains this verb is meant to fold use several different " +
-				"suffixes here (e.g. 'hit') — set this to match an existing convention instead of falling back to " +
-				"spellkave_write_rows.",
+			description: "Last segment of the outcome id '<action>/<suffix>', default 'outcome', e.g. 'hit'.",
 		}),
 	),
 	consequence_id_suffix: Type.Optional(
 		Type.String({
 			description:
-				"sk-9ll.6: the local suffix qualifying the generated consequence_templates id (and " +
-				"`action_definitions.on_success`) as '<action_id>/<consequence_id_suffix>'. Omit for the legacy " +
-				"default 'success'. Raw write_rows chains this verb is meant to fold use several different suffixes " +
-				"here (e.g. 'consequence') — set this to match an existing convention instead of falling back to " +
-				"spellkave_write_rows.",
+				"Last segment of the success consequence id '<action>/<suffix>', which the action's on_success " +
+				"names; default 'success', e.g. 'consequence'.",
 		}),
 	),
 	spends_channel_placement: Type.Optional(
 		Type.Union([Type.Literal("affordance"), Type.Literal("action"), Type.Literal("both")], {
 			description:
-				"sk-9ll.6: where a set `spends_channel` value is written. Default 'both' (this verb's original " +
-				"mirrored behavior) — the server reads `spends_channel` off BOTH rows for DIFFERENT purposes: an " +
-				"on-turn action reads the resolved affordance template, while an off-turn reaction uses " +
-				"the originating action definition. A reaction action with no " +
-				"action-row spends_channel is UNMETERED (free). Pass 'affordance' to write it only on " +
-				"affordance_templates (a non-reaction, on-turn-only verb where the action-row copy is genuinely dead), " +
-				"or 'action' to write it only on action_definitions. Ignored when `spends_channel` itself is omitted.",
+				"Rows that get `spends_channel`: 'both' (default), 'affordance' or 'action'. The affordance's copy " +
+				"is the per-round budget an ordinary use draws from, the action's copy the one a reaction spends; " +
+				"a reaction whose action row has none spends nothing. Ignored without `spends_channel`.",
 		}),
 	),
 	composes: Type.Optional(
 		Type.Array(Type.String(), {
 			description:
-				"sk-9ll.6: affordance_templates.composes — child affordance_template ids this template unrolls " +
-				"into on a successful manipulate (the action-composition slice, `r_manipulate`'s own composition " +
-				"unroll). Pass-through, verbatim, in AUTHORED order. Omit for the schema default (no composition, " +
-				"this verb's own consequence fires alone).",
+				"Affordance template ids the affordance unrolls into, in order, e.g. " +
+				"['aoe_blast/claw/affordance', 'aoe_blast/bite/affordance'] for a multiattack; omit for none. " +
+				"A listed template must not compose others itself (MF-VAL-237).",
 		}),
 	),
 	communication_speech_act_id: Type.Optional(
 		Type.String({
 			description:
-				"sk-9ll.6: outcome_templates.communication_speech_act_id — when set, the generated outcome " +
-				"surfaces as a communication speech act (mirrors spellkave_define_behavior's own identical " +
-				"pass-through) while r_manipulate still EXECUTES the gated consequence normally. Omit for the " +
-				"legacy default: no speech-act framing.",
+				"Speech act the outcome is marked with, e.g. 'srd/speech_act/persuasion_directive'; omit for none.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -3530,7 +3548,17 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_define_action_verb",
 	label: "Define Action Verb (verb)",
-	description: "Author ONE action-verb chain — action_definitions + outcome_templates + affordance_templates + consequence_templates (+ optional consequence_frame_writes) — in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated cluster to a `grant_to` caster). The composite fold for the action/affordance/outcome/consequence chain (executable finding #40): `required_capability`/`niche_id` must already resolve (workspace, live, or the active target) — this verb never auto-creates either (use spellkave_define_capability first; `niche_id` needs no niche_definitions row at all for the two common synthetic-niche shapes, see this verb's own file-header note). Omit `consequence.frame_writes` entirely for MF-VAL-222's own no-op consequence shape. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES all four rows + every satellite wholesale.",
+	description:
+		"Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming " +
+		"it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with " +
+		"the frame writes in `consequence`; it grants nothing. Use it for an action on an existing " +
+		"capability, or none, with your own frame writes; use spellkave_define_behavior for an ability with " +
+		"a generated effect granted to actors, spellkave_define_affordance for an affordance whose outcome " +
+		"names an existing action, and spellkave_define_action or spellkave_define_consequence for one row " +
+		`of either kind. A non-empty \`required_capability\` or \`affordance_capability_id\` must already exist ` +
+		`in ${CHAIN_LOOKUP_TEXT}. Calling again with the same \`bundle\` and \`id\` replaces the earlier rows ` +
+		"only while `outcome_id_suffix` and `consequence_id_suffix` stay the same. " +
+		chainWriteTail("`action_id`, `outcome_template_id`, `template_id` and `consequence_template_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -3541,6 +3569,45 @@ declareTool({
 		ports: [],
 	},
 	parameters: DEFINE_ACTION_VERB_PARAMS,
+	// Run against an offline workspace in @spellkave/author-tools' contract-examples test and, in
+	// order, by the generated AUTHOR tool reference after the define_capability and define_niche
+	// calls that create aoe_blast/trigger/plate and aoe_blast/trap/plate.
+	examples: [
+		{
+			description:
+				"At place niche aoe_blast/trap/plate: writes action aoe_blast/trap/plate/inspect with its outcome " +
+				"and affordance, and consequence aoe_blast/trap/plate/inspect/success without frame writes.",
+			args: {
+				bundle: "aoe_blast",
+				id: "trap/plate/inspect",
+				required_capability: "aoe_blast/trigger/plate",
+				niche_id: "aoe_blast/trap/plate",
+			},
+		},
+		{
+			description:
+				"Writes action aoe_blast/trap/plate/disarm, niche capability:aoe_blast/trigger/plate with provider " +
+				"'actor', and one Inscribe frame write in aoe_blast/trap/plate/disarm/success.",
+			args: {
+				bundle: "aoe_blast",
+				id: "trap/plate/disarm",
+				required_capability: "aoe_blast/trigger/plate",
+				niche_id: "capability:aoe_blast/trigger/plate",
+				consequence: {
+					frame_writes: [
+						{
+							Inscribe: {
+								kind: "trap_disarmed",
+								location_kind: "binding",
+								location_ref: "ActorSpatialRef",
+								payload_json: "{}",
+							},
+						},
+					],
+				},
+			},
+		},
+	],
 });
 
 export const WRITE_ROWS_PARAMS = Type.Object({
