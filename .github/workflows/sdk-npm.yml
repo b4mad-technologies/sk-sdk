@@ -128,13 +128,15 @@ jobs:
         run: |
           version=$(node -p 'require("./package.json").version')
           if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
-            echo "::error::Expected release tag v$version"
+            echo "::error::Release tag $GITHUB_REF_NAME must match root package.json version: expected v$version"
             exit 1
           fi
           artifacts="$RUNNER_TEMP/sdk-npm"
           tarballs=$(node scripts/pack-sdk-npm.mjs "$version" "$artifacts")
           node scripts/check-packed-sdk-npm.mjs "$artifacts"
           echo "tarballs=$tarballs" >> "$GITHUB_OUTPUT"
+      - name: Dry-run publishing every packed tarball (no credentials)
+        run: node scripts/dry-run-sdk-npm.mjs "$(node -p 'require("./package.json").version')" "$RUNNER_TEMP/sdk-npm"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk-npm

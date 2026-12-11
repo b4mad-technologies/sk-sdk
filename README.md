@@ -100,21 +100,9 @@ See [packed program installs](docs/maintainers/packed-cli.md) for local installs
 CI installs both sk-grimoire Wasm packages from npm using the committed
 lockfile. [SDK npm workflow](.github/workflows/sdk-npm.yml)
 
-### First-time npm setup
+### Release setup and recovery
 
-Install the workspace dependencies with `pnpm install --frozen-lockfile`.
-Supply `NPM_TOKEN` with publish access to the `@spellkave` scope and run
-`scripts/npm-setup bootstrap`.
-The script builds and publishes `0.0.0-bootstrap` with the `bootstrap` tag
-for packages that are missing on npm, including `@spellkave/cli` and
-`@spellkave/player-mcp`. Package and tarball order come from the same publish
-list. It uses a temporary npm user config.
-
-An npm package maintainer then runs `npm login` and `scripts/npm-setup trust`
-from an interactive terminal. Use a CLI that supports `npm trust`, such as
-npm 11.19.1. The script first runs `npm trust list` interactively. Complete
-2FA and select the five-minute skip option for the remaining requests.
-Granular access tokens with 2FA bypass are unsupported
-for this step. The script skips packages with a trusted publisher and adds
-publish access for `b4mad-technologies/sk-sdk` via `sdk-npm.yml` on the
-remaining packages. See the [npm trust command](https://docs.npmjs.com/cli/commands/npm-trust/).
+See the [maintainer release guide](docs/maintainers/npm-releases.md) for shared
+versions, per-package Trusted Publisher settings, owner release steps and
+half-published recovery. PR and main CI dry-run publishing every packed tarball;
+only a matching version tag can publish for real.

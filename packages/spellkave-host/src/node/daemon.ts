@@ -622,6 +622,9 @@ export async function startDaemon(options: StartDaemonOptions): Promise<DaemonHa
 		builder: live.session.worldEvents,
 		...(causalTelemetry === undefined ? {} : { telemetry: causalTelemetry.tracer }),
 	});
+	const operationHost = createNodeOperationHost(env, process.cwd());
+	// A hosted session cannot grant access to the launcher's terminal.
+	delete operationHost.runInteractive;
 	const callerTools = createCallerSessionOperationTools(live, {
 		controlReducers: liveReducerPorts(live.session.conn),
 		db: () => snapshotDb(live.session),
@@ -640,7 +643,7 @@ export async function startDaemon(options: StartDaemonOptions): Promise<DaemonHa
 			// `serveDaemon` below returns, and the tools must be built first.
 			releaseInvokeLock: () => handle?.dispatcher.releaseCurrentInvoke(),
 		},
-	}, { host: createNodeOperationHost(env, process.cwd()), config: {}, signal: replyLifetime.signal },
+	}, { host: operationHost, config: {}, signal: replyLifetime.signal },
 	undefined, createAuthorFindingRecorder({ surface: "session-daemon", env }));
 
 	handle = await serveDaemon({
