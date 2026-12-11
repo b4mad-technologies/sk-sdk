@@ -8,22 +8,22 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "Bundle to reconstruct from the connected world, e.g. 'kavemouth'.",
+			"description": "Bundle to export, e.g. 'kavemouth'.",
 			"x-source": "derived"
 		},
 		"actor": {
 			"type": "string",
-			"description": "entity_key of the hero to keep. When set, only that actor and what hangs off it remain.",
+			"description": "entity_key of one actor, e.g. 'kavemouth/adventure/hero_1'; the file keeps only its instance rows and those of what it contains, owns or equips. An unknown key answers ok false.",
 			"x-source": "derived"
 		},
 		"out": {
 			"type": "string",
-			"description": "Write the rendered TOML to this file path.",
+			"description": "File path, relative to the host's working directory; overwritten if present. Give exactly one of out and out_dir.",
 			"x-source": "derived"
 		},
 		"out_dir": {
 			"type": "string",
-			"description": "Write <slug>.toml into this directory (slug from --actor, else the bundle id).",
+			"description": "Directory for '<slug>.toml', slug `actor` else `bundle` with '/' and ':' as '-'.",
 			"x-source": "derived"
 		}
 	},

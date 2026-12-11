@@ -2104,7 +2104,6 @@ function resolveQueryDetail(
 export const queryToolDef = defineTool({
 	contract: QUERY_TOOL,
 	schema: QUERY_PARAMS,
-	exampleParams: { kind: "resource_definitions", id: "aoe_blast/hp" },
 	run: async (
 		context: AuthorToolContext,
 		params: Static<typeof QUERY_PARAMS>,
@@ -2234,15 +2233,6 @@ function resolveEvalManifestToml(context: AuthorToolContext): string | null {
 export const evalToolDef = defineTool({
 	contract: EVAL_TOOL,
 	schema: EVAL_PARAMS,
-	exampleParams: {
-		expression: "1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')",
-		kind: "predicate",
-		facts: {
-			actor: { stat: { "demo/bonus": 3 } },
-			target: { stat: { "demo/threshold": 15 } },
-		},
-		dice: [12],
-	},
 	run: async (
 		context: AuthorToolContext,
 		params: Static<typeof EVAL_PARAMS>,

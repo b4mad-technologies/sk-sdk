@@ -1190,14 +1190,14 @@ const exportManifestToolDef = defineTool<
 	) => {
 		if (context.exportManifest === undefined) {
 			throw new Error(
-				`${EXPORT_MANIFEST_TOOL}: not connected — pass --live against a running node.`,
+				`${EXPORT_MANIFEST_TOOL}: not connected — export needs a live connection to a running world.`,
 			);
 		}
 		const hasOut = params.out !== undefined && params.out.length > 0;
 		const hasOutDir = params.out_dir !== undefined && params.out_dir.length > 0;
 		if (hasOut === hasOutDir) {
 			throw new Error(
-				`${EXPORT_MANIFEST_TOOL}: pass exactly one of --out <file> or --out-dir <dir>.`,
+				`${EXPORT_MANIFEST_TOOL}: pass exactly one of out (a file path) or out_dir (a directory).`,
 			);
 		}
 		let row: ManifestExportRow;
@@ -1246,7 +1246,7 @@ const exportManifestToolDef = defineTool<
 		const slug = slugSource.replace(/[/:]/g, "-");
 		const filesystem = capabilities?.node?.filesystem;
 		if (filesystem === undefined)
-			throw new Error("spellkave_export_manifest requires Node filesystem capability.");
+			throw new Error(`${EXPORT_MANIFEST_TOOL} requires Node filesystem capability.`);
 		const outPath = hasOut
 			? filesystem.resolve(params.out as string)
 			: filesystem.resolve(params.out_dir as string, `${slug}.toml`);

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_query",
 	"label": "Query Manifest / Definitions",
-	"description": "Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `source` overrides the source for THIS call only (read-only — write verbs offer no such override).",
+	"description": "Read authored rows in one of two modes; mixing the flat fields with `explore` is refused. Flat mode reads the scratch workspace plus `source`: no `kind` gives a summary of bundle ids and row counts, `kind` a sorted id list, `kind` with `id` one whole row and its references, `schema` a row kind's fields; summary and list name their sources. `explore` reads one source, the connected world by default, in pages with ready-made follow-up calls: it finds places, definitions and instances by text, tag or containment and walks links, showing declared fields, not whole rows. Use flat mode to check an id before writing or to read a whole row or schema, explore to find your way around a world; for live instance rows use spellkave_get, for an entity's place and belongings spellkave_describe.",
 	"parameters": {
 		"type": "object",
 		"properties": {
@@ -37,7 +37,8 @@
 								"type": "string",
 								"const": "field"
 							}
-						]
+						],
+						"description": "'summary' counts rows; 'search' finds rows; 'detail' shows the declared fields of `ref`; 'neighbors' lists rows linked to `ref` either way; 'references' its links in one `direction`; 'field' one `field` of `ref` in full."
 					},
 					"source": {
 						"anyOf": [
@@ -54,12 +55,12 @@
 								"const": "local"
 							}
 						],
-						"description": "Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace or 'local' the local folder target."
+						"description": "Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace, 'local' the local folder target or manifest file. A source the host cannot read answers status 'unavailable'."
 					},
 					"source_id": {
 						"type": "string",
 						"maxLength": 64,
-						"description": "The `source.source_id` of the response that returned `ref`/`within`. Required with `ref` and `within`; another source, world or connection is refused."
+						"description": "`source.source_id` of the answer that returned `ref` or `within`; required with them. One from another source or connection answers reason 'reference_source_changed'."
 					},
 					"collection": {
 						"anyOf": [
@@ -75,7 +76,8 @@
 								"type": "string",
 								"const": "instances"
 							}
-						]
+						],
+						"description": "Search only. Omit to take it from `kind`; without `kind`, a non-empty `text` searches all collections, else places. It must agree with `kind`."
 					},
 					"facets": {
 						"type": "boolean",
@@ -92,11 +94,12 @@
 								"const": "rows"
 							}
 						],
-						"description": "Summary/search/neighbors only. Default objects: instance bodies once, without tag rows. Explicit kind selects rows. Use rows for the technical inventory."
+						"description": "Summary, search and neighbors: 'objects' merges an actor with its entity and drops entity_tag rows; 'rows' keeps every row. Default 'rows' with `kind`, else 'objects'."
 					},
 					"text": {
 						"type": "string",
-						"maxLength": 512
+						"maxLength": 512,
+						"description": "Search only: matched in id, label, description and tags, ignoring case; label matches rank first. At most 256 characters."
 					},
 					"tags": {
 						"type": "array",
@@ -108,7 +111,8 @@
 						"description": "Summary: count these literal tags separately on definitions and distinct objects. Search: require all tags. Tags are never inherited from definitions."
 					},
 					"kind": {
-						"type": "string"
+						"type": "string",
+						"description": "Search only: the row kind to list, e.g. 'capability_definitions' or 'entities'; it sets the collection. An undeclared kind answers reason 'unsupported_family' with `valid`."
 					},
 					"bundle": {
 						"type": "string",
@@ -122,17 +126,20 @@
 						],
 						"properties": {
 							"kind": {
-								"type": "string"
+								"type": "string",
+								"description": "Copied from the returned reference."
 							},
 							"id": {
-								"type": "string"
+								"type": "string",
+								"description": "Copied from the returned reference."
 							},
 							"bundle": {
 								"type": "string",
-								"description": "Bundle of the referenced row; copy it from the returned reference."
+								"description": "Copied from the returned reference."
 							}
 						},
-						"additionalProperties": false
+						"additionalProperties": false,
+						"description": "Search only: keep results inside this returned row: a graph's nodes, a node's occupants, an actor's contents. Needs `source_id`."
 					},
 					"ref": {
 						"type": "object",
@@ -142,17 +149,20 @@
 						],
 						"properties": {
 							"kind": {
-								"type": "string"
+								"type": "string",
+								"description": "Copied from the returned reference."
 							},
 							"id": {
-								"type": "string"
+								"type": "string",
+								"description": "Copied from the returned reference."
 							},
 							"bundle": {
 								"type": "string",
-								"description": "Bundle of the referenced row; copy it from the returned reference."
+								"description": "Copied from the returned reference."
 							}
 						},
-						"additionalProperties": false
+						"additionalProperties": false,
+						"description": "Returned row that detail, neighbors, references and field act on; needs `source_id`."
 					},
 					"direction": {
 						"anyOf": [
@@ -164,14 +174,17 @@
 								"type": "string",
 								"const": "inbound"
 							}
-						]
+						],
+						"description": "References only: 'outbound' (default) links from `ref`, 'inbound' links to it."
 					},
 					"field": {
-						"type": "string"
+						"type": "string",
+						"description": "Field operation: the declared text field of `ref` to read in full."
 					},
 					"offset": {
 						"type": "integer",
-						"minimum": 0
+						"minimum": 0,
+						"description": "Field operation: code point to start at, default 0."
 					},
 					"fields": {
 						"type": "array",
@@ -180,33 +193,34 @@
 							"maxLength": 256
 						},
 						"maxItems": 16,
-						"description": "search/detail only: scalar names from the collection schema for search, or the selected row kind's schema for detail; `label` is also selectable."
+						"description": "Search and detail: declared scalar fields to show instead of the defaults, e.g. ['label']."
 					},
 					"limit": {
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 100,
-						"description": "Page size. Default 12 tag facets for summary, 5 for search (ranked: label equals, starts with, contains, then other text), 20 otherwise."
+						"description": "Page size, default 5 for search, 20 otherwise; for summary the tag-facet cap (default 12), only with facets."
 					},
 					"cursor": {
 						"type": "string",
-						"maxLength": 16384
+						"maxLength": 16384,
+						"description": "`page.next_cursor` of the previous answer, with the same request; a changed source answers status 'stale_cursor'."
 					}
 				},
 				"additionalProperties": false,
-				"description": "Bounded admitted discovery. Summary inventories all three collections with coverage and per-kind counts (incomplete kinds are lower bounds). Instance summary/search count objects once by default; view rows preserves technical rows and explicit kind selects rows. Defaults to live; search collection follows kind, otherwise unrestricted text searches all collections and empty text defaults to places. An explicit collection must agree with kind. Explicit workspace/local source is never unioned. Follow exact returned references; no read grants write permission."
+				"description": "Explore mode, sent without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page` and ready-to-run follow-ups in `next`; refusals are ok false with status, reason and error_class, and malformed requests are argument errors. Only rows this connection may read are shown."
 			},
 			"kind": {
 				"type": "string",
-				"description": "A manifest row-kind name (a ROW_KIND_NATURAL_KEY key — e.g. 'capability_definitions', 'affordance_templates', 'action_definitions', 'outcome_templates', 'entity_definitions', 'area_shape_definitions', 'resource_definitions'), the SAME vocabulary spellkave_write_rows and every define_* verb already use — not a closed enum. Also accepts a `*_tag` satellite kind (e.g. 'resource_definition_tag', 'capability_definition_tag') — these have a TWO-field composite key (parent id + tag) instead of a single natural key; see `schema: true` for the field order. Omit for a workspace/target summary (bundle ids + a row-kind -> count map) instead of listing one kind."
+				"description": "Manifest row kind as spellkave_write_rows names it, e.g. 'resource_definitions'; `*_tag` kinds have a two-field key. Omit for a summary; an unknown kind is refused."
 			},
 			"id": {
 				"type": "string",
-				"description": "An exact natural-key value within `kind` — returns the complete authored row (detail shape), its source, and (by default) its refs. For a composite-keyed `*_tag` satellite kind, this is its ordered key fields' values joined by '::' (e.g. 'srd/wis::ability_score' for resource_definition_tag's `{resource_definition_id, tag}` — get the exact ids from a `kind`-only list call first). Mutually exclusive with `pattern`; requires `kind`."
+				"description": "Key of one row of `kind`; the answer has `found`, and when found `source` and the whole `row`. Join a `*_tag` key with '::', e.g. 'srd/wis::ability_score'. Needs `kind`; not with `pattern`."
 			},
 			"pattern": {
 				"type": "string",
-				"description": "A substring filter on `kind`'s ids (its natural-key value, or its '::'-joined composite-key value for a `*_tag` satellite kind) — returns a filtered list instead of the full catalog. Mutually exclusive with `id`; requires `kind`."
+				"description": "List only ids of `kind` containing this text. Needs `kind`; not with `id`."
 			},
 			"bundle": {
 				"type": "string",
@@ -227,7 +241,7 @@
 						"minItems": 1
 					}
 				],
-				"description": "List shape only (`kind` without `id`; ignored for detail/summary/schema). Default (omit): token-safe catalog — each item is only `{ id, bundle_id? }`. `preferred`: project a small kind-specific field set (e.g. entities → name, place_node_id, kind, entity_def_id) so one list call can answer who-is-where without N detail round-trips. Explicit string[]: project exactly those column names from each row (unknown/missing names omitted; nested values skipped). `id` is always present; `bundle_id` is included when the row has it."
+				"description": "List only: scalar columns copied onto each item besides id and bundle_id; 'preferred' picks a few per kind, e.g. name and place_node_id for entities."
 			},
 			"refs": {
 				"anyOf": [
@@ -244,7 +258,7 @@
 						"const": "both"
 					}
 				],
-				"description": "Detail shape only (`kind`+`id`; ignored otherwise). 'outbound': fields on this row pointing elsewhere (already-computed string-ref heuristic). 'both' additionally computes inbound_refs — every OTHER row anywhere in the resolved source whose own outbound ref points AT this row, grouped by referencing kind — so a caller traverses a chain (e.g. capability -> affordance -> action -> outcome) by re-calling spellkave_query with a ref's own {kind, id}, no separate traversal tool needed. Default: 'both' when `id` is set."
+				"description": "With `id`: 'both' (default) adds outbound_refs and inbound_refs, 'outbound' only outbound, 'none' neither. Inbound ones come only from the row's own source; `*_tag` rows get outbound only."
 			},
 			"source": {
 				"anyOf": [
@@ -261,21 +275,28 @@
 						"const": "live"
 					}
 				],
-				"description": "Where to read: 'workspace' only the scratch workspace; 'local' adds the local folder target and 'live' the connected world, each refused when unavailable. Omit for the scratch workspace plus the configured target; the answer's source field says which."
+				"description": "Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. Omit to add the configured target or, without one, a connected world if the host has one. Scratch rows win on the same key."
 			},
 			"schema": {
 				"type": "boolean",
-				"description": "Ask what a row of `kind` may CONTAIN instead of which rows exist (#1983): with `kind`, that row kind's required fields, field types, and natural/composite key; without `kind`, the row-kind vocabulary itself (every kind the manifest schema defines, flagged for whether this tool can also list its rows). Schema covers all 79 manifest row kinds — a superset of the ~53 `id`/`pattern` can address: the 40 with a single-column natural key, plus the `*_tag` satellite kinds and `tag_capability_grant` with a two-field composite key (finding #9; sk-bwd). Ignores `id`/`pattern`/`bundle`/`source`: a row kind's shape is the same everywhere, so no source is consulted."
+				"description": "Return row kind `kind`'s key, required fields and field types instead of rows; without `kind`, all row kinds and whether flat mode lists them. Reads no source, so id, pattern, bundle and source are ignored; an unknown kind answers ok false."
 			}
 		},
 		"additionalProperties": false
 	},
 	"executionMode": "parallel",
-	"promptSnippet": "Inspect authored/live rows and definitions by kind and id, or list what exists",
-	"promptGuidelines": [
-		"Use spellkave_query before spellkave_write_rows or a define_* verb to confirm an id doesn't already exist, or to check whether a referenced niche_id/capability_id/entity_def is already authored.",
-		"Call spellkave_query with kind+id to fetch one row's full detail and inbound/outbound references — chase a reference by re-calling spellkave_query with the ref's own {kind, id}.",
-		"Place graph + who-is-where: spellkave_map_graph, then spellkave_query kind=entities fields=preferred (group by place_node_id). Default list is ids-only — request fields when you need columns. Deeper playbook: spellkave_docs doc=place-graph-occupancy (only if needed)."
+	"promptSnippet": "Read authored rows: summary, list, one row by id, schema, or explore one source",
+	"examples": [
+		{
+			"description": "Find rows matching 'arena' in the scratch workspace, such as the place node aoe_blast/arena/center.",
+			"args": {
+				"explore": {
+					"operation": "search",
+					"source": "workspace",
+					"text": "arena"
+				}
+			}
+		}
 	],
 	"roles": [
 		"AUTHOR"

@@ -8,7 +8,7 @@
 	"properties": {
 		"key": {
 			"type": "string",
-			"description": "Authored entity_key or numeric id of an authored entity.",
+			"description": "Authored entity_key or numeric id, e.g. 'kavemouth/adventure/item/loft_chest_1'.",
 			"x-source": "derived"
 		},
 		"bundle": {
@@ -19,7 +19,7 @@
 		"limit": {
 			"type": "integer",
 			"minimum": 0,
-			"description": "Belonging-list cap (default 50).",
+			"description": "Cap on `belonging`, default 50; match_count counts all.",
 			"x-source": "derived"
 		}
 	},

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_get",
 	"label": "Get",
-	"description": "Read running-world instance rows from the publisher HTTP SQL snapshot or a separate caller-scoped reader. Scoped reads support entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag and object_state with binding-held Hidden/Internal read authority. Answers include caller/world source epochs and complete, masked or incomplete coverage; inaccessible keys report not_found_in_scope. Does not read files or workspace scratch.",
+	"description": "Read authored instance rows of the connected world: one whole row by `key`, or a listing. It needs a live connection, reads no workspace or files, and returns no object without an authored key. Success is ok true with tick, labels and row, or rows with match_count and left_out; failure is ok false with code and message, e.g. unknown_key, or not_found_in_scope on a caller-scoped read, which also carries `source` (spellkave_docs doc=reading-a-world). For definitions use spellkave_query; for one entity with its belongings spellkave_describe.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -10,11 +10,11 @@
 		"properties": {
 			"kind": {
 				"type": "string",
-				"description": "Instance row kind: entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag, or object_state."
+				"description": "Instance row kind: entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag or object_state."
 			},
 			"key": {
 				"type": "string",
-				"description": "Key field values joined with :: in schema natural- or storage-key order. Omit to list."
+				"description": "Key fields joined with '::' in key order, e.g. the authored entity_key for entities or '<entity_key>::<state_id>' for object_state. Omit to list."
 			},
 			"bundle": {
 				"type": "string",
@@ -22,19 +22,19 @@
 			},
 			"pattern": {
 				"type": "string",
-				"description": "Substring filter on key fields for listings."
+				"description": "Listing only: text the key fields must contain."
 			},
 			"fields": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "Listing columns. Omit for the compact preferred set. Key fields are always kept. Keyed get ignores this (whole row)."
+				"description": "Listing only: columns to return; key fields are always kept. Omit for a compact set; a keyed read returns the whole row."
 			},
 			"limit": {
 				"type": "integer",
 				"minimum": 0,
-				"description": "Listing cap (default 50)."
+				"description": "Listing only: row cap, default 50."
 			}
 		},
 		"additionalProperties": false
