@@ -73,9 +73,12 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`DIFF_MANIFEST_TOOL`](#export-diff_manifest_tool)
 - [`DM_TOOL_CONTRACTS`](#export-dm_tool_contracts)
 - [`DM_TOOL_NAMES`](#export-dm_tool_names)
+- [`DOCS_AUDIENCES`](#export-docs_audiences)
 - [`DOCS_PARAMS`](#export-docs_params)
 - [`DOCS_TOOL`](#export-docs_tool)
 - [`DOC_GAP_PARAMS`](#export-doc_gap_params)
+- [`DocsAudience`](#export-docsaudience)
+- [`DocsToolPresentation`](#export-docstoolpresentation)
 - [`DocsVersionEvidence`](#export-docsversionevidence)
 - [`END_TURN_PARAMS`](#export-end_turn_params)
 - [`ENTITY_BODY_PARAMS`](#export-entity_body_params)
@@ -264,6 +267,8 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`WRITE_ROWS_PARAMS`](#export-write_rows_params)
 - [`WRITE_ROWS_TOOL`](#export-write_rows_tool)
 - [`admitsTool`](#export-admitstool)
+- [`docsAudienceForTools`](#export-docsaudiencefortools)
+- [`docsToolPresentation`](#export-docstoolpresentation-2)
 - [`explainPersona`](#export-explainpersona)
 - [`getToolContract`](#export-gettoolcontract)
 - [`getToolParameters`](#export-gettoolparameters)
@@ -1632,6 +1637,20 @@ DM presentation tool names derived from the canonical descriptors.
 const DM_TOOL_NAMES: string[];
 ```
 
+<a id="export-docs_audiences"></a>
+
+### `DOCS_AUDIENCES`
+
+[Source](../../../packages/spellkave-world-model/src/docs-metadata.ts)
+
+Who a packaged help page is written for. The author view is the whole corpus;
+the player view holds only pages tagged `player`. A host fixes the audience
+from the role it serves; it is never a model-supplied argument.
+
+```ts
+const DOCS_AUDIENCES: readonly ["player", "author"];
+```
+
 <a id="export-docs_params"></a>
 
 ### `DOCS_PARAMS`
@@ -1678,6 +1697,34 @@ const DOC_GAP_PARAMS: Type.TObject<{
     expected: Type.TString;
     actual: Type.TString;
 }>;
+```
+
+<a id="export-docsaudience"></a>
+
+### `DocsAudience`
+
+[Source](../../../packages/spellkave-world-model/src/docs-metadata.ts)
+
+One reader view of the packaged help: `player` or `author`.
+
+```ts
+type DocsAudience = (typeof DOCS_AUDIENCES)[number];
+```
+
+<a id="export-docstoolpresentation"></a>
+
+### `DocsToolPresentation`
+
+[Source](../../../packages/spellkave-tool-contracts/src/docs-audience.ts)
+
+What a host shows a model as the docs tool's label and description.
+
+```ts
+interface DocsToolPresentation {
+    label: string;
+    /** Model-visible description, examples included. */
+    description: string;
+}
 ```
 
 <a id="export-docsversionevidence"></a>
@@ -4795,6 +4842,34 @@ discovery; argument-specific admission remains with execution and the world.
 
 ```ts
 function admitsTool(admission: ToolAdmission, authority: LiveToolAuthority, ports: readonly string[]): boolean;
+```
+
+<a id="export-docsaudiencefortools"></a>
+
+### `docsAudienceForTools`
+
+[Source](../../../packages/spellkave-tool-contracts/src/docs-audience.ts)
+
+The docs view for a caller's tool roster. `spellkave_docs` belongs to the AUTHOR
+roster only, so a roster holding it is an author's; every other roster (PLAYER, DM)
+reads the player view. A host passes the roster it already knows for the session.
+
+```ts
+function docsAudienceForTools(toolNames: readonly string[]): DocsAudience;
+```
+
+<a id="export-docstoolpresentation-2"></a>
+
+### `docsToolPresentation`
+
+[Source](../../../packages/spellkave-tool-contracts/src/docs-audience.ts)
+
+Label and description of `spellkave_docs` for an audience. The author view is the
+AUTHOR contract's own text; the player view has its own text and adds no tool to any
+role roster.
+
+```ts
+function docsToolPresentation(audience: DocsAudience): DocsToolPresentation;
 ```
 
 <a id="export-explainpersona"></a>
