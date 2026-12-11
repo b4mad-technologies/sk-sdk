@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
-import { renderSchemaManifest } from "@spellkave/world-manifest";
+import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAuthorFacingBoundTools } from "../../__tests__/helpers/authoring";
 import { createLocalAuthorTarget } from "../authoring/local-target";
@@ -16,6 +16,13 @@ const header = (bundle_id: string, depends_on: string[]) => ({
 	author: "test",
 	version: "1",
 	depends_on,
+	...(bundle_id === "rules"
+		? {
+				tag_prefixes: [
+					{ prefix: "rules", target_kind: "tag_value_definitions", natural_key_field: "tag" },
+				],
+			}
+		: {}),
 });
 
 const channel = (bundle_id: string, id: string, resets_on: string) => ({
@@ -27,6 +34,14 @@ const channel = (bundle_id: string, id: string, resets_on: string) => ({
 });
 
 const rules: Rows = {
+	tag_value_definitions: [
+		{
+			bundle_id: "rules",
+			tag: "rules.roll_bias.advantage",
+			prefix: "rules",
+			description: "Advantage.",
+		},
+	],
 	// A kind that already resolves across bundles. Borrowing it brings `rules`'s
 	// header into validation, which makes a missing reference fatal, not trusted.
 	capability_definitions: [
@@ -89,7 +104,12 @@ const rules: Rows = {
 			description: "d",
 		},
 	],
-	consequence_templates: [{ bundle_id: "rules", template_id: "rules/consequence/rest" }],
+	consequence_templates: [
+		{
+			bundle_id: "rules",
+			template_id: "rules/consequence/rest",
+		},
+	],
 	consequence_frame_writes: [
 		{
 			template_id: "rules/consequence/rest",
@@ -103,7 +123,7 @@ let dir = "";
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 /** Write rows into bundle `adventure`, which depends on `rules`, through a local target. */
-async function write(kind: string, row: Record<string, unknown>) {
+async function write(kind: string, row: Record<string, unknown>, workspaceRows: Rows = {}) {
 	dir = fs.mkdtempSync(join(tmpdir(), "sk-dependency-vocabulary-"));
 	for (const [id, depends_on, rows] of [
 		["rules", [], rules],
@@ -119,7 +139,11 @@ async function write(kind: string, row: Record<string, unknown>) {
 			}),
 		);
 	}
-	let scratch: string | null = null;
+	let scratch = renderSchemaManifest({
+		schema_version: "1.0.0",
+		bundles: [header("adventure", ["rules"])],
+		...workspaceRows,
+	});
 	const tools = createAuthorFacingBoundTools(
 		{
 			workspace: { readToml: () => scratch, writeToml: (next) => ((scratch = next), "scratch") },
@@ -130,10 +154,11 @@ async function write(kind: string, row: Record<string, unknown>) {
 	const tool = tools.find((tool) => tool.name === "spellkave_write_rows");
 	if (!tool) throw new Error("write_rows tool missing");
 	const result = await tool.execute("write", { kind, rows: [row], bundle: "adventure" } as never);
-	return result.details as {
+	const details = result.details as {
 		ok: boolean;
 		diagnostics?: { code: string; severity: string; message: string }[];
 	};
+	return { ...details, persisted: inspectManifest(scratch).manifest };
 }
 
 const fatal = async (kind: string, row: Record<string, unknown>) =>
@@ -248,4 +273,169 @@ describe("a write that references a dependency's vocabulary", () => {
 		fs.rmSync(dir, { recursive: true, force: true });
 		expect(await naming("adventure/typo")).toHaveLength(1);
 	});
+});
+
+// All relational tag rows name exact vocabulary members. Their parent rows
+// live in the scratch workspace; only the tag declaration lives in `rules`.
+const tagParents: Rows = {
+	entity_definitions: [
+		{
+			bundle_id: "adventure",
+			entity_def_id: "adventure/entity",
+			display_name: "Entity",
+		},
+	],
+	object_state_definitions: [
+		{
+			bundle_id: "adventure",
+			state_id: "adventure/state",
+			display_name: "State",
+			target_kind: "Any",
+		},
+	],
+	capability_definitions: [
+		{
+			bundle_id: "adventure",
+			capability_id: "adventure/capability",
+			actor_kind: "Any",
+			display_name: "Capability",
+			description: "d",
+		},
+	],
+	niche_definitions: [
+		{
+			bundle_id: "adventure",
+			niche_id: "adventure/niche",
+			display_name: "Niche",
+			description: "d",
+			provider: "entity",
+		},
+	],
+	outcome_templates: [
+		{
+			bundle_id: "adventure",
+			outcome_template_id: "adventure/outcome",
+			display_name: "Outcome",
+			outcome_bool: true,
+		},
+	],
+	action_definitions: [
+		{
+			bundle_id: "adventure",
+			action_id: "adventure/action",
+			display_name: "Action",
+			required_capability: "adventure/capability",
+			on_success: "adventure/outcome",
+		},
+	],
+	resource_definitions: [
+		{
+			bundle_id: "adventure",
+			resource_definition_id: "adventure/resource",
+			display_name: "Resource",
+			min_value: 0,
+			max_value: 1,
+			recovery_rule: "",
+			value_kind: "Int",
+		},
+	],
+	roll_tables: [
+		{
+			bundle_id: "adventure",
+			roll_table_id: "adventure/table",
+			display_name: "Table",
+			result_kind: "outcome",
+		},
+	],
+	roll_table_entries: [
+		{
+			roll_table_id: "adventure/table",
+			roll_table_entry_id: "adventure/entry",
+			weight: 1,
+			authored_order: 0,
+			result_ref: "adventure/outcome",
+		},
+	],
+	modifier_target_definitions: [
+		{
+			bundle_id: "adventure",
+			target_id: "adventure/axis",
+			display_name: "Axis",
+			shape: "Numeric",
+		},
+	],
+	modifier_templates: [
+		{
+			bundle_id: "adventure",
+			modifier_template_id: "adventure/modifier",
+			display_name: "Modifier",
+			applies_to: "adventure/axis",
+			predicate_source: "1 == 1",
+			modifier_expression_source: "let bonus = 1; bonus",
+		},
+	],
+	condition_definitions: [
+		{
+			bundle_id: "adventure",
+			condition_definition_id: "adventure/condition",
+			display_name: "Condition",
+			gate_predicate_source: "1 == 1",
+		},
+	],
+	entities: [
+		{
+			bundle_id: "adventure",
+			entity_key: "adventure/instance",
+			kind: "item",
+			name: "Instance",
+			place_node_id: "",
+			entity_def_id: "adventure/entity",
+		},
+	],
+};
+
+const tagReferences = [
+	["entity_definition_tag", "entity_def_id", "adventure/entity"],
+	["object_state_definition_tag", "state_id", "adventure/state"],
+	["capability_definition_tag", "capability_id", "adventure/capability"],
+	["niche_definition_tag", "niche_id", "adventure/niche"],
+	["outcome_template_tag", "outcome_template_id", "adventure/outcome"],
+	["action_definition_tag", "action_id", "adventure/action"],
+	["resource_definition_tag", "resource_definition_id", "adventure/resource"],
+	["roll_table_tag", "roll_table_id", "adventure/table"],
+	["roll_table_entry_tag", "roll_table_entry_id", "adventure/entry"],
+	["modifier_template_tag", "modifier_template_id", "adventure/modifier"],
+	["condition_definition_tag", "condition_definition_id", "adventure/condition"],
+	["entity_tag", "entity_key", "adventure/instance"],
+] as const;
+
+describe("tag rows referencing a dependency's exact vocabulary", () => {
+	it.each(tagReferences)("resolves %s without persisting borrowed definitions", async (kind, field, id) => {
+		const answer = await write(kind, { [field]: id, tag: "rules.roll_bias.advantage" }, tagParents);
+		expect(answer.diagnostics).toEqual([]);
+		expect(answer.ok).toBe(true);
+		expect(answer.persisted.tag_value_definitions ?? []).toEqual([]);
+		expect(answer.persisted.bundles).toMatchObject([header("adventure", ["rules"])]);
+		expect(answer.persisted.bundles).toHaveLength(1);
+	});
+
+	it.each(tagReferences)("still rejects an undefined tag in %s", async (kind, field, id) => {
+		const answer = await write(kind, { [field]: id, tag: "rules.roll_bias.missing" }, tagParents);
+		expect(answer.ok).toBe(false);
+		expect(answer.diagnostics).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ code: "MF-VAL-300", severity: "fatal" }),
+			]),
+		);
+	});
+});
+
+// The validator schema explicitly excludes grants from exact tag vocabulary.
+it("keeps tag_capability_grant tags open", async () => {
+	const answer = await write("tag_capability_grant", {
+		capability_id: "rules/capability/read",
+		tag: "rules.roll_bias.undeclared",
+	});
+	expect(answer.diagnostics).toEqual([]);
+	expect(answer.ok).toBe(true);
 });
