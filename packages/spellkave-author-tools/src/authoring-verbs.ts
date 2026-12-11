@@ -699,18 +699,33 @@ const VALIDATION_AUGMENT_KINDS = [
 	"coordinate_kind_definitions",
 	"area_shape_definitions",
 	"pose_component_definitions",
+	// Vocabulary a bundle usually takes from a dependency: boundaries (MF-VAL-230),
+	// distance metrics (MF-VAL-332), roles (MF-VAL-369), and the audience and
+	// extent kinds that prompts and role bindings name (MF-VAL-101).
+	"boundary_definitions",
+	"distance_metric_definitions",
+	"role_definitions",
+	"audience_kind_definitions",
+	"extent_kind_definitions",
 ] as const;
 
 /**
- * The epoch-3 spatial vocabulary kinds above. A target that cannot serve one
- * of them (an older live projection, a partial test double) leaves only that
- * kind out of validation instead of dropping the whole augmentation.
+ * The epoch-3 spatial vocabulary kinds above, and the vocabulary listed after
+ * them. A target that cannot serve one of them (an older live projection, a
+ * partial test double) leaves only that kind out of validation instead of
+ * dropping the whole augmentation.
  */
 const OPTIONAL_AUGMENT_KINDS: ReadonlySet<string> = new Set([
 	"substrate_definitions",
 	"coordinate_kind_definitions",
 	"area_shape_definitions",
 	"pose_component_definitions",
+	"boundary_definitions",
+	"distance_metric_definitions",
+	"role_definitions",
+	"audience_kind_definitions",
+	"extent_kind_definitions",
+	"economy_channel_definitions",
 ]);
 
 function lookupForAugment(target: AuthorTarget, kind: string): Record<string, unknown>[] {
@@ -728,6 +743,10 @@ function lookupForAugment(target: AuthorTarget, kind: string): Record<string, un
 const ENTITY_INSTANCE_AUGMENT_KINDS_LOCAL_ONLY = ["entities"] as const;
 
 const PLACE_AUGMENT_KINDS_LOCAL_ONLY = ["place_graphs", "place_nodes"] as const;
+
+// A channel's own `resets_on` must resolve too, and the live target serves no
+// boundary_definitions: borrowing live channels would fail unrelated writes.
+const ECONOMY_AUGMENT_KINDS_LOCAL_ONLY = ["economy_channel_definitions"] as const;
 
 /**
  * Build a VALIDATION-ONLY view of `manifest`: the workspace's own rows plus
@@ -981,6 +1000,7 @@ function augmentForValidation(
 				...VALIDATION_AUGMENT_KINDS,
 				...PLACE_AUGMENT_KINDS_LOCAL_ONLY,
 				...ENTITY_INSTANCE_AUGMENT_KINDS_LOCAL_ONLY,
+				...ECONOMY_AUGMENT_KINDS_LOCAL_ONLY,
 			]
 		: VALIDATION_AUGMENT_KINDS;
 	// `entity_definitions` is narrowed to the reference closure (below,
@@ -996,12 +1016,24 @@ function augmentForValidation(
 			kind === "tag_value_definitions"
 				? frameSelectionIds(manifest.consequence_frame_writes)
 				: undefined;
+		// The validator warns about every role definition it sees, so borrow only
+		// the roles this delta names.
+		const namedRoleIds =
+			kind === "role_definitions"
+				? new Set(
+						[
+							...stringRows(manifest, "role_bindings"),
+							...stringRows(manifest, "role_aggregations"),
+						].map((row) => row.role_id),
+					)
+				: undefined;
 		// A local target can contain identical declarations from overlapping
 		// fixture fragments. Collapse only identical selected tag rows: different
 		// declarations for the same tag must still reach duplicate-key admission.
 		const selectedTagRows = new Set<string>();
 		const candidates = lookupForAugment(target, kind)
 			.filter((row) => selectedIds === undefined || selectedIds.has(String(row.tag)))
+			.filter((row) => namedRoleIds === undefined || namedRoleIds.has(row.role_id))
 			.filter((row) => !sameBundleOnly || ownBundleIds?.has(row.bundle_id))
 			.filter((row) => {
 				if (selectedIds === undefined) return true;
@@ -1123,8 +1155,38 @@ function augmentForValidation(
 		);
 		if (extra.length > 0) augmented[PROMPT_RESPONSE_ACTION_KIND] = [...existing, ...extra];
 	}
+	// A combat grid names its step template (MF-VAL-284/333). Borrow only that
+	// template, and only locally: its `spends_channel` needs the borrowed channels.
+	const gridTemplateIds = new Set(
+		stringRows(manifest, "combat_grid_blueprints").map((row) => row.edge_affordance_template_id),
+	);
+	if (localAugmentActive && gridTemplateIds.size > 0) {
+		const existing = stringRows(manifest, "affordance_templates");
+		const candidates = target
+			.lookup("affordance_templates")
+			.filter((row) => gridTemplateIds.has(row.template_id));
+		const extra: Record<string, unknown>[] = JSON.parse(
+			extra_rows_by_natural_key_json(
+				"affordance_templates",
+				JSON.stringify(existing),
+				JSON.stringify(candidates),
+			),
+		);
+		if (extra.length > 0) augmented.affordance_templates = [...existing, ...extra];
+	}
 	withBorrowedOwnerBundles(augmented, manifest, target);
 	return augmented;
+}
+
+/** Boundary ids that a `FireBoundary` frame write raises, nested bodies included. */
+function firedBoundaryIds(value: unknown, ids = new Set<string>()): Set<string> {
+	if (value === null || typeof value !== "object") return ids;
+	for (const [field, member] of Object.entries(value)) {
+		if (field === "FireBoundary" && typeof member?.boundary_id === "string")
+			ids.add(member.boundary_id);
+		else firedBoundaryIds(member, ids);
+	}
+	return ids;
 }
 
 /** Tag-vocabulary owner headers are augmented only through incoming dependency
@@ -1142,6 +1204,11 @@ function dropTargetDeferredDiagnostics(
 		.lookup("dsl_macro_definitions")
 		.map((row) => row.macro_id)
 		.filter((macroId) => !incomingMacroIds.has(macroId));
+	// MF-VAL-351: the consequence that fires a boundary may live in the target.
+	// Its rows are not borrowed (they would need their whole reference graph).
+	const targetFired = diagnostics.some((d) => d.code === "MF-VAL-351")
+		? [...firedBoundaryIds(target.lookup("consequence_frame_writes"))]
+		: [];
 	return diagnostics.filter(
 		(d) =>
 			!(d.code === "MF-VAL-101" && d.path === "bundles.depends_on") &&
@@ -1149,6 +1216,10 @@ function dropTargetDeferredDiagnostics(
 				d.code === "MF-VAL-304" &&
 				d.path === "dsl_macro_definitions.bundle_id" &&
 				augmentedTargetMacroIds.some((macroId) => d.message.includes(`'${macroId}'`))
+			) &&
+			!(
+				d.code === "MF-VAL-351" &&
+				targetFired.some((id) => d.message.startsWith(`boundary '${id}' `))
 			) &&
 			d.code !== "MF-VAL-226" &&
 			d.code !== "MF-VAL-255",
