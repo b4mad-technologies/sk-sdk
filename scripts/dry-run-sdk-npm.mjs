@@ -3,10 +3,11 @@ import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { sdkNpmPublishPackages, sdkNpmPublishTarballs } from "./lib/sdk-npm-packages.mjs";
+import { isSdkNpmVersion, sdkNpmDryRunArguments } from "./lib/sdk-npm-version.mjs";
 
 const [version, directory, ...extra] = process.argv.slice(2);
-if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version ?? "") || !directory || extra.length) {
-	throw new Error("Usage: node scripts/dry-run-sdk-npm.mjs STABLE_VERSION ARTIFACT_DIRECTORY");
+if (!isSdkNpmVersion(version) || !directory || extra.length) {
+	throw new Error("Usage: node scripts/dry-run-sdk-npm.mjs VERSION ARTIFACT_DIRECTORY");
 }
 const artifacts = resolve(directory);
 const expected = sdkNpmPublishTarballs(version);
@@ -29,5 +30,5 @@ for (const [index, tarball] of expected.entries()) {
 }
 for (const tarball of expected) {
 	console.log(`Dry-run publishing ${tarball}`);
-	execFileSync("npm", ["publish", join(artifacts, tarball), "--dry-run", "--access", "public"], { stdio: "inherit" });
+	execFileSync("npm", sdkNpmDryRunArguments(version, join(artifacts, tarball)), { stdio: "inherit" });
 }

@@ -14,12 +14,12 @@ import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertPublishableDependencies, prepareEsmDirectory } from "./lib/npm-esm.mjs";
 import { sdkNpmPublishPackages } from "./lib/sdk-npm-packages.mjs";
+import { isSdkNpmVersion } from "./lib/sdk-npm-version.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const [version, destination, ...extra] = process.argv.slice(2);
 const packages = sdkNpmPublishPackages;
-const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-if (!version || (!stableVersion.test(version) && !["0.0.0-ci", "0.0.0-bootstrap"].includes(version)) || !destination || extra.length) {
+if (!version || (!isSdkNpmVersion(version) && !["0.0.0-ci", "0.0.0-bootstrap"].includes(version)) || !destination || extra.length) {
 	throw new Error("Usage: node scripts/pack-sdk-npm.mjs VERSION OUTPUT_DIRECTORY");
 }
 if (!["packages/spellkave-author-tools/src/docs-pages.generated.ts"]
