@@ -43,6 +43,7 @@
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Give existing place edges an affordance template of their own",
+	"group": "map",
 	"roles": [
 		"AUTHOR"
 	],

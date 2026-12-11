@@ -46,6 +46,7 @@
 		"spellkave_link_places: author both nodes first with spellkave_author_place; it only finds nodes in the scratch workspace.",
 		"spellkave_link_places: for an edge that crosses substrates, pass cell_anchor with the real resolution-10 cell of the crossing."
 	],
+	"group": "core",
 	"roles": [
 		"AUTHOR"
 	],

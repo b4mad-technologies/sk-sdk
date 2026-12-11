@@ -58,6 +58,7 @@
 			}
 		]
 	},
+	"group": "access",
 	"roles": [
 		"AUTHOR"
 	],

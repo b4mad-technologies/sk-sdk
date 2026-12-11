@@ -693,6 +693,7 @@
 			}
 		}
 	],
+	"group": "actions",
 	"roles": [
 		"AUTHOR"
 	],

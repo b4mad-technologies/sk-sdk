@@ -243,6 +243,8 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`TOOL_EXAMPLES_MAX`](#export-tool_examples_max)
 - [`TOOL_EXAMPLE_MAX_CHARS`](#export-tool_example_max_chars)
 - [`TOOL_EXECUTION_MODES`](#export-tool_execution_modes)
+- [`TOOL_GROUPS`](#export-tool_groups)
+- [`TOOL_GROUP_IDS`](#export-tool_group_ids)
 - [`TOOL_ROLES`](#export-tool_roles)
 - [`TOOL_ROLE_ROSTERS`](#export-tool_role_rosters)
 - [`TOOL_SCHEMAS`](#export-tool_schemas)
@@ -255,6 +257,7 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`ToolContractDataFile`](#export-toolcontractdatafile)
 - [`ToolExample`](#export-toolexample)
 - [`ToolExecutionMode`](#export-toolexecutionmode)
+- [`ToolGroup`](#export-toolgroup)
 - [`ToolRole`](#export-toolrole)
 - [`WAKE_UP_PARAMS`](#export-wake_up_params)
 - [`WITHDRAW_CONTROL_PARAMS`](#export-withdraw_control_params)
@@ -269,6 +272,7 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`renderToolExample`](#export-rendertoolexample)
 - [`renderToolExamples`](#export-rendertoolexamples)
 - [`toolContractsForAuthority`](#export-toolcontractsforauthority)
+- [`toolContractsForGroups`](#export-toolcontractsforgroups)
 - [`toolContractsForRole`](#export-toolcontractsforrole)
 - [`withDocsVersionEvidence`](#export-withdocsversionevidence)
 
@@ -4318,6 +4322,60 @@ Execution scheduling hints carried by tool descriptors.
 const TOOL_EXECUTION_MODES: readonly ["parallel", "sequential"];
 ```
 
+<a id="export-tool_groups"></a>
+
+### `TOOL_GROUPS`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
+
+Groups of AUTHOR tools that belong together, each with a one-line purpose. Every AUTHOR
+tool declares exactly one group; PLAYER and DM tools declare none. No host filters its
+roster by group yet: the groups feed the generated reference pages and
+`toolContractsForGroups`.
+
+```ts
+const TOOL_GROUPS: readonly [{
+    readonly id: "core";
+    readonly purpose: "Read docs and the manifest, write rows, build and link places, place entities, bind actors and apply a delta.";
+}, {
+    readonly id: "inventory";
+    readonly purpose: "Stow, equip, tag, remove and describe placed entities.";
+}, {
+    readonly id: "catalog";
+    readonly purpose: "Define entity types, resources, capabilities, conditions, modifier targets, roll tables, trace kinds and niches.";
+}, {
+    readonly id: "actions";
+    readonly purpose: "Define behaviors, action verbs, actions, affordances, consequences and sessions, and evaluate DSL expressions.";
+}, {
+    readonly id: "map";
+    readonly purpose: "Draw the place graph, attach map layers, write metadata, bind edge affordances and set movement defaults.";
+}, {
+    readonly id: "release";
+    readonly purpose: "Diff, export and apply manifests.";
+}, {
+    readonly id: "access";
+    readonly purpose: "Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do.";
+}, {
+    readonly id: "scenes";
+    readonly purpose: "Render and stage scenes.";
+}, {
+    readonly id: "feedback";
+    readonly purpose: "Report a documentation gap or something the manifest cannot express.";
+}];
+```
+
+<a id="export-tool_group_ids"></a>
+
+### `TOOL_GROUP_IDS`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
+
+Tool group ids in presentation order.
+
+```ts
+const TOOL_GROUP_IDS: readonly ToolGroup[];
+```
+
 <a id="export-tool_roles"></a>
 
 ### `TOOL_ROLES`
@@ -4597,6 +4655,8 @@ interface ToolContractData {
     cli?: ToolCliMetadata;
     /** Example calls for complex tools, at most two. */
     examples?: readonly ToolExample[];
+    /** The AUTHOR tool group this tool belongs to; metadata only, never shown to a model. */
+    group?: ToolGroup;
     roles: readonly ToolRole[];
 }
 ```
@@ -4646,6 +4706,18 @@ Descriptor scheduling hint for parallel or sequential execution.
 
 ```ts
 type ToolExecutionMode = (typeof TOOL_EXECUTION_MODES)[number];
+```
+
+<a id="export-toolgroup"></a>
+
+### `ToolGroup`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
+
+Closed set of tool group ids, in `TOOL_GROUPS` order.
+
+```ts
+type ToolGroup = (typeof TOOL_GROUPS)[number]["id"];
 ```
 
 <a id="export-toolrole"></a>
@@ -4839,6 +4911,19 @@ Canonical PLAYER order followed by admitted elevated contracts in registry order
 
 ```ts
 function toolContractsForAuthority(authority: import("./admission").LiveToolAuthority, ports: readonly string[]): readonly ToolContract[];
+```
+
+<a id="export-toolcontractsforgroups"></a>
+
+### `toolContractsForGroups`
+
+[Source](../../../packages/spellkave-tool-contracts/src/metadata.ts)
+
+The role roster's contracts whose group is one of `groups`, in roster order. Tools
+without a group (every PLAYER and DM tool) are never included.
+
+```ts
+function toolContractsForGroups(role: ToolRole, groups: readonly ToolGroup[]): readonly ToolContract[];
 ```
 
 <a id="export-toolcontractsforrole"></a>

@@ -24,6 +24,9 @@ import type { DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
 	AUTHOR_TOOL_NAMES,
 	type DocsVersionEvidence,
+	TOOL_GROUP_IDS,
+	TOOL_GROUPS,
+	toolContractsForGroups,
 	withDocsVersionEvidence,
 } from "@spellkave/tool-contracts";
 import {
@@ -386,9 +389,9 @@ export interface DocFetchResult {
 	hint?: string;
 	/**
 	 * Structured tool index for `tool-reference` outlines — name/label/summary
-	 * per AUTHOR verb (not nested heading spam).
+	 * and group per AUTHOR verb, listed by group (not nested heading spam).
 	 */
-	tools?: Array<{ name: string; label: string; summary: string }>;
+	tools?: Array<{ name: string; label: string; summary: string; group?: string }>;
 	walkthrough?: string;
 	toml?: string;
 	expectedDiagnostics?: string[];
@@ -540,19 +543,38 @@ export function parseToolReferenceCatalog(
 	return tools;
 }
 
-function renderToolReferenceIndex(
-	tools: Array<{ name: string; label: string; summary: string }>,
-): string {
+type ToolCatalogEntry = { name: string; label: string; summary: string; group?: string };
+
+/** The catalog with each tool's contract group, ordered by group, then page order. */
+function groupToolCatalog(tools: ReadonlyArray<{ name: string; label: string; summary: string }>): ToolCatalogEntry[] {
+	const groupOf = new Map(
+		toolContractsForGroups("AUTHOR", TOOL_GROUP_IDS).map((tool) => [tool.name, tool.group]),
+	);
+	const rank = (group: string | undefined) => {
+		const index = TOOL_GROUPS.findIndex(({ id }) => id === group);
+		return index === -1 ? TOOL_GROUPS.length : index;
+	};
+	return tools
+		.map((tool, index) => ({ tool: { ...tool, ...(groupOf.has(tool.name) ? { group: groupOf.get(tool.name) } : {}) }, index }))
+		.sort((a, b) => rank(a.tool.group) - rank(b.tool.group) || a.index - b.index)
+		.map(({ tool }) => tool);
+}
+
+function renderToolReferenceIndex(tools: readonly ToolCatalogEntry[]): string {
 	const rows = tools
-		.map((tool) => `| \`${tool.name}\` | ${tool.label} | ${tool.summary.replace(/\|/g, "\\|")} |`)
+		.map((tool) => `| ${tool.group === undefined ? "" : `\`${tool.group}\``} | \`${tool.name}\` | ${tool.label} | ${tool.summary.replace(/\|/g, "\\|")} |`)
 		.join("\n");
 	return [
 		"# Tool reference — AUTHOR verbs",
 		"",
 		`${tools.length} tools. Open one tool's whole entry (description, every parameter table, examples) by passing its name as \`section\` (e.g. section \`spellkave_define_session\`).`,
 		"",
-		"| Tool | Label | Summary |",
-		"|---|---|---|",
+		"Tools are listed by group; a group gathers tools that are used together:",
+		"",
+		...TOOL_GROUPS.map(({ id, purpose }) => `- \`${id}\`: ${purpose}`),
+		"",
+		"| Group | Tool | Label | Summary |",
+		"|---|---|---|---|",
 		rows,
 		"",
 		"_Parameter tables and executed examples live on each tool page — not in this index._",
@@ -641,7 +663,7 @@ export function fetchDoc(
 	if (wantOutline) {
 		// tool-reference: clean verb index (name/label/summary), not nested heading spam.
 		if (doc.id === "tool-reference") {
-			const tools = parseToolReferenceCatalog(doc.body);
+			const tools = groupToolCatalog(parseToolReferenceCatalog(doc.body));
 			return {
 				rel: doc.id,
 				metadata: metadataFor(""),

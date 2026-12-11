@@ -295,6 +295,7 @@
 			}
 		}
 	],
+	"group": "core",
 	"roles": [
 		"AUTHOR"
 	],

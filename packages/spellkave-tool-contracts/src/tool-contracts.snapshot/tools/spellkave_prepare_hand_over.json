@@ -27,6 +27,7 @@
 			"subject"
 		]
 	},
+	"group": "access",
 	"roles": [
 		"AUTHOR"
 	],
