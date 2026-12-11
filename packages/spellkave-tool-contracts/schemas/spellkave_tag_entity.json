@@ -14,7 +14,7 @@
 		},
 		"entity_key": {
 			"type": "string",
-			"description": "Key of a placed entity, e.g. 'kavemouth/hero_1', with an entities row in the scratch workspace or the active target. With a live target only one in the scratch workspace saves; validation refuses the rest (MF-VAL-242).",
+			"description": "Key of a placed entity, e.g. 'kavemouth/hero_1', with an entities row in the scratch workspace or the active local target; an entity only in a live world is not found.",
 			"x-source": "derived"
 		},
 		"tags": {
@@ -38,7 +38,7 @@
 					"const": "replace"
 				}
 			],
-			"description": "'add' (default) writes only the tags the entity lacks and keeps the rest. 'replace' first removes every tag row of the entity in the scratch workspace, other bundles' included; use it only when this call owns all of the entity's tags.",
+			"description": "'add' (default) writes only the tags the entity lacks and keeps the rest. 'replace' first removes every tag row of the entity in the scratch workspace, other bundles' included, but not tags already applied to a target; use it only when this call owns all of the entity's tags.",
 			"x-source": "derived"
 		}
 	},

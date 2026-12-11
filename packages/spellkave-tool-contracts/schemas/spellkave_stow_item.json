@@ -13,17 +13,17 @@
 		},
 		"actor_entity_key": {
 			"type": "string",
-			"description": "Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'. It is the container when container_entity_key is omitted; omit it to stow into a container alone.",
+			"description": "Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace, or a player or npc of a live target, then copied into the scratch workspace under its own bundle; one only in a local target's files is refused. It is the container when container_entity_key is omitted.",
 			"x-source": "derived"
 		},
 		"item_entity_key": {
 			"type": "string",
-			"description": "Key of the entity to stow, e.g. 'aoe_blast/lever', with an entities row in the scratch workspace or the active target; not the container itself.",
+			"description": "Key of the entity to stow, e.g. 'aoe_blast/lever', with an entities row in the scratch workspace or the active local target; not the container itself.",
 			"x-source": "derived"
 		},
 		"container_entity_key": {
 			"type": "string",
-			"description": "Key of the container, e.g. a chest or a kit the actor holds, with an entities row in the scratch workspace or the active target; default actor_entity_key.",
+			"description": "Key of the container, e.g. a chest or a kit the actor holds, with an entities row in the scratch workspace or the active local target; default actor_entity_key.",
 			"x-source": "derived"
 		},
 		"slot_id": {

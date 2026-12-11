@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_author_place",
 	"label": "Author Place (verb PoC)",
-	"description": "Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed place_edges row '<from>-><to>' per pair, plus a header for the bundle when the scratch workspace lacks one; with `place_graph_id` and `origin_cell_res10` alone, only that graph's origin. Link existing nodes, also across graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, `place_graph_id`, `layout` (each node's position) and `edges`, or with `place_graph_id` the three origin cells. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
+	"description": "Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed place_edges row '<from>-><to>' per pair, plus a header for the bundle when the scratch workspace lacks one; with `place_graph_id` and `origin_cell_res10` alone, only that graph's origin. Link existing nodes, also across graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, `place_graph_id`, `layout` (each node's position) and `edges` (display strings, not edge keys), or with `place_graph_id` the three origin cells. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
 	"parameters": {
 		"type": "object",
 		"properties": {
@@ -68,11 +68,11 @@
 						},
 						"description": {
 							"type": "string",
-							"description": "Text of this node, e.g. 'A smoky common room.'; omitted, the node has none."
+							"description": "Text shown on arrival at this node, e.g. 'A smoky common room.'; omitted, the node has none, and an arrival from another graph shows the graph's text."
 						},
 						"extent_shape_id": {
 							"type": "string",
-							"description": "Area shape of this node, e.g. 'core/area/sphere', with `extent_params_json`; omit both for the bundle's default extent."
+							"description": "Area shape of this node, e.g. 'core/area/sphere', with `extent_params_json`; omit both for none."
 						},
 						"extent_params_json": {
 							"type": "string",
@@ -93,7 +93,7 @@
 					"minItems": 2,
 					"maxItems": 2
 				},
-				"description": "[from_node_id, to_node_id] pairs with both ends in `nodes`; required with nodes, [] for none."
+				"description": "[from_node_id, to_node_id] pairs with both ends in `nodes`, each a one-way edge: list the reverse pair too for a two-way passage. Required with nodes, [] for none."
 			},
 			"description": {
 				"type": "string",

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_attach_map_layer",
 	"label": "Attach Map Layer",
-	"description": "Write a map_layers row that points a place graph in the scratch workspace at a backdrop image, and by default a provenance.source attachment on the graph; the image is not copied and need not exist yet. spellkave_map_graph with `graph` draws the layer when it finds the file (spellkave_docs doc=place-graph-occupancy), reading layers from the scratch workspace whatever its `source`. A repeat call with the same map_layer_id replaces the layer but adds a second provenance attachment, so pass provenance false then. On success the answer names `bundle`, `map_layer_id`, `place_graph_id`, `asset_module`, `asset_path`, `image_width_px` and `image_height_px`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
+	"description": "Write a map_layers row that points a place graph in the scratch workspace at a backdrop image, and by default a provenance.source attachment on the graph; the layer covers the whole graph, not one node, and the image is not copied and need not exist yet. An image output of spellkave_map_graph with `graph` draws the layer when it finds the file, reading layers from the scratch workspace whatever its `source`. A repeat call with the same map_layer_id replaces the layer but adds a second provenance attachment, so pass provenance false then. On success the answer names `bundle`, `map_layer_id`, `place_graph_id`, `asset_module`, `asset_path`, `image_width_px` and `image_height_px`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -27,7 +27,7 @@
 			"asset_module": {
 				"type": "string",
 				"minLength": 1,
-				"description": "Folder that holds the image, e.g. \"kavemouth-maps\". No default; a blank value is refused."
+				"description": "Folder that holds the image, e.g. \"kavemouth-maps\", first looked for under SPELLKAVE_MAP_ASSETS_ROOT (search order: spellkave_docs doc=place-graph-occupancy). No default; a blank value is refused."
 			},
 			"display_name": {
 				"type": "string",
@@ -57,7 +57,7 @@
 			},
 			"image_width_px": {
 				"type": "number",
-				"description": "Image width in pixels. When this or image_height_px is not above 0, both are read from a PNG found at the asset path, else stay 0."
+				"description": "Image width in pixels. When this or image_height_px is not above 0, both are read from a PNG found at the asset path; without one a given value stays and a missing one is 0."
 			},
 			"image_height_px": {
 				"type": "number",

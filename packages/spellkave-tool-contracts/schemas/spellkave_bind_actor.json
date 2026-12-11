@@ -32,7 +32,7 @@
 					"const": "co-pilot"
 				}
 			],
-			"description": "Seat kind of the binding, default 'primary'.",
+			"description": "'primary' (default) gives direct control; 'co-pilot' gives steering consent without direct control, sight or character selection.",
 			"x-source": "derived"
 		},
 		"capabilities": {
@@ -50,7 +50,7 @@
 					},
 					"source": {
 						"type": "string",
-						"description": "Grant source stored on the row, default 'manifest'; a repeat call matches grants by capability_id and source.",
+						"description": "Grant source stored on the row, default 'manifest'. A repeat grant with the same capability_id and source replaces the row; another source for one capability_id gets warning WA-CAP-001.",
 						"x-source": "derived"
 					},
 					"visibility": {
