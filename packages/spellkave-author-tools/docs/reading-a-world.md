@@ -1,3 +1,11 @@
+---
+title: "Reading a running world"
+summary: "get and describe read admitted authored instances through publisher or role-scoped readers; inspect reads files; query reads definitions and the workspace."
+kind: guide
+tags: [get, describe, query, inspect, owner, publisher]
+audience: author
+---
+
 # Reading a running world
 
 Files are read by `sk inspect`. The running world is read by `sk get` and

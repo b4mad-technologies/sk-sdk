@@ -57,8 +57,6 @@ import {
 	type NodeToolCapabilities,
 } from "@spellkave/tool-contracts/runtime";
 import {
-	authoringCollectionMetadata,
-	authoringDocMetadata,
 	type Diagnostic,
 	type DiffOnlyFilter,
 	diffManifests,
@@ -68,12 +66,9 @@ import {
 	flattenManifestDiff,
 	inspectManifest,
 	isAuthoringDocForAudience,
-	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
-	listAuthoringDocs,
 	parseMapKey,
 	parseSchemaManifestToml,
-	queryAuthoringDocs,
 	type RefTagFamily,
 	refTagOutboundRefs,
 	renderManifestInclude,
@@ -88,6 +83,13 @@ import {
 	validateManifestToml,
 } from "@spellkave/world-manifest/tooling";
 import { type OperationContext } from "@spellkave/tool-contracts/operation";
+import {
+	authoringCollectionMetadata,
+	authoringDocMetadata,
+	isIndexedAuthoringDoc,
+	listAuthoringDocs,
+	queryAuthoringDocs,
+} from "./docs-corpus";
 import { createAuthorFacingOperations } from "./operations.ts";
 import type { Static, TSchema } from "typebox";
 import { type ApplysetPort, applysetApplyToolDef } from "./applyset-tools";
@@ -285,13 +287,12 @@ export function repoRoot(_filesystem: FilesystemPort): string {
 }
 
 /**
- * Discover the Author's packaged reference set as stable corpus ids, sorted for
- * determinism. The corpus lives in `@spellkave/world-manifest`; this package keeps
- * the tool names stable while avoiding filesystem globbing.
+ * The indexed overview and topic pages as stable corpus ids, sorted for
+ * determinism. Reference pages stay fetchable by id but are not listed.
  */
 export function discoverDocs(_root?: string, audience: DocsAudience = "author"): string[] {
 	return listAuthoringDocs()
-		.filter((doc) => isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
+		.filter((doc) => isIndexedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
 		.map((doc) => doc.id)
 		.sort();
 }
@@ -302,7 +303,7 @@ export function discoverDocs(_root?: string, audience: DocsAudience = "author"):
  */
 export function loadAuthoringDocs(_root?: string): string {
 	return listAuthoringDocs()
-		.filter(isSupportedAuthoringDoc)
+		.filter(isIndexedAuthoringDoc)
 		.map((doc) => `===== ${doc.id} =====\n${doc.body}`)
 		.join("\n\n");
 }
@@ -311,10 +312,10 @@ export function loadAuthoringDocs(_root?: string): string {
 //
 // The Author no longer carries the whole corpus. It carries a compact INDEX (what
 // docs exist) and PULLS the body it needs through `query-docs`. Retrieval is a
-// simple, offline, deterministic keyword/heading ranking over the DISCOVERED set —
+// simple, offline, deterministic keyword ranking over the DISCOVERED set —
 // no LLM, no embeddings (OQ-1). The firewall is structural: every candidate comes
-// from `discoverDocs`, so a result can NEVER originate outside the packaged
-// `@spellkave/world-manifest` corpus.
+// from `discoverDocs`, so a result can NEVER originate outside the packaged corpus
+// (`./docs-corpus`).
 
 /** One row of the bounded doc index: a discovered path and its title. */
 export interface DocIndexEntry {
@@ -325,7 +326,7 @@ export interface DocIndexEntry {
 	rel: string;
 	/** Human-readable corpus title. */
 	title: string;
-	/** Corpus kind (`guide` | `reference` | `example` | `repair`). */
+	/** Page kind, e.g. `overview`, `recipe`, `guide`, `repair` or `example`. */
 	kind: string;
 	/** One-line summary from corpus metadata. */
 	summary: string;
@@ -340,8 +341,8 @@ export interface DocIndexEntry {
 
 /**
  * A scored doc hit from {@link queryDocs}.
- * Progressive exposure: hits carry summary + short excerpt only — never the
- * full body (pull that with `doc` / `section` / `full`).
+ * Progressive exposure: hits carry the page summary only — never the body
+ * (pull that with `doc` / `section` / `full`).
  */
 export interface DocQueryHit {
 	metadata?: DocsMetadata;
@@ -351,12 +352,9 @@ export interface DocQueryHit {
 	summary: string;
 	/** Relevance score (higher = more keyword/heading matches). */
 	score: number;
-	/**
-	 * Short excerpt of the matched doc (token-cheap). Same text is also
-	 * mirrored on `body` for older callers that still read `body`.
-	 */
+	/** The page summary, kept under its older name for callers that read it. */
 	excerpt: string;
-	/** Alias of {@link excerpt} — NOT the full packaged body. */
+	/** The page summary, kept under its older name — NOT the packaged body. */
 	body: string;
 	/** Full packaged body size in characters (so callers know the cost of `--doc`). */
 	body_chars: number;
@@ -440,23 +438,32 @@ export function excerptDocBody(body: string, maxChars = DOC_EXCERPT_CHARS): stri
 
 const DOC_TOPIC_ORDER = [
 	"Start here",
+	"Recipes",
 	"Guides",
-	"Reference",
+	"Patterns",
 	"Troubleshooting",
 	"Worked examples",
+	"Reference",
 ] as const;
 
 function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
 	if (doc.id === "first-place") return "Start here";
 	switch (doc.kind) {
+		case "overview":
+		case "tutorial":
+			return "Start here";
+		case "recipe":
+			return "Recipes";
 		case "guide":
 			return "Guides";
-		case "reference":
-			return "Reference";
+		case "pattern":
+			return "Patterns";
 		case "repair":
 			return "Troubleshooting";
 		case "example":
 			return "Worked examples";
+		case "reference":
+			return "Reference";
 	}
 }
 
@@ -467,7 +474,7 @@ function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
  */
 export function docIndex(_root?: string, audience: DocsAudience = "author"): DocIndexEntry[] {
 	return listAuthoringDocs()
-		.filter((doc) => isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
+		.filter((doc) => isIndexedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
 		.map((doc) => ({
 			metadata: authoringDocMetadata(doc.id, "", audience),
 			topic: docTopic(doc),
@@ -759,66 +766,35 @@ export function renderDocIndex(root?: string): string {
 }
 
 /**
- * Deterministic retrieval over the packaged authoring corpus. No LLM, no
- * embeddings — offline-testable. Hits are summary + short excerpt only
+ * Deterministic retrieval over the indexed overview and topic pages. No LLM,
+ * no embeddings — offline-testable. Hits carry the page summary only
  * (progressive exposure); pull a full/section body with `fetchDoc` / `--doc`.
  */
 export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHit[] {
 	const limit = opts.limit && opts.limit > 0 ? Math.trunc(opts.limit) : DEFAULT_QUERY_LIMIT;
 	const audience = opts.audience ?? "author";
 	const visible = new Set(discoverDocs(undefined, audience));
-	const allowed = opts.docPaths
-		? new Set([...visible].filter((id) => opts.docPaths?.some((p) => id === p || id.includes(p))))
-		: visible;
 	// Narrow FIRST, truncate second. `docPaths` is documented as restricting
 	// the SEARCH ("can only narrow the corpus"), so it has to be applied to the
 	// candidate set, not to an already-truncated result page.
-	const qLower = query.toLowerCase();
-	const wantsReferenceBulk =
-		/\b(tool[- ]?reference|verb schema|parameter reference|row reference|manifest-format|dsl-grammar)\b/.test(
-			qLower,
-		);
-	const ranked = queryAuthoringDocs(query, Number.MAX_SAFE_INTEGER)
+	const allowed = opts.docPaths
+		? new Set([...visible].filter((id) => opts.docPaths?.some((p) => id === p || id.includes(p))))
+		: visible;
+	return queryAuthoringDocs(query, Number.MAX_SAFE_INTEGER)
 		.filter((hit) => allowed.has(hit.item.id))
-		.map((hit) => {
-			let score = hit.score;
-			const item = hit.item;
-			// Downrank giant reference dumps unless the query is explicitly about them.
-			// Never wipe a positive base score to ≤0 — docPaths narrowing must still
-			// surface the named doc even when it is a large reference.
-			if (!wantsReferenceBulk && item.body.length > DOC_OVERSIZE_CHARS) {
-				score -= 2;
-			}
-			if (!wantsReferenceBulk && item.id === "tool-reference") {
-				score -= 3;
-			}
-			if (
-				!wantsReferenceBulk &&
-				item.kind === "reference" &&
-				item.body.length > DOC_OVERSIZE_CHARS / 2
-			) {
-				score -= 1;
-			}
-			if (hit.score > 0 && score <= 0) score = 0.25;
-			return { item, score };
-		})
-		.filter((hit) => hit.score > 0)
-		.sort((a, b) => b.score - a.score || a.item.id.localeCompare(b.item.id));
-	return ranked.slice(0, limit).map((hit) => {
-		const excerpt = excerptDocBody(hit.item.body);
-		return {
-			metadata: authoringDocMetadata(hit.item.id, "", audience),
-			rel: hit.item.id,
-			title: hit.item.title,
-			kind: hit.item.kind,
-			summary: hit.item.summary,
-			score: hit.score,
-			excerpt,
-			body: excerpt,
-			body_chars: hit.item.body.length,
-			has_example: hit.item.toml !== undefined,
-		};
-	});
+		.slice(0, limit)
+		.map(({ item, score }) => ({
+			metadata: authoringDocMetadata(item.id, "", audience),
+			rel: item.id,
+			title: item.title,
+			kind: item.kind,
+			summary: item.summary,
+			score,
+			excerpt: item.summary,
+			body: item.summary,
+			body_chars: item.body.length,
+			has_example: item.toml !== undefined,
+		}));
 }
 
 /** The merged tool's three shapes: the bounded index, ranked hits, or one whole doc. */

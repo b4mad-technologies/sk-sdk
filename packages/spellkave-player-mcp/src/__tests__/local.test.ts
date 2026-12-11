@@ -247,7 +247,7 @@ describe("createLocalPlayerMcp", () => {
 		}
 
 		const authorIndex = await docs(author, {});
-		expect(authorIndex.details.index.length).toBe(30);
+		expect(authorIndex.details.index.length).toBe(26);
 		expect((await docs(author, { doc: "tool-reference", section: "spellkave_docs" })).details.doc.section).toBe(
 			"`spellkave_docs`",
 		);

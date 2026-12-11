@@ -14,26 +14,18 @@ Entry point: `packages/spellkave-world-manifest/src/corpus.ts`
 - [`AuthoringDocSectionLookup`](#export-authoringdocsectionlookup)
 - [`AuthoringExample`](#export-authoringexample)
 - [`CorpusQueryResult`](#export-corpusqueryresult)
-- [`DOC_LINK_BYTES`](#export-doc_link_bytes)
-- [`DOC_LINK_LIMIT`](#export-doc_link_limit)
-- [`PLAYER_DOCS_COLLECTION_ID`](#export-player_docs_collection_id)
-- [`authoringCollectionMetadata`](#export-authoringcollectionmetadata)
-- [`authoringCorpusRevision`](#export-authoringcorpusrevision)
-- [`authoringDocMetadata`](#export-authoringdocmetadata)
 - [`authoringDocSourcePath`](#export-authoringdocsourcepath)
 - [`authoringHeadingAnchor`](#export-authoringheadinganchor)
 - [`composePublicDocCorpora`](#export-composepublicdoccorpora)
 - [`extractAuthoringDocSection`](#export-extractauthoringdocsection)
 - [`findAuthoringDocSection`](#export-findauthoringdocsection)
-- [`getAuthoringDoc`](#export-getauthoringdoc)
 - [`getAuthoringExample`](#export-getauthoringexample)
 - [`isAuthoringDocForAudience`](#export-isauthoringdocforaudience)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
 - [`listAuthoringDocSections`](#export-listauthoringdocsections)
-- [`listAuthoringDocs`](#export-listauthoringdocs)
 - [`listAuthoringExamples`](#export-listauthoringexamples)
+- [`listManifestPackageDocs`](#export-listmanifestpackagedocs)
 - [`mergeAuthoringDocExample`](#export-mergeauthoringdocexample)
-- [`queryAuthoringDocs`](#export-queryauthoringdocs)
 - [`queryAuthoringExamples`](#export-queryauthoringexamples)
 
 ## Export declarations
@@ -94,8 +86,12 @@ interface AuthoringDoc {
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
+Page kinds. Front-matter pages use the server kinds (overview, recipe,
+pattern, repair, guide) and the SDK kinds tutorial and reference; pages
+still described in this file use guide, reference, example and repair.
+
 ```ts
-type AuthoringDocKind = "reference" | "guide" | "example" | "repair";
+type AuthoringDocKind = "overview" | "recipe" | "pattern" | "repair" | "guide" | "tutorial" | "reference" | "example";
 ```
 
 <a id="export-authoringdocsection"></a>
@@ -165,77 +161,6 @@ interface CorpusQueryResult<T> {
     item: T;
     score: number;
 }
-```
-
-<a id="export-doc_link_bytes"></a>
-
-### `DOC_LINK_BYTES`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-const DOC_LINK_BYTES = 2000;
-```
-
-<a id="export-doc_link_limit"></a>
-
-### `DOC_LINK_LIMIT`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Resolve source-relative Markdown links into corpus IDs without IO.
-
-```ts
-const DOC_LINK_LIMIT = 16;
-```
-
-<a id="export-player_docs_collection_id"></a>
-
-### `PLAYER_DOCS_COLLECTION_ID`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Collection id of the player view's answers that are not about one page.
-
-```ts
-const PLAYER_DOCS_COLLECTION_ID = "player-help";
-```
-
-<a id="export-authoringcollectionmetadata"></a>
-
-### `authoringCollectionMetadata`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Metadata for an answer about the collection rather than one page (index, hits,
-unknown id). The author view names its `index` page; the player view names the
-collection itself, so it points at no page the player cannot open.
-
-```ts
-function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;
-```
-
-<a id="export-authoringcorpusrevision"></a>
-
-### `authoringCorpusRevision`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-const authoringCorpusRevision: string;
-```
-
-<a id="export-authoringdocmetadata"></a>
-
-### `authoringDocMetadata`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Metadata for one page. `audience` limits structured links to pages that view
-serves, before they are counted or truncated.
-
-```ts
-function authoringDocMetadata(id: string, deliveredBody?: string, audience?: DocsAudience): DocsMetadata | undefined;
 ```
 
 <a id="export-authoringdocsourcepath"></a>
@@ -308,16 +233,6 @@ for each that names it alone.
 function findAuthoringDocSection(body: string, section: string): AuthoringDocSectionLookup;
 ```
 
-<a id="export-getauthoringdoc"></a>
-
-### `getAuthoringDoc`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function getAuthoringDoc(id: string): AuthoringDoc | undefined;
-```
-
 <a id="export-getauthoringexample"></a>
 
 ### `getAuthoringExample`
@@ -366,16 +281,6 @@ corpus test keeps it that way instead of this parser handling them.
 function listAuthoringDocSections(body: string): AuthoringDocSection[];
 ```
 
-<a id="export-listauthoringdocs"></a>
-
-### `listAuthoringDocs`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function listAuthoringDocs(): AuthoringDoc[];
-```
-
 <a id="export-listauthoringexamples"></a>
 
 ### `listAuthoringExamples`
@@ -384,6 +289,20 @@ function listAuthoringDocs(): AuthoringDoc[];
 
 ```ts
 function listAuthoringExamples(): AuthoringExample[];
+```
+
+<a id="export-listmanifestpackagedocs"></a>
+
+### `listManifestPackageDocs`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+The pages still kept in this package, with no publication verdict: the
+served corpus in `@spellkave/author-tools` merges them with the front-matter
+pages and decides which are verified.
+
+```ts
+function listManifestPackageDocs(): AuthoringDoc[];
 ```
 
 <a id="export-mergeauthoringdocexample"></a>
@@ -396,16 +315,6 @@ Canonical concept identity/publication wins; example supplies its payload.
 
 ```ts
 function mergeAuthoringDocExample(prose: AuthoringDoc, example: AuthoringDoc): AuthoringDoc;
-```
-
-<a id="export-queryauthoringdocs"></a>
-
-### `queryAuthoringDocs`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function queryAuthoringDocs(query: string, limit?: number): CorpusQueryResult<AuthoringDoc>[];
 ```
 
 <a id="export-queryauthoringexamples"></a>

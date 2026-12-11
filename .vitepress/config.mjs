@@ -7,13 +7,17 @@ import { documentationSidebars } from "../scripts/lib/docs-sidebar.mjs";
 import { excludedPages, githubSlug, localLink, markdownPages } from "../scripts/lib/docs-links.mjs";
 
 import { publicationBanners } from "../scripts/lib/docs-publication.mjs";
-import { listAuthoringDocs, authoringDocSourcePath } from "../packages/spellkave-world-manifest/src/corpus.ts";
-
-const unverifiedSources = new Set(listAuthoringDocs()
-  .filter((doc) => doc.publication?.content_status === "unverified")
-  .map((doc) => doc.source_path ?? `packages/spellkave-world-manifest/docs/${authoringDocSourcePath(doc.id)}`));
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+// The served corpus imports workspace packages as TypeScript; the config
+// loader runs them natively, so read publication facts through tsx.
+const unverifiedSources = new Set(JSON.parse(execFileSync(process.execPath, [
+  "--import", "tsx", "--input-type=module", "-e",
+  `import { listAuthoringDocs } from "./packages/spellkave-author-tools/src/docs-corpus.ts";
+   console.log(JSON.stringify(listAuthoringDocs()
+     .filter((doc) => doc.publication?.content_status === "unverified").map((doc) => doc.source_path)));`,
+], { cwd: root, encoding: "utf8" })));
+
 // The repo is the source directory so links between packages keep their paths.
 const pages = markdownPages(root);
 const repository = "https://github.com/b4mad-technologies/sk-sdk";
@@ -149,7 +153,7 @@ const config = withMermaid({
     nav: [
       { text: "Start here", link: "/" },
       { text: "SDK reference", link: "/docs/reference/" },
-      { text: "World authoring", link: "/packages/spellkave-world-manifest/docs/README" },
+      { text: "World authoring", link: "/packages/spellkave-author-tools/docs/README" },
       { text: "Decisions", link: "/adr/" },
     ],
     notFound: {

@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	authoringCollectionMetadata,
-	authoringDocMetadata,
-	isAuthoringDocForAudience,
-	isSupportedAuthoringDoc,
-	listAuthoringDocs,
-} from "../index";
+import { isAuthoringDocForAudience, isSupportedAuthoringDoc } from "@spellkave/world-manifest/tooling";
+import { authoringCollectionMetadata, authoringDocMetadata, listAuthoringDocs } from "../docs-corpus";
 
 // The pages a reader without AUTHOR tools is served. A change here is a
 // deliberate decision about what players read, so the list is pinned.

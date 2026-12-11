@@ -86,7 +86,7 @@ render, no external site generator) instead of calling the tool or reading
 \`.toml\` examples.
 
 New here? Start at [\`first-place\`](./first-place.md) to build a place in an empty world.
-AUTHOR verb deep-dive: [\`getting-started-with-verbs.md\`](./getting-started-with-verbs.md).
+AUTHOR verb deep-dive: [\`getting-started-with-verbs.md\`](../../spellkave-author-tools/docs/getting-started-with-verbs.md).
 Something broken? Troubleshooting repairs below, or \`sk docs --query "<symptom>"\`.
 
 The PLAYER/DM tool surface is a separate registry in a separate package, not

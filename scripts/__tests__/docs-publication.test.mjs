@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createMarkdownRenderer } from "vitepress";
-import { listAuthoringDocs, authoringDocSourcePath } from "../../packages/spellkave-world-manifest/src/corpus.ts";
+import { listAuthoringDocs } from "../../packages/spellkave-author-tools/src/docs-corpus.ts";
 import { publicationBanners } from "../lib/docs-publication.mjs";
 
 test("viewer warns on every unverified source and retains its content", async () => {
   const sources = new Set(listAuthoringDocs().filter((doc) => doc.publication?.content_status === "unverified")
-    .map((doc) => doc.source_path ?? `packages/spellkave-world-manifest/docs/${authoringDocSourcePath(doc.id)}`));
+    .map((doc) => doc.source_path));
   const markdown = await createMarkdownRenderer(process.cwd(), { config: (md) => publicationBanners(md, sources) });
   const warning = "Not yet verified against the current world; may be wrong.";
   for (const relativePath of sources) {

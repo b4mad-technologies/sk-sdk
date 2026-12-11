@@ -4,6 +4,16 @@ export * from "./applyset-definition-tables.ts";
 export * from "./applyset-world-rows.ts";
 export * from "./author-target.ts";
 export * from "./authoring.ts";
+export {
+	authoringCollectionMetadata,
+	authoringCorpusRevision,
+	authoringDocMetadata,
+	getAuthoringDoc,
+	isIndexedAuthoringDoc,
+	listAuthoringDocs,
+	PLAYER_DOCS_COLLECTION_ID,
+	queryAuthoringDocs,
+} from "./docs-corpus.ts";
 export { createAuthorFacingOperations } from "./operations.ts";
 export * from "./authoring-verbs.ts";
 export type { CanIPort, CanIProbeAnswer, CanITarget } from "./can-i-tools";

@@ -45,7 +45,7 @@ actor's list will incorrectly fail even when the gate works correctly.
 To diagnose *why* an attempt failed, take `provenance_id` from the act
 receipt and query `spellkave_self_states` with `kind=evaluation` and
 `provenance_id=<id>` (or test the formula offline with `sk eval`, see
-[`rule-bench`](../rule-bench.md)) — do not query database tables directly
+[`rule-bench`](../../../spellkave-author-tools/docs/rule-bench.md)) — do not query database tables directly
 with SQL or inspect server logs.
 
 **Historical (retired 2026-08-11) — a new hero-tracked resource pool needed a

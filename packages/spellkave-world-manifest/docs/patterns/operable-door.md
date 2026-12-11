@@ -159,5 +159,5 @@ CLI run.
 ## Related
 
 [Runtime ambient state on incident edges](../interaction-dsl-and-world-authoring.md#runtime-ambient-state-on-incident-edges),
-[place graphs and occupancy](../place-graph-occupancy.md),
+[place graphs and occupancy](../../../spellkave-author-tools/docs/place-graph-occupancy.md),
 [bundle movement defaults](bundle-movement-default.md).

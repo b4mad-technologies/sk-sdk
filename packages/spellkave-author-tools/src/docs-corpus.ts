@@ -1,0 +1,231 @@
+// The served docs corpus: server topic pages from the pinned bindings package,
+// SDK tool pages from packages/spellkave-author-tools/docs, and the pages still
+// kept in packages/spellkave-world-manifest/docs. spellkave_docs, the docs
+// viewer and the tests read pages, page metadata and publication facts here.
+import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
+import {
+	type AuthoringDoc,
+	type AuthoringDocKind,
+	composePublicDocCorpora,
+	isAuthoringDocForAudience,
+	isSupportedAuthoringDoc,
+	listManifestPackageDocs,
+} from "@spellkave/world-manifest/tooling";
+import type { DocsPageRecord } from "./docs-front-matter";
+import { DOCS_CORPUS_REVISION, DOCS_PAGES } from "./docs-pages.generated";
+import { TEST_BACKED_DOCS } from "./docs-verification";
+
+/**
+ * Content identity of the served corpus. Typed as `string`, not as the literal
+ * hash: generated API pages print the declared type, and a literal there
+ * changes with every corpus edit.
+ */
+export const authoringCorpusRevision: string = DOCS_CORPUS_REVISION;
+
+/** Folders whose pages need an example or test evidence to count as verified. */
+const SDK_CORPUS_DIRECTORIES = ["packages/spellkave-world-manifest/docs/", "packages/spellkave-author-tools/docs/"];
+
+/** Kinds that are reference material: fetchable by id, never in the index or hits. */
+const REFERENCE_KINDS: ReadonlySet<AuthoringDocKind> = new Set(["reference"]);
+
+function pageDoc(page: DocsPageRecord): AuthoringDoc {
+	const { meta } = page;
+	return {
+		id: page.id,
+		title: meta.title,
+		kind: meta.kind,
+		summary: meta.summary,
+		tags: meta.tags,
+		body: page.body,
+		source_path: page.source_path,
+		audience: meta.audience,
+		...(meta.content_status || meta.supported_surfaces
+			? {
+					publication: {
+						content_status: meta.content_status ?? "implemented",
+						supported_surfaces: meta.supported_surfaces ?? ["cli", "local-mcp"],
+					},
+				}
+			: {}),
+		...(page.toml === undefined ? {} : { toml: page.toml }),
+	};
+}
+
+/**
+ * An SDK page without a worked manifest or test evidence is unverified: kept
+ * for the viewer and direct ids, out of the index and search. Server pages are
+ * verified by their origin; planned and historical pages keep their status.
+ */
+function withVerification(doc: AuthoringDoc): AuthoringDoc {
+	const path = doc.source_path ?? "";
+	if (
+		!SDK_CORPUS_DIRECTORIES.some((directory) => path.startsWith(directory)) ||
+		(doc.publication && doc.publication.content_status !== "implemented") ||
+		doc.id === "tool-reference" ||
+		doc.toml !== undefined ||
+		TEST_BACKED_DOCS[doc.id]
+	)
+		return doc;
+	return {
+		...doc,
+		publication: {
+			...doc.publication,
+			content_status: "unverified",
+			supported_surfaces: doc.publication?.supported_surfaces ?? ["cli", "local-mcp"],
+		},
+	};
+}
+
+const DOCS: AuthoringDoc[] = composePublicDocCorpora([
+	DOCS_PAGES.map(pageDoc),
+	listManifestPackageDocs(),
+]).map(withVerification);
+const BY_ID = new Map(DOCS.map((doc) => [doc.id, doc]));
+const BY_SOURCE = new Map(DOCS.map((doc) => [doc.source_path, doc]));
+
+/** Every served page, with its publication verdict; unverified pages included. */
+export function listAuthoringDocs(): AuthoringDoc[] {
+	return [...DOCS];
+}
+
+/** One served page by id, or `undefined` for an unknown id. */
+export function getAuthoringDoc(id: string): AuthoringDoc | undefined {
+	return BY_ID.get(id);
+}
+
+/** Overview and topic pages: what the index lists and search returns. */
+export function isIndexedAuthoringDoc(doc: AuthoringDoc): boolean {
+	return isSupportedAuthoringDoc(doc) && !REFERENCE_KINDS.has(doc.kind);
+}
+
+/** A ranked search result: the page and its score (higher ranks first). */
+export interface CorpusQueryResult<T> {
+	item: T;
+	score: number;
+}
+
+function terms(query: string): string[] {
+	return query
+		.toLowerCase()
+		.split(/[^a-z0-9_/-]+/)
+		.filter(Boolean);
+}
+
+const variants = (term: string) => [term, term.replace(/_/g, "-"), term.replace(/-/g, "_")];
+
+/**
+ * Rank indexed pages for a query. Each term counts once, by the strongest
+ * field it appears in: title or id, then tags, then summary, then body. A term
+ * that names a tag exactly counts like a title word.
+ */
+export function queryAuthoringDocs(query: string, limit = 5): CorpusQueryResult<AuthoringDoc>[] {
+	const queryTerms = terms(query);
+	return DOCS.filter(isIndexedAuthoringDoc)
+		.map((doc) => {
+			const head = `${doc.id} ${doc.title}`.toLowerCase();
+			const tags = doc.tags.map((tag) => tag.toLowerCase());
+			const summary = doc.summary.toLowerCase();
+			const body = doc.body.toLowerCase();
+			let score = 0;
+			for (const term of queryTerms) {
+				if (head.includes(term) || variants(term).some((v) => tags.includes(v) || v === doc.id)) score += 4;
+				else if (tags.some((tag) => tag.includes(term))) score += 3;
+				else if (summary.includes(term)) score += 2;
+				else if (body.includes(term)) score += 1;
+			}
+			return { item: doc, score };
+		})
+		.filter((result) => result.score > 0)
+		.sort((a, b) => b.score - a.score || a.item.id.localeCompare(b.item.id))
+		.slice(0, limit);
+}
+
+/** Most structured links one metadata answer carries. */
+export const DOC_LINK_LIMIT = 16;
+/** UTF-8 byte budget of one metadata answer's structured links. */
+export const DOC_LINK_BYTES = 2000;
+
+/**
+ * Metadata for one page. `audience` limits structured links to pages that view
+ * serves, before they are counted or truncated.
+ */
+export function authoringDocMetadata(
+	id: string,
+	deliveredBody?: string,
+	audience: DocsAudience = "author",
+): DocsMetadata | undefined {
+	const doc = getAuthoringDoc(id);
+	if (!doc) return undefined;
+	const directory = (doc.source_path ?? "").split("/").slice(0, -1);
+	const links: NonNullable<DocsMetadata["links"]> = [];
+	const seen = new Set<string>();
+	let linksTotal = 0;
+	let linkBytes = 2;
+	for (const match of (deliveredBody ?? doc.body).matchAll(/\]\(([^\s)]+)\)/g)) {
+		const href = match[1];
+		if (!href) continue;
+		if (seen.has(href)) continue;
+		seen.add(href);
+		if (/^[a-z][a-z0-9+.-]*:|^\//i.test(href)) continue;
+		const [path, section] = href.split("#");
+		const parts = [...directory];
+		if (path)
+			for (const part of path.split("/")) {
+				if (part === "..") parts.pop();
+				else if (part && part !== ".") parts.push(part);
+			}
+		const candidate = path ? BY_SOURCE.get(parts.join("/")) : doc;
+		const target = candidate && isAuthoringDocForAudience(candidate, audience) ? candidate : undefined;
+		if (target) {
+			linksTotal += 1;
+			const link = { href, document_id: target.id, ...(section ? { section } : {}) };
+			// UTF-8 byte budget, portable to browser builds without a Node import.
+			const bytes = new TextEncoder().encode(JSON.stringify(link)).length + 1;
+			if (links.length < DOC_LINK_LIMIT && linkBytes + bytes <= DOC_LINK_BYTES) {
+				links.push(link);
+				linkBytes += bytes;
+			}
+		}
+	}
+	return {
+		document_id: id,
+		corpus_revision: authoringCorpusRevision,
+		content_status: doc.publication?.content_status ?? "implemented",
+		// Surface claims are authored publication facts, not inferred from generation.
+		supported_surfaces: doc.publication?.supported_surfaces ?? ["cli", "local-mcp"],
+		...(doc.publication?.feature_prerequisites
+			? { feature_prerequisites: doc.publication.feature_prerequisites }
+			: {}),
+		server_revision: "unknown",
+		compatibility: "unknown",
+		...(links.length ? { links } : {}),
+		...(linksTotal ? { links_total: linksTotal } : {}),
+		...(linksTotal > links.length
+			? {
+					links_truncated: true,
+					links_hint:
+						"Retrieve a section by heading to resolve that section's links within the same budget.",
+				}
+			: {}),
+	};
+}
+
+/** Collection id of the player view's answers that are not about one page. */
+export const PLAYER_DOCS_COLLECTION_ID = "player-help";
+
+/**
+ * Metadata for an answer about the collection rather than one page (index, hits,
+ * unknown id). The author view names its `index` page; the player view names the
+ * collection itself, so it points at no page the player cannot open.
+ */
+export function authoringCollectionMetadata(audience: DocsAudience = "author"): DocsMetadata | undefined {
+	if (audience === "author") return authoringDocMetadata("index", "");
+	return {
+		document_id: PLAYER_DOCS_COLLECTION_ID,
+		corpus_revision: authoringCorpusRevision,
+		content_status: "implemented",
+		supported_surfaces: ["cli", "local-mcp"],
+		server_revision: "unknown",
+		compatibility: "unknown",
+	};
+}

@@ -39,7 +39,6 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`InboundRowRef`](#export-inboundrowref)
 - [`OutboundRowRef`](#export-outboundrowref)
 - [`OwnerSnapshot`](#export-ownersnapshot)
-- [`PLAYER_DOCS_COLLECTION_ID`](#export-player_docs_collection_id)
 - [`ROW_KIND_COMPOSITE_KEY`](#export-row_kind_composite_key)
 - [`ROW_KIND_NATURAL_KEY`](#export-row_kind_natural_key)
 - [`ROW_KIND_STORAGE_KEY`](#export-row_kind_storage_key)
@@ -55,12 +54,11 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`VocabularyLookup`](#export-vocabularylookup)
 - [`VocabularyRow`](#export-vocabularyrow)
 - [`applysetRootInfo`](#export-applysetrootinfo-2)
-- [`authoringCollectionMetadata`](#export-authoringcollectionmetadata)
-- [`authoringDocMetadata`](#export-authoringdocmetadata)
 - [`bootstrapVocabularyRows`](#export-bootstrapvocabularyrows)
 - [`classifyAndBuildDelta`](#export-classifyandbuilddelta)
 - [`clusterRows`](#export-clusterrows)
 - [`composeGrant`](#export-composegrant)
+- [`composePublicDocCorpora`](#export-composepublicdoccorpora)
 - [`createInstanceProjector`](#export-createinstanceprojector)
 - [`createScopedInstanceRead`](#export-createscopedinstanceread)
 - [`describeManifestSchema`](#export-describemanifestschema)
@@ -83,7 +81,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`isAuthoringDocForAudience`](#export-isauthoringdocforaudience)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
 - [`listAuthoringDocSections`](#export-listauthoringdocsections)
-- [`listAuthoringDocs`](#export-listauthoringdocs)
+- [`listManifestPackageDocs`](#export-listmanifestpackagedocs)
 - [`liveManifestRowIdentities`](#export-livemanifestrowidentities)
 - [`loadBrowserAuthorTooling`](#export-loadbrowserauthortooling)
 - [`manifestRowIdentities`](#export-manifestrowidentities)
@@ -93,7 +91,6 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`parseMapKey`](#export-parsemapkey)
 - [`parseSchemaManifestToml`](#export-parseschemamanifesttoml)
 - [`patchManifest`](#export-patchmanifest)
-- [`queryAuthoringDocs`](#export-queryauthoringdocs)
 - [`refTagOutboundRefs`](#export-reftagoutboundrefs)
 - [`renderManifestInclude`](#export-rendermanifestinclude)
 - [`renderSchemaManifest`](#export-renderschemamanifest)
@@ -733,18 +730,6 @@ type OwnerSnapshot = {
 };
 ```
 
-<a id="export-player_docs_collection_id"></a>
-
-### `PLAYER_DOCS_COLLECTION_ID`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Collection id of the player view's answers that are not about one page.
-
-```ts
-const PLAYER_DOCS_COLLECTION_ID = "player-help";
-```
-
 <a id="export-row_kind_composite_key"></a>
 
 ### `ROW_KIND_COMPOSITE_KEY`
@@ -1002,33 +987,6 @@ type VocabularyRow = Record<string, unknown>;
 function applysetRootInfo(rootToml: string): ApplysetRootInfo;
 ```
 
-<a id="export-authoringcollectionmetadata"></a>
-
-### `authoringCollectionMetadata`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Metadata for an answer about the collection rather than one page (index, hits,
-unknown id). The author view names its `index` page; the player view names the
-collection itself, so it points at no page the player cannot open.
-
-```ts
-function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;
-```
-
-<a id="export-authoringdocmetadata"></a>
-
-### `authoringDocMetadata`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Metadata for one page. `audience` limits structured links to pages that view
-serves, before they are counted or truncated.
-
-```ts
-function authoringDocMetadata(id: string, deliveredBody?: string, audience?: DocsAudience): DocsMetadata | undefined;
-```
-
 <a id="export-bootstrapvocabularyrows"></a>
 
 ### `bootstrapVocabularyRows`
@@ -1067,6 +1025,18 @@ function clusterRows(behaviors: ActorBehavior[], cfg: BehaviorConfig): Record<st
 
 ```ts
 const composeGrant: (...args: Parameters<typeof composeGrantWith> extends [unknown, ...infer T] ? T : never) => import("./grants-core").GrantRow;
+```
+
+<a id="export-composepublicdoccorpora"></a>
+
+### `composePublicDocCorpora`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Package-owned corpora cannot silently replace another package's document.
+
+```ts
+function composePublicDocCorpora(corpora: readonly (readonly AuthoringDoc[])[]): AuthoringDoc[];
 ```
 
 <a id="export-createinstanceprojector"></a>
@@ -1368,14 +1338,18 @@ corpus test keeps it that way instead of this parser handling them.
 function listAuthoringDocSections(body: string): AuthoringDocSection[];
 ```
 
-<a id="export-listauthoringdocs"></a>
+<a id="export-listmanifestpackagedocs"></a>
 
-### `listAuthoringDocs`
+### `listManifestPackageDocs`
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
+The pages still kept in this package, with no publication verdict: the
+served corpus in `@spellkave/author-tools` merges them with the front-matter
+pages and decides which are verified.
+
 ```ts
-function listAuthoringDocs(): AuthoringDoc[];
+function listManifestPackageDocs(): AuthoringDoc[];
 ```
 
 <a id="export-livemanifestrowidentities"></a>
@@ -1506,16 +1480,6 @@ function parseSchemaManifestToml(toml: string): SchemaManifest;
 
 ```ts
 function patchManifest(manifest: Record<string, unknown>, op: string, payload: Record<string, unknown>): void;
-```
-
-<a id="export-queryauthoringdocs"></a>
-
-### `queryAuthoringDocs`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function queryAuthoringDocs(query: string, limit?: number): CorpusQueryResult<AuthoringDoc>[];
 ```
 
 <a id="export-reftagoutboundrefs"></a>

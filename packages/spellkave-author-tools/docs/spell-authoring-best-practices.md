@@ -1,9 +1,17 @@
+---
+title: "Spell authoring best practices"
+summary: "How to add a spell without hand-wiring a dozen rows or drifting into lint-flagged duplication."
+kind: guide
+tags: [spell, identity, emit-spell, lint, render-discipline, dedup, best-practice]
+audience: author
+---
+
 # Spell authoring best practices
 
 How to add a spell to a Spellkave world without hand-wiring a dozen rows or
 drifting into the duplication the author-time lint flags. This is the prose
 companion to the worked example
-[spell-identity-minimal](./examples/spell-identity-minimal.md) and the `emitSpell`
+[spell-identity-minimal](../../spellkave-world-manifest/docs/examples/spell-identity-minimal.md) and the `emitSpell`
 primitive in `@spellkave/world-manifest`.
 
 The guiding maxim: **one spell is one identity, declared once, rendered by a
@@ -78,7 +86,7 @@ copy-paste:
 - **definition seeds** — `entity_definition_initial_state` /
   `…_initial_capability` / `…_initial_condition` give every instance of a definition
   its stats/capabilities/conditions (see
-  [definition-seed-statblock](./examples/definition-seed-statblock.md)); you don't
+  [definition-seed-statblock](../../spellkave-world-manifest/docs/examples/definition-seed-statblock.md)); you don't
   re-author them per instance.
 - **`affordance_templates.composes`** and **`condition_definitions.implies`** —
   compose affordances and chain conditions instead of duplicating them.
@@ -103,4 +111,4 @@ default omission is open; `emitSpell` already emits the lean form.)
   `packages/spellkave-world-manifest/src/spell.ts`.
 - Lint: `lintManifest` in `packages/spellkave-world-manifest/src/lint.ts`; CLI
   `sk lint`.
-- Worked example: [spell-identity-minimal](./examples/spell-identity-minimal.md).
+- Worked example: [spell-identity-minimal](../../spellkave-world-manifest/docs/examples/spell-identity-minimal.md).

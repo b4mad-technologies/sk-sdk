@@ -1,3 +1,11 @@
+---
+title: "Discovering playable seats"
+summary: "Distinguish authored SRD seat offers from current live claimed/embodied state, with Explorer searches and the existing seat reader."
+kind: guide
+tags: [playable, seats, claim, player, explore, inventory]
+audience: author
+---
+
 # Discovering playable seats
 
 An Explorer inventory describes rows admitted by its chosen source. An authored
@@ -47,6 +55,6 @@ claimed, online, or human-controlled. Read the live seat surface for the
 first two facts; a seat row alone does not establish online or human control.
 
 The detailed existing contract is in
-[actor identity bindings](repairs/actor-identity-bindings.md), including claim
+[actor identity bindings](../../spellkave-world-manifest/docs/repairs/actor-identity-bindings.md), including claim
 lifetime and the `seat_catalog_readable` doctor check. Reading seats does not
 claim, release, or modify them.

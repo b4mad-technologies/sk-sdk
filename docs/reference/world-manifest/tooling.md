@@ -46,8 +46,6 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.ts`
 - [`ConsequenceRow`](#export-consequencerow)
 - [`CorpusQueryResult`](#export-corpusqueryresult)
 - [`DIFF_JUNCTION_IDENTITY`](#export-diff_junction_identity)
-- [`DOC_LINK_BYTES`](#export-doc_link_bytes)
-- [`DOC_LINK_LIMIT`](#export-doc_link_limit)
 - [`Diagnostic`](#export-diagnostic)
 - [`DiagnosticSeverity`](#export-diagnosticseverity)
 - [`DiagnosticSpan`](#export-diagnosticspan)
@@ -107,7 +105,6 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.ts`
 - [`OutcomeTemplateRow`](#export-outcometemplaterow)
 - [`OwnerSnapshot`](#export-ownersnapshot)
 - [`OwnerSnapshotHandle`](#export-ownersnapshothandle)
-- [`PLAYER_DOCS_COLLECTION_ID`](#export-player_docs_collection_id)
 - [`PRESENT_GROUPS`](#export-present_groups)
 - [`ROW_KIND_COMPOSITE_KEY`](#export-row_kind_composite_key)
 - [`ROW_KIND_NATURAL_KEY`](#export-row_kind_natural_key)
@@ -140,9 +137,6 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.ts`
 - [`assertIdentityStable`](#export-assertidentitystable)
 - [`assertSpellCatalogBinding`](#export-assertspellcatalogbinding)
 - [`authorBehaviorFragment`](#export-authorbehaviorfragment)
-- [`authoringCollectionMetadata`](#export-authoringcollectionmetadata)
-- [`authoringCorpusRevision`](#export-authoringcorpusrevision)
-- [`authoringDocMetadata`](#export-authoringdocmetadata)
 - [`authoringDocSourcePath`](#export-authoringdocsourcepath)
 - [`authoringHeadingAnchor`](#export-authoringheadinganchor)
 - [`bootstrapVocabularyRows`](#export-bootstrapvocabularyrows)
@@ -176,7 +170,6 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.ts`
 - [`findAuthoringDocSection`](#export-findauthoringdocsection)
 - [`findRowByCompositeKey`](#export-findrowbycompositekey)
 - [`flattenManifestDiff`](#export-flattenmanifestdiff)
-- [`getAuthoringDoc`](#export-getauthoringdoc)
 - [`getAuthoringExample`](#export-getauthoringexample)
 - [`grantDelta`](#export-grantdelta)
 - [`identityFieldsOf`](#export-identityfieldsof)
@@ -190,8 +183,8 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.ts`
 - [`isValid`](#export-isvalid)
 - [`lintManifest`](#export-lintmanifest)
 - [`listAuthoringDocSections`](#export-listauthoringdocsections)
-- [`listAuthoringDocs`](#export-listauthoringdocs)
 - [`listAuthoringExamples`](#export-listauthoringexamples)
+- [`listManifestPackageDocs`](#export-listmanifestpackagedocs)
 - [`listingPreferredFields`](#export-listingpreferredfields)
 - [`liveManifestRowIdentities`](#export-livemanifestrowidentities)
 - [`loadBundleChain`](#export-loadbundlechain)
@@ -208,7 +201,6 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.ts`
 - [`parseSchemaManifestToml`](#export-parseschemamanifesttoml)
 - [`patchManifest`](#export-patchmanifest)
 - [`prepareActorExportToml`](#export-prepareactorexporttoml)
-- [`queryAuthoringDocs`](#export-queryauthoringdocs)
 - [`queryAuthoringExamples`](#export-queryauthoringexamples)
 - [`readPublisherSnapshot`](#export-readpublishersnapshot)
 - [`refTagOutboundRefs`](#export-reftagoutboundrefs)
@@ -283,7 +275,6 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`InboundRowRef`](#export-inboundrowref-2)
 - [`OutboundRowRef`](#export-outboundrowref-2)
 - [`OwnerSnapshot`](#export-ownersnapshot)
-- [`PLAYER_DOCS_COLLECTION_ID`](#export-player_docs_collection_id)
 - [`ROW_KIND_COMPOSITE_KEY`](#export-row_kind_composite_key-2)
 - [`ROW_KIND_NATURAL_KEY`](#export-row_kind_natural_key-2)
 - [`ROW_KIND_STORAGE_KEY`](#export-row_kind_storage_key-2)
@@ -299,12 +290,11 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`VocabularyLookup`](#export-vocabularylookup)
 - [`VocabularyRow`](#export-vocabularyrow)
 - [`applysetRootInfo`](#export-applysetrootinfo-3)
-- [`authoringCollectionMetadata`](#export-authoringcollectionmetadata)
-- [`authoringDocMetadata`](#export-authoringdocmetadata)
 - [`bootstrapVocabularyRows`](#export-bootstrapvocabularyrows-2)
 - [`classifyAndBuildDelta`](#export-classifyandbuilddelta-2)
 - [`clusterRows`](#export-clusterrows-2)
 - [`composeGrant`](#export-composegrant-2)
+- [`composePublicDocCorpora`](#export-composepublicdoccorpora)
 - [`createInstanceProjector`](#export-createinstanceprojector)
 - [`createScopedInstanceRead`](#export-createscopedinstanceread)
 - [`describeManifestSchema`](#export-describemanifestschema-2)
@@ -327,7 +317,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`isAuthoringDocForAudience`](#export-isauthoringdocforaudience)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
 - [`listAuthoringDocSections`](#export-listauthoringdocsections)
-- [`listAuthoringDocs`](#export-listauthoringdocs)
+- [`listManifestPackageDocs`](#export-listmanifestpackagedocs)
 - [`liveManifestRowIdentities`](#export-livemanifestrowidentities-2)
 - [`loadBrowserAuthorTooling`](#export-loadbrowserauthortooling)
 - [`manifestRowIdentities`](#export-manifestrowidentities-3)
@@ -337,7 +327,6 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`parseMapKey`](#export-parsemapkey)
 - [`parseSchemaManifestToml`](#export-parseschemamanifesttoml-2)
 - [`patchManifest`](#export-patchmanifest-2)
-- [`queryAuthoringDocs`](#export-queryauthoringdocs)
 - [`refTagOutboundRefs`](#export-reftagoutboundrefs)
 - [`renderManifestInclude`](#export-rendermanifestinclude-2)
 - [`renderSchemaManifest`](#export-renderschemamanifest-2)
@@ -962,8 +951,12 @@ interface AuthoringDoc {
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
+Page kinds. Front-matter pages use the server kinds (overview, recipe,
+pattern, repair, guide) and the SDK kinds tutorial and reference; pages
+still described in this file use guide, reference, example and repair.
+
 ```ts
-type AuthoringDocKind = "reference" | "guide" | "example" | "repair";
+type AuthoringDocKind = "overview" | "recipe" | "pattern" | "repair" | "guide" | "tutorial" | "reference" | "example";
 ```
 
 <a id="export-authoringdocsection"></a>
@@ -1206,28 +1199,6 @@ ROW_KIND_COMPOSITE_KEY. Cited against the server upsert, not invented.
 
 ```ts
 const DIFF_JUNCTION_IDENTITY: Readonly<Record<string, readonly string[]>>;
-```
-
-<a id="export-doc_link_bytes"></a>
-
-### `DOC_LINK_BYTES`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-const DOC_LINK_BYTES = 2000;
-```
-
-<a id="export-doc_link_limit"></a>
-
-### `DOC_LINK_LIMIT`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Resolve source-relative Markdown links into corpus IDs without IO.
-
-```ts
-const DOC_LINK_LIMIT = 16;
 ```
 
 <a id="export-diagnostic"></a>
@@ -2202,18 +2173,6 @@ type OwnerSnapshotHandle = {
 };
 ```
 
-<a id="export-player_docs_collection_id"></a>
-
-### `PLAYER_DOCS_COLLECTION_ID`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Collection id of the player view's answers that are not about one page.
-
-```ts
-const PLAYER_DOCS_COLLECTION_ID = "player-help";
-```
-
 <a id="export-present_groups"></a>
 
 ### `PRESENT_GROUPS`
@@ -2810,43 +2769,6 @@ function authorBehaviorFragment(opts: {
 }): Promise<void>;
 ```
 
-<a id="export-authoringcollectionmetadata"></a>
-
-### `authoringCollectionMetadata`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Metadata for an answer about the collection rather than one page (index, hits,
-unknown id). The author view names its `index` page; the player view names the
-collection itself, so it points at no page the player cannot open.
-
-```ts
-function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;
-```
-
-<a id="export-authoringcorpusrevision"></a>
-
-### `authoringCorpusRevision`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-const authoringCorpusRevision: string;
-```
-
-<a id="export-authoringdocmetadata"></a>
-
-### `authoringDocMetadata`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Metadata for one page. `audience` limits structured links to pages that view
-serves, before they are counted or truncated.
-
-```ts
-function authoringDocMetadata(id: string, deliveredBody?: string, audience?: DocsAudience): DocsMetadata | undefined;
-```
-
 <a id="export-authoringdocsourcepath"></a>
 
 ### `authoringDocSourcePath`
@@ -3302,16 +3224,6 @@ function flattenManifestDiff(diff: ManifestDiff, only?: DiffOnlyFilter): {
 };
 ```
 
-<a id="export-getauthoringdoc"></a>
-
-### `getAuthoringDoc`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function getAuthoringDoc(id: string): AuthoringDoc | undefined;
-```
-
 <a id="export-getauthoringexample"></a>
 
 ### `getAuthoringExample`
@@ -3486,16 +3398,6 @@ corpus test keeps it that way instead of this parser handling them.
 function listAuthoringDocSections(body: string): AuthoringDocSection[];
 ```
 
-<a id="export-listauthoringdocs"></a>
-
-### `listAuthoringDocs`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function listAuthoringDocs(): AuthoringDoc[];
-```
-
 <a id="export-listauthoringexamples"></a>
 
 ### `listAuthoringExamples`
@@ -3504,6 +3406,20 @@ function listAuthoringDocs(): AuthoringDoc[];
 
 ```ts
 function listAuthoringExamples(): AuthoringExample[];
+```
+
+<a id="export-listmanifestpackagedocs"></a>
+
+### `listManifestPackageDocs`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+The pages still kept in this package, with no publication verdict: the
+served corpus in `@spellkave/author-tools` merges them with the front-matter
+pages and decides which are verified.
+
+```ts
+function listManifestPackageDocs(): AuthoringDoc[];
 ```
 
 <a id="export-listingpreferredfields"></a>
@@ -3753,16 +3669,6 @@ Filter + zero expiry + wasm render. Used by the story recorder and tests.
 
 ```ts
 function prepareActorExportToml(manifest: SchemaManifest, actorKey: string): string;
-```
-
-<a id="export-queryauthoringdocs"></a>
-
-### `queryAuthoringDocs`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function queryAuthoringDocs(query: string, limit?: number): CorpusQueryResult<AuthoringDoc>[];
 ```
 
 <a id="export-queryauthoringexamples"></a>

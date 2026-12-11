@@ -1,3 +1,11 @@
+---
+title: "Granting and recovering runtime roles"
+summary: "Delegate roles as the caller, inspect private bindings, expand a complete world snapshot and export/restore with explicit expiry recovery."
+kind: guide
+tags: [role, grant, revoke, binding, extent, export, restore, authority]
+audience: author
+---
+
 # Granting and recovering runtime roles
 
 Use `spellkave_grant_role` for live role authority and `spellkave_bind_actor` for
@@ -7,7 +15,7 @@ bound primary/presence bodies: exact `frontier.bind.<role_id>` over the binding
 extent, or every nonempty final merged role capability over that extent.
 Summoner edges and extent-blind `frontier.apply_manifest` grants supply no D-6
 right. Publisher admission remains available. Discovery is advisory; each call
-checks current authority again. See [roles](./roles.md) for the ordinary-content
+checks current authority again. See [roles](../../spellkave-world-manifest/docs/roles.md) for the ordinary-content
 inert insertion and transitional author lane.
 
 ## Grant and revoke

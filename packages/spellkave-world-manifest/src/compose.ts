@@ -23,7 +23,7 @@
 // #836 Parts C/D (shipped): `just srd-lint-bundle` (= `manifest lint --bundle`) reports the
 // author-time duplication / binding smells across the merged bundle — twin-action,
 // tag-repetition, spell-delimiter-drift, orphan/dangling capability. Best-practice rationale:
-// packages/spellkave-world-manifest/docs/spell-authoring-best-practices.md + the spell-identity-minimal worked example.
+// packages/spellkave-author-tools/docs/spell-authoring-best-practices.md + the spell-identity-minimal worked example.
 //
 // One actor BEHAVIOR = a cast/attack effect chain (capability → outcome →
 // affordance → action → consequence → frame_write) plus the live-wiring rows that

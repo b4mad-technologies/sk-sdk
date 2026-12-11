@@ -8,3 +8,6 @@ packages/spellkave-world-manifest/src/corpus.generated.ts
 packages/spellkave-cli/runtime/
 .vitepress/cache/
 .wrangler/
+packages/spellkave-author-tools/src/docs-pages.generated.ts
+# Server docs shown by the viewer, written from the pinned bindings package at prepare.
+docs/server/

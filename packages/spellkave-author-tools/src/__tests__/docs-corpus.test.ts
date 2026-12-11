@@ -3,23 +3,21 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-	authoringDocMetadata,
-	authoringDocSourcePath,
 	composePublicDocCorpora,
 	findAuthoringDocSection,
 	getAuthoringExample,
 	listAuthoringDocSections,
-	listAuthoringDocs,
 	listAuthoringExamples,
-	queryAuthoringDocs,
 	queryAuthoringExamples,
 	validateManifestToml,
-} from "../index";
+} from "@spellkave/world-manifest";
+import { authoringDocMetadata, listAuthoringDocs, queryAuthoringDocs } from "../docs-corpus";
+import { splitFrontMatter } from "../docs-front-matter";
 
-// Package root from this file: __tests__ → src → spellkave-world-manifest.
-const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const EXAMPLES_DIR = join(PACKAGE_ROOT, "docs/examples");
-const MODDING_DIR = join(PACKAGE_ROOT, "docs");
+// Repository root from this file: __tests__ → src → spellkave-author-tools → packages.
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+const MODDING_DIR = join(REPO_ROOT, "packages/spellkave-world-manifest/docs");
+const EXAMPLES_DIR = join(MODDING_DIR, "examples");
 
 describe("authoring corpus", () => {
 	it("splits sections at headings, not at `#` lines inside fenced code", () => {
@@ -313,14 +311,12 @@ describe("authoring corpus single-source guards", () => {
 	it("every guide/reference doc body is byte-equal to its packaged .md source (full prose, not a summary)", () => {
 		for (const doc of listAuthoringDocs()) {
 			if (doc.kind === "example") continue; // covered by the TOML/walkthrough guards above
-			const sourcePath = authoringDocSourcePath(doc.id);
-			const source = readFileSync(
-				doc.source_path
-					? join(PACKAGE_ROOT, "../..", doc.source_path)
-					: join(MODDING_DIR, sourcePath),
-				"utf8",
-			);
-			expect(doc.body, `${doc.id}: corpus body drifted from docs/${sourcePath}`).toBe(source);
+			// Server pages come from the bindings package; their viewer copy is written at prepare.
+			if (doc.source_path?.startsWith("docs/server/")) continue;
+			const sourcePath = doc.source_path ?? "";
+			const text = readFileSync(join(REPO_ROOT, sourcePath), "utf8");
+			const source = splitFrontMatter(text, sourcePath)?.body ?? text;
+			expect(doc.body, `${doc.id}: corpus body drifted from ${sourcePath}`).toBe(source);
 		}
 	});
 

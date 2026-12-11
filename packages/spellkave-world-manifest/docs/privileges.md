@@ -206,7 +206,7 @@ authenticated identity matches the configured publisher after the session is
 ready; it does not widen ordinary view scope. Non-publishers use separate
 indexed authoring views with
 binding-held Hidden/Internal read authority and per-kind coverage; an apply grant
-alone does not admit them to raw tables. See [reading a world](reading-a-world.md).
+alone does not admit them to raw tables. See [reading a world](../../spellkave-author-tools/docs/reading-a-world.md).
 Neither reader calls the manifest export.
 
 ## 3. Elevation: capability grants that widen what you see

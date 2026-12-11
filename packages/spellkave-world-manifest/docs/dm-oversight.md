@@ -46,7 +46,7 @@ directly. Legacy authored and derived classes remain active until hosted
 backfill and cutover. The scoped reader delivers admitted
 authored instances and runtime tags with explicit completion metadata; pending
 briefings retain separate coverage and redact opaque payloads. See
-[reading a world](reading-a-world.md) for the supported reader contract.
+[reading a world](../../spellkave-author-tools/docs/reading-a-world.md) for the supported reader contract.
 
 The ordinary extent-bearing grant in
 [`examples/dm-oversight.toml`](./examples/dm-oversight.toml) remains a valid
@@ -165,7 +165,7 @@ to non-playable NPCs; player bodies are not binding subjects.
 Binding and role edits reconcile their realised grants together in one atomic
 authority segment. Oversized authority work is refused before enqueue, rather
 than partly realised. Earlier structural writes in a segmented live apply can
-remain after a later refusal: consult the [apply contract](./getting-started-with-verbs.md#authority-reconciliation-during-live-apply)
+remain after a later refusal: consult the [apply contract](../../spellkave-author-tools/docs/getting-started-with-verbs.md#authority-reconciliation-during-live-apply)
 and preserve quarantine/unknown-base recovery state.
 
 ## Handing the seat to a real occupant

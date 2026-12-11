@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import { parseDocsPage, readServerPages } from "../docs-front-matter";
+
+const page = (lines: string[], body = "# Title\n\nText.\n") => `---\n${lines.join("\n")}\n---\n\n${body}`;
+const SERVER = [
+	'title: "Your first place in an empty world"',
+	'summary: "One manifest gives a new world a place."',
+	"kind: recipe",
+	"tags: [places, spatial, empty-world]",
+	"audience: author",
+	"example: examples/first-place.toml",
+];
+
+describe("docs front matter", () => {
+	it("reads the server format and returns the body after it", () => {
+		const { meta, body } = parseDocsPage(page(SERVER), "p.md", "server");
+		expect(meta).toEqual({
+			title: "Your first place in an empty world",
+			summary: "One manifest gives a new world a place.",
+			kind: "recipe",
+			tags: ["places", "spatial", "empty-world"],
+			audience: ["author"],
+			example: "examples/first-place.toml",
+		});
+		expect(body).toBe("# Title\n\nText.\n");
+	});
+
+	it("unescapes quoted text", () => {
+		const { meta } = parseDocsPage(page([...SERVER.slice(1), 'title: "A \\"quoted\\" word"']), "p.md", "server");
+		expect(meta.title).toBe('A "quoted" word');
+	});
+
+	it.each([
+		["a page without front matter", "# Title\n", "has no front matter"],
+		["an unclosed block", "---\ntitle: \"x\"\n", "not closed"],
+		["a line that is not key: value", page([...SERVER, "- item"]), "is not key: value"],
+		["a duplicate key", page([...SERVER, "kind: guide"]), "duplicate"],
+		["an unknown key", page([...SERVER, "owner: me"]), 'unknown front matter key "owner"'],
+		["an unknown kind", page([...SERVER.filter((l) => !l.startsWith("kind")), "kind: essay"]), "kind"],
+		["an empty audience", page([...SERVER.filter((l) => !l.startsWith("audience")), "audience: []"]), "audience"],
+		["an unknown audience", page([...SERVER.filter((l) => !l.startsWith("audience")), "audience: dm"]), "audience"],
+		["a missing summary", page(SERVER.filter((l) => !l.startsWith("summary"))), '"summary"'],
+		["a quoted list item", page([...SERVER.filter((l) => !l.startsWith("tags")), 'tags: ["a b"]']), "bare word"],
+		["an unquoted sentence", page([...SERVER.filter((l) => !l.startsWith("title")), "title: Two words"]), "bare word"],
+		["an example that is not TOML", page([...SERVER.filter((l) => !l.startsWith("example")), "example: x.md"]), ".toml"],
+	])("refuses %s", (_name, text, message) => {
+		expect(() => parseDocsPage(text, "p.md", "server")).toThrow(message);
+	});
+
+	it("keeps SDK-only keys out of server pages", () => {
+		for (const line of ["kind: tutorial", "kind: reference", "tutorial_id: first-world", "content_status: planned"]) {
+			const key = line.split(":")[0] as string;
+			const lines = [...SERVER.filter((l) => !l.startsWith(`${key}:`)), line];
+			expect(() => parseDocsPage(page(lines), "p.md", "server"), line).toThrow();
+		}
+	});
+
+	it("accepts tutorials with tutorial keys and publication facts in SDK pages", () => {
+		const lines = [
+			...SERVER.filter((l) => !l.startsWith("kind") && !l.startsWith("audience") && !l.startsWith("example")),
+			"kind: tutorial",
+			"audience: [author, player]",
+			"tutorial_id: first-world",
+			"tutorial_requires: [world, author-profile]",
+			"tutorial_check: sk tutorial check first-world <author-profile>",
+			"supported_surfaces: [cli, local-mcp, hosted-mcp]",
+		];
+		const { meta } = parseDocsPage(page(lines), "p.md", "sdk");
+		expect(meta.kind).toBe("tutorial");
+		expect(meta.audience).toEqual(["author", "player"]);
+		expect(meta.tutorial).toEqual({
+			tutorial_id: "first-world",
+			tutorial_requires: ["world", "author-profile"],
+			tutorial_check: "sk tutorial check first-world <author-profile>",
+		});
+		expect(meta.supported_surfaces).toEqual(["cli", "local-mcp", "hosted-mcp"]);
+		expect(() =>
+			parseDocsPage(page([...lines.filter((l) => !l.startsWith("kind")), "kind: guide"]), "p.md", "sdk"),
+		).toThrow("tutorial_* keys need kind: tutorial");
+		expect(() => parseDocsPage(page([...lines, "content_status: unverified"]), "p.md", "sdk")).toThrow(
+			"content_status",
+		);
+	});
+});
+
+describe("server topic pages", () => {
+	const files = [
+		{ path: "topics/first-place.md", text: page(SERVER, "# First\n\nSee [manifests](../manifests.md).\n") },
+		{ path: "topics/examples/first-place.toml", text: "probe = true\n" },
+		{ path: "manifests.md", text: "# Manifests\n" },
+		{ path: "reference/tables.md", text: "# Tables\n" },
+	];
+
+	it("indexes topic pages under their path, with the example manifest they name", () => {
+		const pages = readServerPages(files);
+		expect(pages.map((entry) => entry.id)).toEqual(["topics/first-place"]);
+		expect(pages[0]).toMatchObject({
+			source: "server",
+			source_path: "docs/server/client/topics/first-place.md",
+			toml: "probe = true\n",
+			body: "# First\n\nSee [manifests](../manifests.md).\n",
+		});
+	});
+
+	it("fails when a page names an example the package does not ship", () => {
+		expect(() => readServerPages(files.filter((file) => !file.path.endsWith(".toml")))).toThrow(
+			"examples/first-place.toml is not in the package",
+		);
+	});
+});

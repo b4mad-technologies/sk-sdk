@@ -1,3 +1,11 @@
+---
+title: "Find an authoring pattern without a checkout"
+summary: "Search by task, retrieve a complete pattern and worked example, and distinguish source evidence from installed or hosted proof."
+kind: guide
+tags: [task, pattern, search, installed, example, evidence, recovery]
+audience: author
+---
+
 # Find an authoring pattern without a checkout
 
 ## Search by task
@@ -15,9 +23,9 @@ complete page. The result's metadata gives the corpus revision and maps relative
 Markdown links to packaged document IDs. Unknown server compatibility remains
 explicit; a document's publication does not prove its runtime example on your world.
 
-The [container pattern](./patterns/container-with-loot.md) identifies its SRD
+The [container pattern](../../spellkave-world-manifest/docs/patterns/container-with-loot.md) identifies its SRD
 dependencies and composition prerequisites. Its excerpt is not a standalone
-bundle. The [Patternbook index](./patterns/index.md) covers other tasks.
+bundle. The [Patternbook index](../../spellkave-world-manifest/docs/patterns/index.md) covers other tasks.
 
 ## Retrieve the selected task input
 
@@ -26,7 +34,7 @@ source-backed fixture rows. Its title and summary identify it as an excerpt.
 It requires the `kavemouth` bundle, existing `kavemouth/inn/loft` node and SRD
 chest/potion definitions in the dependency closure. Pickup additionally requires
 an admitted SRD creature and its action economy; this docs journey does not
-perform pickup. The [container pattern](./patterns/container-with-loot.md)
+perform pickup. The [container pattern](../../spellkave-world-manifest/docs/patterns/container-with-loot.md)
 explains these prerequisites. No copied subset of the rows is maintained here.
 
 A candidate's accompanying versioned proof records the search, pattern, selected

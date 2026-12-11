@@ -32,7 +32,11 @@ function createFixture(): string {
 		"docs/maintainers",
 		"packages/spellkave-world-manifest/docs",
 		"packages/spellkave-world-manifest/src/corpus.ts",
-		"packages/spellkave-world-manifest/src/corpus-verification.ts",
+		"packages/spellkave-author-tools/docs",
+		"packages/spellkave-author-tools/scripts/docs-pages.ts",
+		"packages/spellkave-author-tools/src/docs-front-matter.ts",
+		"packages/spellkave-author-tools/src/docs-verification.ts",
+		"packages/spellkave-author-tools/src/docs-corpus.ts",
 		"packages/spellkave-tool-contracts/src/docs-metadata.ts",
 	]) {
 		mkdirSync(dirname(join(fixture, path)), { recursive: true });

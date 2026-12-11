@@ -118,15 +118,16 @@ describe("spellkave_docs — dual-shape doc orientation, bound through the AUTHO
 		expect(index.every((e) => e.title.length > 0)).toBe(true);
 	});
 
-	it("with a query, returns ranked slices carrying full doc prose (shape: 'hits')", async () => {
+	it("with a query, returns ranked hits carrying the page summary (shape: 'hits')", async () => {
 		const tool = toolByName(contextWith(), DOCS_TOOL);
 
-		const result = await tool.execute("id", { query: "manifest format schema version" });
+		const result = await tool.execute("id", { query: "dm oversight" });
 
 		expect((result.details as { shape: string }).shape).toBe("hits");
-		const hits = (result.details as { hits: Array<{ rel: string; body: string }> }).hits;
-		expect(hits.length).toBeGreaterThan(0);
-		expect(hits[0]?.body.length ?? 0).toBeGreaterThan(500);
+		const hits = (result.details as { hits: Array<{ rel: string; body: string; summary: string; body_chars: number }> }).hits;
+		expect(hits[0]?.rel).toBe("dm-oversight");
+		expect(hits[0]?.body).toBe(hits[0]?.summary);
+		expect(hits[0]?.body_chars ?? 0).toBeGreaterThan(500);
 	});
 });
 

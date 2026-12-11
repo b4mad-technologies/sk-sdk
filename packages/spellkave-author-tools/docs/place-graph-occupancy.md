@@ -1,3 +1,11 @@
+---
+title: "Intent — place graph + occupancy (who is where)"
+summary: "Two-call playbook: map_graph for the picture, entities fields=preferred for names by place_node_id."
+kind: guide
+tags: [intent, place-graph, map, occupancy, who-is-where, entities, map_graph, spatial, actors]
+audience: author
+---
+
 # Intent — place graph + occupancy (who is where)
 
 **Pull this doc when you need more than the tool guidelines** — gotchas,
@@ -114,7 +122,7 @@ for in these folders, in order, each also with `asset_path` under `maps/`:
 `spellkave_attach_map_layer` reads a PNG's size from the same file. Missing
 assets are skipped (CI-safe). details.backdrops_resolved / backdrops_skipped report counts.
 
-An [operable-door pattern](./patterns/operable-door.md) composes open/closed
+An [operable-door pattern](../../spellkave-world-manifest/docs/patterns/operable-door.md) composes open/closed
 and locked traversal with authored spatial states and edge gates; its live
 player proof covers both endpoints. The `door` flag alone remains map
 metadata. Secret-door discovery, real H3 encode, walls/LOS and JPG auto-trace
