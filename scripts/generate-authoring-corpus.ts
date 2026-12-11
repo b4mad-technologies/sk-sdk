@@ -256,9 +256,10 @@ function render(examples: BuiltExample[], proseBodies: Record<string, string>): 
 	// Include authored title/summary/tags/publication facts and projection semantics,
 	// not only prose. These sources never read the generated digest, avoiding a cycle.
 	const metadataSource = readFileSync("packages/spellkave-world-manifest/src/corpus.ts", "utf8");
+	const verificationSource = readFileSync("packages/spellkave-world-manifest/src/corpus-verification.ts", "utf8");
 	const metadataContract = readFileSync("packages/spellkave-tool-contracts/src/docs-metadata.ts", "utf8");
 	const generatorSource = readFileSync("scripts/generate-authoring-corpus.ts", "utf8");
-	const revision = `sha256:${createHash("sha256").update(JSON.stringify({ examples, proseBodies, metadataSource, metadataContract, generatorSource, packageGuides })).digest("hex")}`;
+	const revision = `sha256:${createHash("sha256").update(JSON.stringify({ examples, proseBodies, metadataSource, verificationSource, metadataContract, generatorSource, packageGuides })).digest("hex")}`;
 	const patternDocs = Object.entries(proseBodies)
 		.filter(([id]) => id.startsWith("patterns/"))
 		.map(([id, body]) => {

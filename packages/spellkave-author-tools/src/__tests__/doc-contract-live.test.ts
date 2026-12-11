@@ -1,4 +1,3 @@
-// embedded-manifest: {"category": "dynamic_authoring_proof", "rationale": "fake-workspace manifests directly prove documented authoring row shapes and upsert semantics"}
 // Doc-contract test suite, "live authoring" slice (#1968 "docs as testable
 // promises" — verb-UX round 6, backlog item 4). A SEPARATE file from
 // `doc-contract.test.ts` (not this agent's to edit — `scripts/check-doc-
@@ -18,7 +17,7 @@
 // explanation; the `doc-promises` gate is the other half of this
 // honesty contract.
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
-import { createAuthorFacingBoundTools } from "./helpers/authoring";
+import { createSpatialFixtureBoundTools } from "./helpers/authoring";
 import { describe, expect, it } from "vitest";
 
 import type { AuthorToolContext, AuthorWorkspace } from "../authoring";
@@ -44,7 +43,7 @@ function contextWith(overrides: Partial<AuthorToolContext> = {}): AuthorToolCont
 }
 
 function toolByName(context: AuthorToolContext, name: string) {
-	const tool = createAuthorFacingBoundTools(context, authorInvocation()).find((t) => t.name === name);
+	const tool = createSpatialFixtureBoundTools(context, authorInvocation()).find((t) => t.name === name);
 	if (tool === undefined) throw new Error(`missing AUTHOR tool ${name}`);
 	return tool;
 }
@@ -80,20 +79,20 @@ describe("getting-started-with-verbs.md — live authoring: role grants and char
 		});
 	}
 
-	async function seedCoreSpatialFragment(context: AuthorToolContext) {
+	async function seedSpatialFragment(context: AuthorToolContext) {
 		const seeds: [string, Record<string, unknown>][] = [
 			[
 				"coordinate_kind_definitions",
-				{ coordinate_kind_id: "core/graph_local", description: "", encoding: "GraphLocal" },
+				{ coordinate_kind_id: "us_dungeon/graph_local", description: "", encoding: "GraphLocal" },
 			],
 			[
 				"substrate_definitions",
-				{ substrate_id: "outdoor", coordinate_kind_id: "core/graph_local", description: "" },
+				{ substrate_id: "outdoor", coordinate_kind_id: "us_dungeon/graph_local", description: "" },
 			],
 			[
 				"area_shape_definitions",
 				{
-					shape_id: "core/area/node_ball",
+					shape_id: "us_dungeon/area/node_ball",
 					description: "",
 					parameter_schema_json: '{"ball_radius": "u32"}',
 					geometry: "NodeBall",
@@ -106,9 +105,9 @@ describe("getting-started-with-verbs.md — live authoring: role grants and char
 		];
 		for (const [kind, row] of seeds) {
 			const result = await toolByName(context, "spellkave_write_rows").execute(`seed-${kind}`, {
-				bundle: "core",
+				bundle: "us_dungeon",
 				kind,
-				rows: [{ ...row, bundle_id: "core" }],
+				rows: [{ ...row, bundle_id: "us_dungeon" }],
 			});
 			expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
 		}
@@ -121,16 +120,16 @@ describe("getting-started-with-verbs.md — live authoring: role grants and char
 		// A workspace bundle named `core` replaces the validator's built-in core
 		// vocabulary, so it carries the core spatial fragment the place needs
 		// (world epoch 3: substrate, extent shape and elevation component).
-		await seedCoreSpatialFragment(context);
+		await seedSpatialFragment(context);
 		await placeOneActor(context);
 		// Seed the ordinary gameplay capability used by the doc's example.
 		await toolByName(context, "spellkave_write_rows").execute("seed-cap", {
-			bundle: "core",
+			bundle: "us_dungeon",
 			kind: "capability_definitions",
 			rows: [
 				{
-					capability_id: "core/walk",
-					bundle_id: "core",
+					capability_id: "us_dungeon/walk",
+					bundle_id: "us_dungeon",
 					actor_kind: "entity",
 					display_name: "Walk",
 					description: "Ordinary movement capability for the character-binding example.",
@@ -141,7 +140,7 @@ describe("getting-started-with-verbs.md — live authoring: role grants and char
 		const result = await toolByName(context, "spellkave_bind_actor").execute("bind", {
 			bundle: "us_dungeon",
 			entity_key: "us_dungeon/npc_1",
-			capabilities: [{ capability_id: "core/walk", source: "core" }],
+			capabilities: [{ capability_id: "us_dungeon/walk", source: "us_dungeon" }],
 		});
 		expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
 
@@ -157,8 +156,8 @@ describe("getting-started-with-verbs.md — live authoring: role grants and char
 		expect(tableRows(manifest, "actor_capabilities")).toMatchObject([
 			{
 				actor_entity_key: "us_dungeon/npc_1",
-				capability_id: "core/walk",
-				source: "core",
+				capability_id: "us_dungeon/walk",
+				source: "us_dungeon",
 			},
 		]);
 	});
@@ -174,7 +173,7 @@ describe("getting-started-with-verbs.md — live authoring: role grants and char
 			toolByName(context, "spellkave_bind_actor").execute("bind", {
 				bundle: "us_dungeon",
 				entity_key: "us_dungeon/npc_1",
-				capabilities: [{ capability_id: "frontier.apply_manifest", source: "core" }],
+				capabilities: [{ capability_id: "frontier.apply_manifest", source: "us_dungeon" }],
 			}),
 		).rejects.toThrow(/spellkave_grant_role with an explicit role and extent/);
 		expect(workspace.current()).toBe(before);

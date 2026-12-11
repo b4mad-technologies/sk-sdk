@@ -1,5 +1,7 @@
 # Lingering hazard zone (self-pulsing)
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 ## Name
 
 `lingering-hazard-zone` — Lingering hazard zone (self-pulsing)
@@ -39,7 +41,7 @@ subject_entity_key = "mech_burning_room/fire"
 [[consequence_frame_writes]]
 ordinal = 0
 template_id = "mech_burning_room/pulse"
-frame_write = { ForEachActorInRadius = { center_ref = "TargetSpatialRef", shape_id = "core/area/node_ball", shape_params_json = '{"ball_radius": 0}', predicate_source = "", body = [ { ModifyResource = { actor = "Actor", resource = "mech_burning_room/hp", delta_source = "-3" } } ] } }
+frame_write = { ForEachActorInRadius = { center_ref = "TargetSpatialRef", shape_id = "garden/area/node_ball", shape_params_json = '{"ball_radius": 0}', predicate_source = "", body = [ { ModifyResource = { actor = "Actor", resource = "mech_burning_room/hp", delta_source = "-3" } } ] } }
 ```
 
 ## Proof

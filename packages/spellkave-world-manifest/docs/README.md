@@ -13,6 +13,15 @@ loop; `sk docs personas/access` maps task lenses and access routes, and
 its `doc` argument; help grants no world authority. Explicit
 `hosted-authoring-guidance` describes pending role-based execution prerequisites.
 
+## Start in an empty world
+
+Publishing creates zero bundles and no authored spatial vocabulary. Open
+[first-place](first-place.md) for the minimum coordinate kind, substrate, shape,
+elevation component, graph, walk policy, action and player. New bundle scaffolds
+have `depends_on = []`; list only dependencies you deliberately provide.
+The world's built-in kernel rows provide remove policies, stacking disciplines
+and extent kinds, not a content bundle.
+
 ## What you are looking at
 
 Spellkave content ships as a **bundle**: a directory (in-repo under a
@@ -78,12 +87,9 @@ starting conditions onto every placed instance. Worked example:
 
 ## Bundle layout and seed order (short)
 
-`just seed` has no default manifest: pass the bundle to seed, e.g.
-`packages/spellkave-mechanics/fixtures/core` for the bare substrate or
-`packages/spellkave-srd-cc/fixtures` for SRD rules, and layer your bundle on
-top. Reserved keys and embedded DSL fields are explicit — see
-`manifest-format` and the world-manifest-authoring capability spec outside this
-corpus if you need normative SHALL text.
+Choose and apply your content explicitly. No rules, spatial vocabulary or
+abilities arrive with publish. Use the first-place recipe for an independent
+bundle; when reusing another bundle, name it in `depends_on` and apply it first.
 
 ```bash
 # examples of local authoring checks
@@ -96,6 +102,7 @@ sk inspect path/to/bundle/manifest.toml --bundle
 
 | Need | Corpus id / command |
 |---|---|
+| First playable place from nothing | `first-place` |
 | A known shape for a mechanic | `patterns` (problem → pattern catalog) |
 | AUTHOR verb deep-dive (fireball flow) | `getting-started-with-verbs` |
 | Full verb parameter reference | `tool-reference` |

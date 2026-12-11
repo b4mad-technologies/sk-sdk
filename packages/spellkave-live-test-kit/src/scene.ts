@@ -45,7 +45,7 @@ export interface SceneWorldRef {
  * Bundle dependencies and owner connection deadline for a declared test scene.
  */
 export interface SceneOptions {
-	/** Bundles the scene depends on. Default `["core"]`. */
+	/** Bundles the scene depends on. Default `[]`. */
 	bundleDeps?: readonly string[];
 	connectTimeoutMs?: number;
 }
@@ -69,7 +69,7 @@ export interface ScenePlaceSpec {
  */
 export interface SceneNpcSpec {
 	at: string;
-	/** Entity definition. Default `core/creature/wolf` (generic, no named singleton). */
+	/** Entity definition. Default: a generic definition owned by this scene. */
 	def?: string;
 	/** Also author an `actor` row for the body. Default false. */
 	actor?: boolean;
@@ -166,9 +166,7 @@ export interface Scene {
 
 const PREFIX_RE = /^[a-z][a-z0-9_]{2,47}$/;
 const NAME_RE = /^[a-z][a-z0-9_]{0,47}$/;
-const GENERIC_DEF = "core/creature/wolf";
 const SCENE_GRAPH = "g";
-const TRAVERSE_AFFORDANCE = "core/affordance/traverse_open_portal";
 
 /** Fresh per-test prefix, same shape as the parameterized-scene helpers. */
 export function newScenePrefix(): string {
@@ -284,11 +282,19 @@ export function sceneManifestSource(
 				depends_on: [...model.bundleDeps],
 			},
 		],
+		coordinate_kind_definitions: [{ bundle_id: b, coordinate_kind_id: `${b}/local`, encoding: "GraphLocal", description: "Scene coordinates" }],
+		substrate_definitions: [{ bundle_id: b, substrate_id: `${b}/ground`, coordinate_kind_id: `${b}/local`, description: "Scene ground" }],
+		area_shape_definitions: [{ bundle_id: b, shape_id: `${b}/area/cube`, geometry: "Cube", parameter_schema_json: '{"extent_m":"f32"}', description: "Scene cell" }],
+		entity_definitions: model.bodies.some(body => body.def === `${b}/body`) ? [{ bundle_id: b, entity_def_id: `${b}/body`, display_name: "Scene body" }] : [],
+		niche_definitions: [{ bundle_id: b, niche_id: `${b}/path`, display_name: "Path", provider: "place", description: "Scene path" }],
+		affordance_templates: [{ bundle_id: b, template_id: `${b}/step`, niche_id: `${b}/path`, capability_id: "", display_name: "Walk", predicate_bool: true, outcome_template_id: `${b}/move`, range_m: 0 }],
+		outcome_templates: [{ bundle_id: b, outcome_template_id: `${b}/move`, display_name: "Walk", outcome_bool: true, movement_descriptor: "move" }],
+		spatial_niche_attachments: [{ bundle_id: b, niche_id: `${b}/path`, place_edge_id: 0, condition_bool: true, visibility: "Public" }],
 		place_graphs: [
 			{
 				bundle_id: b,
 				place_graph_id: graph,
-				substrate_id: "outdoor",
+				substrate_id: `${b}/ground`,
 				display_name: "scene",
 				anchor_node_id: sceneNodeId(b, model.places[0]?.name ?? ""),
 			},
@@ -298,13 +304,13 @@ export function sceneManifestSource(
 			node_id: sceneNodeId(b, place.name),
 			local_id: place.name,
 			place_graph_id: graph,
-			substrate_id: "outdoor",
+			substrate_id: `${b}/ground`,
 			display_name: place.name,
 			pos_present: true,
 			// Scene-owned coordinates: one 10 m step per declared place.
 			pos_x: index * 10,
 			pos_y: 0,
-			extent_shape_id: "core/area/cube",
+			extent_shape_id: `${b}/area/cube`,
 			extent_params_json: '{"extent_m":1}',
 		})),
 		entities: model.bodies.map((body) => ({
@@ -326,7 +332,7 @@ export function sceneManifestSource(
 		}));
 		doc.place_edge_affordance = edges.map((e) => ({
 			edge_key: e.edge_key,
-			affordance_template_id: TRAVERSE_AFFORDANCE,
+			affordance_template_id: `${b}/step`,
 			...(e.bindings === undefined ? {} : { bindings_json: e.bindings }),
 		}));
 	}
@@ -499,7 +505,7 @@ export async function scene(
 
 	const model = (): SceneModel => ({
 		prefix,
-		bundleDeps: options.bundleDeps ?? ["core"],
+		bundleDeps: options.bundleDeps ?? [],
 		places: [...places.values()],
 		bodies: [...bodies.values()],
 	});
@@ -525,7 +531,7 @@ export async function scene(
 				name,
 				kind: "npc",
 				at: spec.at,
-				def: spec.def ?? GENERIC_DEF,
+				def: spec.def ?? `${prefix}/body`,
 				actor: spec.actor ?? false,
 				capabilities: spec.capabilities ?? [],
 			});
@@ -537,7 +543,7 @@ export async function scene(
 				name,
 				kind: "hero",
 				at: spec.at,
-				def: spec.def ?? GENERIC_DEF,
+				def: spec.def ?? `${prefix}/body`,
 				actor: true,
 				capabilities: spec.capabilities ?? [],
 			});

@@ -18,7 +18,7 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "Bundle ids this bundle depends on, e.g. ['core']; [] for none. Required: this call has no default.",
+			"description": "Bundle ids this bundle depends on, e.g. ['terrain']; [] for none. Required: this call has no default.",
 			"x-source": "derived"
 		},
 		"display_name": {
@@ -43,12 +43,12 @@
 		},
 		"default_extent_shape_id": {
 			"type": "string",
-			"description": "Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'core/area/cube'. Without it, every place node of the bundle needs its own extent.",
+			"description": "Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'garden/area/cube'. Without it, every place node of the bundle needs its own extent.",
 			"x-source": "derived"
 		},
 		"default_extent_params_json": {
 			"type": "string",
-			"description": "Parameters for default_extent_shape_id as a JSON string, e.g. '{\"extent_m\": 9}' for 'core/area/cube'.",
+			"description": "Parameters for default_extent_shape_id as a JSON string, e.g. '{\"extent_m\": 9}' for 'garden/area/cube'.",
 			"x-source": "derived"
 		}
 	},

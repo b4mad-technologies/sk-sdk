@@ -935,13 +935,10 @@ const DEFINE_BEHAVIOR_EFFECT_PARAMS: Type.TUnion<[Type.TObject<{
         delta: Type.TString;
         label: Type.TOptional<Type.TString>;
     }>>>;
-    shape: Type.TOptional<Type.TUnion<[Type.TObject<{
-        id: Type.TLiteral<"core/area/node_ball">;
-        radius: Type.TInteger;
-    }>, Type.TObject<{
-        id: Type.TLiteral<"core/area/sphere">;
+    shape: Type.TOptional<Type.TObject<{
+        id: Type.TString;
         radius: Type.TNumber;
-    }>]>>;
+    }>>;
     per_target_gate: Type.TOptional<Type.TString>;
 }>, Type.TObject<{
     primitive: Type.TLiteral<"Spawn">;
@@ -1051,13 +1048,10 @@ const DEFINE_BEHAVIOR_PARAMS: Type.TObject<{
             delta: Type.TString;
             label: Type.TOptional<Type.TString>;
         }>>>;
-        shape: Type.TOptional<Type.TUnion<[Type.TObject<{
-            id: Type.TLiteral<"core/area/node_ball">;
-            radius: Type.TInteger;
-        }>, Type.TObject<{
-            id: Type.TLiteral<"core/area/sphere">;
+        shape: Type.TOptional<Type.TObject<{
+            id: Type.TString;
             radius: Type.TNumber;
-        }>]>>;
+        }>>;
         per_target_gate: Type.TOptional<Type.TString>;
     }>, Type.TObject<{
         primitive: Type.TLiteral<"Spawn">;
@@ -1154,7 +1148,7 @@ const DEFINE_BEHAVIOR_TOOL = "spellkave_define_behavior";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
+Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on []; use this tool to name dependencies and spatial defaults. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
 
 ```ts
 const DEFINE_BUNDLE_PARAMS: Type.TObject<{
@@ -1175,7 +1169,7 @@ const DEFINE_BUNDLE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
+Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on []; use this tool to name dependencies and spatial defaults. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
 
 ```ts
 const DEFINE_BUNDLE_TOOL = "spellkave_define_bundle";
@@ -3689,13 +3683,10 @@ const SET_MOVEMENT_DEFAULT_TOOL = "spellkave_set_movement_default";
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 ```ts
-const SHAPE_PARAMS: Type.TUnion<[Type.TObject<{
-    id: Type.TLiteral<"core/area/node_ball">;
-    radius: Type.TInteger;
-}>, Type.TObject<{
-    id: Type.TLiteral<"core/area/sphere">;
+const SHAPE_PARAMS: Type.TObject<{
+    id: Type.TString;
     radius: Type.TNumber;
-}>]>;
+}>;
 ```
 
 <a id="export-spellkave_actor_principals_tool"></a>

@@ -320,9 +320,9 @@ Positional parameters: action, as, target
 
 Flags:
   --action <string>  (required)
-      Action id, e.g. 'core/cast_mark'.
+      Action id, e.g. 'garden/cast_mark'.
   --as <string>  (required)
-      Authored entity_key or numeric entity id of the body, e.g. 'core/hero'.
+      Authored entity_key or numeric entity id of the body, e.g. 'garden/hero'.
   --target <string-or-json>  (required)
       'world', a numeric entity id or an authored entity_key; or an object for a place node, edge, location, the world, or an entity by numeric id.
   --args <json>
@@ -331,10 +331,10 @@ Flags:
   --expect <admitted|refused>
       Expected answer; a verdict with another answer becomes ok false with expected and actual.
 
-sk can-i core/cast_mark --as core/hero --target core/mark
+sk can-i garden/cast_mark --as garden/hero --target garden/mark
 ask whether the hero may cast mark
 
-sk can-i core/cast_mark --as core/bystander --target core/mark --expect refused
+sk can-i garden/cast_mark --as garden/bystander --target garden/mark --expect refused
 closed-door: expect a refusal
 ```
 
@@ -1082,9 +1082,9 @@ Positional parameters: action, as, target
 
 Flags:
   --action <string>  (required)
-      Action id, e.g. 'core/cast_mark'.
+      Action id, e.g. 'garden/cast_mark'.
   --as <string>  (required)
-      Authored entity_key or numeric entity id of the body, e.g. 'core/hero'.
+      Authored entity_key or numeric entity id of the body, e.g. 'garden/hero'.
   --target <string-or-json>  (required)
       'world', a numeric entity id or an authored entity_key; or an object for a place node, edge, location, the world, or an entity by numeric id.
   --args <json>
@@ -1093,10 +1093,10 @@ Flags:
   --expect <admitted|refused>
       Expected answer; a verdict with another answer becomes ok false with expected and actual.
 
-sk can-i core/cast_mark --as core/hero --target core/mark
+sk can-i garden/cast_mark --as garden/hero --target garden/mark
 ask whether the hero may cast mark
 
-sk can-i core/cast_mark --as core/bystander --target core/mark --expect refused
+sk can-i garden/cast_mark --as garden/bystander --target garden/mark --expect refused
 closed-door: expect a refusal
 ```
 
@@ -1183,7 +1183,7 @@ Flags:
   --description <string>
       Free-text description stored on the action row.
   --predicate-source <string>
-      Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why.
+      Bool DSL condition on the affordance, e.g. "actor.has_capability('garden/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why.
   --range-m <number>
       Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates.
   --accepts-global-storm
@@ -1258,7 +1258,7 @@ Flags:
   --display-name <string>
       Name of the outcome and the affordance, default the id in title case, e.g. 'Trap Plate'.
   --predicate-source <string>
-      Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why.
+      Bool DSL condition on the affordance, e.g. "actor.has_capability('garden/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why.
   --accepts-global-storm
       true allows a `predicate_source` that reads world-wide state, such as world.tick, which is otherwise refused (MF-VAL-202); default false.
   --range-m <number>
@@ -1314,7 +1314,7 @@ Flags:
       Places one actor of `bind_to_definition` without its own grant, to check that the definition passes the capability on; requires `bind_to_definition`.
       Structured — pass JSON, or supply the whole payload with --json.
 
-sk define_behavior --bundle aoe_blast --id firebloom --grant-to '["aoe_blast/caster_1"]' --action-class spell --cost '{"pool":"aoe_blast/slot","amount":1}' --effect '{"primitive":"ModifyResource","resource":"aoe_blast/hp","delta":"0 - 1d6","shape":{"id":"core/area/node_ball","radius":0},"per_target_gate":"d20 < 13"}'
+sk define_behavior --bundle aoe_blast --id firebloom --grant-to '["aoe_blast/caster_1"]' --action-class spell --cost '{"pool":"aoe_blast/slot","amount":1}' --effect '{"primitive":"ModifyResource","resource":"aoe_blast/hp","delta":"0 - 1d6","shape":{"id":"aoe_blast/area/node_ball","radius":0},"per_target_gate":"d20 < 13"}'
 Area damage with a save: action aoe_blast/cast_firebloom writes '0 - 1d6' to each actor at caster_1's node, gated per actor by 'd20 < 13', and creates the cost pool aoe_blast/slot.
 
 sk define_behavior --bundle aoe_blast --id acid_arrow --grant-to '["aoe_blast/caster_1"]' --action-class spell --effect '{"primitive":"OutcomeGraph","branches":[{"node":"hit","guard":"d20 >= 13","resource":"aoe_blast/hp","delta":"0 - 4d4"},{"node":"miss","guard":"1 == 1","resource":"aoe_blast/hp","delta":"0 - 2d4"}]}'
@@ -1324,13 +1324,13 @@ A hit and a miss branch: action aoe_blast/cast_acid_arrow gets one outcome per b
 ### `sk spellkave_define_bundle`
 
 ```text
-Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
+Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on []; use this tool to name dependencies and spatial defaults. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
 
 Flags:
   --bundle-id <string>  (required)
       Id of the bundle whose header this call writes, e.g. 'aoe_blast'.
   --depends-on <string-list>  (required)
-      Bundle ids this bundle depends on, e.g. ['core']; [] for none. Required: this call has no default.
+      Bundle ids this bundle depends on, e.g. ['terrain']; [] for none. Required: this call has no default.
   --display-name <string>
       Header display name; defaults to bundle_id in title case.
   --version <string>
@@ -1340,9 +1340,9 @@ Flags:
   --description <string>
       Header description.
   --default-extent-shape-id <string>
-      Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'core/area/cube'. Without it, every place node of the bundle needs its own extent.
+      Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'garden/area/cube'. Without it, every place node of the bundle needs its own extent.
   --default-extent-params-json <string>
-      Parameters for default_extent_shape_id as a JSON string, e.g. '{"extent_m": 9}' for 'core/area/cube'.
+      Parameters for default_extent_shape_id as a JSON string, e.g. '{"extent_m": 9}' for 'garden/area/cube'.
 ```
 
 ### `sk spellkave_define_capability`
@@ -1397,12 +1397,12 @@ Flags:
       Event hooks of the condition; spellkave_docs doc=patterns/condition-hook-on-event shows one.
       Structured — pass JSON, or supply the whole payload with --json.
   --remove-time-policy <string>
-      Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime'; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused.
+      Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime', built into every world; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused.
   --remove-policy <json>
       Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row but resets `remove_time_policy` to its default, so pass it on every call.
       Structured — pass JSON, or supply the whole payload with --json.
   --stacking-rule <string>
-      Stacking rule id stored on the condition, default 'core/stacking/single'; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused.
+      Stacking rule id stored on the condition, default 'core/stacking/single', built into every world; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused.
   --stacking <json>
       Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row but resets `stacking_rule` to its default, so pass it on every call.
       Structured — pass JSON, or supply the whole payload with --json.
@@ -1715,7 +1715,7 @@ Flags:
   --limit <number>
       With `query`: most hits returned, default 3.
 
-sk docs onramp
+sk docs first-place
 open the start-here guide
 
 sk docs --query "how do I author a spell?"
@@ -1724,7 +1724,7 @@ search by authoring question
 sk docs manifest-format
 open one exact reference
 
-sk docs --doc onramp --section "AUTHOR path"
+sk docs --doc manifest-format --section "Required header"
 open one section of a doc
 
 sk docs --query has_item

@@ -49,7 +49,7 @@ The complete, CLI-authored example is
 `behaviour/doors/fixtures/manifest.toml` in the CLI behaviour suite (not in
 this repository).
 It places a player, Ada, in a two-room indoor graph and depends on `srd`.
-The local proof seeds core mechanics and SRD before that root.
+Apply the declared rules dependencies before that root.
 
 Declare each state through `write_rows --kind spatial_state_definitions`:
 

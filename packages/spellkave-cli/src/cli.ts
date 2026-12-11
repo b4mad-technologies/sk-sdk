@@ -3033,7 +3033,7 @@ export function cliReference() {
 const QUICK_START = `sk — author and explore Spellkave worlds from the shell.
 
 Start here:
-  sk docs onramp               start here: AUTHOR + PLAYER tools (TOML underneath)
+  sk docs first-place          start here: build a place in an empty world
   sk config                    see active defaults and common changes
   sk docs                       browse guidance by topic
   sk inspect                   understand the configured bundle

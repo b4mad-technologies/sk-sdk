@@ -1038,7 +1038,7 @@ const DEFINE_BEHAVIOR_TOOL = "spellkave_define_behavior";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
+Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on []; use this tool to name dependencies and spatial defaults. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
 
 ```ts
 const DEFINE_BUNDLE_TOOL = "spellkave_define_bundle";
@@ -2673,7 +2673,7 @@ interface WriteRowsExtra {
 
 [Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
-Refuse core-dependent defaults before staging or dispatch in a live world.
+Refuse unresolved authored dependencies before dispatch to a live world.
 
 ```ts
 function assertLiveScaffoldPrerequisites(manifest: Record<string, unknown>, target: AuthorTarget | undefined): void;
@@ -3130,13 +3130,10 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
             delta: import("typebox").TString;
             label: import("typebox").TOptional<import("typebox").TString>;
         }>>>;
-        shape: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TObject<{
-            id: import("typebox").TLiteral<"core/area/node_ball">;
-            radius: import("typebox").TInteger;
-        }>, import("typebox").TObject<{
-            id: import("typebox").TLiteral<"core/area/sphere">;
+        shape: import("typebox").TOptional<import("typebox").TObject<{
+            id: import("typebox").TString;
             radius: import("typebox").TNumber;
-        }>]>>;
+        }>>;
         per_target_gate: import("typebox").TOptional<import("typebox").TString>;
     }>, import("typebox").TObject<{
         primitive: import("typebox").TLiteral<"Spawn">;
@@ -3943,13 +3940,10 @@ const defineBehaviorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorT
             delta: import("typebox").TString;
             label: import("typebox").TOptional<import("typebox").TString>;
         }>>>;
-        shape: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TObject<{
-            id: import("typebox").TLiteral<"core/area/node_ball">;
-            radius: import("typebox").TInteger;
-        }>, import("typebox").TObject<{
-            id: import("typebox").TLiteral<"core/area/sphere">;
+        shape: import("typebox").TOptional<import("typebox").TObject<{
+            id: import("typebox").TString;
             radius: import("typebox").TNumber;
-        }>]>>;
+        }>>;
         per_target_gate: import("typebox").TOptional<import("typebox").TString>;
     }>, import("typebox").TObject<{
         primitive: import("typebox").TLiteral<"Spawn">;

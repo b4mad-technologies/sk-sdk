@@ -1,5 +1,7 @@
 # Long-running actions, busy policy, and resumable progress
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 How to author actions that take real in-world time — rituals, crafting,
 travel, rests — and control what their actor may do while occupied.
 
@@ -12,8 +14,7 @@ consequence lands when the session completes. You never choose between
 "frame action" and "session" for a long action — the cost declares the
 fiction, the kernel decides the shape. A row that crosses the threshold
 must name its session definition in `session_def_id`, or the validator
-refuses it (MF-VAL-395, fatal); set `core/long_running_action` from the
-core bundle or your own definition. The validator then warns on the row
+refuses it (MF-VAL-395, fatal); author and name your own session definition. The validator then warns on the row
 (MF-VAL-302) and names the session the promotion will resolve.
 
 Fiction time is measured in **world ticks**, converted once at promotion:
@@ -62,7 +63,7 @@ busy_break_pred = "target.has_tag('attack')"
 
 ## How the session ends
 
-`core/long_running_action` (shipped in `packages/spellkave-mechanics/fixtures/core`) is a solo
+An authored `garden/long_running_action` can be a solo
 `Sequential` session with `round_duration_ms = 6000` and this authored
 termination predicate — plain DSL reads, no special machinery:
 
@@ -72,8 +73,8 @@ termination_pred = "world.tick - session.stat('opened_at') >= session.stat('prom
 
 Each world tick advances the solo session's turn, the predicate is
 re-evaluated, and at expiry the session terminates `completed`. These
-clock-only Sequential sessions (`core/long_running_action` and a bundle's
-own long-running-move session, e.g. `core/long_running_move` or
+clock-only Sequential sessions (`garden/long_running_action` and a bundle's
+own long-running-move session, e.g. `garden/long_running_move` or
 `srd/long_running_move`) author an empty `turn_scheduler_id` on purpose:
 the heartbeat still fires TurnStart/termination without pretending this
 is initiative combat. Combat Sequential sessions still need a
@@ -94,7 +95,7 @@ Aborting a promoted session records what was done:
 - an `interrupted_action_credit` row (actor, action, target, `progress_ticks` =
   elapsed ticks, capped at the promoted duration) that **expires** 1000
   ticks after recording, and
-- a trace of the authored kind `core/interrupted_work` at the target,
+- a trace of the authored kind `garden/interrupted_work` at the target,
   tagged with the originating action id — co-located actors can *see*
   the half-drawn ritual circle.
 

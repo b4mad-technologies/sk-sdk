@@ -4,14 +4,14 @@ import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/t
 import { inspectManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import type { AuthorToolContext } from "../authoring";
-import { createAuthorFacingBoundTools } from "./helpers/authoring";
+import { createSpatialFixtureBoundTools } from "./helpers/authoring";
 
 const invocation = () => ({ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
 
 async function setup(bundle = "w") {
 	let toml: string | null = null;
 	const workspace: AuthorToolContext["workspace"] = { readToml: () => toml, writeToml: (next) => { toml = next; return "<memory>"; } };
-	const tools = createAuthorFacingBoundTools({ workspace }, invocation());
+	const tools = createSpatialFixtureBoundTools({ workspace }, invocation());
 	const call = async (name: string, args: object) =>
 		(await tools.find((tool) => tool.name === name)!.execute(`call-${name}`, args as never)).details as { ok?: boolean; diagnostics?: { code: string }[] };
 	await call("spellkave_author_place", { bundle, nodes: [{ id: `${bundle}/yard/a` }], edges: [] });

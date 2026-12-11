@@ -109,7 +109,7 @@ Result:
   "metadata": {
     "document_id": "index",
     "corpus_revision": "<packaged-corpus-revision>",
-    "content_status": "implemented",
+    "content_status": "unverified",
     "supported_surfaces": [
       "cli",
       "local-mcp"
@@ -120,7 +120,7 @@ Result:
   "index": [
     {
       "metadata": {
-        "document_id": "onramp",
+        "document_id": "first-place",
         "corpus_revision": "<packaged-corpus-revision>",
         "content_status": "implemented",
         "supported_surfaces": [
@@ -131,48 +131,10 @@ Result:
         "compatibility": "unknown"
       },
       "topic": "Start here",
-      "rel": "onramp",
-      "title": "Modding onramp",
+      "rel": "first-place",
+      "title": "Your first place in an empty world",
       "kind": "guide",
-      "summary": "Start-here: AUTHOR + PLAYER tools, with TOML as the underlying model — not a gotcha encyclopedia.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "action-economy",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "action-economy",
-      "title": "Action economy: channels, boundaries, and fiction time",
-      "kind": "guide",
-      "summary": "Author fiction-ms channel pools, action costs, boundary refreshes, condition modifiers, and autonomy firing modes.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "authoring-process",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "authoring-process",
-      "title": "Authoring process — shared agent contract",
-      "kind": "guide",
-      "summary": "The shared query-first, pre-check, proof-then-escalate process every authoring agent role builds on.",
+      "summary": "Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player.",
       "has_example": false
     },
     {
@@ -196,25 +158,6 @@ Result:
     },
     {
       "metadata": {
-        "document_id": "can-i",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "can-i",
-      "title": "Ask whether an actor may act",
-      "kind": "guide",
-      "summary": "Ask a running world whether one body may perform one action now, and which check decides.",
-      "has_example": false
-    },
-    {
-      "metadata": {
         "document_id": "cli/workflows",
         "corpus_revision": "<packaged-corpus-revision>",
         "content_status": "implemented",
@@ -230,9 +173,65 @@ Result:
       "title": "Installed CLI workflows",
       "kind": "guide",
       "summary": "Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI.",
+      "has_example": false
+    },
+    {
+      "metadata": {
+        "document_id": "damage-type-routing",
+        "corpus_revision": "<packaged-corpus-revision>",
+        "content_status": "implemented",
+        "supported_surfaces": [
+          "cli",
+          "local-mcp"
+        ],
+        "server_revision": "unknown",
+        "compatibility": "unknown"
+      },
+      "topic": "Guides",
+      "rel": "damage-type-routing",
+      "title": "Damage-type routing pattern",
+      "kind": "guide",
+      "summary": "Author typed damage via a delta_source DSL expression that reads target resistance/immunity tags.",
+      "has_example": true
+    },
+    {
+      "metadata": {
+        "document_id": "dm-oversight",
+        "corpus_revision": "<packaged-corpus-revision>",
+        "content_status": "implemented",
+        "supported_surfaces": [
+          "cli",
+          "local-mcp"
+        ],
+        "server_revision": "unknown",
+        "compatibility": "unknown"
+      },
+      "topic": "Guides",
+      "rel": "dm-oversight",
+      "title": "Defining a DM: region oversight (see-as extent)",
+      "kind": "guide",
+      "summary": "Bind a DM role to a principal through a separate presence body, with bounded read oversight and authorised handover.",
+      "has_example": true
+    },
+    {
+      "metadata": {
+        "document_id": "getting-started-with-verbs",
+        "corpus_revision": "<packaged-corpus-revision>",
+        "content_status": "implemented",
+        "supported_surfaces": [
+          "cli",
+          "local-mcp"
+        ],
+        "server_revision": "unknown",
+        "compatibility": "unknown"
+      },
+      "topic": "Guides",
+      "rel": "getting-started-with-verbs",
+      "title": "Getting started with verbs",
+      "kind": "guide",
 ```
 
-Result shortened: the first 3,992 of 83,095 characters are shown.
+Result shortened: the first 3,960 of 20,138 characters are shown.
 
 ## `spellkave_query`
 
@@ -449,8 +448,8 @@ Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes 
 |---|---:|---|---|---|
 | `description` | no | string |  | Text shown on arrival at this node, e.g. 'A smoky common room.'; omitted, the node has none, and an arrival from another graph shows the graph's text. |
 | `elevation` | no | number |  | Elevation of the node, e.g. -3 for a cellar; default 0. |
-| `extent_params_json` | no | string |  | Parameters of `extent_shape_id` as JSON, e.g. '{"radius_m": 2.5}' for core/area/sphere. |
-| `extent_shape_id` | no | string |  | Area shape of this node, e.g. 'core/area/sphere', with `extent_params_json`; omit both for none. |
+| `extent_params_json` | no | string |  | Parameters of `extent_shape_id` as JSON, e.g. '{"radius_m": 2.5}' for garden/area/sphere. |
+| `extent_shape_id` | no | string |  | Area shape of this node, e.g. 'garden/area/sphere', with `extent_params_json`; omit both for none. |
 | `id` | yes | string |  | Node id '<place_graph_id>/<local_id>', e.g. 'aoe_blast/arena/center'; all nodes of a call share the graph part. |
 | `name` | no | string |  | Node name; default the local id in title case. |
 | `x` | no | integer |  | Position in whole graph units, with `y`. If any node lacks x or y, every node is laid out automatically: a circle for three or more, a line for one or two. |
@@ -483,7 +482,7 @@ Result:
 ```json
 {
   "ok": true,
-  "rows_added": 4,
+  "rows_added": 3,
   "diagnostics": [],
   "bundle": "aoe_blast",
   "place_graph_id": "aoe_blast/arena",
@@ -932,7 +931,7 @@ Changes `resource` by `delta` on one target or on every actor in `shape`, or srd
 | `per_target_gate` | no | string |  | Bool DSL expression. With `shape` it is each actor's gate for the write, e.g. the save 'd20 < 13'. Without `shape` it goes to the affordance's predicate, not the write; for a hit roll fold it into `delta`, e.g. 'cond(d20 >= 13, 0 - 1d8, 0)', or use OutcomeGraph. |
 | `primitive` | yes | "ModifyResource" |  |  |
 | `resource` | no | string |  | Resource the write changes; it must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_resource). Required unless `attacks` is set. |
-| `shape` | no | object by `id` |  | Area around the caster: every actor inside that passes `per_target_gate` gets the write. Omit for one target. Other area shapes need spellkave_write_rows. |
+| `shape` | no | object |  | Area around the caster, filtered by per_target_gate. Omit for one target. |
 
 ##### `effect.attacks[]`
 
@@ -941,19 +940,12 @@ Changes `resource` by `delta` on one target or on every actor in `shape`, or srd
 | `delta` | yes | string |  | This attack's Int DSL expression with its own roll folded in, e.g. 'cond(d20 >= 11, 0 - (1d8 + 5), 0)'; a miss should come out as 0. |
 | `label` | no | string |  | Name of the attack, e.g. 'Rend'; the generated rows do not use it. |
 
-##### `effect.shape` (id "core/area/node_ball")
+##### `effect.shape`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `id` | yes | "core/area/node_ball" |  |  |
-| `radius` | yes | integer |  | Place-graph hops from the caster's node; 0 is the caster's node only. |
-
-##### `effect.shape` (id "core/area/sphere")
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `id` | yes | "core/area/sphere" |  |  |
-| `radius` | yes | number |  | Radius in metres around the caster. |
+| `id` | yes | string |  | Authored area_shape_definitions id with geometry NodeBall or Sphere. |
+| `radius` | yes | number |  | NodeBall: whole graph hops; Sphere: metres. Define the shape first. |
 
 #### `effect` (primitive "Spawn")
 
@@ -1126,7 +1118,7 @@ Call:
     "resource": "aoe_blast/hp",
     "delta": "0 - 1d6",
     "shape": {
-      "id": "core/area/node_ball",
+      "id": "aoe_blast/area/node_ball",
       "radius": 0
     },
     "per_target_gate": "d20 < 13"
@@ -1483,9 +1475,9 @@ Write one condition definition '<bundle>/<id>' with its tags, and in the same ca
 | `modifiers` | no | array<object> |  | Modifier templates written with the condition, each '<bundle>/<id>' with its tags. |
 | `observable` | no | boolean |  | Observable flag stored on the condition, default true. |
 | `remove_policy` | no | object |  | Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row but resets `remove_time_policy` to its default, so pass it on every call. |
-| `remove_time_policy` | no | string |  | Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime'; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused. |
+| `remove_time_policy` | no | string |  | Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime', built into every world; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused. |
 | `stacking` | no | object |  | Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row but resets `stacking_rule` to its default, so pass it on every call. |
-| `stacking_rule` | no | string |  | Stacking rule id stored on the condition, default 'core/stacking/single'; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused. |
+| `stacking_rule` | no | string |  | Stacking rule id stored on the condition, default 'core/stacking/single', built into every world; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused. |
 | `suppresses_capability_while_active` | no | array<string> |  | Capability ids stored as suppresses_capability_while_active; validation refuses one it cannot find (MF-VAL-316). |
 | `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
@@ -1710,7 +1702,7 @@ Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/afford
 | `niche_id` | yes | string |  | Niche the affordance sits at, e.g. 'aoe_blast/trap/plate' from spellkave_define_niche. It needs a niche_definitions row in the scratch workspace, the live world or the active target, or the call is refused. |
 | `no_capability_gate` | no | boolean |  | true writes the affordance without a capability gate of its own, as the answer reports; its action may still require one. Not with a capability id. |
 | `outcome_expression_source` | no | string |  | DSL outcome expression stored on the outcome, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')". Set this or `manipulation_action_id`, not both. |
-| `predicate_source` | no | string |  | Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. |
+| `predicate_source` | no | string |  | Bool DSL condition on the affordance, e.g. "actor.has_capability('garden/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. |
 | `range_m` | no | number |  | Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates. |
 
 ### Example
@@ -2102,7 +2094,7 @@ Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>
 | `on_failure` | no | string |  | Consequence template id for a failure, default '' (none); this call writes only the success consequence, so write it with spellkave_define_consequence. Required with resolution_mode 'Stochastic' (MF-VAL-348). |
 | `outcome_expression_source` | no | string |  | DSL outcome expression stored on the outcome beside the action it names, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')"; omit for none. |
 | `outcome_id_suffix` | no | string |  | Last segment of the outcome id '<action>/<suffix>', default 'outcome', e.g. 'hit'. |
-| `predicate_source` | no | string |  | Bool DSL condition on the affordance, e.g. "actor.has_capability('core/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. |
+| `predicate_source` | no | string |  | Bool DSL condition on the affordance, e.g. "actor.has_capability('garden/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. |
 | `range_m` | no | number |  | Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates. |
 | `reaction_eligibility` | no | string |  | Bool DSL expression over a candidate reactor, e.g. "actor.has_capability('aoe_blast/trigger/plate')". With it or `reaction_trigger` the action is a reaction (spellkave_docs doc=patterns/post-commit-hit-reaction); omit both for an ordinary action. |
 | `reaction_trigger` | no | string |  | Bool DSL expression over the triggering event, e.g. "$event.kind == 'r_move'"; omit for none. Reading world.* or session.* is refused (MF-VAL-239). |
@@ -2296,15 +2288,15 @@ Result:
 
 **Define Bundle** — execution mode `sequential`.
 
-Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
+Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on []; use this tool to name dependencies and spatial defaults. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `author` | no | string |  | Header author; defaults to 'spellkave-verb-tools'. |
 | `bundle_id` | yes | string |  | Id of the bundle whose header this call writes, e.g. 'aoe_blast'. |
-| `default_extent_params_json` | no | string |  | Parameters for default_extent_shape_id as a JSON string, e.g. '{"extent_m": 9}' for 'core/area/cube'. |
-| `default_extent_shape_id` | no | string |  | Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'core/area/cube'. Without it, every place node of the bundle needs its own extent. |
-| `depends_on` | yes | array<string> |  | Bundle ids this bundle depends on, e.g. ['core']; [] for none. Required: this call has no default. |
+| `default_extent_params_json` | no | string |  | Parameters for default_extent_shape_id as a JSON string, e.g. '{"extent_m": 9}' for 'garden/area/cube'. |
+| `default_extent_shape_id` | no | string |  | Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'garden/area/cube'. Without it, every place node of the bundle needs its own extent. |
+| `depends_on` | yes | array<string> |  | Bundle ids this bundle depends on, e.g. ['terrain']; [] for none. Required: this call has no default. |
 | `description` | no | string |  | Header description. |
 | `display_name` | no | string |  | Header display name; defaults to bundle_id in title case. |
 | `version` | no | string |  | Header version; defaults to '1.0.0'. |
@@ -2597,9 +2589,9 @@ Ask the connected world's admission probe whether body `as` may perform `action`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `action` | yes | string |  | Action id, e.g. 'core/cast_mark'. |
+| `action` | yes | string |  | Action id, e.g. 'garden/cast_mark'. |
 | `args` | no | object |  | Manipulation arguments sent as given, default {}; supply the selected items and fresh expected_participants or participant_context as the real act would (spellkave_docs doc=can-i). |
-| `as` | yes | string |  | Authored entity_key or numeric entity id of the body, e.g. 'core/hero'. |
+| `as` | yes | string |  | Authored entity_key or numeric entity id of the body, e.g. 'garden/hero'. |
 | `expect` | no | "admitted" \\| "refused" |  | Expected answer; a verdict with another answer becomes ok false with expected and actual. |
 | `target` | yes | string \\| object |  | 'world', a numeric entity id or an authored entity_key; or an object for a place node, edge, location, the world, or an entity by numeric id. |
 

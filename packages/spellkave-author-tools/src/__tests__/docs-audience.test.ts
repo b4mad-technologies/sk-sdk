@@ -1,5 +1,5 @@
 // The docs tool's host-fixed audience: one implementation behind index, query,
-// fetch and section lookup. The author view is the corpus exactly as before.
+// fetch and section lookup. The author view follows the corpus publication policy.
 
 import { DOCS_TOOL, toolContractsForRole } from "@spellkave/tool-contracts";
 import { describe, expect, it } from "vitest";
@@ -26,17 +26,17 @@ describe("docs audience", () => {
 	});
 
 	// Literal expectations, so a change in author ranking or order fails here.
-	it("keeps the author index and ranking", () => {
+	it("keeps the verified author index and ranking", () => {
 		const index = resolveDocsResult({});
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(index.index).toHaveLength(120);
+		expect(index.index).toHaveLength(30);
 		expect(index.index.slice(0, 6).map((entry) => entry.rel)).toEqual([
-			"onramp",
-			"action-economy",
-			"authoring-process",
+			"first-place",
 			"behavior-composition",
-			"can-i",
 			"cli/workflows",
+			"damage-type-routing",
+			"dm-oversight",
+			"getting-started-with-verbs",
 		]);
 		expect(index.metadata?.document_id).toBe("index");
 		const top = (query: string) => {
@@ -45,14 +45,14 @@ describe("docs audience", () => {
 			return hits.hits.map((hit) => hit.rel);
 		};
 		expect(top("manifest format schema version")).toEqual([
-			"onramp",
 			"manifest-format",
-			"parameterized-scenes",
+			"patterns/cross-party-capability-gate",
+			"behavior-composition",
 		]);
 		expect(top("reaction window")).toEqual([
-			"patterns/post-commit-hit-reaction",
-			"patterns/trace-perceptibility-window",
-			"self-eligible-reaction-budget",
+			"actor-identity-bindings",
+			"fixture-correctness",
+			"getting-started-with-verbs",
 		]);
 		expect(top("spell")).toEqual(["aoe-damage-spell", "behavior-composition", "damage-type-routing"]);
 	});

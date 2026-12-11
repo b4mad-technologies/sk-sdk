@@ -1,5 +1,7 @@
 # Example — statblock stats & innate capability on a definition
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 Teaching: `sk get object_state <entity_key>::srd/hp` reads the *placed* seed copy; `sk query` reads the definition seed table.
 
 How to give a reusable creature **definition** its own numbers — so every
@@ -76,7 +78,7 @@ bundle_id = "pack"
 [[entity_definition_initial_equipment]]
 entity_def_id = "pack/goblin"
 equipped_entity_def_id = "pack/scimitar"
-slot_id = "core/main_hand"
+slot_id = "example_statblock/main_hand"
 bundle_id = "pack"
 ```
 
@@ -99,7 +101,7 @@ case:
     { "contained_entity_def_id": "pack/quiver", "quantity": 1 }
   ],
   "initial_equipment": [
-    { "equipped_entity_def_id": "pack/scimitar", "slot_id": "core/main_hand" }
+    { "equipped_entity_def_id": "pack/scimitar", "slot_id": "example_statblock/main_hand" }
   ]
 }
 ```
@@ -148,7 +150,7 @@ or its seed rows.
 
 ## End-to-end proof
 
-Use a disposable world with the core baseline and
+Use a disposable world with your authored dependencies and
 [`definition-seed-statblock.toml`](./definition-seed-statblock.toml) loaded.
 Configure its connection through a standard named profile; see
 [connection resolution](../../../../docs/guides/run-and-test/cli-workflows.md#connection-resolution).

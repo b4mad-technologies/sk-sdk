@@ -14,7 +14,7 @@ import type { CanIPort } from "../can-i-tools";
 import { explore } from "../exploration";
 import { projectExplorationManifest } from "../exploration-manifest";
 import { createFileExplorationPort } from "../node/authoring/exploration";
-import { createAuthorFacingBoundTools } from "./helpers/authoring";
+import { createSpatialFixtureBoundTools } from "./helpers/authoring";
 
 const invocation = () => ({ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
 
@@ -97,7 +97,7 @@ function memoryWorkspace(): AuthorToolContext["workspace"] {
 /** The scratch workspace is shared when the context names one, so a second setup can read rows a first one wrote. */
 function setup(context: Partial<AuthorToolContext> = {}, seen: { layers?: Rows } = {}, written: { path?: string; text?: string } = {}) {
 	const workspace = context.workspace ?? memoryWorkspace();
-	const tools = createAuthorFacingBoundTools({ ...context, workspace }, invocation(), mapCapabilities(seen, written));
+	const tools = createSpatialFixtureBoundTools({ ...context, workspace }, invocation(), mapCapabilities(seen, written));
 	const tool = (name: string) => tools.find((candidate) => candidate.name === name)!;
 	const call = async (name: string, args: object) => (await tool(name).execute(`call-${name}`, args as never)).details as Details;
 	const content = async (name: string, args: object) => await tool(name).execute(`call-${name}`, args as never);

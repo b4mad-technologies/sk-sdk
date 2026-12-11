@@ -1,5 +1,7 @@
 # Dialogue prompt occurrence (which question is open, for whom)
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 ## Name
 
 `prompt-occurrence` — a typed, server-owned identity for "the question this
@@ -38,7 +40,7 @@ guess (hotbar ordering, a hard-coded id, a display-name matcher).
    (who may ask — an entity ref or tag), `open_predicate_source` (a DSL
    selector over the SPEAKER'S OWN state — `actor.stat(...)`, never
    `target.stat(...)`), `response_action_ids` (the ordered answer set),
-   `audience_kind_ref` (`core/audience/directed_trace` or `core/audience/
+   `audience_kind_ref` (`garden/audience/directed_trace` or `garden/audience/
    broadcast` — kernel-seeded, no authored row needed), `trace_window_ticks`,
    `contract_version`.
 2. **Occurrence** (`prompt_occurrence`, kernel-maintained, never client-written):
@@ -149,7 +151,7 @@ disambiguates), [`draft-then-confirm-wizard`](./draft-then-confirm-wizard.md)
 - A static prompt id with no occurrence: ABA-replayable, cannot express
   replacement or closure.
 - Authoring `audience_kind_ref` to a Rust-enumerated string instead of a
-  `core/audience/*` id or an authored `audience_kind_definition` row.
+  `garden/audience/*` id or an authored `audience_kind_definition` row.
 - Bundling a free-form, many-turns-open station (several simultaneously
   valid actions, no single "the" answer) under one `prompt_definition` —
   its at-most-once consumption would reject every response after the

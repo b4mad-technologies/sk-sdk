@@ -238,7 +238,7 @@ describe("local target applies against the dependency closure (sk-jay0.3.26.16)"
 
 describe("verb validation against a dependent local root (sk-jay0.3.26.26)", () => {
 	it("a fresh scratch's scaffolded header does not hide the root's depends_on", async () => {
-		const { createAuthorFacingBoundTools } = await import("@spellkave/author-tools");
+		const { createSpatialFixtureBoundTools: createAuthorFacingBoundTools } = await import("../../__tests__/helpers/authoring");
 		const dir = mkdtempSync(join(tmpdir(), "spellkave-scaffold-shadow-"));
 		try {
 			mkdirSync(join(dir, "rules"));
@@ -313,7 +313,7 @@ describe("verb validation against a dependent local root (sk-jay0.3.26.26)", () 
 
 describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", () => {
 	it("puts a potion into a chest in a world without NPCs", async () => {
-		const { createAuthorFacingBoundTools } = await import("@spellkave/author-tools");
+		const { createSpatialFixtureBoundTools: createAuthorFacingBoundTools } = await import("../../__tests__/helpers/authoring");
 		const dir = mkdtempSync(join(tmpdir(), "spellkave-stow-container-"));
 		try {
 			let scratch: string | null = null;
@@ -334,11 +334,11 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 				return (await checkedAuthorTool(tool).execute(name, params)).details as { ok: boolean };
 			};
 			// World epoch 3: place nodes need a registered substrate and an extent,
-			// both from the core vocabulary.
+			// explicitly authored by the test spatial fixture.
 			await run("spellkave_define_bundle", {
 				bundle_id: "cellar",
-				depends_on: ["core"],
-				default_extent_shape_id: "core/area/node_ball",
+				depends_on: [],
+				default_extent_shape_id: "cellar/area/node_ball",
 				default_extent_params_json: '{"ball_radius":0}',
 			});
 			await run("spellkave_author_place", {
@@ -425,7 +425,7 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 	});
 
 	it("still refuses a stow with neither an actor nor a container", async () => {
-		const { createAuthorFacingBoundTools } = await import("@spellkave/author-tools");
+		const { createSpatialFixtureBoundTools: createAuthorFacingBoundTools } = await import("../../__tests__/helpers/authoring");
 		const tool = createAuthorFacingBoundTools({
 			workspace: { readToml: () => null, writeToml: () => "/scratch" },
 			defaultBundle: "cellar",
@@ -439,7 +439,7 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 // keep(K2): injects a changing scratch workspace into a target with no root on disk.
 describe("scratch dependency resolution before the first flush (sk-jay0.3.26.22)", () => {
 	it("defines a bundle then references a dependency id without writing the target", async () => {
-		const { createAuthorFacingBoundTools } = await import("@spellkave/author-tools");
+		const { createSpatialFixtureBoundTools: createAuthorFacingBoundTools } = await import("../../__tests__/helpers/authoring");
 		const dir = mkdtempSync(join(tmpdir(), "spellkave-pending-deps-"));
 		try {
 			const dependency = join(dir, "srd.toml");

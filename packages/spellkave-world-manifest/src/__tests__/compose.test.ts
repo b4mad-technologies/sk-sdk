@@ -139,7 +139,7 @@ describe("compose (behavior chain builder)", () => {
 			shape: "aoe",
 			predicateSource: "d20 < 13",
 			deltaSource: "-d6",
-			areaShapeId: "core/area/node_ball",
+			areaShapeId: "aoe_blast/area/node_ball",
 			areaShapeParamsJson: '{"ball_radius": 0}',
 			aoeResource: "aoe_blast/hp",
 		};
@@ -154,7 +154,7 @@ describe("compose (behavior chain builder)", () => {
 		expect(rows.consequence_frame_writes?.[0]?.frame_write).toMatchObject({
 			ForEachActorInRadius: {
 				center_ref: "ActorSpatialRef",
-				shape_id: "core/area/node_ball",
+				shape_id: "aoe_blast/area/node_ball",
 				shape_params_json: '{"ball_radius": 0}',
 				predicate_source: "d20 < 13",
 				body: [
@@ -238,7 +238,7 @@ describe("compose (behavior chain builder)", () => {
 			expect(frameWrites?.[3]?.frame_write).toMatchObject({
 				ForEachActorInRadius: {
 					center_ref: "ActorSpatialRef",
-					shape_id: "core/area/node_ball",
+					shape_id: "srd/area/node_ball",
 					shape_params_json: '{"ball_radius": 0}',
 					predicate_source: "actor.stat('srd/death_save_successes') >= 3",
 					body: [

@@ -15,7 +15,7 @@ import type { AuthorTarget } from "../author-target";
 import type { AuthorToolContext } from "../authoring";
 import { planEntityRemoval, removalValidationDetail, removeEntityFromScratch } from "../remove-entity";
 import { createLocalAuthorTarget } from "../node/authoring/local-target.ts";
-import { createAuthorFacingBoundTools } from "./helpers/authoring";
+import { createSpatialFixtureBoundTools } from "./helpers/authoring";
 
 const invocation = () => ({ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
 
@@ -110,7 +110,7 @@ function setup(options: { target?: AuthorTarget; size?: { width: number; height:
 			return "<memory>";
 		},
 	};
-	const tools = createAuthorFacingBoundTools(
+	const tools = createSpatialFixtureBoundTools(
 		{ workspace, target: options.target },
 		invocation(),
 		capabilities(options.size),
@@ -478,7 +478,7 @@ describe("spellkave_bind_actor writes what its text states", () => {
 	});
 
 	it("resolves '$sender' to the live connection's identity when comparing logins", async () => {
-		const tools = createAuthorFacingBoundTools(
+		const tools = createSpatialFixtureBoundTools(
 			{
 				workspace: (() => {
 					let toml: string | null = null;

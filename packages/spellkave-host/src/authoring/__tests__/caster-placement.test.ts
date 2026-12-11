@@ -50,7 +50,7 @@ function fixture(liveNode: unknown, workspaceNode?: string) {
 		kind: "live",
 		resolveRef: () => true,
 		lookup: (kind) =>
-			kind === "actor_spatial_locations" ? [{ entity_key: caster, place_node_id: liveNode }] : [],
+			kind === "actor_spatial_locations" ? [{ entity_key: caster, place_node_id: liveNode }] : kind === "resource_definitions" ? [{ bundle_id: bundle, resource_definition_id: `${bundle}/value`, display_name: "Value", value_kind: "int", min_value: 0, max_value: 20, recovery_rule: "none" }] : [],
 		applyBatch: async () => {
 			throw new Error("placement checks must not apply a manifest");
 		},
@@ -83,7 +83,7 @@ describe("define_behavior caster placement boundary", () => {
 	it("uses an explicit workspace node when the live node is unavailable", async () => {
 		const f = fixture("", node);
 		const result = await f.tool.execute("explicit-caster", params);
-		expect(result).toMatchObject({ details: { ok: true } });
+		expect(result, JSON.stringify(result)).toMatchObject({ details: { ok: true } });
 		const manifest = inspectManifest(f.current() as string).manifest;
 		expect(manifest.spatial_niche_attachments).toEqual(
 			expect.arrayContaining([expect.objectContaining({ place_node_id: node })]),
@@ -103,7 +103,7 @@ describe("define_behavior caster placement boundary", () => {
 	it("uses a concrete live node", async () => {
 		const f = fixture(node);
 		const result = await f.tool.execute("placed-caster", params);
-		expect(result).toMatchObject({ details: { ok: true } });
+		expect(result, JSON.stringify(result)).toMatchObject({ details: { ok: true } });
 		const manifest = inspectManifest(f.current() as string).manifest;
 		expect(manifest.spatial_niche_attachments).toEqual(
 			expect.arrayContaining([expect.objectContaining({ place_node_id: node })]),

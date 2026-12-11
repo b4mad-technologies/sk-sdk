@@ -1,5 +1,7 @@
 # Multiattack as baked ordinals
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 ## Name
 
 `multiattack-ordinals` — Multiattack as N independent rolled ordinals in one consequence
@@ -95,7 +97,7 @@ template_id = "srd/creature/black-bear/action/multiattack/success"
 [consequence_frame_writes.frame_write.ForEachActorInRadius]
 center_ref = "TargetSpatialRef"
 predicate_source = "actor.has_tag('srd.monster') && actor.stat('srd/hp') <= 0"
-shape_id = "core/area/node_ball"
+shape_id = "garden/area/node_ball"
 shape_params_json = '{"ball_radius": 0}'
 
 [[consequence_frame_writes.frame_write.ForEachActorInRadius.body]]

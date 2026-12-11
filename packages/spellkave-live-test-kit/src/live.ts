@@ -1674,7 +1674,7 @@ function isolatedWorldModel(slug: string, options: IsolatedWorldOptions) {
 		// Callers supply the actual declared vocabulary their scene exercises.
 		capabilityIds: options.capabilityIds ?? [],
 		supportCapabilityIds: options.supportCapabilityIds ?? [],
-		bundleDeps: options.bundleDeps ?? ["core"],
+		bundleDeps: options.bundleDeps ?? [],
 		dummyHp: options.dummyHp,
 		defineCaster: options.casterDefId === undefined,
 		defineDummy: options.dummyDefId === undefined,
@@ -1739,11 +1739,58 @@ function renderIsolatedWorldManifestBody(model: ReturnType<typeof isolatedWorldM
 	const capabilities = [...model.capabilityIds, ...model.supportCapabilityIds];
 	const edgeAffordanceTemplate = capabilities.includes("srd/spell/darkness")
 		? "srd/affordance/traverse_darkness_gate"
-		: "core/affordance/traverse_open_portal";
-	return `[[place_graphs]]
+		: `${model.bundleId}/step`;
+	return `[[coordinate_kind_definitions]]
+bundle_id = "${model.bundleId}"
+coordinate_kind_id = "${model.bundleId}/local"
+encoding = "GraphLocal"
+description = "Isolated coordinates"
+[[substrate_definitions]]
+bundle_id = "${model.bundleId}"
+substrate_id = "${model.bundleId}/ground"
+coordinate_kind_id = "${model.bundleId}/local"
+description = "Isolated ground"
+[[area_shape_definitions]]
+bundle_id = "${model.bundleId}"
+shape_id = "${model.bundleId}/area/cube"
+geometry = "Cube"
+parameter_schema_json = '{"extent_m":"f32"}'
+description = "Isolated cell"
+[[pose_component_definitions]]
+bundle_id = "${model.bundleId}"
+component_id = "${model.bundleId}/elevation"
+unit = "level_index"
+description = "Isolated elevation"
+[[niche_definitions]]
+bundle_id = "${model.bundleId}"
+niche_id = "${model.bundleId}/path"
+display_name = "Path"
+description = "Isolated path"
+provider = "place"
+[[spatial_niche_attachments]]
+bundle_id = "${model.bundleId}"
+niche_id = "${model.bundleId}/path"
+place_edge_id = 0
+[[outcome_templates]]
+bundle_id = "${model.bundleId}"
+outcome_template_id = "${model.bundleId}/move"
+display_name = "Walk"
+outcome_bool = true
+movement_descriptor = "move"
+[[affordance_templates]]
+bundle_id = "${model.bundleId}"
+template_id = "${model.bundleId}/step"
+niche_id = "${model.bundleId}/path"
+capability_id = ""
+display_name = "Walk"
+predicate_bool = true
+outcome_template_id = "${model.bundleId}/move"
+range_m = 0
+[[place_graphs]]
 place_graph_id = "${model.blueprintGraphId}"
 bundle_id = "${model.bundleId}"
-substrate_id = "outdoor"
+substrate_id = "${model.bundleId}/ground"
+elevation_component_id = "${model.bundleId}/elevation"
 display_name = "Isolated Blueprint ${model.slug}"
 anchor_node_id = "${model.blueprintNodeId}"
 ${model.graphScale === undefined ? "" : `metres_per_unit = ${model.graphScale}`}
@@ -1816,7 +1863,6 @@ ${model.includeSupport ? actorCapabilities(model.supportKey, model.supportCapabi
 ${objectState(model)}
 ${casterInitialState(model)}
 
-${niche(model.bundleId, model.blueprintNodeId, "core/consequence_application")}
 ${capabilities
 	.filter((capabilityId) => capabilityId !== "core/apply_consequence")
 	.map((capabilityId) => niche(model.bundleId, model.blueprintNodeId, `capability:${capabilityId}`))
@@ -1866,14 +1912,14 @@ node_id = "${id}"
 bundle_id = "${bundleId}"
 place_graph_id = "${graphId}"
 local_id = "${localId}"
-substrate_id = "outdoor"
+substrate_id = "${bundleId}/ground"
 display_name = "Isolated Cell"
 pos_x = ${x}
 pos_y = 0
 pos_present = true
 pose_elevation = 0.0
 pose_elevation_present = true
-extent_shape_id = "core/area/cube"
+extent_shape_id = "${bundleId}/area/cube"
 extent_params_json = '{"extent_m": 0.5}'`;
 }
 

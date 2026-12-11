@@ -138,7 +138,7 @@ describe("a local removal is judged by the apply path", () => {
 
 	// keep(K2): a write target that is also a closure input would be previewed with old bytes.
 	// With core missing the fallback check still knows the dependency paths.
-	it.each([[["dep"]], [["core", "dep"]]])("refuses when the scratch file is also a dependency manifest (depends_on %j)", async (dependsOn) => {
+	it.each([[["dep"]], [["dep"]]])("refuses when the scratch file is also a dependency manifest (depends_on %j)", async (dependsOn) => {
 		const scratchPath = join(tmpdir(), `sk-remove-alias-${process.pid}-${Date.now()}.toml`);
 		const scratchRows = {
 			bundles: [header("dep", [])],

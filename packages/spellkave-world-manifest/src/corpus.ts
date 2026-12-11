@@ -25,6 +25,7 @@
 // be self-contained within `src/` (ADR-0047 D-4). All single-sourcing happens
 // at generate/CI time, not import time.
 
+import { TEST_BACKED_DOCS } from "./corpus-verification";
 import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
 	GENERATED_CORPUS_REVISION,
@@ -107,6 +108,13 @@ export interface CorpusQueryResult<T> {
 type ProseDocMeta = Omit<AuthoringDoc, "body">;
 
 const PROSE_DOCS: ProseDocMeta[] = [
+	{
+		id: "first-place",
+		title: "Your first place in an empty world",
+		kind: "guide",
+		summary: "Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player.",
+		tags: ["first", "place", "empty", "world", "start", "walk", "movement", "recipe"],
+	},
 	{
 		id: "containment-policies",
 		title: "Containment exposure and access",
@@ -950,7 +958,23 @@ function mergeCorpus(): AuthoringDoc[] {
 		}
 		byId.set(example.id, mergeAuthoringDocExample(prose, withToml));
 	}
-	return [...byId.values()];
+	return [...byId.values()].map((doc) => {
+		// Package-owned guides outside this directory retain their owner's facts.
+		const inCorpusDirectory = !doc.source_path || doc.source_path.startsWith("packages/spellkave-world-manifest/docs/");
+		if (
+			!inCorpusDirectory ||
+			(doc.publication && doc.publication.content_status !== "implemented") ||
+			doc.id === "tool-reference" || doc.toml !== undefined || TEST_BACKED_DOCS[doc.id]
+		) return doc;
+		return {
+			...doc,
+			publication: {
+				...doc.publication,
+				content_status: "unverified",
+				supported_surfaces: doc.publication?.supported_surfaces ?? ["cli", "local-mcp"],
+			},
+		};
+	});
 }
 
 const DOCS: AuthoringDoc[] = mergeCorpus();

@@ -71,12 +71,12 @@ declareTool({
 	executionMode: "parallel",
 	promptSnippet: "Query the packaged Spellkave authoring corpus or list its bounded index",
 	promptGuidelines: [
-		"Use spellkave_docs to read the relevant doc before guessing a manifest row or DSL form; doc 'onramp' starts modding, and doc 'tool-reference' lists the AUTHOR tools, with a tool name as `section` giving all its parameter tables and examples.",
+		"Read relevant docs with spellkave_docs before authoring; doc 'first-place' starts an empty world, and doc 'tool-reference' lists AUTHOR tools. Use a tool name as `section` for parameters and examples.",
 	],
 	cli: {
 		positionals: ["doc", "section"],
 		examples: [
-			{ command: "sk docs onramp", description: "open the start-here guide" },
+			{ command: "sk docs first-place", description: "open the start-here guide" },
 			{
 				command: "sk docs --query \"how do I author a spell?\"",
 				description: "search by authoring question",
@@ -86,7 +86,7 @@ declareTool({
 				description: "open one exact reference",
 			},
 			{
-				command: "sk docs --doc onramp --section \"AUTHOR path\"",
+				command: "sk docs --doc manifest-format --section \"Required header\"",
 				description: "open one section of a doc",
 			},
 			{
@@ -344,8 +344,8 @@ declareTool({
 });
 
 export const CAN_I_PARAMS = Type.Object({
-	action: Type.String({ description: "Action id, e.g. 'core/cast_mark'." }),
-	as: Type.String({ description: "Authored entity_key or numeric entity id of the body, e.g. 'core/hero'." }),
+	action: Type.String({ description: "Action id, e.g. 'garden/cast_mark'." }),
+	as: Type.String({ description: "Authored entity_key or numeric entity id of the body, e.g. 'garden/hero'." }),
 	target: Type.Union(
 		[
 			Type.String(),
@@ -402,11 +402,11 @@ declareTool({
 		positionals: ["action", "as", "target"],
 		examples: [
 			{
-				command: "sk can-i core/cast_mark --as core/hero --target core/mark",
+				command: "sk can-i garden/cast_mark --as garden/hero --target garden/mark",
 				description: "ask whether the hero may cast mark",
 			},
 			{
-				command: "sk can-i core/cast_mark --as core/bystander --target core/mark --expect refused",
+				command: "sk can-i garden/cast_mark --as garden/bystander --target garden/mark --expect refused",
 				description: "closed-door: expect a refusal",
 			},
 		],
@@ -882,13 +882,13 @@ export const PLACE_NODE_PARAMS = Type.Object({
 	extent_shape_id: Type.Optional(
 		Type.String({
 			description:
-				"Area shape of this node, e.g. 'core/area/sphere', with `extent_params_json`; omit both for none.",
+				"Area shape of this node, e.g. 'garden/area/sphere', with `extent_params_json`; omit both for none.",
 		}),
 	),
 	extent_params_json: Type.Optional(
 		Type.String({
 			description:
-				"Parameters of `extent_shape_id` as JSON, e.g. '{\"radius_m\": 2.5}' for core/area/sphere.",
+				"Parameters of `extent_shape_id` as JSON, e.g. '{\"radius_m\": 2.5}' for garden/area/sphere.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -1798,23 +1798,10 @@ const REMOVE_SOURCE_TEXT = "Remove only the instance applied by this source key;
 
 // The node_ball radius is a hop count and the sphere radius a length; neither
 // can be negative, and a hop count is whole.
-export const SHAPE_PARAMS = Type.Union([
-	Type.Object({
-		id: Type.Literal("core/area/node_ball"),
-		radius: Type.Integer({
-			minimum: 0,
-			description: "Place-graph hops from the caster's node; 0 is the caster's node only.",
-		}),
-	}, { additionalProperties: false }),
-	Type.Object({
-		id: Type.Literal("core/area/sphere"),
-		radius: Type.Number({ minimum: 0, description: "Radius in metres around the caster." }),
-	}, { additionalProperties: false }),
-], {
-	description:
-		"Area around the caster: every actor inside that passes `per_target_gate` gets the write. Omit for one " +
-		"target. Other area shapes need spellkave_write_rows.",
-});
+export const SHAPE_PARAMS = Type.Object({
+	id: Type.String({ description: "Authored area_shape_definitions id with geometry NodeBall or Sphere." }),
+	radius: Type.Number({ minimum: 0, description: "NodeBall: whole graph hops; Sphere: metres. Define the shape first." }),
+}, { additionalProperties: false, description: "Area around the caster, filtered by per_target_gate. Omit for one target." });
 
 const MODIFY_RESOURCE_EFFECT = Type.Object({
 	primitive: Type.Literal("ModifyResource"),
@@ -2231,7 +2218,7 @@ declareTool({
 					primitive: "ModifyResource",
 					resource: "aoe_blast/hp",
 					delta: "0 - 1d6",
-					shape: { id: "core/area/node_ball", radius: 0 },
+					shape: { id: "aoe_blast/area/node_ball", radius: 0 },
 					per_target_gate: "d20 < 13",
 				},
 			},
@@ -2644,7 +2631,7 @@ export const MODIFIER_PARAMS = Type.Object({
 
 /** remove_time_policy and stacking_rule: a reference by id, or the id of the row written alongside. */
 const conditionReferenceText = (row: string, field: string, fallback: string): string =>
-	`${row} id stored on the condition, default '${fallback}'; not checked by validation. With \`${field}\` set, omit it or give ` +
+	`${row} id stored on the condition, default '${fallback}', built into every world; not checked by validation. With \`${field}\` set, omit it or give ` +
 	`the same id, as another id is refused.`;
 
 export const DEFINE_CONDITION_PARAMS = Type.Object({
@@ -2850,7 +2837,7 @@ declareTool({
 // CHAIN_ROW_DESCRIPTION_TEXT are declared above spellkave_define_resource,
 // which uses them first; CHAIN_LOOKUP_TEXT above spellkave_author_place.
 const CHAIN_PREDICATE_TEXT =
-	"Bool DSL condition on the affordance, e.g. \"actor.has_capability('core/walk')\"; omit for none, " +
+	"Bool DSL condition on the affordance, e.g. \"actor.has_capability('garden/walk')\"; omit for none, " +
 	"which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs " +
 	"doc=interaction-dsl-and-world-authoring explains why.";
 const NO_CAPABILITY_GATE_TEXT =
@@ -3843,7 +3830,7 @@ export const DEFINE_BUNDLE_PARAMS = Type.Object({
 	}),
 	depends_on: Type.Array(Type.String(), {
 		description:
-			"Bundle ids this bundle depends on, e.g. ['core']; [] for none. Required: this call has no default.",
+			"Bundle ids this bundle depends on, e.g. ['terrain']; [] for none. Required: this call has no default.",
 	}),
 	display_name: Type.Optional(
 		Type.String({ description: "Header display name; defaults to bundle_id in title case." }),
@@ -3854,14 +3841,14 @@ export const DEFINE_BUNDLE_PARAMS = Type.Object({
 	default_extent_shape_id: Type.Optional(
 		Type.String({
 			description:
-				"Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'core/area/cube'. " +
+				"Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'garden/area/cube'. " +
 				"Without it, every place node of the bundle needs its own extent.",
 		}),
 	),
 	default_extent_params_json: Type.Optional(
 		Type.String({
 			description:
-				"Parameters for default_extent_shape_id as a JSON string, e.g. '{\"extent_m\": 9}' for 'core/area/cube'.",
+				"Parameters for default_extent_shape_id as a JSON string, e.g. '{\"extent_m\": 9}' for 'garden/area/cube'.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -3873,8 +3860,8 @@ declareTool({
 	label: "Define Bundle",
 	description:
 		"Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. " +
-		"Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; " +
-		"use this tool for other values, such as depends_on [] for a bundle that does not build on core. " +
+		"Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on []; " +
+		"use this tool to name dependencies and spatial defaults. " +
 		"It does not change which bundle later writes go to. " +
 		"Only fatal validation findings block the save. " +
 		"The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.",

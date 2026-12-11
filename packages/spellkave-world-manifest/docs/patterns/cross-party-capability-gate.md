@@ -28,6 +28,8 @@ the bearer's own facts silently fails closed (`has_capability` → false).
   Invisibility from the condition) is therefore false. Keep counter-capability
   reads on the actor, as the shipped gates below do.
 
+The remove policy and stacking discipline used below are built into every world.
+
 ## Solution
 
 1. **Kernel (already shipped):**

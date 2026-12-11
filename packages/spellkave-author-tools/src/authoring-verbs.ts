@@ -27,7 +27,7 @@ import { EXPLORATION_ARGUMENT_REASONS, explore } from "./exploration";
 //      removed again when the two placement tools merged into spellkave_place,
 //      which places at one node per call.
 //   ② EVERY write verb now self-scaffolds a `[[bundles]]` header the first time
-//      it sees a new `bundle` (idempotent, `depends_on: ["core"]`) — a truly
+//      it sees a new `bundle` (idempotent, `depends_on: []`) — a truly
 //      EMPTY workspace needs no `spellkave_write_manifest_toml` pre-seed call
 //      any more. A new micro-verb, `spellkave_define_resource`, authors a bare
 //      `resource_definitions` row (the scaffolding step actor placement's
@@ -191,7 +191,6 @@ import {
 	ROW_KIND_STORAGE_KEY,
 	refTagOutboundRefs,
 	renderSchemaManifest,
-	shape_params_json,
 	validateManifestToml,
 } from "@spellkave/world-manifest/tooling";
 import type { Static } from "typebox";
@@ -396,13 +395,11 @@ function requireManifest(context: AuthorToolContext): Record<string, unknown> {
 /*
  * Idempotently ensure `bundleId` has a `[[bundles]]` header row — FIX②b
  * (#1968): every write verb self-scaffolds so authoring can start from a
- * genuinely EMPTY workspace. Mirrors what a host's scratch-shape guard expects
- * (e.g. a guard for a scratch bundle): a `depends_on` including
- * `"core"`; the schema directive itself is supplied by the render path, not
- * this function. Returns rows ADDED (0 when the header already exists).
+ * genuinely EMPTY workspace with no dependencies. The schema directive is
+ * supplied by the render path, not this function. Returns rows ADDED (0 when the header already exists).
  */
 
-/** Ensure a metadata namespace exists (offline bundles lack core registrations). */
+/** Ensure a metadata namespace exists (fresh bundles need explicit registrations). */
 function ensureMetadataNamespace(
 	manifest: Record<string, unknown>,
 	bundleId: string,
@@ -427,7 +424,7 @@ const scaffoldBundleDescription = (bundleId: string): string =>
 /*
  * Drop the scaffolded `[[bundles]]` rows whose bundle the target already
  * defines (sk-jay0.3.26.16). The scaffold only lets a fresh scratch render;
- * flushed as-is, its `depends_on = ["core"]` header would replace the
+ * flushed as-is, its `depends_on = []` header would replace the
  * target's own authored bundle row by key. A deliberate `define_bundle` row
  * carries no scaffold description and is always kept.
  */
@@ -480,29 +477,27 @@ export function withoutRedundantScaffoldBundles(toml: string, target: AuthorTarg
 	return renderSchemaManifest({ ...manifest, bundles: kept });
 }
 
-/** Refuse core-dependent defaults before staging or dispatch in a live world. */
+/** Refuse unresolved authored dependencies before dispatch to a live world. */
 export function assertLiveScaffoldPrerequisites(
 	manifest: Record<string, unknown>,
 	target: AuthorTarget | undefined,
 ): void {
 	if (target?.kind !== "live") return;
-	const missing = stringRows(manifest, "bundles").find((row) =>
-		isScaffoldBundleRow(row) && row.bundle_id !== "core" &&
-		!target.resolveRef("bundles", String(row.bundle_id)),
-	);
-	if (!missing || target.resolveRef("bundles", "core") ||
-		stringRows(manifest, "bundles").some((row) => row.bundle_id === "core")) return;
-	throw new Error(
-		"Auto-scaffolding requires bundle 'core', which is absent from the live world. " +
-		`Start a foundational bundle with spellkave_define_bundle using bundle_id='${missing.bundle_id}' and depends_on=[]; ` +
-		"define its spatial vocabulary explicitly before authoring places, or load core first.",
-	);
+	const incoming = withTargetBundleRows(stringRows(manifest, "bundles"), target);
+	const supplied = new Set(incoming.map((row) => row.bundle_id));
+	for (const row of incoming) {
+		const dependencies = Array.isArray(row.depends_on) ? row.depends_on : [];
+		for (const dependency of dependencies) {
+			if (typeof dependency !== "string" || supplied.has(dependency) || target.resolveRef("bundles", dependency)) continue;
+			throw new Error(
+				`Bundle '${row.bundle_id}' depends on bundle '${dependency}', which is absent from the live world. ` +
+				"Apply that dependency first, include it in this delta, or remove it from depends_on if unused. Nothing was applied.",
+			);
+		}
+	}
 }
 
-/** Core area shape a scaffolded bundle's place nodes default to (world epoch 3). */
-const SCAFFOLD_DEFAULT_EXTENT_SHAPE_ID = "core/area/node_ball";
-const SCAFFOLD_DEFAULT_EXTENT_PARAMS_JSON = '{"ball_radius":0}';
-/** Core pose component the verbs' inline node elevations are expressed in (MF-VAL-415). */
+/** Pose component required by author_place's inline node elevations. */
 const SCAFFOLD_ELEVATION_COMPONENT_ID = "elevation";
 
 /** Both targets expose owner rows and bundle headers via lookup; validate-wasm
@@ -601,18 +596,8 @@ function ensureBundleScaffold(manifest: Record<string, unknown>, bundleId: strin
 		display_name: titleCase(bundleId),
 		author: "spellkave-verb-tools",
 		version: "1.0.0",
-		// World epoch 3 refuses dependency cycles, so `core` never depends on itself.
-		depends_on: bundleId === "core" ? [] : ["core"],
+		depends_on: [],
 		description: scaffoldBundleDescription(bundleId),
-		// World epoch 3 (MF-VAL-400): every place node needs an explicit or a
-		// bundle-default extent. The scaffold defaults to the core node ball of
-		// radius 0, i.e. the node itself.
-		...(bundleId === "core"
-			? {}
-			: {
-					default_extent_shape_id: SCAFFOLD_DEFAULT_EXTENT_SHAPE_ID,
-					default_extent_params_json: SCAFFOLD_DEFAULT_EXTENT_PARAMS_JSON,
-				}),
 		// tag-vocabulary-declaration change: a scaffolded bundle owns its own
 		// bundle-id dot-namespace by default (`docs/data-model-concepts/
 		// tagging.md`'s `<bundle_id>.*` convention) — this is what lets the
@@ -912,9 +897,7 @@ function referencedResponseActionIds(manifest: Record<string, unknown>): Set<str
 /**
  * World epoch 3 (MF-VAL-101) requires each definition's bundle to be
  * registered in the validated manifest. Rows borrowed from the target bring
- * their owner's bundle row into the validation-only view. `core` is left out:
- * a bundle row named `core` would replace the validator's built-in core
- * vocabulary.
+ * their owner's actual bundle row into the validation-only view.
  */
 function withBorrowedOwnerBundles(
 	augmented: Record<string, unknown>,
@@ -927,7 +910,7 @@ function withBorrowedOwnerBundles(
 		if (kind === "bundles" || !Array.isArray(rows) || rows === manifest[kind]) continue;
 		for (const row of rows as Record<string, unknown>[]) {
 			const owner = row?.bundle_id;
-			if (typeof owner === "string" && owner !== "" && owner !== "core" && !present.has(owner))
+			if (typeof owner === "string" && owner !== "" && !present.has(owner))
 				owners.add(owner);
 		}
 	}
@@ -960,7 +943,6 @@ function withBorrowedOwnerBundles(
 		.filter(
 			(row) =>
 				typeof row.bundle_id === "string" &&
-				row.bundle_id !== "core" &&
 				!present.has(row.bundle_id) &&
 				reachable.has(row.bundle_id),
 		)
@@ -978,7 +960,7 @@ function augmentForValidation(
 	const augmented: Record<string, unknown> = { ...manifest };
 	// A verb-scaffolded header never shadows a bundle the target already defines
 	// (sk-jay0.3.26.26): validate with the target's own row, so the
-	// cross-bundle checks see its real depends_on, not the scaffold's ["core"].
+	// cross-bundle checks see its real depends_on, not the scaffold's empty dependency list.
 	const incomingBundles = withTargetBundleRows(stringRows(manifest, "bundles"), target);
 	if (incomingBundles.length > 0) augmented.bundles = incomingBundles;
 	const localAugmentActive = target.kind === "local";
@@ -1317,7 +1299,6 @@ function commitOrReport(
 	const target = resolveAuthorTarget(context.target);
 	let diagnostics: Diagnostic[];
 	try {
-		assertLiveScaffoldPrerequisites(manifest, target);
 		assertModifierTargetAdmission(manifest, target, toolName);
 		diagnostics = validateScratchAgainstTarget(manifest, target, toml);
 	} catch (error) {
@@ -4688,19 +4669,25 @@ function checkBehaviorEffect(
  * The `ActorBehavior` fields of one effect primitive. `clusterRows` picks its row
  * shape from `shape`; fields a shape does not read are left out or set to "".
  */
-function behaviorEffectFields(effect: DefineBehaviorParams["effect"]): Partial<ActorBehavior> {
+function behaviorEffectFields(effect: DefineBehaviorParams["effect"], manifest: Record<string, unknown>, target?: AuthorTarget, db?: AuthorSnapshotDb): Partial<ActorBehavior> {
 	switch (effect.primitive) {
 		case "ModifyResource":
 			if (effect.shape !== undefined) {
-				// The area shape: a ForEachActorInRadius body over every actor in `shape`,
-				// gated per actor.
+				const definition = stringRows(manifest, "area_shape_definitions").find(row => row.shape_id === effect.shape!.id)
+					?? target?.lookup("area_shape_definitions").find(row => row.shape_id === effect.shape!.id)
+					?? (db ? legacyLiveRows(db, "area_shape_definitions").find(row => row.shape_id === effect.shape!.id) : undefined);
+				const geometry = definition?.geometry;
+				if (geometry !== "NodeBall" && geometry !== "Sphere")
+					throw behaviorRefusal("effect.shape.id must resolve to an authored NodeBall or Sphere shape; define it with spellkave_write_rows first", "effect.shape.id");
+				if (geometry === "NodeBall" && !Number.isInteger(effect.shape.radius))
+					throw behaviorRefusal("NodeBall radius must be a whole number", "effect.shape.radius");
 				return {
 					shape: "aoe",
 					predicateSource: effect.per_target_gate ?? "",
 					// biome-ignore lint/style/noNonNullAssertion: checked in checkBehaviorEffect.
 					deltaSource: effect.delta!,
 					areaShapeId: effect.shape.id,
-					areaShapeParamsJson: shape_params_json(effect.shape.id, JSON.stringify(effect.shape.radius)),
+					areaShapeParamsJson: `{"${geometry === "NodeBall" ? "ball_radius" : "radius_m"}": ${geometry === "Sphere" ? effect.shape.radius.toFixed(1) : effect.shape.radius}}`,
 					// biome-ignore lint/style/noNonNullAssertion: checked in checkBehaviorEffect.
 					aoeResource: effect.resource!,
 				};
@@ -4888,7 +4875,7 @@ export const defineBehaviorToolDef = defineTool({
 				? { communicationSpeechActId: params.communication_speech_act_id }
 				: {}),
 			...(params.observation ? { observation: params.observation } : {}),
-			...behaviorEffectFields(effect),
+			...behaviorEffectFields(effect, manifest, authorTarget, db),
 			caster: primaryGrantTo,
 			casterNode,
 			selfEligible: effect.primitive === "Clock" || targetMode === "self",
@@ -6946,10 +6933,7 @@ export const writeRowsToolDef = defineTool({
 		const bundle = requireWriteBundle(context, params.bundle, WRITE_ROWS_TOOL);
 		const manifest = requireManifest(context);
 		// `kind === "bundles"`: the caller IS authoring the `[[bundles]]` header
-		// itself (e.g. a foundational bundle like `core`, whose `depends_on` must
-		// be `[]` — `ensureBundleScaffold`'s generic scaffold always sets
-		// `depends_on: ["core"]`, which is wrong for `core` itself and would
-		// double-insert a conflicting header before this call's own row lands).
+		// itself. Do not insert a default header before the caller's own row.
 		// Skip the auto-scaffold in exactly this one case; every other kind keeps
 		// the same self-scaffolding behavior every other write verb has.
 		// `spellkave_define_bundle` (11a, below) is the DELIBERATE first-class
@@ -7054,7 +7038,7 @@ export const defineBundleToolDef = defineTool({
 		display_name: "spellkave-srd-probe",
 		author: "spellkave",
 		version: "0.1.0",
-		depends_on: ["core"],
+		depends_on: [],
 		description: "SRD 5.2 conformance probe content bundle.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_BUNDLE_PARAMS>) => {

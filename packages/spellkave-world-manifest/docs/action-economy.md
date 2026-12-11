@@ -1,5 +1,7 @@
 # Action economy: channels, boundaries, and fiction time
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 Spellkave meters an action in **fiction milliseconds**. A channel is an
 authored per-round pool, not a count of named actions: an action or affordance
 chooses a channel with `spends_channel`, and its `cost_time_ms` draws time from
@@ -10,7 +12,7 @@ that pool.
 Declare the named boundary first, then the channel which refreshes on it. The
 engine fires `turn_start` and `turn_end` both for session rotation and, outside
 a session, on fiction-time window rollover; other declared boundaries are
-available to authored `FireBoundary` consequences. Either core boundary works
+available to authored `FireBoundary` consequences. Either declared boundary works
 as a `resets_on` target in both modes.
 
 ```toml
