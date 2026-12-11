@@ -102,6 +102,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`MemoryEntityView`](#export-memoryentityview)
 - [`MemoryEntry`](#export-memoryentry)
 - [`NOTE_DOC_GAP_TOOL`](#export-note_doc_gap_tool)
+- [`NO_WRITE_BUNDLE_MESSAGE`](#export-no_write_bundle_message)
 - [`PLACED_INSTANCE_READ_TOOLS`](#export-placed_instance_read_tools)
 - [`PLACE_TOOL`](#export-place_tool)
 - [`QUERY_LIST_PREFERRED_FIELDS`](#export-query_list_preferred_fields)
@@ -220,6 +221,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`renderScene`](#export-renderscene)
 - [`renderSceneToolDef`](#export-renderscenetooldef)
 - [`repoRoot`](#export-reporoot)
+- [`requireWriteBundle`](#export-requirewritebundle)
 - [`resolveAuthorTarget`](#export-resolveauthortarget)
 - [`resolveAuthoredEntityId`](#export-resolveauthoredentityid)
 - [`resolveDocsResult`](#export-resolvedocsresult)
@@ -246,6 +248,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`validateManifestToml`](#export-validatemanifesttoml)
 - [`withoutRedundantScaffoldBundles`](#export-withoutredundantscaffoldbundles)
 - [`worldRowSnapshotAccessors`](#export-worldrowsnapshotaccessors)
+- [`writeBundle`](#export-writebundle)
 - [`writeRowsToolDef`](#export-writerowstooldef)
 
 ## Export declarations
@@ -916,7 +919,7 @@ const DEFINE_BEHAVIOR_TOOL = "spellkave_define_behavior";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author (or upsert) the workspace's own `[[bundles]]` header row DELIBERATELY — the first-class alternative to every other write verb's silent `depends_on: ["core"]` auto-scaffold, named by srd-cc executable finding #8 (ledger/findings.md). `depends_on` is REQUIRED and explicit (pass [] for a foundational bundle) — there is no default, unlike the casual auto-scaffold. #1968 workspace idempotency: re-authoring the SAME `bundle_id` REPLACES the header row (changed params land; an unchanged re-run is a no-op). Does NOT touch `context.defaultBundle` — combine this verb with a host-side `context.defaultBundle` set to the same id so later calls omit `bundle`. The generic spellkave_write_rows escape hatch (kind: "bundles") remains available for raw row access.
+Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Other write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
 
 ```ts
 const DEFINE_BUNDLE_TOOL = "spellkave_define_bundle";
@@ -1859,6 +1862,18 @@ Record a discrepancy between what the modding docs implied and what the validato
 const NOTE_DOC_GAP_TOOL = "spellkave_note_doc_gap";
 ```
 
+<a id="export-no_write_bundle_message"></a>
+
+### `NO_WRITE_BUNDLE_MESSAGE`
+
+[Source](../../../packages/spellkave-author-tools/src/write-bundle.ts)
+
+The refusal when neither the call nor the host names a write bundle.
+
+```ts
+const NO_WRITE_BUNDLE_MESSAGE: string;
+```
+
 <a id="export-placed_instance_read_tools"></a>
 
 ### `PLACED_INSTANCE_READ_TOOLS`
@@ -2704,6 +2719,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     description: import("typebox").TOptional<import("typebox").TString>;
     bundle: import("typebox").TOptional<import("typebox").TString>;
 }>, {
+    bundle: string;
     binding_ids: string[];
     scripted: boolean;
     ok: boolean;
@@ -2712,6 +2728,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     authority?: undefined;
 } | {
     ok: boolean;
+    bundle: string;
     binding_ids: string[];
     scripted: boolean;
     authority: string;
@@ -2723,6 +2740,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     detail?: string;
     code?: string;
     retryable?: boolean;
+    bundle?: undefined;
     scripted?: undefined;
     authority?: undefined;
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4345,6 +4363,7 @@ extent.
 
 ```ts
 function grantRole(context: AuthorToolContext, input: GrantInput): Promise<{
+    bundle: string;
     binding_ids: string[];
     scripted: boolean;
     ok: boolean;
@@ -4353,6 +4372,7 @@ function grantRole(context: AuthorToolContext, input: GrantInput): Promise<{
     authority?: undefined;
 } | {
     ok: boolean;
+    bundle: string;
     binding_ids: string[];
     scripted: boolean;
     authority: string;
@@ -4364,6 +4384,7 @@ function grantRole(context: AuthorToolContext, input: GrantInput): Promise<{
     detail?: string;
     code?: string;
     retryable?: boolean;
+    bundle?: undefined;
     scripted?: undefined;
     authority?: undefined;
 }>;
@@ -4385,6 +4406,7 @@ const grantRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolConte
     description: import("typebox").TOptional<import("typebox").TString>;
     bundle: import("typebox").TOptional<import("typebox").TString>;
 }>, {
+    bundle: string;
     binding_ids: string[];
     scripted: boolean;
     ok: boolean;
@@ -4393,6 +4415,7 @@ const grantRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolConte
     authority?: undefined;
 } | {
     ok: boolean;
+    bundle: string;
     binding_ids: string[];
     scripted: boolean;
     authority: string;
@@ -4404,6 +4427,7 @@ const grantRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolConte
     detail?: string;
     code?: string;
     retryable?: boolean;
+    bundle?: undefined;
     scripted?: undefined;
     authority?: undefined;
 }, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
@@ -4881,6 +4905,18 @@ Resolve the repo root from this module's location (package is 3 dirs deep).
 function repoRoot(_filesystem: FilesystemPort): string;
 ```
 
+<a id="export-requirewritebundle"></a>
+
+### `requireWriteBundle`
+
+[Source](../../../packages/spellkave-author-tools/src/write-bundle.ts)
+
+Like `writeBundle`, but refuses with `${toolName}: ${NO_WRITE_BUNDLE_MESSAGE}` when there is none.
+
+```ts
+function requireWriteBundle(context: Pick<AuthorToolContext, "defaultBundle">, provided: string | undefined, toolName: string): string;
+```
+
 <a id="export-resolveauthortarget"></a>
 
 ### `resolveAuthorTarget`
@@ -5273,6 +5309,18 @@ Private table names are snapshot inputs, never subscription queries.
 
 ```ts
 function worldRowSnapshotAccessors(publisherTables: readonly string[]): string[];
+```
+
+<a id="export-writebundle"></a>
+
+### `writeBundle`
+
+[Source](../../../packages/spellkave-author-tools/src/write-bundle.ts)
+
+The call's bundle, else the host's default write bundle, else undefined.
+
+```ts
+function writeBundle(context: Pick<AuthorToolContext, "defaultBundle">, provided: string | undefined): string | undefined;
 ```
 
 <a id="export-writerowstooldef"></a>

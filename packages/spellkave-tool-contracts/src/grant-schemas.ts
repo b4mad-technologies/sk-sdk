@@ -1,5 +1,6 @@
 import { DECIMAL_ID_PATTERN } from "@spellkave/world-model";
 import { Type } from "typebox";
+import { WRITE_BUNDLE_DEFAULT_TEXT } from "./bundle-text";
 import { declareTool } from "./declare-tool";
 export const GRANT_ROLE_TOOL = "spellkave_grant_role";
 export const REVOKE_ROLE_TOOL = "spellkave_revoke_role";
@@ -12,7 +13,13 @@ export const GRANT_ROLE_PARAMS = Type.Object({
 	extent: Type.String(),
 	expires_at_tick: Type.Optional(Type.String({ pattern: DECIMAL_ID_PATTERN })),
 	description: Type.Optional(Type.String()),
-	bundle: Type.Optional(Type.String()),
+	bundle: Type.Optional(
+		Type.String({
+			description:
+				"Bundle that owns the role binding row a scratch or local-target grant writes; a live grant ignores it. " +
+				WRITE_BUNDLE_DEFAULT_TEXT,
+		}),
+	),
 }, { additionalProperties: false });
 
 declareTool({

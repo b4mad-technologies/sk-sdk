@@ -9,7 +9,7 @@
 	"properties": {
 		"bundle_id": {
 			"type": "string",
-			"description": "bundles.bundle_id — the bundle's own id (e.g. 'srd', 'core'). This verb authors the [[bundles]] header row itself, so there is no separate `bundle` scoping param the way other define_* verbs have: the row being defined IS the bundle.",
+			"description": "Id of the bundle whose header this call writes, e.g. 'aoe_blast'.",
 			"x-source": "derived"
 		},
 		"depends_on": {
@@ -18,37 +18,37 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "bundles.depends_on — REQUIRED and explicit on purpose (srd-cc executable finding #8): deliberateness is the whole point of this verb over the auto-scaffold every other write verb falls back to (which silently defaults to ['core']). Pass [] for a foundational, drop-in-identity bundle (mirroring core's own depends_on = []), or the real dependency list otherwise.",
+			"description": "Bundle ids this bundle depends on, e.g. ['core']; [] for none. Required: this call has no default.",
 			"x-source": "derived"
 		},
 		"display_name": {
 			"type": "string",
-			"description": "bundles.display_name. Omit to derive a title-cased `bundle_id` (#1968 smart default).",
+			"description": "Header display name; defaults to bundle_id in title case.",
 			"x-source": "derived"
 		},
 		"version": {
 			"type": "string",
-			"description": "bundles.version (default '1.0.0').",
+			"description": "Header version; defaults to '1.0.0'.",
 			"x-source": "derived"
 		},
 		"author": {
 			"type": "string",
-			"description": "bundles.author (default 'spellkave-verb-tools').",
+			"description": "Header author; defaults to 'spellkave-verb-tools'.",
 			"x-source": "derived"
 		},
 		"description": {
 			"type": "string",
-			"description": "Sets the generated bundles row's own `description` column.",
+			"description": "Header description.",
 			"x-source": "derived"
 		},
 		"default_extent_shape_id": {
 			"type": "string",
-			"description": "bundles.default_extent_shape_id (place-node-extent D-2): the shape a place_node in this bundle resolves its extent from when it authors none of its own (an area_shape_definition.shape_id reference, e.g. 'core/area/cube'). Omit to leave the bundle without a default — every place_node then MUST author its own explicit extent or fail admission.",
+			"description": "Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'core/area/cube'. Without it, every place node of the bundle needs its own extent.",
 			"x-source": "derived"
 		},
 		"default_extent_params_json": {
 			"type": "string",
-			"description": "bundles.default_extent_params_json — the params_json paired with default_extent_shape_id (e.g. '{\"extent_m\": 9}' for core/area/cube). Only meaningful alongside default_extent_shape_id.",
+			"description": "Parameters for default_extent_shape_id as a JSON string, e.g. '{\"extent_m\": 9}' for 'core/area/cube'.",
 			"x-source": "derived"
 		}
 	},

@@ -199,6 +199,7 @@ import { Check, Errors } from "typebox/value";
 import type { AuthorSnapshotDb } from "./author-target";
 import { type AuthorTarget, resolveAuthorTarget } from "./author-target";
 import type { AuthorToolContext, AuthorToolResult } from "./authoring";
+import { requireWriteBundle } from "./write-bundle.ts";
 import { defineTool } from "./tool-registry.ts";
 
 /**
@@ -277,29 +278,6 @@ function currentDb(context: AuthorToolContext): AuthorSnapshotDb | undefined {
 	} catch {
 		return undefined;
 	}
-}
-
-/**
- * #1968 verb-UX round smart default (bundle_id from context): resolve a write
- * verb's `bundle` — the CALL's own `params.bundle` always wins; falling back
- * to `context.defaultBundle` (a value or a thunk, mirroring `context.db`/
- * `context.target`) only when the caller omits it. Throws naming `bundle` as
- * the offending param when NEITHER is set — never silently authors under an
- * empty-string bundle_id.
- */
-function resolveBundle(
-	context: AuthorToolContext,
-	provided: string | undefined,
-	toolName: string,
-): string {
-	if (provided !== undefined) return provided;
-	const fallback =
-		typeof context.defaultBundle === "function" ? context.defaultBundle() : context.defaultBundle;
-	if (fallback !== undefined) return fallback;
-	throw new Error(
-		`${toolName}: \`bundle\` is required — no per-call value was given and no context.defaultBundle is ` +
-			"wired for this session. The offending param is `bundle`.",
-	);
 }
 
 /**
@@ -1383,12 +1361,21 @@ function commitOrReport(
 	}
 	const warningNote =
 		mapped.length > 0 ? ` (${mapped.length} non-blocking warning(s) — see diagnostics)` : "";
+	// Writes name the bundle they wrote to (`extra.bundle`, or `extra.bundles`
+	// when write_rows wrote rows of several) in the text too, since some hosts
+	// show the model only the text.
+	const destination =
+		typeof extra?.bundle === "string"
+			? `bundle '${extra.bundle}' in the scratch workspace`
+			: Array.isArray(extra?.bundles)
+				? `bundles ${(extra.bundles as string[]).map((id) => `'${id}'`).join(", ")} in the scratch workspace`
+				: "the scratch workspace";
 	const replacedNote = rowsReplaced > 0 ? ` (${rowsReplaced} replaced a pre-existing row)` : "";
 	return {
 		content: [
 			{
 				type: "text",
-				text: `VALID — ${rowsAdded} row(s) merged into the scratch bundle${replacedNote}${warningNote}.`,
+				text: `VALID — ${rowsAdded} row(s) merged into ${destination}${replacedNote}${warningNote}.`,
 			},
 		],
 		details: {
@@ -2652,6 +2639,7 @@ async function setPlaceGraphOrigin(
 		AUTHOR_PLACE_TOOL,
 		(d) => (d.path.includes(graphId) ? "origin_cell_res10" : undefined),
 		{
+			bundle,
 			place_graph_id: graphId,
 			origin_cell_res10: cells.cell_res10,
 			origin_cell_res7: cells.cell_res7,
@@ -2674,7 +2662,7 @@ export const authorPlaceToolDef = defineTool({
 			"Blast arena: center holds the caster + targets, fringe proves the radius-0 boundary.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof AUTHOR_PLACE_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, AUTHOR_PLACE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, AUTHOR_PLACE_TOOL);
 		const manifest = requireManifest(context);
 		if (params.place_graph_id !== undefined) {
 			return setPlaceGraphOrigin(context, manifest, bundle, params);
@@ -2824,6 +2812,7 @@ export const authorPlaceToolDef = defineTool({
 					? "nodes"
 					: undefined,
 			{
+				bundle,
 				place_graph_id: graphId,
 				layout: layoutSummary,
 				edges: edges.map(([from, to]) => `${from}—${to}`),
@@ -3036,7 +3025,7 @@ export const placeToolDef = defineTool({
 	run: async (context: AuthorToolContext, params: Static<typeof PLACE_PARAMS>) => {
 		const toolName = PLACE_TOOL;
 		const withActor = params.as === "actor";
-		const bundle = resolveBundle(context, params.bundle, toolName);
+		const bundle = requireWriteBundle(context, params.bundle, toolName);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		let rowsReplaced = 0;
@@ -3199,6 +3188,7 @@ export const placeToolDef = defineTool({
 			toolName,
 			(d) => (entityKeys.some((k) => d.path.includes(k)) ? "entity_def/at" : undefined),
 			{
+				bundle,
 				entity_keys: entityKeys,
 				...(tagCapabilityGrantDiagnostics.length > 0
 					? { tag_capability_grants: tagCapabilityGrantDiagnostics }
@@ -3218,7 +3208,7 @@ export const linkPlacesToolDef = defineTool({
 		description: "The inn's front door.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof LINK_PLACES_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, LINK_PLACES_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, LINK_PLACES_TOOL);
 		const manifest = requireManifest(context);
 		const from = params.from.trim();
 		const to = params.to.trim();
@@ -3303,6 +3293,7 @@ export const linkPlacesToolDef = defineTool({
 			LINK_PLACES_TOOL,
 			() => undefined,
 			{
+				bundle,
 				edge_keys: edgeKeys,
 				cross_graph: crossGraph,
 				substrate_crossing: crossing,
@@ -3520,7 +3511,7 @@ export const setMovementDefaultToolDef = defineTool({
 	contract: SET_MOVEMENT_DEFAULT_TOOL,
 	schema: SET_MOVEMENT_DEFAULT_PARAMS,
 	run: async (context: AuthorToolContext, params: Static<typeof SET_MOVEMENT_DEFAULT_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, SET_MOVEMENT_DEFAULT_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, SET_MOVEMENT_DEFAULT_TOOL);
 		const manifest = requireManifest(context);
 		const db = currentDb(context);
 		const target = resolveAuthorTarget(context.target);
@@ -3576,7 +3567,7 @@ export const setMovementDefaultToolDef = defineTool({
 				return undefined;
 			},
 			{
-				bundle_id: bundle,
+				bundle,
 				place_graph_id: placeGraphId,
 				mode_id: modeId,
 				affordance_template_id: params.affordance_template_id,
@@ -3619,7 +3610,7 @@ export const attachMapLayerToolDef = defineTool<
 		const map = capabilities?.node?.map;
 		if (map === undefined)
 			throw new Error("spellkave_attach_map_layer requires Node map capability.");
-		const bundle = resolveBundle(context, params.bundle, ATTACH_MAP_LAYER_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, ATTACH_MAP_LAYER_TOOL);
 		const manifest = requireManifest(context);
 		const graphId = params.place_graph_id.trim();
 		if (!stringRows(manifest, "place_graphs").some((r) => r.place_graph_id === graphId)) {
@@ -3750,6 +3741,7 @@ export const attachMapLayerToolDef = defineTool<
 			ATTACH_MAP_LAYER_TOOL,
 			() => undefined,
 			{
+				bundle,
 				map_layer_id: layerId,
 				place_graph_id: graphId,
 				asset_module: assetModule,
@@ -3851,7 +3843,7 @@ export const bindActorToolDef = defineTool({
 				`${BIND_ACTOR_TOOL}: privileged capabilities require spellkave_grant_role with an explicit role and extent`,
 			);
 		}
-		const bundle = resolveBundle(context, params.bundle, BIND_ACTOR_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, BIND_ACTOR_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		let rowsReplaced = 0;
@@ -3906,7 +3898,7 @@ export const bindActorToolDef = defineTool({
 			rowsReplaced,
 			BIND_ACTOR_TOOL,
 			(d) => (d.path.includes(params.entity_key) ? "entity_key" : undefined),
-			{ entity_key: params.entity_key },
+			{ bundle, entity_key: params.entity_key },
 		);
 	},
 });
@@ -3920,7 +3912,7 @@ export const tagEntityToolDef = defineTool({
 		tags: ["faction:heroes"],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof TAG_ENTITY_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, TAG_ENTITY_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, TAG_ENTITY_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		let rowsReplaced = 0;
@@ -3979,6 +3971,7 @@ export const tagEntityToolDef = defineTool({
 			TAG_ENTITY_TOOL,
 			(d) => (d.path.includes(params.entity_key) ? "entity_key" : undefined),
 			{
+				bundle,
 				entity_key: params.entity_key,
 				mode,
 				...(tagCapabilityGrantDiagnostics.length > 0
@@ -4048,7 +4041,7 @@ export const equipItemToolDef = defineTool({
 		slot_id: "aoe_blast/slot/main_hand",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof EQUIP_ITEM_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, EQUIP_ITEM_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, EQUIP_ITEM_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		let rowsReplaced = 0;
@@ -4118,6 +4111,7 @@ export const equipItemToolDef = defineTool({
 							? "actor_entity_key"
 							: undefined,
 			{
+				bundle,
 				actor_entity_key: params.actor_entity_key,
 				item_entity_key: params.item_entity_key,
 				slot_id: params.slot_id,
@@ -4135,7 +4129,7 @@ export const stowItemToolDef = defineTool({
 		item_entity_key: "aoe_blast/lever",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof STOW_ITEM_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, STOW_ITEM_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, STOW_ITEM_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		let rowsReplaced = 0;
@@ -4221,7 +4215,7 @@ export const stowItemToolDef = defineTool({
 					: d.path.includes(containerEntityKey)
 						? "container_entity_key"
 						: undefined,
-			{ item_entity_key: params.item_entity_key, container_entity_key: containerEntityKey },
+			{ bundle, item_entity_key: params.item_entity_key, container_entity_key: containerEntityKey },
 		);
 	},
 });
@@ -4239,7 +4233,7 @@ export const defineResourceToolDef = defineTool({
 		initial_value: 30,
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_RESOURCE_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_RESOURCE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_RESOURCE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 
@@ -4285,7 +4279,7 @@ export const defineResourceToolDef = defineTool({
 					{ kind: "resource_definitions", rows: [resourceRow], param: "id", isArray: false },
 					{ kind: "resource_definition_tag", rows: tagGroup, param: "tags", isArray: true },
 				]),
-			{ resource_definition_id: resourceId },
+			{ bundle, resource_definition_id: resourceId },
 		);
 	},
 });
@@ -4726,7 +4720,7 @@ export const defineBehaviorToolDef = defineTool({
 	contract: DEFINE_BEHAVIOR_TOOL,
 	schema: DEFINE_BEHAVIOR_PARAMS,
 	run: async (context: AuthorToolContext, params: DefineBehaviorParams) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_BEHAVIOR_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_BEHAVIOR_TOOL);
 		const manifest = requireManifest(context);
 		const db = currentDb(context);
 		const authorTarget = resolveAuthorTarget(context.target);
@@ -5030,7 +5024,7 @@ export const defineBehaviorToolDef = defineTool({
 				if (mentions(effect.per_target_gate)) return "effect.per_target_gate";
 			}
 			return "effect";
-		});
+		}, { bundle });
 	},
 });
 
@@ -5101,7 +5095,7 @@ export const defineEntityTypeToolDef = defineTool({
 		initial_capabilities: [{ capability: "aoe_blast/walk" }],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_ENTITY_TYPE_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_ENTITY_TYPE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_ENTITY_TYPE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const entityDefId = qualifyId(bundle, params.id);
@@ -5253,7 +5247,7 @@ export const defineEntityTypeToolDef = defineTool({
 						isArray: true,
 					},
 				]),
-			{ entity_def_id: entityDefId },
+			{ bundle, entity_def_id: entityDefId },
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",
 		);
@@ -5276,7 +5270,7 @@ export const defineRollTableToolDef = defineTool({
 		if (params.entries.length === 0) {
 			throw new Error(`${DEFINE_ROLL_TABLE_TOOL}: \`entries\` must include at least one entry.`);
 		}
-		const bundle = resolveBundle(context, params.bundle, DEFINE_ROLL_TABLE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_ROLL_TABLE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const rollTableId = qualifyId(bundle, params.id);
@@ -5340,7 +5334,7 @@ export const defineRollTableToolDef = defineTool({
 					{ kind: "roll_table_entries", rows: entryRows, param: "entries", isArray: true },
 					{ kind: "roll_table_entry_tag", rows: entryTagRows, param: "entries", isArray: true },
 				]),
-			{ roll_table_id: rollTableId },
+			{ bundle, roll_table_id: rollTableId },
 			"fatal",
 		);
 	},
@@ -5357,7 +5351,7 @@ export const defineModifierTargetToolDef = defineTool({
 		roll_axis: "Actor",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_MODIFIER_TARGET_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_MODIFIER_TARGET_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_MODIFIER_TARGET_TOOL);
 		if (params.shape === "Reference" && params.roll_axis !== undefined) {
 			throw new Error(
 				`${DEFINE_MODIFIER_TARGET_TOOL}: Reference targets cannot set \`roll_axis\`; omit the offending param \`roll_axis\`.`,
@@ -5399,7 +5393,7 @@ export const defineModifierTargetToolDef = defineTool({
 				mapFoldedVerbParam(d, [
 					{ kind: "modifier_target_definitions", rows: [row], param: "target_id", isArray: false },
 				]),
-			{ target_id: params.target_id },
+			{ bundle, target_id: params.target_id },
 			"fatal",
 		);
 	},
@@ -5415,7 +5409,7 @@ export const defineConditionToolDef = defineTool({
 		tags: ["debuff", "damage_over_time"],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_CONDITION_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_CONDITION_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_CONDITION_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const conditionId = qualifyId(bundle, params.id);
@@ -5614,7 +5608,7 @@ export const defineConditionToolDef = defineTool({
 						isArray: true,
 					},
 				]),
-			{ condition_definition_id: conditionId },
+			{ bundle, condition_definition_id: conditionId },
 			"fatal",
 		);
 	},
@@ -5631,7 +5625,7 @@ export const defineNicheToolDef = defineTool({
 		attachments: [{ node: "aoe_blast/arena/fringe" }],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_NICHE_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_NICHE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_NICHE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const nicheId = qualifyId(bundle, params.id);
@@ -5699,7 +5693,7 @@ export const defineNicheToolDef = defineTool({
 						isArray: true,
 					},
 				]),
-			{ niche_id: nicheId },
+			{ bundle, niche_id: nicheId },
 			"fatal",
 		);
 	},
@@ -5726,7 +5720,7 @@ export const defineAffordanceToolDef = defineTool({
 			);
 		}
 
-		const bundle = resolveBundle(context, params.bundle, DEFINE_AFFORDANCE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_AFFORDANCE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const db = currentDb(context);
@@ -5803,7 +5797,7 @@ export const defineAffordanceToolDef = defineTool({
 					{ kind: "outcome_templates", rows: [outcomeRow], param: "id", isArray: false },
 					{ kind: "affordance_templates", rows: [affordanceRow], param: "id", isArray: false },
 				]),
-			{ outcome_template_id: outcomeId, template_id: templateId },
+			{ bundle, outcome_template_id: outcomeId, template_id: templateId },
 			"fatal",
 		);
 	},
@@ -5820,7 +5814,7 @@ export const defineCapabilityToolDef = defineTool({
 		tags: ["trigger"],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_CAPABILITY_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_CAPABILITY_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_CAPABILITY_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const capabilityId = qualifyId(bundle, params.id);
@@ -5866,7 +5860,7 @@ export const defineCapabilityToolDef = defineTool({
 					{ kind: "capability_definitions", rows: [capabilityRow], param: "id", isArray: false },
 					{ kind: "capability_definition_tag", rows: tagGroup, param: "tags", isArray: true },
 				]),
-			{ capability_id: capabilityId },
+			{ bundle, capability_id: capabilityId },
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",
 		);
@@ -5891,7 +5885,7 @@ export const defineConsequenceToolDef = defineTool({
 		],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_CONSEQUENCE_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_CONSEQUENCE_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_CONSEQUENCE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const templateId = qualifyId(bundle, params.id);
@@ -5935,7 +5929,7 @@ export const defineConsequenceToolDef = defineTool({
 						isArray: true,
 					},
 				]),
-			{ template_id: templateId },
+			{ bundle, template_id: templateId },
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",
 		);
@@ -5953,7 +5947,7 @@ export const defineActionToolDef = defineTool({
 		display_name: "Trigger Pressure Plate",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_ACTION_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_ACTION_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_ACTION_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const db = currentDb(context);
@@ -6017,7 +6011,7 @@ export const defineActionToolDef = defineTool({
 					{ kind: "action_definitions", rows: [actionRow], param: "id", isArray: false },
 					{ kind: "action_definition_tag", rows: tagGroup, param: "tags", isArray: true },
 				]),
-			{ action_id: actionId },
+			{ bundle, action_id: actionId },
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",
 		);
@@ -6036,7 +6030,7 @@ export const defineSessionToolDef = defineTool({
 		busy_break_pred: "target.has_tag('attack')",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_SESSION_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_SESSION_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_SESSION_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const sessionDefId = qualifyId(bundle, params.id);
@@ -6086,7 +6080,7 @@ export const defineSessionToolDef = defineTool({
 				mapFoldedVerbParam(d, [
 					{ kind: "session_definitions", rows: [sessionRow], param: "id", isArray: false },
 				]),
-			{ session_def_id: sessionDefId },
+			{ bundle, session_def_id: sessionDefId },
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",
 		);
@@ -6105,7 +6099,7 @@ export const defineActionVerbToolDef = defineTool({
 		predicate_source: 'target.state("aoe_blast/plate_disarmed") == false',
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_ACTION_VERB_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_ACTION_VERB_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_ACTION_VERB_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const db = currentDb(context);
@@ -6294,6 +6288,7 @@ export const defineActionVerbToolDef = defineTool({
 					},
 				]),
 			{
+				bundle,
 				action_id: actionId,
 				outcome_template_id: outcomeId,
 				template_id: affordanceId,
@@ -6659,7 +6654,7 @@ export const setMetadataToolDef = defineTool({
 		}
 		const needsBundle = updates.some((update) => update.target !== "manifest");
 		const bundle = needsBundle
-			? resolveBundle(context, params.bundle, SET_METADATA_TOOL)
+			? requireWriteBundle(context, params.bundle, SET_METADATA_TOOL)
 			: undefined;
 		const authorTarget = resolveAuthorTarget(context.target);
 		let rowsAdded = 0;
@@ -6786,11 +6781,22 @@ export const setMetadataToolDef = defineTool({
 			rowsReplaced,
 			SET_METADATA_TOOL,
 			(d) => (d.path.startsWith("metadata") ? "updates" : undefined),
-			{ updates: updates.length },
+			{ ...(bundle === undefined ? {} : { bundle }), updates: updates.length },
 			"fatal",
 		);
 	},
 });
+
+/**
+ * The answer field naming what a write_rows call wrote: `bundle` for one
+ * bundle, `bundles` (sorted) for several, nothing when no written row carries
+ * a bundle_id.
+ */
+function writtenBundleField(ids: readonly string[]): { bundle?: string; bundles?: string[] } {
+	if (ids.length === 0) return {};
+	if (ids.length === 1) return { bundle: ids[0] };
+	return { bundles: [...ids].sort() };
+}
 
 export const writeRowsToolDef = defineTool({
 	contract: WRITE_ROWS_TOOL,
@@ -6821,7 +6827,7 @@ export const writeRowsToolDef = defineTool({
 			throw new Error(`${WRITE_ROWS_TOOL}: \`rows\` must include at least one row.`);
 		}
 
-		const bundle = resolveBundle(context, params.bundle, WRITE_ROWS_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, WRITE_ROWS_TOOL);
 		const manifest = requireManifest(context);
 		// `kind === "bundles"`: the caller IS authoring the `[[bundles]]` header
 		// itself (e.g. a foundational bundle like `core`, whose `depends_on` must
@@ -6835,7 +6841,8 @@ export const writeRowsToolDef = defineTool({
 		// `packages/spellkave-srd-cc/ledger/findings.md`) — this raw-row
 		// escape hatch remains available for direct `[[bundles]]` row access
 		// (e.g. a caller already assembling a full row object generically).
-		let rowsAdded = params.kind === "bundles" ? 0 : ensureBundleScaffold(manifest, bundle);
+		const scaffolded = params.kind === "bundles" ? 0 : ensureBundleScaffold(manifest, bundle);
+		let rowsAdded = scaffolded;
 		let rowsReplaced = 0;
 		const naturalKeyField = ROW_KIND_NATURAL_KEY[params.kind];
 		// sk-jay0.7.174.30: ADR-0146 gave every one of these satellite/junction
@@ -6853,11 +6860,15 @@ export const writeRowsToolDef = defineTool({
 		const storageKeyFields =
 			naturalKeyField === undefined ? ROW_KIND_STORAGE_KEY[params.kind] : undefined;
 		const rows = params.rows as Record<string, unknown>[];
+		// The bundles this call writes rows of: its own rows' bundle_id, and the
+		// header the scaffold above may have added.
+		const writtenBundles = new Set<string>(scaffolded > 0 ? [bundle] : []);
 		for (const row of rows) {
 			const finalRow: Record<string, unknown> =
 				kindInfo.hasBundleId && row.bundle_id === undefined
 					? { ...row, bundle_id: bundle }
 					: { ...row };
+			if (typeof finalRow.bundle_id === "string") writtenBundles.add(finalRow.bundle_id);
 			// #1968 workspace idempotency: upsert by natural key where this kind has
 			// one — `rowArray` is re-fetched fresh (not a captured reference) since
 			// `clearRowsByKey` may replace `manifest[kind]` with a new filtered array.
@@ -6901,7 +6912,7 @@ export const writeRowsToolDef = defineTool({
 			rowsReplaced,
 			WRITE_ROWS_TOOL,
 			(d) => mapWriteRowsParam(d, params.kind, rows),
-			extra,
+			{ ...writtenBundleField([...writtenBundles]), ...extra },
 			// "fatal": write_rows reproduces EXISTING kernel/substrate content, which
 			// may already carry accepted, informational warnings (see commitOrReport's
 			// doc comment) — matching the REAL r_apply_world_manifest admission
@@ -6977,7 +6988,7 @@ export const defineBundleToolDef = defineTool({
 				mapFoldedVerbParam(d, [
 					{ kind: "bundles", rows: [bundleRow], param: "bundle_id", isArray: false },
 				]),
-			{ bundle_id: params.bundle_id },
+			{ bundle: params.bundle_id },
 			// "fatal": this verb generates the SAME kernel/substrate vocabulary
 			// (the bundle header) the write_rows escape hatch it replaces already
 			// authors under blockOn: "fatal" — matching the REAL
@@ -6998,7 +7009,7 @@ export const defineTraceKindToolDef = defineTool({
 		places: [{ node: "kavemouth/tomb/entrance" }],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_TRACE_KIND_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, DEFINE_TRACE_KIND_TOOL);
+		const bundle = requireWriteBundle(context, params.bundle, DEFINE_TRACE_KIND_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const kindId = qualifyId(bundle, params.id);
@@ -7044,7 +7055,7 @@ export const defineTraceKindToolDef = defineTool({
 					},
 					{ kind: "place_node_traces", rows: placeRows, param: "places", isArray: true },
 				]),
-			{ kind_id: kindId },
+			{ bundle, kind_id: kindId },
 			"fatal",
 		);
 	},

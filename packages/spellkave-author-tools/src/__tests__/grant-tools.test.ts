@@ -1,6 +1,7 @@
 import { composeGrant } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthorToolContext } from "../authoring";
+import { NO_WRITE_BUNDLE_MESSAGE } from "../write-bundle";
 import {
 	exportGrants,
 	type GrantSnapshot,
@@ -259,5 +260,36 @@ describe("canonical grant tools", () => {
 		snapshot.protocolVersion = 0;
 		await expect(grantRole(context, input)).rejects.toThrow("unsupported");
 		expect(apply).not.toHaveBeenCalled();
+	});
+});
+
+describe("workspace grant bundle", () => {
+	const concrete = { ...input, subject: "b".repeat(64) };
+	function scratchContext(): AuthorToolContext {
+		let toml: string | null = null;
+		return { workspace: { readToml: () => toml, writeToml: (next) => { toml = next; return "memory"; } } };
+	}
+
+	it("names the bundle a grant to a local target was written to", async () => {
+		const applyBatch = vi.fn(async (_toml: string) => ({ ok: true }));
+		const context: AuthorToolContext = {
+			...scratchContext(),
+			target: { kind: "local", resolveRef: () => false, lookup: () => [], applyBatch },
+		};
+		const result = await grantRole(context, { ...concrete, bundle: "story" });
+		expect(result).toMatchObject({ ok: true, bundle: "story" });
+		expect(applyBatch.mock.calls[0]![0]).toContain('bundle_id = "story"');
+	});
+
+	it("refuses a scratch grant without a bundle with the shared message", async () => {
+		const context = scratchContext();
+		await expect(grantRole(context, concrete)).rejects.toThrow(`spellkave_grant_role: ${NO_WRITE_BUNDLE_MESSAGE}`);
+		expect(context.workspace.readToml()).toBeNull();
+	});
+
+	it("a live grant names no bundle", async () => {
+		const { context } = setup();
+		const result = await grantRole(context, { ...input, bundle: "ignored" });
+		expect(result).not.toHaveProperty("bundle");
 	});
 });

@@ -32,7 +32,8 @@
 				"type": "string"
 			},
 			"bundle": {
-				"type": "string"
+				"type": "string",
+				"description": "Bundle that owns the role binding row a scratch or local-target grant writes; a live grant ignores it. Required unless the host has a default write bundle, such as the CLI's author.default-bundle."
 			}
 		},
 		"additionalProperties": false

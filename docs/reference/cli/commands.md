@@ -601,6 +601,7 @@ Flags:
   --expires-at-tick <string>
   --description <string>
   --bundle <string>
+      Bundle that owns the role binding row a scratch or local-target grant writes; a live grant ignores it. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
 
 sk grant
 Grant role
@@ -921,6 +922,7 @@ Author a [[map_layers]] backdrop pointer for a place_graph. Does NOT vendor the 
 
 Flags:
   --bundle <string>
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --place-graph-id <string>  (required)
       place_graph this backdrop belongs to.
   --asset-path <string>  (required)
@@ -961,7 +963,7 @@ Author one place graph in the scratch workspace, or set only the origin of one a
 
 Flags:
   --bundle <string>
-      bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --substrate <string>
       substrate_id for the graph and every node (core: outdoor | indoor | tactical). Default 'outdoor'. Houses/interiors should use 'indoor'.
   --parent-graph-id <string>
@@ -993,7 +995,7 @@ Flags:
 
 Flags:
   --bundle <string>
-      bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --entity-key <string>  (required)
       entity_key of an already-placed actor (e.g. via spellkave_place) — must already carry an actor_spatial_locations row (workspace, live, or the active target); this call does not place one.
   --identity <string>
@@ -1071,7 +1073,7 @@ Author ONE action_definitions row (+ action_definition_tag satellites) in a sing
 
 Flags:
   --bundle <string>
-      bundle_id stamped on the action_definitions row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Local action_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='pickup' -> 'core/pickup').
   --required-capability <string>  (required)
@@ -1121,7 +1123,7 @@ Author ONE action-verb chain — action_definitions + outcome_templates + afford
 
 Flags:
   --bundle <string>
-      bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Local id stem every derived id qualifies against '<bundle>/<id>': action_id itself, plus '<action_id>/outcome' (outcome_templates), '<action_id>/affordance' (affordance_templates), and '<action_id>/success' (consequence_templates, also `action_definitions.on_success`) — matches both grounding call sites' own naming convention verbatim, never a caller override.
   --required-capability <string>
@@ -1191,7 +1193,7 @@ Flags:
 
 Flags:
   --bundle <string>
-      bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Local affordance key stem — derives template_id '<bundle>/<id>/affordance' and outcome_template_id '<bundle>/<id>/outcome'.
   --niche-id <string>  (required)
@@ -1217,7 +1219,7 @@ Write a whole ability in one call: a capability, an action with its affordance, 
 
 Flags:
   --bundle <string>
-      Bundle of every generated row and prefix of the derived ids. Omit to use the session's default bundle; without one the call fails.
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Key stem of the generated ids: capability '<bundle>/spell/<id>', action '<bundle>/cast_<id>' and the outcome, affordance and consequence ids under the action id.
   --capability-id <string>
@@ -1265,25 +1267,25 @@ A hit and a miss branch: action aoe_blast/cast_acid_arrow gets one outcome per b
 ### `sk spellkave_define_bundle`
 
 ```text
-Author (or upsert) the workspace's own `[[bundles]]` header row DELIBERATELY — the first-class alternative to every other write verb's silent `depends_on: ["core"]` auto-scaffold, named by srd-cc executable finding #8 (ledger/findings.md). `depends_on` is REQUIRED and explicit (pass [] for a foundational bundle) — there is no default, unlike the casual auto-scaffold. #1968 workspace idempotency: re-authoring the SAME `bundle_id` REPLACES the header row (changed params land; an unchanged re-run is a no-op). Does NOT touch `context.defaultBundle` — combine this verb with a host-side `context.defaultBundle` set to the same id so later calls omit `bundle`. The generic spellkave_write_rows escape hatch (kind: "bundles") remains available for raw row access.
+Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Other write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.
 
 Flags:
   --bundle-id <string>  (required)
-      bundles.bundle_id — the bundle's own id (e.g. 'srd', 'core'). This verb authors the [[bundles]] header row itself, so there is no separate `bundle` scoping param the way other define_* verbs have: the row being defined IS the bundle.
+      Id of the bundle whose header this call writes, e.g. 'aoe_blast'.
   --depends-on <string-list>  (required)
-      bundles.depends_on — REQUIRED and explicit on purpose (srd-cc executable finding #8): deliberateness is the whole point of this verb over the auto-scaffold every other write verb falls back to (which silently defaults to ['core']). Pass [] for a foundational, drop-in-identity bundle (mirroring core's own depends_on = []), or the real dependency list otherwise.
+      Bundle ids this bundle depends on, e.g. ['core']; [] for none. Required: this call has no default.
   --display-name <string>
-      bundles.display_name. Omit to derive a title-cased `bundle_id` (#1968 smart default).
+      Header display name; defaults to bundle_id in title case.
   --version <string>
-      bundles.version (default '1.0.0').
+      Header version; defaults to '1.0.0'.
   --author <string>
-      bundles.author (default 'spellkave-verb-tools').
+      Header author; defaults to 'spellkave-verb-tools'.
   --description <string>
-      Sets the generated bundles row's own `description` column.
+      Header description.
   --default-extent-shape-id <string>
-      bundles.default_extent_shape_id (place-node-extent D-2): the shape a place_node in this bundle resolves its extent from when it authors none of its own (an area_shape_definition.shape_id reference, e.g. 'core/area/cube'). Omit to leave the bundle without a default — every place_node then MUST author its own explicit extent or fail admission.
+      Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'core/area/cube'. Without it, every place node of the bundle needs its own extent.
   --default-extent-params-json <string>
-      bundles.default_extent_params_json — the params_json paired with default_extent_shape_id (e.g. '{"extent_m": 9}' for core/area/cube). Only meaningful alongside default_extent_shape_id.
+      Parameters for default_extent_shape_id as a JSON string, e.g. '{"extent_m": 9}' for 'core/area/cube'.
 ```
 
 ### `sk spellkave_define_capability`
@@ -1293,7 +1295,7 @@ Author ONE capability_definitions row (+ capability_definition_tag satellites) i
 
 Flags:
   --bundle <string>
-      bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Local capability_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='walk' -> 'core/walk'). A handful of corpus capability ids are DELIBERATELY cross-namespace (e.g. 'frontier.apply_manifest' under bundle_id='core') — this verb always derives '<bundle>/<id>', so a cross-namespace id stays on spellkave_write_rows (mirrors spellkave_define_entity_type's own cross-namespace carve-out).
   --actor-kind <string>  (required)
@@ -1315,7 +1317,7 @@ Author ONE condition_definitions row (+ condition_definition_tag satellites) in 
 
 Flags:
   --bundle <string>
-      bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Local condition_definition_id stem; full id '<bundle>/<id>'.
   --display-name <string>
@@ -1359,7 +1361,7 @@ Author ONE consequence_templates row (+ its consequence_frame_writes satellites,
 
 Flags:
   --bundle <string>
-      bundle_id stamped on the consequence_templates row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Local consequence_template_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='pickup/success' -> 'core/pickup/success').
   --effect-ref <string>
@@ -1378,7 +1380,7 @@ Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/ini
 
 Flags:
   --bundle <string>
-      bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Local entity_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='item/sword' -> 'core/item/sword'). May itself contain '/' for sub-namespacing (matches the corpus convention, e.g. 'npc/caravan', 'class/barbarian').
   --display-name <string>
@@ -1427,7 +1429,7 @@ Author ONE modifier_target_definitions row in the authoring bundle. target_id is
 
 Flags:
   --bundle <string>
-      Owning bundle_id. Omit to use context.defaultBundle.
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --target-id <string>  (required)
       Exact modifier_target_definitions.target_id; never bundle-prefixed by this tool.
   --display-name <string>
@@ -1445,7 +1447,7 @@ Author ONE niche_definitions row (+ niche_definition_tag satellites, + spatial_n
 
 Flags:
   --bundle <string>
-      bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Local niche_id stem; full id '<bundle>/<id>'.
   --display-name <string>
@@ -1468,7 +1470,7 @@ PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-
 
 Flags:
   --bundle <string>
-      bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Local resource stem; the full resource_definition_id is '<bundle>/<id>' (e.g. bundle='aoe_blast', id='hp' -> 'aoe_blast/hp').
   --display-name <string>
@@ -1496,7 +1498,7 @@ Author ONE roll_tables row + its ordered roll_table_entries (+ roll_table_tag/ro
 
 Flags:
   --bundle <string>
-      bundle_id stamped on every generated row (roll_table_entries excepted — that row kind carries no bundle_id column). Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Local roll_table_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='d20' -> 'core/d20').
   --display-name <string>
@@ -1519,7 +1521,7 @@ Author ONE session_definitions row in a single call — the first-class shape fo
 
 Flags:
   --bundle <string>
-      bundle_id stamped on the session_definitions row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Local session_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='long_running_action' -> 'core/long_running_action').
   --turn-rule <string>
@@ -1565,7 +1567,7 @@ Author ONE trace_kind_definitions row (+ optional place_node_traces satellites p
 
 Flags:
   --bundle <string>
-      bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
       Local trace-kind id stem; full id '<bundle>/<id>'.
   --location-kinds <string>
@@ -1592,7 +1594,7 @@ Flags:
   --key <string>  (required)
       Authored entity_key or numeric id of an authored entity.
   --bundle <string>
-      bundle_id when the key is not unique.
+      Bundle the authored key belongs to, e.g. 'kavemouth'; needed when the key is recorded in more than one bundle.
   --limit <integer>
       Belonging-list cap (default 50).
 
@@ -1680,7 +1682,7 @@ equip an already-placed, already-stowed item into a named equipment slot on an a
 
 Flags:
   --bundle <string>
-      bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --actor-entity-key <string>  (required)
       actor_equipment_slots.actor_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place.
   --item-entity-key <string>  (required)
@@ -1745,7 +1747,7 @@ Positional parameters: bundle
 
 Flags:
   --bundle <string>  (required)
-      bundle_id to reconstruct via r_export_manifest (ADR-0086).
+      Bundle to reconstruct from the connected world, e.g. 'kavemouth'.
   --actor <string>
       entity_key of the hero to keep. When set, only that actor and what hangs off it remain.
   --out <string>
@@ -1782,7 +1784,7 @@ Flags:
   --key <string>
       Key field values joined with :: in schema natural- or storage-key order. Omit to list.
   --bundle <string>
-      bundle_id. Omit when the authored key is unique.
+      Bundle the authored key belongs to, e.g. 'kavemouth'; needed when the key is recorded in more than one bundle. A listing keeps the rows of entities authored in this bundle; their tag, capability and state rows may name another bundle.
   --pattern <string>
       Substring filter on key fields for listings.
   --fields <string-list>
@@ -1812,6 +1814,7 @@ Flags:
   --expires-at-tick <string>
   --description <string>
   --bundle <string>
+      Bundle that owns the role binding row a scratch or local-target grant writes; a live grant ignores it. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
 
 sk grant
 Grant role
@@ -1842,7 +1845,7 @@ Create edges between two place nodes that are already in the scratch workspace, 
 
 Flags:
   --bundle <string>
-      Bundle that owns the new edges, e.g. 'tb'. Omit only when the session has a default bundle; otherwise the call fails naming bundle.
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --from <string>  (required)
       Exact id of the place node where the edge starts, e.g. 'tb/out/pad'. It must already be in the scratch workspace.
   --to <string>  (required)
@@ -1918,7 +1921,7 @@ Place instances at one existing place node: per instance an entities row, plus o
 
 Flags:
   --bundle <string>
-      bundle_id written on every generated row, e.g. 'aoe_blast'. Omit to use the session's default bundle; the call fails if there is none. A missing `[[bundles]]` header for it is added.
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --as <actor|entity>  (required)
       'actor' for bodies that act or are steered, such as player characters or NPCs: each instance also gets actors and actor_spatial_locations rows. 'entity' for items and fixed props: no actor rows, and placing an existing key removes its actor rows from the scratch workspace, not from the target.
   --kind <player|npc|item|place>  (required)
@@ -1982,7 +1985,7 @@ Flags:
   --pattern <string>
       A substring filter on `kind`'s ids (its natural-key value, or its '::'-joined composite-key value for a `*_tag` satellite kind) — returns a filtered list instead of the full catalog. Mutually exclusive with `id`; requires `kind`.
   --bundle <string>
-      Restrict to rows stamped with this bundle_id (summary/list shapes only).
+      Only rows owned by this bundle, e.g. 'aoe_blast', in a summary or a list; ignored with `id`.
   --fields <json>
       List shape only (`kind` without `id`; ignored for detail/summary/schema). Default (omit): token-safe catalog — each item is only `{ id, bundle_id? }`. `preferred`: project a small kind-specific field set (e.g. entities → name, place_node_id, kind, entity_def_id) so one list call can answer who-is-where without N detail round-trips. Explicit string[]: project exactly those column names from each row (unknown/missing names omitted; nested values skipped). `id` is always present; `bundle_id` is included when the row has it.
       Structured — pass JSON, or supply the whole payload with --json.
@@ -2042,7 +2045,7 @@ Write open metadata into the scratch workspace: a top-level [metadata] key of th
 
 Flags:
   --bundle <string>
-      Bundle that owns namespaces and annotations, e.g. 'mymod'. Omit only when the session has a default bundle; 'manifest' updates need none.
+      Bundle that owns the namespaces and annotations this call writes; 'manifest' updates need none. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --target <string-or-json>
       One update: 'manifest' for a top-level [metadata] key, 'namespace' to register a namespace, or {kind, ref} to annotate one target. Give target, key and value together, or updates[] instead.
   --key <string>
@@ -2068,7 +2071,7 @@ Author a bundle- or graph-scoped default traversal mode (ADR-0101) — the primi
 
 Flags:
   --bundle <string>
-      movement_defaults.bundle_id. Omit to fall back to `context.defaultBundle`. ALWAYS the scope owner, even when place_graph_id narrows the row to one graph.
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --place-graph-id <string>
       movement_defaults.place_graph_id (default "" — bundle scope, applies to every edge in the bundle with no closer graph default). Set to scope this default to ONE place_graph instead (must already exist in workspace/live/target) — a graph-scoped default beats a bundle-scoped one for edges in that graph (D-2: edge > graph > bundle).
   --mode-id <string>
@@ -2098,7 +2101,7 @@ place an already-authored entity inside a container (entity_containment, upsert-
 
 Flags:
   --bundle <string>
-      bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --actor-entity-key <string>
       The actor stowing item_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place. Also the DEFAULT container when container_entity_key is omitted. Omit it to put an item into a placed container with no actor involved (a potion in a chest): then container_entity_key is required.
   --item-entity-key <string>  (required)
@@ -2118,7 +2121,7 @@ retag an already-placed entity's INSTANCE-level entity_tag rows from a call/file
 
 Flags:
   --bundle <string>
-      bundle_id stamped on every generated entity_tag row. Omit to fall back to `context.defaultBundle` (#1968 smart default). NOTE: this is the bundle OWNING the new tag row(s), not necessarily the bundle that placed `entity_key` — a cross-bundle caller stamps ITS own bundle_id here (the kavemouth idiom this verb replaces: crypt-fight.ts/dm-npc.ts tag the hero placed in hero.ts, all three sharing one bundle in that fixture, but nothing requires it).
+      Bundle that owns the tag rows this call writes; it may differ from the bundle that placed entity_key. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --entity-key <string>  (required)
       entity_key of an already-placed entity (e.g. via spellkave_place, in THIS bundle or another) — must already carry an entities row (workspace or the active target); this call does not place one. Use this verb instead of re-invoking the placement tool when the entity's placement call lives in a DIFFERENT file/call than the one adding this tag.
   --tags <string-list>  (required)
@@ -2134,7 +2137,7 @@ The generic long-tail authoring verb (#1968): write one or more rows of ANY Mani
 
 Flags:
   --bundle <string>
-      bundle_id stamped on the scaffolded `[[bundles]]` header (self-scaffolds if new) and defaulted onto every row that doesn't already set its own `bundle_id` (only when the target kind's schema has that column). Omit to fall back to `context.defaultBundle` (#1968 smart default) — an error names `bundle` when neither is set.
+      Bundle written on rows that leave out their bundle_id column; unless kind is 'bundles', its header is added when the scratch workspace has none. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --kind <string>  (required)
       The exact Manifest row-kind name — a `[[kind]]` TOML table, e.g. 'extent_kind_definitions' or 'roll_table_entries'. The generic escape hatch for any row kind the other verbs (author_place/spawn/define_resource/define_behavior) don't cover — validated at call time against the live manifest schema, never a fixed list here; an unsupported kind fails loudly naming the current valid set. See spellkave_docs (manifest-format) for the full row/field reference.
   --rows <json>  (required)

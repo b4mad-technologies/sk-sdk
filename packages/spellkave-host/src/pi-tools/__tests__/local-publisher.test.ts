@@ -1,3 +1,4 @@
+import { NO_WRITE_BUNDLE_MESSAGE } from "@spellkave/author-tools";
 import { describe, expect, it, vi } from "vitest";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import type { WorldBinding } from "../../world-binding.ts";
@@ -27,6 +28,14 @@ describe("explicit local publisher mode", () => {
 		expect(() => createLocalPublisherPiTools(f.pi, { ...f, enabled: false as never })).toThrow("local_publisher_disabled");
 		f.revoke();
 		expect(() => createLocalPublisherPiTools(f.pi, { ...f, enabled: true })).toThrow("publisher_required");
+	});
+	it("names the bundle a write went to and refuses a write without one", async () => {
+		const f = fixture(); createLocalPublisherPiTools(f.pi, { ...f, enabled: true }).refresh();
+		const tool = f.tools.get("spellkave_define_resource")!;
+		const written = await tool.execute("hp", { bundle: "pi_pack", id: "hp", min_value: 0, max_value: 10 });
+		expect(written.details).toMatchObject({ ok: true, bundle: "pi_pack", resource_definition_id: "pi_pack/hp" });
+		await expect(tool.execute("mana", { id: "mana", min_value: 0, max_value: 10 }))
+			.rejects.toThrow(`spellkave_define_resource: ${NO_WRITE_BUNDLE_MESSAGE}`);
 	});
 	it("runs canonical author schemas and denies a cached definition after revocation", async () => {
 		const f = fixture(); const adapter = createLocalPublisherPiTools(f.pi, { ...f, enabled: true });

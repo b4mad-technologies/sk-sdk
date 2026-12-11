@@ -10,7 +10,7 @@
 		"properties": {
 			"bundle": {
 				"type": "string",
-				"description": "bundle_id to reconstruct via r_export_manifest (ADR-0086)."
+				"description": "Bundle to reconstruct from the connected world, e.g. 'kavemouth'."
 			},
 			"actor": {
 				"type": "string",
