@@ -694,8 +694,17 @@ describe("spellkave_stow_item and spellkave_equip_item write what their texts st
 		};
 		const u = setup({ target: unreadable });
 		await u.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/g/a" }], edges: [] });
+		await u.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/g/a", entity_key: "w/npc_1" });
 		const fallback = await u.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/g/a" });
-		expect(fallback).toMatchObject({ ok: true, entity_keys: ["w/npc_1"] });
+		expect(fallback).toMatchObject({ ok: true, entity_keys: ["w/npc_2"] });
+	});
+
+	it("an anonymous placement does not count past an ordinal too large to add one to", async () => {
+		const s = setup({ target: liveActors([{ ...liveHero("w/npc_9007199254740992"), bundle_id: "w", kind: "npc" }]) });
+		await s.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/g/a" }], edges: [] });
+		await s.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/g/a", entity_key: "w/npc_9007199254740993" });
+		const placed = await s.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/g/a", count: 2 });
+		expect(placed.entity_keys).toEqual(["w/npc_1", "w/npc_2"]);
 	});
 
 	it("stow refuses an actor found neither in the scratch workspace nor in the target", async () => {
@@ -716,35 +725,47 @@ describe("spellkave_stow_item and spellkave_equip_item write what their texts st
 		).rejects.toThrow(/`item_entity_key`/);
 	});
 
-	it("stow refers to a local root's actor under any key, and to a dependency's actor only under its bundle", async () => {
+	it("stow refers to any entity a local target shows under any key: root, include fragment or dependency", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "sk-stow-local-"));
+		const rows = (bundle: string, keys: [string, string][]) => ({
+			entities: keys.map(([key, kind]) => ({ entity_key: key, bundle_id: bundle, name: key, kind, place_node_id: "" })),
+			actor_spatial_locations: keys
+				.filter(([, kind]) => kind === "npc")
+				.map(([key]) => ({ entity_key: key, bundle_id: bundle, place_node_id: "", selection_path: `manifest:${key}` })),
+		});
 		const manifest = (bundle: string, dependsOn: string[], keys: [string, string][]) =>
 			renderSchemaManifest({
 				schema_version: "1.0.0",
 				bundles: [{ bundle_id: bundle, display_name: bundle, author: "test", version: "1", depends_on: dependsOn }],
-				entities: keys.map(([key, kind]) => ({ entity_key: key, bundle_id: bundle, name: key, kind, place_node_id: "" })),
-				actor_spatial_locations: keys
-					.filter(([, kind]) => kind === "npc")
-					.map(([key]) => ({ entity_key: key, bundle_id: bundle, place_node_id: "", selection_path: `manifest:${key}` })),
+				...rows(bundle, keys),
 			} as never);
 		try {
 			for (const name of ["w", "v"]) mkdirSync(join(dir, name));
-			writeFileSync(join(dir, "w", "manifest.toml"), manifest("w", ["v"], [["hero", "npc"], ["w/gem", "item"]]));
-			writeFileSync(join(dir, "v", "manifest.toml"), manifest("v", [], [["guard", "npc"], ["v/scout", "npc"]]));
+			writeFileSync(
+				join(dir, "w", "manifest.toml"),
+				`${manifest("w", ["v"], [["hero", "npc"], ["w/gem", "item"]])}\n[[include]]\npath = "chests.inc.toml"\n`,
+			);
+			writeFileSync(
+				join(dir, "w", "chests.inc.toml"),
+				renderSchemaManifest({ schema_version: "1.0.0", ...rows("w", [["chest", "item"]]) } as never).replace(
+					/^schema_version[^\n]*\n/gm,
+					"",
+				),
+			);
+			writeFileSync(join(dir, "v", "manifest.toml"), manifest("v", [], [["guard", "npc"]]));
 			const local = setup({ target: createLocalAuthorTarget(join(dir, "w")) });
-			// The apply merges into this root, which already holds the actor.
-			expect(
-				await local.call("spellkave_stow_item", { bundle: "w", actor_entity_key: "hero", item_entity_key: "w/gem" }),
-			).toMatchObject({ ok: true, container_entity_key: "hero" });
-			expect(
-				await local.call("spellkave_stow_item", { bundle: "w", actor_entity_key: "v/scout", item_entity_key: "w/gem" }),
-			).toMatchObject({ ok: true, container_entity_key: "v/scout" });
+			for (const [param, key] of [
+				["actor_entity_key", "hero"],
+				["container_entity_key", "chest"],
+				["actor_entity_key", "guard"],
+			] as const) {
+				expect(
+					await local.call("spellkave_stow_item", { bundle: "w", [param]: key, item_entity_key: "w/gem" }),
+				).toMatchObject({ ok: true, container_entity_key: key });
+			}
 			expect(local.rows("entities")).toEqual([]);
-			await expect(
-				local.call("spellkave_stow_item", { bundle: "w", actor_entity_key: "guard", item_entity_key: "w/gem" }),
-			).rejects.toThrow(/authored in bundle 'v'.*first segment of the key.*`actor_entity_key`/s);
 			expect(local.rows("entity_containment")).toEqual([
-				{ entity_key: "w/gem", container_entity_key: "v/scout", slot_id: "", direction: "" },
+				{ entity_key: "w/gem", container_entity_key: "guard", slot_id: "", direction: "" },
 			]);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });

@@ -1624,8 +1624,8 @@ export const STOW_ITEM_PARAMS = Type.Object({
 		Type.String({
 			description:
 				"Key of the container, e.g. a chest or a kit the actor holds, in the scratch workspace or the active " +
-				"local target, or a live player or npc; default actor_entity_key. Outside the scratch and a local " +
-				"root, its key's first segment must be its bundle id.",
+				"local target, or a live player or npc; default actor_entity_key. For a live target, its key's " +
+				"first segment must be its bundle id.",
 		}),
 	),
 	slot_id: Type.Optional(

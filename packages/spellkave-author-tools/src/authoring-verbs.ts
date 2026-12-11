@@ -2951,7 +2951,8 @@ function nextAnonymousIndex(
 			const key = row.entity_key;
 			if (typeof key !== "string" || !key.startsWith(stem)) continue;
 			const ordinal = Number(key.slice(stem.length));
-			if (Number.isInteger(ordinal) && ordinal > maxExisting) maxExisting = ordinal;
+			// An unsafe integer cannot be counted past: adding one may not change it.
+			if (Number.isSafeInteger(ordinal) && ordinal > maxExisting) maxExisting = ordinal;
 		}
 		counters.set(slug, maxExisting);
 	}
@@ -3823,11 +3824,11 @@ function hasActorSpatialLocation(
  * authored entity on apply and overwrite it with partial data.
  *
  * - In the scratch: the delta carries it.
- * - In a local target's root file: the local apply merges into that root, so any
- *   key works.
- * - In a local dependency, or a live world's authored players and npcs: an apply
- *   looks it up in the bundle named by the key's first `/`-segment, so that
- *   segment must be the bundle it is authored in; a key is refused otherwise.
+ * - In a local target (root, include fragments or dependencies): any key, as the
+ *   local apply validates the merged root with its whole closure.
+ * - A live world's authored player or npc: an apply looks it up in the bundle
+ *   named by the key's first `/`-segment, so that segment must be the bundle it
+ *   is authored in; a key is refused otherwise.
  *
  * Returns false when neither the scratch nor the target knows the key.
  */
@@ -3840,14 +3841,10 @@ function containerKeyResolvable(
 ): boolean {
 	if (stringRows(manifest, "entities").some((r) => r.entity_key === entityKey)) return true;
 	if (target === undefined) return false;
-	if (target.kind === "local" && target.ownRows?.("entities").some((r) => r.entity_key === entityKey))
-		return true;
-	const rows =
-		target.kind === "live"
-			? target
-					.lookup("actor_spatial_locations")
-					.filter((r) => r.entity_key === entityKey && (r.kind === "player" || r.kind === "npc"))
-			: target.lookup("entities").filter((r) => r.entity_key === entityKey);
+	if (target.kind === "local") return target.resolveRef("entities", entityKey);
+	const rows = target
+		.lookup("actor_spatial_locations")
+		.filter((r) => r.entity_key === entityKey && (r.kind === "player" || r.kind === "npc"));
 	if (rows.length === 0) return false;
 	const firstSegment = entityKey.split("/")[0] ?? "";
 	const bundles = rows.map((r) => (typeof r.bundle_id === "string" ? r.bundle_id : ""));
@@ -3855,8 +3852,8 @@ function containerKeyResolvable(
 	const authored = bundles.filter((b) => b !== "").map((b) => `'${b}'`);
 	throw new Error(
 		`${toolName}: ${paramName} '${entityKey}' is authored in ` +
-			`${authored.length > 0 ? `bundle ${authored.join(", ")}` : "no named bundle"} of the active ` +
-			`${target.kind} target, but an apply looks it up in bundle '${firstSegment}', the first segment of ` +
+			`${authored.length > 0 ? `bundle ${authored.join(", ")}` : "no named bundle"} of the live ` +
+			`world, but an apply looks it up in bundle '${firstSegment}', the first segment of ` +
 			`the key, and cannot find it. Choose an entity whose key starts with '<its bundle id>/'; do not ` +
 			`place it again under this key, since that replaces it — the offending param is \`${paramName}\`.`,
 	);

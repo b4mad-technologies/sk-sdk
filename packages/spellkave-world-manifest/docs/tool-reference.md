@@ -850,7 +850,7 @@ Put an entity inside a container, one entity_containment row: into the actor whe
 |---|---:|---|---|---|
 | `actor_entity_key` | no | string |  | Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace or the active local target, or a player or npc of a live target. It is the container when container_entity_key is omitted. |
 | `bundle` | no | string |  | Bundle whose header the call adds when the scratch workspace has none; the entity_containment row has no bundle. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
-| `container_entity_key` | no | string |  | Key of the container, e.g. a chest or a kit the actor holds, in the scratch workspace or the active local target, or a live player or npc; default actor_entity_key. Outside the scratch and a local root, its key's first segment must be its bundle id. |
+| `container_entity_key` | no | string |  | Key of the container, e.g. a chest or a kit the actor holds, in the scratch workspace or the active local target, or a live player or npc; default actor_entity_key. For a live target, its key's first segment must be its bundle id. |
 | `direction` | no | string |  | Machine-port direction stored on the row, 'in' or 'out'; default ''. |
 | `item_entity_key` | yes | string |  | Key of the entity to stow, e.g. 'aoe_blast/lever', with an entities row in the scratch workspace or the active local target; not the container itself. |
 | `slot_id` | no | string |  | Machine-port slot stored on the row; default '' (loose carriage). |
