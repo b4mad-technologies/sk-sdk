@@ -2751,7 +2751,7 @@ Author a [[map_layers]] backdrop pointer for a place_graph. Does NOT vendor the 
 
 **Define Resource (verb PoC)** — execution mode `sequential`.
 
-Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.
+Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -2759,11 +2759,11 @@ Write one resource definition '<bundle>/<id>' with its tags: a pool with integer
 | `description` | no | string |  | Free-text description stored on the row. |
 | `display_name` | no | string |  | Name of the resource, default the id in title case, e.g. 'Hit Points' for 'hit_points'. |
 | `id` | yes | string |  | Local part of the resource id: the call writes '<bundle>/<id>', e.g. 'hp' gives 'aoe_blast/hp'. |
-| `initial_value` | no | integer |  | Starting value stored on the definition, e.g. 30 for a pool that starts full; omit to store none. |
+| `initial_value` | no | integer |  | Starting value stored on the definition, e.g. 30; omit to store none. It seeds no instance: spellkave_place `resources` or spellkave_define_entity_type `initial_states` sets one. |
 | `max_value` | yes | integer |  | Upper bound of the pool, e.g. 30. The call does not compare the bounds and `initial_value`; keep `min_value` <= `initial_value` <= `max_value`. |
 | `min_value` | yes | integer |  | Lower bound of the pool, e.g. 0. |
-| `recovery_rule` | no | "none" \\| "persistent" \\| "long_rest" \\| "short_rest_partial_long_rest_full" |  | Recovery rule stored on the row, default 'none'. spellkave_docs doc=patterns/rest-boundary-resource-refill shows how a rest refills a pool. |
-| `tags` | no | array<string> |  | One tag row per tag, e.g. 'aoe_blast.pool', namespaced by the bundle id. Without a target, a tag outside that namespace blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it has no '.'. |
+| `recovery_rule` | no | "none" \\| "persistent" \\| "long_rest" \\| "short_rest_partial_long_rest_full" |  | Recovery rule stored on the row, default 'none'. spellkave_docs doc=patterns/rest-boundary-resource-refill says the rule refills nothing and shows how a rest does. |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.pool'. Without a target, a tag whose namespace the bundle header does not declare blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it has no '.'; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 | `value_kind` | no | string |  | Value kind stored on the row, default 'int'; the call accepts any string. |
 
 ### Example
@@ -3081,7 +3081,7 @@ Write a whole ability in one call: a capability, an action with its affordance, 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `amount` | yes | integer |  | Amount spent per use. |
-| `pool` | yes | string |  | Resource spent, e.g. a spell-slot pool. If it does not exist yet, the call creates it in the scratch workspace as an integer resource from 0 to 100, starting at 100, recovered on a long rest. |
+| `pool` | yes | string |  | Resource spent, e.g. a spell-slot pool. If it does not exist yet, the call creates it in the scratch workspace as an integer resource from 0 to 100 with initial_value 100 and recovery_rule 'long_rest'. |
 
 #### `def_instance`
 
@@ -3362,7 +3362,7 @@ Result:
 
 **Define Entity Type (verb)** — execution mode `sequential`.
 
-Write one entity definition '<bundle>/<id>', the type an instance names in `entity_def`, with its tags and starting rows: states, capabilities, conditions, contents and equipment. It writes no instance; spellkave_place places instances of the type, and spellkave_define_behavior's Spawn effect needs it to exist. Calling again with the same `bundle` and `id` replaces the row, its tags and all its starting rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `entity_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write one entity definition '<bundle>/<id>', the type an instance names in `entity_def`, with its tags and starting rows: states, capabilities, conditions, contents and equipment. It writes no instance; spellkave_place places instances of the type, and spellkave_define_behavior's Spawn effect needs it to exist. Calling again with the same `bundle` and `id` replaces the row, its tags and all its starting rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `entity_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -3383,7 +3383,7 @@ Write one entity definition '<bundle>/<id>', the type an instance names in `enti
 | `on_destroy_consequence_id` | no | string |  | On-destroy consequence template id stored on the row, default ''; not checked by validation. |
 | `slot_compatibility_predicate` | no | string |  | Slots an instance fits, in exactly one of four forms: '' (default) or 'true' for any slot, 'false' for none, or slot_id == "<slot id>" with double quotes for one, e.g. slot_id == "srd/slot/main-hand". It is no DSL expression. |
 | `stackable` | no | boolean |  | true lets an instance carry a quantity above 1, such as a stack of coins; with the default false, validation refuses spellkave_place `quantity` above 1 (MF-VAL-339). |
-| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298. |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 #### `initial_capabilities[]`
 
@@ -3411,7 +3411,7 @@ Write one entity definition '<bundle>/<id>', the type an instance names in `enti
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `equipped_entity_def_id` | yes | string |  | Entity definition of the equipped item, e.g. 'aoe_blast/item/sword'; validation refuses one it cannot find (MF-VAL-359). Its `slot_compatibility_predicate` must admit `slot_id`. |
+| `equipped_entity_def_id` | yes | string |  | Entity definition of the equipped item, e.g. 'aoe_blast/item/sword'; validation refuses one it cannot find (MF-VAL-359). Its `slot_compatibility_predicate` must admit `slot_id` (MF-VAL-315). |
 | `slot_id` | yes | string |  | Equipment slot id, e.g. 'srd/slot/main-hand'; validation refuses one it cannot find (MF-VAL-360). spellkave_write_rows writes slots (kind 'equipment_slot_definitions'). |
 
 #### `initial_states[]`
@@ -3489,7 +3489,7 @@ Result:
 
 **Define Roll Table (verb)** — execution mode `sequential`.
 
-Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each entry; spellkave_docs doc=patterns/loot-table-drop shows a table in use. An empty `entries` is refused before anything is written. Calling again with the same `bundle` and `id` replaces the table, all its entries and all their tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `roll_table_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each entry; it draws nothing. spellkave_docs doc=weighted-int-roll-table shows a weighted 'int' table and its DSL draw; doc=patterns/loot-table-drop maps drawn numbers to items in the host, which it says is not wired yet. An empty `entries` is refused before anything is written. Calling again with the same `bundle` and `id` replaces the table, all its entries and all their tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `roll_table_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -3498,8 +3498,8 @@ Write one roll table '<bundle>/<id>' with its entries in order and the tags of t
 | `display_name` | no | string |  | Name of the table, default the id in title case, e.g. 'Loot Scout Drops' for 'loot/scout_drops'. |
 | `entries` | yes | array<object> |  | Entries in array order; entry n gets authored_order n and the id '<roll_table_id>:<n>'. An 'int' table whose entries are 1 to n, all of weight 1, is refused unless tagged 'die' (MF-VAL-317). |
 | `id` | yes | string |  | Local part of the roll table id: the call writes '<bundle>/<id>', e.g. 'loot/scout_drops' gives 'aoe_blast/loot/scout_drops'. |
-| `result_kind` | yes | string |  | Kind of every `result_ref`, e.g. 'int'. Validation refuses an 'int' entry that is not a whole number and an 'outcome_graph' entry that names no outcome template (MF-VAL-210); other kinds are not checked. |
-| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298. |
+| `result_kind` | yes | string |  | Kind of every `result_ref`, stored on the table, e.g. 'int'. Validation refuses an 'int' entry that is not a whole number and an 'outcome_graph' entry that names no outcome template (MF-VAL-210); 'text' is not checked. The DSL's roll_table('<id>') draws only from an 'int' table. Validation looks for the outcome template in the scratch workspace only, not in the active target (MF-VAL-210). |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 #### `entries[]`
 
@@ -3572,13 +3572,13 @@ Result:
 
 **Define Modifier Target (verb)** — execution mode `sequential`.
 
-Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `display_name` | no | string |  | Name of the target, default the target_id in title case, e.g. 'Aoe Blast Attack Roll'. |
-| `roll_axis` | no | "Target" \\| "Actor" |  | Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate explains the choice. |
+| `roll_axis` | no | "Target" \\| "Actor" |  | Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate shows a 'Target' axis and a target without one; it has no 'Actor' example. |
 | `shape` | yes | "Numeric" \\| "Mode" \\| "Reference" |  | Shape stored on the row; spellkave_docs doc=patterns/cross-party-capability-gate uses 'Numeric' for roll targets. The call does not check modifiers against it, and refuses `roll_axis` with 'Reference'. |
 | `target_id` | yes | string |  | Exact target id, never prefixed by this call, e.g. 'aoe_blast/attack_roll' or 'ResolutionCheck'. |
 
@@ -3637,7 +3637,7 @@ Result:
 
 **Define Condition (verb)** — execution mode `sequential`.
 
-Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before spellkave_define_behavior's ApplyStatus or RemoveCondition effect or an entity type's `initial_conditions` names it, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before anything names it, such as spellkave_define_behavior's ApplyStatus effect or an entity type's `initial_conditions`, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -3649,15 +3649,15 @@ Write one condition definition '<bundle>/<id>' with its tags, and in the same ca
 | `hooks` | no | array<object> |  | Event hooks of the condition; spellkave_docs doc=patterns/condition-hook-on-event shows one. |
 | `id` | yes | string |  | Local part of the condition id: the call writes '<bundle>/<id>', e.g. 'burning' gives 'aoe_blast/burning'. |
 | `implies` | no | array<string> |  | Condition ids stored as implies, e.g. ['aoe_blast/prone']. Without a target, validation refuses one the scratch workspace lacks (MF-VAL-226); with a target they are not checked. |
-| `modifier_template_id` | no | string |  | Modifier template the condition names, default ''. Omit it with exactly one `modifiers` entry, which it then names; with several, set it or the call is refused. Validation refuses an id it cannot find (MF-VAL-101). |
+| `modifier_template_id` | no | string |  | Modifier template the condition names, default ''. Omit it with exactly one `modifiers` entry, which it then names; with several, set it or the call is refused. Validation refuses an id it cannot find (MF-VAL-101) and looks for it in the scratch workspace only, not in the active target. |
 | `modifiers` | no | array<object> |  | Modifier templates written with the condition, each '<bundle>/<id>' with its tags. |
 | `observable` | no | boolean |  | Observable flag stored on the condition, default true. |
-| `remove_policy` | no | object |  | Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row in the scratch workspace. |
+| `remove_policy` | no | object |  | Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row but resets `remove_time_policy` to its default, so pass it on every call. |
 | `remove_time_policy` | no | string |  | Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime'; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused. |
-| `stacking` | no | object |  | Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row in the scratch workspace. |
+| `stacking` | no | object |  | Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row but resets `stacking_rule` to its default, so pass it on every call. |
 | `stacking_rule` | no | string |  | Stacking rule id stored on the condition, default 'core/stacking/single'; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused. |
 | `suppresses_capability_while_active` | no | array<string> |  | Capability ids stored as suppresses_capability_while_active; validation refuses one it cannot find (MF-VAL-316). |
-| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298. |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 #### `hooks[]`
 
@@ -3674,7 +3674,7 @@ Write one condition definition '<bundle>/<id>' with its tags, and in the same ca
 | `applies_to` | yes | string |  | Modifier target id, e.g. 'aoe_blast/attack_roll'. A target not defined in this bundle or its depends_on closure is refused before writing (spellkave_define_modifier_target writes one); '' skips the check. |
 | `delta_kind` | no | "Advantage" \\| "Disadvantage" \\| "Plus" \\| "Times" \\| "FlatSet" \\| "Replace" |  | How the value applies, stored on the template, default 'Plus'. The call does not check it against the target's shape. |
 | `display_name` | no | string |  | Name of the template, default the id in title case, e.g. 'Blinded Attack Penalty' for 'blinded/attack_penalty'. |
-| `id` | yes | string |  | Local part of the template id: the call writes '<bundle>/<id>', e.g. 'blinded/attack_penalty'. |
+| `id` | yes | string |  | Local part of the template id: the call writes '<bundle>/<id>', e.g. 'blinded/attack_penalty'. The id is per bundle, not per condition: another condition's modifier with the same id replaces this one. |
 | `modifier_expression_source` | yes | string |  | DSL expression for the modifier's value, written as a let binding, e.g. 'let bonus = 2; bonus'; a bare '2' is refused (MF-VAL-204). |
 | `predicate_source` | no | string |  | Bool DSL gate of the modifier, default '' for none; a non-Bool expression is refused (MF-VAL-201). |
 | `priority` | no | integer |  | Priority stored on the template, default 0. |
@@ -3758,7 +3758,7 @@ Result:
 
 **Define Niche (verb)** — execution mode `sequential`.
 
-Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and all its attachments. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every attachment with this niche id, those written with spellkave_write_rows included. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -3768,7 +3768,7 @@ Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its a
 | `display_name` | no | string |  | Name of the niche, default the id in title case, e.g. 'Trap Plate' for 'trap/plate'. |
 | `id` | yes | string |  | Local part of the niche id: the call writes '<bundle>/<id>', e.g. 'trap/plate' gives 'aoe_blast/trap/plate'. |
 | `predicate_source` | no | string |  | Bool DSL predicate stored on the niche, e.g. "target.has_tag('aoe_blast.trap')"; default '' for none. A non-Bool expression is refused (MF-VAL-201). |
-| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298. |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 #### `attachments[]`
 
@@ -3971,7 +3971,7 @@ Write one capability definition '<bundle>/<id>' with its tags; it grants the cap
 | `description` | yes | string |  | Description stored on the definition, e.g. 'Can trip the arena pressure plate.'; the row needs one, but '' is accepted. |
 | `display_name` | no | string |  | Name of the capability, default the id in title case, e.g. 'Trigger Plate' for 'trigger/plate'. |
 | `id` | yes | string |  | Local part of the capability id: the call writes '<bundle>/<id>', e.g. 'trigger/plate' gives 'aoe_blast/trigger/plate'. Write an id without that prefix, such as 'frontier.apply_manifest', with spellkave_write_rows. |
-| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298. |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 ### Example
 
@@ -4152,7 +4152,7 @@ Write one action definition '<bundle>/<id>' with its tags, naming the capability
 | `self_only` | no | boolean |  | true refuses every target but the acting actor; default false. Set `self_eligible` too: the SDK's NPC brain lets an actor target itself only with `self_eligible`. |
 | `session_def_id` | no | string |  | Session definition id, required when `cost_time_ms` is above 5000 (MF-VAL-395); write it with spellkave_define_session. Default ''. |
 | `spends_channel` | no | string |  | Economy channel id stored on the action, e.g. 'srd/economy_channel/primary'; omit for none. spellkave_docs doc=action-economy keeps the same id on the affordance, which spellkave_define_action_verb or spellkave_write_rows writes. |
-| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298. |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 ### Example
 
@@ -4221,7 +4221,7 @@ Result:
 
 **Define Session (verb)** — execution mode `sequential`.
 
-Write one session definition '<bundle>/<id>', the `session_def_id` that spellkave_define_action and spellkave_define_action_verb require for an action whose `cost_time_ms` is above 5000 (MF-VAL-395). spellkave_docs doc=long-running-actions explains how its predicates and round duration shape such a session. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred`; the other fields are stored as given. Calling again with the same `bundle` and `id` replaces the row, so a field left out returns to its default. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `session_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write one session definition '<bundle>/<id>'. An action whose `cost_time_ms` is above 5000 needs one as its `session_def_id` in spellkave_define_action or spellkave_define_action_verb (MF-VAL-395); spellkave_docs doc=long-running-actions explains that session and its busy policy. A session such as a combat encounter with rounds is opened on its own: the DM tool spellkave_session_open opens one by `session_def_id`, and doc=running-an-authored-act shows one opened with participants. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred` and no other field. Calling again with the same `bundle` and `id` replaces the row, so a field left out returns to its default. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `session_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -4236,12 +4236,12 @@ Write one session definition '<bundle>/<id>', the `session_def_id` that spellkav
 | `legal_moves_csv` | no | string |  | Comma-separated move-template ids stored on the row, default ''; not checked by validation. |
 | `on_terminate` | no | string |  | On-terminate consequence template id stored on the row, default ''; not checked by validation. |
 | `participants_pred` | no | string |  | Participants predicate stored on the row, default ''; one that does not parse is refused (MF-VAL-398). |
-| `round_duration_ms` | no | integer |  | Round duration in milliseconds, e.g. 6000; default 0. spellkave_docs doc=long-running-actions shows a timed session. |
+| `round_duration_ms` | no | integer |  | Round duration in milliseconds stored on the row, e.g. 6000; default 0. spellkave_docs doc=running-an-authored-act says combat turns advance by an end-of-turn call, not by this value. |
 | `stakes_required` | no | string |  | Required stakes stored on the row, default ''; not checked by validation. |
 | `termination_pred` | no | string |  | Termination predicate, e.g. "world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')" for a timed session; default ''. Not checked by validation. |
 | `turn_eligibility_pred` | no | string |  | Bool DSL predicate over each participant as `actor`, e.g. "actor.status('aoe_blast/prone') == false"; omit for none. Validation refuses one that does not parse or reads more than the actor, such as world.tick (MF-VAL-334). |
 | `turn_rule` | no | string |  | Turn rule stored on the row, default 'Sequential'; not checked by validation. |
-| `turn_scheduler_id` | no | string |  | Turn scheduler id, e.g. 'aoe_blast/initiative'; default '' for none. Validation refuses an id with no turn_scheduler row (MF-VAL-241); write one with spellkave_write_rows, kind 'turn_scheduler'. |
+| `turn_scheduler_id` | no | string |  | Turn scheduler id, e.g. 'aoe_blast/initiative'; default '' for none, which spellkave_docs doc=long-running-actions keeps for clock-only sessions, not combat. Validation refuses an id with no turn_scheduler row (MF-VAL-241); write one with spellkave_write_rows, kind 'turn_scheduler'. Validation looks for the turn_scheduler row in the scratch workspace only, not in the active target (MF-VAL-241). |
 | `visibility_policy` | no | string |  | Visibility policy stored on the row, default 'Public'; not checked by validation. |
 | `winner_predicate` | no | string |  | Winner predicate stored on the row, default ''; not checked by validation. |
 
@@ -4283,7 +4283,7 @@ Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>
 | `session_def_id` | no | string |  | Session definition id, required when `cost_time_ms` is above 5000 (MF-VAL-395); write it with spellkave_define_session. Default ''. |
 | `spends_channel` | no | string |  | Economy channel id, e.g. 'srd/economy_channel/primary', written to the rows `spends_channel_placement` names; omit for none. spellkave_docs doc=action-economy explains channels. |
 | `spends_channel_placement` | no | "affordance" \\| "action" \\| "both" |  | Rows that get `spends_channel`: 'both' (default), 'affordance' or 'action'; spellkave_docs doc=action-economy keeps the same id on both. Ignored without `spends_channel`. |
-| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298. |
+| `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 #### `consequence`
 
@@ -4480,7 +4480,7 @@ Write a bundle's [[bundles]] header in the scratch workspace, replacing a header
 
 **Define Trace Kind (verb)** — execution mode `sequential`.
 
-Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place nodes. spellkave_define_behavior's Inscribe effect names a trace kind without needing this row; write one to record where traces of the kind may attach, their payload schema and how long they can be perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces row of that kind. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `kind_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place nodes. spellkave_define_behavior's Inscribe effect names a trace kind without needing this row; write one to record where traces of the kind may attach, their payload schema and how long they can be perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces row of that kind. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `kind_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -4488,7 +4488,7 @@ Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that
 | `description` | no | string |  | Description stored on the kind, default ''. |
 | `id` | yes | string |  | Local part of the trace kind id: the call writes '<bundle>/<id>', e.g. 'trace/slime_trail' gives 'aoe_blast/trace/slime_trail'. |
 | `location_kinds` | no | string |  | Comma-separated scopes the kind may attach to, e.g. 'place_node,entity'; default 'place_node'. Validation accepts place_node, place_edge, place_graph, trace, entity and any (MF-VAL-251). |
-| `perceptible_for_ticks` | no | integer |  | Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window explains what omitted, 0 and larger values mean. |
+| `perceptible_for_ticks` | no | integer |  | Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window says omitted makes a standing mark later arrivals find, 0 an event and a larger value a fading trace. |
 | `places` | no | array<object> |  | Standing traces of this kind, one place_node_traces row per node; omit to write the kind only. |
 | `schema_json` | no | string |  | Payload schema as a JSON string, e.g. '{"text":"string"}'; default '' for none. Not checked by validation. |
 
@@ -4496,7 +4496,7 @@ Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `node` | yes | string |  | Place node id, e.g. 'aoe_blast/arena/center'; validation refuses one it cannot find (MF-VAL-101), so write the node first with spellkave_author_place. |
+| `node` | yes | string |  | Place node id, e.g. 'aoe_blast/arena/center'; validation refuses one it cannot find (MF-VAL-101), so write the node first with spellkave_author_place. It looks in the scratch workspace and, with a local target, at that target's nodes of the bundles the scratch workspace holds; a node only in a live target is refused. |
 
 ## `spellkave_set_metadata`
 
@@ -4561,7 +4561,7 @@ Write open metadata into the scratch workspace: a top-level [metadata] key of th
 
 **Write Rows (generic escape hatch)** — execution mode `sequential`.
 
-The generic long-tail authoring verb : write one or more rows of ANY Manifest row kind not covered by the narrower verbs — kernel/substrate content (extent kinds, conditions, modifiers, niches, roll tables, action-economy scheduling, metadata namespaces,...) has no narrative-authoring shape a spell/place/spawn verb was ever meant to fit. `kind` is validated against the ACTUAL schema surface at call time (never a hand-maintained list) — an unsupported kind fails loudly naming the valid set. Rows are merged into the scratch bundle and re-validated whole (merge → validate → persist-only-if-clean, the SAME safety net every other write verb uses) — never a partial/poisoned write. workspace idempotency: when `kind` has its OWN single-column natural key (`ROW_KIND_NATURAL_KEY` — the same table `commit.rs`'s ADR-0085 upsert/collision discipline is keyed against, e.g. entity_def_id/action_id/capability_id/roll_table_id/...), a row whose key already exists in the workspace REPLACES it instead of duplicating (closing MF-VAL-272 on a re-run). ADR-0146 (sk-jay0.7.174.30) extended the same upsert discipline to kinds with a WIDER ordered composite identity (`ROW_KIND_STORAGE_KEY` — junction/satellite rows such as `*_tag`, `entity_definition_initial_*`, `roll_table_entry_tag`, `spatial_niche_attachments`, `actor_capabilities`, `object_state`, `entity_containment`, `metadata_attachments`, and more): a row whose FULL key tuple already matches an existing row REPLACES it; a row that omits any of that kind's key fields can only ever append, never accidentally collide with an unrelated row that also omits the same field. The one kind absent from BOTH key tables is `consequence_frame_writes` — a Class-β 'set-level' kind (design.md D3) whose identity is the WHOLE ordered list per `template_id`, not a per-row key — so it stays APPEND-ONLY through THIS verb; author it via spellkave_define_behavior/spellkave_define_action_verb's own consequence-authoring path instead, which replaces the set wholesale. For a WHOLESALE reseed of a satellite set (not just avoiding a duplicate), the parent folding verb remains the better tool even though the composite-key upsert now prevents duplicates here too: DEFINITION-level `*_tag` (e.g. entity_definition_tag, resource_definition_tag, condition_definition_tag) via spellkave_define_entity_type/_resource/_condition/_niche/_capability's own `tags` param; INSTANCE-level entity_tag AND object_state via spellkave_place's own `tags`/`resources` params (sk-9ll.7 — the parent verb here IS the placement verb, not a `define_*` verb). `turn_scheduler` and `combat_grid_blueprints` are DOCUMENTED-INTENTIONAL raw kinds (sk-9ll.4): each is a narrow one-off definition row with its own natural key (upserted here like any other kind), and spellkave_define_session's own FK columns (`turn_scheduler_id`, `combat_grid_blueprint_id`) deliberately never create or ref-check them — that verb's cross-row validation happens at validate/apply, not at authoring time — so this escape hatch is the sole author-facing path for either row kind today; no narrower verb is planned.
+The generic long-tail authoring verb : write one or more rows of ANY Manifest row kind not covered by the narrower verbs — kernel/substrate content (extent kinds, action-economy scheduling, metadata namespaces,...; conditions with their modifiers, niches and roll tables have spellkave_define_condition, _niche and _roll_table) has no narrative-authoring shape a spell/place/spawn verb was ever meant to fit. `kind` is validated against the ACTUAL schema surface at call time (never a hand-maintained list) — an unsupported kind fails loudly naming the valid set. Rows are merged into the scratch bundle and re-validated whole (merge → validate → persist-only-if-clean, the SAME safety net every other write verb uses) — never a partial/poisoned write. workspace idempotency: when `kind` has its OWN single-column natural key (`ROW_KIND_NATURAL_KEY` — the same table `commit.rs`'s ADR-0085 upsert/collision discipline is keyed against, e.g. entity_def_id/action_id/capability_id/roll_table_id/...), a row whose key already exists in the workspace REPLACES it instead of duplicating (closing MF-VAL-272 on a re-run). ADR-0146 (sk-jay0.7.174.30) extended the same upsert discipline to kinds with a WIDER ordered composite identity (`ROW_KIND_STORAGE_KEY` — junction/satellite rows such as `*_tag`, `entity_definition_initial_*`, `roll_table_entry_tag`, `spatial_niche_attachments`, `actor_capabilities`, `object_state`, `entity_containment`, `metadata_attachments`, and more): a row whose FULL key tuple already matches an existing row REPLACES it; a row that omits any of that kind's key fields can only ever append, never accidentally collide with an unrelated row that also omits the same field. The one kind absent from BOTH key tables is `consequence_frame_writes` — a Class-β 'set-level' kind (design.md D3) whose identity is the WHOLE ordered list per `template_id`, not a per-row key — so it stays APPEND-ONLY through THIS verb; author it via spellkave_define_behavior/spellkave_define_action_verb's own consequence-authoring path instead, which replaces the set wholesale. For a WHOLESALE reseed of a satellite set (not just avoiding a duplicate), the parent folding verb remains the better tool even though the composite-key upsert now prevents duplicates here too: DEFINITION-level `*_tag` (e.g. entity_definition_tag, resource_definition_tag, condition_definition_tag) via spellkave_define_entity_type/_resource/_condition/_niche/_capability's own `tags` param; INSTANCE-level entity_tag AND object_state via spellkave_place's own `tags`/`resources` params (sk-9ll.7 — the parent verb here IS the placement verb, not a `define_*` verb). `turn_scheduler` and `combat_grid_blueprints` are DOCUMENTED-INTENTIONAL raw kinds (sk-9ll.4): each is a narrow one-off definition row with its own natural key (upserted here like any other kind), and spellkave_define_session's own FK columns (`turn_scheduler_id`, `combat_grid_blueprint_id`) deliberately never create or ref-check them — that verb's cross-row validation happens at validate/apply, not at authoring time — so this escape hatch is the sole author-facing path for either row kind today; no narrower verb is planned.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|

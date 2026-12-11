@@ -154,20 +154,37 @@ describe("spellkave_define_entity_type writes what its text states", () => {
 		expect(rows("entity_definition_initial_containment")[0]).toMatchObject({ quantity: "1" });
 	});
 
-	it("slot_compatibility_predicate knows four forms (MF-VAL-315)", async () => {
-		const { call } = setup();
-		// The predicate is reported while the slot row is missing; with the slot written no form is refused.
+	it("slot_compatibility_predicate knows four forms, and a slot it does not admit is refused (MF-VAL-315)", async () => {
+		// A fresh workspace per form: a refused knight would otherwise leave the earlier blade in place.
 		const equip = async (predicate: string) => {
+			const { call } = setup();
+			await call("spellkave_write_rows", {
+				bundle: "w",
+				kind: "equipment_slot_definitions",
+				rows: [{ slot_id: "w/hand", bundle_id: "w", label: "Hand", default_compatibility_predicate: "true" }],
+			});
 			await call("spellkave_define_entity_type", { bundle: "w", id: "blade", slot_compatibility_predicate: predicate });
 			const details = await call("spellkave_define_entity_type", { bundle: "w", id: "knight", initial_equipment: [{ equipped_entity_def_id: "w/blade", slot_id: "w/hand" }] });
-			return (details.diagnostics ?? []).filter((d) => d.code === "MF-VAL-315").map((d) => d.message);
+			return (details.diagnostics ?? []).filter((d) => d.code === "MF-VAL-315").map((d) => `${d.severity}:${d.message}`);
 		};
 		for (const fits of ["", "true", 'slot_id == "w/hand"']) expect(await equip(fits)).toEqual([]);
-		expect(await equip("false")).toEqual([expect.stringContaining("incompatible with every slot")]);
-		expect(await equip('slot_id == "w/other"')).toEqual([expect.stringContaining('requires slot_id == "w/other"')]);
+		expect(await equip("false")).toEqual([expect.stringMatching(/^fatal:.*slot_compatibility_predicate is 'false'/)]);
+		expect(await equip('slot_id == "w/other"')).toEqual([expect.stringMatching(/^fatal:.*requires slot_id == "w\/other"/)]);
 		for (const unknown of ["slot_id == 'w/hand'", 'slot_id=="w/hand"']) {
 			expect(await equip(unknown)).toEqual([expect.stringContaining("unrecognized syntax")]);
 		}
+	});
+
+	it("equipment that leads back to the type is refused like contents (MF-VAL-314)", async () => {
+		const { call, codes } = setup();
+		await call("spellkave_write_rows", {
+			bundle: "w",
+			kind: "equipment_slot_definitions",
+			rows: [{ slot_id: "w/hand", bundle_id: "w", label: "Hand", default_compatibility_predicate: "true" }],
+		});
+		expect(codes(await call("spellkave_define_entity_type", { bundle: "w", id: "e", initial_equipment: [{ equipped_entity_def_id: "w/e", slot_id: "w/hand" }] }))).toContain(
+			"fatal:MF-VAL-314",
+		);
 	});
 
 	it("a quantity above 1 needs stackable (MF-VAL-339)", async () => {
@@ -466,5 +483,186 @@ describe("spellkave_define_trace_kind writes what its text states", () => {
 		await call("spellkave_define_trace_kind", { bundle: "w", id: "t", places: [{ node: "w/a" }, { node: "w/b" }] });
 		expect(await call("spellkave_define_trace_kind", { bundle: "w", id: "t", places: [{ node: "w/a" }] })).toMatchObject({ ok: true, rows_replaced: 3 });
 		expect(rows("place_node_traces")).toEqual([{ node_id: "w/a", trace_kind_id: "w/t" }]);
+	});
+});
+
+/** A target serving the rows another workspace holds, so a reference can exist only in the target. */
+const targetHolding = (source: ReturnType<typeof setup>, kind: AuthorTarget["kind"]): AuthorTarget => ({
+	kind,
+	lookup: (rowKind) => source.rows(rowKind) as never,
+	resolveRef: (rowKind, id) => source.rows(rowKind).some((row) => Object.values(row).includes(id)),
+	applyBatch: async () => {
+		throw new Error("read only");
+	},
+});
+
+describe("shared texts of the rule-definition tools", () => {
+	it("a first write to a new bundle adds its header with depends_on ['core'] and counts it in rows_added", async () => {
+		const { call, rows } = setup();
+		expect(await call("spellkave_define_session", { bundle: "w", id: "s" })).toMatchObject({ ok: true, rows_added: 2 });
+		expect(rows("bundles")).toMatchObject([{ bundle_id: "w", depends_on: ["core"], tag_prefixes: [{ prefix: "w" }] }]);
+		expect(await call("spellkave_define_session", { bundle: "w", id: "t" })).toMatchObject({ ok: true, rows_added: 1 });
+	});
+
+	it("a tag whose namespace the header does not declare gets MF-VAL-298, without a '.' also MF-VAL-297", async () => {
+		const { call, codes } = setup();
+		const tagged = (tags: string[]) => call("spellkave_define_condition", { bundle: "w", id: "c", tags });
+		expect(await tagged(["w.x"])).toMatchObject({ ok: true, diagnostics: [] });
+		const foreign = await tagged(["zz.x"]);
+		expect(foreign.ok).toBe(true);
+		expect(codes(foreign)).toEqual(["warning:MF-VAL-298"]);
+		expect(codes(await tagged(["x"]))).toEqual(["warning:MF-VAL-297", "warning:MF-VAL-298"]);
+	});
+
+	it("a header from spellkave_define_bundle declares no tag namespace", async () => {
+		const { call, codes } = setup();
+		await call("spellkave_define_bundle", { bundle_id: "w", depends_on: ["core"] });
+		const own = await call("spellkave_define_condition", { bundle: "w", id: "c", tags: ["w.x"] });
+		expect(own.ok).toBe(true);
+		expect(codes(own)).toEqual(["warning:MF-VAL-298"]);
+		expect(await call("spellkave_define_resource", { bundle: "w", id: "hp", min_value: 0, max_value: 1, tags: ["w.x"] })).toMatchObject({ ok: false });
+	});
+});
+
+describe("what the rule-definition texts state about re-runs and ids", () => {
+	const modifier = { id: "pen", applies_to: "", modifier_expression_source: "let bonus = 2; bonus" };
+
+	it("initial_value seeds no instance; spellkave_place resources does", async () => {
+		const { call, rows } = setup();
+		await call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/a", name: "A" }], edges: [] });
+		await call("spellkave_define_resource", { bundle: "w", id: "hp", min_value: 0, max_value: 30, initial_value: 30 });
+		await call("spellkave_define_entity_type", { bundle: "w", id: "goblin" });
+		const place = { as: "entity", bundle: "w", kind: "item", entity_def: "w/goblin", at: "w/a", entity_key: "w/g" };
+		expect(await call("spellkave_place", place)).toMatchObject({ ok: true });
+		expect(rows("object_state")).toEqual([]);
+		expect(await call("spellkave_place", { ...place, resources: [{ resource: "w/hp", value: 30 }] })).toMatchObject({ ok: true });
+		expect(rows("object_state")).toMatchObject([{ entity_key: "w/g", state_id: "w/hp", value_int: 30 }]);
+	});
+
+	it("a remove policy id outside the bundle's namespace gets the warning MF-VAL-291", async () => {
+		const { call, codes } = setup();
+		const written = await call("spellkave_define_condition", { bundle: "w", id: "c", remove_policy: { id: "zz/rp", remove_predicate_source: "1 == 1" } });
+		expect(written.ok).toBe(true);
+		expect(codes(written)).toEqual(["warning:MF-VAL-291"]);
+	});
+
+	it("a condition re-run without remove_policy and stacking resets both references and keeps the rows", async () => {
+		const { call, rows } = setup();
+		await call("spellkave_define_condition", {
+			bundle: "w",
+			id: "c",
+			remove_policy: { id: "w/rp", remove_predicate_source: "1 == 1" },
+			stacking: { id: "w/st", stack_count_outcome_source: "1", expires_at_tick_outcome_source: "1" },
+		});
+		expect(await call("spellkave_define_condition", { bundle: "w", id: "c", tags: ["w.x"] })).toMatchObject({ ok: true });
+		expect(rows("condition_definitions")[0]).toMatchObject({
+			remove_time_policy: "core/remove_policy/independent_lifetime",
+			stacking_rule: "core/stacking/single",
+		});
+		expect(rows("condition_remove_policy_definitions")).toHaveLength(1);
+		expect(rows("stacking_discipline_definitions")).toHaveLength(1);
+	});
+
+	it("modifier ids are per bundle: a second condition's modifier with the same id replaces the first", async () => {
+		const { call, rows } = setup();
+		await call("spellkave_define_condition", { bundle: "w", id: "a", modifiers: [modifier] });
+		const second = await call("spellkave_define_condition", {
+			bundle: "w",
+			id: "b",
+			modifiers: [{ ...modifier, modifier_expression_source: "let bonus = 5; bonus" }],
+		});
+		expect(second).toMatchObject({ ok: true, rows_replaced: 1 });
+		expect(rows("modifier_templates")).toMatchObject([{ modifier_template_id: "w/pen", modifier_expression_source: "let bonus = 5; bonus" }]);
+		expect(rows("condition_definitions").map((row) => row.modifier_template_id)).toEqual(["w/pen", "w/pen"]);
+	});
+
+	it("a niche re-run deletes every attachment with its niche id, spellkave_write_rows rows included", async () => {
+		const { call, rows } = setup();
+		await call("spellkave_define_niche", { bundle: "w", id: "n", description: "d", attachments: [{ node: "w/a" }] });
+		await call("spellkave_write_rows", {
+			bundle: "x",
+			kind: "spatial_niche_attachments",
+			rows: [{ ...rows("spatial_niche_attachments")[0], bundle_id: "x", place_node_id: "w/b" }],
+		});
+		expect(rows("spatial_niche_attachments")).toHaveLength(2);
+		expect(await call("spellkave_define_niche", { bundle: "w", id: "n", description: "d" })).toMatchObject({ ok: true, rows_replaced: 3 });
+		expect(rows("spatial_niche_attachments")).toEqual([]);
+	});
+
+	it("an action over 5000 ms that names its session gets the warning MF-VAL-302", async () => {
+		const { call, codes } = setup();
+		await call("spellkave_define_capability", { bundle: "w", id: "c", actor_kind: "entity", description: "" });
+		await call("spellkave_define_session", { bundle: "w", id: "s" });
+		const long = await call("spellkave_define_action", {
+			bundle: "w",
+			id: "long",
+			required_capability: "w/c",
+			on_success: "w/none",
+			cost_time_ms: 6000,
+			session_def_id: "w/s",
+		});
+		expect(long.ok).toBe(true);
+		expect(codes(long)).toContain("warning:MF-VAL-302");
+	});
+});
+
+describe("roll tables and the DSL draw", () => {
+	it("an outcome template in the scratch workspace satisfies an 'outcome_graph' entry", async () => {
+		const { call } = setup();
+		await call("spellkave_write_rows", {
+			bundle: "w",
+			kind: "outcome_templates",
+			rows: [{ outcome_template_id: "w/o", bundle_id: "w", display_name: "O", outcome_bool: true, manipulation_action_id: "" }],
+		});
+		expect(await call("spellkave_define_roll_table", { bundle: "w", id: "g", result_kind: "outcome_graph", entries: [{ result_ref: "w/o" }] })).toMatchObject({ ok: true });
+	});
+
+	it("roll_table('<id>') draws from an 'int' table and refuses a 'text' one", async () => {
+		const { call } = setup();
+		await call("spellkave_define_roll_table", { bundle: "w", id: "i", result_kind: "int", entries: [{ result_ref: "10", weight: 2 }, { result_ref: "20" }] });
+		await call("spellkave_define_roll_table", { bundle: "w", id: "t", result_kind: "text", entries: [{ result_ref: "sword" }] });
+		const draw = (id: string, kind: string) => call("spellkave_eval", { expression: `roll_table('${id}')`, kind, dice: [7] });
+		expect((await draw("w/i", "int")).value).toEqual({ type: "Int", value: 10 });
+		expect((await draw("w/t", "int")).rejection).toMatchObject({ kind: "non_uniform_roll_table_entry" });
+		expect((await draw("w/t", "text")).rejection).toMatchObject({ kind: "parse_error" });
+	});
+});
+
+describe("references that exist only in the active target", () => {
+	for (const kind of ["local", "live"] as const) {
+		it(`a ${kind} target's turn scheduler, modifier template and outcome template are not found`, async () => {
+			const source = setup();
+			await source.call("spellkave_write_rows", {
+				bundle: "w",
+				kind: "turn_scheduler",
+				rows: [{ id: "w/initiative", bundle_id: "w", active: true, scheduler_kind: "round_robin" }],
+			});
+			await source.call("spellkave_define_condition", { bundle: "w", id: "src", modifiers: [{ id: "m", applies_to: "", modifier_expression_source: "let bonus = 2; bonus" }] });
+			await source.call("spellkave_write_rows", {
+				bundle: "w",
+				kind: "outcome_templates",
+				rows: [{ outcome_template_id: "w/o", bundle_id: "w", display_name: "O", outcome_bool: true, manipulation_action_id: "" }],
+			});
+			const session = setup(targetHolding(source, kind));
+			expect(session.codes(await session.call("spellkave_define_session", { bundle: "w", id: "s", turn_scheduler_id: "w/initiative" }))).toContain("fatal:MF-VAL-241");
+			const condition = setup(targetHolding(source, kind));
+			expect(condition.codes(await condition.call("spellkave_define_condition", { bundle: "w", id: "c", modifier_template_id: "w/m" }))).toContain("fatal:MF-VAL-101");
+			const table = setup(targetHolding(source, kind));
+			expect(
+				table.codes(await table.call("spellkave_define_roll_table", { bundle: "w", id: "g", result_kind: "outcome_graph", entries: [{ result_ref: "w/o" }] })),
+			).toContain("fatal:MF-VAL-210");
+		});
+	}
+
+	it("a trace place resolves to a local target's node of a bundle the scratch workspace holds, never to a live target's", async () => {
+		const source = setup();
+		await source.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/a", name: "A" }], edges: [] });
+		const trace = async (target: AuthorTarget, bundle: string) => {
+			const { call, codes } = setup(target);
+			return codes(await call("spellkave_define_trace_kind", { bundle, id: "t", places: [{ node: "w/a" }] }));
+		};
+		expect(await trace(targetHolding(source, "local"), "w")).toEqual([]);
+		expect(await trace(targetHolding(source, "local"), "x")).toContain("fatal:MF-VAL-101");
+		expect(await trace(targetHolding(source, "live"), "w")).toContain("fatal:MF-VAL-101");
 	});
 });

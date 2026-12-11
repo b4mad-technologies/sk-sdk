@@ -116,7 +116,7 @@
 			"properties": {
 				"pool": {
 					"type": "string",
-					"description": "Resource spent, e.g. a spell-slot pool. If it does not exist yet, the call creates it in the scratch workspace as an integer resource from 0 to 100, starting at 100, recovered on a long rest.",
+					"description": "Resource spent, e.g. a spell-slot pool. If it does not exist yet, the call creates it in the scratch workspace as an integer resource from 0 to 100 with initial_value 100 and recovery_rule 'long_rest'.",
 					"x-source": "derived"
 				},
 				"amount": {

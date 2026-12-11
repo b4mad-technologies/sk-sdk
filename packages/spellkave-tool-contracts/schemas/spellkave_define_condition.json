@@ -32,7 +32,7 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.",
+			"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none.",
 			"x-source": "derived"
 		},
 		"gate_predicate_source": {
@@ -131,7 +131,7 @@
 				}
 			},
 			"additionalProperties": false,
-			"description": "Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row in the scratch workspace.",
+			"description": "Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row but resets `remove_time_policy` to its default, so pass it on every call.",
 			"x-source": "derived"
 		},
 		"stacking_rule": {
@@ -169,12 +169,12 @@
 				}
 			},
 			"additionalProperties": false,
-			"description": "Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row in the scratch workspace.",
+			"description": "Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row but resets `stacking_rule` to its default, so pass it on every call.",
 			"x-source": "derived"
 		},
 		"modifier_template_id": {
 			"type": "string",
-			"description": "Modifier template the condition names, default ''. Omit it with exactly one `modifiers` entry, which it then names; with several, set it or the call is refused. Validation refuses an id it cannot find (MF-VAL-101).",
+			"description": "Modifier template the condition names, default ''. Omit it with exactly one `modifiers` entry, which it then names; with several, set it or the call is refused. Validation refuses an id it cannot find (MF-VAL-101) and looks for it in the scratch workspace only, not in the active target.",
 			"x-source": "derived"
 		},
 		"modifiers": {
@@ -189,7 +189,7 @@
 				"properties": {
 					"id": {
 						"type": "string",
-						"description": "Local part of the template id: the call writes '<bundle>/<id>', e.g. 'blinded/attack_penalty'.",
+						"description": "Local part of the template id: the call writes '<bundle>/<id>', e.g. 'blinded/attack_penalty'. The id is per bundle, not per condition: another condition's modifier with the same id replaces this one.",
 						"x-source": "derived"
 					},
 					"display_name": {
