@@ -169,7 +169,7 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | rejects hostile origins, wrong content types, and oversized bodies | [`http.test.ts`](src/__tests__/http.test.ts) | K2: the MCP service's own guards with an injected 64-byte limit; in the hosted binary the gateway's 1 MiB check answers first (behaviour/browser.feature) |
 | accepts an SDK authoring example and refuses cap+1 before dispatch | [`http.test.ts`](src/__tests__/http.test.ts) | K1: GHSA-46jr-4wx8-v453 must be bounded before SDK schema validation. |
 | preserves the 1 MiB, 128-fragment source inside the 8 MiB HTTP envelope | [`http.test.ts`](src/__tests__/http.test.ts) | K2: max-size portable source through both real SDK HTTP body readers. |
-| all 15 tests in the file | [`local.test.ts`](src/__tests__/local.test.ts) | K2: the local stdio MCP through an in-process client, injected gh and worktree profiles; its binary needs a staged node |
+| all 18 tests in the file | [`local.test.ts`](src/__tests__/local.test.ts) | K2: the local stdio MCP through an in-process client, injected gh and worktree profiles; its binary needs a staged node |
 | all 4 tests in the file | [`map-source.test.ts`](src/__tests__/map-source.test.ts) | K2: identity/lease and filesystem interleavings require injected SDK and file ports. |
 | returns unavailable with Retry-After instead of a stale publisher response on SQL refusal | [`map-source.test.ts`](src/__tests__/map-source.test.ts) | K2: SQL refusal after TTL must not turn a full export into a stale 304. |
 | all 2 tests in the file | [`model-description.test.ts`](src/__tests__/model-description.test.ts) | K5: MCP tool descriptions are the tool-contracts model text |

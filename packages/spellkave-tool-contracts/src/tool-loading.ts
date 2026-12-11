@@ -144,6 +144,11 @@ const rosterByGroup = new Map<ToolGroup, readonly string[]>(
 	TOOL_GROUP_IDS.map((id) => [id, toolContractsForGroups("AUTHOR", [id]).map((tool) => tool.name)]),
 );
 
+/** Whether `names` holds a tool of a loadable group: only then does tool loading matter. */
+export function offersLoadableTools(names: readonly string[]): boolean {
+	return names.some((name) => (groupsByName.get(name) ?? STARTING_TOOL_GROUP) !== STARTING_TOOL_GROUP);
+}
+
 /** Creates a loadout. `loaded` restores groups loaded earlier, in order; `core` is always loaded. */
 export function createToolLoadout(mode: ToolLoadingMode, loaded: readonly string[] = []): ToolLoadout {
 	parseToolLoading(mode);
@@ -162,7 +167,7 @@ export function createToolLoadout(mode: ToolLoadingMode, loaded: readonly string
 	function visible(names: readonly string[]): readonly string[] {
 		if (mode === "all") return names;
 		// `core` is never hidden, so the loader appears only beside a loadable group's tool.
-		if (!names.some((name) => (groupsByName.get(name) ?? STARTING_TOOL_GROUP) !== STARTING_TOOL_GROUP)) return [...names];
+		if (!offersLoadableTools(names)) return [...names];
 		const base = names.filter((name) => {
 			const group = groupsByName.get(name);
 			return group === undefined || group === STARTING_TOOL_GROUP;

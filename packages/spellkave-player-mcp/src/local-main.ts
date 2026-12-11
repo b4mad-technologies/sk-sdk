@@ -22,6 +22,7 @@ function parseArgs(argv: readonly string[]): { profileName?: string; toolLoading
 			i += 1;
 		} else if (arg?.startsWith(`${LOCAL_TOOL_LOADING_OPTION.flag}=`)) {
 			out.toolLoading = arg.slice(LOCAL_TOOL_LOADING_OPTION.flag.length + 1);
+			if (out.toolLoading === "") throw new LocalPlayerMcpUsageError("--tool-loading needs all or on-demand");
 		} else if (arg === LOCAL_PROFILE_OPTION.flag) {
 			const value = argv[i + 1];
 			if (value === undefined || value.startsWith("--")) {

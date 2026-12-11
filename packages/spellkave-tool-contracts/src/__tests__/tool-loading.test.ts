@@ -7,6 +7,7 @@ import { TOOL_ROLE_ROSTERS } from "../metadata";
 import {
 	createToolLoadout,
 	LOADABLE_TOOL_GROUPS,
+	offersLoadableTools,
 	parseToolLoading,
 	resolveToolLoading,
 	TOOL_LOADER,
@@ -47,6 +48,8 @@ describe("mode on-demand", () => {
 	it("leaves PLAYER and DM rosters unchanged and gives them no loader", () => {
 		const loadout = createToolLoadout("on-demand");
 		expect(loadout.visible(names("PLAYER"))).toEqual(names("PLAYER"));
+		expect(offersLoadableTools(["spellkave_docs", ...names("DM"), ...names("PLAYER")])).toBe(false);
+		expect(offersLoadableTools(["spellkave_docs", "spellkave_diff"])).toBe(true);
 		// The docs tool is core: a PLAYER or DM roster with it still gets no loader.
 		expect(loadout.visible(["spellkave_docs", ...names("DM"), "spellkave_feedback"])).toEqual(["spellkave_docs", ...names("DM"), "spellkave_feedback"]);
 		expect(loadout.visible(names("DM"))).toEqual(names("DM"));

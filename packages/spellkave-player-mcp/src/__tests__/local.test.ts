@@ -294,12 +294,34 @@ async function connectClient(server: McpServer) {
 	return { request, list, notifications, close: () => client.close() };
 }
 
+// The default AUTHOR listing as written out, not derived from the contracts by the code under test.
+const AUTHOR_LISTING = [
+	"spellkave_docs", "spellkave_query", "spellkave_eval", "spellkave_map_graph", "spellkave_declare_inexpressible",
+	"spellkave_note_doc_gap", "spellkave_author_place", "spellkave_link_places", "spellkave_bind_edge_affordance",
+	"spellkave_set_movement_default", "spellkave_attach_map_layer", "spellkave_define_resource", "spellkave_place",
+	"spellkave_remove_entity", "spellkave_bind_actor", "spellkave_tag_entity", "spellkave_equip_item", "spellkave_stow_item",
+	"spellkave_define_behavior", "spellkave_define_entity_type", "spellkave_define_roll_table",
+	"spellkave_define_modifier_target", "spellkave_define_condition", "spellkave_define_niche", "spellkave_define_affordance",
+	"spellkave_define_capability", "spellkave_define_consequence", "spellkave_define_action", "spellkave_define_session",
+	"spellkave_define_action_verb", "spellkave_define_bundle", "spellkave_define_trace_kind", "spellkave_set_metadata",
+	"spellkave_write_rows", "spellkave_apply_manifest_delta", "spellkave_export", "spellkave_diff", "spellkave_applyset_apply",
+	"spellkave_can_i", "spellkave_explain", "spellkave_get", "spellkave_describe", "spellkave_grant_role",
+	"spellkave_revoke_role", "spellkave_list_grants", "spellkave_export_grants", "spellkave_prepare_hand_over",
+	"spellkave_hand_over_role", "spellkave_render_scene", "spellkave_stage_scene", "spellkave_feedback",
+];
+const CORE_LISTING = [
+	"spellkave_docs", "spellkave_query", "spellkave_author_place", "spellkave_link_places", "spellkave_place",
+	"spellkave_bind_actor", "spellkave_define_bundle", "spellkave_write_rows", "spellkave_apply_manifest_delta",
+	"spellkave_explain", "spellkave_get", "spellkave_feedback", "spellkave_load_tools",
+];
+
 describe("AUTHOR tool loading over local stdio", () => {
 	const author = AUTHOR_TOOL_CONTRACTS.map((tool) => tool.name);
-	const start = async (roster: readonly string[], options: { toolLoading?: string; env?: NodeJS.ProcessEnv } = {}) => {
+	const start = async (initial: readonly string[], options: { toolLoading?: string; env?: NodeJS.ProcessEnv } = {}) => {
 		const root = fakeWorktree({ hero: "7" });
 		cleanups.push(root);
 		const calls: string[] = [];
+		const roster = { names: [...initial] };
 		const { server } = await createLocalPlayerMcp({
 			worktreeRoot: root,
 			env: options.env ?? {},
@@ -309,64 +331,101 @@ describe("AUTHOR tool loading over local stdio", () => {
 					calls.push(tool);
 					return { ok: true, result: { content: [{ type: "text", text: `${tool} ok` }] } } as never;
 				},
-				toolNames: async () => ({ id: 1, ok: true as const, result: [...roster] }),
+				toolNames: async () => ({ id: 1, ok: true as const, result: [...roster.names] }),
 			}),
 		});
-		return { server, calls, ...(await connectClient(server)) };
+		return { server, calls, roster, ...(await connectClient(server)) };
 	};
-	const core = toolContractsForGroups("AUTHOR", ["core"]).map((tool) => tool.name);
+	const load = async (session: Awaited<ReturnType<typeof start>>, groups: string[]) =>
+		(await session.request("tools/call", { name: TOOL_LOADER.name, arguments: { groups } })) as { content: Array<{ text: string }>; isError?: boolean };
 
 	it("lists every tool by default and with mode all, without the loader", async () => {
 		const unset = await start(author);
 		const all = await start(author, { toolLoading: "all", env: { SPELLKAVE_AUTHOR_TOOL_LOADING: "on-demand" } });
-		const expected = [DOCS_TOOL, ...author.filter((name) => name !== DOCS_TOOL), SPELLKAVE_FEEDBACK_TOOL];
-		expect(await unset.list()).toEqual(expected);
-		expect(await all.list()).toEqual(expected);
+		expect(await unset.list()).toEqual(AUTHOR_LISTING);
+		expect(await all.list()).toEqual(AUTHOR_LISTING);
 		expect(JSON.stringify(await all.request("tools/list"))).toBe(JSON.stringify(await unset.request("tools/list")));
 		await unset.close(); await all.close();
 	});
 
-	it("starts on-demand with core and the loader; the loader enables a group and announces the change", async () => {
+	it("starts on-demand with core and the loader; a load appends its group, announces it and reaches the daemon", async () => {
 		const session = await start(author, { env: { SPELLKAVE_AUTHOR_TOOL_LOADING: "on-demand" } });
-		expect(await session.list()).toEqual([...core, SPELLKAVE_FEEDBACK_TOOL, TOOL_LOADER.name]);
+		expect(await session.list()).toEqual(CORE_LISTING);
 		const loaderListed = ((await session.request("tools/list")).tools as Array<{ name: string; description: string }>)
 			.find((tool) => tool.name === TOOL_LOADER.name);
 		expect(loaderListed?.description).toBe(TOOL_LOADER.description);
 
-		const hidden = await session.request("tools/call", { name: "spellkave_stage_scene", arguments: {} });
-		expect(JSON.stringify(hidden)).toContain("spellkave_stage_scene disabled");
+		const hidden = await session.request("tools/call", { name: "spellkave_list_grants", arguments: {} });
+		expect(JSON.stringify(hidden)).toContain("spellkave_list_grants disabled");
 		expect(session.calls).toEqual([]);
 
 		const before = session.notifications.length;
-		const loaded = await session.request("tools/call", { name: TOOL_LOADER.name, arguments: { groups: ["scenes"] } });
-		expect(loaded.content[0].text).toContain("spellkave_render_scene, spellkave_stage_scene");
+		const loaded = await load(session, ["access", "map"]);
+		expect(loaded.content[0]!.text).toContain("Loaded groups: access, map.");
 		expect(session.notifications.slice(before)).toContain("notifications/tools/list_changed");
-		expect(await session.list()).toEqual(
-			[...toolContractsForGroups("AUTHOR", ["core", "scenes"]).map((tool) => tool.name), SPELLKAVE_FEEDBACK_TOOL, TOOL_LOADER.name]
-				.sort((a, b) => [DOCS_TOOL, ...author, SPELLKAVE_FEEDBACK_TOOL, TOOL_LOADER.name].indexOf(a)
-					- [DOCS_TOOL, ...author, SPELLKAVE_FEEDBACK_TOOL, TOOL_LOADER.name].indexOf(b)),
-		);
-		// Enabled now: the call reaches the tool's own argument check instead of the disabled refusal.
-		const enabled = await session.request("tools/call", { name: "spellkave_stage_scene", arguments: {} });
-		expect(JSON.stringify(enabled)).not.toContain("disabled");
-		expect(JSON.stringify(enabled)).not.toBe(JSON.stringify(hidden));
-		const unknown = await session.request("tools/call", { name: TOOL_LOADER.name, arguments: { groups: ["core"] } });
+		expect(await session.list()).toEqual([
+			...CORE_LISTING,
+			...toolContractsForGroups("AUTHOR", ["access"]).map((tool) => tool.name),
+			...toolContractsForGroups("AUTHOR", ["map"]).map((tool) => tool.name),
+		]);
+		await session.request("tools/call", { name: "spellkave_list_grants", arguments: {} });
+		expect(session.calls).toEqual(["spellkave_list_grants"]);
+		const unknown = await load(session, ["core"]);
 		expect(unknown.isError).toBe(true);
 		await session.close();
 	});
 
-	it("leaves PLAYER and DM sessions unchanged in on-demand mode", async () => {
+	it("keeps the loader after everything is loaded, and a repeated load answers", async () => {
+		const session = await start(author, { toolLoading: "on-demand" });
+		const groups = ["inventory", "catalog", "actions", "map", "release", "access", "scenes", "feedback"];
+		await load(session, groups);
+		expect(new Set(await session.list())).toEqual(new Set([...AUTHOR_LISTING, TOOL_LOADER.name]));
+		expect((await session.list()).slice(0, CORE_LISTING.length)).toEqual(CORE_LISTING);
+		const again = await load(session, ["scenes"]);
+		expect(again.isError).not.toBe(true);
+		expect(again.content[0]!.text).toContain("Already loaded: scenes.");
+		await session.close();
+	});
+
+	it("reads the daemon's current roster before a load: a revoked tool is not added, a granted one is", async () => {
+		const session = await start(["spellkave_docs", "spellkave_query", "spellkave_list_grants"], { toolLoading: "on-demand" });
+		session.roster.names = ["spellkave_docs", "spellkave_query", "spellkave_export_grants", "spellkave_stage_scene"];
+		const loaded = await load(session, ["access", "release"]);
+		expect(loaded.content[0]!.text).toContain("Added tools: spellkave_export_grants.");
+		expect(loaded.content[0]!.text).toContain("Unavailable: release;");
+		expect(await session.list()).toEqual(["spellkave_docs", "spellkave_query", "spellkave_feedback", TOOL_LOADER.name, "spellkave_export_grants"]);
+		const revoked = await session.request("tools/call", { name: "spellkave_list_grants", arguments: {} });
+		expect(JSON.stringify(revoked)).toContain("not found");
+		await session.request("tools/call", { name: "spellkave_export_grants", arguments: {} });
+		expect(session.calls).toEqual(["spellkave_export_grants"]);
+		await session.close();
+	});
+
+	it("leaves PLAYER and DM sessions unchanged in on-demand mode, even with a bad mode value", async () => {
 		for (const roster of [[...PLAYER_TOOL_NAMES], DM_TOOL_CONTRACTS.map((tool) => tool.name)]) {
 			const plain = await start(roster);
 			const onDemand = await start(roster, { toolLoading: "on-demand" });
+			const bad = await start(roster, { env: { SPELLKAVE_AUTHOR_TOOL_LOADING: "lazy" } });
 			expect(JSON.stringify(await onDemand.request("tools/list"))).toBe(JSON.stringify(await plain.request("tools/list")));
+			expect(JSON.stringify(await bad.request("tools/list"))).toBe(JSON.stringify(await plain.request("tools/list")));
 			expect(await onDemand.list()).not.toContain(TOOL_LOADER.name);
-			await plain.close(); await onDemand.close();
+			await plain.close(); await onDemand.close(); await bad.close();
 		}
 	});
 
-	it("refuses an unknown mode as a usage error", async () => {
+	it("refuses an unknown mode for an AUTHOR roster as a usage error", async () => {
 		await expect(start(author, { toolLoading: "lazy" })).rejects.toBeInstanceOf(LocalPlayerMcpUsageError);
+		await expect(start(author, { env: { SPELLKAVE_AUTHOR_TOOL_LOADING: "lazy" } })).rejects.toThrow(/SPELLKAVE_AUTHOR_TOOL_LOADING must be all or on-demand/);
+	});
+
+	it("refuses an empty --tool-loading= before resolving a profile", async () => {
+		const entry = fileURLToPath(new URL("../local-main.ts", import.meta.url));
+		const child = spawn(process.execPath, ["--import", "tsx", entry, "--tool-loading="], { stdio: ["ignore", "ignore", "pipe"] });
+		let stderr = "";
+		child.stderr.on("data", (chunk) => { stderr += String(chunk); });
+		const code = await new Promise<number | null>((resolve) => child.once("close", resolve));
+		expect(code).toBe(2);
+		expect(stderr).toContain("--tool-loading needs all or on-demand");
 	});
 });
 

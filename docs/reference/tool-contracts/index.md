@@ -286,6 +286,7 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`getToolParameters`](#export-gettoolparameters)
 - [`isDecimalId`](#export-isdecimalid)
 - [`modelToolDescription`](#export-modeltooldescription)
+- [`offersLoadableTools`](#export-offersloadabletools)
 - [`parseToolLoading`](#export-parsetoolloading)
 - [`renderToolExample`](#export-rendertoolexample)
 - [`renderToolExamples`](#export-rendertoolexamples)
@@ -5146,6 +5147,18 @@ function modelToolDescription(tool: {
     description: string;
     examples?: readonly ToolExample[];
 }): string;
+```
+
+<a id="export-offersloadabletools"></a>
+
+### `offersLoadableTools`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+Whether `names` holds a tool of a loadable group: only then does tool loading matter.
+
+```ts
+function offersLoadableTools(names: readonly string[]): boolean;
 ```
 
 <a id="export-parsetoolloading"></a>
