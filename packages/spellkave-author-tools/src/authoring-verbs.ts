@@ -200,6 +200,7 @@ import { type AuthorTarget, AuthorTargetUnreadableError, resolveAuthorTarget } f
 import type { AuthorToolContext, AuthorToolResult } from "./authoring";
 import { requireWriteBundle } from "./write-bundle.ts";
 import { defineTool } from "./tool-registry.ts";
+import { nearestNames } from "./nearest-names.ts";
 
 /**
  * Audience of the author-only namespaces these verbs register (ADR-0130 D-3):
@@ -1546,6 +1547,12 @@ export interface QuerySchemaKindResult {
 	composite_key?: string[];
 	required: string[];
 	fields: Record<string, unknown>;
+	/**
+	 * Fields whose name is another row kind's key, with that kind: the kinds a
+	 * row of this kind points at. Derived from field names alone (see
+	 * `schemaReferences`), so it is a lead to follow, not a validator rule.
+	 */
+	references: Record<string, string>;
 }
 
 export interface QuerySchemaNotFoundResult {
@@ -1553,8 +1560,14 @@ export interface QuerySchemaNotFoundResult {
 	kind: string;
 	found: false;
 	ok: false;
-	/** The known kinds, so a misspelling resolves without a second call. */
-	kinds: string[];
+	/** Up to five known kinds nearest the asked one; never the whole catalogue. */
+	nearest_kinds: string[];
+}
+
+/** `schema: true` with `kind` naming several comma-separated row kinds: one answer per kind, in asked order. */
+export interface QuerySchemaManyResult {
+	shape: "schema";
+	schemas: (QuerySchemaKindResult | QuerySchemaNotFoundResult)[];
 }
 
 export type QueryResult =
@@ -1564,7 +1577,8 @@ export type QueryResult =
 	| QueryNotFoundResult
 	| QuerySchemaIndexResult
 	| QuerySchemaKindResult
-	| QuerySchemaNotFoundResult;
+	| QuerySchemaNotFoundResult
+	| QuerySchemaManyResult;
 
 /**
  * Merge workspace rows (by id) with EXTRA (target/legacy-live) rows the
@@ -2036,13 +2050,89 @@ function resolveQueryList(
  * definition, so resolving that one hop is what turns "there is a row kind
  * called X" into "here are X's fields".
  */
+type RowKindSchema = {
+	properties?: Record<string, { items?: { $ref?: string } }>;
+	definitions?: Record<string, { required?: string[]; properties?: Record<string, unknown> }>;
+};
+
+function schemaDefinition(schema: RowKindSchema, kind: string) {
+	const ref = Object.hasOwn(schema.properties ?? {}, kind) ? schema.properties![kind]!.items?.$ref : undefined;
+	return ref === undefined ? undefined : schema.definitions?.[ref.split("/").pop() ?? ""];
+}
+
+/**
+ * Names that point at a row kind: its natural key, when that key names the
+ * kind unambiguously (`capability_id`, not a bare `node_id` or `state_id`
+ * that several kinds use), and the kind's singular name plus `_id` or `_key`
+ * (`place_node_id` for `place_nodes`). A name claimed by several kinds goes
+ * to the kind whose singular name it is, else to the shortest kind name: the
+ * main kind, not a satellite keyed by the same id (`entity_definitions`, not
+ * `entity_definition_containment_policy`).
+ */
+function referenceNames(schema: RowKindSchema): Map<string, string> {
+	const byName = new Map<string, Set<string>>();
+	const preferred = new Map<string, string>();
+	const add = (name: string, kind: string) => byName.set(name, (byName.get(name) ?? new Set()).add(kind));
+	for (const kind of Object.keys(schema.properties ?? {})) {
+		const key = ROW_KIND_NATURAL_KEY[kind];
+		if (key === undefined || kind.endsWith("_tag")) continue;
+		const singular = kind.endsWith("ies") ? `${kind.slice(0, -3)}y` : kind.replace(/s$/, "");
+		const own = `${singular}${key.endsWith("_key") ? "_key" : "_id"}`;
+		add(own, kind);
+		preferred.set(own, kind);
+		if (key.includes("_") && !GENERIC_KEY_NAMES.has(key)) add(key, kind);
+	}
+	const names = new Map<string, string>();
+	for (const [name, kinds] of byName) {
+		const kind =
+			preferred.get(name) ?? [...kinds].sort((a, b) => a.length - b.length || a.localeCompare(b))[0]!;
+		names.set(name, kind);
+	}
+	return names;
+}
+
+/** Natural keys several unrelated kinds use; a field with one of these names says nothing about which kind it means. */
+const GENERIC_KEY_NAMES = new Set(["node_id", "local_id", "state_id", "kind_id", "policy_id", "template_id"]);
+
+/**
+ * The kinds a row of `kind` points at, by field name: a string (or string
+ * list) field whose name, or whose last part after a prefix such as `anchor_`
+ * or `owned_by_`, is a reference name of another kind. `bundle_id` and the
+ * kind's own key are left out. Integer ids and fields with other names (such
+ * as `from_node_id` of an outcome graph edge) are not covered.
+ */
+function schemaReferences(
+	kind: string,
+	fields: Record<string, unknown>,
+	names: Map<string, string>,
+): Record<string, string> {
+	const own = ROW_KIND_NATURAL_KEY[kind];
+	const references: Record<string, string> = {};
+	for (const [field, property] of Object.entries(fields)) {
+		if (field === own || field === "bundle_id" || !isStringField(property)) continue;
+		const base = field.replace(/_ids$/, "_id").replace(/_keys$/, "_key");
+		let target = names.get(base);
+		if (target === undefined)
+			for (const [name, candidate] of names)
+				if (base.endsWith(`_${name}`)) {
+					target = candidate;
+					break;
+				}
+		if (target !== undefined) references[field] = target;
+	}
+	return references;
+}
+
+function isStringField(property: unknown): boolean {
+	const p = property as { type?: unknown; items?: { type?: unknown } };
+	const types = Array.isArray(p?.type) ? p.type : [p?.type];
+	return types.includes("string") || (types.includes("array") && p.items?.type === "string");
+}
+
 function resolveQuerySchema(
 	kind: string | undefined,
-): QuerySchemaIndexResult | QuerySchemaKindResult | QuerySchemaNotFoundResult {
-	const schema = describeManifestSchema() as unknown as {
-		properties?: Record<string, { items?: { $ref?: string } }>;
-		definitions?: Record<string, { required?: string[]; properties?: Record<string, unknown> }>;
-	};
+): QuerySchemaIndexResult | QuerySchemaKindResult | QuerySchemaNotFoundResult | QuerySchemaManyResult {
+	const schema = describeManifestSchema() as unknown as RowKindSchema;
 	const properties = schema.properties ?? {};
 
 	if (kind === undefined) {
@@ -2063,30 +2153,34 @@ function resolveQuerySchema(
 		};
 	}
 
-	const entry = properties[kind];
-	const ref = entry?.items?.$ref;
-	const definition =
-		ref === undefined ? undefined : schema.definitions?.[ref.split("/").pop() ?? ""];
-	if (definition === undefined) {
+	const names = referenceNames(schema);
+	const one = (asked: string): QuerySchemaKindResult | QuerySchemaNotFoundResult => {
+		const definition = schemaDefinition(schema, asked);
+		if (definition === undefined) {
+			return {
+				shape: "schema",
+				kind: asked,
+				found: false,
+				ok: false,
+				nearest_kinds: nearestNames(asked, Object.keys(properties)),
+			};
+		}
+		const naturalKey = ROW_KIND_NATURAL_KEY[asked];
+		const compositeKey = ROW_KIND_COMPOSITE_KEY[asked];
+		const fields = definition.properties ?? {};
 		return {
 			shape: "schema",
-			kind,
-			found: false,
-			ok: false,
-			kinds: Object.keys(properties).sort(),
+			kind: asked,
+			found: true,
+			...(naturalKey === undefined ? {} : { natural_key: naturalKey }),
+			...(compositeKey === undefined ? {} : { composite_key: [...compositeKey] }),
+			required: definition.required ?? [],
+			fields,
+			references: schemaReferences(asked, fields, names),
 		};
-	}
-	const naturalKey = ROW_KIND_NATURAL_KEY[kind];
-	const compositeKey = ROW_KIND_COMPOSITE_KEY[kind];
-	return {
-		shape: "schema",
-		kind,
-		found: true,
-		...(naturalKey === undefined ? {} : { natural_key: naturalKey }),
-		...(compositeKey === undefined ? {} : { composite_key: [...compositeKey] }),
-		required: definition.required ?? [],
-		fields: definition.properties ?? {},
 	};
+	const asked = [...new Set(kind.split(",").map((part) => part.trim()).filter(Boolean))];
+	return asked.length <= 1 ? one(asked[0] ?? kind) : { shape: "schema", schemas: asked.map(one) };
 }
 
 function resolveQueryDetail(
@@ -2207,7 +2301,10 @@ export const queryToolDef = defineTool({
 		// workspace, target, or live db, so it short-circuits before any of the
 		// source resolution below.
 		if (params.schema === true) {
-			return toolResult(resolveQuerySchema(params.kind));
+			// Compact JSON: field schemas nest deep, and indentation was a large
+			// share of a several-kind answer.
+			const details = resolveQuerySchema(params.kind);
+			return { content: [{ type: "text", text: JSON.stringify(details) }], details };
 		}
 		if (params.id !== undefined && params.pattern !== undefined) {
 			throw new Error(

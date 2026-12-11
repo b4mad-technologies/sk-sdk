@@ -31,6 +31,12 @@ Versions of `@spellkave/bindings` that `pnpm-lock.yaml` installs: `3.0.1`.
 
 Types, reducers, tables and other names declared in `@spellkave/bindings` that the source of each package refers to, with the number of files that do so. The list covers the source that the package entry points reach, so tests are not counted. A bindings release that removes or changes a name reaches the files counted here.
 
+### `@spellkave/author-tools`
+
+| Bindings name | Files |
+| --- | ---: |
+| `export=` | 1 |
+
 ### `@spellkave/host`
 
 | Bindings name | Files |

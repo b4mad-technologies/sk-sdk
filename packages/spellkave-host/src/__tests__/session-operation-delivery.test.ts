@@ -108,3 +108,24 @@ it("removes a scratch-only entity through caller delivery, which supplies no Nod
 	expect(scratch).not.toContain("v/torch");
 	expect((await tool.execute("again", { entity_key: "v/torch" })).details).toMatchObject({ ok: false });
 });
+
+// MCP and Pi caller sessions reach AUTHOR tools through the session daemon.
+// World API explain answers and schema answers come from the tool layer and
+// cross the daemon unchanged.
+it.each([
+	["spellkave_explain", { kind: "table", id: "entity" }],
+	["spellkave_explain", { kind: "view", id: "place_node" }],
+	["spellkave_explain", { kind: "reducer", id: "r_manipulate" }],
+	["spellkave_explain", { kind: "reducer", id: "manipulate" }],
+	["spellkave_query", { schema: true, kind: "entities,actors" }],
+])("daemon delivery of %s %j equals the tool's own answer", async (tool, args) => {
+	const actual = await vi.importActual<typeof import("@spellkave/author-tools")>("@spellkave/author-tools");
+	vi.mocked(createAuthorFacingOperations).mockImplementation(actual.createAuthorFacingOperations);
+	const f = fixture(async () => result);
+	const tools = bindCallerOperations(f.ports, { url: "offline", db: "fixture", profile: undefined }, f.invocation);
+	const { SessionDispatcher } = await import("../node/daemon.ts");
+	const dispatcher = new SessionDispatcher({ binding: { url: "offline", db: "fixture", actorId: "1", identity: "mine" }, tools });
+	const response = await dispatcher.handle({ id: 1, op: "invoke", tool, args });
+	const direct = await actual.createAuthorFacingBoundTools(f.ports.author, f.invocation).find(t => t.name === tool)!.execute("direct", args as never) as { content: unknown; details: unknown };
+	expect(response).toEqual({ id: 1, ok: true, result: { content: direct.content, details: direct.details } });
+});

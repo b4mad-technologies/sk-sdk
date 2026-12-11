@@ -122,6 +122,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`QueryResult`](#export-queryresult)
 - [`QuerySchemaIndexResult`](#export-queryschemaindexresult)
 - [`QuerySchemaKindResult`](#export-queryschemakindresult)
+- [`QuerySchemaManyResult`](#export-queryschemamanyresult)
 - [`QuerySchemaNotFoundResult`](#export-queryschemanotfoundresult)
 - [`QuerySummaryResult`](#export-querysummaryresult)
 - [`RefTagFamily`](#export-reftagfamily)
@@ -2176,7 +2177,7 @@ interface QueryNotFoundResult {
 [Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
-type QueryResult = QuerySummaryResult | QueryListResult | QueryDetailResult | QueryNotFoundResult | QuerySchemaIndexResult | QuerySchemaKindResult | QuerySchemaNotFoundResult;
+type QueryResult = QuerySummaryResult | QueryListResult | QueryDetailResult | QueryNotFoundResult | QuerySchemaIndexResult | QuerySchemaKindResult | QuerySchemaNotFoundResult | QuerySchemaManyResult;
 ```
 
 <a id="export-queryschemaindexresult"></a>
@@ -2224,6 +2225,27 @@ interface QuerySchemaKindResult {
     composite_key?: string[];
     required: string[];
     fields: Record<string, unknown>;
+    /**
+     * Fields whose name is another row kind's key, with that kind: the kinds a
+     * row of this kind points at. Derived from field names alone (see
+     * `schemaReferences`), so it is a lead to follow, not a validator rule.
+     */
+    references: Record<string, string>;
+}
+```
+
+<a id="export-queryschemamanyresult"></a>
+
+### `QuerySchemaManyResult`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
+
+`schema: true` with `kind` naming several comma-separated row kinds: one answer per kind, in asked order.
+
+```ts
+interface QuerySchemaManyResult {
+    shape: "schema";
+    schemas: (QuerySchemaKindResult | QuerySchemaNotFoundResult)[];
 }
 ```
 
@@ -2239,8 +2261,8 @@ interface QuerySchemaNotFoundResult {
     kind: string;
     found: false;
     ok: false;
-    /** The known kinds, so a misspelling resolves without a second call. */
-    kinds: string[];
+    /** Up to five known kinds nearest the asked one; never the whole catalogue. */
+    nearest_kinds: string[];
 }
 ```
 
@@ -3642,10 +3664,10 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     bundle: import("typebox").TOptional<import("typebox").TString>;
     limit: import("typebox").TOptional<import("typebox").TInteger>;
 }>, import("@spellkave/world-model/instance-read").OwnerDescribeAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    kind: import("typebox").TUnion<[import("typebox").TLiteral<"verb">, import("typebox").TLiteral<"persona">, import("typebox").TLiteral<"role">, import("typebox").TLiteral<"binding">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"extent-kind">, import("typebox").TLiteral<"place">]>;
+    kind: import("typebox").TUnion<[import("typebox").TLiteral<"verb">, import("typebox").TLiteral<"persona">, import("typebox").TLiteral<"role">, import("typebox").TLiteral<"binding">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"extent-kind">, import("typebox").TLiteral<"place">, import("typebox").TLiteral<"table">, import("typebox").TLiteral<"view">, import("typebox").TLiteral<"reducer">]>;
     id: import("typebox").TString;
     source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"files">, import("typebox").TLiteral<"live">]>>;
-}>, Record<string, unknown> | import("@spellkave/world-manifest").ExplainAnswer, never>)[];
+}>, Record<string, unknown> | import("@spellkave/world-manifest").ExplainAnswer | import("./world-api-explain.ts").WorldApiAnswer, never>)[];
 ```
 
 <a id="export-authorplacetooldef"></a>

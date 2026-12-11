@@ -1963,17 +1963,18 @@ describe("spellkave_query — schema shape (retires `spellkave-author schema man
 		).rejects.toThrow(/unknown kind/);
 	});
 
-	it("reports an unknown kind as a failure while offering the known ones", async () => {
+	it("reports an unknown kind as a failure with the nearest kinds, not the catalogue", async () => {
 		const result = await queryToolDef.run(
 			emptyContext(),
-			{ schema: true, kind: "not_a_row_kind" },
+			{ schema: true, kind: "place_node" },
 			"query",
 		);
 		const miss = result.details as QuerySchemaNotFoundResult;
 
 		expect(miss.found).toBe(false);
 		expect(miss.ok).toBe(false);
-		expect(miss.kinds.length).toBeGreaterThan(0);
+		expect(miss.nearest_kinds).toContain("place_nodes");
+		expect(miss.nearest_kinds.length).toBeLessThanOrEqual(5);
 	});
 
 	it("consults no source — the shape of a row kind is the same everywhere", async () => {
