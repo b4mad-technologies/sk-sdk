@@ -11,10 +11,10 @@ const invocation = () => ({ host: createMemoryOperationHost(), config: {}, signa
 
 type Details = { ok?: boolean; rows_added?: number; rows_replaced?: number; diagnostics?: { code: string; severity: string; param?: string }[] };
 
-function setup() {
+function setup(target?: AuthorToolContext["target"]) {
 	let toml: string | null = null;
 	const workspace: AuthorToolContext["workspace"] = { readToml: () => toml, writeToml: (next) => { toml = next; return "<memory>"; } };
-	const tools = createAuthorFacingBoundTools({ workspace }, invocation());
+	const tools = createAuthorFacingBoundTools({ workspace, ...(target ? { target } : {}) }, invocation());
 	const call = async (name: string, args: object) =>
 		(await tools.find((tool) => tool.name === name)!.execute(`call-${name}`, args as never)).details as Details;
 	const rows = (kind: string) => ((inspectManifest(toml ?? "").manifest as Record<string, unknown>)[kind] ?? []) as Record<string, unknown>[];
@@ -230,6 +230,21 @@ describe("spellkave_define_action_verb writes what its text states", () => {
 		expect(affordanceOnly).not.toHaveProperty("replaced_required_capability");
 		const same = await call("spellkave_define_action_verb", { ...verb, id: "maul", affordance_capability_id: "w/bear" });
 		expect(same).not.toHaveProperty("replaced_affordance_capability_id");
+	});
+
+	it("reads earlier gates from the target when the scratch has no rows for the action", async () => {
+		const held: Record<string, Record<string, unknown>[]> = {
+			action_definitions: [{ action_id: "w/maul", bundle_id: "w", required_capability: "w/trigger/plate" }],
+			affordance_templates: [{ template_id: "w/maul/affordance", bundle_id: "w", capability_id: "w/bear" }],
+		};
+		const { call } = setup({
+			kind: "local",
+			lookup: (kind) => held[kind] ?? [],
+			resolveRef: () => false,
+			applyBatch: async () => ({ ok: true }),
+		});
+		const answer = await call("spellkave_define_action_verb", { ...verb, id: "maul" });
+		expect(answer).toMatchObject({ replaced_required_capability: "w/trigger/plate", replaced_affordance_capability_id: "w/bear" });
 	});
 
 	it("no_capability_gate writes the affordance without a gate while the action keeps its capability", async () => {

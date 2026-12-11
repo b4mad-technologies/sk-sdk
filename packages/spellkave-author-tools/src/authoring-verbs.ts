@@ -6227,13 +6227,19 @@ export const defineActionVerbToolDef = defineTool({
 			params.spends_channel !== undefined &&
 			(spendsChannelPlacement === "affordance" || spendsChannelPlacement === "both");
 
-		// A repeat call rewrites both gates; the answer names each earlier one it changed.
-		const previousRequired = stringRows(manifest, "action_definitions").find(
-			(r) => r.action_id === actionId,
-		)?.required_capability;
-		const previousAffordanceGate = stringRows(manifest, "affordance_templates").find(
-			(r) => r.template_id === affordanceId,
-		)?.capability_id;
+		// A repeat call rewrites both gates; the answer names each earlier one it changed, from
+		// the scratch row or else the target's, when the target can be read.
+		const earlier = (kind: string, key: string, id: string, field: string): unknown => {
+			const own = stringRows(manifest, kind).find((r) => r[key] === id);
+			if (own !== undefined) return own[field];
+			try {
+				return target?.lookup(kind).find((r) => r[key] === id)?.[field];
+			} catch {
+				return undefined;
+			}
+		};
+		const previousRequired = earlier("action_definitions", "action_id", actionId, "required_capability");
+		const previousAffordanceGate = earlier("affordance_templates", "template_id", affordanceId, "capability_id");
 
 		// #1968 workspace idempotency: clear every one of the four rows + their
 		// satellites, scoped to THIS call's own derived ids, BEFORE pushing the
