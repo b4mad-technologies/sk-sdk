@@ -1,14 +1,7 @@
 # Spellkave SDK docs
 
-Choose a product for client integrations, terminal workflows, gateways, or
-world authoring.
-
-## Products
-
-- [SDK](sdk/README.md) helps developers build TypeScript clients and NPC hosts.
-- [CLI](cli/README.md) helps authors and players work from a terminal with `sk`.
-- [MCP server](mcp/README.md) helps client developers integrate with the player gateway over Model Context Protocol.
-- [World authoring](authoring/README.md) helps authors and tool developers create, validate, and visualize world content.
+Start with a walk-through, then pick the guides for your task. The reference
+is generated from the source and ordered by package.
 
 ## Start here
 
@@ -18,6 +11,13 @@ world authoring.
 - [Start a player or DM in pi](guides/run-and-test/pi-roles.md) gives plain pi and headed vega launch commands using normal sk profiles.
 - [Concepts](concepts.md) explains world targets, credentials, seats, bodies and actions.
 - [World compatibility](sdk/versions.md) points to binding evidence and operator prerequisites.
+
+## Guides
+
+- [SDK](sdk/README.md) helps developers build TypeScript clients and NPC hosts.
+- [CLI](cli/README.md) helps authors and players work from a terminal with `sk`.
+- [MCP server](mcp/README.md) helps client developers integrate with the player gateway over Model Context Protocol.
+- [World authoring](authoring/README.md) helps authors and tool developers create, validate, and visualize world content.
 
 ## Reference (generated)
 

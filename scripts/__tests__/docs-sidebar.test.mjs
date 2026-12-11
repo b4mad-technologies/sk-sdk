@@ -28,18 +28,22 @@ function fixture(t) {
   return { root, pages, write, route };
 }
 
-test("product indexes own section order while the reference keeps its package hierarchy", (t) => {
-  const { root, pages, route } = fixture(t);
+test("one sidebar holds the guides of each index and the reference by package", (t) => {
+  const { root, pages, write, route } = fixture(t);
+  write("packages/spellkave-sample/README.md", "# Sample package\n");
+  write("docs/sdk/README.md", "# SDK\n\n## Guides\n\n- [Guide](guide.md)\n\n## Reference\n\n- [Sample API](../reference/sample.md)\n- [Sample README](../../packages/spellkave-sample/README.md)\n\n## Background\n\n- [Guide again](guide.md)\n");
   const sidebars = documentationSidebars(root, pages, route);
-  const product = sidebars["/docs/sdk/"];
-  assert.equal(product[0].link, "/docs/sdk/");
-  assert.deepEqual(product.slice(1).map(({ text }) => text), ["Guides", "Reference"]);
-  assert.equal(product[1].items[0].link, "/docs/sdk/guide");
-  assert.strictEqual(sidebars["/docs/guides/player-and-npc/"], product);
-  const reference = sidebars["/docs/reference/"][0];
+  assert.deepEqual(Object.keys(sidebars), ["/"]);
+  const [guides, reference] = sidebars["/"];
+  // Reference pages and the package README have their one place under the package.
+  assert.deepEqual(guides.items, [{
+    text: "SDK", link: "/docs/sdk/", collapsed: true, items: [{ text: "Guide", link: "/docs/sdk/guide" }],
+  }]);
   const index = reference.items.find(({ link }) => link === "/docs/reference/");
-  assert.equal(index.items[0].link, "/docs/reference/sample");
-  assert.equal(index.items[0].items[0].link, "/docs/reference/sample/");
+  assert.deepEqual(index.items[0].items, [
+    { text: "Package README", link: "/packages/spellkave-sample/" },
+    { text: "Entry", link: "/docs/reference/sample/" },
+  ]);
 });
 
 test("an index must link every page physically under its product directory", (t) => {
@@ -60,7 +64,7 @@ test("a multi-page generated reference nests the pages its index lists under Pag
   write("docs/README.md", "# Docs\n\n## Products\n\n- [SDK](sdk/README.md)\n\n## Reference\n\n- [Reference](reference/index.md)\n- [Terms](reference/terms.md)\n- [View](reference/view/index.md)\n");
   write("docs/reference/view/index.md", "# View\n\n## Pages\n\n- [One](one.md)\n\n## Other\n\n- [Terms](../terms.md)\n");
   write("docs/reference/view/one.md", "# One\n");
-  const view = documentationSidebars(root, pages, route)["/docs/reference/"][0].items
+  const view = documentationSidebars(root, pages, route)["/"][1].items
     .find(({ link }) => link === "/docs/reference/view/");
   assert.deepEqual(view.items, [{ text: "One", link: "/docs/reference/view/one" }]);
 });
@@ -71,7 +75,7 @@ test("program navigation uses commands without inventing API entry points", (t) 
   write("docs/reference/cli.md", "# CLI\n\n## Commands\n\n- [Commands](cli/commands.md)\n");
   write("docs/reference/cli/commands.md", "# Commands\n");
   write("docs/reference/player-mcp.md", "# MCP\n\n## Binaries\n\nConfiguration and routes.\n");
-  const index = documentationSidebars(root, pages, route)["/docs/reference/"][0].items
+  const index = documentationSidebars(root, pages, route)["/"][1].items
     .find(({ link }) => link === "/docs/reference/");
   assert.deepEqual(index.items[0].items.map(({ link }) => link), ["/docs/reference/cli/commands"]);
   assert.deepEqual(index.items[1], { text: "MCP", link: "/docs/reference/player-mcp" });
