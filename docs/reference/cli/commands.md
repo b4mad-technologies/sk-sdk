@@ -235,10 +235,10 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 ### `sk version`
 
 ```text
-sk version — print CLI and loaded plugin package versions as JSON (alias: sk --version).
-Always emits one JSON record, including on a TTY or with --format human/toon.
+sk version — print installed CLI, source, docs, bindings and plugin versions (alias: sk --version).
+Emits one JSON record by default, including on a TTY; --format human prints text.
 Versions come from each package.json at runtime; unavailable versions are null.
-Plugin source is the package.json path, or null if unavailable. Checkout builds also include cli.commit when readable.
+JSON includes cli.commit when available, docs.revision and the pinned bindings.version. Use --format human for text.
 ```
 
 ### `sk list`

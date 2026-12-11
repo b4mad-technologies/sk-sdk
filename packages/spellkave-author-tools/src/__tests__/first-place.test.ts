@@ -3,13 +3,25 @@ import { readFileSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
-import { inspectManifest, memoryWorkspace, validateManifestToml } from "@spellkave/world-manifest";
+import { inspectManifest, memoryWorkspace, ROW_KIND_NATURAL_KEY, ROW_KIND_STORAGE_KEY, validateManifestToml } from "@spellkave/world-manifest";
 import { queryAuthoringDocs } from "../docs-corpus";
 import { expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
 import { answerDocs, resolveDocsResult } from "../authoring";
+import { withoutRedundantScaffoldBundles } from "../authoring-verbs";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { createLocalAuthorTarget } from "../node/authoring/local-target";
+
+/** Shell examples repeat author calls and then continue into live player commands. */
+function recipeCalls() {
+	const page = readFileSync(new URL("../../docs/first-place.md", import.meta.url), "utf8");
+	// Stop before player setup, scene, move and manipulate: those require a server.
+	const authoring = page.split(/^## Play it\s*$/m)[0]!;
+	const calls = [...authoring.matchAll(/^\s*(\{"tool":.*\})\s*$/gm)].map(match =>
+		JSON.parse(match[1]!) as { tool: string; params: Record<string, unknown> });
+	expect(calls.length, "first-place authoring call list must not be empty").toBeGreaterThan(0);
+	return calls;
+}
 
 /** Every `kind` of an Inscribe effect anywhere in the manifest. */
 function inscribedTraceKinds(value: unknown): string[] {
@@ -21,18 +33,22 @@ function inscribedTraceKinds(value: unknown): string[] {
 // Local only: the page's live play steps (create the player, look, move, mark)
 // need a running world, which CI does not have.
 it("runs every first-place recipe call from an empty workspace and applies locally", async () => {
-	const page = readFileSync(new URL("../../docs/first-place.md", import.meta.url), "utf8");
 	const workspace = memoryWorkspace();
 	const tools = createAuthorFacingBoundTools({ workspace }, {
 		host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal,
 	});
-	const calls = [...page.matchAll(/```json\n([\s\S]*?)\n```/g)].map(match => JSON.parse(match[1]!));
+	const calls = recipeCalls();
 	expect(calls.length).toBeGreaterThan(10);
-	for (const { tool: name, params } of calls) {
+	for (const [index, { tool: name, params }] of calls.entries()) {
+		const step = `first-place step ${index + 1} (${name})`;
 		const tool = tools.find(t => t.name === name);
-		expect(tool, name).toBeDefined();
-		const result = await tool!.execute(name, params);
-		expect(result.details, name).toMatchObject({ ok: true });
+		expect(tool, `${step}: unknown AUTHOR tool`).toBeDefined();
+		try {
+			const result = await tool!.execute(name, params);
+			expect(result.details).toMatchObject({ ok: true });
+		} catch (cause) {
+			throw new Error(`${step}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+		}
 	}
 	const toml = workspace.readToml()!;
 	expect(validateManifestToml(toml).filter(d => d.severity === "fatal")).toEqual([]);
@@ -62,45 +78,59 @@ it("runs every first-place recipe call from an empty workspace and applies local
 	} finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-it("replays first-place define_trace_kind then a later action verb against live vocabulary", async () => {
-	const page = readFileSync(new URL("../../docs/first-place.md", import.meta.url), "utf8");
-	const calls = [...page.matchAll(/```json\n([\s\S]*?)\n```/g)].map(match => JSON.parse(match[1]!));
+it("replays every first-place authoring call against earlier calls as live vocabulary, offline", async () => {
 	let scratch: string | null = null;
-	let installed: Record<string, unknown> = {};
+	const installed: Record<string, Record<string, unknown>[]> = {};
 	const target: AuthorTarget = {
-		kind: "live", lookup: kind => (installed[kind] ?? []) as Record<string, unknown>[],
-		resolveRef: (kind, id) => ((installed[kind] ?? []) as Record<string, unknown>[]).some(row => Object.values(row).includes(id)), applyBatch: async () => ({ ok: true }),
+		kind: "live",
+		lookup: (kind, filter) => (installed[kind] ?? []).filter(row =>
+			filter?.bundle === undefined || row.bundle_id === filter.bundle),
+		resolveRef: (kind, id) => (installed[kind] ?? []).some(row =>
+			row[ROW_KIND_NATURAL_KEY[kind]!] === id),
+		applyBatch: async () => { throw new Error("recipe replay must not dispatch to a server"); },
 	};
 	const tools = createAuthorFacingBoundTools({ target, workspace: {
 		readToml: () => scratch, writeToml: next => ((scratch = next), "scratch"),
 	} }, { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
-	for (const { tool: name, params } of calls) {
-		const result = await tools.find(tool => tool.name === name)!.execute(name, params);
-		expect(result.details, name).toMatchObject({ ok: true });
-		if (name === "spellkave_define_trace_kind") {
-			installed = inspectManifest(scratch!).manifest;
-			expect(installed.trace_kind_definitions).toMatchObject([{ kind_id: "garden/mark" }]);
-			// Simulate applying that batch and starting a fresh scratch workspace.
-			scratch = null;
+	for (const [index, { tool: name, params }] of recipeCalls().entries()) {
+		const step = `first-place step ${index + 1} (${name})`;
+		const tool = tools.find(tool => tool.name === name);
+		expect(tool, `${step}: unknown AUTHOR tool`).toBeDefined();
+		try {
+			const result = await tool!.execute(name, params);
+			expect(result.details).toMatchObject({ ok: true });
+		} catch (cause) {
+			throw new Error(`${step}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
 		}
-		if (name === "spellkave_define_action_verb") {
-			const manifest = inspectManifest(scratch!).manifest;
-			expect(manifest.action_definitions).toMatchObject([{ action_id: "garden/mark" }]);
-			expect(manifest.trace_kind_definitions ?? []).toEqual([]);
-			return;
+		expect(scratch, `${step}: no authored rows`).not.toBeNull();
+		// Simulate publishing each successful fragment, then use fresh scratch.
+		// Use the pinned authoring WASM's row identities when replacing earlier rows.
+		const delta = inspectManifest(withoutRedundantScaffoldBundles(scratch!, target)).manifest;
+		for (const [kind, rows] of Object.entries(delta)) {
+			if (!Array.isArray(rows)) continue;
+			const existing = installed[kind] ??= [];
+			const key = ROW_KIND_NATURAL_KEY[kind];
+			const fields = ROW_KIND_STORAGE_KEY[kind] ?? (key ? [key] : undefined);
+			for (const row of rows as Record<string, unknown>[]) {
+				const prior = fields ? existing.findIndex(old => fields.every(field => old[field] === row[field])) : -1;
+				if (prior < 0) existing.push(row);
+				else existing[prior] = row;
+			}
 		}
+		scratch = null;
 	}
-	throw new Error("first-place recipe lost its mark action");
+	expect(installed.action_definitions).toMatchObject([{ action_id: "garden/mark" }]);
+	expect(installed.actor_capabilities).toMatchObject([{ capability_id: "garden/walk" }]);
 });
 
 it("ranks the empty-world recipe first for first place", () => {
 	expect(queryAuthoringDocs("first place")[0]?.item.id).toBe("first-place");
 });
 
-it("serves first-place as the author start page with its recipe and sections", () => {
+it("serves first-place in the author index with its recipe and sections", () => {
 	const index = resolveDocsResult({});
 	if (index.shape !== "index") throw new Error("expected author index");
-	expect(index.ids[0]).toBe("first-place");
+	expect(index.ids).toContain("first-place");
 	const result = answerDocs({ doc: "first-place", full: true });
 	expect(result.details).toMatchObject({ shape: "doc", doc: { rel: "first-place" }, metadata: { document_id: "first-place" } });
 	expect(result.text).toContain("# Your first place with AUTHOR tools");

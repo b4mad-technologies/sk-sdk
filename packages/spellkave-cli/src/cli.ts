@@ -1,5 +1,5 @@
-import { createVersionOperation } from "./version-operation.ts";
-import { cliPackageVersion } from "./package-version.ts";
+import { createVersionOperation, renderVersionText } from "./version-operation.ts";
+import { cliPackageVersion, installationVersions } from "./package-version.ts";
 import { reportConnectionDiagnostic } from "@spellkave/host/node";
 import { grantRestoreOperation, grantRestoreValue, playerRequestOperation, type PlayerInvocation, type PlayerSessionAttachment } from "./orchestration-operations.ts";
 import { CliUsageError, projectCliFailure } from "./cli-errors.ts";
@@ -1425,10 +1425,10 @@ function renderBuiltinHelp(
 	registry: PluginConfigRegistry = NO_PLUGIN_CONFIG,
 ): boolean {
 	if (toolName === "version") {
-		io.err("sk version — print CLI and loaded plugin package versions as JSON (alias: sk --version).");
-		io.err("Always emits one JSON record, including on a TTY or with --format human/toon.");
+		io.err("sk version — print installed CLI, source, docs, bindings and plugin versions (alias: sk --version).");
+		io.err("Emits one JSON record by default, including on a TTY; --format human prints text.");
 		io.err("Versions come from each package.json at runtime; unavailable versions are null.");
-		io.err("Plugin source is the package.json path, or null if unavailable. Checkout builds also include cli.commit when readable.");
+		io.err("JSON includes cli.commit when available, docs.revision and the pinned bindings.version. Use --format human for text.");
 		return true;
 	}
 	if (toolName === "agent") {
@@ -3472,12 +3472,12 @@ async function runCliDispatch(
 		const command = rest[0];
 		if (command === "version") {
 			if (rest.length !== 1) throw new UsageError("sk version: takes no arguments.");
-			const operation = createVersionOperation(() => ({ cli: cliPackageVersion(), plugins: inspections.map(info =>
+			const operation = createVersionOperation(() => ({ cli: cliPackageVersion(), ...installationVersions(), plugins: inspections.map(info =>
 				info.packageVersion ?? { name: info.entry.package, version: null, source: null }) }));
 			return await runOperationCli(operation, {}, { ...extras.invocation, out: output,
 				host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config),
 				resolveConnection: () => resolveLiveConnection(options.profileName) }, {
-				render(outcome) { if (outcome.kind === "ok") io.out(JSON.stringify(outcome.value)); },
+				render(outcome) { if (outcome.kind === "ok") io.out(options.format === "human" ? renderVersionText(outcome.value) : JSON.stringify(outcome.value)); },
 			});
 		}
 		if (command === undefined) return await runMetadataCommand(output, options, extras, loadedPlugins, "quickStart", [], line => io.err(line));
