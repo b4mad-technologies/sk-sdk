@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { namesBindings } from "../check-bindings-seam.ts";
+import { BINDINGS_DATA_READER, BINDINGS_DOCS_READER, bindingsDataImportAllowed, bindingsPinProblems, namesBindings } from "../check-bindings-seam.ts";
 import { checkSources, scanSources, coverageFailures, EXPECTED_CATALOG_CONSTANTS } from "../check-schema-contract.ts";
 import { readBindingsSnapshot } from "../../packages/spellkave-world-client/scripts/generate-kernel-contract.ts";
 
@@ -119,6 +119,35 @@ test("optional exceptions cannot exempt a subscription or a catalog", () => {
 test("the bindings seam recognizes filesystem imports and excludes lookalike packages", () => {
 	assert.equal(namesBindings("../../spellkave-world-client/node_modules/@spellkave/bindings/dist/world/index.js"), true);
 	assert.equal(namesBindings("@spellkave/bindings-fixture"), false);
+});
+
+test("author-tools reads only bindings data files, and only from its two readers", () => {
+	const allowed = (file: string, specifier: string) => bindingsDataImportAllowed(file, specifier);
+	for (const json of ["@spellkave/bindings/world.docs.json", "@spellkave/bindings/world.schema.json"])
+		assert.equal(allowed(BINDINGS_DATA_READER, json), true, json);
+	assert.equal(allowed(BINDINGS_DATA_READER, "@spellkave/bindings/docs/client/README.md"), false);
+	assert.equal(allowed(BINDINGS_DOCS_READER, "@spellkave/bindings/docs/client/topics/first-place.md"), true);
+	assert.equal(allowed(BINDINGS_DOCS_READER, "@spellkave/bindings/world.docs.json"), true);
+	for (const reader of [BINDINGS_DATA_READER, BINDINGS_DOCS_READER])
+		for (const code of [
+			"@spellkave/bindings",
+			"@spellkave/bindings/world",
+			"@spellkave/bindings/epoch.json",
+			"@spellkave/bindings/docs/../dist/world/index.js",
+			"@spellkave/bindings/docs/client/./../../world",
+		])
+			assert.equal(allowed(reader, code), false, `${reader} ${code}`);
+	const other = BINDINGS_DATA_READER.replace("bindings-data.ts", "explain-tools.ts");
+	assert.equal(allowed(other, "@spellkave/bindings/world.docs.json"), false);
+	assert.equal(allowed(other, "@spellkave/bindings/docs/client/README.md"), false);
+});
+
+test("world-client and author-tools pin the same exact bindings version", () => {
+	const client = "@spellkave/world-client", tools = "@spellkave/author-tools";
+	assert.deepEqual(bindingsPinProblems({ [client]: "3.0.1", [tools]: "3.0.1" }), []);
+	assert.equal(bindingsPinProblems({ [client]: "3.0.1", [tools]: "3.0.0" }).length, 1);
+	assert.match(bindingsPinProblems({ [client]: "3.0.1", [tools]: "^3.0.1" })[0]!, /not an exact version/);
+	assert.match(bindingsPinProblems({ [client]: "3.0.1", [tools]: undefined })[0]!, /does not declare/);
 });
 
 test("local catalogs respect lexical scopes", () => {

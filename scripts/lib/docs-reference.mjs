@@ -337,7 +337,7 @@ export function bindingsPage(root) {
     "# Bindings versions", "",
     generated("the packages/*/package.json manifests, pnpm-lock.yaml and the type-checked source in packages/*/src"), "",
     "## Declared versions", "",
-    "Direct `@spellkave/bindings` dependencies declared in the SDK workspace package manifests.", "",
+    "Direct `@spellkave/bindings` dependencies declared in the SDK workspace package manifests. `@spellkave/world-client` uses the client code and `@spellkave/author-tools` reads the data files (API descriptions, schema contract, docs). Both pin the same exact version, and `scripts/check-bindings-seam.ts` fails when they differ: a bump changes both manifests and the release-age exclusion in `pnpm-workspace.yaml`.", "",
     "| Package manifest | Version or range |", "| --- | --- |", ...rows, "",
     "## Resolved versions", "",
     "Versions of `@spellkave/bindings` that `pnpm-lock.yaml` installs: " + (resolved.map((version) => `\`${version}\``).join(", ") || "none") + ".", "",

@@ -44,6 +44,7 @@ export const production = [
   "@spellkave/host -> @spellkave/world-map",
   "@spellkave/live-test-kit -> @spellkave/world-client",
   "@spellkave/author-tools -> @spellkave/agent-observability",
+  "@spellkave/author-tools -> @spellkave/bindings", // Data files only, through src/bindings-data.ts; check-bindings-seam enforces it.
   "@spellkave/author-tools -> @spellkave/tool-contracts",
   "@spellkave/author-tools -> @spellkave/world-manifest",
   "@spellkave/author-tools -> @spellkave/world-model",
@@ -151,8 +152,11 @@ export const forbiddenReach = [
   },
   {
     from: '*', to: '@spellkave/bindings', kind: 'all',
-    // Other packages may reach bindings only through the SDK seam.
-    exceptFrom: ['@spellkave/world-client'], via: ['@spellkave/world-client'],
+    // Other packages may reach bindings only through the SDK seam. author-tools
+    // reads data files of the package (not generated code) through
+    // src/bindings-data.ts; check-bindings-seam refuses every other import.
+    exceptFrom: ['@spellkave/world-client', '@spellkave/author-tools'],
+    via: ['@spellkave/world-client', '@spellkave/author-tools'],
   },
 ];
 

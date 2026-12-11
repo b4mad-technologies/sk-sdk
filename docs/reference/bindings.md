@@ -4,12 +4,12 @@
 
 ## Declared versions
 
-Direct `@spellkave/bindings` dependencies declared in the SDK workspace package manifests.
+Direct `@spellkave/bindings` dependencies declared in the SDK workspace package manifests. `@spellkave/world-client` uses the client code and `@spellkave/author-tools` reads the data files (API descriptions, schema contract, docs). Both pin the same exact version, and `scripts/check-bindings-seam.ts` fails when they differ: a bump changes both manifests and the release-age exclusion in `pnpm-workspace.yaml`.
 
 | Package manifest | Version or range |
 | --- | --- |
 | [`@spellkave/agent-observability`](../../packages/spellkave-agent-observability/package.json) | — |
-| [`@spellkave/author-tools`](../../packages/spellkave-author-tools/package.json) | — |
+| [`@spellkave/author-tools`](../../packages/spellkave-author-tools/package.json) | `3.0.1` (`dependencies`) |
 | [`@spellkave/cli`](../../packages/spellkave-cli/package.json) | — |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/package.json) | — |
 | [`@spellkave/host`](../../packages/spellkave-host/package.json) | — |
