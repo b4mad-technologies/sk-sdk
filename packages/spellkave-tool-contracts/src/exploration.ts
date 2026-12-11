@@ -5,7 +5,7 @@ const sources = Type.Union(
 	[Type.Literal("live"), Type.Literal("workspace"), Type.Literal("local")],
 	{
 		description:
-			"Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace or 'local' the local folder target.",
+			"Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace, 'local' the local folder target or manifest file. A source the host cannot read answers status 'unavailable'.",
 	},
 );
 const collections = Type.Union([
@@ -13,6 +13,7 @@ const collections = Type.Union([
 	Type.Literal("definitions"),
 	Type.Literal("instances"),
 ]);
+const REF_TEXT = "Copied from the returned reference.";
 /**
  * A reference names a row inside one response's source; the source identity is stated once
  * per response (`source.source_id`) and once per request (`source_id`), never per reference.
@@ -20,33 +21,45 @@ const collections = Type.Union([
  */
 export const EXPLORATION_REF = Type.Object(
 	{
-		kind: Type.String(),
-		id: Type.String(),
+		kind: Type.String({ description: REF_TEXT }),
+		id: Type.String({ description: REF_TEXT }),
 		bundle: Type.Optional(
-			Type.String({ description: "Bundle of the referenced row; copy it from the returned reference." }),
+			Type.String({ description: REF_TEXT }),
 		),
 	},
 	{ additionalProperties: false },
 );
 export const EXPLORE_PARAMS = Type.Object(
 	{
-		operation: Type.Union([
-			Type.Literal("summary"),
-			Type.Literal("search"),
-			Type.Literal("detail"),
-			Type.Literal("neighbors"),
-			Type.Literal("references"),
-			Type.Literal("field"),
-		]),
+		operation: Type.Union(
+			[
+				Type.Literal("summary"),
+				Type.Literal("search"),
+				Type.Literal("detail"),
+				Type.Literal("neighbors"),
+				Type.Literal("references"),
+				Type.Literal("field"),
+			],
+			{
+				description:
+					"'summary' counts rows; 'search' finds rows; 'detail' shows the declared fields of `ref`; 'neighbors' lists rows linked to `ref` either way; " +
+					"'references' its links in one `direction`; 'field' one `field` of `ref` in full.",
+			},
+		),
 		source: Type.Optional(sources),
 		source_id: Type.Optional(
 			Type.String({
 				maxLength: 64,
 				description:
-					"The `source.source_id` of the response that returned `ref`/`within`. Required with `ref` and `within`; another source, world or connection is refused.",
+					"`source.source_id` of the answer that returned `ref` or `within`; required with them. One from another source or connection answers reason 'reference_source_changed'.",
 			}),
 		),
-		collection: Type.Optional(collections),
+		collection: Type.Optional(
+			Type.Union([Type.Literal("places"), Type.Literal("definitions"), Type.Literal("instances")], {
+				description:
+					"Search only. Omit to take it from `kind`; without `kind`, a non-empty `text` searches all collections, else places. It must agree with `kind`.",
+			}),
+		),
 		facets: Type.Optional(
 			Type.Boolean({
 				description:
@@ -56,10 +69,16 @@ export const EXPLORE_PARAMS = Type.Object(
 		view: Type.Optional(
 			Type.Union([Type.Literal("objects"), Type.Literal("rows")], {
 				description:
-					"Summary/search/neighbors only. Default objects: instance bodies once, without tag rows. Explicit kind selects rows. Use rows for the technical inventory.",
+					"Summary, search and neighbors: 'objects' merges an actor with its entity and drops entity_tag rows; 'rows' keeps every row. Default 'rows' with `kind`, else 'objects'.",
 			}),
 		),
-		text: Type.Optional(Type.String({ maxLength: 512 })),
+		text: Type.Optional(
+			Type.String({
+				maxLength: 512,
+				description:
+					"Search only: matched in id, label, description and tags, ignoring case; label matches rank first. At most 256 characters.",
+			}),
+		),
 		tags: Type.Optional(
 			Type.Array(Type.String({ maxLength: 256 }), {
 				maxItems: 16,
@@ -67,18 +86,50 @@ export const EXPLORE_PARAMS = Type.Object(
 					"Summary: count these literal tags separately on definitions and distinct objects. Search: require all tags. Tags are never inherited from definitions.",
 			}),
 		),
-		kind: Type.Optional(Type.String()),
+		kind: Type.Optional(
+			Type.String({
+				description:
+					"Search only: the row kind to list, e.g. 'capability_definitions' or 'entities'; it sets the collection. An undeclared kind answers reason 'unsupported_family' with `valid`.",
+			}),
+		),
 		bundle: Type.Optional(Type.String({ description: `Search only: ${BUNDLE_FILTER_TEXT}.` })),
-		within: Type.Optional(EXPLORATION_REF),
-		ref: Type.Optional(EXPLORATION_REF),
-		direction: Type.Optional(Type.Union([Type.Literal("outbound"), Type.Literal("inbound")])),
-		field: Type.Optional(Type.String()),
-		offset: Type.Optional(Type.Integer({ minimum: 0 })),
+		within: Type.Optional(
+			Type.Object(EXPLORATION_REF.properties, {
+				additionalProperties: false,
+				description:
+					"Search only: keep results inside this returned row: a graph's nodes, a node's occupants, an actor's contents. Needs `source_id`.",
+			}),
+		),
+		ref: Type.Optional(
+			Type.Object(EXPLORATION_REF.properties, {
+				additionalProperties: false,
+				description:
+					"Returned row that detail, neighbors, references and field act on; needs `source_id`.",
+			}),
+		),
+		direction: Type.Optional(
+			Type.Union([Type.Literal("outbound"), Type.Literal("inbound")], {
+				description: "References only: 'outbound' (default) links from `ref`, 'inbound' links to it.",
+			}),
+		),
+		field: Type.Optional(
+			Type.String({
+				description:
+					"Field operation: the declared text field of `ref` to read in full.",
+			}),
+		),
+		offset: Type.Optional(
+			Type.Integer({
+				minimum: 0,
+				description:
+					"Field operation: code point to start at, default 0.",
+			}),
+		),
 		fields: Type.Optional(
 			Type.Array(Type.String({ maxLength: 256 }), {
 				maxItems: 16,
 				description:
-					"search/detail only: scalar names from the collection schema for search, or the selected row kind's schema for detail; `label` is also selectable.",
+					"Search and detail: declared scalar fields to show instead of the defaults, e.g. ['label'].",
 			}),
 		),
 		limit: Type.Optional(
@@ -86,15 +137,22 @@ export const EXPLORE_PARAMS = Type.Object(
 				minimum: 1,
 				maximum: 100,
 				description:
-					"Page size. Default 12 tag facets for summary, 5 for search (ranked: label equals, starts with, contains, then other text), 20 otherwise.",
+					"Page size, default 5 for search, 20 otherwise; for summary the tag-facet cap (default 12), only with facets.",
 			}),
 		),
-		cursor: Type.Optional(Type.String({ maxLength: 16384 })),
+		cursor: Type.Optional(
+			Type.String({
+				maxLength: 16384,
+				description:
+					"`page.next_cursor` of the previous answer, with the same request; a changed source answers status 'stale_cursor'.",
+			}),
+		),
 	},
 	{
 		additionalProperties: false,
 		description:
-			"Bounded admitted discovery. Summary inventories all three collections with coverage and per-kind counts (incomplete kinds are lower bounds). Instance summary/search count objects once by default; view rows preserves technical rows and explicit kind selects rows. Defaults to live; search collection follows kind, otherwise unrestricted text searches all collections and empty text defaults to places. An explicit collection must agree with kind. Explicit workspace/local source is never unioned. Follow exact returned references; no read grants write permission.",
+			"Explore mode, sent without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page` and ready-to-run follow-ups in `next`; " +
+			"refusals are ok false with status, reason and error_class, and malformed requests are argument errors. Only rows this connection may read are shown.",
 	},
 );
 /**

@@ -10,19 +10,18 @@
 	"properties": {
 		"action": {
 			"type": "string",
-			"description": "The action id.",
+			"description": "Action id, e.g. 'core/cast_mark'.",
 			"x-source": "derived"
 		},
 		"as": {
 			"type": "string",
-			"description": "The body the question is about, as its authored entity key or its entity id.",
+			"description": "Authored entity_key or numeric entity id of the body, e.g. 'core/hero'.",
 			"x-source": "derived"
 		},
 		"target": {
 			"anyOf": [
 				{
-					"type": "string",
-					"description": "An authored entity key, entity id, or world."
+					"type": "string"
 				},
 				{
 					"type": "object",
@@ -53,27 +52,30 @@
 									"const": "world"
 								}
 							],
+							"description": "What `id` names.",
 							"x-source": "derived"
 						},
 						"id": {
 							"type": "string",
+							"description": "Sent as given: a node id for place_node, a decimal id for entity and place_edge; none for world.",
 							"x-source": "derived"
 						}
 					},
 					"additionalProperties": false
 				}
 			],
-			"description": "The target of the attempt, as an authored key, entity id, or target reference.",
+			"description": "'world', a numeric entity id or an authored entity_key; or an object for a place node, edge, location, the world, or an entity by numeric id.",
 			"x-source": "derived"
 		},
 		"args": {
 			"type": "object",
 			"patternProperties": {
 				"^.*$": {
+					"description": "One argument by name.",
 					"x-source": "derived"
 				}
 			},
-			"description": "Literal manipulation arguments for the probe. Supply the same selected items and either fresh expected_participants or participant_context as the intended dispatch; can-i does not compose a participant context.",
+			"description": "Manipulation arguments sent as given, default {}; supply the selected items and fresh expected_participants or participant_context as the real act would (spellkave_docs doc=can-i).",
 			"x-source": "derived"
 		},
 		"expect": {
@@ -87,7 +89,7 @@
 					"const": "refused"
 				}
 			],
-			"description": "Closed-door expectation. A differing answer is a rejection.",
+			"description": "Expected answer; any other answer makes the result ok false with expected and actual.",
 			"x-source": "derived"
 		}
 	},

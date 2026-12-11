@@ -5,24 +5,12 @@ guideline-names-tool spellkave_map promptGuidelines[0]
 guideline-names-tool spellkave_map promptGuidelines[1]
 guideline-names-tool spellkave_map promptGuidelines[2]
 guideline-names-tool spellkave_map promptGuidelines[3]
-guideline-names-tool spellkave_map_graph promptGuidelines[1]
-guideline-names-tool spellkave_map_graph promptGuidelines[3]
-guideline-names-tool spellkave_map_graph promptGuidelines[4]
-guideline-names-tool spellkave_map_graph promptGuidelines[5]
 history-marker spellkave_apply_manifest_delta description
 history-marker spellkave_diff parameters.map_key
-history-marker spellkave_export description
 history-marker spellkave_manipulate parameters.target_ref
-history-marker spellkave_map_graph parameters.output_type
 history-marker spellkave_observer_trace_knowledge description
 history-marker spellkave_observer_trace_knowledge parameters.observer_id
-history-marker spellkave_query description
-history-marker spellkave_query parameters.schema
 history-marker spellkave_write_rows description
-missing-description spellkave_can_i parameters.args{^.*$}
-missing-description spellkave_can_i parameters.target⟨arm 2/2⟩.id
-missing-description spellkave_can_i parameters.target⟨arm 2/2⟩.kind
-missing-description spellkave_eval parameters.facts{^.*$}
 missing-description spellkave_export_grants parameters.out
 missing-description spellkave_grant_role parameters.description
 missing-description spellkave_grant_role parameters.expires_at_tick
@@ -56,20 +44,6 @@ missing-description spellkave_pace_time parameters.seconds
 missing-description spellkave_pace_time parameters.ticks
 missing-description spellkave_prepare_hand_over parameters.binding_id
 missing-description spellkave_prepare_hand_over parameters.subject
-missing-description spellkave_query parameters.explore.collection
-missing-description spellkave_query parameters.explore.cursor
-missing-description spellkave_query parameters.explore.direction
-missing-description spellkave_query parameters.explore.field
-missing-description spellkave_query parameters.explore.kind
-missing-description spellkave_query parameters.explore.offset
-missing-description spellkave_query parameters.explore.operation
-missing-description spellkave_query parameters.explore.ref
-missing-description spellkave_query parameters.explore.ref.id
-missing-description spellkave_query parameters.explore.ref.kind
-missing-description spellkave_query parameters.explore.text
-missing-description spellkave_query parameters.explore.within
-missing-description spellkave_query parameters.explore.within.id
-missing-description spellkave_query parameters.explore.within.kind
 missing-description spellkave_render_scene parameters.package{^.*$}
 missing-description spellkave_render_scene parameters.setup_name
 missing-description spellkave_render_scene parameters.values{^.*$}
@@ -100,10 +74,7 @@ missing-description spellkave_write_rows parameters.rows[]{^.*$}
 too-long spellkave_communicate parameters.args_json
 too-long spellkave_manipulate parameters.args_json
 too-long spellkave_map parameters.output_dir
-too-long spellkave_map_graph parameters.output_type
 too-long spellkave_move description
-too-long spellkave_query parameters.kind
-too-long spellkave_query parameters.schema
 too-long spellkave_scene description
 too-long spellkave_scene_detail description
 too-long spellkave_write_rows description

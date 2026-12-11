@@ -5,27 +5,27 @@
 	"properties": {
 		"query": {
 			"type": "string",
-			"description": "Free-text question about how to author something, e.g. 'how do I express object decay over time'. Matched (keyword/heading) against the packaged authoring corpus. Omit to list the bounded corpus index instead of querying it.",
+			"description": "Search text, e.g. 'how do I express object decay over time'; hits rank by keyword and heading matches. Ignored when `doc` is set.",
 			"x-source": "derived"
 		},
 		"doc": {
 			"type": "string",
-			"description": "Exact corpus id (a `rel` from the index or a hit, e.g. 'dm-oversight') — returns that ONE doc whole: its prose body, the worked-example walkthrough when the id has both halves, and the complete example manifest TOML when `has_example` is true. This is how you get something copyable rather than only readable. Mutually exclusive with `query`; takes precedence if both are set.",
+			"description": "Exact doc id, the `rel` of an index entry or a hit, e.g. 'dm-oversight'.",
 			"x-source": "derived"
 		},
 		"section": {
 			"type": "string",
-			"description": "Optional heading text or anchor within `doc` — returns only that section's markdown instead of the full body. Unknown section fails (does not silently return the whole doc). Ignored without `doc`.",
+			"description": "With `doc`: heading text or anchor of the one section to return, e.g. 'Fact shape', or a tool name in doc 'tool-reference'. Ignored without `doc`.",
 			"x-source": "derived"
 		},
 		"outline": {
 			"type": "boolean",
-			"description": "With `doc`, return title + summary + heading list only (no full body). Default for oversized docs when neither `section` nor `full` is set.",
+			"description": "With `doc`: return only title, summary and headings; `section` wins over it.",
 			"x-source": "derived"
 		},
 		"full": {
 			"type": "boolean",
-			"description": "With `doc`, force the complete body even when oversized (tool-reference, long references). Prefer `section` instead. Default false.",
+			"description": "With `doc`: return the whole body even when it is over 8,000 characters.",
 			"x-source": "derived"
 		},
 		"doc_paths": {
@@ -34,12 +34,12 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "Optional corpus-id filter (substring match) restricting the search to specific packaged docs. Only applies with `query` set; can only narrow the corpus, never widen it.",
+			"description": "With `query`: search only docs whose id equals or contains one of these strings, e.g. ['patterns/'].",
 			"x-source": "derived"
 		},
 		"limit": {
 			"type": "number",
-			"description": "Max number of doc slices to return when `query` is set (default 3).",
+			"description": "With `query`: most hits returned, default 3.",
 			"x-source": "derived"
 		}
 	},

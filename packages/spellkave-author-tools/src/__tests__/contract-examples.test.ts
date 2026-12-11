@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
 import type { AuthorToolContext } from "../authoring";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
+import { createFileExplorationPort } from "../node/authoring/exploration";
 
 const invocation = () => ({ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
 
@@ -167,6 +168,37 @@ async function runConditionExample(example: ToolExample, index: number) {
 	]);
 }
 
+/** Runs an explore example against the placement workspace through the CLI's file reader. */
+async function runQueryExample(example: ToolExample, index: number) {
+	const workspace = memoryWorkspace();
+	const tools = createAuthorFacingBoundTools(
+		{ workspace, exploration: createFileExplorationPort({ workspace, workspacePath: "/offline-workspace" }) },
+		invocation(),
+	);
+	const run = (name: string, args: object, id: string) => tools.find((tool) => tool.name === name)!.execute(id, args as never);
+	await run("spellkave_author_place", {
+		bundle: "aoe_blast",
+		nodes: [{ id: "aoe_blast/arena/center", name: "Arena Center" }, { id: "aoe_blast/arena/fringe", name: "Arena Fringe" }],
+		edges: [],
+	}, "setup-place");
+	const result = await run("spellkave_query", example.args, `example-${index}`);
+	const details = result.details as { ok?: boolean; source?: { source?: string }; items?: { ref: { id: string } }[] };
+	expect(details, JSON.stringify(details)).toMatchObject({ ok: true, source: { source: "workspace" } });
+	const ids = (details.items ?? []).map((item) => item.ref.id);
+	for (const [id] of example.description.matchAll(/aoe_blast\/\S*\w/g)) expect(ids).toContain(id);
+	const text = (example.args.explore as { text: string }).text;
+	expect(example.description).toContain(`'${text}'`);
+}
+
+async function runEvalExample(example: ToolExample, index: number) {
+	const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace() }, invocation());
+	const result = await tools.find((tool) => tool.name === "spellkave_eval")!.execute(`example-${index}`, example.args as never);
+	const details = result.details as { ok?: boolean; value?: unknown; draws?: { value: number }[] };
+	expect(details, JSON.stringify(details)).toMatchObject({ ok: true, value: { type: "Bool", value: true } });
+	expect(details.draws?.map((draw) => draw.value)).toEqual(example.args.dice);
+	expect(example.description).toContain("value: true");
+}
+
 /**
  * One runner per tool that declares examples: it calls the real tool offline and checks what
  * the example's description says. A declared example without a runner fails below, so no
@@ -178,6 +210,8 @@ const RUNNERS: Record<string, (example: ToolExample, index: number) => Promise<v
 	spellkave_define_consequence: runConsequenceExample,
 	spellkave_define_condition: runConditionExample,
 	spellkave_define_action_verb: runActionVerbExample,
+	spellkave_query: runQueryExample,
+	spellkave_eval: runEvalExample,
 	spellkave_explain: async (example, index) => {
 		const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace(), target: vocabularyTarget() }, invocation());
 		const result = await tools.find((tool) => tool.name === "spellkave_explain")!.execute(`example-${index}`, example.args as never);

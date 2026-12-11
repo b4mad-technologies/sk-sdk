@@ -776,7 +776,7 @@ const BIND_EDGE_AFFORDANCE_TOOL = "spellkave_bind_edge_affordance";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority.
+Ask the connected world's admission probe whether body `as` may perform `action` on `target` now; the scratch workspace is not read. A verdict is ok true with answer (admitted, refused or errored), admitted, disclosed, checks, and optional fields such as refusing_check, failure_kind, template_id, draws and note. A refused caller gets ok false with cause and refusal_code; an unknown authored key ok false with key and cause. spellkave_docs doc=can-i says which checks run and that an admitted answer holds for this instant only, not a promise that the act succeeds; to test an expression offline use spellkave_eval.
 
 ```ts
 const CAN_I_TOOL = "spellkave_can_i";
@@ -1063,7 +1063,7 @@ const DIFF_MANIFEST_TOOL = "spellkave_diff";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Orient on the packaged authoring corpus (DOCS-ONLY). Index (`shape: "index"`): id/title/kind/summary/has_example. Query (`shape: "hits"`): ranked summary+excerpt only (not full bodies). Doc (`shape: "doc"`): one id — oversized docs default to outline (headings); pass `section` for one heading or `full` for the entire body. Narrow hits with `doc_paths`; `limit` default 3. Reads ONLY the packaged corpus.
+Read the packaged Spellkave docs; it needs no connection and reads no world or workspace. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), and without `section` also its worked TOML when it has one. A document over 8,000 characters comes back as its headings unless `section` or `full` is set: doc 'tool-reference' then lists the AUTHOR tools, and `section` with a tool name opens that tool's parameters. An unknown `doc` or `section` answers ok false with the index or the doc's headings; start with doc 'onramp'.
 
 ```ts
 const DOCS_TOOL = "spellkave_docs";
@@ -1314,7 +1314,7 @@ const EQUIP_ITEM_TOOL = "spellkave_equip_item";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Evaluate a Spellkave DSL expression offline using the wasm-compiled resolution evaluator. Accepts expression source, kind (predicate, int, or text), author-supplied facts grouped by subject or pool, and die faces in draw order. Returns the result value with its type, draws used, and evaluation trace, or a named rejection naming the cause.
+Evaluate one DSL expression offline against the facts and dice you supply, not world state; macros and roll-table entries come from the scratch workspace, then the configured target, and facts.roll_tables overrides both. Success is ok true with value {type, value} (a false predicate included), draws and trace; failure is ok false with rejection {kind, message} or error. spellkave_docs doc=rule-bench explains facts, dice and traces; to ask whether a body may act in the world use spellkave_can_i.
 
 ```ts
 const EVAL_TOOL = "spellkave_eval";
@@ -1407,7 +1407,7 @@ const EXPLORATION_SEARCH_LIMIT = 5;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=.
+Write one bundle of the connected world to a manifest TOML file; the world builds the export, and only a publisher may call it. With `actor` only that actor and what hangs off it are kept. Success is ok true with bundle_id, status, row_count, diagnostics and out_path; a failed export is ok false with error, plus code for an MF-EXPORT error. Compare the file with a reference using spellkave_diff.
 
 ```ts
 const EXPORT_MANIFEST_TOOL = "spellkave_export";
@@ -1764,7 +1764,7 @@ interface LocalAuthorTargetOptions {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Render the authored place-graph as the shared spatial-graph view. Reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the same sources as spellkave_query, set by the same `source` parameter. output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
+Draw the place graph as a picture or a text map. It reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the scratch workspace plus the source `source` names, like spellkave_query's flat mode. The answer's details give source, graph, has_layout, places, routes, actors, unreachable and inventory, plus the artifact `output_type` asks for. Badges count the actors on each place; to name who stands where, list entities with spellkave_query (kind 'entities', fields 'preferred') and group them by place_node_id (spellkave_docs doc=place-graph-occupancy). Map-layer backdrops come from the scratch workspace only, whatever `source` says, and are drawn only when `graph` is set.
 
 ```ts
 const MAP_GRAPH_TOOL = "spellkave_map_graph";
@@ -1918,7 +1918,7 @@ const QUERY_LIST_PREFERRED_FIELDS: Readonly<Record<string, readonly string[]>>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `source` overrides the source for THIS call only (read-only — write verbs offer no such override).
+Read authored rows in one of two modes; mixing the flat fields with `explore` is refused. Flat mode reads the scratch workspace plus `source`: no `kind` gives a summary of bundle ids and row counts, `kind` a sorted id list, `kind` with `id` one whole row and its references, `schema` a row kind's fields; summary and list name their sources. `explore` reads one source, the connected world by default, in pages with ready-made follow-up calls: it finds places, definitions and instances by text, tag or containment and walks links, showing declared fields, not whole rows. Use flat mode to check an id before writing or to read a whole row or schema, explore to find your way around a world; for live instance rows use spellkave_get, for an entity's place and belongings spellkave_describe.
 
 ```ts
 const QUERY_TOOL = "spellkave_query";

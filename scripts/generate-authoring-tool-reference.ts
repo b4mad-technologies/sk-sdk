@@ -72,6 +72,7 @@ import {
 } from "../packages/spellkave-author-tools/src/index.ts";
 import type { NodeToolCapabilities } from "../packages/spellkave-tool-contracts/src/runtime/index.ts";
 import { nodeToolCapability as canonicalNodeToolCapability } from "../packages/spellkave-author-tools/src/node/index.ts";
+import { createFileExplorationPort } from "../packages/spellkave-author-tools/src/node/authoring/exploration.ts";
 import { assertNoFatalFindings } from "./lib/authoring-example-findings.ts";
 import { tidy, tocEntry, toolSection, type ToolExampleRender } from "./tool-reference-render";
 
@@ -160,7 +161,13 @@ async function computeExamples(): Promise<ReadonlyMap<string, readonly ToolExamp
 	const byName = new Map<string, AuthorFacingToolDefinition>(
 		authorFacingToolDefinitions.map((def) => [def.name, def]),
 	);
-	const context: AuthorToolContext = { workspace: offlineWorkspace() };
+	const workspace = offlineWorkspace();
+	// Explore examples read this same scratch workspace through the file reader
+	// the CLI uses. A fixed absolute path keeps the source id stable on every machine.
+	const context: AuthorToolContext = {
+		workspace,
+		exploration: createFileExplorationPort({ workspace, workspacePath: "/offline-workspace" }),
+	};
 	const examples = new Map<string, ToolExampleRender[]>();
 
 	for (const name of EXAMPLE_EXECUTION_ORDER) {

@@ -1,50 +1,47 @@
 {
 	"name": "spellkave_docs",
 	"label": "Modding Docs",
-	"description": "Orient on the packaged authoring corpus (DOCS-ONLY). Index (`shape: \"index\"`): id/title/kind/summary/has_example. Query (`shape: \"hits\"`): ranked summary+excerpt only (not full bodies). Doc (`shape: \"doc\"`): one id — oversized docs default to outline (headings); pass `section` for one heading or `full` for the entire body. Narrow hits with `doc_paths`; `limit` default 3. Reads ONLY the packaged corpus.",
+	"description": "Read the packaged Spellkave docs; it needs no connection and reads no world or workspace. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), and without `section` also its worked TOML when it has one. A document over 8,000 characters comes back as its headings unless `section` or `full` is set: doc 'tool-reference' then lists the AUTHOR tools, and `section` with a tool name opens that tool's parameters. An unknown `doc` or `section` answers ok false with the index or the doc's headings; start with doc 'onramp'.",
 	"parameters": {
 		"type": "object",
 		"properties": {
 			"query": {
 				"type": "string",
-				"description": "Free-text question about how to author something, e.g. 'how do I express object decay over time'. Matched (keyword/heading) against the packaged authoring corpus. Omit to list the bounded corpus index instead of querying it."
+				"description": "Search text, e.g. 'how do I express object decay over time'; hits rank by keyword and heading matches. Ignored when `doc` is set."
 			},
 			"doc": {
 				"type": "string",
-				"description": "Exact corpus id (a `rel` from the index or a hit, e.g. 'dm-oversight') — returns that ONE doc whole: its prose body, the worked-example walkthrough when the id has both halves, and the complete example manifest TOML when `has_example` is true. This is how you get something copyable rather than only readable. Mutually exclusive with `query`; takes precedence if both are set."
+				"description": "Exact doc id, the `rel` of an index entry or a hit, e.g. 'dm-oversight'."
 			},
 			"section": {
 				"type": "string",
-				"description": "Optional heading text or anchor within `doc` — returns only that section's markdown instead of the full body. Unknown section fails (does not silently return the whole doc). Ignored without `doc`."
+				"description": "With `doc`: heading text or anchor of the one section to return, e.g. 'Fact shape', or a tool name in doc 'tool-reference'. Ignored without `doc`."
 			},
 			"outline": {
 				"type": "boolean",
-				"description": "With `doc`, return title + summary + heading list only (no full body). Default for oversized docs when neither `section` nor `full` is set."
+				"description": "With `doc`: return only title, summary and headings; `section` wins over it."
 			},
 			"full": {
 				"type": "boolean",
-				"description": "With `doc`, force the complete body even when oversized (tool-reference, long references). Prefer `section` instead. Default false."
+				"description": "With `doc`: return the whole body even when it is over 8,000 characters."
 			},
 			"doc_paths": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "Optional corpus-id filter (substring match) restricting the search to specific packaged docs. Only applies with `query` set; can only narrow the corpus, never widen it."
+				"description": "With `query`: search only docs whose id equals or contains one of these strings, e.g. ['patterns/']."
 			},
 			"limit": {
 				"type": "number",
-				"description": "Max number of doc slices to return when `query` is set (default 3)."
+				"description": "With `query`: most hits returned, default 3."
 			}
 		}
 	},
 	"executionMode": "parallel",
 	"promptSnippet": "Query the packaged Spellkave authoring corpus or list its bounded index",
 	"promptGuidelines": [
-		"Use spellkave_docs to pull the smallest relevant authoring-doc slice before guessing a manifest row or DSL form.",
-		"spellkave_docs: index = summaries; query hits = summary+short excerpt only — never assume hit.body is the full doc.",
-		"spellkave_docs: tool-reference defaults to a verb index; open one tool with sk docs tool-reference <name>. Other large docs default to outline + --section.",
-		"spellkave_docs: start at onramp for AUTHOR + PLAYER tools."
+		"Use spellkave_docs to read the relevant doc before guessing a manifest row or DSL form."
 	],
 	"cli": {
 		"positionals": [

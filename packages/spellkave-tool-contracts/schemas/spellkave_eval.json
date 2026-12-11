@@ -9,7 +9,7 @@
 	"properties": {
 		"expression": {
 			"type": "string",
-			"description": "DSL source text to evaluate offline.",
+			"description": "DSL source text to evaluate.",
 			"x-source": "derived"
 		},
 		"kind": {
@@ -27,17 +27,18 @@
 					"const": "text"
 				}
 			],
-			"description": "Expression result kind: 'predicate', 'int', or 'text'.",
+			"description": "Result type expected; a predicate gives a Bool.",
 			"x-source": "derived"
 		},
 		"facts": {
 			"type": "object",
 			"patternProperties": {
 				"^.*$": {
+					"description": "Facts of one subject, or a top-level entry such as roll_tables.",
 					"x-source": "derived"
 				}
 			},
-			"description": "The values the expression reads, grouped by subject (actor, target, location, session, world, actor.wielded_item, equipped items, bindings, event), plus roll_tables, item_sources, roll_modifier_bias, event_kind, occupants_at, peers_near_target, channel_pools. Validated strictly in Rust.",
+			"description": "Values the expression reads, keyed by subject such as 'actor', 'target' or 'actor.wielded_item', each with pools such as stat and tag, plus bindings, roll_tables and item_sources. An unknown pool is rejected even when unread; full shape: spellkave_docs doc=rule-bench section='Fact shape'.",
 			"x-source": "derived"
 		},
 		"dice": {
@@ -47,7 +48,7 @@
 				"minimum": 1,
 				"x-source": "derived"
 			},
-			"description": "Die faces in draw order consumed by stochastic roll operators and roll tables.",
+			"description": "Faces drawn in order: one per die, one raw entropy value per roll-table draw; running out is rejected as dice_exhausted.",
 			"x-source": "derived"
 		}
 	},
