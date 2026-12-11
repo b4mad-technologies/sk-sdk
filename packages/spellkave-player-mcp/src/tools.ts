@@ -257,6 +257,7 @@ function registerToolLoader(
 		title: TOOL_LOADER.label,
 		description: TOOL_LOADER.description,
 		inputSchema: fromJsonSchema(TOOL_LOADER.parameters as JsonSchemaType),
+		_meta: { [PLAYER_MCP_PROMPT_SNIPPET_META_KEY]: TOOL_LOADER.promptSnippet },
 	};
 	const loaderCallback = async (args: { groups: string[] }): Promise<CallToolResult> => {
 		const current = await roster?.();
