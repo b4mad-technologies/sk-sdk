@@ -33,6 +33,18 @@ describe("unverified corpus publication", () => {
 		}
 		expect(queryDocs("first place")[0]?.rel).toBe("first-place");
 	});
+	it.each([
+		["hosted-authoring-guidance", "planned"],
+		["evidence/auth-56-hosted-mcp", "historical"],
+		["evidence/auth-56-hosted-mcp-transcript", "historical"],
+	])("preserves %s publication facts without an unverified note", (id, status) => {
+		for (const options of [{ full: true }, { outline: true }]) {
+			const result = fetchDoc(id!, options);
+			if (!result || "error" in result) throw new Error("expected retained page");
+			expect(result.metadata?.content_status).toBe(status);
+			expect(result.body).not.toMatch(/^Unverified:/);
+		}
+	});
 	it("warns on full, outline and section requests without breaking direct links", () => {
 		for (const options of [{ full: true }, { outline: true }, { section: "Problem" }]) {
 			const result = fetchDoc("patterns/condition-hook-on-event", options);
@@ -47,7 +59,7 @@ describe("AUTH-56-01 portable docs provenance", () => {
 	it("AUTH-56-02 retains planned hand-over while documenting implemented scene setup", () => {
 		const doc = fetchDoc("hosted-authoring-guidance", { full: true });
 		if (!doc || "error" in doc) throw new Error("expected explicit planning reference");
-		expect(doc.metadata?.content_status).toBe("unverified");
+		expect(doc.metadata?.content_status).toBe("planned");
 		expect(doc.metadata?.feature_prerequisites).toEqual([
 			{
 				feature: "parameterized-scene-setups",
@@ -679,7 +691,7 @@ describe("PG-4 additive discovery and refusal provenance", () => {
 			unknown_section: "no-such-section",
 			metadata: {
 				document_id: "hosted-authoring-guidance",
-				content_status: "unverified",
+				content_status: "planned",
 				feature_prerequisites: expect.any(Array),
 			},
 		});

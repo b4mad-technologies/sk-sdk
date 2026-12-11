@@ -258,11 +258,15 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		const pattern = await docs(outsider, { doc: "patterns/container-with-loot", full: true });
 		const authorGuide = await docs(author, { doc: "hosted-authoring-workflow", full: true });
 		const dmGuide = await docs(other, { doc: "hosted-authoring-workflow", full: true });
-		for (const result of [pattern, authorGuide, dmGuide]) {
+		// The container predicate is executed by doc-evidence-interaction-dsl-snippets.test.ts;
+		// hosted-authoring-workflow has no executable example evidence.
+		for (const [result, expectedStatus] of [
+			[pattern, "implemented"], [authorGuide, "unverified"], [dmGuide, "unverified"],
+		] as const) {
 			expect(result.metadata.corpus_revision).toBe(found.metadata.corpus_revision);
 			expect(result.metadata.server_revision).toBe("unknown");
 			expect(result.metadata.compatibility).toBe("unknown");
-			expect(result.doc.metadata.content_status).toBe(result.doc.rel === "patterns/container-with-loot" ? "implemented" : "unverified");
+			expect(result.doc.metadata.content_status).toBe(expectedStatus);
 			const text = json(result);
 			for (const world of worlds) expect(text).not.toContain(world.identity!);
 			expect(text).not.toContain(`${b}/`);
@@ -296,7 +300,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 			full: true,
 		});
 		const content = JSON.parse(planned.result!.content![0]!.text!);
-		expect(content.doc.metadata.content_status).toBe("unverified");
+		expect(content.doc.metadata.content_status).toBe("planned");
 		expect(content.doc.body).not.toContain("verified on");
 		const section = await tool(outsider, DOCS_TOOL, {
 			doc: "patterns/container-with-loot",
@@ -335,8 +339,9 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 				revision ??= document.metadata.corpus_revision;
 				expect(document.metadata.corpus_revision).toBe(revision);
 				expect(document.doc.rel).toBe(id);
+				// Evidence pages retain authored historical status; the workflow lacks executable example evidence.
 				if (id.startsWith("evidence/")) {
-					expect(document.metadata.content_status).toBe("unverified");
+					expect(document.metadata.content_status).toBe("historical");
 					expect(document.doc.body).toContain("AUTH-56-01");
 					expect(document.doc.body).toContain("AUTH-56-02");
 					expect(document.doc.body).toContain('"module_sha256"');

@@ -12,12 +12,9 @@ edge-traversal-resource-seed
 effective-condition-modifiers
 empty-predicate-source
 equip-item-target-ref
-evidence/auth-56-hosted-mcp
-evidence/auth-56-hosted-mcp-transcript
 find-an-authoring-pattern
 grants
 grid-anchor-forfeits-kill-zone
-hosted-authoring-guidance
 hosted-authoring-workflow
 hosted-world-observability
 index

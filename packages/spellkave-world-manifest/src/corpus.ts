@@ -25,6 +25,7 @@
 // be self-contained within `src/` (ADR-0047 D-4). All single-sourcing happens
 // at generate/CI time, not import time.
 
+import { TEST_BACKED_DOCS } from "./corpus-verification";
 import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
 	GENERATED_CORPUS_REVISION,
@@ -907,28 +908,6 @@ function proseBody(id: string): string {
 	return body;
 }
 
-// Evidence for prose without a packaged TOML payload. Mere source parity,
-// link checks and search assertions do not execute a page's examples.
-const TEST_BACKED_DOCS: Record<string, string> = {
-	"first-place": "author-tools/src/__tests__/first-place.test.ts",
-	"rule-bench": "world-manifest/src/__tests__/evaluate.test.ts",
-	"interaction-dsl-and-world-authoring": "world-manifest/src/__tests__/doc-evidence-interaction-dsl-snippets.test.ts",
-	"patterns/container-with-loot": "world-manifest/src/__tests__/doc-evidence-interaction-dsl-snippets.test.ts",
-	"patterns/consumable-inventory-consume": "world-manifest/src/__tests__/doc-evidence-interaction-dsl-snippets.test.ts",
-	"patterns/cross-party-capability-gate": "author-tools/src/__tests__/modifier-target.test.ts",
-	"patterns/equip-gated-modifier": "author-tools/src/__tests__/modifier-target.test.ts",
-	"manifest-format": "author-tools/src/__tests__/doc-contract.test.ts",
-	"dsl-grammar": "author-tools/src/__tests__/doc-contract-dsl.test.ts",
-	"fixture-correctness": "author-tools/src/__tests__/doc-contract-fixture-correctness.test.ts",
-	"getting-started-with-verbs": "author-tools/src/__tests__/doc-contract.test.ts",
-	"behavior-composition": "world-manifest/src/__tests__/doc-evidence-sweep.test.ts",
-	"metadata-attachments": "world-manifest/src/__tests__/doc-evidence-seed.test.ts",
-	"spell-authoring-best-practices": "world-manifest/src/__tests__/doc-evidence-sweep.test.ts",
-	"actor-identity-bindings": "author-tools/src/__tests__/doc-contract-onramp-static.test.ts",
-	"has-item-dead-in-manipulate": "author-tools/src/__tests__/doc-contract-onramp-static.test.ts",
-	"condition-capability-grant-and-suppression": "author-tools/src/__tests__/doc-contract-onramp-static.test.ts",
-};
-
 /**
  * The corpus, keyed by id — a MERGE of the prose and example halves, not a
  * concatenation (#1983).
@@ -983,7 +962,9 @@ function mergeCorpus(): AuthoringDoc[] {
 		// Package-owned guides outside this directory retain their owner's facts.
 		const inCorpusDirectory = !doc.source_path || doc.source_path.startsWith("packages/spellkave-world-manifest/docs/");
 		if (
-			!inCorpusDirectory || doc.id === "tool-reference" || doc.toml !== undefined || TEST_BACKED_DOCS[doc.id]
+			!inCorpusDirectory ||
+			(doc.publication && doc.publication.content_status !== "implemented") ||
+			doc.id === "tool-reference" || doc.toml !== undefined || TEST_BACKED_DOCS[doc.id]
 		) return doc;
 		return {
 			...doc,

@@ -47,7 +47,10 @@ part of this corpus — see
 
 | Doc | Summary |
 |---|---|
+| [`evidence/auth-56-hosted-mcp`](./../../../packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp.md) | Versioned native real-caller public guidance capture, independent postconditions and whole-journey cost; no deployed-service claim. |
+| [`evidence/auth-56-hosted-mcp-transcript`](./../../../packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp-transcript.md) | Identity, assertions and cost for the archived integration run. |
 | [`evidence/auth-56-installed-cli`](./../../../docs/maintainers/installed-cli-evidence.md) | Historical partial installed-candidate capture; exact artifact, assertions, sanitized transcript and pinned text cost. |
+| [`hosted-authoring-guidance`](./hosted-authoring-guidance.md) | Reference verified local scene setup and the remaining atomic DM hand-over story, with explicit hosted deployment limits. |
 
 ### Unverified — retained for human review
 
@@ -66,12 +69,9 @@ part of this corpus — see
 | [`effective-condition-modifiers`](./repairs/effective-condition-modifiers.md) | actor.stat("my/state") and target.stat("my/state") always read the authored |
 | [`empty-predicate-source`](./repairs/empty-predicate-source.md) | **Gotcha — predicate_bool is not a decorative default; it is the literal |
 | [`equip-item-target-ref`](./repairs/equip-item-target-ref.md) | **Gotcha — entity:<id> vs item:<id> target refs resolve through DIFFERENT |
-| [`evidence/auth-56-hosted-mcp`](./../../../packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp.md) | Versioned native real-caller public guidance capture, independent postconditions and whole-journey cost; no deployed-service claim. |
-| [`evidence/auth-56-hosted-mcp-transcript`](./../../../packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp-transcript.md) | Identity, assertions and cost for the archived integration run. |
 | [`find-an-authoring-pattern`](./find-an-authoring-pattern.md) | Search by task, retrieve a complete pattern and worked example, and distinguish source evidence from installed or hosted proof. |
 | [`grants`](./grants.md) | Delegate roles as the caller, inspect private bindings, expand a complete world snapshot and export/restore with explicit expiry recovery. |
 | [`grid-anchor-forfeits-kill-zone`](./repairs/grid-anchor-forfeits-kill-zone.md) | An actor's combat_grid_blueprint seat is normally snapped from its authored |
-| [`hosted-authoring-guidance`](./hosted-authoring-guidance.md) | Reference verified local scene setup and the remaining atomic DM hand-over story, with explicit hosted deployment limits. |
 | [`hosted-authoring-workflow`](./hosted-authoring-workflow.md) | Retrieve public help, choose a caller-owned presence and use offered scoped portable tools without server files. |
 | [`hosted-world-observability`](./repairs/hosted-world-observability.md) | A hosted world's NPC cycles and tool outcomes are visible to the world |
 | [`join-session-global-scope`](./repairs/join-session-global-scope.md) | A JoinSession { participant_ref: "Actor" } frame-write (mid-combat |
