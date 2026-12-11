@@ -1,6 +1,6 @@
 ---
 title: "Modding onramp"
-summary: "Start-here: AUTHOR + PLAYER tools, with TOML as the underlying model — not a gotcha encyclopedia."
+summary: "Understand AUTHOR and PLAYER tools and how they relate to world bundles and TOML."
 kind: overview
 tags: [bundle, seed, validate, manifest, author, player, tools, onramp]
 audience: author
@@ -8,9 +8,10 @@ audience: author
 
 # Modding Spellkave — onramp
 
-Start here. This page is the single door into authoring: what a world bundle
-*is*, how you change it with **AUTHOR tools**, how you prove it live with
-**PLAYER tools**, and where TOML fits underneath. For failure symptoms, query
+Start with [your first world](../../../docs/guides/run-and-test/first-world.md)
+for setup through DM and player sessions. This overview explains what a world
+bundle *is*, how **AUTHOR tools** change it, how **PLAYER tools** exercise it,
+and where TOML fits underneath. For failure symptoms, query
 Troubleshooting repairs (`sk docs --query "<error or DSL name>"`) — do not hunt
 gotchas on this page.
 
@@ -24,7 +25,7 @@ its `doc` argument; help grants no world authority. Explicit
 ## Start in an empty world
 
 Publishing creates zero bundles and no authored spatial vocabulary. Open
-[first-place](first-place.md) for the minimum coordinate kind, substrate, shape,
+[your first place with AUTHOR tools](first-place.md) for the minimum coordinate kind, substrate, shape,
 elevation component, graph, walk policy, action and player. New bundle scaffolds
 have `depends_on = []`; list only dependencies you deliberately provide.
 The world's built-in kernel rows provide remove policies, stacking disciplines

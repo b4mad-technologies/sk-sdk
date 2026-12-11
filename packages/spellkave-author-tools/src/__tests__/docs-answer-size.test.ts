@@ -240,6 +240,19 @@ describe("spellkave_docs answer size", () => {
 		expect(docsEnvelopeChars(broad)).toBeLessThanOrEqual(worst);
 	});
 
+	it("opens every first-place authoring call in one compact section", () => {
+		const outline = answerDocs({ doc: "first-place" });
+		expect(outline.text).toContain("Build it: all AUTHOR calls");
+		const steps = answerDocs({ doc: "first-place", section: "Build it: all AUTHOR calls" });
+		expect(steps.details).toMatchObject({ shape: "doc", doc: { section: "Build it: all AUTHOR calls" } });
+		expect(steps.text.length).toBeLessThanOrEqual(4000);
+		expect(steps.text.match(/"tool":"spellkave_define_bundle"/g)).toHaveLength(1);
+		expect(steps.text).toContain('"tool":"spellkave_bind_actor"');
+		expect(steps.text).toContain("spellkave_apply_manifest_delta");
+		expect(steps.text).toContain("sk tutorial check first-place");
+		expect(steps.text).not.toContain("Background and optional next steps");
+	});
+
 	it("keeps the default fetch of every page an agent can open within the fetch ceiling", () => {
 		const sizes = DOCS_AUDIENCES.flatMap((audience) =>
 			[...discoverDocs(undefined, audience), ...(audience === "author" ? REFERENCE_PAGES : [])].map((id) => ({

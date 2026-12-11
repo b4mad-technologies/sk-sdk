@@ -1837,7 +1837,7 @@ Flags:
   --limit <number>
       With `query`: most hits returned, default 5, at most 10.
 
-sk docs first-place
+sk docs first-world
 open the start-here guide
 
 sk docs --query "how do I author a spell?"
