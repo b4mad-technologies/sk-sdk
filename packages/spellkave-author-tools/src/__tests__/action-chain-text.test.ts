@@ -136,6 +136,10 @@ describe("worked routes of the guide's action-chain section", () => {
 
 	it("changing only the consequence: define_consequence on '<action>/success' replaces its frame writes", async () => {
 		const { call, rows } = setup();
+		expect(await call("spellkave_write_rows", {
+			bundle: "w", kind: "trace_kind_definitions",
+			rows: ["old", "older", "new"].map((kind_id) => ({ kind_id, bundle_id: "w", location_kinds: "place_node" })),
+		})).toMatchObject({ ok: true });
 		const inscribe = (kind: string) => ({ Inscribe: { kind, location_kind: "binding", location_ref: "ActorSpatialRef", payload_json: "{}" } });
 		await call("spellkave_define_action_verb", { ...verb, id: "lever", consequence: { frame_writes: [inscribe("old"), inscribe("older")] } });
 		const action = rows("action_definitions")[0];

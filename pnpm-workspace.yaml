@@ -19,6 +19,6 @@ overrides:
   'dompurify@<=3.4.16': 3.4.17
 
 minimumReleaseAgeExclude:
-  - '@spellkave/authoring-wasm@3.0.0'
-  - '@spellkave/bindings@3.0.1'
-  - '@spellkave/validate-wasm@3.0.0'
+  - '@spellkave/authoring-wasm@3.1.0'
+  - '@spellkave/bindings@3.1.0'
+  - '@spellkave/validate-wasm@3.1.0'
