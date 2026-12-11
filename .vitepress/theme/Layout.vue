@@ -10,7 +10,7 @@ const { theme } = useData();
     <template #nav-bar-content-before>
       <nav class="docs-sites" aria-label="Spellkave documentation sites">
         <a v-for="site in theme.docsSites.sites" :key="site.id" :href="site.url"
-          :aria-current="site.id === theme.docsSites.currentId ? 'site' : undefined">
+          :aria-current="site.id === theme.docsSites.currentId ? 'page' : undefined">
           {{ site.label }}
         </a>
       </nav>
@@ -36,7 +36,7 @@ const { theme } = useData();
   font-size: 13px;
 }
 .docs-sites a:hover { color: var(--vp-c-brand-1); }
-.docs-sites a[aria-current="site"] {
+.docs-sites a[aria-current="page"] {
   color: var(--vp-c-brand-1);
   font-weight: 700;
   text-decoration: underline;
