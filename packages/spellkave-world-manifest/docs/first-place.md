@@ -2,7 +2,15 @@
 
 A freshly published world has zero bundles and no authored row kinds: no spatial vocabulary, abilities or actions. The world's built-in kernel rows provide remove policies, stacking disciplines and extent kinds only. Start here to make a clearing playable.
 
-Run these AUTHOR tool calls in order in one scratch workspace. With the CLI, pass each `params` object to the corresponding `sk` command with `--json`. Check `ok` after every call. No content bundle is preloaded.
+You need a published empty world and its author profile. To get both, follow steps 1 and 2 of [From an empty world to DM and player agents](../../../docs/guides/run-and-test/first-world.md). A local world is started and published with your world plugin; see its documentation.
+
+Run these AUTHOR tool calls in order, all from the same directory, so they share one scratch workspace. With the CLI, pass each `params` object to the tool it names. Against a live world, every author call needs `--live --profile <author-profile>` before the tool name; without `--live` the call works only on the local scratch workspace. The first call looks like this:
+
+```sh
+sk --live --profile <author-profile> spellkave_define_bundle --json '{"bundle_id":"garden","depends_on":[]}'
+```
+
+Check `ok` after every call. No content bundle is preloaded.
 
 Start a bundle with no dependencies.
 
@@ -64,7 +72,13 @@ Geometry alone is not walking. Define a walk capability, an edge niche and a mov
 {"tool":"spellkave_set_movement_default","params":{"bundle":"garden","affordance_template_id":"garden/step"}}
 ```
 
-Attach the niche to the clearing for manipulation and to all edges (`place_edge_id: 0`) for traversal. A node attachment alone does not satisfy the edge predicate. Add one visible action at the clearing: leave a mark. This uses the existing path niche as a place focus.
+Define the trace kind that the mark action writes. Do this before the action: the world refuses to write a trace of an undefined kind.
+
+```json
+{"tool":"spellkave_define_trace_kind","params":{"bundle":"garden","id":"mark","location_kinds":"place_node"}}
+```
+
+Attach the niche to the clearing for manipulation and to all edges (`place_edge_id: 0`) for traversal. A node attachment alone does not satisfy the edge predicate. Add one visible action at the clearing: leave a mark. This uses the existing path niche as a place focus. The action call warns `MF-VAL-328` (the niche has no attachment). That is expected; the attachment call after it clears the warning.
 
 ```json
 {"tool":"spellkave_define_action_verb","params":{"bundle":"garden","id":"mark","niche_id":"garden/path","required_capability":"garden/walk","display_name":"Leave a mark","cost_time_ms":100,"consequence":{"frame_writes":[{"Inscribe":{"kind":"garden/mark","location_kind":"binding","location_ref":"TargetSpatialRef","payload_json":"{}"}}]}}}
@@ -84,8 +98,54 @@ Place a player body and grant it the authored walk capability. Binding `$sender`
 {"tool":"spellkave_bind_actor","params":{"bundle":"garden","entity_key":"garden/hero_1","capabilities":[{"capability_id":"garden/walk","source":"garden"}]}}
 ```
 
-Apply the completed workspace with `spellkave_apply_manifest_delta` (CLI: `sk apply_manifest_delta`). Missing declared dependencies are refused before dispatch. As the bound player, inspect the scene, move to `garden/clearing/path`, and check the new location. At the clearing, choose **Leave a mark** from the offered manipulation context and inspect its trace.
+Apply the completed workspace. Missing declared dependencies are refused before dispatch.
+
+```sh
+sk --live --profile <author-profile> spellkave_apply_manifest_delta
+```
+
+## Play it
+
+Create a player profile named `hero` for the body you placed:
+
+```sh
+sk config create-player hero --body garden/hero_1 --operator-profile <author-profile>
+```
+
+Use `--profile hero` for every player call, not the author profile. Look around:
+
+```sh
+sk --profile hero spellkave_scene
+```
+
+Walk to the path. Copy the `edge_id` from the exit in the scene:
+
+```sh
+sk --profile hero spellkave_move --edge-id <edge_id>
+sk --profile hero spellkave_scene
+```
+
+The scene now shows the Path. Walk back to the clearing, with the `edge_id` of this scene's exit:
+
+```sh
+sk --profile hero spellkave_move --edge-id <edge_id>
+```
+
+Leave a mark. The target is the clearing itself, written as `place_node:` plus its node id:
+
+```sh
+sk --profile hero spellkave_manipulate --action-id garden/mark --target-ref place_node:garden/clearing/start
+sk --profile hero spellkave_traces
+```
+
+The traces list shows one `garden/mark` trace. When you are done, close the player session:
+
+```sh
+sk --profile hero session stop
+```
+
+## Next
 
 Without `movement_defaults`, an edge with no per-edge affordance fails with `missing_traversal_affordance`. This small policy has no reach budget or long-running session: add those only when you need timed travel. Defaults apply to the owning bundle; dependencies do not inherit them.
 
-The executable recipe test runs every JSON block and validates and applies the complete manifest to a temporary local target. It makes no claim of a live player journey. For the next layer see [movement defaults](patterns/bundle-movement-default.md); query one row kind with `spellkave_query` and `schema: true` when extending the recipe.
+The executable recipe test runs every JSON block, checks that every trace kind an action writes is defined, and applies the complete manifest to a temporary local target. It does not run the shell commands: they need a running world, so CI makes no claim of a live player journey. For the next layer see [movement defaults](patterns/bundle-movement-default.md); query one row kind with `spellkave_query` and `schema: true` when extending the recipe.
