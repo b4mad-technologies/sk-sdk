@@ -253,6 +253,7 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`TOOL_GROUPS`](#export-tool_groups)
 - [`TOOL_GROUP_IDS`](#export-tool_group_ids)
 - [`TOOL_LOADER`](#export-tool_loader)
+- [`TOOL_LOADER_NAME`](#export-tool_loader_name)
 - [`TOOL_LOADING_MODES`](#export-tool_loading_modes)
 - [`TOOL_ROLES`](#export-tool_roles)
 - [`TOOL_ROLE_ROSTERS`](#export-tool_role_rosters)
@@ -4497,6 +4498,18 @@ The loader tool. Its text is fixed: it never changes while a session loads group
 
 ```ts
 const TOOL_LOADER: ToolLoaderDescriptor;
+```
+
+<a id="export-tool_loader_name"></a>
+
+### `TOOL_LOADER_NAME`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+Name of the loader tool.
+
+```ts
+const TOOL_LOADER_NAME = "spellkave_load_tools";
 ```
 
 <a id="export-tool_loading_modes"></a>

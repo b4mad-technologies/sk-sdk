@@ -149,6 +149,18 @@ explicit private file destination whose parent already exists. The existing
 counts, estimated tokens, and failure booleans only. Estimates are sizes divided
 by four, rounded up, not provider billing. See the adapter guide for details.
 
+## AUTHOR tools on demand
+
+By default the DM extension offers every AUTHOR tool the caller's authority
+covers. Add `--sk-tool-loading on-demand` to the DM line, or set
+`SPELLKAVE_AUTHOR_TOOL_LOADING=on-demand` (the flag wins), to start with the
+`core` tool group only, plus `spellkave_load_tools`. That loader names each
+other group and its tools; the model calls it with `groups` to add them, and
+they stay for the rest of the session, across lease renewals. Until a group is
+loaded, its tools are not active, so a call to one of them is refused like any
+other inactive tool. The player extension ignores both. The loaded groups are not saved in pi's session: a resumed or forked
+session starts with `core` again.
+
 ## Package and validation
 
 Other launchers can import the pure `buildAgentArgv` from `@spellkave/cli`.

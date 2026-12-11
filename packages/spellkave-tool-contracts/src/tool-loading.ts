@@ -51,7 +51,8 @@ export interface ToolLoaderDescriptor {
 	readonly executionMode: "sequential";
 }
 
-const LOADER_NAME = "spellkave_load_tools";
+/** Name of the loader tool. */
+export const TOOL_LOADER_NAME = "spellkave_load_tools";
 const shortName = (name: string) => name.replace(/^spellkave_/, "");
 
 function loaderDescription(): string {
@@ -69,7 +70,7 @@ function loaderDescription(): string {
 
 /** The loader tool. Its text is fixed: it never changes while a session loads groups. */
 export const TOOL_LOADER: ToolLoaderDescriptor = {
-	name: LOADER_NAME,
+	name: TOOL_LOADER_NAME,
 	label: "Load tools",
 	description: loaderDescription(),
 	parameters: Type.Object(
