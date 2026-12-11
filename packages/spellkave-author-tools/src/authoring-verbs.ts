@@ -2926,9 +2926,10 @@ function resolveAt(
  * `key_prefix`) spawn — continues from however many `<bundle>/<slug>_<n>`
  * entities already exist in the workspace, so repeated calls are ADDITIVE
  * (a genuinely NEW entity_key every time) rather than colliding — matching
- * "anonymous spawns are additive" in the tool description. Keys the active
- * target already holds (its entities, and a live world's authored actors) are
- * skipped too: reusing one would stage a re-declaration that replaces it.
+ * "anonymous spawns are additive" in the tool description. Best effort, keys
+ * of actors the active target shows are skipped too, since reusing one would
+ * stage a re-declaration that replaces it; a target that cannot be read leaves
+ * the numbering to the workspace alone.
  */
 function nextAnonymousIndex(
 	manifest: Record<string, unknown>,
@@ -2940,9 +2941,12 @@ function nextAnonymousIndex(
 	const stem = `${bundle}/${slug}_`;
 	if (!counters.has(slug)) {
 		let maxExisting = 0;
-		const targetRows = target
-			? [...target.lookup("entities"), ...target.lookup("actor_spatial_locations")]
-			: [];
+		let targetRows: Record<string, unknown>[] = [];
+		try {
+			targetRows = target?.lookup("actor_spatial_locations") ?? [];
+		} catch {
+			// Numbering never fails a placement: fall back to the workspace's keys.
+		}
 		for (const row of [...stringRows(manifest, "entities"), ...targetRows]) {
 			const key = row.entity_key;
 			if (typeof key !== "string" || !key.startsWith(stem)) continue;
@@ -3814,29 +3818,17 @@ function hasActorSpatialLocation(
 }
 
 /**
- * The bundles the active target has authored `entityKey` under, for a key that
- * an entity_containment row names without an `entities` row in the scratch: a
- * local target's entities (root and dependencies), or a live world's authored
- * players and npcs. Empty when the target does not know the key.
- */
-function targetAuthoredBundles(entityKey: string, target: AuthorTarget | undefined): string[] {
-	if (target === undefined) return [];
-	const rows =
-		target.kind === "live"
-			? target
-					.lookup("actor_spatial_locations")
-					.filter((r) => r.entity_key === entityKey && (r.kind === "player" || r.kind === "npc"))
-			: target.lookup("entities").filter((r) => r.entity_key === entityKey);
-	return rows.map((r) => String(r.bundle_id ?? ""));
-}
-
-/**
  * Check that the row's `container_entity_key` can name `entityKey` without an
- * `entities` row for it in the scratch. A copied `entities` row would re-declare
- * the authored entity on apply and overwrite it with partial data, so none is
- * written. An apply finds a key that is not in the delta among the entities
- * already authored, taking the bundle from the key's first path segment; a key
- * whose first segment is not the bundle it was authored under is refused here.
+ * `entities` row for it in the scratch; a copied row would re-declare the
+ * authored entity on apply and overwrite it with partial data.
+ *
+ * - In the scratch: the delta carries it.
+ * - In a local target's root file: the local apply merges into that root, so any
+ *   key works.
+ * - In a local dependency, or a live world's authored players and npcs: an apply
+ *   looks it up in the bundle named by the key's first `/`-segment, so that
+ *   segment must be the bundle it is authored in; a key is refused otherwise.
+ *
  * Returns false when neither the scratch nor the target knows the key.
  */
 function containerKeyResolvable(
@@ -3847,65 +3839,27 @@ function containerKeyResolvable(
 	paramName: string,
 ): boolean {
 	if (stringRows(manifest, "entities").some((r) => r.entity_key === entityKey)) return true;
-	const bundles = targetAuthoredBundles(entityKey, target);
-	if (bundles.length === 0) return false;
-	const firstSegment = entityKey.split("/")[0];
-	if (bundles.includes(firstSegment as string)) return true;
+	if (target === undefined) return false;
+	if (target.kind === "local" && target.ownRows?.("entities").some((r) => r.entity_key === entityKey))
+		return true;
+	const rows =
+		target.kind === "live"
+			? target
+					.lookup("actor_spatial_locations")
+					.filter((r) => r.entity_key === entityKey && (r.kind === "player" || r.kind === "npc"))
+			: target.lookup("entities").filter((r) => r.entity_key === entityKey);
+	if (rows.length === 0) return false;
+	const firstSegment = entityKey.split("/")[0] ?? "";
+	const bundles = rows.map((r) => (typeof r.bundle_id === "string" ? r.bundle_id : ""));
+	if (firstSegment !== "" && bundles.includes(firstSegment)) return true;
+	const authored = bundles.filter((b) => b !== "").map((b) => `'${b}'`);
 	throw new Error(
-		`${toolName}: ${paramName} '${entityKey}' is authored in bundle '${bundles[0]}' of the active ` +
-			`${target?.kind} target, but an apply looks it up in bundle '${firstSegment}', the first segment of ` +
+		`${toolName}: ${paramName} '${entityKey}' is authored in ` +
+			`${authored.length > 0 ? `bundle ${authored.join(", ")}` : "no named bundle"} of the active ` +
+			`${target.kind} target, but an apply looks it up in bundle '${firstSegment}', the first segment of ` +
 			`the key, and cannot find it. Choose an entity whose key starts with '<its bundle id>/'; do not ` +
 			`place it again under this key, since that replaces it — the offending param is \`${paramName}\`.`,
 	);
-}
-
-/**
- * A scratch `entities` row for a live player or npc that has exactly the shape
- * the earlier stow tool copied from the live world: the live bundle, name, kind
- * and definition, an empty place, no other values, and no actors or
- * actor_spatial_locations row in the scratch. Applying it would overwrite the
- * live actor, so the next stow of that actor drops it. Returns whether it did.
- */
-function dropStaleLiveActorCopy(
-	manifest: Record<string, unknown>,
-	entityKey: string,
-	target: AuthorTarget | undefined,
-): boolean {
-	if (target?.kind !== "live") return false;
-	const live = target
-		.lookup("actor_spatial_locations")
-		.find((r) => r.entity_key === entityKey && (r.kind === "player" || r.kind === "npc"));
-	if (live === undefined) return false;
-	if (
-		stringRows(manifest, "actors").some((r) => r.entity_key === entityKey) ||
-		stringRows(manifest, "actor_spatial_locations").some((r) => r.entity_key === entityKey)
-	)
-		return false;
-	const rows = rowArray(manifest, "entities");
-	const index = rows.findIndex((r) => r.entity_key === entityKey);
-	const row = rows[index];
-	if (row === undefined) return false;
-	const copied: Record<string, unknown> = {
-		entity_key: entityKey,
-		bundle_id: String(live.bundle_id ?? ""),
-		name: String(live.name ?? entityKey),
-		kind: String(live.kind ?? ""),
-		entity_def_id: String(live.entity_def_id ?? ""),
-		place_node_id: "",
-	};
-	// Rendering the scratch fills in the defaults quantity 1 and no owner.
-	const defaults: Record<string, readonly unknown[]> = {
-		quantity: [undefined, 1, "1"],
-		owned_by_entity_key: [undefined, ""],
-	};
-	const sameAsCopy = Object.entries(row).every(([field, value]) =>
-		field in copied
-			? copied[field] === value
-			: (defaults[field] ?? [undefined, ""]).includes(value),
-	);
-	if (!sameAsCopy || Object.keys(copied).some((field) => row[field] !== copied[field])) return false;
-	rows.splice(index, 1);
-	return true;
 }
 
 // A SpacetimeDB identity is 32 bytes. Sessions report it, and role handover compares it, as
@@ -4310,9 +4264,6 @@ export const stowItemToolDef = defineTool({
 		const containerParam =
 			params.container_entity_key !== undefined ? "container_entity_key" : "actor_entity_key";
 		const containerEntityKey = (params.container_entity_key ?? actorEntityKey) as string;
-		const droppedStaleCopy =
-			containerParam === "actor_entity_key" &&
-			dropStaleLiveActorCopy(manifest, containerEntityKey, target);
 		if (
 			!containerKeyResolvable(manifest, containerEntityKey, target, STOW_ITEM_TOOL, containerParam)
 		) {
@@ -4364,7 +4315,6 @@ export const stowItemToolDef = defineTool({
 				bundle,
 				item_entity_key: params.item_entity_key,
 				container_entity_key: containerEntityKey,
-				...(droppedStaleCopy ? { removed_stale_actor_copy: containerEntityKey } : {}),
 			},
 		);
 	},

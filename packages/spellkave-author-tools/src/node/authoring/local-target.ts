@@ -232,10 +232,7 @@ export function createLocalAuthorTarget(
 		}
 		for (const [table, rows] of Object.entries(delta)) {
 			if (!Array.isArray(rows)) continue;
-			// An item has one container: a containment row replaces the item's
-			// earlier one, as a repeat stow does in the scratch.
-			const key =
-				ROW_KIND_NATURAL_KEY[table] ?? (table === "entity_containment" ? "entity_key" : undefined);
+			const key = ROW_KIND_NATURAL_KEY[table];
 			const existing = [...rowsOfKind(merged, table)];
 			for (const row of rows as ManifestRow[]) {
 				if (table === "metadata_namespaces") {
@@ -272,6 +269,14 @@ export function createLocalAuthorTarget(
 					return {
 						detail: `local target: ${table} row '${String(key === undefined ? specialIdentity : row[key])}' is owned by include '${includeOwner.path}'; edit that file. No files were written.`,
 					};
+				}
+				if (table === "entity_containment") {
+					// An item has one container: the new row replaces every earlier row
+					// of the item, as a repeat stow does in the scratch.
+					for (let i = existing.length - 1; i >= 0; i--)
+						if (existing[i]?.entity_key === row.entity_key) existing.splice(i, 1);
+					existing.push(row);
+					continue;
 				}
 				const matches =
 					specialIdentity === undefined

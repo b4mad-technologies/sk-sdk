@@ -1120,8 +1120,8 @@ declareTool({
 		"and `at` must already exist, or the call fails naming the field. On success returns `entity_keys` in " +
 		"placement order for later calls such as spellkave_bind_actor, spellkave_tag_entity, spellkave_stow_item, " +
 		"spellkave_equip_item or spellkave_define_behavior `grant_to`. Re-placing a key replaces its rows and clears " +
-		"the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys are numbered past " +
-		"scratch and target keys, but a live world shows only actors, so name item keys there. Rows are saved to the " +
+		"the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys skip keys in the " +
+		"scratch and of actors the target shows; name keys if it may hold others. Rows are saved to the " +
 		"scratch workspace only; without a target any diagnostic blocks the save, with one only fatal diagnostics do, " +
 		"and spellkave_apply_manifest_delta later writes the scratch to the target.",
 	// Run against an offline workspace in @spellkave/author-tools' contract-examples test,
@@ -1624,8 +1624,8 @@ export const STOW_ITEM_PARAMS = Type.Object({
 		Type.String({
 			description:
 				"Key of the container, e.g. a chest or a kit the actor holds, in the scratch workspace or the active " +
-				"local target, or a live player or npc; default actor_entity_key. Outside the scratch, its key's " +
-				"first segment must be its bundle id.",
+				"local target, or a live player or npc; default actor_entity_key. Outside the scratch and a local " +
+				"root, its key's first segment must be its bundle id.",
 		}),
 	),
 	slot_id: Type.Optional(

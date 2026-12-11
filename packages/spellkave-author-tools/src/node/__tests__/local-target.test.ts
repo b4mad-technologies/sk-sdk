@@ -374,7 +374,7 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 		}
 	});
 
-	it("an apply that moves an item replaces its containment row in the root", async () => {
+	it("an apply that moves an item replaces every containment row of it in the root", async () => {
 		const { createAuthorFacingBoundTools } = await import("@spellkave/author-tools");
 		const dir = mkdtempSync(join(tmpdir(), "spellkave-stow-move-"));
 		try {
@@ -385,8 +385,12 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 				renderSchemaManifest({
 					schema_version: "1.0.0",
 					bundles: [{ bundle_id: "cellar", display_name: "Cellar", author: "test", version: "1", depends_on: [] }],
-					entities: [item("cellar/chest"), item("cellar/box"), item("cellar/potion")],
-					entity_containment: [{ entity_key: "cellar/potion", container_entity_key: "cellar/chest", slot_id: "", direction: "" }],
+					entities: [item("cellar/chest"), item("cellar/crate"), item("cellar/box"), item("cellar/potion")],
+					// Two rows for one item, as an earlier merge could leave them.
+					entity_containment: [
+						{ entity_key: "cellar/potion", container_entity_key: "cellar/chest", slot_id: "", direction: "" },
+						{ entity_key: "cellar/potion", container_entity_key: "cellar/crate", slot_id: "", direction: "" },
+					],
 				} as never),
 			);
 			let scratch: string | null = null;
