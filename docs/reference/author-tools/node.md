@@ -1342,6 +1342,8 @@ interface DocQueryOptions {
     docPaths?: string[];
     /** Max number of doc slices to return. Default 3. */
     limit?: number;
+    /** Host-fixed reader view; default `author`, the whole corpus. */
+    audience?: DocsAudience;
 }
 ```
 
@@ -4435,7 +4437,7 @@ determinism. The corpus lives in `@spellkave/world-manifest`; this package keeps
 the tool names stable while avoiding filesystem globbing.
 
 ```ts
-function discoverDocs(_root?: string): string[];
+function discoverDocs(_root?: string, audience?: DocsAudience): string[];
 ```
 
 <a id="export-docindex"></a>
@@ -4449,7 +4451,7 @@ authoring doc. Topics run from general orientation to specific examples;
 entries remain alphabetical within each topic.
 
 ```ts
-function docIndex(_root?: string): DocIndexEntry[];
+function docIndex(_root?: string, audience?: DocsAudience): DocIndexEntry[];
 ```
 
 <a id="export-drivemanifestscene"></a>
@@ -4615,6 +4617,8 @@ function fetchDoc(id: string, opts?: {
     outline?: boolean;
     full?: boolean;
     versionEvidence?: Readonly<DocsVersionEvidence>;
+    /** Host-fixed reader view; a doc outside it answers like an unknown id. */
+    audience?: DocsAudience;
 }): DocFetchResult | undefined | {
     error: "unknown_section";
     id: string;
@@ -5283,7 +5287,9 @@ function resolveAuthoredEntityId(db: SnapshotLike, bundleId: string, entityKey: 
 Resolve the merged tool's shape: `doc` => one doc, else `query` => hits, else index.
 
 ```ts
-function resolveDocsResult(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>): DocsResult;
+function resolveDocsResult(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>,
+/** Fixed by the host from the role it serves; never a model argument. */
+audience?: DocsAudience): DocsResult;
 ```
 
 <a id="export-resolvelocalauthortarget"></a>

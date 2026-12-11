@@ -20,9 +20,9 @@ are not a promise that the attempt will be eligible. For sensing, use
 uses `spellkave_communicate` with the current authored speech-act and target.
 Inspect offered schemas for required arguments rather than inventing identifiers.
 
-An installed CLI exposes these registry tools through its command aliases and
-`sk help <command>`. Hosted clients invoke the offered tool names directly and
-need no shell. The CLI-specific loop is `cli/workflows`.
+The `sk` CLI has its own help: an installed CLI exposes these tools through its
+command aliases and `sk help <command>`. Hosted clients invoke the offered tool
+names directly and need no shell.
 
 ## Recover and observe
 
@@ -39,8 +39,11 @@ turn-based session does not by itself prevent exploration.
 A move longer than your reach becomes a journey of several ticks. Pass
 `wait_for_arrival_ms` to `spellkave_move` to wait for the arrival in the same
 call. If the journey is still under way when the call returns, read
-`spellkave_scene` with `wait_for_arrival_ms`: it waits for the journey to end
-and answers with the scene as it is then. Re-reading the scene or the session
+`spellkave_scene` with `wait_for_arrival_ms`: it waits up to that many
+milliseconds, which the host may cap, and answers with the scene as it is then.
+Its "journey_wait" status says how the wait ended: "ended" when you arrived,
+"timed_out" with `arrives_in_ticks` while you are still travelling, and
+"unsupported" when the host cannot wait. Re-reading the scene or the session
 status in a loop costs calls and learns nothing sooner.
 
 ## DM and elevated-player limits
@@ -48,8 +51,7 @@ status in a loop costs calls and learns nothing sooner.
 A DM task lens does not grant capabilities. Role presence, NPC takeover, time
 control, scene setup and private hint delivery require their owning contracts and
 host ports. This guide describes the established observation/attempt loop, not a
-verified execution of those pending workflows. Use `hosted-authoring-guidance`
-for their currently documented hosted prerequisites.
+verified execution of those pending workflows.
 
 ## Proof boundary
 

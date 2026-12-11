@@ -16,6 +16,8 @@ Entry point: `packages/spellkave-world-manifest/src/corpus.ts`
 - [`CorpusQueryResult`](#export-corpusqueryresult)
 - [`DOC_LINK_BYTES`](#export-doc_link_bytes)
 - [`DOC_LINK_LIMIT`](#export-doc_link_limit)
+- [`PLAYER_DOCS_COLLECTION_ID`](#export-player_docs_collection_id)
+- [`authoringCollectionMetadata`](#export-authoringcollectionmetadata)
 - [`authoringCorpusRevision`](#export-authoringcorpusrevision)
 - [`authoringDocMetadata`](#export-authoringdocmetadata)
 - [`authoringDocSourcePath`](#export-authoringdocsourcepath)
@@ -25,6 +27,7 @@ Entry point: `packages/spellkave-world-manifest/src/corpus.ts`
 - [`findAuthoringDocSection`](#export-findauthoringdocsection)
 - [`getAuthoringDoc`](#export-getauthoringdoc)
 - [`getAuthoringExample`](#export-getauthoringexample)
+- [`isAuthoringDocForAudience`](#export-isauthoringdocforaudience)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
 - [`listAuthoringDocSections`](#export-listauthoringdocsections)
 - [`listAuthoringDocs`](#export-listauthoringdocs)
@@ -54,6 +57,12 @@ interface AuthoringDoc {
     body: string;
     /** Repository-relative build input for a guide owned by another product package. */
     source_path?: string;
+    /**
+     * Readers the page is true for. Absent means author-only. A page tagged
+     * `player` is served to callers without the AUTHOR role; tag it only when
+     * every statement holds for a reader who has no AUTHOR tools.
+     */
+    audience?: DocsAudience[];
     /** Authored publication facts; omitted for established corpus material. */
     publication?: Pick<DocsMetadata, "content_status" | "supported_surfaces" | "feature_prerequisites">;
     /**
@@ -180,6 +189,32 @@ Resolve source-relative Markdown links into corpus IDs without IO.
 const DOC_LINK_LIMIT = 16;
 ```
 
+<a id="export-player_docs_collection_id"></a>
+
+### `PLAYER_DOCS_COLLECTION_ID`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Collection id of the player view's answers that are not about one page.
+
+```ts
+const PLAYER_DOCS_COLLECTION_ID = "player-help";
+```
+
+<a id="export-authoringcollectionmetadata"></a>
+
+### `authoringCollectionMetadata`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Metadata for an answer about the collection rather than one page (index, hits,
+unknown id). The author view names its `index` page; the player view names the
+collection itself, so it points at no page the player cannot open.
+
+```ts
+function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;
+```
+
 <a id="export-authoringcorpusrevision"></a>
 
 ### `authoringCorpusRevision`
@@ -187,7 +222,7 @@ const DOC_LINK_LIMIT = 16;
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:913669a4f36e3701fa42cb7158fdf4a5874e437596e433bdef297d4d9c9c04ba";
+const authoringCorpusRevision = "sha256:71cf352fdda81e455ab723836584535716891d1a1f8e2e2a9a44ac74114ae23a";
 ```
 
 <a id="export-authoringdocmetadata"></a>
@@ -196,8 +231,11 @@ const authoringCorpusRevision = "sha256:913669a4f36e3701fa42cb7158fdf4a5874e4375
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
+Metadata for one page. `audience` limits structured links to pages that view
+serves, before they are counted or truncated.
+
 ```ts
-function authoringDocMetadata(id: string, deliveredBody?: string): DocsMetadata | undefined;
+function authoringDocMetadata(id: string, deliveredBody?: string, audience?: DocsAudience): DocsMetadata | undefined;
 ```
 
 <a id="export-authoringdocsourcepath"></a>
@@ -288,6 +326,18 @@ function getAuthoringDoc(id: string): AuthoringDoc | undefined;
 
 ```ts
 function getAuthoringExample(id: string): AuthoringExample | undefined;
+```
+
+<a id="export-isauthoringdocforaudience"></a>
+
+### `isAuthoringDocForAudience`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+The author view is the whole corpus; the player view holds only pages tagged `player`.
+
+```ts
+function isAuthoringDocForAudience(doc: AuthoringDoc, audience: DocsAudience): boolean;
 ```
 
 <a id="export-issupportedauthoringdoc"></a>

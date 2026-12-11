@@ -11,7 +11,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DOCS_TOOL, PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
+import { createMcpHandler } from "@modelcontextprotocol/server";
+import {
+	AUTHOR_TOOL_CONTRACTS,
+	type DocsAudience,
+	DOCS_TOOL,
+	docsToolPresentation,
+	PLAYER_TOOL_NAMES,
+} from "@spellkave/tool-contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import { SPELLKAVE_FEEDBACK_TOOL } from "../feedback.ts";
 import {
@@ -27,6 +34,11 @@ import {
 import { PLAYER_MCP_INITIALIZE_INSTRUCTIONS } from "../tools.ts";
 
 const TOKEN = "test-token-abc";
+
+const docsToolPresentationAsListed = (audience: DocsAudience) => {
+	const { label, description } = docsToolPresentation(audience);
+	return { title: label, description };
+};
 
 function fakeWorktree(profiles: Record<string, string> = {}): string {
 	const root = mkdtempSync(join(tmpdir(), "sk-player-mcp-local-"));
@@ -131,6 +143,104 @@ describe("createLocalPlayerMcp", () => {
 			._registeredTools;
 		expect(Object.keys(registered).sort()).toEqual(
 			[DOCS_TOOL, ...PLAYER_TOOL_NAMES, SPELLKAVE_FEEDBACK_TOOL].sort(),
+		);
+	});
+
+	// The local server knows the session's roster, so it fixes the docs view from it.
+	it("serves a PLAYER session player docs and an AUTHOR session the whole corpus", async () => {
+		const root = fakeWorktree({ hero: "7" });
+		cleanups.push(root);
+		// `undefined` is a session client without a roster method.
+		const serve = async (roster: readonly string[] | undefined, method: string, params: unknown) => {
+			const { server } = await createLocalPlayerMcp({
+				worktreeRoot: root,
+				env: {},
+				attach: async () => ({
+					invoke: async () => {
+						throw new Error("docs never reach the world");
+					},
+					...(roster === undefined
+						? {}
+						: { toolNames: async () => ({ id: 1, ok: true as const, result: [...roster] }) }),
+				}),
+			});
+			const handler = createMcpHandler(() => server, { legacy: "stateless" });
+			const response = await handler.fetch(
+				new Request("http://localhost/mcp", {
+					method: "POST",
+					headers: {
+						accept: "application/json, text/event-stream",
+						"content-type": "application/json",
+						host: "localhost",
+					},
+					body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+				}),
+			);
+			const text = await response.text();
+			const data = response.headers.get("content-type")?.includes("text/event-stream")
+				? text.split("\n").find((line) => line.startsWith("data: "))?.slice("data: ".length)
+				: text;
+			return (JSON.parse(data ?? "{}") as { result: Record<string, unknown> }).result;
+		};
+		const docs = async (roster: readonly string[] | undefined, args: unknown) => {
+			const result = (await serve(roster, "tools/call", { name: DOCS_TOOL, arguments: args })) as {
+				content: Array<{ text: string }>;
+				isError?: boolean;
+			};
+			let details: Record<string, unknown> & { index?: Array<{ rel: string }> } = {};
+			try {
+				details = JSON.parse(result.content[0]!.text);
+			} catch {}
+			return { isError: result.isError === true, text: result.content[0]!.text, details: details as any };
+		};
+		type Listed = {
+			name: string;
+			title?: string;
+			description?: string;
+			inputSchema?: { properties?: Record<string, { description?: string }> };
+		};
+		const listed = async (roster: readonly string[] | undefined) =>
+			((await serve(roster, "tools/list", {})) as { tools: Listed[] }).tools.find((tool) => tool.name === DOCS_TOOL);
+		const player = [...PLAYER_TOOL_NAMES];
+		const author = AUTHOR_TOOL_CONTRACTS.map((tool) => tool.name);
+
+		expect(await listed(player)).toMatchObject(docsToolPresentationAsListed("player"));
+		expect(await listed(author)).toMatchObject(docsToolPresentationAsListed("author"));
+		expect((await listed(player))?.inputSchema?.properties?.section?.description).toContain("'Orient'");
+		expect((await listed(author))?.inputSchema?.properties?.section?.description).toContain("'Fact shape'");
+
+		// No roster method: the server offers the default PLAYER tools, so the player view.
+		expect(await listed(undefined)).toMatchObject({
+			title: "Spellkave Help",
+			description: docsToolPresentation("player").description,
+		});
+		const noRoster = await docs(undefined, {});
+		expect(noRoster.details.index.map((entry: { rel: string }) => entry.rel)).toEqual(["player/workflows"]);
+		expect((await docs(undefined, { doc: "tool-reference" })).details).toMatchObject({
+			unknown_id: "tool-reference",
+		});
+
+		// A forged audience in the arguments changes nothing.
+		const forged = await docs(player, { audience: "author" });
+		expect(forged.text).not.toContain("tool-reference");
+		const forgedFetch = await docs(player, { doc: "tool-reference", audience: "author" });
+		expect(forgedFetch.isError).toBe(true);
+		expect(forgedFetch.text).not.toContain("AUTHOR verbs");
+
+		const playerIndex = await docs(player, {});
+		expect(playerIndex.details.index.map((entry: { rel: string }) => entry.rel)).toEqual(["player/workflows"]);
+		const hidden = await docs(player, { doc: "tool-reference" });
+		expect(hidden.isError).toBe(true);
+		expect(hidden.details).toMatchObject({ unknown_id: "tool-reference", doc: null });
+		expect((await docs(player, { doc: "player/workflows", section: "Orient" })).details.doc.section).toBe("Orient");
+		for (const hit of (await docs(player, { query: "manifest tool reference", limit: 20 })).details.hits) {
+			expect(hit.rel).toBe("player/workflows");
+		}
+
+		const authorIndex = await docs(author, {});
+		expect(authorIndex.details.index.length).toBeGreaterThan(100);
+		expect((await docs(author, { doc: "tool-reference", section: "spellkave_docs" })).details.doc.section).toBe(
+			"`spellkave_docs`",
 		);
 	});
 
