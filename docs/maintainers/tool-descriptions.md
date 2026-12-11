@@ -94,7 +94,7 @@ groups, each with a one-line purpose, is `TOOL_GROUPS` in
 The group is metadata: no host filters its roster by it yet, and it is not
 part of a tool's model-visible text: the tool descriptors on MCP and Pi and the
 daemon's tool listing do not carry it. A model reading the `tool-reference` doc
-through `spellkave_docs` does see it, players included: the doc's index lists
+through `spellkave_docs` does see it: the doc's index lists
 the tools by group with each group's purpose, and its structured tool list
 gives each tool's group. It also feeds the per-group sizes on the
 [model-view page](../reference/model-view/index.md). To add an AUTHOR tool, give it the group whose purpose
@@ -117,6 +117,22 @@ has one.
   issue numbers; work-item ids appear nowhere, neither in the text nor in
   comments. Validator and refusal codes that a model can meet in an error are
   not history and may stay.
+
+## Who reads a docs page
+
+Each corpus page has optional `audience` metadata: `player`, `author` or
+both. Prose pages set it in `PROSE_DOCS`
+(`packages/spellkave-world-manifest/src/corpus.ts`); guides owned by another
+package set it in their `.meta.json` beside the Markdown. A page without it is
+author-only. The author view of `spellkave_docs` is the whole corpus; the
+player view, served to a session whose roster lacks `spellkave_docs` (PLAYER,
+DM), holds only pages tagged `player`, and an author-only id answers like an
+unknown one. Tag a page `player` only when every statement on it holds for a
+reader without AUTHOR tools. The host fixes the view from the role it knows;
+it is never a tool argument. The player view shows the docs tool as
+`docsToolPresentation("player")` in
+`packages/spellkave-tool-contracts/src/docs-audience.ts`, not with the
+AUTHOR contract's label.
 
 ## Mechanical rules
 
