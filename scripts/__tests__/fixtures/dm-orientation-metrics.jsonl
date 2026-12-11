@@ -1,0 +1,6 @@
+{"format":"spellkave-pi-size/v1","call":1,"tool":"spellkave_query","input":{"characters":2,"estimatedTokens":1},"result":{"characters":120,"estimatedTokens":30},"failed":false}
+{"format":"dm-benchmark-answer/v1","question":"what can we do here?","contextTokens":16000,"toolCalls":1}
+{"format":"spellkave-pi-size/v1","call":2,"tool":"spellkave_author","input":{"characters":20,"estimatedTokens":5},"result":{"characters":80,"estimatedTokens":20},"failed":true}
+{"format":"spellkave-pi-size/v1","call":3,"tool":"spellkave_author","input":{"characters":32,"estimatedTokens":8},"result":{"characters":200,"estimatedTokens":50},"failed":false}
+{"format":"dm-benchmark-loader/v1","result":{"characters":60}}
+{"format":"dm-benchmark-answer/v1","question":"create a minimal place","contextTokens":37500,"toolCalls":3}
