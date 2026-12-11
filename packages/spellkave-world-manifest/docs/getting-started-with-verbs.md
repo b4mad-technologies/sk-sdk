@@ -746,5 +746,6 @@ If you hit an intent no documented row kind or DSL form can express, call
 `spellkave_declare_inexpressible` — a well-justified "I cannot express
 this" is a successful finding, not a failure. If the packaged docs
 themselves led you to expect different validator behavior than what you
-observed, call `spellkave_note_doc_gap` — it does not end your run, and it
-is exactly how promises like the ones this doc makes get corrected.
+observed, call `spellkave_note_doc_gap` — it does not end your run. A host
+that keeps a findings log records the finding there for its operator, and the
+answer says whether it did.

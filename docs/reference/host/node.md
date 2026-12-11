@@ -8,9 +8,18 @@
 
 Entry point: `packages/spellkave-host/src/node/index.ts`
 
+- [`AUTHOR_FINDINGS_DIR`](#export-author_findings_dir)
+- [`AUTHOR_FINDINGS_LOCK_STALE_MS`](#export-author_findings_lock_stale_ms)
+- [`AUTHOR_FINDINGS_LOCK_WAIT_MS`](#export-author_findings_lock_wait_ms)
+- [`AUTHOR_FINDINGS_MAX_BYTES`](#export-author_findings_max_bytes)
+- [`AUTHOR_FINDINGS_PATH_WHERE`](#export-author_findings_path_where)
+- [`AUTHOR_FINDINGS_WHERE`](#export-author_findings_where)
 - [`ActiveConnection`](#export-activeconnection)
 - [`ApplyLiveDeltaOptions`](#export-applylivedeltaoptions)
 - [`AttachSessionDaemonOptions`](#export-attachsessiondaemonoptions)
+- [`AuthorFindingRecorderOptions`](#export-authorfindingrecorderoptions)
+- [`AuthorFindingSurface`](#export-authorfindingsurface)
+- [`AuthorFindingsRead`](#export-authorfindingsread)
 - [`ConnectToolInput`](#export-connecttoolinput)
 - [`ConnectionController`](#export-connectioncontroller)
 - [`ConnectionControllerDeps`](#export-connectioncontrollerdeps)
@@ -81,12 +90,15 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`SpawnedProcessLike`](#export-spawnedprocesslike)
 - [`StartDaemonOptions`](#export-startdaemonoptions)
 - [`StatusRequest`](#export-statusrequest)
+- [`appendFindingLine`](#export-appendfindingline)
 - [`applyLiveDelta`](#export-applylivedelta)
 - [`attachLocalSessionDaemon`](#export-attachlocalsessiondaemon)
 - [`attachSessionDaemon`](#export-attachsessiondaemon)
+- [`authorFindingsLogPath`](#export-authorfindingslogpath)
 - [`authorProfileDestinations`](#export-authorprofiledestinations)
 - [`bindingHash12`](#export-bindinghash12)
 - [`connectSetupSession`](#export-connectsetupsession)
+- [`createAuthorFindingRecorder`](#export-createauthorfindingrecorder)
 - [`createAuthorProfile`](#export-createauthorprofile)
 - [`createConnectionController`](#export-createconnectioncontroller)
 - [`createPlayerProfile`](#export-createplayerprofile)
@@ -117,6 +129,7 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`playerProfileParameters`](#export-playerprofileparameters-2)
 - [`probeSocket`](#export-probesocket)
 - [`projectMapInWorker`](#export-projectmapinworker)
+- [`readAuthorFindings`](#export-readauthorfindings)
 - [`requestId`](#export-requestid)
 - [`requireSessionResult`](#export-requiresessionresult)
 - [`resolveReducerAttemptTelemetry`](#export-resolvereducerattempttelemetry)
@@ -132,6 +145,78 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`validateLocalCredential`](#export-validatelocalcredential)
 
 ## Export declarations
+
+<a id="export-author_findings_dir"></a>
+
+### `AUTHOR_FINDINGS_DIR`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Directory under the Spellkave state directory that holds the findings log.
+
+```ts
+const AUTHOR_FINDINGS_DIR = "author-findings";
+```
+
+<a id="export-author_findings_lock_stale_ms"></a>
+
+### `AUTHOR_FINDINGS_LOCK_STALE_MS`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+A lock older than this was left by a writer that died; it is cleared.
+
+```ts
+const AUTHOR_FINDINGS_LOCK_STALE_MS = 10000;
+```
+
+<a id="export-author_findings_lock_wait_ms"></a>
+
+### `AUTHOR_FINDINGS_LOCK_WAIT_MS`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Longest wait for another writer's lock before answering "not recorded".
+
+```ts
+const AUTHOR_FINDINGS_LOCK_WAIT_MS = 1000;
+```
+
+<a id="export-author_findings_max_bytes"></a>
+
+### `AUTHOR_FINDINGS_MAX_BYTES`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+The live log rotates to `<file>.1` past this size: at most two generations.
+
+```ts
+const AUTHOR_FINDINGS_MAX_BYTES: number;
+```
+
+<a id="export-author_findings_path_where"></a>
+
+### `AUTHOR_FINDINGS_PATH_WHERE`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+`where` when the host was given an explicit log path.
+
+```ts
+const AUTHOR_FINDINGS_PATH_WHERE = "the findings log file this tool host is configured to use, on the machine running it; that machine's operator can read it";
+```
+
+<a id="export-author_findings_where"></a>
+
+### `AUTHOR_FINDINGS_WHERE`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+`where` for the default log in the state directory.
+
+```ts
+const AUTHOR_FINDINGS_WHERE = "the author-findings log in the Spellkave state directory on the machine running this tool host; that machine's operator can read it";
+```
 
 <a id="export-activeconnection"></a>
 
@@ -192,6 +277,63 @@ interface AttachSessionDaemonOptions extends EnsureDaemonOptions {
     /** Injectable attach/spawn seam for tests and hosts with their own process supervisor. */
     ensureDaemonFn?: EnsureDaemon;
     requestTimeoutMs?: number;
+}
+```
+
+<a id="export-authorfindingrecorderoptions"></a>
+
+### `AuthorFindingRecorderOptions`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Options of `createAuthorFindingRecorder`.
+
+```ts
+interface AuthorFindingRecorderOptions {
+    surface: AuthorFindingSurface;
+    /** Resolves the state directory. Defaults to `process.env`. */
+    env?: NodeJS.ProcessEnv;
+    /** Explicit log file, instead of the state-directory default. */
+    path?: string;
+    /** Injectable clock for tests. */
+    now?: () => Date;
+    /** Replaces the locked file appender (tests). */
+    sink?: AgentRunSink;
+    /** Rotation size; tests lower it. Defaults to {@link AUTHOR_FINDINGS_MAX_BYTES}. */
+    maxBytes?: number;
+    /** Lock wait; tests lower it. Defaults to {@link AUTHOR_FINDINGS_LOCK_WAIT_MS}. */
+    lockWaitMs?: number;
+}
+```
+
+<a id="export-authorfindingsurface"></a>
+
+### `AuthorFindingSurface`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+The host surface that recorded a finding. The MCP daemon and CLI connected
+mode both dispatch through the session daemon.
+
+```ts
+type AuthorFindingSurface = "cli" | "session-daemon" | "pi-caller" | "pi-local-publisher";
+```
+
+<a id="export-authorfindingsread"></a>
+
+### `AuthorFindingsRead`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Recorded findings, oldest first, and the existing reader's count of them.
+
+```ts
+interface AuthorFindingsRead {
+    findings: AgentRunEvent[];
+    /** `aggregateRunTotals(...).gap_reports` over both generations. */
+    gap_reports: number;
+    /** Lines the tolerant reader skipped. */
+    skipped: number;
 }
 ```
 
@@ -1503,6 +1645,24 @@ interface StatusRequest {
 }
 ```
 
+<a id="export-appendfindingline"></a>
+
+### `appendFindingLine`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Append one line under the lock: rotate the live file to `.1` when the line
+would take it past `maxBytes`, start on a fresh line when a previous write
+left a partial tail, then append. Only rotation replaces `.1`; nothing is
+deleted otherwise, whatever size another writer left the file at.
+
+```ts
+function appendFindingLine(path: string, line: string, options?: {
+    maxBytes?: number;
+    lockWaitMs?: number;
+}): void;
+```
+
 <a id="export-applylivedelta"></a>
 
 ### `applyLiveDelta`
@@ -1543,6 +1703,18 @@ Attach or spawn by binding; callers can issue `hello()` when they need the bindi
 
 ```ts
 function attachSessionDaemon(binding: SessionBinding, options?: AttachSessionDaemonOptions): Promise<SessionDaemonClient>;
+```
+
+<a id="export-authorfindingslogpath"></a>
+
+### `authorFindingsLogPath`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+`<state>/author-findings/agent-run-events.jsonl` for this environment.
+
+```ts
+function authorFindingsLogPath(env?: NodeJS.ProcessEnv): string;
 ```
 
 <a id="export-authorprofiledestinations"></a>
@@ -1599,6 +1771,20 @@ shelling out to `spacetime sql` on every poll.
 
 ```ts
 function connectSetupSession(connectedActorId: string): Promise<SpellkaveSession>;
+```
+
+<a id="export-createauthorfindingrecorder"></a>
+
+### `createAuthorFindingRecorder`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+The AUTHOR tools' `onFinding` port: appends one `gap_report` event per
+finding to the local findings log and answers a receipt. A write failure
+or a lock held past the wait answers `recorded: false`; this function never throws.
+
+```ts
+function createAuthorFindingRecorder(options: AuthorFindingRecorderOptions): (finding: AuthorFinding) => AuthorFindingReceipt;
 ```
 
 <a id="export-createauthorprofile"></a>
@@ -2042,6 +2228,21 @@ Packed workers use plain Node ESM; workspace sources need the development loader
 
 ```ts
 const projectMapInWorker: MapProjectionPort;
+```
+
+<a id="export-readauthorfindings"></a>
+
+### `readAuthorFindings`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Read the findings log: the rotated generation `.1` first, then the live file.
+
+```ts
+function readAuthorFindings(options?: {
+    env?: NodeJS.ProcessEnv;
+    path?: string;
+}): AuthorFindingsRead;
 ```
 
 <a id="export-requestid"></a>

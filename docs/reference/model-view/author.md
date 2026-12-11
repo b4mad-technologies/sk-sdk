@@ -162,7 +162,7 @@ Open findings: none
 
 **Description** (314 chars, tool definition)
 
-> State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_note_doc_gap when a doc and the tools disagree.
+> State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 **Fields** (1 listed)
 
@@ -178,7 +178,7 @@ Open findings: none
 
 **Description** (313 chars, tool definition)
 
-> Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
+> Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 **Fields** (3 listed)
 

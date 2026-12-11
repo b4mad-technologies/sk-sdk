@@ -6,6 +6,10 @@ import { refusalError } from "@spellkave/world-client/testing";
 import { type AuthorToolContext, createAuthorFacingBoundTools, NO_WRITE_BUNDLE_MESSAGE } from "@spellkave/author-tools";
 import { describe, expect, it, vi } from "vitest";
 import { createCallerSessionOperationTools } from "../caller-tools";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { AUTHOR_FINDINGS_WHERE, createAuthorFindingRecorder, readAuthorFindings } from "../../node/author-findings.ts";
 
 vi.mock("@spellkave/world-client", async (original) => ({
 	...await original<typeof import("@spellkave/world-client")>(),
@@ -101,6 +105,40 @@ describe("caller session inline apply", () => {
 		const entity = (await apply.execute("entity", { toml: retract("entity") })) as { details: unknown };
 		expect(entity.details).toMatchObject({ ok: false, detail: "scope_prune_unsupported" });
 		expect(enqueueAndWaitManifestApply).not.toHaveBeenCalled();
+		tools.close();
+	});
+});
+
+describe("caller session findings", () => {
+	// The session daemon (CLI connected mode, the MCP daemon) and Pi caller mode pass the
+	// shared local recorder here; the finding tools answer its receipt.
+	it("records a finding as a gap_report in the local findings log and answers where", async () => {
+		const home = mkdtempSync(join(tmpdir(), "sk-caller-findings-"));
+		try {
+			const env = { SPELLKAVE_HOME: home, XDG_CONFIG_HOME: join(home, "c"), XDG_STATE_HOME: join(home, "s") };
+			const invocation = { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal };
+			const tools = createCallerSessionOperationTools({ session: { conn: {} }, binding: {}, world: { signal: invocation.signal } } as never,
+				{} as never, invocation, undefined, createAuthorFindingRecorder({ surface: "session-daemon", env }));
+			const author = vi.mocked(bindCallerOperations).mock.calls.at(-1)![0].author as AuthorToolContext;
+			const gap = createAuthorFacingBoundTools(author, invocation).find((tool) => tool.name === "spellkave_note_doc_gap")!;
+			const answer = (await gap.execute("gap", { doc: "dsl-grammar", expected: "e", actual: "a" })) as { details: unknown };
+			expect(answer.details).toEqual({ doc: "dsl-grammar", expected: "e", actual: "a", recorded: true, where: AUTHOR_FINDINGS_WHERE });
+			const read = readAuthorFindings({ env });
+			expect(read.gap_reports).toBe(1);
+			expect(read.findings[0]?.data).toMatchObject({ surface: "session-daemon", tool: "spellkave_note_doc_gap", doc: "dsl-grammar" });
+			tools.close();
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	});
+
+	it("answers not recorded when the session has no findings port", async () => {
+		const invocation = { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal };
+		const tools = createCallerSessionOperationTools({ session: { conn: {} }, binding: {}, world: { signal: invocation.signal } } as never, {} as never, invocation);
+		const author = vi.mocked(bindCallerOperations).mock.calls.at(-1)![0].author as AuthorToolContext;
+		const declare = createAuthorFacingBoundTools(author, invocation).find((tool) => tool.name === "spellkave_declare_inexpressible")!;
+		expect(((await declare.execute("r", { reason: "r" })) as { details: unknown }).details)
+			.toEqual({ reason: "r", recorded: false, detail: "This host keeps no findings log." });
 		tools.close();
 	});
 });
