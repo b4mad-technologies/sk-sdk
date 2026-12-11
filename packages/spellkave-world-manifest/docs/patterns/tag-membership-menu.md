@@ -26,11 +26,10 @@ I need a list (all fighting styles, all wizard spells of level 1, every skill) f
   namespace no declared prefix covers is warning `MF-VAL-298`; a
   `tag_value_definitions` row whose bundle does not declare the EXACT
   owning prefix is fatal `MF-VAL-306` (the bare bundle catch-all does not
-  cover a longer family's value rows;
-  `crates/spellkave-validate/src/tag_grammar.rs:76-79,127-129`). For an
+  cover a longer family's value rows). For an
   exact-value vocabulary every value must be a `tag_value_definitions` row
   (naming a non-member is fatal); other ref-typed prefixes only warn
-  (same file, lines 95-104).
+  under the tag grammar checks.
 - Vocabulary without a reader is cargo cult: every adopted tag names its
   consumer (predicate, server read, test, UI).
 

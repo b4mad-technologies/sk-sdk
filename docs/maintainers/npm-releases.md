@@ -43,10 +43,10 @@ Use a fresh output directory and substitute the root version.
 - `spellkave_define_condition` defaults `stacking_rule` to `core/stacking/single`
   and `remove_time_policy` to `core/remove_policy/independent_lifetime` when
   neither an explicit id nor a matching inline definition is supplied. These
-  rows are not preloaded: use explicit bundle-owned definitions or author rows
+  are legacy ids that no bundle preloads: use explicit bundle-owned definitions or author rows
   with exactly those ids. See the [condition example](../../packages/spellkave-world-manifest/docs/patterns/cross-party-capability-gate.md).
 - Map area footprints recognize only `core/area/cube` and `core/area/sphere`,
-  not other ids with equivalent geometry. See [OSM mapping](../../packages/spellkave-world-manifest/docs/osm-mapping.md#known-footprint-limit).
+  legacy ids that no bundle preloads, not other ids with equivalent geometry. See [OSM mapping](../../packages/spellkave-world-manifest/docs/osm-mapping.md#known-footprint-limit).
 - Composed implicit geometry is rewritten from `core/area/node_ball` and
   `core/area/sphere` to the composing bundle's own ids, with matching shape
   definitions; explicit `areaShapeId` values are preserved. A generated sphere

@@ -11,7 +11,7 @@ example: dm-oversight.toml
 
 How to author a game-master ("DM") body that sees the **Hidden** rows of every
 body inside an authored region, while ordinary players see none of it. The
-complete manifest form is [`dm-oversight.toml`](./dm-oversight.toml). The
+complete manifest form is [`dm-oversight.toml`](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/dm-oversight.toml). The
 concept guide is [`dm-oversight.md`](../dm-oversight.md).
 
 There is no "DM" type in the substrate. A DM is just a body holding a capability

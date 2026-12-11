@@ -275,8 +275,8 @@ function renderDoc(examples: ReadonlyMap<string, readonly ToolExampleRender[]>):
 				...def,
 				description: def.description + "\n\n**Known limit:** omitting `stacking_rule` writes `core/stacking/single`; " +
 					"omitting `remove_time_policy` writes `core/remove_policy/independent_lifetime`, unless the matching " +
-					"`stacking` or `remove_policy` object supplies an id. These legacy ids are not preloaded definitions, " +
-					"despite the parameter descriptions below. In a world without those rows, pass explicit ids for rows " +
+					"`stacking` or `remove_policy` object supplies an id. These legacy ids are not preloaded definitions. " +
+					"In a world without those rows, pass explicit ids for rows " +
 					"defined in your bundle, or define rows with exactly the default ids. Use `spellkave_write_rows` for " +
 					"`stacking_discipline_definitions` and `condition_remove_policy_definitions`, or supply them here in " +
 					"`stacking` and `remove_policy`. See [the complete condition example](patterns/cross-party-capability-gate.md#toml-example).",
@@ -322,7 +322,7 @@ what order, smart defaults, stage-then-commit), see
 underlying TOML row shapes these verbs write, see
 \`manifest-format\` (shipped as \`@spellkave/validate-wasm/docs/manifest-format.md\`). For the PLAYER/DM tool surface —
 a different audience, not served through \`spellkave_docs\` — see
-[the player and DM tool reference](../../../docs/reference/player-tools.md).
+[the player and DM tool reference](https://sdk-docs.spellkave.com/docs/reference/player-tools).
 
 ## Tools, in registration order
 

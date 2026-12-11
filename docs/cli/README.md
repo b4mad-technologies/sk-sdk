@@ -21,6 +21,7 @@ into shell workflows.
 - [CLI program reference](../reference/cli.md)
 - [Command and flag reference](../reference/cli/commands.md)
 
+- [Packaged agent skill](../../packages/spellkave-cli/skill/SKILL.md)
 - [CLI package README](../../packages/spellkave-cli/README.md)
 - [CLI plugin API](../reference/cli-plugin.md)
 - [CLI plugin package README](../../packages/spellkave-cli-plugin/README.md)

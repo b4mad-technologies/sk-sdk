@@ -15,7 +15,7 @@ Examples name authored content. A fresh world has none: start with [your first p
 The offline rule evaluation bench lets authors test Spellkave DSL expressions
 locally without a running node, a database connection, or game state. It uses the
 exact same evaluator that the SpacetimeDB server runs in production, compiled to
-WebAssembly (`crates/spellkave-validate-wasm`).
+WebAssembly in `@spellkave/validate-wasm`.
 
 ## Two interfaces, identical results
 

@@ -2637,7 +2637,7 @@ export const MODIFIER_PARAMS = Type.Object({
 
 /** remove_time_policy and stacking_rule: a reference by id, or the id of the row written alongside. */
 const conditionReferenceText = (row: string, field: string, fallback: string): string =>
-	`${row} id stored on the condition, default '${fallback}', built into every world; not checked by validation. With \`${field}\` set, omit it or give ` +
+	`${row} id stored on the condition, default '${fallback}', a legacy id that no bundle preloads; not checked by validation. With \`${field}\` set, omit it or give ` +
 	`the same id, as another id is refused.`;
 
 export const DEFINE_CONDITION_PARAMS = Type.Object({

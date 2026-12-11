@@ -56,9 +56,7 @@ source = "manifest"
 `target_kind` is one of `entity`, `entity_definition`, `item_definition`,
 `affordance_template`, `place_graph`, `place_node`, `place_edge`,
 `resource_definition`, `capability_definition`, `bundle`, or
-`prompt_definition` (`TARGET_KINDS`, the world API,
-mirrored by `METADATA_TARGET_KINDS` in
-`crates/spellkave-validate/src/metadata_attachments.rs`). `target_ref` must
+`prompt_definition` (the same closed set is checked by offline validation and live apply). `target_ref` must
 resolve at apply time. `source` defaults to `manifest` in the authoring
 surface. Offline validate rejects an unknown kind (`MF-VAL-330`); live apply
 rejects unknown kinds and unresolved refs.
@@ -122,8 +120,7 @@ uses the shared Rust/WASM schema; `parseDmSrdData(json)` validates again and
 checks the canonical content hash. The schema preserves source strings, array
 order, null defense abilities and absent optional cantrip maps. Unknown fields,
 duplicate table rows/keys, unsafe numbers and inconsistent caster references
-refuse admission. Tests in `src/__tests__/npc-dm-srd.test.ts` and
-`crates/spellkave-validate/tests/dm_srd.rs` pin these checks.
+refuse admission. SDK compiler tests and native validator coverage pin these checks.
 
 This is offline compiler input for the opt-in trusted DM duty carrier below.
 The standalone table artifact supplies no read, write or DM authority. The
@@ -269,8 +266,7 @@ digit or underscore sequence; the list must contain the row's canonical
 both within a row and across all ability rows. Missing lists, ambiguous aliases
 and regex syntax refuse admission. The repository exporter imports the existing
 creation parser's `ABILITY_ALIASES` table and checks every alias against that
-parser before emitting duty data. The native validator's `tests/dm_duties.rs`
-pins required fields, malformed/colliding aliases and alternate ability names.
+parser before emitting duty data. Native validator coverage pins required fields, malformed/colliding aliases and alternate ability names.
 
 The required `observation_vocabulary.menu_tokens` declares the existing
 creation parser's literal namespace, relative token prefixes, array-adoption
@@ -283,7 +279,7 @@ same constants. Codec labels describe wire decoding, not executable action
 references: choice components retain permissive base64url and replacement
 UTF-8 decoding; adopted text requires lowercase, even-length hex and valid
 UTF-8. Unsupported codecs, missing fields, inconsistent orders and ambiguous
-prefixes refuse admission. Native mutation controls in `tests/dm_duties.rs`
+prefixes refuse admission. Native validator coverage
 and the TS creation projection test protect this contract. Older unshipped
 stage-2 documents must be regenerated; there is no inferred namespace fallback.
 
@@ -328,8 +324,7 @@ alphanumeric/underscore strings of at most 64 bytes. Typed values use the same
 field-specific termination and length checks directly, without rebuilding keyed
 speech. They retain the legacy rule that the last matching field alias inside a
 form value wins before termination (for example, `Renn; name=Bob` yields `Bob`).
-Native mutation
-controls in `tests/dm_duties.rs` protect these admission rules; the TS runtime's
+Native validator mutation tests protect these admission rules; the TS runtime's
 creation tests protect existing output and parser behavior. Older unshipped
 stage-2 documents require regeneration with the new required field.
 
@@ -350,9 +345,7 @@ an admitted SRD class. A class outside the SRD data refuses admission, and so
 does a `duties.creation.kits[]` entry whose class is not in the menu, so an
 exporter that narrows the menu drops those kits too. `srd.classes` itself stays
 complete. `duties.creation.species` and `duties.creation.backgrounds` must still
-equal the admitted SRD lists. The native validator test
-`creation_classes_are_a_nonempty_subset_of_the_admitted_srd_classes` in
-`crates/spellkave-validate/tests/dm_duties.rs` covers the subset, an unknown
+equal the admitted SRD lists. Native validator coverage checks the subset, an unknown
 class, a stray kit and an empty menu.
 
 The reference checks over the real worlds follow the same rule. The class
@@ -363,7 +356,7 @@ complete populations the training acts write; they must contain everything an
 offered class can train. Origin feats and choice members must still equal their
 complete lists. Do not narrow the training lists when you narrow the menu: the
 training act's exact tag write is still checked against every member.
-`crates/spellkave-validate/tests/dm_reference_metadata.rs` covers both.
+Native reference-metadata validation covers both.
 
 `duties.watches.initiative.on_sight` is optional. The DM's initiative watch
 (`mode = "legacy"`) calls initiative when it sees an attack between a party
@@ -387,7 +380,7 @@ A call the world refuses is not repeated for that meeting; the two must part
 and meet again.
 Tests:
 `on_sight_initiative_is_optional_and_refuses_empty_unlisted_or_controller_use`
-in `crates/spellkave-validate/tests/dm_duties.rs` and
+in the native validator and
 `a_meeting_with_a_listed_on_sight_hostile_opens_initiative_once` in the
 native host's DM engine tests.
 
@@ -414,8 +407,8 @@ remain the consumer's existing policy. HP and exact death-condition selectors
 reuse `creation.observation_vocabulary.hp_state_id` and
 `watches.kill_xp.dead_condition_id`. Missing selector fields in older unshipped
 stage-2 documents require regeneration; no ruleset fallback is inferred.
-Shape mutations in `tests/dm_duties.rs` and missing canonical-reference controls
-in `tests/dm_reference_metadata.rs` protect these requirements.
+Native validator tests for shape mutations and missing canonical references
+protect these requirements.
 
 Canonical inputs are complete publisher-admitted flattened roots after the
 publisher's original-P fresh preparation, followed by an independently parsed
@@ -462,7 +455,7 @@ database refuses a second row for one identity. Player and MCP output name an
 attachment by this key string (`provenance.attachment_id`). Re-declaring the same identity with a
 changed `payload_json` (an editorial revision, for instance) lands the new
 payload/audience/source in place; it does not create a second row. This is
-also the applyset row identity (`crates/spellkave-schema/src/row_identity.rs`):
+also the applyset row identity:
 `sk dev seed`/`apply-bundle` and `spellkave manifest applyset
 show` track and hash metadata attachments the same way they track any other
 row kind, instead of only counting them. They cannot prune one: there is no

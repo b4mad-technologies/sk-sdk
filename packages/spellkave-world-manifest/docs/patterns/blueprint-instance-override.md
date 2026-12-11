@@ -26,8 +26,7 @@ My scenario needs an NPC or encounter that "is a Commoner" / "is a Goblin" / "is
 - A role-granting tag on the shared definition would make every instance
   of it a trainer / a giver.
 - Cross-bundle references are legal only when the scenario declares
-  `depends_on` on the catalog bundle; the closure check is `MF-VAL-214`
-  (`crates/spellkave-validate/src/refs.rs:36-40,102`). (`MF-VAL-291` is a
+  `depends_on` on the catalog bundle; the closure check is `MF-VAL-214`. (`MF-VAL-291` is a
   different warning: an id a bundle *defines* outside its own namespace.)
 
 ## Solution

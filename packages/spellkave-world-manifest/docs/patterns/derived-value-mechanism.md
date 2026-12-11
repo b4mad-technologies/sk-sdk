@@ -23,8 +23,7 @@ I have a number that is computed rather than stored (a proficiency bonus, an abi
   routes.
 - `ModifyResource.delta_source`/`ModifyChannel.delta_source` are parsed
   act-time with the SAME world macro closure the validator already admits
-  them against (`crates/spellkave-validate/src/refs.rs`'s
-  `check_frame_write_dsl_expr`) — a `macro(...)` there resolves against
+  them against — a `macro(...)` there resolves against
   live `dsl_macro_definition` rows the same way a resolution predicate
   does; only an UNDEFINED macro id still fails closed
   (`MF-DSL-MACRO-UNKNOWN`).
@@ -71,8 +70,7 @@ Rounding: floor-shaped formulas need the correction idiom
 
 Storage: per-actor numeric facts are `resource_definitions` (`stat` /
 `effective` ids must resolve to a kernel fact, a `resource_definitions` row
-or an `object_state_definitions` row — `MF-VAL-329`,
-`crates/spellkave-validate/src/refs.rs:86-92`); `max_value` is a safety ceiling, the real
+or an `object_state_definitions` row — `MF-VAL-329`); `max_value` is a safety ceiling, the real
 per-instance value is an explicit initial-state seed; `ModifyResource`
 auto-seeds an absent row from `initial_value`. A predicate that reads
 `stat`/`effective` on a target therefore **declares a seed precondition** —
@@ -107,9 +105,8 @@ resolution_predicate_source = "let attack_roll = d20; macro('srd/attack_roll_hit
 - `packages/spellkave-srd-cc/src/test/offline/derived-units.test.ts`
   (passive perception and provenance; its note that spell save DC is
   deferred is stale)
-- `crates/spellkave-validate/src/lib.rs:3625-3643` (`MF-VAL-318`: item
-  slots are macro-aware) and `crates/spellkave-validate/tests/cross_row_refs.rs`
-  (`MF-VAL-329` unresolved `stat`/`effective` ids)
+- Validator coverage for macro-aware item slots (`MF-VAL-318`) and
+  unresolved `stat`/`effective` ids (`MF-VAL-329`)
 - the world API's
   `delta_source_macro_call_resolves_with_definition_present_and_fails_without`
   — a `delta_source` calling `macro('t/one')` resolves when the

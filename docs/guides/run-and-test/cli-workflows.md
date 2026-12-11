@@ -343,9 +343,8 @@ sk patch <manifest.toml> \
 ```
 
 An unknown op fails with `unknown patch op: <op>` (exit `1`) and does not
-list the accepted ops. The op names are the arms of `dispatch` in the
-`spellkave-authoring` crate (`src/patch/mod.rs`); that list grows with the
-authoring engine, not with this skill.
+list the accepted ops. The authoring engine determines the accepted operation names; that list
+grows with the engine.
 
 For a bulk edit (many rows of the same kind at once), build one
 schema-shaped JSON object and render it in a single call instead of looping

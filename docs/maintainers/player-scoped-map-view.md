@@ -161,7 +161,7 @@ misread as ground truth.
   go through a `visible_*` view, because `place_node`/`place_edge` are not
   gated tables — `#[spacetimedb::table(accessor = place_node, public)]`
   (the world API) and the equivalent on `place_edge`
-  (`place_edge.rs:5-9`). This matches existing precedent: `location_snapshot.ts`
+  in the public topology contract. This matches existing precedent: `location_snapshot.ts`
   already reads the same raw public tables directly. The fog-of-war judgement
   is applied at the reader-CONSUMER layer (the tool), which is exactly SDK
   CLAUDE.md's own division of labour — readers project public/gated state

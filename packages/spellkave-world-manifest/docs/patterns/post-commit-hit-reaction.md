@@ -79,8 +79,7 @@ resource = "srd/hp"
 delta_source = "1d10 + macro('srd/ability_modifier', actor.effective('srd/dex'))"
 ```
 
-Macros are called as `macro('<id>', args…)`
-(`crates/spellkave-dsl/src/lib.rs:1759`).
+Macros are called as `macro('<id>', args…)`.
 
 ## Proof
 
@@ -119,5 +118,4 @@ Macros are called as `macro('<id>', args…)`
   the benefit forever. Forced rules are `condition-hook-on-event`.
 - Filing "no damage magnitude on the post-commit intent" as a kernel gap
   before reading `condition_definition.hooks` (`Layer2.ResourceDelta` carries
-  `delta`/`entity_id` as Int facts and `template_id`/`resource_id` as Text;
-  `crates/spellkave-dsl/src/lib.rs:4035-4100`).
+  `delta`/`entity_id` as Int facts and `template_id`/`resource_id` as Text).

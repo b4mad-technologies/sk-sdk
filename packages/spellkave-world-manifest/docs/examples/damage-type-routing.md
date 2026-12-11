@@ -9,7 +9,7 @@ example: damage-type-routing.toml
 
 # Worked example - damage-type routing
 
-Companion to [`damage-type-routing.toml`](./damage-type-routing.toml). The TOML
+Companion to [`damage-type-routing.toml`](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/damage-type-routing.toml). The TOML
 is a complete bundle that validates clean through the same wasm validator used
 by `spellkave-author`.
 

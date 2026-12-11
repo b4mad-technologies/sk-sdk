@@ -44,7 +44,7 @@ frame_write = { ModifyChannel = { actor = "Actor", channel = "mybundle/channel/p
 
 ## Proof
 
-`crates/spellkave-validate/tests/cross_row_refs.rs` (ModifyChannel.channel MF-VAL-312); live channel grant logic in the world API. Fighter charge spend: `packages/spellkave-srd-cc/src/test/offline/martial-features-coverage.test.ts`.
+Validator coverage for `ModifyChannel.channel` (MF-VAL-312); live channel grant logic in the world API. Fighter charge spend: `packages/spellkave-srd-cc/src/test/offline/martial-features-coverage.test.ts`.
 
 ## Related
 

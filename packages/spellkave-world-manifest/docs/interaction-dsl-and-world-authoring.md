@@ -84,8 +84,7 @@ running the predicate. An authored predicate has no way to reference this
 bias directly; it is ambient input the same way `actor.stat(...)` reads
 ambient facts.
 
-The evaluator consults the composed bias at exactly three points
-(`crates/spellkave-dsl/src/eval.rs`): a bare single-die `Roll` (the `d20`/
+The evaluator consults the composed bias at exactly three points: a bare single-die `Roll` (the `d20`/
 `NdM` grammar, `count == 1` only — a multi-die literal like `2d6` is never
 biased), `RollUnder`, and an `Int`-valued `RollTable` draw. Advantage draws
 the die **twice** and keeps the more favorable flat-bonus-adjusted result;
@@ -361,8 +360,7 @@ detail_filter_source = """
 expression_source = "invoke_outcome_graph('my_bundle/leave-fight')"
 ```
 
-Hook rows are `deny_unknown_fields` (`ConditionHookRow` in
-`crates/spellkave-schema/src/lib.rs`): the keys are `event_kind`,
+Hook rows reject unknown fields: the keys are `event_kind`,
 `detail_filter_source`, and exactly one of `expression_source` (shown) or the
 numeric `expression`.
 
@@ -997,14 +995,12 @@ a manifest-admission error, not a silent no-op), an optional
 INSTANCES of that event kind fire the hook), and a required
 `expression_source` (an inline-DSL Int sub-expression naming the side effect
 to apply when the hook fires; exactly one of `expression_source` or the
-legacy numeric `expression` must be set — `ConditionHookRow` in
-`crates/spellkave-schema/src/lib.rs`).
+legacy numeric `expression` must be set).
 
 **Reading the firing event's own payload.** `detail_filter_source` and
 `expression_source` may read `$event.detail.<field>` — the fields available
 depend on `event_kind` and are a DECLARED, closed set per kind (not every
-field a detail table happens to carry is readable; the table is
-`EVENT_DETAIL_FIELDS` in `crates/spellkave-dsl/src/lib.rs`): `Layer2.ResourceDelta`
+field a detail table happens to carry is readable): `Layer2.ResourceDelta`
 exposes `entity_id`, `delta`, `new_value` (`Int`) and `template_id`,
 `resource_id` (`Text`); `Layer2.ConditionDelta`
 exposes `entity_id`, `applied` (`Int` 0/1 — the DSL's `$event.detail` grammar
@@ -1399,5 +1395,5 @@ gate_predicate_source: dsl`1 == 1`,
 ```
 
 The tag is `String.raw`: interpolations work, the returned string is identical
-to a plain template. Do not introduce a second grammar here — `crates/spellkave-dsl`
-is the language.
+to a plain template. The validator defines the DSL grammar; the tag does not
+introduce another language.

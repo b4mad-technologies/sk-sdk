@@ -27,7 +27,7 @@ Ceiling is the most characters the roster may total; it is stored in `packages/s
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [PLAYER](player.md) | 23 | 42,938 | 42,938 | 20,887 | 13,261 | 8,127 | 663 | 0 | ≈ 17.2k | 26 |
 | [DM](dm.md) | 17 | 7,939 | 7,939 | 3,035 | 1,726 | 3,178 | 0 | 0 | ≈ 3.2k | 23 |
-| [AUTHOR](author.md) | 50 | 161,486 | 161,519 | 40,334 | 73,052 | 42,376 | 1,780 | 3,944 | ≈ 64.6k | 0 |
+| [AUTHOR](author.md) | 50 | 161,512 | 161,519 | 40,334 | 73,078 | 42,376 | 1,780 | 3,944 | ≈ 64.6k | 0 |
 
 ## AUTHOR tool groups
 
@@ -37,7 +37,7 @@ Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packag
 | --- | --- | ---: | ---: | ---: | ---: |
 | `core` | Read docs and the manifest, write rows, build and link places, place entities, bind actors and apply a delta. | 11 | 36,564 | 36,564 | ≈ 14.6k |
 | `inventory` | Stow, equip, tag, remove and describe placed entities. | 5 | 7,827 | 44,391 | ≈ 17.8k |
-| `catalog` | Define entity types, resources, capabilities, conditions, modifier targets, roll tables, trace kinds and niches. | 8 | 32,189 | 68,753 | ≈ 27.5k |
+| `catalog` | Define entity types, resources, capabilities, conditions, modifier targets, roll tables, trace kinds and niches. | 8 | 32,215 | 68,779 | ≈ 27.5k |
 | `actions` | Define behaviors, action verbs, actions, affordances, consequences and sessions, and evaluate DSL expressions. | 7 | 47,297 | 83,861 | ≈ 33.5k |
 | `map` | Draw the place graph, attach map layers, write metadata, bind edge affordances and set movement defaults. | 5 | 17,949 | 54,513 | ≈ 21.8k |
 | `release` | Diff, export and apply manifests. | 3 | 6,876 | 43,440 | ≈ 17.4k |
@@ -51,7 +51,7 @@ Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packag
 
 | First request | Tools | Characters | Est. tokens |
 | --- | ---: | ---: | ---: |
-| `all`: whole AUTHOR roster | 50 | 161,486 | ≈ 64.6k |
+| `all`: whole AUTHOR roster | 50 | 161,512 | ≈ 64.6k |
 | `on-demand`: `core` plus the loader | 12 | 38,494 | ≈ 15.4k |
 | the loader alone | 1 | 1,930 | ≈ 770 |
 
@@ -97,7 +97,7 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [`spellkave_define_behavior`](author.md#spellkave_define_behavior) | AUTHOR | 18,363 | ≈ 7.3k | 1,042 | 9,577 | 6,762 | 0 | 982 |  |  |  |  |  |
 | [`spellkave_define_action_verb`](author.md#spellkave_define_action_verb) | AUTHOR | 10,668 | ≈ 4.3k | 1,270 | 6,211 | 2,379 | 0 | 808 |  |  |  |  |  |
-| [`spellkave_define_condition`](author.md#spellkave_define_condition) | AUTHOR | 8,955 | ≈ 3.6k | 1,020 | 4,783 | 2,749 | 0 | 403 |  |  |  |  |  |
+| [`spellkave_define_condition`](author.md#spellkave_define_condition) | AUTHOR | 8,981 | ≈ 3.6k | 1,020 | 4,809 | 2,749 | 0 | 403 |  |  |  |  |  |
 | [`spellkave_query`](author.md#spellkave_query) | AUTHOR | 8,446 | ≈ 3.4k | 818 | 4,678 | 2,748 | 68 | 134 |  |  |  |  |  |
 | [`spellkave_define_entity_type`](author.md#spellkave_define_entity_type) | AUTHOR | 6,761 | ≈ 2.7k | 835 | 3,646 | 2,280 | 0 |  |  |  |  |  |  |
 | [`spellkave_place`](author.md#spellkave_place) | AUTHOR | 6,132 | ≈ 2.5k | 1,120 | 3,240 | 1,152 | 69 | 551 |  |  |  |  |  |

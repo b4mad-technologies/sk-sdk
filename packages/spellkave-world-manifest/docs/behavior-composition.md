@@ -62,7 +62,8 @@ for implicit geometry. `clusterRows` rewrites those generated references to
 through `ActorBehavior.areaShapeId`; define those shapes yourself.
 
 The map currently draws area footprints only for the exact ids `core/area/cube`
-and `core/area/sphere`. A generated bundle-owned sphere can therefore be valid
+and `core/area/sphere`. These are legacy ids that no bundle preloads. A
+generated bundle-owned sphere can therefore be valid
 manifest geometry while having no map footprint. See
 [the map footprint limit](./osm-mapping.md#known-footprint-limit).
 

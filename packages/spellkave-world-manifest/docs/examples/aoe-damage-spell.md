@@ -11,7 +11,7 @@ example: aoe-damage-spell.toml
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
-Companion to [`aoe-damage-spell.toml`](./aoe-damage-spell.toml). The TOML is a
+Companion to [`aoe-damage-spell.toml`](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/aoe-damage-spell.toml). The TOML is a
 complete, self-contained bundle that validates clean
 (`spellkave validate` / `check-refs` → `0 fatal`). This note explains the two
 kernel primitives it chains and — just as importantly — what it deliberately

@@ -61,11 +61,9 @@ proceed, and place the row in the right layer (catalog **C1**/**S3**).
 
 The compact machine surfaces answer most authoring questions in far fewer
 bytes than the prose files, several of which run to hundreds of lines. The decision table
-mapping each question class to its command lives at the top of
-[`packages/spellkave-cli/skill/SKILL.md`](../../spellkave-cli/skill/SKILL.md)
-— the packaged `sk` skill (`sk skill path` prints its own location;
-`.agents/skills/sk-author/SKILL.md` is a stub pointing at it)
-— consult it before opening any prose file in this directory. Prose reads
+mapping each question class to its command lives in the packaged `sk` skill.
+Run `sk skill path` to locate it, and consult it before opening prose in this
+directory. Prose reads
 are the documented fallback for questions the queries cannot resolve, never
 the default.
 

@@ -1,6 +1,6 @@
 ---
 title: "Communicate with a co-located actor"
-summary: "Add a co-located NPC that can be addressed with core communication."
+summary: "Add a co-located NPC that can be addressed with bundle-owned communication."
 kind: example
 tags: [communication, actor, entity-definition, affordance, npc]
 audience: author
@@ -15,7 +15,7 @@ Teaching: `sk describe <herald>` shows the placed actor the speech affordance ta
 
 How to make the player able to **address another actor** with a speech act
 (the authored communicate primitive). The complete manifest form is
-[`communicate-with-actor.toml`](./communicate-with-actor.toml). For the
+[`communicate-with-actor.toml`](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/communicate-with-actor.toml). For the
 opposite case — a speech act with no addressee at all — see
 ["The addressee-less case"](#the-addressee-less-case-no-target-at-all) below.
 
@@ -73,7 +73,7 @@ example the player's cache is still the pre-NPC one.
 Any normal game action by the player re-touches the player and its co-located
 neighbours and refreshes the cache. Standing on `communicate_with_actor/green`
 (the node this example authors) and taking any act is enough; the world does not
-ships a village graph to step off and back onto.
+ship a village graph to step off and back onto.
 
 > This re-touch-on-bundle-apply asymmetry is the only real substrate nuance
 > here, and it is a cache-freshness detail, not a missing capability.
@@ -100,7 +100,7 @@ just sql "SELECT target_entity_id, action_id, interaction_descriptor FROM afford
 ## End-to-end proof
 
 Use a disposable world with your authored dependencies and
-[`communicate-with-actor.toml`](./communicate-with-actor.toml) loaded. Configure
+[`communicate-with-actor.toml`](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/communicate-with-actor.toml) loaded. Configure
 its connection through a standard named profile; see
 [connection resolution](../../../../docs/guides/run-and-test/cli-workflows.md#connection-resolution).
 The inspection commands below assume your SQL tool is configured for that same
@@ -111,7 +111,7 @@ world. Substitute the profile's `connection.url` for `<url>` in raw client calls
 # resolve ids (herald is the npc this example authors at communicate_with_actor/green)
 just sql "SELECT entity_id, name, kind FROM entity WHERE name = 'Village Herald'"   # → e.g. 12, npc
 
-# Put YOUR player on communicate_with_actor/green (the world does not ships a
+# Put YOUR player on communicate_with_actor/green (the world does not ship a
 # default player or village). Any act there refreshes the cache (see requirement 2).
 
 # the player now PERCEIVES a communicate affordance targeting the herald

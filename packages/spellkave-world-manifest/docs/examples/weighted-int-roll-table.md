@@ -18,7 +18,7 @@ expressions (`1d8`, `d20`, `2d6 + 3`) or the `source` field of an
 `entity_definition_item_dsl_source` row.
 
 The complete manifest form is
-[`weighted-int-roll-table.toml`](./weighted-int-roll-table.toml).
+[`weighted-int-roll-table.toml`](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/weighted-int-roll-table.toml).
 
 ```toml
 [[roll_tables]]

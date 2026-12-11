@@ -584,8 +584,7 @@ projections supply comparison for the eight supported instance kinds described
 in [reading a world](reading-a-world.md). Apply refuses unchecked scoped writes;
 `--force` cannot manufacture missing coverage.
 Server ownership and extent checks still apply to adoption and forced writes.
-The seeded-adoption/refusal assertions live in
-`crates/spellkave-authoring/src/diff_apply.rs` and
+Seeded-adoption and refusal behavior is covered by native apply checks and
 `packages/spellkave-author-tools/src/__tests__/applyset-tools.test.ts`.
 A captured local journey (internal record, not in this repository)
 also proves the actual CLI refusal, explicit recovery and independent world

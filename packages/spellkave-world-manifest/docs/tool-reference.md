@@ -30,7 +30,7 @@ what order, smart defaults, stage-then-commit), see
 underlying TOML row shapes these verbs write, see
 `manifest-format` (shipped as `@spellkave/validate-wasm/docs/manifest-format.md`). For the PLAYER/DM tool surface —
 a different audience, not served through `spellkave_docs` — see
-[the player and DM tool reference](../../../docs/reference/player-tools.md).
+[the player and DM tool reference](https://sdk-docs.spellkave.com/docs/reference/player-tools).
 
 ## Tools, in registration order
 
@@ -1388,7 +1388,7 @@ Result:
 
 Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before anything names it, such as spellkave_define_behavior's ApplyStatus effect or an entity type's `initial_conditions`, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
-**Known limit:** omitting `stacking_rule` writes `core/stacking/single`; omitting `remove_time_policy` writes `core/remove_policy/independent_lifetime`, unless the matching `stacking` or `remove_policy` object supplies an id. These legacy ids are not preloaded definitions, despite the parameter descriptions below. In a world without those rows, pass explicit ids for rows defined in your bundle, or define rows with exactly the default ids. Use `spellkave_write_rows` for `stacking_discipline_definitions` and `condition_remove_policy_definitions`, or supply them here in `stacking` and `remove_policy`. See [the complete condition example](patterns/cross-party-capability-gate.md#toml-example).
+**Known limit:** omitting `stacking_rule` writes `core/stacking/single`; omitting `remove_time_policy` writes `core/remove_policy/independent_lifetime`, unless the matching `stacking` or `remove_policy` object supplies an id. These legacy ids are not preloaded definitions. In a world without those rows, pass explicit ids for rows defined in your bundle, or define rows with exactly the default ids. Use `spellkave_write_rows` for `stacking_discipline_definitions` and `condition_remove_policy_definitions`, or supply them here in `stacking` and `remove_policy`. See [the complete condition example](patterns/cross-party-capability-gate.md#toml-example).
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -1404,9 +1404,9 @@ Write one condition definition '<bundle>/<id>' with its tags, and in the same ca
 | `modifiers` | no | array<object> |  | Modifier templates written with the condition, each '<bundle>/<id>' with its tags. |
 | `observable` | no | boolean |  | Observable flag stored on the condition, default true. |
 | `remove_policy` | no | object |  | Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row but resets `remove_time_policy` to its default, so pass it on every call. |
-| `remove_time_policy` | no | string |  | Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime', built into every world; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused. |
+| `remove_time_policy` | no | string |  | Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime', a legacy id that no bundle preloads; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused. |
 | `stacking` | no | object |  | Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row but resets `stacking_rule` to its default, so pass it on every call. |
-| `stacking_rule` | no | string |  | Stacking rule id stored on the condition, default 'core/stacking/single', built into every world; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused. |
+| `stacking_rule` | no | string |  | Stacking rule id stored on the condition, default 'core/stacking/single', a legacy id that no bundle preloads; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused. |
 | `suppresses_capability_while_active` | no | array<string> |  | Capability ids stored as suppresses_capability_while_active; validation refuses one it cannot find (MF-VAL-316). |
 | `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 

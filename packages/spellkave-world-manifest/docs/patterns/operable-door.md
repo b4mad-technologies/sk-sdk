@@ -145,11 +145,10 @@ pnpm --filter @spellkave/cli run guide:doors
 ```
 
 It owns a disposable local world and uses a separate player credential.
-Supply a current prebuilt server module with `SPELLKAVE_SERVER_WASM_BIN`;
-the default is the checkout's release Wasm under `server/target/`. The
-suite starts the node and publishes that module once.
-The generated [guide](../../../spellkave-cli/docs/doors-guide.md) and
-[evidence](../../../spellkave-cli/docs/doors-scenarios.md) contain the full
+Supply a current prebuilt server module with `SPELLKAVE_SERVER_WASM_BIN`.
+The suite starts the node and publishes that module once.
+The generated [guide](https://sdk-docs.spellkave.com/packages/spellkave-cli/docs/doors-guide) and
+[evidence](https://sdk-docs.spellkave.com/packages/spellkave-cli/docs/doors-scenarios) contain the full
 CLI run.
 
 ## Known misuse

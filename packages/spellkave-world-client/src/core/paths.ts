@@ -100,7 +100,7 @@ export function resolveCliPaths(opts: CliPathsEnv = {}): CliPaths {
 export const APP_CONFIG_FILENAME = "config.toml";
 /** Legacy app-global last-used file. Production reads ignore it (sk-sol / sk-1p83). */
 export const LAST_USED_PROFILE_FILENAME = "last_used_profile";
-/** One remembered profile per git worktree root — matches `client/src/state.rs`. */
+/** One remembered profile per git worktree root, shared with the Rust CLI. */
 export const LAST_USED_PROFILES_DIR = "last_used_profiles/by_worktree";
 /**
  * One explicitly selected author context per git worktree root (change
@@ -140,7 +140,7 @@ export function lastUsedProfileFile(paths: CliPaths): string {
 }
 
 /**
- * FNV-1a 64-bit, matching `client/src/state.rs` `stable_scope_key` so the
+ * FNV-1a 64-bit with the same scope-key algorithm as the Rust CLI, so the
  * TypeScript hosts and the Rust CLI remember the same per-worktree pointer.
  */
 export function worktreeScopeKey(worktreeRoot: string): string {

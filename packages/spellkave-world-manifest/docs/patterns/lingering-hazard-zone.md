@@ -56,7 +56,7 @@ frame_write = { ForEachActorInRadius = { center_ref = "TargetSpatialRef", shape_
 
 - `packages/spellkave-srd-cc/src/test/offline/area-hazards.test.ts` (Caltrops
   and Ball Bearings pulses, routed damage ladder).
-- Validator: `crates/spellkave-validate/src/autonomy_jobs.rs` unit tests (pulse
+- Validator regression coverage (pulse
   subject resolution, e.g. `subject_entity_key_resolving_to_an_entity_is_eligible`).
 - Guide: [`lingering-hazard-zones.md`](../lingering-hazard-zones.md).
 

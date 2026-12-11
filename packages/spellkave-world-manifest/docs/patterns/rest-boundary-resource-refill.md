@@ -28,7 +28,7 @@ and feature uses.
 - `actor.stat('<pool>')` fails closed when the pool was never seeded.
   Gate every class-specific refill with
   `actor.has_capability('<feature>')` so `cond` is lazy and skips the
-  untaken branch (`crates/spellkave-dsl` `Op::Cond`).
+  untaken branch.
 - Full refill uses `actor.resource_max(id) - actor.stat(id)` (effective max
   honours `entity_resource_bound`). Partial short-rest recovery is a
   constant `+1` (Second Wind / Rage / Focus / Channel Divinity SRD shape).
