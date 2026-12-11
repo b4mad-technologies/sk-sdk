@@ -114,7 +114,7 @@ bundle offline, run `sk validate <root> --bundle --dep <dependency>...`.
 
 ## World API epoch
 
-This SDK uses `@spellkave/bindings` **3.0.0**, describing world API **epoch 3**.
+This SDK uses `@spellkave/bindings` **3.0.1**, describing world API **epoch 3**.
 Before opening the websocket, the SDK checks the served module against its
 binding contract. A missing required table or reducer, or a changed row or
 argument shape, stops the connection with a binding drift or shape error before
