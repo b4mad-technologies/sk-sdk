@@ -1,3 +1,11 @@
+---
+title: "Containment exposure and access"
+summary: "Author definition defaults and instance overrides for perceived contents and removal access, preserving personal possession."
+kind: guide
+tags: [containment, policy, visibility, ownership, inventory]
+audience: author
+---
+
 # Containment exposure and access
 
 Containment remains the physical `entity_containment` relation. Narrative ownership

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMarkdownRenderer } from "vitepress";
-import { documentationSidebars } from "./lib/docs-sidebar.mjs";
+import { documentationSidebars, kindListedPages } from "./lib/docs-sidebar.mjs";
 import { checkLinks, githubSlug, markdownPages } from "./lib/docs-links.mjs";
 import { contractReferencePages } from "./lib/docs-contract-reference.mjs";
 import { cliReferencePage } from "./lib/docs-cli-reference.mjs";
@@ -84,7 +84,7 @@ const markdown = await createMarkdownRenderer(root, {
   anchor: { slugify: githubSlug },
   highlight: () => "",
 });
-problems.push(...checkLinks(root, pages, markdown));
+problems.push(...checkLinks(root, pages, markdown, kindListedPages(pages)));
 problems.push(...checkTutorials(root, pages, TUTORIAL_IDS));
 if (!update) problems.push(...checkHandwritten(root, pages, markdown));
 

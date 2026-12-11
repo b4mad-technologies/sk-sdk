@@ -1,3 +1,11 @@
+---
+title: "Fixture correctness — the catalog"
+summary: "The single source of truth for authoring a world-fixtures bundle correctly — every enforcer points here."
+kind: guide
+tags: [correctness, lint, mf-val, hygiene, bundle-scope, depends-on, layering, sourcing]
+audience: author
+---
+
 # Fixture correctness — the catalog
 
 Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

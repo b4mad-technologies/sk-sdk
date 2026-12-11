@@ -45,7 +45,6 @@ import {
 	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
-	listManifestPackageDocs,
 } from "./corpus";
 import { routeDamage, routeDamageMagnitude } from "./damage";
 import type { Diagnostic } from "./diagnostics";
@@ -214,7 +213,6 @@ export {
 	flattenManifestDiff,
 	inspectSchemaManifest,
 	listAuthoringDocSections,
-	listManifestPackageDocs,
 	manifestTagPrefixFamilies,
 	outboundRefsExcluding,
 	parseMapKey,

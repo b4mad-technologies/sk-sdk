@@ -29,7 +29,7 @@ sk lint ./content/manifest.toml --strict
 Without a path, inspect/validate/lint and map inspection use the configured
 author target. `--bundle` includes the root's fragments; `--dep` supplies
 dependency roots for file validation. The
-[authoring corpus](../../packages/spellkave-world-manifest/docs/index.md)
+[authoring corpus](../../packages/spellkave-author-tools/docs/README.md)
 contains manifest patterns and validation repairs. Discovery describes facts
 and coverage; it does not reserve eligibility for a later write.
 

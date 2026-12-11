@@ -1,3 +1,11 @@
+---
+title: "An empty `predicate_source` needs `predicate_bool = true`, or the affordance silently never resolves"
+summary: "**Gotcha — predicate_bool is not a decorative default; it is the literal"
+kind: repair
+tags: [repair, troubleshooting, gotcha, predicate_source, predicate_bool, affordance]
+audience: author
+---
+
 # An empty `predicate_source` needs `predicate_bool = true`, or the affordance silently never resolves
 
 (Worked examples B4/RH2/CC1 are from the retired Phandelver bundle, deleted in `fd2288bdea` — recover via `git show`, see `archive/README.md`; the rule still holds.)

@@ -1,3 +1,11 @@
+---
+title: "Actor Identity Bindings"
+summary: "[[actor_identities]] binds a SpacetimeDB login identity to an authored actor."
+kind: repair
+tags: [repair, troubleshooting, gotcha, actor_identities, sender, actor_authorization_failed, binding]
+audience: author
+---
+
 # Actor Identity Bindings
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

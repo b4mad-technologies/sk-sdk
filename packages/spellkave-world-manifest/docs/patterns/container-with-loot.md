@@ -1,3 +1,11 @@
+---
+title: "Container with loot"
+summary: "A room needs a container (chest, cache, shelf) that visibly holds items a player can take, with no bespoke \"search\" or \"open\" action authored per adventure — reusing the SRD's own…"
+kind: pattern
+tags: [patterns, container, with, loot]
+audience: author
+---
+
 # Container with loot
 
 ## Name

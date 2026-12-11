@@ -1,3 +1,11 @@
+---
+title: "Draft-then-confirm wizard (multi-step form run by an NPC)"
+summary: "I need a guided character-creation or advancement form where choices remain a draft until confirmation admits the sheet and inventory changes. Explicit name and description adopti…"
+kind: pattern
+tags: [patterns, draft, then, confirm, wizard]
+audience: author
+---
+
 # Draft-then-confirm wizard (multi-step form run by an NPC)
 
 ## Name

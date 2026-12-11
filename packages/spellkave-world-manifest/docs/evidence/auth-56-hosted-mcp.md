@@ -1,3 +1,13 @@
+---
+title: "Caller MCP guidance evidence"
+summary: "Versioned native real-caller public guidance capture, independent postconditions and whole-journey cost; no deployed-service claim."
+kind: reference
+tags: [evidence, hosted-mcp]
+audience: author
+content_status: historical
+supported_surfaces: [cli, local-mcp, hosted-mcp, web]
+---
+
 # Caller MCP guidance evidence
 
 Verified for the captured implementation and disposable-node surface below. The current corpus may embed this earlier capture; its response metadata identifies that distinction. This is not deployed-service or external-application acceptance.

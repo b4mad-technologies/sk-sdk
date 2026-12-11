@@ -1,3 +1,11 @@
+---
+title: "Resource spend with option menu"
+summary: "I have a shared pool (spell slots, Channel Divinity uses) and several effects that each spend one use — how do I author the pool once and branch the menu?"
+kind: pattern
+tags: [patterns, resource, spend, with, option, menu]
+audience: author
+---
+
 # Resource spend with option menu
 
 ## Name

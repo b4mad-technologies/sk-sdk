@@ -1,3 +1,11 @@
+---
+title: "OSM mapping — how authored places become a map"
+summary: "What to author (origin cell, sheet positions, portal edges, floors, extents, map layers) for a place to appear on the OSM-native world map, and the tags external OSM tools see."
+kind: reference
+tags: [osm, map, spatial, place-graph, indoor, level, coordinates, h3, map_layers, reference]
+audience: author
+---
+
 # OSM mapping — how authored places become a map
 
 Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

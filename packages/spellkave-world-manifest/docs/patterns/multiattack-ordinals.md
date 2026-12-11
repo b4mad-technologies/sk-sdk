@@ -1,3 +1,11 @@
+---
+title: "Multiattack as baked ordinals"
+summary: "I need a creature to make several attacks in one action (Multiattack), or an action whose numbers the shared attack archetype cannot host (flat damage, ability math that does not …"
+kind: pattern
+tags: [patterns, multiattack, ordinals]
+audience: author
+---
+
 # Multiattack as baked ordinals
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

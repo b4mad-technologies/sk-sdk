@@ -18,7 +18,6 @@ grants
 grid-anchor-forfeits-kill-zone
 hosted-authoring-workflow
 hosted-world-observability
-index
 join-session-global-scope
 leave-session-relocates
 lingering-hazard-zones

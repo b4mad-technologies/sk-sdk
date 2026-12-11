@@ -1,3 +1,11 @@
+---
+title: "Privileges: who may do and see what"
+summary: "Every authority gate compiled into the server: named capabilities, operator identity, and elevation grants."
+kind: reference
+tags: [privilege, capability, operator, elevation, authority, visibility, dm]
+audience: author
+---
+
 # Privileges: who may do and see what
 
 Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

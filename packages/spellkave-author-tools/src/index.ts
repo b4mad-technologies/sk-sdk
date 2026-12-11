@@ -9,10 +9,13 @@ export {
 	authoringCorpusRevision,
 	authoringDocMetadata,
 	getAuthoringDoc,
+	getAuthoringExample,
 	isIndexedAuthoringDoc,
 	listAuthoringDocs,
+	listAuthoringExamples,
 	PLAYER_DOCS_COLLECTION_ID,
 	queryAuthoringDocs,
+	queryAuthoringExamples,
 } from "./docs-corpus.ts";
 export { createAuthorFacingOperations } from "./operations.ts";
 export * from "./authoring-verbs.ts";

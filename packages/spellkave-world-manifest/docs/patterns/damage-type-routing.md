@@ -1,3 +1,11 @@
+---
+title: "Damage-type routing via defense tags"
+summary: "I need fire/cold/etc. damage that respects immunity, resistance, and vulnerability without a kernel damage subsystem."
+kind: pattern
+tags: [patterns, damage, type, routing]
+audience: author
+---
+
 # Damage-type routing via defense tags
 
 ## Name

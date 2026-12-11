@@ -1,3 +1,11 @@
+---
+title: "Interaction model and world authoring"
+summary: "The broader interaction model: entities, containment, affordances, niches, outcomes, conditions, target refs."
+kind: guide
+tags: [interaction, affordance, niche, consequence, frame-write, condition, equipment, aoe]
+audience: author
+---
+
 # Interaction DSL And World Authoring
 
 Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

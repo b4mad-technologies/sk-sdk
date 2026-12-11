@@ -1,3 +1,11 @@
+---
+title: "Patterns of Spellkave Manifest Authoring"
+summary: "Problem-indexed pattern catalog (extra action, hazards, XP grants, dialog slots, …) — look here before filing a kernel gap."
+kind: pattern
+tags: [patterns, catalog, problem-indexed, modifychannel, composition, action-surge, authoring]
+audience: author
+---
+
 # Patterns of Spellkave Manifest Authoring
 
 Problem-indexed pattern catalog (Fowler / PoEAA style). Mechanism guides under

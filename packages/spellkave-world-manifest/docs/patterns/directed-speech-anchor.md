@@ -1,3 +1,11 @@
+---
+title: "Directed speech anchor (anchor says WHERE, payload says TO WHOM)"
+summary: "I need an NPC or player to say something to someone — broadcast to the room or directed at one body — so the right bodies perceive it and it does not follow anyone around."
+kind: pattern
+tags: [patterns, directed, speech, anchor]
+audience: author
+---
+
 # Directed speech anchor (anchor says WHERE, payload says TO WHOM)
 
 ## Name

@@ -3,7 +3,6 @@ export * from "./compose";
 export * from "./corpus";
 export * from "./damage";
 export * from "./diff-manifest";
-export * from "./docs-index";
 export * from "./dsl";
 export * from "./evaluate";
 export * from "./explain";

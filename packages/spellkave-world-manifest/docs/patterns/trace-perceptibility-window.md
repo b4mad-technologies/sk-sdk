@@ -1,3 +1,11 @@
+---
+title: "Trace perceptibility window (event vs standing mark)"
+summary: "I need a perceivable thing that is either an event (heard only as it happens — speech) or a standing mark (a slime trail, a scorch — findable whenever someone walks in), or someth…"
+kind: pattern
+tags: [patterns, trace, perceptibility, window]
+audience: author
+---
+
 # Trace perceptibility window (event vs standing mark)
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

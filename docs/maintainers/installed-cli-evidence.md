@@ -1,3 +1,12 @@
+---
+title: "Installed CLI candidate evidence"
+summary: "Historical partial installed-candidate capture; exact artifact, assertions, sanitized transcript and pinned text cost."
+kind: reference
+tags: [evidence, installed-cli]
+audience: author
+content_status: historical
+---
+
 # Installed CLI candidate evidence
 
 ## Scope

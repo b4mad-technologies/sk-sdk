@@ -1,3 +1,11 @@
+---
+title: "Condition-derived extent (reach activated by an authored act)"
+summary: "A gift or agreement should activate cross-graph reach at a story moment. Seeding that reach can disclose a remote companion's location and knowledge before the bond. The carried i…"
+kind: pattern
+tags: [patterns, dm, applied, extent, grant]
+audience: author
+---
+
 # Condition-derived extent (reach activated by an authored act)
 
 ## Name

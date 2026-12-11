@@ -1,3 +1,11 @@
+---
+title: "Guided dialogue (an NPC asks its questions in the order a data tree holds)"
+summary: "I need an NPC that leads someone through several questions, where the order of the questions, which ones are skipped and which ones hang on an earlier answer are content I can cha…"
+kind: pattern
+tags: [patterns, guided, dialogue]
+audience: author
+---
+
 # Guided dialogue (an NPC asks its questions in the order a data tree holds)
 
 ## Name

@@ -18,14 +18,9 @@ Entry point: `packages/spellkave-world-manifest/src/corpus.ts`
 - [`composePublicDocCorpora`](#export-composepublicdoccorpora)
 - [`extractAuthoringDocSection`](#export-extractauthoringdocsection)
 - [`findAuthoringDocSection`](#export-findauthoringdocsection)
-- [`getAuthoringExample`](#export-getauthoringexample)
 - [`isAuthoringDocForAudience`](#export-isauthoringdocforaudience)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
 - [`listAuthoringDocSections`](#export-listauthoringdocsections)
-- [`listAuthoringExamples`](#export-listauthoringexamples)
-- [`listManifestPackageDocs`](#export-listmanifestpackagedocs)
-- [`mergeAuthoringDocExample`](#export-mergeauthoringdocexample)
-- [`queryAuthoringExamples`](#export-queryauthoringexamples)
 
 ## Export declarations
 
@@ -40,9 +35,7 @@ interface AuthoringDoc {
     id: string;
     title: string;
     kind: AuthoringDocKind;
-    /** One-line, browsable-index-friendly summary (#1968) — hand-authored for
-     * prose docs (PROSE_DOCS below), the example's own `intent` for example
-     * docs (`scripts/generate-authoring-corpus.ts`). Never the doc body. */
+    /** One-line summary from the page's front matter; never the body. */
     summary: string;
     tags: string[];
     body: string;
@@ -85,9 +78,8 @@ interface AuthoringDoc {
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Page kinds. Front-matter pages use the server kinds (overview, recipe,
-pattern, repair, guide) and the SDK kinds tutorial and reference; pages
-still described in this file use guide, reference, example and repair.
+Page kinds: the server kinds (overview, recipe, pattern, repair, guide), the
+SDK kinds tutorial and reference, and example for a worked manifest page.
 
 ```ts
 type AuthoringDocKind = "overview" | "recipe" | "pattern" | "repair" | "guide" | "tutorial" | "reference" | "example";
@@ -220,16 +212,6 @@ for each that names it alone.
 function findAuthoringDocSection(body: string, section: string): AuthoringDocSectionLookup;
 ```
 
-<a id="export-getauthoringexample"></a>
-
-### `getAuthoringExample`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function getAuthoringExample(id: string): AuthoringExample | undefined;
-```
-
 <a id="export-isauthoringdocforaudience"></a>
 
 ### `isAuthoringDocForAudience`
@@ -266,50 +248,4 @@ corpus test keeps it that way instead of this parser handling them.
 
 ```ts
 function listAuthoringDocSections(body: string): AuthoringDocSection[];
-```
-
-<a id="export-listauthoringexamples"></a>
-
-### `listAuthoringExamples`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function listAuthoringExamples(): AuthoringExample[];
-```
-
-<a id="export-listmanifestpackagedocs"></a>
-
-### `listManifestPackageDocs`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-The pages still kept in this package, with no publication verdict: the
-served corpus in `@spellkave/author-tools` merges them with the front-matter
-pages and decides which are verified.
-
-```ts
-function listManifestPackageDocs(): AuthoringDoc[];
-```
-
-<a id="export-mergeauthoringdocexample"></a>
-
-### `mergeAuthoringDocExample`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Canonical concept identity/publication wins; example supplies its payload.
-
-```ts
-function mergeAuthoringDocExample(prose: AuthoringDoc, example: AuthoringDoc): AuthoringDoc;
-```
-
-<a id="export-queryauthoringexamples"></a>
-
-### `queryAuthoringExamples`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function queryAuthoringExamples(query: string, limit?: number): CorpusQueryResult<AuthoringExample>[];
 ```

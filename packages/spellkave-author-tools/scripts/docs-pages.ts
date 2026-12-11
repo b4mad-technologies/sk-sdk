@@ -1,39 +1,103 @@
-// Builds the front-matter half of the docs index at prepare time. Two sources:
-// the server's topic pages from the pinned bindings package, and the SDK tool
-// pages in packages/spellkave-author-tools/docs. Each page's front matter is
-// its only metadata. The output is an ignored module, so author-tools stays
-// browser-safe and reads no files at run time.
+// Builds the front-matter half of the docs index at prepare time. Sources: the
+// server's topic pages from the pinned bindings package, the language
+// reference pages of @spellkave/validate-wasm, and every SDK page. Each SDK
+// page's front matter is its only metadata. The output is an ignored module,
+// so author-tools stays browser-safe and reads no files at run time.
 import { readFileSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
 import { checkServedPage, type DocsPageRecord, parseDocsPage } from "../src/docs-front-matter.ts";
+import { TEST_BACKED_DOCS } from "../src/docs-verification.ts";
 
 export {
 	type BindingsDocsFile,
+	LANGUAGE_VIEWER_DIR,
+	languageReferencePages,
 	readServerPages,
 	SERVER_VIEWER_DIR,
 } from "../src/docs-front-matter.ts";
 
+/** The tool pages. */
 export const SDK_DOCS_DIR = "packages/spellkave-author-tools/docs";
-/** SDK pages outside the tool-page folder that carry front matter. */
-export const SDK_EXTRA_PAGES: readonly string[] = ["docs/guides/run-and-test/first-world.md"];
-/** Generated pages in the tool-page folder that are not index pages. */
-const SDK_NOT_PAGES = new Set(["authority-surface-matrix.md"]);
+/** Authoring pages not yet verified or moved: concepts, repairs, patterns, worked examples. */
+export const MANIFEST_DOCS_DIR = "packages/spellkave-world-manifest/docs";
+/** Guides elsewhere in the repository that are also index pages, with their ids. */
+const SDK_EXTRA_PAGES: ReadonlyMap<string, string> = new Map([
+	["docs/guides/run-and-test/first-world.md", "first-world"],
+	["docs/guides/run-and-test/cli-workflows.md", "cli/workflows"],
+	["docs/guides/player-and-npc/persona-routes.md", "personas/access"],
+	["docs/guides/player-and-npc/player-loop.md", "player/workflows"],
+	["docs/maintainers/installed-cli-evidence.md", "evidence/auth-56-installed-cli"],
+]);
+/** Files in the page folders that are not index pages. */
+const NOT_PAGES = new Set([`${SDK_DOCS_DIR}/authority-surface-matrix.md`]);
 
-function sdkId(path: string): string {
-	const name = posix.basename(path, ".md");
-	return name === "README" ? "onramp" : name;
+/**
+ * A page's id: its path under the page folder without `.md`, except that
+ * repairs and worked examples go by their file name, the tool-page README is
+ * `onramp` and the pattern book's index is `patterns`.
+ */
+export function sdkPageId(path: string): string {
+	const extra = SDK_EXTRA_PAGES.get(path);
+	if (extra) return extra;
+	if (path === `${SDK_DOCS_DIR}/README.md`) return "onramp";
+	if (path === `${MANIFEST_DOCS_DIR}/patterns/index.md`) return "patterns";
+	const stem = path.slice(0, -".md".length);
+	if (stem.startsWith(`${MANIFEST_DOCS_DIR}/`)) {
+		const relative = stem.slice(MANIFEST_DOCS_DIR.length + 1);
+		return relative.startsWith("repairs/") || relative.startsWith("examples/") ? posix.basename(relative) : relative;
+	}
+	return posix.basename(stem);
 }
 
-/** Read every SDK tool page; a page without valid front matter fails the build. */
-export function readSdkPages(read: (path: string) => string = (path) => readFileSync(path, "utf8")): DocsPageRecord[] {
-	const files = readdirSync(SDK_DOCS_DIR)
-		.filter((file) => file.endsWith(".md") && !SDK_NOT_PAGES.has(file))
-		.map((file) => `${SDK_DOCS_DIR}/${file}`);
-	return [...files, ...SDK_EXTRA_PAGES].sort().map((path) => {
+function markdownFiles(dir: string): string[] {
+	return readdirSync(dir, { recursive: true, encoding: "utf8" })
+		.filter((file) => file.endsWith(".md"))
+		.map((file) => `${dir}/${file.split("\\").join("/")}`)
+		.filter((path) => !NOT_PAGES.has(path));
+}
+
+/**
+ * Read every SDK page; a page without valid front matter fails the build. A
+ * worked example whose id matches a concept page merges into it: the concept
+ * keeps its body and metadata, and gains the manifest and the walkthrough.
+ */
+export function readSdkPages(
+	diagnostics: (id: string, toml: string) => string[],
+	read: (path: string) => string = (path) => readFileSync(path, "utf8"),
+): DocsPageRecord[] {
+	const paths = [...markdownFiles(SDK_DOCS_DIR), ...markdownFiles(MANIFEST_DOCS_DIR), ...SDK_EXTRA_PAGES.keys()].sort();
+	const pages = paths.map((path) => {
 		const { meta, body } = parseDocsPage(read(path), path, "sdk");
-		checkServedPage(sdkId(path), meta.title, path);
-		const record: DocsPageRecord = { id: sdkId(path), source: "sdk", source_path: path, meta, body };
-		if (meta.example) record.toml = read(posix.join(posix.dirname(path), meta.example));
+		const record: DocsPageRecord = { id: sdkPageId(path), source: "sdk", source_path: path, meta, body };
+		if (meta.example) {
+			record.toml = read(posix.join(posix.dirname(path), meta.example));
+			record.expectedDiagnostics = diagnostics(record.id, record.toml);
+			record.intent = meta.summary;
+		}
 		return record;
 	});
+	const concepts = new Map(pages.filter((page) => page.meta.kind !== "example").map((page) => [page.id, page]));
+	const out: DocsPageRecord[] = [];
+	for (const page of pages) {
+		const concept = page.meta.kind === "example" ? concepts.get(page.id) : undefined;
+		if (!concept) {
+			out.push(page);
+			continue;
+		}
+		concept.toml = page.toml;
+		concept.expectedDiagnostics = page.expectedDiagnostics;
+		concept.walkthrough = page.body;
+		concept.intent = page.intent;
+		concept.meta = { ...concept.meta, tags: [...new Set([...concept.meta.tags, ...page.meta.tags])] };
+	}
+	const seen = new Set<string>();
+	for (const page of out) {
+		// An unverified page (see withVerification in docs-served.ts) is never
+		// listed, so only its id must hold; a listable page's title too.
+		const listable = page.toml !== undefined || page.meta.content_status !== undefined || page.id === "tool-reference" || TEST_BACKED_DOCS[page.id] !== undefined;
+		checkServedPage(page.id, listable ? page.meta.title : "", page.source_path);
+		if (seen.has(page.id)) throw new Error(`two SDK pages have the id '${page.id}'`);
+		seen.add(page.id);
+	}
+	return out;
 }

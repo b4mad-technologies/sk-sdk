@@ -1,3 +1,11 @@
+---
+title: "MF-VAL-263's budget requirement narrowed to self-eligible REACTIONS (2026-08-01) — a plain self-target action needs no `spends_channel` or `ModifyResource`"
+summary: "The rule, as it stands today. self_eligible = true has two independent"
+kind: repair
+tags: [repair, troubleshooting, gotcha, self_eligible, mf-val-263, reaction_eligibility, reaction_trigger, spends_channel, ModifyResource]
+audience: author
+---
+
 # MF-VAL-263's budget requirement narrowed to self-eligible REACTIONS (2026-08-01) — a plain self-target action needs no `spends_channel` or `ModifyResource`
 
 **The rule, as it stands today.** `self_eligible = true` has two independent

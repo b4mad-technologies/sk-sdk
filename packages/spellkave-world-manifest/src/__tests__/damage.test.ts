@@ -1,7 +1,7 @@
 // embedded-manifest: {"category": "handwritten_toml_oracle", "rationale": "minimal manifest inputs directly exercise damage-route validation", "signatures": ["toml_version", "schema_directive", "schema_shape"]}
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-	getAuthoringExample,
 	routeDamage,
 	routeDamageMagnitude,
 	validateManifestToml,
@@ -95,8 +95,12 @@ frame_write = { ModifyResource = { actor = "TargetActor", resource = "route_dama
 		expect(validateManifestToml(toml)).toEqual([]);
 	});
 
-	it("serves the damage-type-routing corpus example by id", () => {
-		const example = getAuthoringExample("damage-type-routing");
+	it("keeps the damage-type-routing worked example's reviewed diagnostics", () => {
+		const read = (name: string) => readFileSync(new URL(`../../docs/examples/${name}`, import.meta.url), "utf8");
+		const example = {
+			toml: read("damage-type-routing.toml"),
+			expectedDiagnostics: JSON.parse(read("damage-type-routing.diagnostics.json")) as string[],
+		};
 
 		expect(example?.toml).toContain("damage_immune:fire");
 		// This doc example's flat/kv-shaped tags (e.g. "spell", "damage:fire")

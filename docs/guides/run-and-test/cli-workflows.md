@@ -1,3 +1,11 @@
+---
+title: "Installed CLI workflows"
+summary: "Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI."
+kind: guide
+tags: [cli, workflow, author, player, session, recovery, connection]
+audience: author
+---
+
 # Installed CLI workflows
 
 `sk` is a command-line surface over a Spellkave world's tool registry. For

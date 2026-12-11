@@ -1,3 +1,11 @@
+---
+title: "Extra action budget (one-shot channel grant)"
+summary: "I need a feature that gives the actor one extra action this round (Action Surge), without inventing a new kernel primitive."
+kind: pattern
+tags: [patterns, extra, action, budget]
+audience: author
+---
+
 # Extra action budget (one-shot channel grant)
 
 ## Name

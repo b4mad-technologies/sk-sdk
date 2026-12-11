@@ -1,3 +1,11 @@
+---
+title: "an edge-traversal affordance predicate reading a resource via `actor.stat(...)` needs that resource seeded on EVERY actor who might traverse the edge, and multiple `place_edge_affordance` rows on one `edge_key` AND-chain"
+summary: "Two facts compound here. First, evaluate_edge_traversal_affordances"
+kind: repair
+tags: [repair, troubleshooting, gotcha, place_edge_affordance, actor.stat, edge_key]
+audience: author
+---
+
 # Gotcha — an edge-traversal affordance predicate reading a resource via `actor.stat(...)` needs that resource seeded on EVERY actor who might traverse the edge, and multiple `place_edge_affordance` rows on one `edge_key` AND-chain
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

@@ -1,3 +1,11 @@
+---
+title: "Observability"
+summary: "Observer knowledge is the canonical read surface for fog-of-war style"
+kind: repair
+tags: [repair, troubleshooting, gotcha, observability, events, knowledge, doctor]
+audience: author
+---
+
 # Observability
 
 Observer knowledge is the canonical read surface for fog-of-war style

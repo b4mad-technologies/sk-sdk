@@ -83,7 +83,7 @@ describe("AUTH-56-01 portable docs provenance", () => {
 		);
 	});
 	it("bounds and deduplicates page links, and leaves them out of fetched pages", () => {
-		const full = authoringDocMetadata("index");
+		const full = authoringDocMetadata("patterns");
 		expect(full?.links?.length).toBeLessThanOrEqual(16);
 		expect(new TextEncoder().encode(JSON.stringify(full?.links)).length).toBeLessThanOrEqual(2000);
 		expect(full?.links_total).toBeGreaterThan(full?.links?.length ?? 0);
@@ -125,7 +125,7 @@ describe("discoverDocs — packaged corpus ids for the Author", () => {
 	it("finds guide ids and leaves reference pages out", () => {
 		expect(docs).toContain("first-place");
 		expect(docs).toContain("dm-oversight");
-		for (const id of ["dsl-grammar", "manifest-format", "tool-reference", "index"]) {
+		for (const id of ["dsl-grammar", "manifest-format", "tool-reference"]) {
 			expect(docs).not.toContain(id);
 			// Reference stays one direct fetch away.
 			expect(fetchDoc(id, { outline: true })).toBeDefined();

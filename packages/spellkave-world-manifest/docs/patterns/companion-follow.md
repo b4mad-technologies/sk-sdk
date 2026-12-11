@@ -1,3 +1,11 @@
+---
+title: "Companion follow seat"
+summary: "After a quest, an NPC should follow the hero along place-graph edges without a kernel pathfinding primitive."
+kind: pattern
+tags: [patterns, companion, follow]
+audience: author
+---
+
 # Companion follow seat
 
 ## Name

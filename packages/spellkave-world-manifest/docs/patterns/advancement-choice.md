@@ -1,3 +1,11 @@
+---
+title: "Advancement choice menus (choose-N metadata)"
+summary: "I need a choose-N menu (fighting style, subclass, ASI-or-feat, expertise) that a DM dialogue can render without hardcoding the member list in TypeScript."
+kind: pattern
+tags: [patterns, advancement, choice]
+audience: author
+---
+
 # Advancement choice menus (choose-N metadata)
 
 ## Name

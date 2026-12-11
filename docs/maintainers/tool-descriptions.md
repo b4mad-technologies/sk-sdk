@@ -138,10 +138,7 @@ changes the text by itself; check that it stays under the limit.
 ## Who reads a docs page
 
 Each corpus page has optional `audience` metadata: `player`, `author` or
-both. Prose pages set it in `PROSE_DOCS`
-(`packages/spellkave-world-manifest/src/corpus.ts`); guides owned by another
-package set it in their `.meta.json` beside the Markdown. A page without it is
-author-only. The author view of `spellkave_docs` is the whole corpus; the
+both, set in the page's front matter. A page without it is author-only. The author view of `spellkave_docs` is the whole corpus; the
 player view, served to a session whose roster lacks `spellkave_docs` (PLAYER,
 DM), holds only pages tagged `player`, and an author-only id answers like an
 unknown one. Tag a page `player` only when every statement on it holds for a

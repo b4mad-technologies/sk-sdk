@@ -1,3 +1,13 @@
+---
+title: "Historical caller MCP capture"
+summary: "Identity, assertions and cost for the archived integration run."
+kind: reference
+tags: [evidence, hosted-mcp]
+audience: author
+content_status: historical
+supported_surfaces: [cli, local-mcp, hosted-mcp, web]
+---
+
 # Historical caller MCP capture
 
 The archived integration run covered both public-docs cases. This summary identifies that capture and records its assertions and cost.

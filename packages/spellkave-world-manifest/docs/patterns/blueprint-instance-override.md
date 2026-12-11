@@ -1,3 +1,11 @@
+---
+title: "Blueprint instance with overrides (scenario spawn from a catalog definition)"
+summary: "My scenario needs an NPC or encounter that \"is a Commoner\" / \"is a Goblin\" / \"is three wolves at the bridge\" — how do I place it without re-typing the stat block, and how do I cha…"
+kind: pattern
+tags: [patterns, blueprint, instance, override]
+audience: author
+---
+
 # Blueprint instance with overrides (scenario spawn from a catalog definition)
 
 ## Name
@@ -97,7 +105,7 @@ tag = "srd.creature.role.skirmisher"
 [`identity-tag-capability-grant`](./identity-tag-capability-grant.md),
 [`role-driven-brain`](./role-driven-brain.md),
 [`definition-seed-statblock`](../examples/definition-seed-statblock.md),
-[`manifest-format`](../manifest-format.md) (`entities`, `object_state`,
+`manifest-format` (shipped as `@spellkave/validate-wasm/docs/manifest-format.md`) (`entities`, `object_state`,
 `entity_tag`).
 
 ## Known misuse / anti-pattern

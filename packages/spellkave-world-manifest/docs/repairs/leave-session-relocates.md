@@ -1,3 +1,11 @@
+---
+title: "`LeaveSession` always relocates the leaver off the tactical grid — it removes a participant from the turn order at the cost of taking the body out of the scene, so it is the wrong tool for a corpse"
+summary: "Skip a body without removing it via turn_eligibility_pred; LeaveSession relocates the leaver"
+kind: repair
+tags: [repair, troubleshooting, gotcha, LeaveSession, turn-order, turn_eligibility_pred, corpse, condition-hook, core/session_id]
+audience: author
+---
+
 # `LeaveSession` always relocates the leaver off the tactical grid — it removes a participant from the turn order at the cost of taking the body out of the scene, so it is the wrong tool for a corpse
 
 To keep a body in the scene but stop handing it the turn, author

@@ -1,3 +1,11 @@
+---
+title: "No manifest knowledge-seed primitive — OR-extend the reading predicate instead"
+summary: "**Gotcha — the only manifest knowledge-writer is CopyKnowledgeRow"
+kind: repair
+tags: [repair, troubleshooting, gotcha, knowledge, predicate, seed]
+audience: author
+---
+
 # No manifest knowledge-seed primitive — OR-extend the reading predicate instead
 
 (The RH4/AG1/V2 worked examples are from the retired Phandelver bundle, deleted in `fd2288bdea` — recover via `git show`, see `archive/README.md`; the rule still holds.)

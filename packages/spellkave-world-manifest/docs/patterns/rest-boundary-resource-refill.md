@@ -1,3 +1,11 @@
+---
+title: "Rest-boundary resource refill"
+summary: "Class features and spell slots declare `recovery_rule` (`long_rest`, `short_rest_partial_long_rest_full`, …) but that field is **documentary** — the kernel never scans it. Complet…"
+kind: pattern
+tags: [patterns, rest, boundary, resource, refill]
+audience: author
+---
+
 # Rest-boundary resource refill
 
 ## Name

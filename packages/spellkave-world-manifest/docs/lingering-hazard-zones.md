@@ -1,3 +1,11 @@
+---
+title: "Lingering hazard zones (caster-attributed pulses)"
+summary: "Author a self-pulsing hazard zone (Cloudkill, Stinking Cloud) that damages occupants each round, then fades."
+kind: guide
+tags: [hazard, cloudkill, autonomy-job, schedule, pulse, duration, liveness, concentration]
+audience: author
+---
+
 # Lingering hazard zones (caster-attributed pulses)
 
 Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

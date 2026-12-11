@@ -1,3 +1,11 @@
+---
+title: "`has_item` works inside a manipulate predicate — RETIRED gotcha, kept for readers of old manifests"
+summary: "**This gotcha no longer applies.**"
+kind: repair
+tags: [repair, troubleshooting, retired, has_item, manipulate, predicate, possession-gate]
+audience: author
+---
+
 # `has_item` works inside a manipulate predicate — RETIRED gotcha, kept for readers of old manifests
 
 **This gotcha no longer applies.**

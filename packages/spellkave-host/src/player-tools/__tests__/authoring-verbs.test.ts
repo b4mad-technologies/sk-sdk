@@ -25,7 +25,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AuthorToolContext, AuthorWorkspace } from "@spellkave/author-tools";
-import { NO_WRITE_BUNDLE_MESSAGE } from "@spellkave/author-tools";
+import { getAuthoringExample, NO_WRITE_BUNDLE_MESSAGE } from "@spellkave/author-tools";
 import {
 	type AuthorTarget,
 	attachMapLayerToolDef,
@@ -74,7 +74,6 @@ import {
 	assertIdentityStable,
 	type BehaviorConfig,
 	clusterRows,
-	getAuthoringExample,
 	identityOf,
 	inspectManifest,
 	type RefTagFamily,

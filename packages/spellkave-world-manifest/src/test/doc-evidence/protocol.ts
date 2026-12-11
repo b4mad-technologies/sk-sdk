@@ -19,9 +19,8 @@ export type DocEvidenceTier = "offline" | "live-preseeded" | "live-self-seeding"
 
 export interface DocEvidenceIdentity {
 	/**
-	 * docs/ filename stem, exactly as `packages/spellkave-world-manifest/src/corpus.ts`
-	 * keys it (`PROSE_DOCS[].id`) — check the corpus and `docs/` before
-	 * inventing a new id.
+	 * The page's docs id, as `spellkave_docs` names it (the file name stem for
+	 * pages in `docs/`) — check `docs/` before inventing a new id.
 	 */
 	doc: string;
 	claim: string;
