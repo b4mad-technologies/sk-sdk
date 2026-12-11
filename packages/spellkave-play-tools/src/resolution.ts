@@ -15,7 +15,7 @@
 // remaining HP?) and is not smuggled in here.
 import { isUnobservedActStatus, UNCONFIRMED_OUTCOME_MESSAGE } from "./act-uncertainty";
 import {
-	describeRefusal,
+	describeManipulateRefusal,
 	describeMoveRefusal,
 	describeRefusalToolHint,
 	refusalCodeFromActResult,
@@ -177,7 +177,7 @@ export function slimActResultForPlayer<
 		? UNCONFIRMED_OUTCOME_MESSAGE
 		: refusalReason === undefined
 			? undefined
-			: describeRefusal(refusalReason);
+			: describeManipulateRefusal(refusalReason, failureDetail);
 	const failureKind =
 		result.status === "rejected" && provenance?.failure_kind ? provenance.failure_kind : undefined;
 	const toolHint = refusalReason === undefined ? undefined : describeRefusalToolHint(refusalReason);
