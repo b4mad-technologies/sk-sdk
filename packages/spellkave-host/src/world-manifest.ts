@@ -62,67 +62,67 @@ export function seedTargetFromSession(session: SeedSession, apply = enqueueAndWa
 
 /** Authored entity keys the world holds per asked bundle, or why they could not be read. */
 export type AuthoredEntityKeysRead =
-	| { readonly available: true; readonly keys: Readonly<Record<string, readonly string[]>> }
+	| { readonly available: true; readonly keys: ReadonlyMap<string, readonly string[]> }
 	| { readonly available: false; readonly reason: string };
 
 type SqlQuery = (sql: string) => Promise<Record<string, unknown>[]>;
 
-function rowText(row: Record<string, unknown>, camel: string, snake: string): string {
-	return String(row[camel] ?? row[snake] ?? "");
+function rowString(row: Record<string, unknown>, camel: string, snake: string): string | undefined {
+	const value = row[camel] ?? row[snake];
+	return typeof value === "string" ? value : undefined;
 }
 
 /**
  * Read which authored entities (players, npcs, items) the world holds for each
  * asked bundle. The full mapping is publisher-only, so it is read with one
  * authenticated publisher SQL statement; the caller-filtered view may omit rows.
- * Without that read, a bundle the world does not list in `mod_bundle` holds
- * nothing; any other bundle makes the read unavailable.
+ * Any failure, including rows without the expected columns, makes the read
+ * unavailable. Cancellation rejects with the signal's reason.
  */
 export async function readAuthoredEntityKeys(
 	world: WorldBinding,
 	bundleIds: readonly string[],
 	query: () => SqlQuery,
+	options: { signal?: AbortSignal } = {},
 ): Promise<AuthoredEntityKeysRead> {
-	const keys: Record<string, string[]> = Object.fromEntries(bundleIds.map((id) => [id, []]));
+	options.signal?.throwIfAborted();
+	const keys = new Map<string, string[]>(bundleIds.map((id) => [id, []]));
 	if (bundleIds.length === 0) return { available: true, keys };
-	let reason = "reading authored entities needs publisher access";
-	if (world.session.readsAsPublisher === true) {
-		try {
-			// ci-allow(raw-sql): publisher-only HTTP SQL, never a WebSocket subscription.
-			const rows = await query()("SELECT * FROM raw_manifest_authored_entity");
-			for (const row of rows) {
-				const manifestKey = rowText(row, "manifestKey", "manifest_key");
-				const colon = manifestKey.indexOf(":");
-				const bundleId = rowText(row, "bundleId", "bundle_id") || (colon < 0 ? "" : manifestKey.slice(0, colon));
-				const list = keys[bundleId];
-				if (list === undefined) continue;
-				list.push(manifestKey.startsWith(`${bundleId}:`) ? manifestKey.slice(bundleId.length + 1) : manifestKey);
-			}
-			return { available: true, keys };
-		} catch (error) {
-			reason = error instanceof Error ? error.message : String(error);
-		}
+	if (world.session.readsAsPublisher !== true)
+		return { available: false, reason: "reading authored entities needs publisher access" };
+	let rows: Record<string, unknown>[];
+	try {
+		// ci-allow(raw-sql): publisher-only HTTP SQL, never a WebSocket subscription.
+		rows = await query()("SELECT * FROM raw_manifest_authored_entity");
+	} catch (error) {
+		options.signal?.throwIfAborted();
+		return { available: false, reason: error instanceof Error ? error.message : String(error) };
 	}
-	const db = world.snapshot() as Record<string, { iter(): Iterable<unknown> } | undefined>;
-	const catalog = db.modBundle ?? db.mod_bundle;
-	if (catalog !== undefined) {
-		const known = new Set([...catalog.iter()].map((row) => rowText(row as Record<string, unknown>, "bundleId", "bundle_id")));
-		if (bundleIds.every((id) => !known.has(id))) return { available: true, keys };
+	options.signal?.throwIfAborted();
+	for (const row of rows) {
+		const manifestKey = rowString(row, "manifestKey", "manifest_key");
+		const bundleId = rowString(row, "bundleId", "bundle_id");
+		// The key is exactly `<bundle_id>:<row key>`; a bundle id may itself contain ':'.
+		if (manifestKey === undefined || bundleId === undefined || !manifestKey.startsWith(`${bundleId}:`))
+			return { available: false, reason: "the authored entity rows do not have the expected manifest_key and bundle_id columns" };
+		keys.get(bundleId)?.push(manifestKey.slice(bundleId.length + 1));
 	}
-	return { available: false, reason };
+	return { available: true, keys };
 }
 
 /** Whole-manifest apply over an actorless owner's guarded cache and update stream.
- * `token` lets the authored-entity read use the publisher SQL route. */
-export async function createWorldSeedPort(world: WorldBinding, options: { token?: string } = {}) {
+ * `url` is the address the connection was opened with and `token` its credential;
+ * the authored-entity read sends its publisher SQL there. */
+export async function createWorldSeedPort(world: WorldBinding, options: { url?: string; token?: string } = {}) {
 	await observeWorldManifestApply(world);
 	const query = () => createWorldPublisherSqlReader(world, {
-		url: world.binding.url, db: world.binding.db, token: options.token ?? "",
+		url: options.url?.trim() ?? world.binding.url, db: world.binding.db, token: options.token ?? "",
 	});
 	return guardWorldPort(world, {
 		...seedTargetFromSession({
 			conn: world.session.conn, disconnect: () => world.close(),
 		}, createWorldManifestApplyPort(world)),
-		readAuthoredEntityKeys: (bundleIds: readonly string[]) => readAuthoredEntityKeys(world, bundleIds, query),
+		readAuthoredEntityKeys: (bundleIds: readonly string[], read: { signal?: AbortSignal } = {}) =>
+			readAuthoredEntityKeys(world, bundleIds, query, read),
 	});
 }

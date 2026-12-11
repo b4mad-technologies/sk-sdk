@@ -207,7 +207,7 @@ Authored entity keys the world holds per asked bundle, or why they could not be 
 ```ts
 type AuthoredEntityKeysRead = {
     readonly available: true;
-    readonly keys: Readonly<Record<string, readonly string[]>>;
+    readonly keys: ReadonlyMap<string, readonly string[]>;
 } | {
     readonly available: false;
     readonly reason: string;
@@ -1357,13 +1357,17 @@ function createWorldPublisherSqlReader(world: WorldBinding, options: WorldTarget
 [Source](../../../packages/spellkave-host/src/world-manifest.ts)
 
 Whole-manifest apply over an actorless owner's guarded cache and update stream.
-`token` lets the authored-entity read use the publisher SQL route.
+`url` is the address the connection was opened with and `token` its credential;
+the authored-entity read sends its publisher SQL there.
 
 ```ts
 function createWorldSeedPort(world: WorldBinding, options?: {
+    url?: string;
     token?: string;
 }): Promise<{
-    readAuthoredEntityKeys: (bundleIds: readonly string[]) => Promise<AuthoredEntityKeysRead>;
+    readAuthoredEntityKeys: (bundleIds: readonly string[], read?: {
+        signal?: AbortSignal;
+    }) => Promise<AuthoredEntityKeysRead>;
     applyWorldManifest: (toml: string, options: SeedApplyOptions) => Promise<import("@spellkave/world-client").ManifestApplyResult>;
     close: () => void;
 }>;
@@ -1512,11 +1516,13 @@ function openWorldBinding(target: WorldTarget, deps: WorldBindingDeps): Promise<
 Read which authored entities (players, npcs, items) the world holds for each
 asked bundle. The full mapping is publisher-only, so it is read with one
 authenticated publisher SQL statement; the caller-filtered view may omit rows.
-Without that read, a bundle the world does not list in `mod_bundle` holds
-nothing; any other bundle makes the read unavailable.
+Any failure, including rows without the expected columns, makes the read
+unavailable. Cancellation rejects with the signal's reason.
 
 ```ts
-function readAuthoredEntityKeys(world: WorldBinding, bundleIds: readonly string[], query: () => SqlQuery): Promise<AuthoredEntityKeysRead>;
+function readAuthoredEntityKeys(world: WorldBinding, bundleIds: readonly string[], query: () => SqlQuery, options?: {
+    signal?: AbortSignal;
+}): Promise<AuthoredEntityKeysRead>;
 ```
 
 <a id="export-requiresessioncredential"></a>

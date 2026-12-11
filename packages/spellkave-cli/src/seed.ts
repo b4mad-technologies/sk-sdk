@@ -12,8 +12,7 @@ import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { parse as parseToml } from "smol-toml";
-
+import { inspectManifest } from "@spellkave/world-manifest";
 import { openWorldBinding, createWorldSeedPort, type AuthoredEntityKeysRead, type WorldManifestApplyResult } from "@spellkave/host";
 import { validateLocalCredential, localCredentialLeaseDeadline } from "@spellkave/host/node";
 
@@ -25,7 +24,7 @@ import { readBundleBodies } from "./bundle.ts";
 export interface SeedTarget {
 	applyWorldManifest(toml: string, options: SeedApplyOptions): Promise<WorldManifestApplyResult>;
 	/** Authored entity keys the world holds for each bundle, read before a root is sent. */
-	readAuthoredEntityKeys(bundleIds: readonly string[]): Promise<AuthoredEntityKeysRead>;
+	readAuthoredEntityKeys(bundleIds: readonly string[], options?: { signal?: AbortSignal }): Promise<AuthoredEntityKeysRead>;
 	close(): void | Promise<void>;
 }
 
@@ -124,10 +123,10 @@ export const connectSeedTarget: ConnectSeed = async (resolved, options) => {
 	options?.signal.addEventListener("abort", close, { once: true });
 	if (options?.signal.aborted) { close(); throw new OperationError("aborted", "Operation cancelled."); }
 	try {
-		const target = await createWorldSeedPort(world, { token });
+		const target = await createWorldSeedPort(world, { url: resolved.url, token });
 		return {
 			applyWorldManifest: (toml, args) => target.applyWorldManifest(toml, args),
-			readAuthoredEntityKeys: (bundleIds) => target.readAuthoredEntityKeys(bundleIds),
+			readAuthoredEntityKeys: (bundleIds, read) => target.readAuthoredEntityKeys(bundleIds, read),
 			close,
 		};
 	} catch (error) { close(); throw error; }
@@ -200,37 +199,72 @@ export const SEED_ENTITIES_MISSING = "seed_entities_missing";
 export const SEED_LOSS_CHECK_UNAVAILABLE = "seed_loss_check_unavailable";
 const LISTED_KEYS = 5;
 
+/** Settle with `work`, or reject with the signal's reason as soon as it aborts. */
+function untilAborted<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+	if (signal === undefined) return work;
+	signal.throwIfAborted();
+	return new Promise<T>((resolve, reject) => {
+		const abort = () => reject(signal.reason);
+		signal.addEventListener("abort", abort, { once: true });
+		work.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+	});
+}
+
 /**
- * A whole-manifest apply first deletes every authored entity of each bundle the
- * root declares, then writes the root's rows. Refuse the root when the world
- * holds an entity key the root's `entities` rows do not list.
+ * The bundles a whole-manifest apply clears: every `[[bundles]]` header plus the
+ * `bundle_id` of any row in the root. Also the entity keys the root writes, per
+ * bundle (`bundle_id` is required on an `entities` row).
+ */
+function seedRootContents(manifest: Record<string, unknown>): { bundles: string[]; entities: Map<string, Set<string>> } {
+	const bundles = new Set<string>();
+	const entities = new Map<string, Set<string>>();
+	for (const [kind, value] of Object.entries(manifest)) {
+		if (!Array.isArray(value)) continue;
+		for (const row of value) {
+			if (row === null || typeof row !== "object") continue;
+			const { bundle_id: bundleId, entity_key: entityKey } = row as Record<string, unknown>;
+			if (typeof bundleId !== "string") continue;
+			bundles.add(bundleId);
+			if (kind !== "entities" || typeof entityKey !== "string") continue;
+			let keys = entities.get(bundleId);
+			if (keys === undefined) entities.set(bundleId, keys = new Set());
+			keys.add(entityKey);
+		}
+	}
+	return { bundles: [...bundles], entities };
+}
+
+/**
+ * A whole-manifest apply first deletes every authored entity of each bundle it
+ * clears, then writes the root's rows. Refuse the root when the world holds an
+ * entity (bundle, key) that the root's `entities` rows do not write back.
  */
 async function lossRefusal(
 	target: SeedTarget,
 	flat: FlattenedSeedRoot,
+	signal: AbortSignal | undefined,
 ): Promise<Pick<SeedRootRecord, "code" | "detail"> | undefined> {
 	const bypass = "Run again with --replace to seed it anyway.";
 	let manifest: Record<string, unknown>;
 	try {
-		manifest = parseToml(flat.toml) as Record<string, unknown>;
+		manifest = inspectManifest(flat.toml).manifest as Record<string, unknown>;
 	} catch (error) {
 		const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
 		return { code: SEED_LOSS_CHECK_UNAVAILABLE,
 			detail: `Could not check what this root would delete: its TOML could not be read (${reason}). ${bypass}` };
 	}
-	const rows = (kind: string): Record<string, unknown>[] =>
-		Array.isArray(manifest[kind]) ? (manifest[kind] as Record<string, unknown>[]) : [];
-	const bundleIds = [...new Set(rows("bundles").map((row) => row.bundle_id).filter((id): id is string => typeof id === "string"))];
-	if (bundleIds.length === 0) return undefined;
-	const listed = new Set(rows("entities").map((row) => row.entity_key).filter((key): key is string => typeof key === "string"));
-	const read = await target.readAuthoredEntityKeys(bundleIds);
+	const { bundles, entities } = seedRootContents(manifest);
+	if (bundles.length === 0) return undefined;
+	const read = await untilAborted(target.readAuthoredEntityKeys(bundles, signal ? { signal } : {}), signal);
+	signal?.throwIfAborted();
 	if (!read.available)
 		return { code: SEED_LOSS_CHECK_UNAVAILABLE,
-			detail: `Could not check which entities the world holds for ${bundleIds.map((id) => JSON.stringify(id)).join(", ")}: ${read.reason}. ` +
+			detail: `Could not check which entities the world holds for ${bundles.map((id) => JSON.stringify(id)).join(", ")}: ${read.reason}. ` +
 				`A seed replaces each bundle it names and may delete entities. ${bypass}` };
 	const losses: string[] = [];
-	for (const bundleId of bundleIds) {
-		const missing = (read.keys[bundleId] ?? []).filter((key) => !listed.has(key));
+	for (const bundleId of bundles) {
+		const kept = entities.get(bundleId);
+		const missing = (read.keys.get(bundleId) ?? []).filter((key) => kept?.has(key) !== true);
 		if (missing.length === 0) continue;
 		const shown = missing.slice(0, LISTED_KEYS).join(", ");
 		const more = missing.length > LISTED_KEYS ? ` and ${missing.length - LISTED_KEYS} more` : "";
@@ -259,7 +293,7 @@ export async function applySeedRoots(
 	};
 	for (const flat of roots) {
 		options.signal?.throwIfAborted();
-		const refusal = options.replace === true ? undefined : await lossRefusal(target, flat);
+		const refusal = options.replace === true ? undefined : await lossRefusal(target, flat, options.signal);
 		if (refusal !== undefined) {
 			const earlier = records.length === 0 ? "" : ` Earlier roots in this run stay applied.`;
 			push(rootRecord(flat, "failed", { code: refusal.code, detail: `${refusal.detail} Nothing was sent for this root.${earlier}` }));
@@ -295,21 +329,31 @@ export const SEED_USAGE =
 	"directory containing manifest.toml. Each root is sent with its [[include]] files as one\n" +
 	"whole-manifest apply over the websocket connection. Roots are applied in the order given, so\n" +
 	"name dependencies first (ruleset, then shared content, then the adventure).\n\n" +
-	"A seed replaces each bundle the root names: the world first deletes every entity (player,\n" +
-	"npc, item) of that bundle, then writes the root's rows. Before sending a root, sk seed reads\n" +
-	"which entities the world holds for those bundles and refuses the root if any of them is\n" +
-	"missing from its [[entities]] rows. A first seed and a re-seed that keeps every entity pass.\n\n" +
+	"A seed replaces each bundle the root names (in [[bundles]] or in any row's bundle_id): the\n" +
+	"world first deletes that bundle's entities, definitions, templates, tags and metadata, then\n" +
+	"writes the root's rows. Before sending a root, sk seed reads which entities (players, npcs,\n" +
+	"items) the world holds for those bundles and refuses the root if any of them is missing from\n" +
+	"its [[entities]] rows. A first seed and a re-seed that keeps every entity pass.\n\n" +
+	"Limits of the check:\n" +
+	"  - it compares entities only; definitions, tags and templates a partial root lacks are still\n" +
+	"    removed (seed the full root to get them back)\n" +
+	"  - another writer that changes the world between the check and the apply is not caught\n" +
+	"  - a byte-identical re-seed of a bundle that has grown since is refused; use\n" +
+	"    --replace --tolerate-applied\n" +
+	"  - a root whose profile adds to a bundle instead of replacing it may be refused; use --replace\n\n" +
 	"The world is the author connection: --profile <name>, else SPELLKAVE_URL and SPELLKAVE_DB,\n" +
 	"else the current context (`sk config view` shows which). The connection's identity needs the\n" +
 	"right to apply a world manifest; on a fresh local module that is the publishing identity.\n" +
-	"Reading the world's entities also needs that publishing identity.\n\n" +
+	"Reading the world's entities needs that publishing identity too; when the read cannot run,\n" +
+	"the root is refused.\n\n" +
 	"  --dry-run            read and flatten every root, report size and hash, connect to nothing;\n" +
 	"                       the entity check needs the world, so it does not run\n" +
 	"  --tolerate-applied   a root the world has already sealed counts as success\n" +
 	"  --replace            skip the entity check and delete what the root does not list\n\n" +
 	"All roots are read before the first one is sent; an unreadable root or a missing include\n" +
 	"stops the run with nothing applied. The run stops at the first root that is refused; earlier\n" +
-	"roots stay applied. Output: one seed_root record per root, then one seed_result record. A\n" +
+	"roots stay applied and later roots are not sent. Output: one seed_root record for each root\n" +
+	"that was tried, then one seed_result record whose roots field counts every requested root. A\n" +
 	"root refused by the entity check is a failed record with code seed_entities_missing, or\n" +
 	"seed_loss_check_unavailable when the world's entities could not be read.\n\n" +
 	"Exit: 0 every root applied, 2 a root was refused, 1 usage, input or connection failure.";

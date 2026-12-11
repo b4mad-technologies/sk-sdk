@@ -89,43 +89,65 @@ describe("seedTargetFromSession", () => {
 	});
 });
 
-// The loss check's read: publisher SQL first, the public bundle catalog when that read is not possible.
+// The loss check's read: one publisher SQL statement, nothing else counts as a read.
 describe("readAuthoredEntityKeys", () => {
-	function fakeWorld(publisher: boolean, bundles?: string[]): WorldBinding {
-		const db = bundles === undefined ? {} : { mod_bundle: { iter: () => bundles.map((bundle_id) => ({ bundle_id })) } };
-		return { session: { readsAsPublisher: publisher }, snapshot: () => db } as unknown as WorldBinding;
+	function fakeWorld(publisher: boolean): WorldBinding {
+		return { session: { readsAsPublisher: publisher }, snapshot: () => ({}) } as unknown as WorldBinding;
 	}
-	const rows = async () => [
-		{ manifest_key: "one:one/a", bundle_id: "one", entity_id: 1n },
-		{ manifest_key: "two:two/a", bundle_id: "two", entity_id: 2n },
-		{ manifest_key: "other:other/a", bundle_id: "other", entity_id: 3n },
-	];
+	const reply = (rows: Record<string, unknown>[]) => () => async () => rows;
 
 	it("groups the publisher's authored keys by the asked bundles", async () => {
 		const sent: string[] = [];
 		const read = await readAuthoredEntityKeys(fakeWorld(true), ["one", "two", "new"], () => async (sql) => {
 			sent.push(sql);
-			return rows();
+			return [
+				{ manifest_key: "one:chest", bundle_id: "one", entity_id: 1n },
+				{ manifest_key: "two:one/chest", bundle_id: "two", entity_id: 2n },
+				{ manifest_key: "other:x", bundle_id: "other", entity_id: 3n },
+			];
 		});
 		expect(sent).toEqual(["SELECT * FROM raw_manifest_authored_entity"]);
-		expect(read).toEqual({ available: true, keys: { one: ["one/a"], two: ["two/a"], new: [] } });
+		expect(read).toEqual({ available: true, keys: new Map([["one", ["chest"]], ["two", ["one/chest"]], ["new", []]]) });
 	});
 
-	it("without publisher access, treats bundles the world does not list as empty", async () => {
-		const query = () => { throw new Error("must not query"); };
-		expect(await readAuthoredEntityKeys(fakeWorld(false, ["other"]), ["one"], query))
-			.toEqual({ available: true, keys: { one: [] } });
-		expect(await readAuthoredEntityKeys(fakeWorld(false, ["one"]), ["one"], query))
+	it("strips the row's own bundle id, which may contain ':'", async () => {
+		const read = await readAuthoredEntityKeys(fakeWorld(true), ["a:b"], reply([
+			{ manifest_key: "a:b:chest", bundle_id: "a:b", entity_id: 1n },
+			{ manifest_key: "a:b:c", bundle_id: "a", entity_id: 2n },
+		]));
+		expect(read).toEqual({ available: true, keys: new Map([["a:b", ["chest"]]]) });
+	});
+
+	it("handles bundles named like object members", async () => {
+		const read = await readAuthoredEntityKeys(fakeWorld(true), ["__proto__"], reply([
+			{ manifest_key: "constructor:a", bundle_id: "constructor", entity_id: 1n },
+			{ manifest_key: "__proto__:b", bundle_id: "__proto__", entity_id: 2n },
+		]));
+		expect(read).toEqual({ available: true, keys: new Map([["__proto__", ["b"]]]) });
+	});
+
+	it("is unavailable without publisher access, on a failed read and on rows without the expected columns", async () => {
+		const never = () => { throw new Error("must not query"); };
+		expect(await readAuthoredEntityKeys(fakeWorld(false), ["one"], never))
 			.toEqual({ available: false, reason: "reading authored entities needs publisher access" });
-		// No catalog in the cache: the world's content is unknown.
-		expect(await readAuthoredEntityKeys(fakeWorld(false), ["one"], query)).toMatchObject({ available: false });
+		const failing = () => async () => { throw new Error("publisher SQL refused: HTTP 403"); };
+		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], failing))
+			.toEqual({ available: false, reason: "publisher SQL refused: HTTP 403" });
+		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], reply([{ key: "one:a" }])))
+			.toMatchObject({ available: false });
+		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], reply([{ manifest_key: "other:a", bundle_id: "one" }])))
+			.toMatchObject({ available: false });
 	});
 
-	it("reports a failed publisher read unless no asked bundle exists", async () => {
-		const failing = () => async () => { throw new Error("publisher SQL refused: HTTP 403"); };
-		expect(await readAuthoredEntityKeys(fakeWorld(true, ["one"]), ["one"], failing))
-			.toEqual({ available: false, reason: "publisher SQL refused: HTTP 403" });
-		expect(await readAuthoredEntityKeys(fakeWorld(true, []), ["one"], failing))
-			.toEqual({ available: true, keys: { one: [] } });
+	it("an empty successful read means nothing to lose", async () => {
+		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], reply([])))
+			.toEqual({ available: true, keys: new Map([["one", []]]) });
+	});
+
+	it("rejects with the abort reason instead of reporting a failed read", async () => {
+		const controller = new AbortController();
+		const query = () => async () => { controller.abort(); throw new Error("fetch aborted"); };
+		await expect(readAuthoredEntityKeys(fakeWorld(true), ["one"], query, { signal: controller.signal }))
+			.rejects.toMatchObject({ name: "AbortError" });
 	});
 });

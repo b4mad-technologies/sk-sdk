@@ -9,12 +9,14 @@ import { fileURLToPath } from "node:url";
 
 import type { AuthoredEntityKeysRead } from "@spellkave/host";
 import type { ManifestApplyResult } from "@spellkave/world-client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";
 import {
+	applySeedRoots,
 	type ConnectSeed,
 	flattenSeedRoot,
+	type SeedTarget,
 	parseSeedArgs,
 	SEED_ENTITIES_MISSING,
 	SEED_LOSS_CHECK_UNAVAILABLE,
@@ -40,7 +42,7 @@ interface FakeWorld {
 /** `held` is what the world holds as authored entity keys per bundle, or a failed read. */
 function fakeWorld(
 	verdicts: ManifestApplyResult[] = [],
-	held: Record<string, string[]> | { unavailable: string } = {},
+	held: Array<[bundle: string, keys: string[]]> | { unavailable: string } = [],
 ): FakeWorld {
 	const world: FakeWorld = {
 		connections: [],
@@ -60,9 +62,9 @@ function fakeWorld(
 				},
 				readAuthoredEntityKeys: async (bundleIds): Promise<AuthoredEntityKeysRead> => {
 					world.reads.push([...bundleIds]);
-					if ("unavailable" in held) return { available: false, reason: held.unavailable as string };
-					const map = held as Record<string, string[]>;
-					return { available: true, keys: Object.fromEntries(bundleIds.map((id) => [id, map[id] ?? []])) };
+					if (!Array.isArray(held)) return { available: false, reason: held.unavailable };
+					const map = new Map(held);
+					return { available: true, keys: new Map(bundleIds.map((id) => [id, map.get(id) ?? []])) };
 				},
 				close: () => {
 					world.closed += 1;
@@ -258,20 +260,16 @@ describe("sk seed", () => {
 	});
 });
 
-/** A root that names `bundles` and lists `entities` (each `bundle/name`). */
-function writeRoot(dir: string, name: string, bundles: string[], entities: string[]): string {
+const SCHEMA = '#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\nschema_version = "1.0.0"\n\n';
+const header = (id: string) => `[[bundles]]\nbundle_id = "${id}"\ndisplay_name = "${id}"\nauthor = "SDK tests"\nversion = "1.0.0"\n\n`;
+/** An entity row whose bundle is given apart from its key, so keys carry no bundle prefix. */
+const entity = (bundle: string, key: string) =>
+	`[[entities]]\nbundle_id = "${bundle}"\nentity_def_id = ""\nentity_key = "${key}"\nkind = "item"\n` +
+	`name = "${key}"\nowned_by_entity_key = ""\nplace_node_id = "room"\nquantity = 1\n\n`;
+
+function writeRoot(dir: string, name: string, body: string): string {
 	const path = join(dir, `${name}.toml`);
-	writeFileSync(
-		path,
-		'#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\nschema_version = "1.0.0"\n\n' +
-			bundles
-				.map((id) => `[[bundles]]\nbundle_id = "${id}"\ndisplay_name = "${id}"\nauthor = "SDK tests"\nversion = "1.0.0"\n\n`)
-				.join("") +
-			entities
-				.map((key) => `[[entities]]\nbundle_id = "${key.split("/")[0]}"\nentity_def_id = ""\nentity_key = "${key}"\nkind = "item"\n` +
-					`name = "${key}"\nowned_by_entity_key = ""\nplace_node_id = "${key.split("/")[0]}/room"\nquantity = 1\n\n`)
-				.join(""),
-	);
+	writeFileSync(path, SCHEMA + body);
 	return path;
 }
 
@@ -295,7 +293,7 @@ describe("sk seed refuses a root that would delete entities", () => {
 
 	it("applies when the world holds nothing for the root's bundle", async () => {
 		const world = fakeWorld();
-		const root = writeRoot(dir, "scratch", ["scratch"], ["scratch/a"]);
+		const root = writeRoot(dir, "scratch", header("scratch") + entity("scratch", "a"));
 		const { code, records } = await sk(world, ["seed", root]);
 		expect(code).toBe(EXIT_OK);
 		expect(world.reads).toEqual([["scratch"]]);
@@ -304,17 +302,16 @@ describe("sk seed refuses a root that would delete entities", () => {
 	});
 
 	it("applies when the root lists every entity the world holds", async () => {
-		const world = fakeWorld([], { scratch: ["scratch/a", "scratch/b"] });
-		const root = writeRoot(dir, "scratch", ["scratch"], ["scratch/a", "scratch/b", "scratch/new"]);
+		const world = fakeWorld([], [["scratch", ["a", "b"]]]);
+		const root = writeRoot(dir, "scratch", header("scratch") + entity("scratch", "a") + entity("scratch", "b") + entity("scratch", "new"));
 		const { code } = await sk(world, ["seed", root]);
 		expect(code).toBe(EXIT_OK);
 		expect(world.applied).toHaveLength(1);
 	});
 
 	it("refuses a root that misses an entity, sends nothing for it and stops", async () => {
-		const held = ["a", "b", "c", "d", "e", "f", "g"].map((name) => `scratch/${name}`);
-		const world = fakeWorld([], { scratch: held });
-		const partial = writeRoot(dir, "scratch", ["scratch"], ["scratch/a"]);
+		const world = fakeWorld([], [["scratch", ["a", "b", "c", "d", "e", "f", "g"]]]);
+		const partial = writeRoot(dir, "scratch", header("scratch") + entity("scratch", "a"));
 		const { code, records, result, err } = await sk(world, ["seed", CATALOG_DIR, partial, MAPPED]);
 
 		expect(code).toBe(EXIT_IN_WORLD);
@@ -325,9 +322,7 @@ describe("sk seed refuses a root that would delete entities", () => {
 		expect(records[0]).toMatchObject({ root: CATALOG_DIR, status: "applied" });
 		expect(records[1]).toMatchObject({ kind: "seed_root", root: partial, status: "failed", code: SEED_ENTITIES_MISSING });
 		const detail = String(records[1]?.detail);
-		expect(detail).toContain('bundle "scratch": 6 entities');
-		expect(detail).toContain("scratch/b, scratch/c, scratch/d, scratch/e, scratch/f and 1 more");
-		expect(detail).not.toContain("scratch/g");
+		expect(detail).toContain('bundle "scratch": 6 entities (b, c, d, e, f and 1 more)');
 		expect(detail).toContain("--replace");
 		expect(detail).toContain("Nothing was sent for this root.");
 		expect(detail).toContain("Earlier roots in this run stay applied.");
@@ -335,9 +330,77 @@ describe("sk seed refuses a root that would delete entities", () => {
 		expect(err.join("\n")).toContain("--replace");
 	});
 
+	it("checks a root without a bundle header through the bundle_id of its rows", async () => {
+		const world = fakeWorld([], [["one", ["kept", "lost"]]]);
+		const root = writeRoot(dir, "headless", entity("one", "kept"));
+		const { code, records } = await sk(world, ["seed", root]);
+		expect(code).toBe(EXIT_IN_WORLD);
+		expect(world.reads).toEqual([["one"]]);
+		expect(world.applied).toHaveLength(0);
+		expect(String(records[0]?.detail)).toContain('bundle "one": 1 entity (lost)');
+	});
+
+	it("checks a bundle named only by a row, beside an unrelated header", async () => {
+		const world = fakeWorld([], [["one", ["kept", "lost"]]]);
+		const root = writeRoot(dir, "mixed", header("two") + entity("one", "kept"));
+		const { code, records } = await sk(world, ["seed", root]);
+		expect(code).toBe(EXIT_IN_WORLD);
+		expect(world.reads[0]?.sort()).toEqual(["one", "two"]);
+		expect(String(records[0]?.detail)).toContain('bundle "one": 1 entity (lost)');
+	});
+
+	it("keeps an entity only when the root lists it under the same bundle", async () => {
+		const world = fakeWorld([], [["one", ["chest"]]]);
+		const root = writeRoot(dir, "moved", header("one") + header("two") + entity("two", "chest"));
+		const { code, records } = await sk(world, ["seed", root]);
+		expect(code).toBe(EXIT_IN_WORLD);
+		expect(world.applied).toHaveLength(0);
+		const detail = String(records[0]?.detail);
+		expect(detail).toContain('bundle "one": 1 entity (chest)');
+		expect(detail).not.toContain('bundle "two"');
+	});
+
+	it("checks every bundle of a root and names only the one that would lose entities", async () => {
+		const held: Array<[string, string[]]> = [["one", ["x"]], ["two", ["x", "y"]]];
+		const world = fakeWorld([], held);
+		const root = writeRoot(dir, "pair", header("one") + header("two") + entity("one", "x") + entity("two", "x"));
+		const { code, records } = await sk(world, ["seed", root]);
+		expect(code).toBe(EXIT_IN_WORLD);
+		expect(world.reads).toEqual([["one", "two"]]);
+		const detail = String(records[0]?.detail);
+		expect(detail).toContain('bundle "two": 1 entity (y)');
+		expect(detail).not.toContain('bundle "one"');
+
+		const complete = fakeWorld([], held);
+		const full = writeRoot(dir, "full", header("one") + header("two") + entity("one", "x") + entity("two", "x") + entity("two", "y"));
+		expect((await sk(complete, ["seed", full])).code).toBe(EXIT_OK);
+		expect(complete.applied).toHaveLength(1);
+	});
+
+	it("handles bundles named like object members", async () => {
+		const world = fakeWorld([], [["constructor", ["a"]], ["__proto__", ["b"]]]);
+		const root = writeRoot(dir, "odd", header("constructor") + header("__proto__") + entity("constructor", "a"));
+		const { code, records } = await sk(world, ["seed", root]);
+		expect(code).toBe(EXIT_IN_WORLD);
+		const detail = String(records[0]?.detail);
+		expect(detail).toContain('bundle "__proto__": 1 entity (b)');
+		expect(detail).not.toContain('bundle "constructor"');
+	});
+
+	it("reads a valid root that a strict JavaScript TOML parser would reject", async () => {
+		const world = fakeWorld();
+		const bigInteger =
+			'[[object_state]]\nbundle_id = "scratch"\nentity_key = "a"\nexpires_at_tick = 0\n' +
+			'source_template_id = "t"\nstate_id = "s"\nvalue_bool = true\nvalue_int = 9007199254740993\n\n';
+		const root = writeRoot(dir, "big", header("scratch") + entity("scratch", "a") + bigInteger);
+		const { code } = await sk(world, ["seed", root]);
+		expect(code).toBe(EXIT_OK);
+		expect(world.applied).toHaveLength(1);
+	});
+
 	it("--replace skips the check and seeds as before", async () => {
-		const world = fakeWorld([], { scratch: ["scratch/a", "scratch/b"] });
-		const partial = writeRoot(dir, "scratch", ["scratch"], ["scratch/a"]);
+		const world = fakeWorld([], [["scratch", ["a", "b"]]]);
+		const partial = writeRoot(dir, "scratch", header("scratch") + entity("scratch", "a"));
 		const { code, records } = await sk(world, ["seed", partial, "--replace"]);
 		expect(code).toBe(EXIT_OK);
 		expect(world.reads).toEqual([]);
@@ -347,7 +410,7 @@ describe("sk seed refuses a root that would delete entities", () => {
 
 	it("refuses when the world's entities cannot be read, and says how to skip the check", async () => {
 		const world = fakeWorld([], { unavailable: "reading authored entities needs publisher access" });
-		const root = writeRoot(dir, "scratch", ["scratch"], ["scratch/a"]);
+		const root = writeRoot(dir, "scratch", header("scratch") + entity("scratch", "a"));
 		const { code, records } = await sk(world, ["seed", root]);
 		expect(code).toBe(EXIT_IN_WORLD);
 		expect(world.applied).toHaveLength(0);
@@ -356,22 +419,35 @@ describe("sk seed refuses a root that would delete entities", () => {
 		expect(String(records[0]?.detail)).toContain("--replace");
 		expect(String(records[0]?.detail)).not.toContain("Earlier roots");
 	});
+});
 
-	it("checks every bundle of a root and names only the one that would lose entities", async () => {
-		const world = fakeWorld([], { one: ["one/a"], two: ["two/a", "two/b"] });
-		const root = writeRoot(dir, "pair", ["one", "two"], ["one/a", "two/a"]);
-		const { code, records } = await sk(world, ["seed", root]);
-		expect(code).toBe(EXIT_IN_WORLD);
-		expect(world.reads).toEqual([["one", "two"]]);
-		expect(world.applied).toHaveLength(0);
-		const detail = String(records[0]?.detail);
-		expect(detail).toContain('bundle "two": 1 entity (two/b)');
-		expect(detail).not.toContain('bundle "one"');
-
-		const complete = fakeWorld([], { one: ["one/a"], two: ["two/a", "two/b"] });
-		const full = writeRoot(dir, "full", ["one", "two"], ["one/a", "two/a", "two/b"]);
-		expect((await sk(complete, ["seed", full])).code).toBe(EXIT_OK);
-		expect(complete.applied).toHaveLength(1);
+describe("applySeedRoots cancellation", () => {
+	it("ends as aborted, not as a refusal, when cancelled during the entity read", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "sk-seed-"));
+		try {
+			const flat = await flattenSeedRoot(writeRoot(dir, "scratch", header("scratch") + entity("scratch", "a")));
+			const controller = new AbortController();
+			let finish!: (read: AuthoredEntityKeysRead) => void;
+			const apply = vi.fn();
+			const target: SeedTarget = {
+				applyWorldManifest: apply,
+				readAuthoredEntityKeys: (_ids, options) => {
+					expect(options?.signal).toBe(controller.signal);
+					controller.abort();
+					return new Promise((resolve) => { finish = resolve; });
+				},
+				close: () => {},
+			};
+			const records: unknown[] = [];
+			await expect(applySeedRoots(target, [flat], {
+				tolerateApplied: false, signal: controller.signal, onRoot: (record) => records.push(record),
+			})).rejects.toMatchObject({ name: "AbortError" });
+			finish({ available: false, reason: "late" });
+			expect(records).toEqual([]);
+			expect(apply).not.toHaveBeenCalled();
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	});
 });
 

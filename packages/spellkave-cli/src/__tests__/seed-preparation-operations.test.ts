@@ -13,9 +13,10 @@ function interrupts() {
 	const listeners = new Set<() => void>();
 	return { listeners, subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }, fire() { for (const listener of listeners) listener(); } };
 }
-// Each fake root is a TOML comment naming the root: it parses and declares no bundle.
-const root = (name: string) => ({ root: name, manifestPath: `/${name}/manifest.toml`, includes: [], toml: `# ${name}`, bytes: name.length, sha256: `hash-${name}` });
-const readAuthoredEntityKeys = async () => ({ available: true as const, keys: {} });
+// Each fake root is an empty manifest naming the root in a comment: it parses and names no bundle.
+const tomlOf = (name: string) => `#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\nschema_version = "1.0.0" # ${name}`;
+const root = (name: string) => ({ root: name, manifestPath: `/${name}/manifest.toml`, includes: [], toml: tomlOf(name), bytes: name.length, sha256: `hash-${name}` });
+const readAuthoredEntityKeys = async () => ({ available: true as const, keys: new Map<string, string[]>() });
 function services(): SeedServices { return { flatten: vi.fn(async name => root(name)), apply: applySeedRoots }; }
 const context: OperationContext = { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal };
 function invocation(target: SeedTarget, names = ["a", "b"]): SeedInvocation { return { target, roots: names.map(root), records: [], db: "test" }; }
@@ -61,7 +62,7 @@ it("streams per-root messages to stderr but defers durable stdout until awaited 
 	const closing = deferred<void>(), finish = deferred<void>(), second = deferred<void>(), continueApply = deferred<void>();
 	const events = interrupts(), source = services(), io = collect();
 	const close = vi.fn(async () => { closing.resolve(); await finish.promise; });
-	const apply = vi.fn(async (toml: string) => { if (toml === "# b") { second.resolve(); await continueApply.promise; } return { ok: true as const, digest: toml.slice(2) }; });
+	const apply = vi.fn(async (toml: string) => { if (toml === tomlOf("b")) { second.resolve(); await continueApply.promise; } return { ok: true as const, digest: toml.slice(-1) }; });
 	const running = runCli(["seed", "a", "b"], io.io, undefined, undefined, { seedServices: source, connectSeed: async () => ({ applyWorldManifest: apply, readAuthoredEntityKeys, close }), invocation: { interrupts: events } });
 	await second.promise; expect(io.err.join("\n")).toContain("Seed root a: applied"); expect(io.out).toEqual([]);
 	continueApply.resolve(); await closing.promise; expect(io.out).toEqual([]); expect(events.listeners.size).toBe(1);
@@ -75,7 +76,7 @@ it("streams per-root messages to stderr but defers durable stdout until awaited 
 it.each(["cancel", "transport"] as const)("%s after an applied root retains its full partial value as the error cause", async failure => {
 	const controller = new AbortController(), second = deferred<void>(), finish = deferred<void>();
 	const target: SeedTarget = { close: vi.fn(), readAuthoredEntityKeys, async applyWorldManifest(toml) {
-		if (toml === "# a") return { ok: true };
+		if (toml === tomlOf("a")) return { ok: true };
 		second.resolve(); await finish.promise; throw new Error("transport failed");
 	} };
 	const running = createSeedOperations(services()).seed.run({ roots: ["a", "b"], tolerateApplied: false }, nativeContext(invocation(target), controller.signal));
@@ -90,7 +91,7 @@ it.each(["body", "close"] as const)("CLI interruption during %s reports prior wr
 	const close = vi.fn(async () => { if (phase === "close") { started.resolve(); await finish.promise; } });
 	const running = runCli(["seed", "a", "b"], io.io, undefined, undefined, { seedServices: services(), invocation: { interrupts: events },
 		connectSeed: async () => ({ close, readAuthoredEntityKeys, async applyWorldManifest(toml, options) {
-			if (phase === "body" && toml === "# b") { started.resolve(); await new Promise<void>(resolve => options.signal!.addEventListener("abort", () => resolve(), { once: true })); throw new Error("cancelled"); }
+			if (phase === "body" && toml === tomlOf("b")) { started.resolve(); await new Promise<void>(resolve => options.signal!.addEventListener("abort", () => resolve(), { once: true })); throw new Error("cancelled"); }
 			return { ok: true };
 		} }) });
 	await started.promise; expect(io.out).toEqual([]); events.fire(); finish.resolve(); expect(await running).toBe(1);
@@ -149,7 +150,7 @@ it.each(["human", "jsonl", "toon"] as const)("keeps durable partial/already-appl
 it.each(["apply", "close"] as const)("CLI %s failure after writes returns 1 with an explicit partial-write message", async phase => {
 	const io = collect(), close = vi.fn(async () => { if (phase === "close") throw new Error("close failed"); });
 	expect(await runCli(["seed", "a", "b"], io.io, undefined, undefined, { seedServices: services(), connectSeed: async () => ({ close, readAuthoredEntityKeys,
-		async applyWorldManifest(toml) { if (phase === "apply" && toml === "# b") throw new Error("transport failed"); return { ok: true }; },
+		async applyWorldManifest(toml) { if (phase === "apply" && toml === tomlOf("b")) throw new Error("transport failed"); return { ok: true }; },
 	}) })).toBe(1);
 	expect(JSON.parse(io.out[0]!)).toMatchObject({ kind: "error", scope: "infra", message: expect.stringContaining(`failed after ${phase === "apply" ? 1 : 2} of 2 roots applied`) });
 	expect(io.err.join("\n")).toContain("Seed root a: applied"); expect(close).toHaveBeenCalledOnce();
