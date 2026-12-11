@@ -1,11 +1,12 @@
 # Working in sk-sdk
 
-Run repository commands through `direnv exec .`. For a fresh checkout, prepare
-the dependencies and generated authoring corpus:
+Use the Node version in `.node-version` (currently 24.22.1). Run repository
+commands through `direnv exec .` when an `.envrc` supplies that toolchain. If a
+fresh worktree has no `.envrc`, use a tool manager that reads `.node-version`:
 
 ```sh
-direnv exec . pnpm install --frozen-lockfile
-direnv exec . pnpm prepare:corpus
+mise exec node@$(cat .node-version) -- pnpm install --frozen-lockfile
+mise exec node@$(cat .node-version) -- pnpm prepare:corpus
 ```
 
 ## CLI and local worlds

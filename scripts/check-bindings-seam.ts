@@ -136,6 +136,11 @@ function checkConsumerAccess() {
 		join(dirname(packagesDir), "scripts/lib/docs-reference.mjs"),
 		// Reads the world-client manifest's pin for benchmark provenance only.
 		join(dirname(packagesDir), "scripts/benchmark-dm-orientation.mjs"),
+		// Reports the world-client manifest's dependency pin; never imports bindings.
+		join(packagesDir, "spellkave-cli/src/package-version.ts"),
+		join(packagesDir, "spellkave-cli/src/version-operation.ts"),
+		join(packagesDir, "spellkave-cli/src/__tests__/version-operation.test.ts"),
+		join(dirname(packagesDir), "scripts/check-packed-sdk-npm.mjs"),
 		// Rewrites the pinned version for the scheduled bump workflow.
 		join(dirname(packagesDir), "scripts/bump-bindings.mjs"),
 		join(dirname(packagesDir), "scripts/__tests__/schema-contract.test.ts"),

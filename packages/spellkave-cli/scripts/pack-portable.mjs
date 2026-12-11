@@ -50,6 +50,10 @@ try {
 	}
 	assertPortable(stage);
 	const baseRevision = run("git", ["rev-parse", "HEAD"]).trim();
+	const manifestPath = join(stage, "package.json");
+	const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+	manifest.gitHead = baseRevision;
+	writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 	const dirty = run("git", ["status", "--porcelain"]).trim().length > 0;
 	const corpusSource = readFileSync(join(repo, "packages/spellkave-author-tools/src/docs-pages.generated.ts"), "utf8");
 	const corpusRevision = /DOCS_CORPUS_REVISION = "([^"]+)"/.exec(corpusSource)?.[1] ?? "unknown";

@@ -43,6 +43,7 @@ try {
 
 		const manifest = JSON.parse(readFileSync(join(consumer, "node_modules", name, "package.json"), "utf8"));
 		assert.equal(manifest.version, version, `${name} installed an unexpected version`);
+		if (target.mode === "packed") assert.match(manifest.gitHead ?? "", /^[a-f0-9]{40,64}$/, `${name} must carry its source revision`);
 		assert.notEqual(manifest.private, true, `${name} must be public`);
 		assert.deepEqual(manifest.publishConfig, { access: "public", registry: "https://registry.npmjs.org/" });
 		for (const range of Object.values({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies })) {
@@ -325,6 +326,20 @@ async function checkInstalledPrograms(fixture, { allPackagesInstall, installLabe
 			SPELLKAVE_AUTHOR_LOCAL_TARGET: "", SPELLKAVE_AUTHOR_BUNDLE: "" } };
 	const help = await run(bin, ["--help"], options);
 	if (!(help.stdout + help.stderr).includes("sk [global options]")) throw new Error("Installed sk --help did not print CLI usage");
+	const installedCli = JSON.parse(readFileSync(join(consumer, "node_modules/@spellkave/cli/package.json"), "utf8"));
+	if (target.mode === "packed") {
+		const versions = JSON.parse(execFileSync(bin, ["--version"], options));
+		assert.equal(versions.cli.version, installedCli.version);
+		assert.equal(versions.cli.commit, installedCli.gitHead);
+		const client = JSON.parse(readFileSync(join(consumer, "node_modules/@spellkave/world-client/package.json"), "utf8"));
+		assert.equal(versions.bindings.version, client.dependencies["@spellkave/bindings"]);
+		assert.ok(versions.docs.revision.length > 0);
+		const text = execFileSync(bin, ["--format", "human", "version"], options);
+		assert.ok(text.includes(versions.cli.commit));
+		assert.ok(text.includes(versions.docs.revision));
+		assert.ok(text.includes(versions.bindings.version));
+	}
+
 	writeFileSync(join(consumer, "manifest.toml"), '#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\nschema_version = "1.0.0"\n');
 	const result = JSON.parse(execFileSync(bin, ["--format", "jsonl", "validate", "manifest.toml"], options));
 	if (result.kind !== "validate_result" || result.valid !== true) {
