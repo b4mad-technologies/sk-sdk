@@ -53,4 +53,17 @@ describe("publisher HTTP SQL", () => {
 		const query = createPublisherSqlReader({ url: "http://node.test", db: "world", token: "secret", fetch });
 		await expect(query("SELECT * FROM raw_capability")).rejects.toThrow("publisher SQL transport failed");
 	});
+
+	it("reports the statement's columns even when no row comes back", async () => {
+		const body = '[{"schema":{"elements":[{"name":{"some":"wrong"},"algebraic_type":{"String":[]}}]},"rows":[]}]';
+		const rows = await reader(body).query("SELECT * FROM raw_manifest_authored_entity");
+		expect(rows).toEqual([]);
+		expect(rows.columns).toEqual(["wrong"]);
+	});
+
+	it("reports duplicate column names as they were sent", async () => {
+		const column = (name: string) => `{"name":{"some":"${name}"},"algebraic_type":{"String":[]}}`;
+		const body = `[{"schema":{"elements":[${["manifest_key", "bundle_id", "manifest_key", "bundle_id"].map(column).join(",")}]},"rows":[]}]`;
+		expect((await reader(body).query("SELECT 1")).columns).toEqual(["manifest_key", "bundle_id", "manifest_key", "bundle_id"]);
+	});
 });
