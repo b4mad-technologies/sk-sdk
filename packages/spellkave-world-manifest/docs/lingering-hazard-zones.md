@@ -1,5 +1,7 @@
 # Lingering hazard zones (caster-attributed pulses)
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 How to author a hazard zone — *Cloudkill*, *Stinking Cloud*, *Web*, *Spike
 Growth* — that damages whoever stands in it **each round on its own**, for a
 bounded duration, then fades. No player re-casts every turn; the zone pulses
@@ -106,7 +108,7 @@ stays on, the targeted cell rather than drifting with the caster. The damage is 
 real SRD payload, not a flat surrogate: 5d8 poison, CON save for half, with the save
 folded into the `delta_source` `cond` (the proven save-for-half shape —
 `predicate_source = ""` means every occupant is hit, the save halves inside the
-expression). The radius collapses to the single cell (`core/area/node_ball`,
+expression). The radius collapses to the single cell (`garden/area/node_ball`,
 `ball_radius = 0`), so the cloud is node-local.
 
 ```toml
@@ -116,7 +118,7 @@ template_id = "srd/cast_cloudkill/pulse"
 [[consequence_frame_writes]]
 template_id = "srd/cast_cloudkill/pulse"
 ordinal     = 0
-frame_write = { ForEachActorInRadius = { center_ref = "TargetSpatialRef", shape_id = "core/area/node_ball", shape_params_json = '{"ball_radius": 0}', predicate_source = "", body = [ { ModifyResource = { actor = "Actor", resource = "srd/hp", delta_source = "cond(d20 >= 15, 0 - (5d8 / 2), 0 - 5d8)" } } ] } }
+frame_write = { ForEachActorInRadius = { center_ref = "TargetSpatialRef", shape_id = "garden/area/node_ball", shape_params_json = '{"ball_radius": 0}', predicate_source = "", body = [ { ModifyResource = { actor = "Actor", resource = "srd/hp", delta_source = "cond(d20 >= 15, 0 - (5d8 / 2), 0 - 5d8)" } } ] } }
 ```
 
 ### What the substrate allows on the autonomy clock
@@ -230,7 +232,7 @@ template_id = "mech_burning_room/pulse"
 [consequence_frame_writes.frame_write.ForEachActorInRadius]
 center_ref = "TargetSpatialRef"
 predicate_source = ""
-shape_id = "core/area/node_ball"
+shape_id = "garden/area/node_ball"
 shape_params_json = '{"ball_radius": 0}'
 
 [[consequence_frame_writes.frame_write.ForEachActorInRadius.body]]

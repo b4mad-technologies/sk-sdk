@@ -20,7 +20,7 @@ import { AUTHOR_FINDING_DOC_LIMIT, AUTHOR_FINDING_TEXT_LIMIT, type AuthorFinding
 import type { GrantSnapshot } from "../grant-tools";
 import type { HandOverPreview } from "../hand-over-tools";
 import type { ScenePackage } from "../scene-render";
-import { createAuthorFacingBoundTools } from "./helpers/authoring";
+import { createSpatialFixtureBoundTools } from "./helpers/authoring";
 
 const invocation = () => ({ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
 
@@ -76,7 +76,7 @@ function setup(context: Partial<AuthorToolContext> = {}, capabilities?: NodeTool
 			return "<memory>";
 		},
 	};
-	const tools = createAuthorFacingBoundTools({ workspace, ...context }, invocation(), capabilities);
+	const tools = createSpatialFixtureBoundTools({ workspace, ...context }, invocation(), capabilities);
 	const call = async (name: string, args: object) =>
 		(await tools.find((tool) => tool.name === name)!.execute(`call-${name}`, args as never)).details as Details;
 	const rows = (kind: string) =>

@@ -1,5 +1,7 @@
 # Roles as authored content
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 A role names capability definitions. A `role_definitions` row owns its
 `role_id`; another bundle contributes through `role_aggregations`, keyed by
 `role_id` and `bundle_id`. Both require an authored `description` and
@@ -24,24 +26,15 @@ capability_ids = ["weather/set_weather"]
 
 The referenced bundles and capability definitions must exist in the manifest
 closure or live world. Since world epoch 3 the kernel bootstrap defines no
-roles or capabilities; they come from bundles such as the core fixture.
+roles or capabilities; define them in your own bundle.
 An aggregation may refer to a live role without repeating a file dependency.
 An attempted foreign role redeclaration is fatal (`MF-VAL-367`) before upsert;
 unresolved capabilities use `MF-VAL-366`, and an unknown role or empty
 aggregation uses `MF-VAL-368`. Role rows do not participate in `MF-VAL-364`.
 
-The core fixture bundle defines these standard roles. A world or an offline
-check sees them only when that bundle is applied or in the file closure. Each
-listed capability has the `frontier.` prefix:
-
-| Role | Capability suffixes |
-|---|---|
-| `viewer` | `read_hidden` |
-| `timekeeper` | `pace_time` |
-| `npc-host` | `drive` |
-| `dm` | `read_hidden`, `read_internal`, `spawn_entity_definition`, `despawn`, `set_state`, `transfer`, `afflict`, `inscribe`, `open_session`, `impersonate` |
-| `adventure-author` | `read_hidden`, `read_internal`, `apply_manifest`, `prune`, `bind.dm` |
-| `system-author` | `read_hidden`, `read_internal`, `apply_manifest`, `prune` |
+There are no preloaded roles. Choose role IDs and compose only capabilities
+that your bundle defines. For example, `house/gm` above is initially empty;
+add the reserved capabilities you need as publisher before binding it.
 
 A definition grants no authority to a caller. A `role_bindings` row names
 who receives the merged capabilities, for which extent, and until which tick.
@@ -68,7 +61,7 @@ See [clock controls](./dm-oversight.md#controlling-the-shared-clock).
 binding_id = "house/alice-dm"
 bundle_id = "house"
 subject = "$sender"
-role_id = "dm"
+role_id = "house/gm"
 extent_kind_ref = "place_graph"
 extent_ref = "house/region"
 description = "The applying DM oversees our region."
@@ -213,7 +206,7 @@ sk explain role dm --human
 ```
 
 Files are the default: the configured local folder and scratch workspace are
-combined with the core extent kinds. Since world epoch 3 the kernel bootstrap
+combined with the world's built-in kernel extent kinds. Since world epoch 3 the kernel bootstrap
 carries no roles or capabilities, so a role or capability is found only when a
 file authors it. Live requests
 read actual public vocabulary rows using the selected caller's credentials.
@@ -245,8 +238,8 @@ Bundle export reconstructs authored role and binding rows, excluding presence ID
 realisation ticks and stable-principal runtime hints. Applyset prune withdraws that
 bundle's contributions while retaining other bundles' definitions.
 
-For a persistent world, apply the generated core vocabulary delta before
-loading adventures. Publishing a module alone does not backfill roles in an
+For a persistent world, apply your authored vocabulary before
+loading bundles that depend on it. Publishing a module alone does not backfill roles in an
 existing database. Preserve the role tables on rollback: an older module
 without those tables needs an explicit state-preserving migration, and the
 combined privileged-namespace security floor must remain in force.
@@ -289,7 +282,7 @@ threshold or unaided discovery.
 
 Rollout uses two publishes: first publish this schema-compatible module with
 the binding table and defaulted runtime hints while the publisher/genesis grant
-lane remains open. Apply core roles and migrated binding bundles as publisher
+lane remains open. Apply your role definitions and migrated binding bundles as publisher
 on every catalog world. The second publish, after hosted migration, closes
 the bare-grant lane. Publishing alone does not backfill
 bindings. Preserve authored configuration and realised authority on rollback;
@@ -339,7 +332,7 @@ bundle stamp alone does not establish the live exemption. On a world loaded
 without applyset memory, the publisher must list ownership before other authors
 can use this exemption. An own-bundle DM is an author for this purpose.
 
-The `MF-VAL-374` warning examines the core `dm` role only. It warns for a foreign
+The `MF-VAL-374` warning examines a role named `dm` only, if authored. It warns for a foreign
 Bundle extent and for a PlaceGraph extent covered entirely by an ancestor seal;
 an own-bundle extent stays silent. Extent kinds resolve through their authored
 `resolution_shape`, including custom kind IDs. A warning does not change a grant.
@@ -353,9 +346,9 @@ resolve inside sealed places; seals protect privileged editing, not gameplay.
 
 ### Break a prepared boundary through an authored act
 
-The core `warden` role proposes `frontier.break_seal` without creating a binding.
-Bind a presence over a `place_graph` extent covering the sealing graph. The core
-`core/act/break-seal` action targets a place node; its consequence contains the
+Define a role proposing `frontier.break_seal`, then bind a presence over a
+`place_graph` extent covering the sealing graph. Author a place-targeted
+action whose consequence contains the
 unit frame write `frame_write = "BreakPlaceSeal"`. Custom action chains may use
 that same unit string through `spellkave_define_consequence` or
 `spellkave_define_action_verb`.

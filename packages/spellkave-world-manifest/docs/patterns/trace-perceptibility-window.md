@@ -1,5 +1,7 @@
 # Trace perceptibility window (event vs standing mark)
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 ## Name
 
 `trace-perceptibility-window` — Declare event-or-mark on the trace KIND
@@ -60,10 +62,10 @@ schema_json = "{}"
 # perceptible_for_ticks omitted → standing mark
 ```
 
-## Worked example: a KERNEL-emitted kind (`core/departure`)
+## Worked example: a KERNEL-emitted kind (`garden/departure`)
 
 A trace kind is content even when the KERNEL writes its rows. When a body
-walks out of a place node the kernel inscribes `core/departure` at the node it
+walks out of a place node the kernel inscribes `garden/departure` at the node it
 left, and this window is the whole reason a companion
 one room behind can still follow: the departing body's own room-mates perceive
 it as it happens, and anyone who arrives within the authored window finds the
@@ -71,8 +73,8 @@ trail still fresh.
 
 ```toml
 [[trace_kind_definitions]]
-bundle_id = "core"
-kind_id = "core/departure"
+bundle_id = "garden"
+kind_id = "garden/departure"
 location_kinds = "place_node"
 description = "Someone left this place through an exit, and the way they went is still readable here."
 schema_json = '{"mover":"integer","via_place_edge_id":"string","exit_label":"string"}'
@@ -80,7 +82,7 @@ perceptible_for_ticks = 6
 ```
 
 Copied from
-`packages/spellkave-mechanics/fixtures/core/base/long-running-actions.toml`.
+your authored long-running session vocabulary.
 Read the number as fiction: six ticks is a fresh trail, not a ledger. Author it
 shorter and a follower two rooms behind loses the scent; author it much longer
 and a room remembers every passer-by for an hour.

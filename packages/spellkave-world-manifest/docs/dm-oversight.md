@@ -1,5 +1,7 @@
 # Defining a DM: region oversight (see-as extent)
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 How to author a game-master with bounded oversight: use an authored role binding. The binding
 realises its merged capabilities on a separate placeless presence body; the
 DM's character keeps its own gameplay capabilities. See [roles](./roles.md)
@@ -54,7 +56,7 @@ actor body. It does not demonstrate role-binding admission. Gameplay grants
 can still author `elevation_class`; role-binding authors choose a role and
 receive the derived class instead.
 
-The core extent kinds are authored vocabulary rows:
+These extent kinds are built into every world:
 
 - `place_graph`: members occupy nodes of the named graph, including child
   combat grids whose parent graph is in the region.
@@ -111,7 +113,7 @@ binding inspection; hosted owned-actor selection remains transitional.
 A local host selects its caller-owned presence as the acting body. Its
 `manipulation_context` discloses the extent's place nodes, including empty
 clearings; the presence itself has no physical location. The shared manipulate
-tool dispatches the authored `core/act/*` actions described in
+tool dispatches your authored actions as described in
 [privileges](./privileges.md#privileged-runtime-acts). The exact selected binding
 must still be live and cover each write's landing and subject. A second identity
 cannot act through that presence, and another body owned by the same identity
@@ -245,7 +247,7 @@ When live drift cannot be read for a `place_seals` upsert, `sk apply -k` exits `
 and names the unread seal rows. Review with the publisher or deliberately use
 `--force`; the receipt records `world_changed`. An exempt raw delta is an
 accepted lower-level route that re-seals without that client decision. The
-authored `core/act/break-seal` uses a warden presence with a covering PlaceGraph
+an authored seal-breaking action uses a warden presence with a covering PlaceGraph
 binding and an explicit `dispatch_text` reason. It changes one selected seal,
 records a Public trace and preserves the ordinary consequence provenance; a
 generic forced edit does not invoke it. See [the authored break guide](roles.md#break-a-prepared-boundary-through-an-authored-act)

@@ -8,7 +8,7 @@ import { inspectManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
 import type { AuthorToolContext } from "../authoring";
-import { createAuthorFacingBoundTools } from "./helpers/authoring";
+import { createSpatialFixtureBoundTools } from "./helpers/authoring";
 
 const invocation = () => ({ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
 
@@ -38,7 +38,7 @@ function vocabularyTarget(): AuthorTarget {
 /** A fresh workspace holding the place nodes and resource the placement examples use. */
 async function placementWorkspace() {
 	const workspace = memoryWorkspace();
-	const tools = createAuthorFacingBoundTools({ workspace }, invocation());
+	const tools = createSpatialFixtureBoundTools({ workspace }, invocation());
 	const run = (name: string, args: object) => tools.find((tool) => tool.name === name)!.execute(`setup-${name}`, args as never);
 	await run("spellkave_author_place", {
 		bundle: "aoe_blast",
@@ -170,7 +170,7 @@ async function runConditionExample(example: ToolExample, index: number) {
 /** Runs an explore example against the placement workspace through the CLI's file reader. */
 async function runQueryExample(example: ToolExample, index: number) {
 	// Flat mode, which every host serves: no exploration reader is wired.
-	const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace() }, invocation());
+	const tools = createSpatialFixtureBoundTools({ workspace: memoryWorkspace() }, invocation());
 	const run = (name: string, args: object, id: string) => tools.find((tool) => tool.name === name)!.execute(id, args as never);
 	await run("spellkave_author_place", {
 		bundle: "aoe_blast",
@@ -186,7 +186,7 @@ async function runQueryExample(example: ToolExample, index: number) {
 }
 
 async function runEvalExample(example: ToolExample, index: number) {
-	const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace() }, invocation());
+	const tools = createSpatialFixtureBoundTools({ workspace: memoryWorkspace() }, invocation());
 	const result = await tools.find((tool) => tool.name === "spellkave_eval")!.execute(`example-${index}`, example.args as never);
 	const details = result.details as { ok?: boolean; value?: unknown; draws?: { value: number }[] };
 	expect(details, JSON.stringify(details)).toMatchObject({ ok: true, value: { type: "Bool", value: true } });
@@ -197,7 +197,7 @@ async function runEvalExample(example: ToolExample, index: number) {
 /** Runs a write_rows example in an empty workspace: the row is saved with the bundle filled in. */
 async function runWriteRowsExample(example: ToolExample, index: number) {
 	const workspace = memoryWorkspace();
-	const tools = createAuthorFacingBoundTools({ workspace }, invocation());
+	const tools = createSpatialFixtureBoundTools({ workspace }, invocation());
 	const result = await tools.find((tool) => tool.name === "spellkave_write_rows")!.execute(`example-${index}`, example.args as never);
 	const bundle = example.args.bundle as string;
 	expect(result.details, JSON.stringify(result.details)).toMatchObject({ ok: true, kind: example.args.kind, bundle });
@@ -223,7 +223,7 @@ const RUNNERS: Record<string, (example: ToolExample, index: number) => Promise<v
 	spellkave_eval: runEvalExample,
 	spellkave_write_rows: runWriteRowsExample,
 	spellkave_explain: async (example, index) => {
-		const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace(), target: vocabularyTarget() }, invocation());
+		const tools = createSpatialFixtureBoundTools({ workspace: memoryWorkspace(), target: vocabularyTarget() }, invocation());
 		const result = await tools.find((tool) => tool.name === "spellkave_explain")!.execute(`example-${index}`, example.args as never);
 		expect(result.details).toMatchObject({ ok: true, kind: example.args.kind });
 	},

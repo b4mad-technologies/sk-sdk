@@ -1,7 +1,9 @@
 # Privileges: who may do and see what
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 Most of what an actor may do is decided by authored data: an affordance's
-`gate_predicate` checks `actor.has_capability('core/walk')`, and a bundle can
+`gate_predicate` checks `actor.has_capability('garden/walk')`, and a bundle can
 mint a new capability without a server change. A **privilege** also requires an authority boundary. The server checks named
 maintenance/read gates, the publisher identity, dynamic role-binding families,
 and the reserved-prefix lane for authored acts. A manifest can define act
@@ -71,22 +73,12 @@ a hold never transfers the Service edge or silently refreshes stale work.
 | `frontier.impersonate` | **Act:** steer an ordinary Actor body's reviewed Layer-2 verbs and current session entries. | Owned non-steerable presence; complete place/body extent, seals, Person consent and original generation. It grants no direct control or character selection. |
 | `frontier.drive` | **Identity:** assign/release durable Service drivers for eligible NPCs. | Owned presence; complete body extent; no playable or binding-subject target, authored binding takeover or already-bound identity. Release follows assigning presence without an extent check and refuses while held. |
 | `frontier.open_session` | **Write:** open an authored session for a bounded vector of existing actor bodies. | Caller-owned role presence; every participant, source and generated destination uses the same live extent and inherited seals. Raw third-party session setup remains publisher-only. |
-| `core/raw_trace_inscription` | **Write:** inscribe a raw `trace` row directly (`r_inscribe_trace`), outside the consequence path. | The body needs admitted direct control or bounded steering and this gameplay capability. A steered raw trace must name a covered place-node landing. |
+| `garden/raw_trace_inscription` | **Write:** inscribe a raw `trace` row directly (`r_inscribe_trace`), outside the consequence path. | The body needs admitted direct control or bounded steering and this gameplay capability. A steered raw trace must name a covered place-node landing. |
 
-Where they are defined and granted:
-
-- `frontier.apply_manifest`, `frontier.pace_time` and `frontier.spawn_entity_definition` are part of
-  the world’s standard vocabulary,
-  so every node has their definitions from first boot. The same rows exist in
-  `packages/spellkave-mechanics/fixtures/core/base/affordances.toml`; the test
-  `genesis_capability_rows_match_the_core_fixture_copies` keeps both copies
-  identical.
-- `core/raw_trace_inscription` is defined only in
-  `packages/spellkave-mechanics/fixtures/core/base/affordances.toml`. A node
-  seeded without that fixture has no definition, so nobody can hold it.
-- Binding example: the Kavemouth DM NPC Aldwin receives `frontier.apply_manifest` and `frontier.pace_time`
-  through an authored role binding
-  (`packages/spellkave-adventure-kavemouth/fixtures/adventure/cast/npcs/aldwin.toml`).
+Reserved capability IDs are admission contracts, not preloaded definitions or
+grants. The publisher authors the required definitions and role compositions;
+a binding then realises the granted authority. A freshly published world has
+no capability or role rows.
 
 A role binding's D6 gate checks the dynamic id `frontier.bind.<role_id>` or
 covering live grants of every merged capability; publisher/genesis also admits
@@ -138,32 +130,12 @@ and privileged candidate templates requires the ordinary actor location before
 selection. These rules are pinned by kernel landing tests, the enum landing
 inventory, and the live privileged-act journey.
 
-The demo `core` bundle supplies these authored compositions. Adventures can
-compose existing primitives with their own content. The `afflict` family covers
-conditions and identity tags; `set_state` covers state, name and text. These compositions
-use ordinary mutation leaves and the bounded seal transition; broader parameterized
-dispatch menus for those same families are not built yet.
-
-| Action | Capability suffix | Target and argument |
-|---|---|---|
-| `core/act/spawn` | `spawn_entity_definition` | Place with the `core/mark_surface` niche; `args_json` carries `definition_ref`, an entity definition tagged `core/spawnable` |
-| `core/act/despawn` | `despawn` | Creature; refuses identity-bound and playable-seat bodies |
-| `core/act/lock`, `core/act/unlock` | `set_state` | Object tagged `core/lockable`; writes Boolean `core/locked` |
-| `core/act/give`, `core/act/take-back` | `transfer` | Creature; inserts/removes the authored `core/item/loot_dagger` choice |
-| `core/act/afflict`, `core/act/remove-condition` | `afflict` | Creature; applies/removes the authored `core/condition/prone` choice |
-| `core/act/plant` | `inscribe` | Place with the `core/mark_surface` niche; optional `dispatch_text` becomes clue text |
-| `core/act/break-seal` | `break_seal` | Place with the same niche; required nonblank `dispatch_text` of at most 1024 UTF-8 bytes; a covering PlaceGraph binding is required |
-
-The core wolf is a neutral stat-free example tagged `core/spawnable`. An args-bound
-Spawn accepts entity definitions only, refuses a graph blueprint or non-allowlisted
-choice, and gives the spawned body no summoner identity. A fixed graph Spawn must
-have a landing graph and becomes its child. Each core act leaves a trace naming the presence. The ordinary act markers use
-`core/observed_change` at their landing. The seal transition creates exactly one
-Public `seal_break` trace at the selected sealing graph's anchor, associated with
-the same existing ApplyConsequence event as its durable break row.
-The shared creature and lockable-object niches represent physical target facts;
-remove-condition additionally requires prone. Unplant and
-private hints are transitional.
+Author each composition in your own bundle: an action, an affordance gated by
+the appropriate reserved capability, an outcome and a consequence. Use the
+existing mutation leaves (`Spawn`, `Despawn`, `SetState`, `Transfer`,
+`ApplyStatus`, `Inscribe`) or the bounded `BreakPlaceSeal` operation. Define
+all referenced entity definitions, states, conditions and niches first.
+No privileged action menu, creature or lockable-object vocabulary is preloaded.
 
 Writing a privileged template requires holder-or-escalate authority over its
 bundle at both enqueue and cursor recheck (`MF-APPLY-039`). Offline `MF-VAL-375`
@@ -187,7 +159,7 @@ selection is not built yet; this section does not imply a hosted invocation.
 
 ## Defined, not yet checked
 
-The core fixture bundle also defines the following authority vocabulary. Definitions and
+An authored role may name the following authority vocabulary. Definitions and
 role composition grant nothing by themselves. The corresponding implementation
 slice must supply the gate and binding semantics before these IDs authorize an
 operation; see [roles](./roles.md).
@@ -263,7 +235,7 @@ Shipped grants:
 | `kavemouth/dm/watch` | `full` | `place_graph` `kavemouth/region` | Aldwin | `packages/spellkave-adventure-kavemouth/fixtures/adventure/cast/npcs/aldwin.toml` |
 | `kavemouth/dm/seat` | `full` | none | Aldwin | same file; an empty `extent_ref` widens nothing, so this grant is a marker checked by an affordance's `gate_predicate` |
 
-`core/world_admin` and
+`garden/world_admin` and
 `kavemouth/dm/seat` sound like privileges, but the server never checks them
 by name. Bundles use them in DSL predicates, like any ordinary capability.
 
@@ -273,7 +245,7 @@ Define an action, affordance, outcome and consequence using the existing place
 niche. Its fixed frame write is `OpenSession { session_def_id = "bundle/session" }`;
 the definition must resolve inside the template's dependency closure. Grant
 `frontier.open_session` through a role binding on the caller's own presence.
-The standard `dm` role includes it; granting a role remains an authoring operation.
+An authored DM role may include it; granting a role remains an authoring operation.
 
 The manipulate argument `participant_entity_ids` enrolls 1–64 distinct runtime
 actor-body ids. The SDK accepts safe integers or decimal strings; Rust CLI JSON

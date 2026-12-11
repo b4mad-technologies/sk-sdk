@@ -2331,6 +2331,42 @@
 			},
 			"reason": "Read tools name their read source 'source': spellkave_query, spellkave_map_graph and spellkave_explain rename 'target' to 'source' with the same values.",
 			"acknowledgedAt": "2026-12-10T22:54:14.513Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.effect.anyOf",
+			"fromDigest": {
+				"sha256": "1e97afd1796783af69e34134b48f01891039a5ae21da67e26a5aafd7be3506fa",
+				"summary": "9-item array, 4357 bytes",
+				"variants": [
+					"primitive: \"ModifyResource\"",
+					"primitive: \"Spawn\"",
+					"primitive: \"Inscribe\"",
+					"primitive: \"ApplyStatus\"",
+					"primitive: \"RemoveCondition\"",
+					"primitive: \"EnvState\"",
+					"primitive: \"OutcomeGraph\"",
+					"primitive: \"ScheduledZone\"",
+					"primitive: \"Clock\""
+				]
+			},
+			"toDigest": {
+				"sha256": "50e42ae49284c050872d9758ba49ad2e347165cf040f2ecd5ebe01a954db5924",
+				"summary": "9-item array, 4136 bytes",
+				"variants": [
+					"primitive: \"ModifyResource\"",
+					"primitive: \"Spawn\"",
+					"primitive: \"Inscribe\"",
+					"primitive: \"ApplyStatus\"",
+					"primitive: \"RemoveCondition\"",
+					"primitive: \"EnvState\"",
+					"primitive: \"OutcomeGraph\"",
+					"primitive: \"ScheduledZone\"",
+					"primitive: \"Clock\""
+				]
+			},
+			"reason": "Accept bundle-owned area shape IDs instead of a fixed core content enumeration; callers must supply an authored NodeBall or Sphere definition. The radius field and existing IDs remain valid when their definitions are present.",
+			"acknowledgedAt": "2026-12-11T12:31:46.119Z"
 		}
 	]
 }

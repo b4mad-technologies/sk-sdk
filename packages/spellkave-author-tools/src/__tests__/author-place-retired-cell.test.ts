@@ -3,7 +3,8 @@ import { inspectManifest } from "@spellkave/world-manifest";
 import { Value } from "typebox/value";
 import { describe, expect, it } from "vitest";
 import type { AuthorWorkspace } from "../authoring";
-import { authorPlaceToolDef } from "../authoring-verbs";
+import { createSpatialFixtureBoundTools } from "./helpers/authoring";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 
 describe("author_place epoch-3 node positioning", () => {
 	function workspace() {
@@ -26,12 +27,12 @@ describe("author_place epoch-3 node positioning", () => {
 
 	it("keeps graph placement from origin_cell_res10 and node x/y", async () => {
 		const ws = workspace();
-		await authorPlaceToolDef.run({ workspace: ws }, {
+		await createSpatialFixtureBoundTools({ workspace: ws }, { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }).find(t => t.name === "spellkave_author_place")!.execute("graph-placement", {
 			bundle: "geo",
 			origin_cell_res10: "622051492129996799",
 			nodes: [{ id: "geo/map/a", x: 12, y: 34 }],
 			edges: [],
-		}, "graph-placement");
+		});
 		const manifest = inspectManifest(ws.readToml() ?? "").manifest as Record<
 			string, Array<Record<string, unknown>>
 		>;

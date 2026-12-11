@@ -1,5 +1,7 @@
 # Offline rule evaluation bench (`spellkave_eval` / `sk eval`)
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 <!-- Budget: ≤300 lines. Entry point for offline formula and rule benching. -->
 
 The offline rule evaluation bench lets authors test Spellkave DSL expressions
@@ -215,66 +217,14 @@ Keep two constraints in mind when reading live act evaluation records:
 1. **Client matching by arrival window:** The client matches an act receipt to a server evaluation row by the acting subject and baseline arrivals (rows absent before the act). When a body dispatches multiple acts in rapid succession, check `created_at_tick` on the returned record to confirm which act the record belongs to.
 2. **Body ownership scoping:** `spellkave_self_states` queries only records owned by the connected actor's body (`owner_body_entity_id == actor.entity_id`). An evaluation failure row written with owner body 0 (such as a pre-actor system-level rejection before body resolution) or belonging to another actor is not returned by the lookup (`matched: 0`).
 
-### Recorded live node run (hands-on verification)
+### Verify your authored movement policy
 
-The entire rule diagnosis, offline reproduction, repair, and re-verification loop runs over published surfaces without SQL queries, server logs, or kernel source inspection:
+Start with [your first place](first-place.md). After applying your own walk
+policy, inspect the player's actual capabilities and the edge's resolved
+movement default. Evaluate the exact authored predicate with the observed
+facts, then attempt the move and inspect its `provenance_id`. No traversal
+policy is installed by publishing a world.
 
-1. **Refused act receipt:**
-   The player attempts to traverse exit `s:exit:1`:
-   ```bash
-   sk move --handle s:exit:1 --rev <rev>
-   ```
-   The server rejects the move. The receipt carries the evaluation id:
-   ```json
-   {"status":"dispatched","verb_class":"movement","handle":"s:exit:1","outcome":"rejected","provenance_id":"r_move:1:3"}
-   ```
-
-2. **Single record query (`provenance_id` lookup):**
-   ```bash
-   sk self_states --kind evaluation --provenance-id r_move:1:3 --format jsonl
-   ```
-   Returns 512 bytes with the exact failure details:
-   ```json
-   {"kind":"tool_result","tool":"spellkave_self_states","ok":true,"details":{"listing":"paginated","shown":1,"matched":1,"truncated":false,"next_cursor":null,"rev":"u2-irew8w","items":[{"provenance_id":"r_move:1:3","created_at_tick":1,"status":"Failed","subject_id":"1","selected_template_ids":[],"draws":[],"record_kind":"Affordance","failure_kind":"predicate_no_longer_holds","failure_detail":"affordance_template=core/affordance/traverse_known_threshold;mode=;predicate_source=canonical(template=core/affordance/traverse_known_threshold,root_node_id=4,nodes=4);span=unavailable;predicate_value=false"}]}}
-   ```
-
-3. **Level A offline reproduction:**
-   Reproduce the failing predicate with `sk eval` and the actor/target facts:
-   ```bash
-   sk eval 'actor.has_capability("core/walk") && target.has_niche("core/passable_portal") && actor.has_capability("core/fly")' \
-     --kind predicate \
-     --facts '{"actor":{"capabilities":["core/walk"]},"target":{"niches":["core/passable_portal"]}}' \
-     --format jsonl
-   ```
-   Returns 565 bytes with the full AST trace pinpointing node #3 (`HasCapability` for `core/fly` at span 112..113 returning `false`):
-   ```json
-   {"kind":"tool_result","tool":"spellkave_eval","ok":true,"details":{"ok":true,"value":{"type":"Bool","value":false},"draws":[],"trace":[{"node_id":1,"operator":"HasCapability","depth":2,"span":{"start":32,"end":33},"scope":[],"value":{"type":"Bool","value":true},"error":null,"table_entries":null},{"node_id":2,"operator":"HasNiche","depth":2,"span":{"start":76,"end":77},"scope":[],"value":{"type":"Bool","value":true},"error":null,"table_entries":null},{"node_id":3,"operator":"HasCapability","depth":2,"span":{"start":112,"end":113},"scope":[],"value":{"type":"Bool","value":false},"error":null,"table_entries":null},{"node_id":4,"operator":"And","depth":1,"span":{"start":0,"end":113},"scope":[],"value":{"type":"Bool","value":false},"error":null,"table_entries":null}]}}
-   ```
-
-4. **Apply rule correction:**
-   The author edits `base/affordances.toml` to remove the unmeetable fly capability and sends the change:
-   ```bash
-   sk apply -k packages/spellkave-mechanics/fixtures/core
-   ```
-   The node configures `core/affordance/traverse_known_threshold` live.
-
-5. **Repeat act:**
-   The player attempts to traverse exit `s:exit:1` again:
-   ```bash
-   sk move --handle s:exit:1 --rev <rev>
-   ```
-   The server accepts the move. The receipt returns:
-   ```json
-   {"status":"dispatched","verb_class":"movement","handle":"s:exit:1","outcome":"accepted","provenance_id":"r_move:1:4"}
-   ```
-
-6. **Verify accepting evaluation record:**
-   ```bash
-   sk self_states --kind evaluation --provenance-id r_move:1:4 --format jsonl
-   ```
-   Returns 641 bytes confirming resolution:
-   ```json
-   {"kind":"tool_result","tool":"spellkave_self_states","ok":true,"details":{"listing":"paginated","shown":1,"matched":1,"truncated":false,"next_cursor":null,"rev":"u2-1ms0gw8","items":[{"provenance_id":"r_move:1:4","created_at_tick":1,"status":"Succeeded","subject_id":"1","selected_template_ids":["core/affordance/traverse_known_threshold","core/move_outcome","place_edge:1","selection_path:index[niche_id=core/passable_portal]","precondition:address_validity","precondition:target_existence","precondition:reachability","traversal_affordance:core/affordance/traverse_known_threshold","precondition:attachment_presence","precondition:visibility"],"draws":[],"record_kind":"Affordance","expression_ids":["core/affordance/traverse_known_threshold:predicate","core/move_outcome:outcome"]}]}}
-   ```
-
-**Operational cost:** 6 CLI tool calls, 1,718 total JSONL response bytes across evaluation/eval payloads, 0 raw SQL queries, 0 server log greps, and 0 kernel source reads.
+Use a disposable local target for file checks and a caller-owned session for
+play. A successful offline evaluation checks the supplied facts, not a live
+capability grant or traversal result.

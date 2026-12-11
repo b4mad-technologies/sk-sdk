@@ -1,5 +1,7 @@
 # An item-scoped place niche needs a `spatial_niche_attachment` (or `provider = "entity"`), however the manipulate ref is built
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 (The RH*/WE*/CC* worked examples on this page come from the retired
 Phandelver bundle and its walkthrough, deleted 2026-08-14; the rules still hold.)
 
@@ -77,7 +79,7 @@ a given action class does not refill from world-clock ticks alone** (WE9;
 turn advance plus lazy window reset in the budget gate): session turn
 advance is the practical refill path for combat-shaped channels. A plain
 retry loop of `hero.manipulate(...)` with no `sessionOpen` typically lands
-exactly ONE `core/action_class/primary` action — subsequent calls reject
+exactly ONE `garden/action_class/primary` action — subsequent calls reject
 `action_budget_exhausted`; `advanceScene`/`manualTick` advance the WORLD
 clock, not a session's turn. Beats needing more than one attack against the
 same target should wrap the fight in a `combat_grid` session and drive

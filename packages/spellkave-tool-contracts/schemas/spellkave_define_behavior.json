@@ -180,51 +180,26 @@
 							"x-source": "derived"
 						},
 						"shape": {
-							"anyOf": [
-								{
-									"type": "object",
-									"required": [
-										"id",
-										"radius"
-									],
-									"properties": {
-										"id": {
-											"type": "string",
-											"const": "core/area/node_ball",
-											"x-source": "derived"
-										},
-										"radius": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Place-graph hops from the caster's node; 0 is the caster's node only.",
-											"x-source": "derived"
-										}
-									},
-									"additionalProperties": false
-								},
-								{
-									"type": "object",
-									"required": [
-										"id",
-										"radius"
-									],
-									"properties": {
-										"id": {
-											"type": "string",
-											"const": "core/area/sphere",
-											"x-source": "derived"
-										},
-										"radius": {
-											"type": "number",
-											"minimum": 0,
-											"description": "Radius in metres around the caster.",
-											"x-source": "derived"
-										}
-									},
-									"additionalProperties": false
-								}
+							"type": "object",
+							"required": [
+								"id",
+								"radius"
 							],
-							"description": "Area around the caster: every actor inside that passes `per_target_gate` gets the write. Omit for one target. Other area shapes need spellkave_write_rows.",
+							"properties": {
+								"id": {
+									"type": "string",
+									"description": "Authored area_shape_definitions id with geometry NodeBall or Sphere.",
+									"x-source": "derived"
+								},
+								"radius": {
+									"type": "number",
+									"minimum": 0,
+									"description": "NodeBall: whole graph hops; Sphere: metres. Define the shape first.",
+									"x-source": "derived"
+								}
+							},
+							"additionalProperties": false,
+							"description": "Area around the caster, filtered by per_target_gate. Omit for one target.",
 							"x-source": "derived"
 						},
 						"per_target_gate": {

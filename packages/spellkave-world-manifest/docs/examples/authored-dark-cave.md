@@ -1,19 +1,18 @@
 # Example - author a dark cave passage
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 How to seed ambient state on a passage from TOML and make traversal and
 manipulation read it through authored predicates. The complete manifest form is
 [`authored-dark-cave.toml`](./authored-dark-cave.toml).
 
-The example declares `depends_on = ["core"]`: its `core/walk` and
-`core/inspect` capabilities come from the mechanics core fixture, rather than
-the kernel bootstrap vocabulary. The generator resolves that fixture through
-a local author target while keeping only the example's own rows in the output.
-For file validation, supply the dependency explicitly:
+The manifest declares `depends_on = []` and contains its own spatial and
+behavior vocabulary. Validate it without any preloaded bundle:
 
 ```bash
-sk validate packages/spellkave-world-manifest/docs/examples/authored-dark-cave.toml \
-  --dep packages/spellkave-mechanics/fixtures/core/manifest.toml
+sk validate packages/spellkave-world-manifest/docs/examples/authored-dark-cave.toml
 ```
+
 
 This is useful for cave darkness, smoke, noise, or other environmental facts
 that should exist as world state before any reducer writes them at runtime.
@@ -83,17 +82,17 @@ affordance_template_id = "authored_dark_cave/affordance/traverse_dark_passage"
 [[affordance_templates]]
 template_id = "authored_dark_cave/affordance/traverse_dark_passage"
 bundle_id = "authored_dark_cave"
-niche_id = "core/passable_portal"
-capability_id = "core/walk"
+niche_id = "authored_dark_cave/passable_portal"
+capability_id = "authored_dark_cave/walk"
 display_name = "Traverse Dark Passage"
-predicate_source = "actor.has_capability(\"core/walk\") && target.has_niche(\"core/passable_portal\") && target.state(\"authored_dark_cave/ambient_darkness\") == false || actor.has_capability(\"core/walk\") && target.has_niche(\"core/passable_portal\") && actor.has_capability(\"authored_dark_cave/counter/darkvision\")"
-outcome_template_id = "core/move_outcome"
+predicate_source = "actor.has_capability(\"authored_dark_cave/walk\") && target.has_niche(\"authored_dark_cave/passable_portal\") && target.state(\"authored_dark_cave/ambient_darkness\") == false || actor.has_capability(\"authored_dark_cave/walk\") && target.has_niche(\"authored_dark_cave/passable_portal\") && actor.has_capability(\"authored_dark_cave/counter/darkvision\")"
+outcome_template_id = "authored_dark_cave/move_outcome"
 ```
 
 ## The manipulation predicate
 
 The same state value can gate a node-targeted manipulation affordance. This
-fixture anchors a custom focus niche to the dark passage and overrides the core
+fixture anchors a custom focus niche to the dark passage and defines its own
 inspect outcome with an authored predicate that allows inspection only when the
 actor has the counter-capability or the node's darkness reads false.
 
@@ -107,10 +106,10 @@ niche_id = "authored_dark_cave/dark_passage_focus"
 template_id = "authored_dark_cave/affordance/inspect_dark_passage"
 bundle_id = "authored_dark_cave"
 niche_id = "authored_dark_cave/dark_passage_focus"
-capability_id = "core/inspect"
+capability_id = "authored_dark_cave/inspect"
 display_name = "Inspect Dark Passage"
-predicate_source = "actor.has_capability(\"core/inspect\") && target.has_niche(\"authored_dark_cave/dark_passage_focus\") && target.state(\"authored_dark_cave/ambient_darkness\") == false || actor.has_capability(\"core/inspect\") && target.has_niche(\"authored_dark_cave/dark_passage_focus\") && actor.has_capability(\"authored_dark_cave/counter/darkvision\")"
-outcome_template_id = "core/inspect/outcome"
+predicate_source = "actor.has_capability(\"authored_dark_cave/inspect\") && target.has_niche(\"authored_dark_cave/dark_passage_focus\") && target.state(\"authored_dark_cave/ambient_darkness\") == false || actor.has_capability(\"authored_dark_cave/inspect\") && target.has_niche(\"authored_dark_cave/dark_passage_focus\") && actor.has_capability(\"authored_dark_cave/counter/darkvision\")"
+outcome_template_id = "authored_dark_cave/inspect/outcome"
 ```
 
 This example does not make darkness affect perception or fog of war. Those
@@ -140,14 +139,14 @@ description = "Magical darkness that decays 5 ticks after it was last refreshed.
 [[affordance_templates]]
 template_id = "authored_dark_cave/affordance/traverse_decaying_passage"
 bundle_id = "authored_dark_cave"
-niche_id = "core/passable_portal"
-capability_id = "core/walk"
+niche_id = "authored_dark_cave/passable_portal"
+capability_id = "authored_dark_cave/walk"
 display_name = "Traverse Decaying-Dark Passage"
 # Allow when: not dark, OR the dark has decayed (age beyond the 5-tick TTL),
 # OR the actor has darkvision. Blocks only while the dark is still fresh.
-predicate_source = "actor.has_capability(\"core/walk\") && target.has_niche(\"core/passable_portal\") && target.state(\"authored_dark_cave/decaying_darkness\") == false || actor.has_capability(\"core/walk\") && target.has_niche(\"core/passable_portal\") && world.tick - target.stat(\"authored_dark_cave/decaying_darkness@updated_tick\") > 5 || actor.has_capability(\"core/walk\") && target.has_niche(\"core/passable_portal\") && actor.has_capability(\"authored_dark_cave/counter/darkvision\")"
+predicate_source = "actor.has_capability(\"authored_dark_cave/walk\") && target.has_niche(\"authored_dark_cave/passable_portal\") && target.state(\"authored_dark_cave/decaying_darkness\") == false || actor.has_capability(\"authored_dark_cave/walk\") && target.has_niche(\"authored_dark_cave/passable_portal\") && world.tick - target.stat(\"authored_dark_cave/decaying_darkness@updated_tick\") > 5 || actor.has_capability(\"authored_dark_cave/walk\") && target.has_niche(\"authored_dark_cave/passable_portal\") && actor.has_capability(\"authored_dark_cave/counter/darkvision\")"
 accepts_global_storm = true
-outcome_template_id = "core/move_outcome"
+outcome_template_id = "authored_dark_cave/move_outcome"
 ```
 
 Two things to note. `freshness_rule` is documentation of intent for the author —

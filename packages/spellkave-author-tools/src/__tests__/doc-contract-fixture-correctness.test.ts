@@ -102,7 +102,7 @@ describe("fixture-correctness.md — R1: cross-bundle scope ref (MF-VAL-214)", (
 		const writeRows = toolByName(context, "spellkave_write_rows");
 
 		// Bundle A defines a capability. Bundle B (a SEPARATE write_rows bundle,
-		// auto-scaffolded with depends_on=["core"] only — never "probe_a") defines
+		// auto-scaffolded with depends_on=[] — never "probe_a") defines
 		// an entity and then tries to seed an initial capability pointing at A's.
 		const capSeed = await writeRows.execute("seed-cap", {
 			bundle: "probe_a",
@@ -638,6 +638,8 @@ describe("fixture-correctness.md — S4: cross-niche stochastic affordance overl
 		const context = contextWith({ workspace });
 		const writeRows = toolByName(context, "spellkave_write_rows");
 
+		await writeRows.execute("seed-noop", { bundle: "probe", kind: "consequence_templates", rows: [{ template_id: "probe/noop", bundle_id: "probe" }] });
+		await writeRows.execute("seed-action", { bundle: "probe", kind: "action_definitions", rows: [{ action_id: "probe/strike", bundle_id: "probe", display_name: "Strike", required_capability: "", on_success: "probe/noop" }] });
 		const outcomeSeed = await writeRows.execute("seed-outcomes", {
 			bundle: "probe",
 			kind: "outcome_templates",

@@ -1,23 +1,22 @@
 # Example — communicate with a co-located actor
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 Teaching: `sk describe <herald>` shows the placed actor the speech affordance targets; `sk inspect` shows this example file.
 
 How to make the player able to **address another actor** with a speech act
-(the core `core/assert` communicate primitive). The complete manifest form is
+(the authored communicate primitive). The complete manifest form is
 [`communicate-with-actor.toml`](./communicate-with-actor.toml). For the
 opposite case — a speech act with no addressee at all — see
 ["The addressee-less case"](#the-addressee-less-case-no-target-at-all) below.
 
-The example declares `depends_on = ["core"]`: `core/communicate` comes from
-the mechanics core fixture, rather than the kernel bootstrap vocabulary.
-The generator resolves that fixture through a local author target while
-keeping only the example's own rows in the output. For file validation,
-supply the dependency explicitly:
+The manifest declares `depends_on = []` and contains its own spatial and
+behavior vocabulary. Validate it without any preloaded bundle:
 
 ```bash
-sk validate packages/spellkave-world-manifest/docs/examples/communicate-with-actor.toml \
-  --dep packages/spellkave-mechanics/fixtures/core/manifest.toml
+sk validate packages/spellkave-world-manifest/docs/examples/communicate-with-actor.toml
 ```
+
 
 This example also corrects a common misreading: people conclude
 "actor-to-actor communicate is a substrate gap." It is not — the affordance
@@ -64,7 +63,7 @@ example the player's cache is still the pre-NPC one.
 
 Any normal game action by the player re-touches the player and its co-located
 neighbours and refreshes the cache. Standing on `communicate_with_actor/green`
-(the node this example authors) and taking any act is enough; core no longer
+(the node this example authors) and taking any act is enough; the world does not
 ships a village graph to step off and back onto.
 
 > This re-touch-on-bundle-apply asymmetry is the only real substrate nuance
@@ -74,24 +73,24 @@ ships a village graph to step off and back onto.
 
 A materialised communicate affordance carries **`action_id = ""`** and is keyed
 by `interaction_descriptor` (the typed `communication_speech_act_id` wins in
-`resolve_typed_descriptor`). Querying `action_id = 'core/assert'` finds only
+`resolve_typed_descriptor`). Querying `action_id = 'communicate_with_actor/assert'` finds only
 *manipulate*-stamped rows (carried/equipped items) and **cannot see** a
 communicate-against-actor row at all — a false negative. Query the descriptor:
 
 ```bash
 # WRONG — misses communicate rows
 just sql "SELECT target_entity_id FROM affordance
-  WHERE perceiver_entity_id = <player_id> AND action_id = 'core/assert'"
+  WHERE perceiver_entity_id = <player_id> AND action_id = 'communicate_with_actor/assert'"
 
 # RIGHT — finds co-located item AND actor communicate targets
 just sql "SELECT target_entity_id, action_id, interaction_descriptor FROM affordance
   WHERE perceiver_entity_id = <player_id>
-    AND interaction_descriptor = 'communication.speech_act=core/assert'"
+    AND interaction_descriptor = 'communication.speech_act=communicate_with_actor/assert'"
 ```
 
 ## End-to-end proof
 
-Use a disposable world with the core baseline and
+Use a disposable world with your authored dependencies and
 [`communicate-with-actor.toml`](./communicate-with-actor.toml) loaded. Configure
 its connection through a standard named profile; see
 [connection resolution](../../../../docs/guides/run-and-test/cli-workflows.md#connection-resolution).
@@ -103,33 +102,33 @@ world. Substitute the profile's `connection.url` for `<url>` in raw client calls
 # resolve ids (herald is the npc this example authors at communicate_with_actor/green)
 just sql "SELECT entity_id, name, kind FROM entity WHERE name = 'Village Herald'"   # → e.g. 12, npc
 
-# Put YOUR player on communicate_with_actor/green (core no longer ships a
+# Put YOUR player on communicate_with_actor/green (the world does not ships a
 # default player or village). Any act there refreshes the cache (see requirement 2).
 
 # the player now PERCEIVES a communicate affordance targeting the herald
 just sql "SELECT target_entity_id, action_id, interaction_descriptor FROM affordance
   WHERE perceiver_entity_id = <player_id>
-    AND interaction_descriptor = 'communication.speech_act=core/assert'"
+    AND interaction_descriptor = 'communication.speech_act=communicate_with_actor/assert'"
 #  target_entity_id | action_id | interaction_descriptor
 # ------------------+-----------+----------------------------------------
-#  9                | ""        | "communication.speech_act=core/assert"   ← a co-located item
-#  12               | ""        | "communication.speech_act=core/assert"   ← the Village Herald (npc)
+#  9                | ""        | "communication.speech_act=communicate_with_actor/assert"   ← a co-located item
+#  12               | ""        | "communication.speech_act=communicate_with_actor/assert"   ← the Village Herald (npc)
 
 # and can EXECUTE the speech act against the actor
-spellkave --url <url> intent manipulate <player_id> 12 core/assert
+spellkave --url <url> intent manipulate <player_id> 12 communicate_with_actor/assert
 # {"reducer":"r_manipulate","status":"ok"}
 spellkave --url <url> events 3 --kind layer2
-# layer2:apply_consequence  consequence_template 'core/assert/success' Applied
-# layer2:frame              frame_action: action_id='core/assert' outcome=Resolved terminal=true
+# layer2:apply_consequence  consequence_template 'communicate_with_actor/assert/success' Applied
+# layer2:frame              frame_action: action_id='communicate_with_actor/assert' outcome=Resolved terminal=true
 ```
 
-The `r_manipulate` call resolves and applies `core/assert/success` against the
+The `r_manipulate` call resolves and applies `communicate_with_actor/assert/success` against the
 NPC — the directed speech act lands and resolves, end to end. The raw
 `spellkave` client receives the selected world URL explicitly through `--url`.
 
 ## Receiver side — the addressed actor currently perceives nothing
 
-Targeting and executing the speech act works, but `core/assert/success` is a
+Targeting and executing the speech act works, but `communicate_with_actor/assert/success` is a
 **no-op consequence**: `effect_refs_csv = ""`, `traces_json = "[]"`, no
 `[[consequence_frame_writes]]`. It resolves and emits an out-of-world event
 (`layer2:apply_consequence` / `layer2:frame`) but writes **nothing in-world** —
@@ -138,8 +137,8 @@ artifact telling it that it was addressed.
 
 Giving communication a receiver-visible effect is **authoring**, not a substrate
 change: have the assert consequence `Inscribe` a trace (the same mechanism
-`core/pickup/success` uses for `handled_item`), then let the addressed actor
-read it through a trace-gated affordance (the shape of `core/trace/read`, which
+`communicate_with_actor/pickup/success` uses for `handled_item`), then let the addressed actor
+read it through a trace-gated affordance (the shape of `communicate_with_actor/trace/read`, which
 materialises only once a trace exists at the node).
 
 For directed speech, anchor that trace at the Herald's current place
@@ -157,7 +156,7 @@ co-location perception, so bystanders overheard it either
 way), and it made the trace pile up ON the Herald and travel with him: a
 hero walked into a tavern and perceived an entire earlier
 conversation, raw internal tokens included, because the NPC it had been
-addressed to was standing there. The core `core/assert` primitive ships empty
+addressed to was standing there. The authored communication primitive ships empty
 on purpose — the surface is there; the spoken content is left to authors.
 
 ## The addressee-less case: no target at all
@@ -166,7 +165,7 @@ Everything above assumes the speech act names *someone* — the affordance
 materialiser admits every co-located grounded entity as a candidate target,
 exactly like a manipulate action would. That is the right shape whenever the
 niche a communicate template authors is **entity-provided** (the default
-`niche_definitions` `provider`, or omitted entirely, as `core/assert`'s and
+`niche_definitions` `provider`, or omitted entirely, as `communicate_with_actor/assert`'s and
 this example's own `communicate_with_actor/herald` niche both are).
 
 It is the *wrong* shape for a plain, addressee-less shout — "just say

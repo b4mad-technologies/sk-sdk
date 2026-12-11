@@ -7,7 +7,7 @@ import { inspectManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
 import type { AuthorToolContext } from "../authoring";
-import { createAuthorFacingBoundTools } from "./helpers/authoring";
+import { createSpatialFixtureBoundTools } from "./helpers/authoring";
 
 const invocation = () => ({ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
 
@@ -38,7 +38,7 @@ function setup(target?: AuthorTarget) {
 			return "<memory>";
 		},
 	};
-	const tools = createAuthorFacingBoundTools({ workspace, target }, invocation());
+	const tools = createSpatialFixtureBoundTools({ workspace, target }, invocation());
 	const call = async (name: string, args: object) =>
 		(await tools.find((tool) => tool.name === name)!.execute(`call-${name}`, args as never)).details as Details;
 	const rows = (kind: string) =>
@@ -436,7 +436,7 @@ describe("spellkave_define_session writes what its text states", () => {
 				legal_moves_csv: "w/none",
 				initial_state: "{",
 				stakes_required: "x",
-				combat_grid_blueprint_id: "w/none",
+
 			}),
 		).toMatchObject({ ok: true, diagnostics: [] });
 	});
@@ -497,10 +497,10 @@ const targetHolding = (source: ReturnType<typeof setup>, kind: AuthorTarget["kin
 });
 
 describe("shared texts of the rule-definition tools", () => {
-	it("a first write to a new bundle adds its header with depends_on ['core'] and counts it in rows_added", async () => {
+	it("a first write to a new bundle adds its header with depends_on [] and counts it in rows_added", async () => {
 		const { call, rows } = setup();
 		expect(await call("spellkave_define_session", { bundle: "w", id: "s" })).toMatchObject({ ok: true, rows_added: 2 });
-		expect(rows("bundles")).toMatchObject([{ bundle_id: "w", depends_on: ["core"], tag_prefixes: [{ prefix: "w" }] }]);
+		expect(rows("bundles")).toMatchObject([{ bundle_id: "w", depends_on: [], tag_prefixes: [{ prefix: "w" }] }]);
 		expect(await call("spellkave_define_session", { bundle: "w", id: "t" })).toMatchObject({ ok: true, rows_added: 1 });
 	});
 
@@ -516,7 +516,7 @@ describe("shared texts of the rule-definition tools", () => {
 
 	it("a header from spellkave_define_bundle declares no tag namespace", async () => {
 		const { call, codes } = setup();
-		await call("spellkave_define_bundle", { bundle_id: "w", depends_on: ["core"] });
+		await call("spellkave_define_bundle", { bundle_id: "w", depends_on: [] });
 		const own = await call("spellkave_define_condition", { bundle: "w", id: "c", tags: ["w.x"] });
 		expect(own.ok).toBe(true);
 		expect(codes(own)).toEqual(["warning:MF-VAL-298"]);

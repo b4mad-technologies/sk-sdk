@@ -35,7 +35,7 @@
 			},
 			"predicate_source": {
 				"type": "string",
-				"description": "Bool DSL condition on the affordance, e.g. \"actor.has_capability('core/walk')\"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why."
+				"description": "Bool DSL condition on the affordance, e.g. \"actor.has_capability('garden/walk')\"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why."
 			},
 			"accepts_global_storm": {
 				"type": "boolean",

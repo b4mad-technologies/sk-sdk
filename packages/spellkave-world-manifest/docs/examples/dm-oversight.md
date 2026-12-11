@@ -12,7 +12,7 @@ resolve it. Those authored fields are the whole feature.
 ## The oversight grant
 
 The load-bearing row. `extent_ref` names a `place_graph_id` and
-`extent_kind_ref = "place_graph"` selects the core place-graph resolver; the body
+`extent_kind_ref = "place_graph"` selects the world's built-in place-graph resolver; the body
 holding this grant now sees the `Hidden` rows of every body located in that
 place graph.
 

@@ -133,7 +133,7 @@ it("preserves reviewed diagnostics until an explicit update and never updates in
 		const expected = readFileSync(output, "utf8");
 		const golden = join(
 			fixture,
-			"packages/spellkave-world-manifest/docs/examples/authored-dark-cave.diagnostics.json",
+			"packages/spellkave-world-manifest/docs/examples/damage-type-routing.diagnostics.json",
 		);
 		const reviewed = readFileSync(golden, "utf8");
 		writeFileSync(golden, "[]\n");

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_bundle",
 	"label": "Define Bundle",
-	"description": "Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on ['core']; use this tool for other values, such as depends_on [] for a bundle that does not build on core. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.",
+	"description": "Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. Most write tools add a default header for their bundle when the scratch workspace has none, with depends_on []; use this tool to name dependencies and spatial defaults. It does not change which bundle later writes go to. Only fatal validation findings block the save. The answer reports ok, rows_added, bundle, rows_replaced when above zero, and diagnostics.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -18,7 +18,7 @@
 				"items": {
 					"type": "string"
 				},
-				"description": "Bundle ids this bundle depends on, e.g. ['core']; [] for none. Required: this call has no default."
+				"description": "Bundle ids this bundle depends on, e.g. ['terrain']; [] for none. Required: this call has no default."
 			},
 			"display_name": {
 				"type": "string",
@@ -38,11 +38,11 @@
 			},
 			"default_extent_shape_id": {
 				"type": "string",
-				"description": "Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'core/area/cube'. Without it, every place node of the bundle needs its own extent."
+				"description": "Area shape a place node of this bundle takes when it names no extent of its own, e.g. 'garden/area/cube'. Without it, every place node of the bundle needs its own extent."
 			},
 			"default_extent_params_json": {
 				"type": "string",
-				"description": "Parameters for default_extent_shape_id as a JSON string, e.g. '{\"extent_m\": 9}' for 'core/area/cube'."
+				"description": "Parameters for default_extent_shape_id as a JSON string, e.g. '{\"extent_m\": 9}' for 'garden/area/cube'."
 			}
 		},
 		"additionalProperties": false

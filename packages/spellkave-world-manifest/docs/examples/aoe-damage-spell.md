@@ -1,5 +1,7 @@
 # Worked example — an area-of-effect damage spell
 
+Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+
 Companion to [`aoe-damage-spell.toml`](./aoe-damage-spell.toml). The TOML is a
 complete, self-contained bundle that validates clean
 (`spellkave validate` / `check-refs` → `0 fatal`). This note explains the two
@@ -17,7 +19,7 @@ The whole effect is one `consequence_frame_writes` row:
 ```toml
 frame_write = { ForEachActorInRadius = {
   center_ref       = "ActorSpatialRef",          # centre on the caster's node
-  shape_id         = "core/area/node_ball",      # topological AoE shape
+  shape_id         = "aoe_blast/area/node_ball",      # topological AoE shape
   shape_params_json = '{"ball_radius": 0}',      # 0 = same node only
   predicate_source = "d20 < 13",                  # per-target DEX save DC 13
   body = [ { ModifyResource = {                   # run once per FAILED-save actor
@@ -55,15 +57,15 @@ resource lint. Before that, an AoE damage row admitted but did nothing.
 
 ### Two area shapes
 
-- **`core/area/node_ball`** (used here) is *topological*: centre node plus all
+- **`aoe_blast/area/node_ball`** (used here) is *topological*: centre node plus all
   nodes within `ball_radius` graph-edges. `ball_radius: 0` means "same node".
   Works on any graph, metric or not — the safe default.
-- **`core/area/sphere`** is *metric*: `{"radius_m": 5.0}` reads each node's
+- **`aoe_blast/area/sphere`** is *metric*: `{"radius_m": 5.0}` reads each node's
   `pos_x`/`pos_y`. Use it only when your nodes carry real positions (as in the
   SRD Acid Splash row, `world-fixtures/srd/base/spell-actions.toml`).
 
 The full shape vocabulary (`sphere`, `cone`, `line`, `cube`, `node_ball`) is
-authored in `world-fixtures/core/base/spatial.toml` as `area_shape_definition`
+authored in `world-fixtures/aoe_blast/base/spatial.toml` as `area_shape_definition`
 rows.
 
 ## The resource lint — why `resource_definitions` is mandatory
@@ -102,7 +104,7 @@ kernel gained one content-neutral `cond` op and no save/damage concept.
 ## Apply it against a live node
 
 ```bash
-just wipe && just seed                       # core baseline
+sk validate path/to/your/manifest.toml --bundle
 just seed world-fixtures/<copy-of-this>      # layer the bundle on top
 ```
 

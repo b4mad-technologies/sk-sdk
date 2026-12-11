@@ -1,5 +1,7 @@
 # Interaction DSL And World Authoring
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 Spellkave authoring is declarative. A bundle defines durable world rows; clients
 and reducers turn those rows into runtime interaction.
 
@@ -142,11 +144,11 @@ The `affordance_template` supplies the predicate and outcome:
 [[affordance_templates]]
 template_id = "my_bundle/traverse"
 bundle_id = "my_bundle"
-niche_id = "core/traversable_edge"
-capability_id = "core/walk"
+niche_id = "garden/traversable_edge"
+capability_id = "garden/walk"
 display_name = "Traverse"
-predicate_source = "actor.has_capability(\"core/walk\")"
-outcome_template_id = "core/traversal/move_outcome"
+predicate_source = "actor.has_capability(\"garden/walk\")"
+outcome_template_id = "garden/traversal/move_outcome"
 ```
 
 Traversal predicate tables are gone; attach normal affordance templates to
@@ -242,7 +244,7 @@ distance to the node the mover just **left**, and to the mover's
 **destination**, both in millimeters. The distance uses the grid's authored
 metric shape (`cell_distance_mm` in
 the world API, 1 cell = 1524 mm):
-Chebyshev on a blueprint that authors `core/metric/chebyshev` (the SRD one),
+Chebyshev on a blueprint that authors `garden/metric/chebyshev` (the SRD one),
 Euclidean on a blueprint that resolves to Euclidean. Subject roles in that evaluation:
 `actor` is the candidate reactor, `target` is the mover (the mover's live
 capability grants are folded under `target`, so `target.has_capability(...)`
@@ -427,7 +429,7 @@ Use this with a normal edge affordance predicate:
 
 <!-- snippet: darkness-gated-predicate -->
 ```toml
-predicate_source = "actor.has_capability(\"core/walk\") && target.has_niche(\"core/passable_portal\") && target.state(\"my_bundle/darkness\") == false || actor.has_capability(\"my_bundle/darkvision\")"
+predicate_source = "actor.has_capability(\"garden/walk\") && target.has_niche(\"garden/passable_portal\") && target.state(\"my_bundle/darkness\") == false || actor.has_capability(\"my_bundle/darkvision\")"
 ```
 
 If the same spell should also affect node-targeted manipulation, add a separate
@@ -463,10 +465,10 @@ ordinary `target.stat("<id>@from_node")` grammar:
 ```toml
 [[affordance_templates]]
 template_id = "my_bundle/affordance/step"
-niche_id = "core/passable_portal"
-capability_id = "core/walk"
-outcome_template_id = "core/traversal/move_outcome"
-predicate_source = "actor.has_capability(\"core/walk\")"
+niche_id = "garden/passable_portal"
+capability_id = "garden/walk"
+outcome_template_id = "garden/traversal/move_outcome"
+predicate_source = "actor.has_capability(\"garden/walk\")"
 movement_cost_expression_source = "max(1, max(target.stat(\"my_bundle/difficult_terrain@from_node\"), target.stat(\"my_bundle/difficult_terrain@to_node\")))"
 ```
 
@@ -796,7 +798,7 @@ Outcome tags are bounded metadata, not prose. Examples:
 
 ```toml
 tags = "movement.outcome=traverse_edge"
-tags = "manipulation.action_id=core/pickup_item"
+tags = "manipulation.action_id=garden/pickup_item"
 tags = "sense.query=look"
 ```
 
@@ -897,9 +899,9 @@ Example frame write:
 <!-- snippet: apply-status-frame-write -->
 ```toml
 [[consequence_frame_writes]]
-template_id = "core/drink_poisoned_cup/success"
+template_id = "garden/drink_poisoned_cup/success"
 ordinal = 0
-frame_write = { ApplyStatus = { target_kind = "entity", target_ref = "Actor", condition_definition_id = "core/poisoned" } }
+frame_write = { ApplyStatus = { target_kind = "entity", target_ref = "Actor", condition_definition_id = "garden/poisoned" } }
 ```
 
 Use `object_state` for ordinary object facts such as opened, lit, depleted, or
@@ -1121,12 +1123,12 @@ selected actor, rebinding `Actor`/`ActorSpatialRef` to each one.
 [[consequence_frame_writes]]
 template_id = "aoe-blast/cast_firebloom/success"
 ordinal = 0
-frame_write = { ForEachActorInRadius = { center_ref = "ActorSpatialRef", shape_id = "core/area/node_ball", shape_params_json = '{"ball_radius": 0}', predicate_source = "d20 < 13", body = [ { ModifyResource = { actor = "Actor", resource = "aoe-blast/hp", delta_source = "-d6" } } ] } }
+frame_write = { ForEachActorInRadius = { center_ref = "ActorSpatialRef", shape_id = "garden/area/node_ball", shape_params_json = '{"ball_radius": 0}', predicate_source = "d20 < 13", body = [ { ModifyResource = { actor = "Actor", resource = "aoe-blast/hp", delta_source = "-d6" } } ] } }
 ```
 
-- `shape_id` references an `area_shape_definition` row. `core/area/node_ball`
+- `shape_id` references an `area_shape_definition` row. `garden/area/node_ball`
   is topological (centre node + nodes within `ball_radius` graph-edges; `0` =
-  same node) and works on any graph; `core/area/sphere` (`{"radius_m": 5.0}`) is
+  same node) and works on any graph; `garden/area/sphere` (`{"radius_m": 5.0}`) is
   metric and needs nodes with `pos_x`/`pos_y`.
 - `actor = "Actor"` in the body is the *per-actor* binding (the selected actor),
   not the caster.
@@ -1179,7 +1181,7 @@ place the new instance at the caster's or selected target's runtime cell:
 
 ```json
 {
-  "blueprint_id": "core/item/loot_dagger",
+  "blueprint_id": "garden/item/loot_dagger",
   "location_ref": { "kind": "binding", "id": "ActorSpatialRef" }
 }
 ```

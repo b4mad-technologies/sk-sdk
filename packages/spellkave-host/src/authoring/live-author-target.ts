@@ -161,6 +161,8 @@ export const LIVE_TABLE_ACCESSORS: Readonly<
 		toManifestRow: (live) => ({
 			shape_id: live.shapeId ?? live.shape_id,
 			bundle_id: live.bundleId ?? live.bundle_id,
+			...(live.geometry === undefined ? {} : { geometry: liveEnumTag(live.geometry) }),
+			...(live.parameterSchemaJson === undefined && live.parameter_schema_json === undefined ? {} : { parameter_schema_json: live.parameterSchemaJson ?? live.parameter_schema_json }),
 			description: live.description,
 		}),
 	},

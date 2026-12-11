@@ -1,5 +1,7 @@
 # Running an authored act through `r_manipulate`
 
+Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+
 You authored a capability, an affordance, an outcome, an action, and a
 consequence — and `r_manipulate` still does nothing. This runbook lists the
 **non-obvious requirements** for an authored act to actually fire, in the order
@@ -229,40 +231,14 @@ and an AoE is `ForEachActorInRadius` over the grid's `place_node` positions.
 mixing them up costs real debugging time (a live grid-combat proof pass spent
 its first hour chasing the wrong one before finding this).
 
-1. **Capability gate — `actor.has_capability("core/walk")`.** Every core
-   traversal affordance template (`core/walk_edge`,
-   `core/affordance/traverse_open_portal`, `traverse_known_threshold`,
-   `traverse_locked_portal`) ANDs this with `target.has_niche("core/passable_portal")`
-   in the authored traversal predicate. Generic movement also requires the
-   referenced `outcome_templates` row to have **`movement_descriptor = "move"`**
-   exactly; a label such as `"traverse_edge"` does not work. The template's
-   `niche_id` needs a **`spatial_niche_attachments` row on the edge**, either
-   per edge or a wildcard edge row with `place_edge_id = 0`. A place-node
-   attachment does not satisfy this requirement, and `place_edge_affordance`
-   alone does not replace it. For example, to cover all edges:
-
-   ```toml
-   [[spatial_niche_attachments]]
-   bundle_id = "demo"
-   niche_id = "demo/passable"
-   place_edge_id = 0
-   ```
-
-   These are SDK-observable movement requirements even when validation and
-   sealing accept the authored rows. **Current limitation:** movement
-   predicates cannot read actor conditions through `actor.status(...)`.
-   Use a condition's `grants_capability_while_active` and gate movement with
-   `actor.has_capability(...)` instead. `sk lint <manifest.toml> --bundle --dep <dependency.toml>` warns
-   about missing movement descriptors, missing edge attachments in the supplied
-   manifest closure, and movement predicates that read `actor.status(...)`.
-   `actor.has_capability("core/walk")`, on the other hand, is never granted
-   for free: an actor with no `core/walk` `actor_capabilities` row fails
-   every move over a **core** traversal template, always with the identical
-   rejection (SRD content gates its own step templates on
-   `srd/capability/walk` instead, granted by the `srd.creature` identity tag;
-   srd-cc `fixtures/base/playing-the-game/grid.toml`) —
-   a `predicate_no_longer_holds` detail carrying `predicate_value=false`, with
-   no further signal about which clause of the predicate failed.
+1. **Capability gate.** Author the walk capability, traversal niche, affordance
+   and outcome yourself. The outcome needs `movement_descriptor = "move"`.
+   If the predicate reads `target.has_niche(...)`, attach that niche to the
+   edge (`place_edge_key`) or all edges (`place_edge_id = 0`). A node attachment
+   alone cannot satisfy it. Grant the authored capability to the moving actor.
+   See [your first place](first-place.md) for executable calls.
+   Movement predicates cannot read `actor.status(...)`; use a condition's
+   capability grant and `actor.has_capability(...)` instead.
 2. **Reach gate — the OPTIONAL `movement_reach_resource` binding.** The
    binding is read off the edge's *resolved traversal mode* — a
    `place_edge_affordance` row's `bindings_json` (or a combat-grid
@@ -280,8 +256,7 @@ its first hour chasing the wrong one before finding this).
    distance is within the budget still commits immediately. A step whose
    distance exceeds a **positive** budget is no longer refused: one
    `r_move` opens the session named by the resolved mode's
-   `long_running_move_session` binding (srd authors `srd/long_running_move`;
-   core authors `core/long_running_move`), the walker stays at the origin
+   `long_running_move_session` binding (for example, your own `garden/long_running_move`), the walker stays at the origin
    and is busy until `ceil(distance/speed)` of a 6000 ms round, then the
    destination write lands. Missing that binding fails loudly and names the
    binding. The travel session is Sequential with an empty
@@ -298,38 +273,13 @@ there is nothing in the failure that distinguishes "wrong resource binding"
 from "missing capability." If a move is rejected, check the capability grant
 FIRST; only look at `movement_reach_resource` once capability is confirmed.
 
-### Granting `core/walk`
+### Granting walk
 
-`core/walk` is a **core-shipped capability** (`capability_definitions`,
-bundle `core`) — it is authored nowhere per-bundle, only GRANTED. Every actor
-that should traverse an edge through a **core** traversal template (including
-the temporary cells a core combat-grid session opens) needs an
-`actor_capabilities` row for it; SRD content uses `srd/capability/walk`
-from the creature identity tag instead:
-
-- **Verb tools:** `spellkave_bind_actor`'s `capabilities` array grants the
-  declared ordinary capability. Offline authoring resolves `core/walk` against
-  the canonical core target; it is not a kernel bootstrap definition.
-  Reserved `frontier.*` grants instead require publisher or actor-free genesis
-  admission, as [the privilege guide](./privileges.md#the-reserved-prefix) explains:
-
-  ```jsonc
-  {
-    "bundle": "my_bundle",
-    "entity_key": "my_bundle/npc_1",
-    "capabilities": [{ "capability_id": "core/walk", "source": "core" }]
-  }
-  ```
-
-- **Raw row:** `spellkave_write_rows` with `kind: "actor_capabilities"` —
-  `{ actor_entity_key, capability_id: "core/walk", source: "core" }` — the
-  shape every shipped fixture that moves an actor already carries (e.g.
-  [`examples/authored-dark-cave.toml`](./examples/authored-dark-cave.md)'s
-  `scout`/`delver` actors).
-
-`spellkave_define_behavior`'s `grant_to` does **not** apply here: it grants
-the capability the SAME call defines (a fresh `capability_id` it mints), never
-a pre-existing one — it cannot be pointed at `core/walk`.
+Define `garden/walk` in your bundle before granting it. It is an ordinary
+capability, not a built-in row. `spellkave_bind_actor` grants existing
+capabilities through its `capabilities` array; `spellkave_define_behavior`
+grants the new capability it defines. Reserved `frontier.*` authority uses
+role bindings instead; see [privileges](privileges.md).
 
 `movement_reach_resource`'s value is read off the ACTOR first (an
 `object_state` row on the moving entity) and only falls back to the
@@ -448,7 +398,7 @@ width = 4
 height = 4
 topology = "4"
 cell_size_m = 1.5240000486373901
-distance_metric_id = "core/metric/manhattan"
+distance_metric_id = "garden/metric/manhattan"
 edge_affordance_template_id = "example/affordance/step"
 edge_affordance_bindings_json = '{"movement_reach_resource":"example/speed-walk"}'
 edge_overrides_json = '''
@@ -463,11 +413,9 @@ edge_overrides_json = '''
 measures distance under: the reach gate, the
 `core/distance_to_actor_mm` fact, the movement cost of a step and
 opportunity-attack range all read the same metric, so they agree on every
-grid. The `core` bundle seeds `core/metric/euclidean` (straight line, the
-default when the field is omitted), `core/metric/chebyshev` (every straight or
-diagonal step is one cell — the SRD 5.2 grid rule, the natural pair for
-`topology = "8"`) and `core/metric/manhattan` (no diagonal shortcut, the
-natural pair for `topology = "4"`). Topology says which cells are adjacent;
+grid. Author a distance metric before naming it: Euclidean measures straight
+lines, Chebyshev counts diagonal and straight steps equally, and Manhattan
+counts axis-aligned steps. No metric definition is preloaded. Topology says which cells are adjacent;
 the metric says how far apart any two cells are — the two are not
 cross-validated, so a `"4"` grid with Chebyshev is legal and odd. An unknown
 id fails validation (`MF-VAL-332`) rather than falling back silently. Area

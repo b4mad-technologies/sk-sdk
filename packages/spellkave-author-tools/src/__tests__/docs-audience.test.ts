@@ -29,7 +29,7 @@ describe("docs audience", () => {
 	it("keeps the author index and ranking", () => {
 		const index = resolveDocsResult({});
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(index.index).toHaveLength(120);
+		expect(index.index).toHaveLength(121);
 		expect(index.index.slice(0, 6).map((entry) => entry.rel)).toEqual([
 			"onramp",
 			"action-economy",

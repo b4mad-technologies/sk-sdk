@@ -108,6 +108,13 @@ type ProseDocMeta = Omit<AuthoringDoc, "body">;
 
 const PROSE_DOCS: ProseDocMeta[] = [
 	{
+		id: "first-place",
+		title: "Your first place in an empty world",
+		kind: "guide",
+		summary: "Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player.",
+		tags: ["first", "place", "empty", "world", "start", "walk", "movement", "recipe"],
+	},
+	{
 		id: "containment-policies",
 		title: "Containment exposure and access",
 		kind: "guide",
