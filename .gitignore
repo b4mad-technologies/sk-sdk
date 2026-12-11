@@ -7,3 +7,4 @@ allure-report/
 packages/spellkave-world-manifest/src/corpus.generated.ts
 packages/spellkave-cli/runtime/
 .vitepress/cache/
+.wrangler/
