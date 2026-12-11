@@ -1,6 +1,6 @@
-name: Bump @spellkave/bindings
+name: Bump Spellkave server packages
 
-# Opens a pull request when npm `latest` is newer than the pinned version.
+# Opens one pull request when the three server packages share a newer npm `latest`.
 # Nothing merges it automatically.
 #
 # Needs the repository setting "Allow GitHub Actions to create and approve pull
@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: 24.22.1
           package-manager-cache: false
-      - name: Compare the pin with npm latest
+      - name: Compare all three pins with npm latest
         id: check
         run: node scripts/bump-bindings.mjs check
       # A closed pull request counts too: closing it rejects that version.
@@ -49,7 +49,7 @@ jobs:
         run: |
           count=$(gh pr list --head "$BRANCH" --state all --json number --jq length)
           echo "count=$count" >> "$GITHUB_OUTPUT"
-      - name: Bump the pin and the lockfile
+      - name: Bump all three packages and the lockfile
         if: steps.existing.outputs.count == '0'
         env:
           VERSION: ${{ steps.check.outputs.to }}
@@ -77,7 +77,7 @@ jobs:
           BASE: ${{ github.event.repository.default_branch }}
         run: |
           branch="bot/bindings-$VERSION"
-          title="Pin @spellkave/bindings to $VERSION"
+          title="Pin Spellkave server packages to $VERSION"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$branch"
@@ -90,7 +90,7 @@ jobs:
 
           body="$RUNNER_TEMP/body.md"
           {
-            echo "npm \`latest\` of \`@spellkave/bindings\` is $VERSION; the SDK pinned $FROM."
+            echo "npm \`latest\` of \`@spellkave/bindings\`, \`@spellkave/validate-wasm\`, and \`@spellkave/authoring-wasm\` is $VERSION; the SDK bindings pin was $FROM."
             echo
             echo "**CI is waiting for approval:** select **Approve workflows to run** on this pull request."
             echo
