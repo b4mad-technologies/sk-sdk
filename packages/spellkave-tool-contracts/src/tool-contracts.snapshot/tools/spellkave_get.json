@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_get",
 	"label": "Get",
-	"description": "Read authored instance rows of the connected world: one whole row by `key`, or a listing. It needs a live connection, reads no workspace or files, and returns no object without an authored key. Success is ok true with tick, labels and row, or rows with match_count and left_out; failure is ok false with code and message, e.g. unknown_key, or not_found_in_scope on a caller-scoped read, which also carries `source` (spellkave_docs doc=reading-a-world). For definitions use spellkave_query; for one entity with its belongings spellkave_describe.",
+	"description": "Read authored instance rows of the connected world: one whole row by `key`, or a listing. It needs a live connection holding frontier.read_hidden or frontier.read_internal, or a publisher; it reads no workspace or files and returns no object without an authored key. Success is ok true with tick, labels and row, or rows with match_count and left_out; failure is ok false with code (not_publisher, usage, unknown_key, ambiguous_bundle, not_found_in_scope or reader_unavailable) and message. A caller-scoped read also carries `source` (spellkave_docs doc=reading-a-world). For definitions use spellkave_query; for one entity with its belongings spellkave_describe.",
 	"parameters": {
 		"type": "object",
 		"required": [

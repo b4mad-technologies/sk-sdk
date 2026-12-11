@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_export",
 	"label": "Export Manifest",
-	"description": "Write one bundle of the connected world to a manifest TOML file; the world builds the export, and only a publisher may call it. With `actor` only that actor and what hangs off it are kept. Success is ok true with bundle_id, status, row_count, diagnostics and out_path; a failed export is ok false with error, plus code for an MF-EXPORT error. Compare the file with a reference using spellkave_diff.",
+	"description": "Write one bundle of the connected world to a manifest TOML file; the world builds the export, and only a publisher may call it. With `actor` only that actor and what hangs off it are kept. No connection, or both or neither of `out` and `out_dir`, is a thrown error before the world is asked. A written file is ok true with bundle_id, status, row_count, diagnostics and out_path; check status and diagnostics. A refusal by the world, e.g. to a non-publisher, is ok false with error and code (an MF-EXPORT code, else empty). Compare the file with a reference using spellkave_diff.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -18,7 +18,7 @@
 			},
 			"out": {
 				"type": "string",
-				"description": "File path, relative to the host's working directory; overwritten if present. Give exactly one of out and out_dir."
+				"description": "File path, absolute or relative to the host's working directory; overwritten if present. Give exactly one of out and out_dir."
 			},
 			"out_dir": {
 				"type": "string",

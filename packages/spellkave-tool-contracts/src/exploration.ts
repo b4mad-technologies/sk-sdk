@@ -5,7 +5,7 @@ const sources = Type.Union(
 	[Type.Literal("live"), Type.Literal("workspace"), Type.Literal("local")],
 	{
 		description:
-			"Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace, 'local' the local folder target or manifest file. A source the host cannot read answers status 'unavailable'.",
+			"Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace, 'local' the local folder target or manifest file. 'workspace' and 'local' need a host that reads files.",
 	},
 );
 const collections = Type.Union([
@@ -43,7 +43,7 @@ export const EXPLORE_PARAMS = Type.Object(
 			{
 				description:
 					"'summary' counts rows; 'search' finds rows; 'detail' shows the declared fields of `ref`; 'neighbors' lists rows linked to `ref` either way; " +
-					"'references' its links in one `direction`; 'field' one `field` of `ref` in full.",
+					"'references' its links in one `direction`; 'field' the text of one `field` of `ref`.",
 			},
 		),
 		source: Type.Optional(sources),
@@ -76,7 +76,7 @@ export const EXPLORE_PARAMS = Type.Object(
 			Type.String({
 				maxLength: 512,
 				description:
-					"Search only: matched in id, label, description and tags, ignoring case; label matches rank first. At most 256 characters.",
+					"Search only: matched in id, label, description and tags, ignoring case; label matches rank first. Text over 256 characters is refused.",
 			}),
 		),
 		tags: Type.Optional(
@@ -97,7 +97,7 @@ export const EXPLORE_PARAMS = Type.Object(
 			Type.Object(EXPLORATION_REF.properties, {
 				additionalProperties: false,
 				description:
-					"Search only: keep results inside this returned row: a graph's nodes, a node's occupants, an actor's contents. Needs `source_id`.",
+					"Search only: keep rows inside this returned row, at any depth. Needs `source_id`.",
 			}),
 		),
 		ref: Type.Optional(
@@ -115,7 +115,7 @@ export const EXPLORE_PARAMS = Type.Object(
 		field: Type.Optional(
 			Type.String({
 				description:
-					"Field operation: the declared text field of `ref` to read in full.",
+					"Field operation: the declared text field of `ref` to read; long text comes in parts, continued with `cursor`.",
 			}),
 		),
 		offset: Type.Optional(
@@ -129,7 +129,7 @@ export const EXPLORE_PARAMS = Type.Object(
 			Type.Array(Type.String({ maxLength: 256 }), {
 				maxItems: 16,
 				description:
-					"Search and detail: declared scalar fields to show instead of the defaults, e.g. ['label'].",
+					"Search and detail only: declared scalar fields to show instead of the defaults, e.g. ['label'].",
 			}),
 		),
 		limit: Type.Optional(
@@ -137,7 +137,7 @@ export const EXPLORE_PARAMS = Type.Object(
 				minimum: 1,
 				maximum: 100,
 				description:
-					"Page size, default 5 for search, 20 otherwise; for summary the tag-facet cap (default 12), only with facets.",
+					"Rows per page, default 5 for search, 20 otherwise; for summary the tag-facet cap (default 12), only with facets.",
 			}),
 		),
 		cursor: Type.Optional(
@@ -151,8 +151,9 @@ export const EXPLORE_PARAMS = Type.Object(
 	{
 		additionalProperties: false,
 		description:
-			"Explore mode, sent without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page` and ready-to-run follow-ups in `next`; " +
-			"refusals are ok false with status, reason and error_class, and malformed requests are argument errors. Only rows this connection may read are shown.",
+			"Explore mode, without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page`, and up to four requests in `next` to send as `explore`. " +
+			"A refusal is ok false with status, reason and error_class; reason 'reader_unavailable' means this host has no reader for that source: use flat mode or spellkave_get, not a repeat. " +
+			"An argument the operation does not take (`fields` with summary or neighbors, `view` 'objects' with `kind`, an undeclared field name) is a thrown argument error naming the valid choices. Only rows this connection may read are shown.",
 	},
 );
 /**

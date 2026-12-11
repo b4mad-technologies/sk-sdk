@@ -1636,9 +1636,9 @@ function workspaceHasRows(manifest: Record<string, unknown>): boolean {
 
 function readOnlyGuidance(): string {
 	return [
-		"No connected world is wired. Configure or connect a source to read richer results:",
-		"• Connect to a live session: run `spellkave_connect` from the CLI for this authoring context.",
-		"• Configure author.target (Pi: `spellkave_config`; CLI: `sk config set --project author.target <dir>`; or `.spellkave/config.toml` / `SPELLKAVE_AUTHOR_LOCAL_TARGET=<dir>`).",
+		"Only the scratch workspace was read: this host has no connected world and no author.target. To read more:",
+		"• Connect this host to a world; on the CLI pass `--live`.",
+		"• Configure author.target (CLI: `sk config set --project author.target <dir>`; or `.spellkave/config.toml` / `SPELLKAVE_AUTHOR_LOCAL_TARGET=<dir>`).",
 	].join("\n");
 }
 

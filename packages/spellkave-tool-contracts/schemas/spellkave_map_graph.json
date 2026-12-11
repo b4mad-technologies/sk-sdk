@@ -31,7 +31,7 @@
 					"const": "h3_world"
 				}
 			],
-			"description": "Layout: 'elevation_band' one floor (see `z`), 'all_floors_offset' floors side by side, 'topology_only' by adjacency ignoring positions, 'metric' all floors in one plane, 'h3_world' outdoor nodes on their H3 cells. Omit to choose: h3_world without `graph` when two or more and at least half the nodes have cells, topology_only when no node has a position, elevation_band for indoor or tactical graphs with several floors, else metric.",
+			"description": "Layout: 'elevation_band' one floor (see `z`), 'all_floors_offset' floors side by side, 'topology_only' by adjacency ignoring positions, 'metric' all floors in one plane, 'h3_world' outdoor nodes on their H3 cells. Omit to choose: h3_world without `graph` when two or more and at least half the nodes have cells, elevation_band for indoor or tactical graphs with several floors, else metric. Nodes without a position are drawn only with 'topology_only' or 'h3_world'; pass 'topology_only' for such a graph.",
 			"x-source": "derived"
 		},
 		"z": {
@@ -85,7 +85,7 @@
 					"const": "jpg"
 				}
 			],
-			"description": "The one artifact rendered: 'svg' (default) puts the SVG in details.svg and adds a PNG image; 'utf8', 'ascii' and 'braille' put that text map in the like-named details field; 'inventory' only the place and occupant list; 'jpg' writes a JPEG file and returns its path in details.jpg_path, or null when nothing could be laid out.",
+			"description": "The one artifact rendered: 'svg' (default) puts the SVG in details.svg and adds a PNG image; 'utf8', 'ascii' and 'braille' put that text map in the like-named details field; 'inventory' only the text inventory; 'jpg' writes a JPEG file and returns its path in details.jpg_path. Without a layout the artifact is null.",
 			"x-source": "derived"
 		},
 		"output_dir": {
@@ -115,7 +115,7 @@
 					"const": "live"
 				}
 			],
-			"description": "Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. Omit to add the configured target or, without one, a connected world if the host has one. Scratch rows win on the same key.",
+			"description": "Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. Omit to add the configured target or, without one, a connected world if the host has one. A scratch row replaces one with the same key; map_graph keeps keyless actor locations from both.",
 			"x-source": "derived"
 		}
 	},

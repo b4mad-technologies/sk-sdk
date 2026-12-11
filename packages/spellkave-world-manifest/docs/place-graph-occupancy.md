@@ -6,10 +6,16 @@ optional third call, fixture quirks. The default path is already on the tools:
 | Goal | Call |
 |---|---|
 | Picture + density badges + scale | `spellkave_map_graph` (`source` if needed) |
-| Who sits on which node | `spellkave_query` `{ kind: "entities", fields: "preferred" }` |
+| Who sits on which node (workspace or local rows) | `spellkave_query` `{ kind: "entities", fields: "preferred" }` |
+| Who sits on which node (connected world) | `spellkave_get` `{ kind: "entities" }` |
 
 Then **group** entities by `place_node_id` and match to map places. That is
 usually **two calls**. Do **not** N× detail each entity.
+
+A live author target does not list `entities` through `spellkave_query`, so a
+flat query of a connected world shows only scratch entities. `spellkave_get`
+lists the world's authored entities with `name` and `place_node_id` by default;
+it needs `frontier.read_hidden`, `frontier.read_internal` or a publisher.
 
 ## Optional third call
 
@@ -23,7 +29,7 @@ Skip if node ids / map inventory already suffice.
 
 ## Prerequisites
 
-- Authored/local: `author.target` (or `spellkave_config` `author.target`) on the
+- Authored/local: `author.target` on the
   manifest or directory you care about; pass `source: "local"` when you must
   force that source.
 - For `sk` local registry calls, configure `author.dependencies.<bundle-id>` with
@@ -36,7 +42,8 @@ Skip if node ids / map inventory already suffice.
   global config directory. An explicit `--fixtures-root` overrides the mappings
   for that call with a stderr warning. The real-CLI configure-once regression is
   `packages/spellkave-cli/behaviour/exploration/configured-world.feature`.
-- Live world: connect first; same tools with `source: "live"` when available.
+- Live world: connect first; `map_graph` with `source: "live"` when available,
+  and `spellkave_get` for the entities.
 - Empty map: configure a source — map_graph guidance text says how.
 
 ### Terminal font (UTF-8 / braille maps)

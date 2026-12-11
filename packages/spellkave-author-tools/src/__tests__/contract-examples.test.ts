@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
 import type { AuthorToolContext } from "../authoring";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
-import { createFileExplorationPort } from "../node/authoring/exploration";
 
 const invocation = () => ({ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
 
@@ -170,11 +169,8 @@ async function runConditionExample(example: ToolExample, index: number) {
 
 /** Runs an explore example against the placement workspace through the CLI's file reader. */
 async function runQueryExample(example: ToolExample, index: number) {
-	const workspace = memoryWorkspace();
-	const tools = createAuthorFacingBoundTools(
-		{ workspace, exploration: createFileExplorationPort({ workspace, workspacePath: "/offline-workspace" }) },
-		invocation(),
-	);
+	// Flat mode, which every host serves: no exploration reader is wired.
+	const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace() }, invocation());
 	const run = (name: string, args: object, id: string) => tools.find((tool) => tool.name === name)!.execute(id, args as never);
 	await run("spellkave_author_place", {
 		bundle: "aoe_blast",
@@ -182,12 +178,11 @@ async function runQueryExample(example: ToolExample, index: number) {
 		edges: [],
 	}, "setup-place");
 	const result = await run("spellkave_query", example.args, `example-${index}`);
-	const details = result.details as { ok?: boolean; source?: { source?: string }; items?: { ref: { id: string } }[] };
-	expect(details, JSON.stringify(details)).toMatchObject({ ok: true, source: { source: "workspace" } });
-	const ids = (details.items ?? []).map((item) => item.ref.id);
+	const details = result.details as { shape?: string; items?: { id: string }[] };
+	expect(details, JSON.stringify(details)).toMatchObject({ shape: "list" });
+	const ids = (details.items ?? []).map((item) => item.id);
 	for (const [id] of example.description.matchAll(/aoe_blast\/\S*\w/g)) expect(ids).toContain(id);
-	const text = (example.args.explore as { text: string }).text;
-	expect(example.description).toContain(`'${text}'`);
+	expect(example.description).toContain(`'${example.args.pattern as string}'`);
 }
 
 async function runEvalExample(example: ToolExample, index: number) {
