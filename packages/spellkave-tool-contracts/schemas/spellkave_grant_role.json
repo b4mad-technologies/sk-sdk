@@ -27,7 +27,7 @@
 		},
 		"extent": {
 			"type": "string",
-			"description": "Extent id, e.g. 'kavemouth/inn'. Live only: '*' binds each extent your grant inventory lists for the role now, and needs a complete inventory.",
+			"description": "Extent id, e.g. 'kavemouth/inn'. Live only: '*' binds every extent of the role's whole-world expansion in your grant inventory, of any kind, and needs that inventory complete and bindable.",
 			"x-source": "derived"
 		},
 		"expires_at_tick": {

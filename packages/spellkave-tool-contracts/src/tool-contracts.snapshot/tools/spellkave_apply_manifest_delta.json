@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_apply_manifest_delta",
 	"label": "Apply Manifest Delta",
-	"description": "Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. It throws without a target or with an empty scratch workspace and no `toml`. A caller without publisher access is refused before sending when the rows cannot be compared with the world (detail 'unchecked_scoped_write: …'). A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. The answer names target and source; the scratch workspace is kept, so a repeat call sends it again. For an applyset's changed rows use spellkave_applyset_apply.",
+	"description": "Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. It has no preview, refuses ('not connected') without a target, and throws on an empty scratch workspace without `toml`. In an MCP or Pi caller session, and on any connection without publisher access, it sends only rows the world does not hold yet: an existing row or a retraction other than a role binding is refused before sending with detail 'unchecked_scoped_write: …', an entity retraction with 'scope_prune_unsupported'; change existing rows with spellkave_applyset_apply, which needs publisher access. A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. The scratch workspace stays after sending while the connection lasts.",
 	"parameters": {
 		"type": "object",
 		"properties": {

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_applyset_apply",
 	"label": "Apply Applyset",
-	"description": "Compare an applyset root, a manifest declaring `applyset = \"<name>\"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, when conflicts or seal_drift_not_checked is not empty and force is not set, or when a caller without publisher access has rows other than role bindings whose world state it could not compare. ok false with sent true means the world refused the call or no verdict arrived in time: run dry_run again before retrying. Without a connection that reads applyset records it throws; the scratch workspace is spellkave_apply_manifest_delta's.",
+	"description": "Compare an applyset root, a manifest declaring `applyset = \"<name>\"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, or when conflicts or seal_drift_not_checked is not empty and force is not set. ok false with sent true means the world refused the call or no verdict arrived in time, and part may be written: read the world and run dry_run again before retrying. It needs publisher access, dry_run included, and fails with 'baseline_unavailable' without it; without an applyset connection it throws.",
 	"parameters": {
 		"type": "object",
 		"properties": {
@@ -60,7 +60,7 @@
 			},
 			"prune": {
 				"type": "boolean",
-				"description": "Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. With dry_run, world_added_rows lists those rows per entity, and the answer is ok false with a 'cannot look' error when they cannot be read, force or not."
+				"description": "Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true. With dry_run, world_added_rows lists those rows per entity, and the answer is ok false with a 'cannot look' error when they cannot be read, force or not."
 			},
 			"dry_run": {
 				"type": "boolean",
@@ -68,7 +68,7 @@
 			},
 			"force": {
 				"type": "boolean",
-				"description": "Write the files' rows over the rows listed in conflicts, re-seal the graphs listed in seal_drift_not_checked, and with prune retract an entity with world-added or unreadable rows. Drift alone needs no force. After a send that used it, force_used names what it overrode: world_changed, world_added_rows, and root_takeover when the applyset was recorded under another root path. It does not lift the refusal for rows a caller without publisher access could not compare."
+				"description": "Write the files' rows over the rows listed in conflicts, re-seal the graphs listed in seal_drift_not_checked, and with prune retract an entity with world-added or unreadable rows. Drift alone needs no force. After a send that used it, force_used names what it overrode: world_changed, world_added_rows, and root_takeover when the applyset was recorded under another root path."
 			}
 		},
 		"additionalProperties": false

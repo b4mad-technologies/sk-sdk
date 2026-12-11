@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_write_rows",
 	"label": "Write Rows (generic escape hatch)",
-	"description": "Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds none and only warns in attachment_warnings about an action or affordance niche without attachment. A row replaces the scratch row with its key; binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added again. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind or empty rows throws. Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.",
+	"description": "Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -15,7 +15,7 @@
 			},
 			"kind": {
 				"type": "string",
-				"description": "Row kind, a top-level manifest table; spellkave_query with schema true lists its key and fields."
+				"description": "Row kind, a top-level manifest table; spellkave_query with schema true lists its fields."
 			},
 			"rows": {
 				"type": "array",

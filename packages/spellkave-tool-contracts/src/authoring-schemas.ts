@@ -119,7 +119,7 @@ declareTool({
 // write-and-grant-text.test.ts in author-tools).
 /** Where a finding goes, shared by the two finding tools. */
 const FINDING_KEPT_TEXT =
-	"It writes nothing and nothing keeps it: the answer echoes the arguments, and the CLI also prints them as a finding.";
+	"It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding.";
 
 export const INEXPRESSIBLE_PARAMS = Type.Object({
 	reason: Type.String({
@@ -445,9 +445,9 @@ declareTool({
 	name: "spellkave_diff",
 	label: "Diff Manifests",
 	description:
-		"Compare two manifest TOML files row by row identity, ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. " +
+		"Compare two manifest TOML files, matching rows by identity and ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. " +
 		"Use it to check a world export against a reference; it needs a host that reads local files. " +
-		"Fields an export does not return, such as expires_at_tick, are ignored by default; kinds without row identity are listed in unkeyed_kinds. " +
+		"Some fields an export fills in, such as entities' place_node_id and object_state's expires_at_tick, are ignored by default; kinds without row identity are listed in unkeyed_kinds. " +
 		"The answer has ok, counts only_left, only_right and changed, per-kind counts in kinds, and the three lists; differences are not a failure. " +
 		"An unreadable file throws.",
 	executionMode: "parallel",
@@ -524,7 +524,7 @@ export const APPLYSET_APPLY_PARAMS = Type.Object({
 		Type.Boolean({
 			description:
 				"Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. " +
-				"Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. " +
+				"Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true. " +
 				"With dry_run, world_added_rows lists those rows per entity, and the answer is ok false with a 'cannot look' error when they cannot be read, force or not.",
 		}),
 	),
@@ -538,8 +538,7 @@ export const APPLYSET_APPLY_PARAMS = Type.Object({
 		Type.Boolean({
 			description:
 				"Write the files' rows over the rows listed in conflicts, re-seal the graphs listed in seal_drift_not_checked, and with prune retract an entity with world-added or unreadable rows. " +
-				"Drift alone needs no force. After a send that used it, force_used names what it overrode: world_changed, world_added_rows, and root_takeover when the applyset was recorded under another root path. " +
-				"It does not lift the refusal for rows a caller without publisher access could not compare.",
+				"Drift alone needs no force. After a send that used it, force_used names what it overrode: world_changed, world_added_rows, and root_takeover when the applyset was recorded under another root path.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -552,9 +551,9 @@ declareTool({
 		"Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. " +
 		"Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. " +
 		"Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. " +
-		"It refuses before sending when the files have diagnostics, when conflicts or seal_drift_not_checked is not empty and force is not set, or when a caller without publisher access has rows other than role bindings whose world state it could not compare. " +
-		"ok false with sent true means the world refused the call or no verdict arrived in time: run dry_run again before retrying. " +
-		"Without a connection that reads applyset records it throws; the scratch workspace is spellkave_apply_manifest_delta's.",
+		"It refuses before sending when the files have diagnostics, or when conflicts or seal_drift_not_checked is not empty and force is not set. " +
+		"ok false with sent true means the world refused the call or no verdict arrived in time, and part may be written: read the world and run dry_run again before retrying. " +
+		"It needs publisher access, dry_run included, and fails with 'baseline_unavailable' without it; without an applyset connection it throws.",
 	executionMode: "sequential",
 	promptSnippet: "Send only the difference between an applyset root and the world; dry_run previews it",
 	cli: {
@@ -606,11 +605,11 @@ declareTool({
 	label: "Apply Manifest Delta",
 	description:
 		"Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. " +
-		"It throws without a target or with an empty scratch workspace and no `toml`. " +
-		"A caller without publisher access is refused before sending when the rows cannot be compared with the world (detail 'unchecked_scoped_write: …'). " +
+		"It has no preview, refuses ('not connected') without a target, and throws on an empty scratch workspace without `toml`. " +
+		"In an MCP or Pi caller session, and on any connection without publisher access, it sends only rows the world does not hold yet: an existing row or a retraction other than a role binding is refused before sending with detail 'unchecked_scoped_write: …', an entity retraction with 'scope_prune_unsupported'; " +
+		"change existing rows with spellkave_applyset_apply, which needs publisher access. " +
 		"A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. " +
-		"The answer names target and source; the scratch workspace is kept, so a repeat call sends it again. " +
-		"For an applyset's changed rows use spellkave_applyset_apply.",
+		"The scratch workspace stays after sending while the connection lasts.",
 	executionMode: "sequential",
 	promptSnippet: "Send the scratch workspace, or given manifest text, to the live world or local target",
 	roles: ["AUTHOR"],
@@ -3591,7 +3590,7 @@ export const WRITE_ROWS_PARAMS = Type.Object({
 	),
 	kind: Type.String({
 		description:
-			"Row kind, a top-level manifest table; spellkave_query with schema true lists its key and fields.",
+			"Row kind, a top-level manifest table; spellkave_query with schema true lists its fields.",
 	}),
 	rows: Type.Array(Type.Record(Type.String(), Type.Unknown({ description: "A column value." })), {
 		description: "Rows as column objects; an unknown column throws.",
@@ -3603,10 +3602,11 @@ declareTool({
 	label: "Write Rows (generic escape hatch)",
 	description:
 		"Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. " +
-		"Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds none and only warns in attachment_warnings about an action or affordance niche without attachment. " +
-		"A row replaces the scratch row with its key; binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added again. " +
+		"Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. " +
+		"A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. " +
+		"binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. " +
 		"A fatal validation finding saves nothing and answers ok false with diagnostics. " +
-		"An unknown kind or empty rows throws. " +
+		"An unknown kind, empty rows or a missing bundle throws. " +
 		"Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.",
 	examples: [
 		{

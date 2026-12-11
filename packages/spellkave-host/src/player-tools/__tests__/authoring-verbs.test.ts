@@ -5316,7 +5316,8 @@ describe("spellkave_write_rows", () => {
 				expect.stringContaining("niche_probe/unattached_niche"),
 			]);
 			const text = result.content.map((c) => (c.type === "text" ? c.text : "")).join("\n");
-			expect(text).toContain("WARNING (#1968 A2)");
+			expect(text).toContain("WARNING: niche");
+			expect(text).not.toMatch(/#\d|\.md\b/);
 			expect(text).toContain("niche_probe/unattached_niche");
 		});
 

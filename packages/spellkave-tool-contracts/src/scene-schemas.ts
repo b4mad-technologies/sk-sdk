@@ -17,12 +17,12 @@ export const RENDER_SCENE_PARAMS = Type.Object(
 		}),
 		setup_name: Type.String({
 			pattern: "^[a-z0-9][a-z0-9._-]{0,63}$",
-			description: "Name of this run, e.g. 'trial-b'; a name already used in the dependencies is refused.",
+			description: "Name of this run, e.g. 'trial-b'; a name whose graph or figure keys the dependencies already hold is refused.",
 		}),
 		dependencies: Type.Array(Type.String(), {
 			maxItems: 32,
 			description:
-				"TOML text of each bundle in package.dependencies, at most 1 MiB each, holding the blueprint, anchor and entity definitions.",
+				"TOML text of each bundle in package.dependencies, at most 1,048,576 characters each, holding the blueprint, anchor and entity definitions.",
 		}),
 	},
 	{ additionalProperties: false },
@@ -32,9 +32,9 @@ declareTool({
 	name: "spellkave_render_scene",
 	label: "Render scene",
 	description:
-		"Turn a scene package (an empty blueprint place graph plus figure groups) into a plan for one run: a copy of the blueprint at an anchor node, then figures, keyed under '<bundle_id>/<setup_name>'. " +
+		"Turn a scene package (a blueprint place graph plus figure groups) into a plan for one run: a copy of the blueprint at an anchor node, then figures, keyed under '<bundle_id>/<setup_name>'. " +
 		"It validates both phases offline against the dependency TOML and writes nothing; an invalid field throws, naming it. " +
-		"On a live caller connection serving scene sources it also checks the world's blueprint is complete and empty and pins caller and world in plan.source_review; only such a plan can be staged. " +
+		"On a live caller connection serving scene sources it also requires the world's blueprint to be complete and empty, else throws, and pins caller and world in plan.source_review; only such a plan can be staged. " +
 		"The answer is ok with plan. " +
 		"spellkave_docs doc=parameterized-scenes shows a package and the workflow.",
 	executionMode: "sequential",
@@ -64,9 +64,10 @@ declareTool({
 	label: "Stage scene",
 	description:
 		"Create a rendered scene in the connected world at once, as you, in two applies, graph then population; a later failure does not undo the first. " +
-		"Pass a plan rendered on this connection, unmodified; an offline or changed plan or another world instance throws before sending, as does a connection without scene sources. " +
+		"Pass a plan rendered on this connection, unmodified: an offline or changed plan, an expected_world_instance_id other than the plan's, or a connection without scene sources throws. " +
 		"The answer is a receipt: each phase 'committed', 'refused' or 'unknown', figures with entity ids when readable, cleanup guidance; ok only when both committed. " +
-		"Nothing is retried: after 'unknown' or a refusal inspect the world with spellkave_get, and render again under a new setup_name.",
+		"A changed caller, world or blueprint since rendering answers ok false with the graph phase 'refused' before sending; a phase the world refused or did not confirm in time is also 'refused' and may have written. " +
+		"Nothing is retried: after 'unknown' or 'refused' read the world, and render again under a new setup_name.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {

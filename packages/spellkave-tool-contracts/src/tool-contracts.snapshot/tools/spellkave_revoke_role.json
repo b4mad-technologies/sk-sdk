@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_revoke_role",
 	"label": "Revoke role",
-	"description": "Remove one role binding from the connected world at once, as you; it throws when the binding is not visible to you or your grant inventory cannot manage it. It then reads the bindings again: ok only when the binding is confirmed gone, else ok false with detail 'revocation not confirmed: …', and the binding may still hold; check spellkave_list_grants. Without a live connection offering the caller grant protocol it throws.",
+	"description": "Remove one role binding from the connected world at once, as you; it throws when the binding is not visible to you or your grant inventory cannot manage it. A world refusal comes back as ok false with its detail and code. Otherwise it reads the bindings again: ok only when the binding is confirmed gone, else ok false with detail 'revocation not confirmed: …' and the binding may still hold; a changed destination throws. Without a live connection offering the caller grant protocol it throws.",
 	"parameters": {
 		"type": "object",
 		"required": [

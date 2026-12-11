@@ -1,3 +1,4 @@
+// embedded-manifest: {"category": "exact_text_oracle", "rationale": "Retraction-only deltas show that a caller session refuses them before sending, even on a publisher session."}
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { bindCallerOperations } from "../session-operation-tools.ts";
 import { enqueueAndWaitManifestApply, type ManifestApplyResult } from "@spellkave/world-client";
@@ -75,6 +76,31 @@ describe("caller session reads", () => {
 		expect(explored.details).toMatchObject({ ok: false, status: "unavailable", reason: "reader_unavailable" });
 		const summary = (await query.execute("summary", {})) as { details: unknown };
 		expect(summary.details).toMatchObject({ shape: "summary", source: "workspace+live", bundle_ids: ["core"] });
+		tools.close();
+	});
+});
+
+describe("caller session inline apply", () => {
+	// The caller target reads every session as a non-publisher, so an inline apply goes
+	// through the scoped preflight even on a publisher session: retractions are refused
+	// before anything is sent.
+	it("refuses retractions on a publisher session without sending", async () => {
+		vi.mocked(enqueueAndWaitManifestApply).mockClear();
+		const invocation = { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal };
+		const tools = createCallerSessionOperationTools(
+			{ session: { conn: {}, readsAsPublisher: true }, binding: {}, world: { signal: invocation.signal } } as never,
+			{} as never,
+			invocation,
+		);
+		const author = vi.mocked(bindCallerOperations).mock.calls.at(-1)![0].author as AuthorToolContext;
+		const apply = createAuthorFacingBoundTools(author, invocation).find((tool) => tool.name === "spellkave_apply_manifest_delta")!;
+		const retract = (rowKind: string) =>
+			`#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\nschema_version = "1.0.0"\n\n[[retractions]]\nrow_kind = "${rowKind}"\nauthored_key = "caller_pack/x"\n`;
+		const definition = (await apply.execute("def", { toml: retract("entity_definition") })) as { details: unknown };
+		expect(definition.details).toMatchObject({ ok: false, detail: "unchecked_scoped_write: missing_baseline", target: "live" });
+		const entity = (await apply.execute("entity", { toml: retract("entity") })) as { details: unknown };
+		expect(entity.details).toMatchObject({ ok: false, detail: "scope_prune_unsupported" });
+		expect(enqueueAndWaitManifestApply).not.toHaveBeenCalled();
 		tools.close();
 	});
 });

@@ -34,7 +34,7 @@
 		"setup_name": {
 			"type": "string",
 			"pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
-			"description": "Name of this run, e.g. 'trial-b'; a name already used in the dependencies is refused.",
+			"description": "Name of this run, e.g. 'trial-b'; a name whose graph or figure keys the dependencies already hold is refused.",
 			"x-source": "derived"
 		},
 		"dependencies": {
@@ -44,7 +44,7 @@
 				"x-source": "derived"
 			},
 			"maxItems": 32,
-			"description": "TOML text of each bundle in package.dependencies, at most 1 MiB each, holding the blueprint, anchor and entity definitions.",
+			"description": "TOML text of each bundle in package.dependencies, at most 1,048,576 characters each, holding the blueprint, anchor and entity definitions.",
 			"x-source": "derived"
 		}
 	},

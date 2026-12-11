@@ -6471,13 +6471,13 @@ function missingNicheAttachmentWarnings(
 		.filter((n) => !attached.has(n))
 		.map(
 			(n) =>
-				`WARNING (#1968 A2): niche '${n}' authored via ${WRITE_ROWS_TOOL} (kind '${kind}') has no ` +
-				"spatial_niche_attachments row in the workspace or target — r_manipulate will never select this " +
-				"row on any actor's node until one is authored (spellkave_define_behavior grants this " +
-				"automatically; spellkave_write_rows does not, by design — it has no caster node to attach " +
+				`WARNING: niche '${n}' authored via ${WRITE_ROWS_TOOL} (kind '${kind}') has no ` +
+				"spatial_niche_attachments row in the workspace or target, so manipulation never selects this " +
+				"row on any actor's node until one is authored (spellkave_define_behavior adds it " +
+				"automatically; spellkave_write_rows does not, as it has no caster node to attach " +
 				"against). Author one via spellkave_write_rows (kind: 'spatial_niche_attachments') before relying " +
-				`on this ${kind === "action_definitions" ? "action" : "affordance"} — see "` +
-				'spellkave_write_rows and spatial niche attachments" in getting-started-with-verbs.md.',
+				`on this ${kind === "action_definitions" ? "action" : "affordance"}; see spellkave_docs ` +
+				"doc=getting-started-with-verbs section='spellkave_write_rows and spatial niche attachments'.",
 		);
 }
 

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_stage_scene",
 	"label": "Stage scene",
-	"description": "Create a rendered scene in the connected world at once, as you, in two applies, graph then population; a later failure does not undo the first. Pass a plan rendered on this connection, unmodified; an offline or changed plan or another world instance throws before sending, as does a connection without scene sources. The answer is a receipt: each phase 'committed', 'refused' or 'unknown', figures with entity ids when readable, cleanup guidance; ok only when both committed. Nothing is retried: after 'unknown' or a refusal inspect the world with spellkave_get, and render again under a new setup_name.",
+	"description": "Create a rendered scene in the connected world at once, as you, in two applies, graph then population; a later failure does not undo the first. Pass a plan rendered on this connection, unmodified: an offline or changed plan, an expected_world_instance_id other than the plan's, or a connection without scene sources throws. The answer is a receipt: each phase 'committed', 'refused' or 'unknown', figures with entity ids when readable, cleanup guidance; ok only when both committed. A changed caller, world or blueprint since rendering answers ok false with the graph phase 'refused' before sending; a phase the world refused or did not confirm in time is also 'refused' and may have written. Nothing is retried: after 'unknown' or 'refused' read the world, and render again under a new setup_name.",
 	"parameters": {
 		"type": "object",
 		"required": [

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_hand_over_role",
 	"label": "Hand over role",
-	"description": "Give one role binding a new holder in the connected world at once, as you; role, extent and expiry stay. Copy the expected_* values from spellkave_prepare_hand_over. It succeeds only with the world's transfer receipt (ok, receipt, reconciled); without one it throws: call again with the same request_id and arguments, which returns the earlier receipt rather than sending twice; other arguments under it throw. It throws without a connection offering the caller hand-over protocol.",
+	"description": "Give one role binding a new holder in the connected world at once, as you; role, extent and expiry stay. Copy the expected_* values from spellkave_prepare_hand_over. It succeeds only with the world's transfer receipt (ok, receipt, reconciled), else throws. A retry with the same request_id and arguments returns the receipt when the world shows one, else sends again; spellkave_docs doc=grants section='Hand over one binding' says an identical retry gets the same receipt, and other arguments under a receipted request_id throw. It throws without a connection offering the caller hand-over protocol.",
 	"parameters": {
 		"type": "object",
 		"required": [

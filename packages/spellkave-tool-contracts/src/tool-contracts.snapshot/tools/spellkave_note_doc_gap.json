@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_note_doc_gap",
 	"label": "Note Doc Gap",
-	"description": "Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing and nothing keeps it: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_declare_inexpressible when no row kind can express the intent at all.",
+	"description": "Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_declare_inexpressible when no row kind can express the intent at all.",
 	"parameters": {
 		"type": "object",
 		"required": [
