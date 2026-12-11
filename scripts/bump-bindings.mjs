@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Finds a newer @spellkave/bindings on npm and rewrites the places that name the
-// pinned version. .github/workflows/bindings-bump.yml then updates the lockfile
+// Finds a coordinated server release on npm and rewrites all three package pins.
+// .github/workflows/bindings-bump.yml then updates the lockfile
 // and regenerates the derived files. Uses no dependencies, so it runs before
 // `pnpm install`.
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,12 +9,21 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const name = "@spellkave/bindings";
 const manifest = "packages/spellkave-world-client/package.json";
-const registry = "https://registry.npmjs.org/-/package/@spellkave%2Fbindings/dist-tags";
+const validateWasm = "@spellkave/validate-wasm";
+const authoringWasm = "@spellkave/authoring-wasm";
+export const releasePackages = [name, validateWasm, authoringWasm];
 
-// Every hand-maintained mention of the pin. Generated pages are not listed.
+// Every hand-maintained pin. Generated pages are not listed.
+export const manifestPins = [
+  [manifest, name],
+  ["packages/spellkave-author-tools/package.json", name],
+  ...["package.json", "packages/spellkave-cli/package.json", manifest,
+    "packages/spellkave-player-mcp/package.json", "packages/spellkave-world-manifest/package.json"]
+    .map((file) => [file, validateWasm]),
+  ...["packages/spellkave-cli/package.json", "packages/spellkave-player-mcp/package.json",
+    "packages/spellkave-world-manifest/package.json"].map((file) => [file, authoringWasm]),
+];
 export const mentions = [
-  [manifest, (version) => `"${name}": "${version}"`],
-  ["pnpm-workspace.yaml", (version) => `'${name}@${version}'`],
   ["docs/cli/seed.md", (version) => `\`${name}\` **${version}**`],
   ["docs/sdk/typescript-sdk.md", (version) => `the generated ${version} binding representation`],
   ["packages/spellkave-world-client/src/snapshot.ts", (version) => `generated ${version} binding rows`],
@@ -41,30 +50,60 @@ export function pinnedVersion(root) {
   return version;
 }
 
+function readPins(root) {
+  return manifestPins.map(([file, packageName]) => {
+    const json = JSON.parse(readFileSync(join(root, file), "utf8"));
+    const version = json.dependencies?.[packageName] ?? json.devDependencies?.[packageName];
+    parse(version);
+    return { file, packageName, version };
+  });
+}
+
 export async function latestVersion(fetcher = fetch) {
-  const response = await fetcher(registry, { signal: AbortSignal.timeout(30_000) });
-  if (!response.ok) throw new Error(`npm registry answered ${response.status}`);
-  const { latest } = await response.json();
-  parse(latest);
-  return latest;
+  const versions = await Promise.all(releasePackages.map(async (packageName) => {
+    const registry = `https://registry.npmjs.org/-/package/${encodeURIComponent(packageName)}/dist-tags`;
+    const response = await fetcher(registry, { signal: AbortSignal.timeout(30_000) });
+    if (!response.ok) throw new Error(`${packageName}: npm registry answered ${response.status}`);
+    const { latest } = await response.json();
+    parse(latest);
+    return latest;
+  }));
+  if (new Set(versions).size !== 1) {
+    throw new Error(`npm latest versions differ: ${releasePackages.map((pkg, i) => `${pkg}=${versions[i]}`).join(", ")}`);
+  }
+  return versions[0];
+}
+
+function needsBump(root, to) {
+  const pins = readPins(root);
+  for (const { file, packageName, version } of pins) {
+    if (isNewer(version, to)) throw new Error(`${file}: ${packageName} pinned ${version} is newer than npm latest ${to}`);
+  }
+  return pins.some(({ version }) => isNewer(to, version));
 }
 
 export async function check(root, fetcher) {
   const from = pinnedVersion(root);
   const to = await latestVersion(fetcher);
-  return { from, to, newer: isNewer(to, from) };
+  return { from, to, newer: needsBump(root, to) };
 }
 
 export function apply(root, to) {
   const from = pinnedVersion(root);
-  if (!isNewer(to, from)) throw new Error(`${to} is not newer than the pinned ${from}`);
+  if (!needsBump(root, to)) throw new Error(`${to} is not newer than the pinned versions`);
   // Prepare every file before writing, so a missing mention changes nothing.
-  const edits = mentions.map(([file, text]) => {
+  // Several packages can share a manifest: accumulate their edits in one buffer.
+  const edits = new Map();
+  function replace(file, before, after) {
     const path = join(root, file);
-    const content = readFileSync(path, "utf8");
-    if (!content.includes(text(from))) throw new Error(`${file}: expected to find ${text(from)}`);
-    return [path, content.replaceAll(text(from), text(to))];
-  });
+    const content = edits.get(path) ?? readFileSync(path, "utf8");
+    if (!content.includes(before)) throw new Error(`${file}: expected to find ${before}`);
+    edits.set(path, content.replaceAll(before, after));
+  }
+  for (const { file, packageName, version } of readPins(root)) {
+    replace(file, `"${packageName}": "${version}"`, `"${packageName}": "${to}"`);
+  }
+  for (const [file, text] of mentions) replace(file, text(from), text(to));
   for (const [path, content] of edits) writeFileSync(path, content);
   return { from, to };
 }
@@ -80,7 +119,7 @@ if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? "")).href) {
     }
   } else if (command === "apply" && version) {
     const { from, to } = apply(root, version);
-    console.log(`bumped ${name} ${from} -> ${to}`);
+    console.log(`bumped ${releasePackages.join(", ")} to ${to} (bindings was ${from})`);
   } else {
     throw new Error("Usage: node scripts/bump-bindings.mjs check | apply <version>");
   }
