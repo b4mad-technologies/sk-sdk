@@ -18,18 +18,18 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); rmSync(privateRoot, { recursive: true, force: true }); });
 
 it.each(["dm", "player"] as const)("builds the complete %s lock-down with no ambient resolution", role => {
-	expect(buildAgentArgv({ role, extension: "/installed/role.ts" })).toEqual(["-e", "/installed/role.ts", ...lockdown]);
+	expect(buildAgentArgv({ role, extension: "/installed/role.ts" })).toEqual(["-e", "/installed/role.ts", ...lockdown, ...(role === "dm" ? ["--sk-tool-loading", "on-demand"] : [])]);
 	expect(buildAgentArgv({ role, extension: "/installed/role.ts", profile: "hosted-persona", model: "provider/model", extraArgs: ["--thinking", "high", "hello"] }))
-		.toEqual(["-e", "/installed/role.ts", ...lockdown, "--sk-profile", "hosted-persona", "--model", "provider/model", "--thinking", "high", "hello"]);
+		.toEqual(["-e", "/installed/role.ts", ...lockdown, "--sk-profile", "hosted-persona", "--model", "provider/model", ...(role === "dm" ? ["--sk-tool-loading", "on-demand"] : []), "--thinking", "high", "hello"]);
 });
 
 it("enables publisher only for DM", () => {
-	expect(buildAgentArgv({ role: "dm", extension: "/dm.ts", profile: "demo", localPublisher: true })).toEqual(["-e", "/dm.ts", ...lockdown, "--sk-profile", "demo", "--sk-local-publisher"]);
+	expect(buildAgentArgv({ role: "dm", extension: "/dm.ts", profile: "demo", localPublisher: true })).toEqual(["-e", "/dm.ts", ...lockdown, "--sk-profile", "demo", "--sk-local-publisher", "--sk-tool-loading", "on-demand"]);
 	expect(() => buildAgentArgv({ role: "player", extension: "/player.ts", localPublisher: true })).toThrow("requires dm");
 });
 
-it("adds on-demand tool loading only for DM, and the default argv stays as before", () => {
-	expect(buildAgentArgv({ role: "dm", extension: "/dm.ts", toolLoading: "all" })).toEqual(["-e", "/dm.ts", ...lockdown]);
+it("passes both tool loading modes explicitly for DM only", () => {
+	expect(buildAgentArgv({ role: "dm", extension: "/dm.ts", toolLoading: "all" })).toEqual(["-e", "/dm.ts", ...lockdown, "--sk-tool-loading", "all"]);
 	expect(buildAgentArgv({ role: "dm", extension: "/dm.ts", profile: "demo", toolLoading: "on-demand", extraArgs: ["hello"] }))
 		.toEqual(["-e", "/dm.ts", ...lockdown, "--sk-profile", "demo", "--sk-tool-loading", "on-demand", "hello"]);
 	expect(buildAgentArgv({ role: "player", extension: "/player.ts", toolLoading: "on-demand" })).toEqual(["-e", "/player.ts", ...lockdown]);
@@ -67,7 +67,7 @@ it.each([0, 7, 42])("forwards child exit %s through CLI dispatch with inherited 
 	fake.spawn.mockImplementationOnce((..._args) => { queueMicrotask(() => fake.child.emit("close", code, null)); return fake.child as unknown as ChildProcess; });
 	const capture = invoke(["agent", "dm", "demo", "--local-publisher", "--model", "provider/model", "--", "--thinking", "high"], { spawn: fake.spawn, resolveExtension: () => "/installed/dm.ts" });
 	expect(await capture.running).toBe(code);
-	expect(fake.spawn).toHaveBeenCalledExactlyOnceWith("/custom/pi", ["-e", "/installed/dm.ts", ...lockdown, "--sk-profile", "demo", "--model", "provider/model", "--sk-local-publisher", "--thinking", "high"], { stdio: "inherit" });
+	expect(fake.spawn).toHaveBeenCalledExactlyOnceWith("/custom/pi", ["-e", "/installed/dm.ts", ...lockdown, "--sk-profile", "demo", "--model", "provider/model", "--sk-local-publisher", "--sk-tool-loading", "on-demand", "--thinking", "high"], { stdio: "inherit" });
 	expect(capture.out).toEqual([]);
 });
 
@@ -143,16 +143,16 @@ it.each(["agent", "agent dm", "agent player", "agent dm --help"])("exposes gener
 });
 
 it.each([
-	["unset", undefined, false],
-	["all", "all", false],
-	["on-demand", "on-demand", true],
+	["unset", undefined, "on-demand"],
+	["all", "all", "all"],
+	["on-demand", "on-demand", "on-demand"],
 ])("passes the resolved author.tool-loading (%s) to the dm extension", async (_label, value, passed) => {
 	vi.stubEnv("SK_PI_BINARY", "pi");
 	if (value !== undefined) vi.stubEnv("SPELLKAVE_AUTHOR_TOOL_LOADING", value);
 	const spawn = vi.fn();
 	const dm = invoke(["agent", "dm", "--print-command"], { spawn, resolveExtension: () => "/dm.ts" });
 	expect(await dm.running).toBe(0);
-	expect(dm.out.join("")).toBe(["pi", "-e", "/dm.ts", ...lockdown, ...(passed ? ["--sk-tool-loading", "on-demand"] : [])].map(token => `'${token}'`).join(" "));
+	expect(dm.out.join("")).toBe(["pi", "-e", "/dm.ts", ...lockdown, "--sk-tool-loading", passed].map(token => `'${token}'`).join(" "));
 	const player = invoke(["agent", "player", "--print-command"], { spawn, resolveExtension: () => "/player.ts" });
 	expect(await player.running).toBe(0);
 	expect(player.out.join("")).not.toContain("--sk-tool-loading");
@@ -178,4 +178,30 @@ it("validates author.tool-loading only for sk agent dm, so a bad value leaves ot
 	expect(await show.running).toBe(0);
 	expect(show.out.join("\n")).toContain("lazy (invalid: expected all or on-demand)");
 	expect(spawn).not.toHaveBeenCalled();
+});
+
+
+it.each(["all", "on-demand"])("CLI --tool-loading %s wins over config and environment", async mode => {
+	vi.stubEnv("SPELLKAVE_AUTHOR_TOOL_LOADING", "invalid-overridden-value");
+	const capture = invoke(["agent", "dm", `--tool-loading=${mode}`, "--print-command"], { resolveExtension: () => "/dm.ts" });
+	expect(await capture.running).toBe(0);
+	expect(capture.out.join("")).toContain(`'--sk-tool-loading' '${mode}'`);
+});
+
+it.each([
+	["player", "--tool-loading", "all"], ["dm", "--tool-loading", "lazy"],
+	["dm", "--tool-loading"], ["dm", "--tool-loading", "all", "--tool-loading", "on-demand"],
+])("rejects invalid tool loading arguments: %j", async (...args) => {
+	const spawn = vi.fn(), capture = invoke(["agent", ...args], { spawn });
+	expect(await capture.running).toBe(1); expect(spawn).not.toHaveBeenCalled();
+});
+
+
+it.each(["all", "on-demand"])("honors an explicit global author.tool-loading %s", async mode => {
+	vi.stubEnv("SPELLKAVE_AUTHOR_TOOL_LOADING", "");
+	const capture = collect();
+	expect(await runCli(["config", "set", "--global", "author.tool-loading", mode], capture.io, undefined, undefined, { plugins: noPlugins })).toBe(0);
+	const dm = invoke(["agent", "dm", "--print-command"], { resolveExtension: () => "/dm.ts" });
+	expect(await dm.running).toBe(0);
+	expect(dm.out.join("")).toContain(`'--sk-tool-loading' '${mode}'`);
 });

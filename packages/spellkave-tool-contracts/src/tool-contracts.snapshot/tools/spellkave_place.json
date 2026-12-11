@@ -119,6 +119,7 @@
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"promptSnippet": "Place actors or entities at an existing node in the scratch workspace",
 	"examples": [
 		{
 			"description": "Two actors with starting hp at one node: keys aoe_blast/caster_1 and aoe_blast/caster_2, names 'Caster 1' and 'Caster 2'.",

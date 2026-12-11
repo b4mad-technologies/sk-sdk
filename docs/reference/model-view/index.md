@@ -8,7 +8,7 @@ Where each piece lands:
 
 - **Tool definition.** The `description` and the parameter schema, including every field `description`, are sent with each request as the tool's definition. The schema is counted here as compact JSON; a provider may serialize it slightly differently.
 - **Examples.** A tool's example calls are appended to its description as an `Examples:` block, one line per call description and one line of compact JSON arguments (`modelToolDescription` in `packages/spellkave-tool-contracts/src/tool-examples.ts`). The Pi adapter and the player MCP server send that text as the tool description; the stored `description` stays prose. `sk help` shows the same calls as `sk` commands instead.
-- **Pi system prompt.** The Pi adapter (`packages/spellkave-host/src/pi-tools/`) passes `promptSnippet` and `promptGuidelines` to Pi's `registerTool` unchanged. In `@earendil-works/pi-coding-agent` 1.5.2 (this repository does not depend on Pi; behaviour checked against that version), Pi's default system prompt lists each active tool's snippet as `- <name>: <snippet>` in its `<tools>` section, with line breaks collapsed, and adds each guideline as a bullet in its `<rules>` section, dropping duplicates. Both sections are left out when a custom system prompt replaces Pi's default.
+- **Pi system prompt.** The Pi adapter (`packages/spellkave-host/src/pi-tools/`) passes `promptSnippet` and `promptGuidelines` to Pi's `registerTool` unchanged. The role extensions set a short Spellkave DM/world-author or player preamble through `before_agent_start` by mutating `systemPromptOptions` (checked against `@earendil-works/pi-coding-agent` 1.9; this repository does not depend on Pi). A custom preamble drops Pi's default tools, rules and docs sections, so the extension supplies its own `<tools>` list of active names and snippets and `<rules>` bullets from active tool guidelines, dropping duplicates. It omits Pi's documentation block.
 - **Player MCP server.** `@spellkave/player-mcp` sends the snippet and guidelines in the tool's `_meta` under `spellkave/promptSnippet` and `spellkave/promptGuidelines`. Whether a client shows `_meta` to its model depends on the client: unconfirmed.
 
 The Pi `dm` entry point registers the **AUTHOR** roster, not the DM roster. Pi accepts only the AUTHOR and PLAYER roles; the DM roster below is what other hosts present for the DM role. A host may offer fewer tools than its role roster when the caller's current authority does not cover them.
@@ -27,7 +27,7 @@ Ceiling is the most characters the roster may total; it is stored in `packages/s
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [PLAYER](player.md) | 23 | 42,938 | 42,938 | 20,887 | 13,261 | 8,127 | 663 | 0 | ≈ 17.2k | 26 |
 | [DM](dm.md) | 17 | 7,939 | 7,939 | 3,035 | 1,726 | 3,178 | 0 | 0 | ≈ 3.2k | 23 |
-| [AUTHOR](author.md) | 50 | 161,213 | 161,239 | 40,521 | 72,786 | 42,451 | 1,516 | 3,939 | ≈ 64.5k | 0 |
+| [AUTHOR](author.md) | 50 | 161,519 | 161,519 | 40,521 | 72,786 | 42,451 | 1,822 | 3,939 | ≈ 64.6k | 0 |
 
 ## AUTHOR tool groups
 
@@ -35,25 +35,25 @@ Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packag
 
 | Group | Purpose | Tools | Characters | With core | Est. tokens with core |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `core` | Read docs and the manifest, write rows, build and link places, place entities, bind actors and apply a delta. | 11 | 36,070 | 36,070 | ≈ 14.4k |
-| `inventory` | Stow, equip, tag, remove and describe placed entities. | 5 | 7,838 | 43,908 | ≈ 17.6k |
-| `catalog` | Define entity types, resources, capabilities, conditions, modifier targets, roll tables, trace kinds and niches. | 8 | 32,141 | 68,211 | ≈ 27.3k |
-| `actions` | Define behaviors, action verbs, actions, affordances, consequences and sessions, and evaluate DSL expressions. | 7 | 47,559 | 83,629 | ≈ 33.5k |
-| `map` | Draw the place graph, attach map layers, write metadata, bind edge affordances and set movement defaults. | 5 | 17,949 | 54,019 | ≈ 21.6k |
-| `release` | Diff, export and apply manifests. | 3 | 6,876 | 42,946 | ≈ 17.2k |
-| `access` | Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do. | 7 | 8,653 | 44,723 | ≈ 17.9k |
-| `scenes` | Render and stage scenes. | 2 | 2,899 | 38,969 | ≈ 15.6k |
-| `feedback` | Report a documentation gap or something the manifest cannot express. | 2 | 1,228 | 37,298 | ≈ 14.9k |
+| `core` | Read docs and the manifest, write rows, build and link places, place entities, bind actors and apply a delta. | 11 | 36,376 | 36,376 | ≈ 14.6k |
+| `inventory` | Stow, equip, tag, remove and describe placed entities. | 5 | 7,838 | 44,214 | ≈ 17.7k |
+| `catalog` | Define entity types, resources, capabilities, conditions, modifier targets, roll tables, trace kinds and niches. | 8 | 32,141 | 68,517 | ≈ 27.4k |
+| `actions` | Define behaviors, action verbs, actions, affordances, consequences and sessions, and evaluate DSL expressions. | 7 | 47,559 | 83,935 | ≈ 33.6k |
+| `map` | Draw the place graph, attach map layers, write metadata, bind edge affordances and set movement defaults. | 5 | 17,949 | 54,325 | ≈ 21.7k |
+| `release` | Diff, export and apply manifests. | 3 | 6,876 | 43,252 | ≈ 17.3k |
+| `access` | Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do. | 7 | 8,653 | 45,029 | ≈ 18.0k |
+| `scenes` | Render and stage scenes. | 2 | 2,899 | 39,275 | ≈ 15.7k |
+| `feedback` | Report a documentation gap or something the manifest cannot express. | 2 | 1,228 | 37,604 | ≈ 15.0k |
 
 ### On-demand tool loading
 
-By default every host offers the whole roster its caller may use. In the opt-in `on-demand` tool loading of the Pi DM extension and the local stdio MCP server (`packages/spellkave-tool-contracts/src/tool-loading.ts`), an AUTHOR session starts with `core` plus the loader tool `spellkave_load_tools`, which adds the other groups when the model asks for them. The loader's text is fixed for the session. The hosted MCP gateway always offers the whole roster.
+`sk agent dm` defaults to `on-demand`: core AUTHOR tools plus the loader. The direct Pi DM extension and local stdio MCP server default to the full authorized roster and can opt into `on-demand` tool loading (`packages/spellkave-tool-contracts/src/tool-loading.ts`). In that mode, an AUTHOR session starts with `core` plus the loader tool `spellkave_load_tools`, which adds the other groups when the model asks for them. The loader's text is fixed for the session. The hosted MCP gateway always offers the whole roster.
 
 | First request | Tools | Characters | Est. tokens |
 | --- | ---: | ---: | ---: |
-| `all` (default): whole AUTHOR roster | 50 | 161,213 | ≈ 64.5k |
-| `on-demand`: `core` plus the loader | 12 | 37,930 | ≈ 15.2k |
-| the loader alone | 1 | 1,860 | ≈ 740 |
+| `all`: whole AUTHOR roster | 50 | 161,519 | ≈ 64.6k |
+| `on-demand`: `core` plus the loader | 12 | 38,306 | ≈ 15.3k |
+| the loader alone | 1 | 1,930 | ≈ 770 |
 
 ## Open findings
 
@@ -86,8 +86,8 @@ Tools in no roster: `spellkave_pace_time`, `spellkave_acting_context`.
 | [`spellkave_place`](author.md#spellkave_place) | AUTHOR | 2 | 551 |
 | [`spellkave_explain`](author.md#spellkave_explain) | AUTHOR | 2 | 200 |
 | [`spellkave_define_consequence`](author.md#spellkave_define_consequence) | AUTHOR | 1 | 340 |
-| [`spellkave_eval`](author.md#spellkave_eval) | AUTHOR | 1 | 291 |
 | [`spellkave_write_rows`](author.md#spellkave_write_rows) | AUTHOR | 1 | 235 |
+| [`spellkave_eval`](author.md#spellkave_eval) | AUTHOR | 1 | 291 |
 
 ## All tools by size
 
@@ -100,7 +100,7 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_define_condition`](author.md#spellkave_define_condition) | AUTHOR | 8,907 | ≈ 3.6k | 1,020 | 4,735 | 2,749 | 0 | 403 |  |  |  |  |  |
 | [`spellkave_query`](author.md#spellkave_query) | AUTHOR | 8,322 | ≈ 3.3k | 818 | 4,554 | 2,748 | 68 | 134 |  |  |  |  |  |
 | [`spellkave_define_entity_type`](author.md#spellkave_define_entity_type) | AUTHOR | 6,761 | ≈ 2.7k | 835 | 3,646 | 2,280 | 0 |  |  |  |  |  |  |
-| [`spellkave_place`](author.md#spellkave_place) | AUTHOR | 6,077 | ≈ 2.4k | 1,134 | 3,240 | 1,152 | 0 | 551 |  |  |  |  |  |
+| [`spellkave_place`](author.md#spellkave_place) | AUTHOR | 6,146 | ≈ 2.5k | 1,134 | 3,240 | 1,152 | 69 | 551 |  |  |  |  |  |
 | [`spellkave_define_action`](author.md#spellkave_define_action) | AUTHOR | 5,977 | ≈ 2.4k | 1,084 | 3,545 | 1,348 | 0 |  |  |  |  |  |  |
 | [`spellkave_set_metadata`](author.md#spellkave_set_metadata) | AUTHOR | 5,604 | ≈ 2.2k | 917 | 2,796 | 1,891 | 0 |  |  |  |  |  |  |
 | [`spellkave_map`](player.md#spellkave_map) | PLAYER | 5,441 | ≈ 2.2k | 1,112 | 2,808 | 858 | 663 |  |  |  | 4 | 1 |  |
@@ -112,7 +112,7 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_map_graph`](author.md#spellkave_map_graph) | AUTHOR | 3,756 | ≈ 1.5k | 818 | 1,831 | 1,059 | 48 |  |  |  |  |  |  |
 | [`spellkave_manipulate`](player.md#spellkave_manipulate) | PLAYER | 3,664 | ≈ 1.5k | 747 | 2,025 | 892 | 0 |  | 5 | 1 |  | 1 |  |
 | [`spellkave_define_affordance`](author.md#spellkave_define_affordance) | AUTHOR | 3,416 | ≈ 1.4k | 987 | 1,770 | 659 | 0 |  |  |  |  |  |  |
-| [`spellkave_bind_actor`](author.md#spellkave_bind_actor) | AUTHOR | 3,126 | ≈ 1.3k | 1,028 | 1,259 | 839 | 0 |  |  |  |  |  |  |
+| [`spellkave_bind_actor`](author.md#spellkave_bind_actor) | AUTHOR | 3,204 | ≈ 1.3k | 1,028 | 1,259 | 839 | 78 |  |  |  |  |  |  |
 | [`spellkave_define_niche`](author.md#spellkave_define_niche) | AUTHOR | 3,079 | ≈ 1.2k | 910 | 1,397 | 772 | 0 |  |  |  |  |  |  |
 | [`spellkave_define_roll_table`](author.md#spellkave_define_roll_table) | AUTHOR | 3,069 | ≈ 1.2k | 900 | 1,434 | 735 | 0 |  |  |  |  |  |  |
 | [`spellkave_scene_detail`](player.md#spellkave_scene_detail) | PLAYER | 3,049 | ≈ 1.2k | 1,941 | 855 | 253 | 0 |  |  |  |  | 1 |  |
@@ -123,8 +123,8 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_define_capability`](author.md#spellkave_define_capability) | AUTHOR | 2,680 | ≈ 1.1k | 1,011 | 1,209 | 460 | 0 |  |  |  |  |  |  |
 | [`spellkave_communicate`](player.md#spellkave_communicate) | PLAYER | 2,644 | ≈ 1.1k | 980 | 1,258 | 406 | 0 |  |  |  |  | 1 |  |
 | [`spellkave_define_trace_kind`](author.md#spellkave_define_trace_kind) | AUTHOR | 2,635 | ≈ 1.1k | 839 | 1,236 | 560 | 0 |  |  |  |  |  |  |
+| [`spellkave_explain`](author.md#spellkave_explain) | AUTHOR | 2,548 | ≈ 1.0k | 818 | 953 | 518 | 59 | 200 |  |  |  |  |  |
 | [`spellkave_bind_edge_affordance`](author.md#spellkave_bind_edge_affordance) | AUTHOR | 2,503 | ≈ 1.0k | 1,099 | 879 | 464 | 61 |  |  |  |  |  |  |
-| [`spellkave_explain`](author.md#spellkave_explain) | AUTHOR | 2,489 | ≈ 1000 | 818 | 953 | 518 | 0 | 200 |  |  |  |  |  |
 | [`spellkave_define_consequence`](author.md#spellkave_define_consequence) | AUTHOR | 2,350 | ≈ 940 | 912 | 676 | 422 | 0 | 340 |  |  |  |  |  |
 | [`spellkave_can_i`](author.md#spellkave_can_i) | AUTHOR | 2,263 | ≈ 910 | 692 | 710 | 780 | 81 |  |  |  |  |  |  |
 | [`spellkave_react_option`](player.md#spellkave_react_option) | PLAYER | 2,208 | ≈ 880 | 1,216 | 636 | 356 | 0 |  |  |  |  |  |  |
@@ -132,9 +132,9 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_docs`](author.md#spellkave_docs) | AUTHOR | 2,051 | ≈ 820 | 647 | 727 | 365 | 312 |  |  |  |  |  |  |
 | [`spellkave_self_states`](player.md#spellkave_self_states) | PLAYER | 1,967 | ≈ 790 | 1,029 | 314 | 624 | 0 |  |  |  |  |  |  |
 | [`spellkave_set_movement_default`](author.md#spellkave_set_movement_default) | AUTHOR | 1,957 | ≈ 780 | 982 | 558 | 351 | 66 |  |  |  |  |  |  |
+| [`spellkave_write_rows`](author.md#spellkave_write_rows) | AUTHOR | 1,940 | ≈ 780 | 998 | 364 | 289 | 54 | 235 |  |  |  |  |  |
 | [`spellkave_stow_item`](author.md#spellkave_stow_item) | AUTHOR | 1,929 | ≈ 770 | 608 | 928 | 393 | 0 |  |  |  |  |  |  |
 | [`spellkave_eval`](author.md#spellkave_eval) | AUTHOR | 1,895 | ≈ 760 | 535 | 547 | 452 | 70 | 291 |  |  |  |  |  |
-| [`spellkave_write_rows`](author.md#spellkave_write_rows) | AUTHOR | 1,886 | ≈ 750 | 998 | 364 | 289 | 0 | 235 |  |  |  |  |  |
 | [`spellkave_tag_entity`](author.md#spellkave_tag_entity) | AUTHOR | 1,881 | ≈ 750 | 718 | 793 | 370 | 0 |  |  |  |  |  |  |
 | [`spellkave_get`](author.md#spellkave_get) | AUTHOR | 1,839 | ≈ 740 | 663 | 732 | 378 | 66 |  |  |  |  |  |  |
 | [`spellkave_grant_role`](author.md#spellkave_grant_role) | AUTHOR | 1,798 | ≈ 720 | 743 | 556 | 499 | 0 |  |  |  |  |  |  |
@@ -142,8 +142,8 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_item_detail`](player.md#spellkave_item_detail) | PLAYER | 1,760 | ≈ 700 | 715 | 792 | 253 | 0 |  |  |  |  |  |  |
 | [`spellkave_traces`](player.md#spellkave_traces) | PLAYER | 1,745 | ≈ 700 | 1,198 | 184 | 363 | 0 |  |  |  |  |  |  |
 | [`spellkave_render_scene`](author.md#spellkave_render_scene) | AUTHOR | 1,728 | ≈ 690 | 615 | 630 | 483 | 0 |  |  |  |  |  |  |
+| [`spellkave_define_bundle`](author.md#spellkave_define_bundle) | AUTHOR | 1,681 | ≈ 670 | 509 | 594 | 532 | 46 |  |  |  |  |  |  |
 | [`spellkave_equip_item`](author.md#spellkave_equip_item) | AUTHOR | 1,681 | ≈ 670 | 651 | 713 | 317 | 0 |  |  |  |  |  |  |
-| [`spellkave_define_bundle`](author.md#spellkave_define_bundle) | AUTHOR | 1,635 | ≈ 650 | 509 | 594 | 532 | 0 |  |  |  |  |  |  |
 | [`spellkave_diff`](author.md#spellkave_diff) | AUTHOR | 1,604 | ≈ 640 | 618 | 462 | 480 | 44 |  |  |  |  |  |  |
 | [`spellkave_orient`](player.md#spellkave_orient) | PLAYER | 1,552 | ≈ 620 | 1,046 | 333 | 173 | 0 |  |  |  |  |  |  |
 | [`spellkave_self_summary`](player.md#spellkave_self_summary) | PLAYER | 1,498 | ≈ 600 | 1,436 | 0 | 62 | 0 |  |  |  |  |  |  |

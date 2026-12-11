@@ -1,3 +1,4 @@
+import { reportConnectionDiagnostic } from "./connection-diagnostics.ts";
 import { readFileSync } from "node:fs";
 import { invokeLiveReducer, reducerRejection, SchemaInventoryError } from "@spellkave/world-client";
 import { OperationError } from "@spellkave/tool-contracts/operation";
@@ -37,7 +38,7 @@ export async function openPlayerProvisioning(options: PlayerProvisioningOptions)
 		? `Cannot resolve the credential of operator profile ${JSON.stringify(options.operatorProfileName)}: credential lookup or validation failed.`
 		: "Cannot read an operator bearer from the explicit credential file."); }
 	const world = await openWorldBinding(options, {
-		token, leaseExpiresAt: localCredentialLeaseDeadline(token), readerManifests: [], readyTimeoutMs: 20_000,
+		token, leaseExpiresAt: localCredentialLeaseDeadline(token), readerManifests: [], readyTimeoutMs: 20_000, onDiagnostic: reportConnectionDiagnostic,
 	}).catch((error: unknown) => {
 		// Inventory diagnostics are local validation messages; omit the endpoint
 		// (which may contain URL credentials) and redact the bearer defensively.

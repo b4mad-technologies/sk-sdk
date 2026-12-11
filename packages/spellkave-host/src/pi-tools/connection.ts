@@ -1,3 +1,4 @@
+import { reportConnectionDiagnostic } from "../node/connection-diagnostics.ts";
 /** Concrete lifecycle composition; canonical tool logic stays in the host adapters. */
 import { liveReducerPorts, snapshotDb } from "@spellkave/world-client";
 import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
@@ -44,7 +45,7 @@ async function openPiTransport(pi: CallerPiApi, options: PiConnectionOptions, sc
 	const invocation = { host: createNodeOperationHost(process.env, process.cwd()), config: {}, signal };
 	const expiry = credentialExpiry(profile.token);
 	if (expiry !== undefined && expiry <= Date.now()) throw new PiConnectionError("credential_expired");
-	const deps = { token: profile.token, leaseExpiresAt: localCredentialLeaseDeadline(profile.token), readyTimeoutMs: 20_000 };
+	const deps = { token: profile.token, leaseExpiresAt: localCredentialLeaseDeadline(profile.token), readyTimeoutMs: 20_000, onDiagnostic: reportConnectionDiagnostic };
 	const lease = { expiresAt: credentialDeadline(profile.token, deps.leaseExpiresAt), renewable: expiry === undefined };
 	if (options.localPublisher) {
 		if (role !== "AUTHOR") throw new Error("Publisher mode is only available to dm.");
@@ -79,14 +80,14 @@ async function openPiTransport(pi: CallerPiApi, options: PiConnectionOptions, sc
 		} catch (error) { exploration?.close(); signal.removeEventListener("abort", abort); world.close(); throw error; }
 	}
 	if (!profile.actorId || profile.actorId === "0") {
-		if (role === "PLAYER") throw new SeatUnavailable();
+		if (role === "PLAYER") throw new SeatUnavailable(profile.profileName);
 		throw new Error("Caller dm needs an existing author presence.");
 	}
 	const live = await openSession({ ...target, actorId: profile.actorId, identity: "pi-caller" }, {
 		...deps, authorityTools: true, factualContextTimeoutMs: 20_000,
 	}).catch(error => {
 		if (role === "PLAYER" && error instanceof Error && "phase" in error && error.phase === "resolve_actor")
-			throw new SeatUnavailable();
+			throw new SeatUnavailable(profile.profileName);
 		throw error;
 	});
 	const abort = () => live.close();

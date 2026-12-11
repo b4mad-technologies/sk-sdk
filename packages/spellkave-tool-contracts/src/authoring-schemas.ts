@@ -1109,6 +1109,7 @@ export const PLACE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_place",
+	promptSnippet: "Place actors or entities at an existing node in the scratch workspace",
 	group: "core",
 	label: "Place",
 	description:
@@ -1488,6 +1489,7 @@ export const BIND_ACTOR_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_bind_actor",
+	promptSnippet: "Bind a placed actor to a login and grant capabilities in the scratch workspace",
 	group: "core",
 	label: "Bind Actor (verb)",
 	description:
@@ -3641,6 +3643,7 @@ export const WRITE_ROWS_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_write_rows",
+	promptSnippet: "Write generic authored rows into the scratch workspace",
 	group: "core",
 	label: "Write Rows (generic escape hatch)",
 	description:
@@ -3865,6 +3868,7 @@ export const DEFINE_BUNDLE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_bundle",
+	promptSnippet: "Write a bundle header in the scratch workspace",
 	group: "core",
 	label: "Define Bundle",
 	description:
@@ -4064,6 +4068,7 @@ export const EXPLAIN_PARAMS = Type.Object({
 // returning ok false; the text asks for an existing tool name instead.
 declareTool({
 	name: "spellkave_explain",
+	promptSnippet: "Explain a role, binding, capability, place, tool or persona",
 	group: "core",
 	label: "Spellkave Explain",
 	description: "Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: \"live\"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.",

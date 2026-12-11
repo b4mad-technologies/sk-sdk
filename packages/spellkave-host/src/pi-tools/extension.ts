@@ -1,14 +1,44 @@
 import {
-	AUTHOR_TOOL_LOADING_ENV, createToolLoadout, resolveToolLoading, TOOL_LOADER, toolLoadResultText, type ToolLoadout,
+	AUTHOR_TOOL_LOADING_ENV, TOOL_CONTRACTS, createToolLoadout, resolveToolLoading, TOOL_LOADER, toolLoadResultText, type ToolLoadout,
 } from "@spellkave/tool-contracts";
 import { createLocalPiMetricsSink, type CallerPiApi } from "./index.ts";
 import { openPiConnection, type PiConnection, type PiConnectionOptions } from "./connection.ts";
 import { PiConnectionError } from "./renewable-connection.ts";
 import { SessionAuthenticationError } from "../world-binding.ts";
 import { OpenSessionTimeoutError } from "../session-errors.ts";
-import { resolvePiProfile, SeatUnavailable, type PiRole } from "./profile.ts";
+import { resolvePiProfile, PiProfileError, SeatUnavailable, type PiRole } from "./profile.ts";
 
-type Handler = (event: { toolName?: string }, context: unknown) => unknown;
+/** Pi 1.9 structured prompt port; kept structural to avoid a Pi runtime dependency. */
+interface RolePromptOptions {
+	customPrompt?: string;
+	toolSnippets: Record<string, string>;
+	toolGuidelines: Record<string, string[]>;
+	promptGuidelines: string[];
+	hiddenTools: string[];
+	sections: Record<string, string>;
+}
+type Handler = (event: { toolName?: string; systemPromptOptions?: RolePromptOptions }, context: unknown) => unknown;
+
+function rolePrompt(role: PiRole, names: readonly string[], options?: RolePromptOptions) {
+	const visible = names.filter(name => !options?.hiddenTools.includes(name));
+	const descriptor = (name: string) => name === TOOL_LOADER.name ? TOOL_LOADER : TOOL_CONTRACTS.find(tool => tool.name === name);
+	const tools = visible.map(name => {
+		const snippet = options?.toolSnippets[name] ?? descriptor(name)?.promptSnippet;
+		return `- ${name}${snippet ? `: ${snippet}` : ""}`;
+	}).join("\n") || "(none)";
+	const rules = [...new Set([
+		...visible.flatMap(name => options?.toolGuidelines[name] ?? (name === TOOL_LOADER.name ? [] : TOOL_CONTRACTS.find(tool => tool.name === name)?.promptGuidelines ?? [])),
+		...(options?.promptGuidelines ?? []),
+		"Use only the available caller-authorized Spellkave tools.",
+		"Be concise in your responses.",
+	].map(rule => rule.trim()).filter(Boolean))].map(rule => `- ${rule}`).join("\n");
+	return {
+		customPrompt: role === "AUTHOR"
+			? "You are a Spellkave DM and world author. Help the owner inspect, build, and run their world using the available Spellkave tools."
+			: "You are a Spellkave player. Help the player observe the world and act through their selected character using the available Spellkave tools.",
+		sections: { ...options?.sections, docs: "", tools, rules },
+	};
+}
 /** Structural Pi extension port; no Pi runtime dependency or bundled tools. */
 export interface SpellkavePiApi extends CallerPiApi {
 	on(event: "tool_result", handler: Parameters<NonNullable<CallerPiApi["on"]>>[1]): unknown;
@@ -38,6 +68,7 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 	let allowed: string[] = [];
 	let pending: Promise<string | undefined> | undefined;
 	let lastStatus: string | undefined;
+	let profileName: string | undefined;
 	// Fixed once per Pi session and kept across reconnects and lease renewals.
 	let loadout: ToolLoadout | undefined;
 	// Names the transport last offered, before the loadout hides unloaded groups.
@@ -97,7 +128,9 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 		}
 		try {
 			if (!connection) {
-				const profile = dependencies.resolve(role, stringFlag("sk-profile"));
+				profileName = stringFlag("sk-profile");
+				const profile = dependencies.resolve(role, profileName);
+				profileName = profile.profileName ?? profileName;
 				const metrics = stringFlag("sk-metrics");
 				const options: PiConnectionOptions = { role, profile, signal: lifetime.signal,
 					localPublisher: role === "AUTHOR" && pi.getFlag("sk-local-publisher") === true,
@@ -115,13 +148,13 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 			connection?.close(); connection = undefined;
 			allowed = []; pi.setActiveTools([]);
 			// SDK/transport errors can contain private config: never forward their text.
-			if (error instanceof SeatUnavailable) return error.message;
+			if (error instanceof SeatUnavailable || error instanceof PiProfileError) return error.message;
 			const reason = error instanceof PiConnectionError
 				? { credential_expired: "the selected credential expired", lease_reconnect_failed: "the connection lease expired and reconnecting failed" }[error.reason]
 				: error instanceof SessionAuthenticationError ? "the selected credential is missing or invalid"
 				: error instanceof OpenSessionTimeoutError ? "the world connection timed out"
-				: "the selected profile or world connection could not be opened";
-			return `Spellkave tools unavailable: ${reason}. Ask the owner to check the selected sk profile and world, then send another message.`;
+				: "cannot connect to the configured world";
+			return `Spellkave tools unavailable${profileName === undefined ? "" : ` for profile ${JSON.stringify(profileName)}`}: ${reason}. Run sk config get-contexts to list profiles; ask the owner to check the selected profile and world, then send another message.`;
 		}
 	}
 	const verify = () => pending ??= refresh().finally(() => { pending = undefined; });
@@ -130,9 +163,12 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 		if (status && status !== lastStatus) pi.sendMessage({ customType: "spellkave-status", content: status, display: true });
 		lastStatus = status;
 	});
-	pi.on("before_agent_start", async () => {
+	pi.on("before_agent_start", async event => {
 		const status = await verify();
 		lastStatus = status;
+		// A custom Pi prompt omits its default tools, rules and docs sections.
+		// Pi 1.9 consumes mutations of this object, not a returned options field.
+		if (event.systemPromptOptions) Object.assign(event.systemPromptOptions, rolePrompt(role, allowed, event.systemPromptOptions));
 		if (status) return { message: { customType: "spellkave-status", content: status, display: true } };
 	});
 	pi.on("tool_call", event => {

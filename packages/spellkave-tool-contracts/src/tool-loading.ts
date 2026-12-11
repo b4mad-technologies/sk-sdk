@@ -47,6 +47,7 @@ export interface ToolLoaderDescriptor {
 	readonly name: string;
 	readonly label: string;
 	readonly description: string;
+	readonly promptSnippet: string;
 	readonly parameters: TSchema;
 	readonly executionMode: "sequential";
 }
@@ -74,6 +75,7 @@ export const TOOL_LOADER: ToolLoaderDescriptor = {
 	name: TOOL_LOADER_NAME,
 	label: "Load tools",
 	description: loaderDescription(),
+	promptSnippet: "Load more groups of caller-authorized authoring tools for this session",
 	parameters: Type.Object(
 		{
 			groups: Type.Array(Type.Union(LOADABLE_TOOL_GROUPS.map((id) => Type.Literal(id))), {

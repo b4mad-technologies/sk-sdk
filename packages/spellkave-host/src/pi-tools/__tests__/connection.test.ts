@@ -1,3 +1,4 @@
+import { reportConnectionDiagnostic } from "../../node/connection-diagnostics.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -49,7 +50,7 @@ describe("host connection composition (offline fakes)", () => {
 		const f = fixture(); const connection = await openPiConnection(f.pi, f.options);
 		expect(openSession).toHaveBeenCalledOnce();
 		expect(openSession).toHaveBeenCalledWith({ url: f.options.profile.url, db: "offline", actorId: "hero", identity: "pi-caller" },
-			expect.objectContaining({ token: "opaque-private-token", authorityTools: true, leaseExpiresAt: expect.any(Number) }));
+			expect.objectContaining({ token: "opaque-private-token", onDiagnostic: reportConnectionDiagnostic, authorityTools: true, leaseExpiresAt: expect.any(Number) }));
 		expect(JSON.stringify(vi.mocked(openSession).mock.calls[0]![0])).not.toContain("token");
 		expect(createCallerPiTools).toHaveBeenCalledWith(expect.objectContaining({ registerTool: expect.any(Function) }), expect.objectContaining({ role: "PLAYER",
 			playerContext: expect.objectContaining({ worldEvents: expect.objectContaining({ replyDelivery: "bundled", replyWindowCapMs: 8000 }) }) }));
@@ -70,6 +71,7 @@ describe("host connection composition (offline fakes)", () => {
 	it("composes local publisher via the existing adapter and closes on setup failure", async () => {
 		const f = fixture();
 		await openPiConnection(f.pi, { ...f.options, role: "AUTHOR", localPublisher: true });
+		expect(openWorldAuthorBinding).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ onDiagnostic: reportConnectionDiagnostic }));
 		expect(createLocalPublisherPiTools).toHaveBeenCalledWith(expect.objectContaining({ registerTool: expect.any(Function) }), expect.objectContaining({ enabled: true }));
 		expect(createCallerPiTools).not.toHaveBeenCalled();
 		vi.mocked(createLocalPublisherPiTools).mockImplementationOnce(() => { throw new Error("publisher_required"); });

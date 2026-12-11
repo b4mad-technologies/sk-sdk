@@ -26,7 +26,7 @@ function fixture(role: PiRole = "PLAYER", { names = DEFAULT_TOOLS, env = {} as R
 		registerFlag: (name: string) => registeredFlags.push(name), getFlag: (name: string) => flags.get(name), sendMessage,
 	} as unknown as SpellkavePiApi;
 	const profile = { url: "http://127.0.0.1:3000", db: "offline", actorId: "hero", token: "private-token" };
-	const resolve = vi.fn(() => profile);
+	const resolve = vi.fn((): PiConnectionOptions["profile"] => profile);
 	const close = vi.fn();
 	let available = true;
 	const execute = vi.fn(async () => ({ content: [{ type: "text" as const, text: "private outcome" }], details: {} }));
@@ -40,7 +40,15 @@ function fixture(role: PiRole = "PLAYER", { names = DEFAULT_TOOLS, env = {} as R
 	});
 	installPiExtension(api, role, { resolve, open, env });
 	const fire = async (name: string, event: unknown = {}) => handlers.get(name)?.(event, {});
-	return { api, flags, registeredFlags, sendMessage, resolve, open, close, execute, tools, fire, activeCalls, registered,
+	const prompt = async (overrides = {}) => {
+		const systemPromptOptions = { customPrompt: "", hiddenTools: [],
+			toolSnippets: Object.fromEntries([...tools].map(([name, tool]) => [name, tool.promptSnippet])),
+			toolGuidelines: Object.fromEntries([...tools].map(([name, tool]) => [name, tool.promptGuidelines ?? []])),
+			promptGuidelines: [], sections: {} as Record<string, string>, ...overrides };
+		await fire("before_agent_start", { systemPromptOptions });
+		return { systemPromptOptions };
+	};
+	return { api, flags, registeredFlags, sendMessage, resolve, open, close, execute, tools, fire, prompt, activeCalls, registered,
 		revoke: () => { available = false; } };
 }
 
@@ -275,4 +283,48 @@ describe("AUTHOR tool loading", () => {
 		expect(f.api.getActiveTools()).toEqual([]);
 		expect(await f.fire("tool_call", { toolName: "spellkave_docs" })).toMatchObject({ block: true });
 	});
+});
+
+
+it.each(["AUTHOR", "PLAYER"] as const)("sets a short %s role prompt with active tools and rules", async role => {
+	const f = fixture(role);
+	const name = role === "AUTHOR" ? "spellkave_define_entity_type" : "spellkave_scene";
+	await f.fire("session_start");
+	const result = await f.prompt({
+		hiddenTools: [], toolSnippets: { [name]: "Observe your scene", bash: "Run shell commands" },
+		toolGuidelines: { [name]: [`Use ${name} to observe.`], bash: ["Run bash."] },
+		promptGuidelines: ["Keep the owner informed.", `Use ${name} to observe.`], sections: { docs: "Pi docs" },
+	});
+	expect(result.systemPromptOptions.customPrompt).toContain(role === "AUTHOR" ? "DM and world author" : "Spellkave player");
+	expect(result.systemPromptOptions.sections.tools).toContain(`- ${name}: Observe your scene`);
+	expect(result.systemPromptOptions.sections.rules).toContain(`Use ${name} to observe.`);
+	expect(result.systemPromptOptions.sections.rules!.match(new RegExp(`Use ${name}`, "g"))).toHaveLength(1);
+	expect(result.systemPromptOptions.sections.rules).toContain("Keep the owner informed.");
+	expect(result.systemPromptOptions.sections.docs).toBe("");
+	expect(JSON.stringify(result.systemPromptOptions.sections)).not.toContain("bash");
+});
+
+it("updates the prompt tool list after a group loads and clears it on a connection failure", async () => {
+	const f = fixture("AUTHOR", { names: ["spellkave_docs", "spellkave_define_entity_type"] });
+	f.flags.set("sk-tool-loading", "on-demand");
+	await f.fire("session_start");
+	const first = await f.prompt();
+	expect(first.systemPromptOptions.sections.tools).toContain(TOOL_LOADER.promptSnippet);
+	expect(first.systemPromptOptions.sections.tools).not.toContain("spellkave_define_entity_type");
+	await f.tools.get(TOOL_LOADER.name)!.execute("load", { groups: ["catalog"] });
+	const next = await f.prompt();
+	expect(next.systemPromptOptions.sections.tools).toContain("spellkave_define_entity_type");
+	await f.fire("session_shutdown");
+	const closed = await f.prompt();
+	expect(closed.systemPromptOptions.sections.tools).toBe("(none)");
+});
+
+it("names the resolved context on connection failure without private transport details", async () => {
+	const f = fixture("AUTHOR");
+	f.resolve.mockReturnValueOnce({ profileName: "tutorial-author", url: "http://127.0.0.1", db: "offline", actorId: "hero", token: "private-token" });
+	f.open.mockRejectedValueOnce(new Error("private-token private-endpoint"));
+	await f.fire("session_start");
+	expect(f.sendMessage.mock.calls[0]![0].content).toContain('profile "tutorial-author": cannot connect');
+	expect(f.sendMessage.mock.calls[0]![0].content).toContain("sk config get-contexts");
+	expect(JSON.stringify(f.sendMessage.mock.calls)).not.toContain("private-token");
 });

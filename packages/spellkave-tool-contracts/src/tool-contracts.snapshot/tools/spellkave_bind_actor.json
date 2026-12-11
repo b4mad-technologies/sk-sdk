@@ -83,6 +83,7 @@
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"promptSnippet": "Bind a placed actor to a login and grant capabilities in the scratch workspace",
 	"group": "core",
 	"roles": [
 		"AUTHOR"

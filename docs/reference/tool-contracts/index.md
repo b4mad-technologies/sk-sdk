@@ -4907,6 +4907,7 @@ interface ToolLoaderDescriptor {
     readonly name: string;
     readonly label: string;
     readonly description: string;
+    readonly promptSnippet: string;
     readonly parameters: TSchema;
     readonly executionMode: "sequential";
 }

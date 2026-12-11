@@ -8,10 +8,19 @@ import {
 } from "@spellkave/world-client/node";
 
 export type PiRole = "PLAYER" | "AUTHOR";
+/** Safe categories only: never include raw profile, credential or transport errors. */
+export class PiProfileError extends Error {
+	constructor(name: string | undefined, reason: string) {
+		super(`${name === undefined ? "The selected sk configuration" : `Profile ${JSON.stringify(name)}`}: ${reason}. Run sk config get-contexts to list profiles, then select or repair the intended profile and send another message.`);
+	}
+}
 export class SeatUnavailable extends Error {
-	constructor() { super("No player seat exists. Ask the owner to provision the selected sk player profile and body, then send another message; tools will be retried without restarting pi."); }
+	constructor(name?: string, reason?: string) {
+		super(`${name === undefined ? "" : `Profile ${JSON.stringify(name)}: ${reason ?? "no player body"}. `}No player seat exists. Ask the owner to provision the selected sk player profile and body, then send another message; tools will be retried without restarting pi. Run sk config get-contexts to list profiles.`);
+	}
 }
 export interface PiProfile {
+	profileName?: string;
 	url: string;
 	db: string;
 	actorId?: string;
@@ -36,22 +45,33 @@ export function resolvePiProfile(role: PiRole, name: string | undefined, env = p
 		}).profile;
 	}
 	if (selected !== undefined) {
-		const file = checkedProfileFile(paths, selected);
-		if (role === "PLAYER" && !existsSync(file)) throw new SeatUnavailable();
-		profile = loadProfileFromDisk(file);
+		let file: string;
+		try { file = checkedProfileFile(paths, selected); }
+		catch { throw new PiProfileError(selected, "invalid profile name"); }
+		if (!existsSync(file)) {
+			if (role === "PLAYER") throw new SeatUnavailable(selected, "not found");
+			throw new PiProfileError(selected, "not found");
+		}
+		try { profile = loadProfileFromDisk(file); }
+		catch { throw new PiProfileError(selected, "cannot read or parse profile"); }
 		({ url, db } = profile.connection);
 		actorId = profile.identity.in_world_self;
 	}
-	if (role === "PLAYER" && (!url || !actorId || actorId === "0")) throw new SeatUnavailable();
-	if (!url || !db.trim()) throw new Error("Select an sk profile or configure SPELLKAVE_URL and SPELLKAVE_DB.");
-	const target = new URL(url);
+	if (role === "PLAYER" && (!url || !actorId || actorId === "0")) throw new SeatUnavailable(selected);
+	if (!url || !db.trim()) throw new PiProfileError(selected, "no world connection configured");
+	let target: URL;
+	try { target = new URL(url); }
+	catch { throw new PiProfileError(selected, "invalid world URL"); }
 	if (!["http:", "https:", "ws:", "wss:"].includes(target.protocol) || target.username || target.password || target.search || target.hash)
-		throw new Error("Invalid world URL.");
-	const token = profile
-		? profile.identity.credential === undefined ? resolveSpacetimeLoginToken({ env }) : resolveCredential(profile.identity.credential, { env })
-		: env.SPELLKAVE_CONNECT_TOKEN || resolveSpacetimeClientCredentialToken(url, db, { env, home: env.HOME }) || resolveSpacetimeConfigPathToken({ env });
-	if (!token) throw new Error("An explicit sk credential is required.");
-	return { url, db, actorId, token };
+		throw new PiProfileError(selected, "invalid world URL");
+	let token: string | undefined;
+	try {
+		token = profile
+			? profile.identity.credential === undefined ? resolveSpacetimeLoginToken({ env }) : resolveCredential(profile.identity.credential, { env })
+			: env.SPELLKAVE_CONNECT_TOKEN || resolveSpacetimeClientCredentialToken(url, db, { env, home: env.HOME }) || resolveSpacetimeConfigPathToken({ env });
+	} catch { throw new PiProfileError(selected, "no readable credentials"); }
+	if (!token) throw new PiProfileError(selected, "no credentials available");
+	return { ...(selected === undefined ? {} : { profileName: selected }), url, db, actorId, token };
 }
 
 /** Fail before opening a connection, as well as inside the publisher adapter. */

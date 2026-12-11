@@ -149,21 +149,30 @@ explicit private file destination whose parent already exists. The existing
 counts, estimated tokens, and failure booleans only. Estimates are sizes divided
 by four, rounded up, not provider billing. See the adapter guide for details.
 
+The model receives a short Spellkave DM/world-author or player preamble, the
+active tool list, and its tool guidelines. Pi coding-assistant and Pi documentation
+sections are omitted. Setup errors name the selected profile and a safe reason;
+use `sk config get-contexts` to find the intended profile.
+
 ## AUTHOR tools on demand
 
-By default the DM extension offers every AUTHOR tool the caller's authority
-covers. Add `--sk-tool-loading on-demand` to the DM line, or set
-`SPELLKAVE_AUTHOR_TOOL_LOADING=on-demand` (the flag wins), to start with the
-`core` tool group only, plus `spellkave_load_tools`. That loader names each
+`sk agent dm` starts with the `core` tool group plus `spellkave_load_tools`
+(`on-demand`). Use `sk agent dm --tool-loading all` for every authorized AUTHOR
+tool, or persist `author.tool-loading` with `sk config set --project` or
+`--global`. `SPELLKAVE_AUTHOR_TOOL_LOADING` overrides config; the CLI flag wins.
+The launcher passes either mode explicitly to Pi. Loading the DM extension
+directly in Pi still defaults to `all`; add `--sk-tool-loading on-demand` or set
+the environment variable to opt in there (the Pi flag wins).
+
+That loader names each
 other group and its tools; the model calls it with `groups` to add them, and
 they stay for the rest of the session, across lease renewals. A load
 re-resolves the caller's authority first and adds only the tools it offers; each
 loaded group is appended after the tools already active, and the loader stays
 listed. Until a group is loaded, its tools are not active; if a call to one still
 reaches the extension, it is blocked with the group's name and the loader call
-to make. `sk agent dm` adds the flag when the `author.tool-loading`
-config key or the environment selects `on-demand`. The player extension
-ignores both. The loaded groups are not saved in pi's session: a resumed or forked
+to make. The player extension always offers its full authorized roster and
+ignores AUTHOR loading configuration. The loaded groups are not saved in pi's session: a resumed or forked
 session starts with `core` again.
 
 ## Package and validation

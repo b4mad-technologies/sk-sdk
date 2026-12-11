@@ -126,3 +126,5 @@ export { projectMapInWorker } from "./map-project.ts";
 export { playerProfileDestinations, authorProfileDestinations } from "./profile-paths.ts";
 
 export { playerOperatorContext, playerOperatorProfile } from "./operator-profile.ts";
+
+export { reportConnectionDiagnostic } from "./connection-diagnostics.ts";

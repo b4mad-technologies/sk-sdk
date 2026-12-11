@@ -1,3 +1,4 @@
+import { reportConnectionDiagnostic } from "../connection-diagnostics.ts";
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -110,7 +111,7 @@ it("uses a private profile resolver as the operator for connection, inspection a
 	const options = { url: "https://hosted.invalid", db: "hosted-world", signal: h.options.signal, operatorProfileName: "operator", resolveOperatorCredential };
 	const provision = await openPlayerProvisioning(options);
 	expect(resolveOperatorCredential).toHaveBeenCalledOnce();
-	expect(openWorldBinding).toHaveBeenLastCalledWith(options, expect.objectContaining({ token: bearer }));
+	expect(openWorldBinding).toHaveBeenLastCalledWith(options, expect.objectContaining({ token: bearer, onDiagnostic: reportConnectionDiagnostic }));
 	expect(createWorldPublisherSqlReader).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ token: bearer }));
 	expect(await provision.client.bind("1", "b".repeat(64))).toBe("bound");
 	expect(JSON.stringify({ options, provision })).not.toContain(bearer);
