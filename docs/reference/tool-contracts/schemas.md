@@ -591,7 +591,7 @@ const COST_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; the host logs it locally for maintainers and the answer says if it was recorded. Use spellkave_note_doc_gap when a doc and the tools disagree.
+State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 ```ts
 const DECLARE_INEXPRESSIBLE_TOOL = "spellkave_declare_inexpressible";
@@ -1526,7 +1526,7 @@ const DOCS_TOOL = "spellkave_docs";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; the host logs it locally for maintainers and the answer says if it was recorded. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
+Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 ```ts
 const DOC_GAP_PARAMS: Type.TObject<{
@@ -1847,7 +1847,7 @@ const HAND_OVER_ROLE_TOOL = "spellkave_hand_over_role";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; the host logs it locally for maintainers and the answer says if it was recorded. Use spellkave_note_doc_gap when a doc and the tools disagree.
+State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 ```ts
 const INEXPRESSIBLE_PARAMS: Type.TObject<{
@@ -2194,7 +2194,7 @@ const NICHE_ATTACHMENT_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; the host logs it locally for maintainers and the answer says if it was recorded. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
+Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 ```ts
 const NOTE_DOC_GAP_TOOL = "spellkave_note_doc_gap";

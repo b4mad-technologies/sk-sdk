@@ -29,14 +29,15 @@ For contributors who build, test, package, and review the Spellkave SDK workspac
 
 ## Author findings
 
-`spellkave_note_doc_gap` and `spellkave_declare_inexpressible` keep each finding
-on the machine that runs the tool host (CLI, session daemon, Pi). Each finding is one
+The SDK's tool hosts (CLI, session daemon, Pi) keep each `spellkave_note_doc_gap` and
+`spellkave_declare_inexpressible` finding on the machine that runs the host, as one
 `gap_report` line in `author-findings/agent-run-events.jsonl` under the Spellkave state
-directory (`$SPELLKAVE_HOME/state`, else `$XDG_STATE_HOME/spellkave`). The line holds
-the tool's arguments, at most 2,000 characters each, plus the host surface and time.
-Nothing is sent over the network. The log rotates to `.1` at 1 MiB.
+directory (`$SPELLKAVE_HOME/state`, else `$XDG_STATE_HOME/spellkave`). A line holds the
+tool's arguments (at most 2,000 characters each, cut fields listed in
+`truncated_fields`), the host surface and the time. Nothing is sent over the network.
+The log rotates to `agent-run-events.jsonl.1` at 1 MiB, so it holds two generations.
+`controller_kind` on these lines is `service` and says nothing about who made the call.
 
-Read the findings with `readAuthorFindings()` from `@spellkave/host/node`, or with the
-run-events reader in `@spellkave/agent-observability/node` (`readRunEventsFile`,
-`buildRunIndex`, whose totals count `gap_reports`). From a shell:
-`jq 'select(.type == "gap_report") | .data' "${XDG_STATE_HOME:-$HOME/.local/state}/spellkave/author-findings/agent-run-events.jsonl"`.
+Read both generations with `readAuthorFindings()` from `@spellkave/host/node`; it
+resolves the state directory the same way the hosts do and returns the findings and
+their `gap_reports` count.

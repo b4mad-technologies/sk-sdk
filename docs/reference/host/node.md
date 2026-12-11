@@ -9,10 +9,11 @@
 Entry point: `packages/spellkave-host/src/node/index.ts`
 
 - [`AUTHOR_FINDINGS_DIR`](#export-author_findings_dir)
+- [`AUTHOR_FINDINGS_LOCK_STALE_MS`](#export-author_findings_lock_stale_ms)
+- [`AUTHOR_FINDINGS_LOCK_WAIT_MS`](#export-author_findings_lock_wait_ms)
 - [`AUTHOR_FINDINGS_MAX_BYTES`](#export-author_findings_max_bytes)
+- [`AUTHOR_FINDINGS_PATH_WHERE`](#export-author_findings_path_where)
 - [`AUTHOR_FINDINGS_WHERE`](#export-author_findings_where)
-- [`AUTHOR_FINDING_DOC_LIMIT`](#export-author_finding_doc_limit)
-- [`AUTHOR_FINDING_TEXT_LIMIT`](#export-author_finding_text_limit)
 - [`ActiveConnection`](#export-activeconnection)
 - [`ApplyLiveDeltaOptions`](#export-applylivedeltaoptions)
 - [`AttachSessionDaemonOptions`](#export-attachsessiondaemonoptions)
@@ -89,6 +90,7 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`SpawnedProcessLike`](#export-spawnedprocesslike)
 - [`StartDaemonOptions`](#export-startdaemonoptions)
 - [`StatusRequest`](#export-statusrequest)
+- [`appendFindingLine`](#export-appendfindingline)
 - [`applyLiveDelta`](#export-applylivedelta)
 - [`attachLocalSessionDaemon`](#export-attachlocalsessiondaemon)
 - [`attachSessionDaemon`](#export-attachsessiondaemon)
@@ -156,6 +158,30 @@ Directory under the Spellkave state directory that holds the findings log.
 const AUTHOR_FINDINGS_DIR = "author-findings";
 ```
 
+<a id="export-author_findings_lock_stale_ms"></a>
+
+### `AUTHOR_FINDINGS_LOCK_STALE_MS`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+A lock older than this was left by a writer that died; it is cleared.
+
+```ts
+const AUTHOR_FINDINGS_LOCK_STALE_MS = 10000;
+```
+
+<a id="export-author_findings_lock_wait_ms"></a>
+
+### `AUTHOR_FINDINGS_LOCK_WAIT_MS`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Longest wait for another writer's lock before answering "not recorded".
+
+```ts
+const AUTHOR_FINDINGS_LOCK_WAIT_MS = 1000;
+```
+
 <a id="export-author_findings_max_bytes"></a>
 
 ### `AUTHOR_FINDINGS_MAX_BYTES`
@@ -168,40 +194,28 @@ The live log rotates to `<file>.1` past this size: at most two generations.
 const AUTHOR_FINDINGS_MAX_BYTES: number;
 ```
 
+<a id="export-author_findings_path_where"></a>
+
+### `AUTHOR_FINDINGS_PATH_WHERE`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+`where` when the host was given an explicit log path.
+
+```ts
+const AUTHOR_FINDINGS_PATH_WHERE = "the findings log file this tool host is configured to use, on the machine running it; that machine's operator can read it";
+```
+
 <a id="export-author_findings_where"></a>
 
 ### `AUTHOR_FINDINGS_WHERE`
 
 [Source](../../../packages/spellkave-host/src/node/author-findings.ts)
 
-What a finding tool answers as `where`; true on every surface.
+`where` for the default log in the state directory.
 
 ```ts
-const AUTHOR_FINDINGS_WHERE = "the author-findings event log in the Spellkave state directory of the machine running this tool host";
-```
-
-<a id="export-author_finding_doc_limit"></a>
-
-### `AUTHOR_FINDING_DOC_LIMIT`
-
-[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
-
-Longest stored doc id, in characters.
-
-```ts
-const AUTHOR_FINDING_DOC_LIMIT = 200;
-```
-
-<a id="export-author_finding_text_limit"></a>
-
-### `AUTHOR_FINDING_TEXT_LIMIT`
-
-[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
-
-Longest stored text field, in characters; longer text is cut and flagged.
-
-```ts
-const AUTHOR_FINDING_TEXT_LIMIT = 2000;
+const AUTHOR_FINDINGS_WHERE = "the author-findings log in the Spellkave state directory on the machine running this tool host; that machine's operator can read it";
 ```
 
 <a id="export-activeconnection"></a>
@@ -283,8 +297,12 @@ interface AuthorFindingRecorderOptions {
     path?: string;
     /** Injectable clock for tests. */
     now?: () => Date;
-    /** Replaces the JSONL file sink (tests). */
+    /** Replaces the locked file appender (tests). */
     sink?: AgentRunSink;
+    /** Rotation size; tests lower it. Defaults to {@link AUTHOR_FINDINGS_MAX_BYTES}. */
+    maxBytes?: number;
+    /** Lock wait; tests lower it. Defaults to {@link AUTHOR_FINDINGS_LOCK_WAIT_MS}. */
+    lockWaitMs?: number;
 }
 ```
 
@@ -312,7 +330,7 @@ Recorded findings, oldest first, and the existing reader's count of them.
 ```ts
 interface AuthorFindingsRead {
     findings: AgentRunEvent[];
-    /** `aggregateRunTotals(...).gap_reports` over the log. */
+    /** `aggregateRunTotals(...).gap_reports` over both generations. */
     gap_reports: number;
     /** Lines the tolerant reader skipped. */
     skipped: number;
@@ -1627,6 +1645,24 @@ interface StatusRequest {
 }
 ```
 
+<a id="export-appendfindingline"></a>
+
+### `appendFindingLine`
+
+[Source](../../../packages/spellkave-host/src/node/author-findings.ts)
+
+Append one line under the lock: rotate the live file to `.1` when the line
+would take it past `maxBytes`, start on a fresh line when a previous write
+left a partial tail, then append. Only rotation replaces `.1`; nothing is
+deleted otherwise, whatever size another writer left the file at.
+
+```ts
+function appendFindingLine(path: string, line: string, options?: {
+    maxBytes?: number;
+    lockWaitMs?: number;
+}): void;
+```
+
 <a id="export-applylivedelta"></a>
 
 ### `applyLiveDelta`
@@ -1745,7 +1781,7 @@ function connectSetupSession(connectedActorId: string): Promise<SpellkaveSession
 
 The AUTHOR tools' `onFinding` port: appends one `gap_report` event per
 finding to the local findings log and answers a receipt. A write failure
-answers `recorded: false`; this function never throws.
+or a lock held past the wait answers `recorded: false`; this function never throws.
 
 ```ts
 function createAuthorFindingRecorder(options: AuthorFindingRecorderOptions): (finding: AuthorFinding) => AuthorFindingReceipt;
@@ -2200,7 +2236,7 @@ const projectMapInWorker: MapProjectionPort;
 
 [Source](../../../packages/spellkave-host/src/node/author-findings.ts)
 
-Read the findings log (the rotated generation first, then the live file).
+Read the findings log: the rotated generation `.1` first, then the live file.
 
 ```ts
 function readAuthorFindings(options?: {

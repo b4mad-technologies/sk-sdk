@@ -15,6 +15,9 @@ Entry point: `packages/spellkave-author-tools/src/index.ts`
 - [`AUTHORING_FACET_STEPS`](#export-authoring_facet_steps)
 - [`AUTHOR_CONNECTED_TOOL_NAMES`](#export-author_connected_tool_names)
 - [`AUTHOR_FACING_TOOL_NAMES`](#export-author_facing_tool_names)
+- [`AUTHOR_FINDINGS_STATE_WHERE`](#export-author_findings_state_where)
+- [`AUTHOR_FINDING_DOC_LIMIT`](#export-author_finding_doc_limit)
+- [`AUTHOR_FINDING_TEXT_LIMIT`](#export-author_finding_text_limit)
 - [`AUTHOR_OFFLINE_TOOL_NAMES`](#export-author_offline_tool_names)
 - [`AUTHOR_PLACE_TOOL`](#export-author_place_tool)
 - [`ApplyBundleCall`](#export-applybundlecall)
@@ -150,6 +153,8 @@ Entry point: `packages/spellkave-author-tools/src/index.ts`
 - [`authorPlaceToolDef`](#export-authorplacetooldef)
 - [`bindActorToolDef`](#export-bindactortooldef)
 - [`bindEdgeAffordanceToolDef`](#export-bindedgeaffordancetooldef)
+- [`boundAuthorFinding`](#export-boundauthorfinding)
+- [`boundFindingText`](#export-boundfindingtext)
 - [`canonicalSceneJson`](#export-canonicalscenejson)
 - [`classifyWorldAdded`](#export-classifyworldadded)
 - [`collectLivePlaces`](#export-collectliveplaces)
@@ -335,6 +340,44 @@ Names of the AUTHOR-facing subset, in registration order.
 const AUTHOR_FACING_TOOL_NAMES: readonly string[];
 ```
 
+<a id="export-author_findings_state_where"></a>
+
+### `AUTHOR_FINDINGS_STATE_WHERE`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+Canonical `where` of a finding kept in the default findings log. A hosted
+tool host keeps it on its own machine, so the wording names that machine's
+operator as the reader rather than the caller.
+
+```ts
+const AUTHOR_FINDINGS_STATE_WHERE = "the author-findings log in the Spellkave state directory on the machine running this tool host; that machine's operator can read it";
+```
+
+<a id="export-author_finding_doc_limit"></a>
+
+### `AUTHOR_FINDING_DOC_LIMIT`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+Longest kept doc id of a finding, in code points.
+
+```ts
+const AUTHOR_FINDING_DOC_LIMIT = 200;
+```
+
+<a id="export-author_finding_text_limit"></a>
+
+### `AUTHOR_FINDING_TEXT_LIMIT`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+Longest kept text field of a finding, in code points; longer text is cut.
+
+```ts
+const AUTHOR_FINDING_TEXT_LIMIT = 2000;
+```
+
 <a id="export-author_offline_tool_names"></a>
 
 ### `AUTHOR_OFFLINE_TOOL_NAMES`
@@ -483,9 +526,11 @@ type AuthorFinding = {
     doc: string;
     expected: string;
     actual: string;
+    truncated_fields?: readonly string[];
 } | {
     kind: "inexpressible";
     reason: string;
+    truncated_fields?: readonly string[];
 };
 ```
 
@@ -878,7 +923,7 @@ interface ConnectedAuthorAnswer {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; the host logs it locally for maintainers and the answer says if it was recorded. Use spellkave_note_doc_gap when a doc and the tools disagree.
+State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 ```ts
 const DECLARE_INEXPRESSIBLE_TOOL = "spellkave_declare_inexpressible";
@@ -1881,7 +1926,7 @@ type MemoryEntry = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; the host logs it locally for maintainers and the answer says if it was recorded. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
+Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 ```ts
 const NOTE_DOC_GAP_TOOL = "spellkave_note_doc_gap";
@@ -2791,11 +2836,27 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
 }>, {
     recorded: true;
     where: string;
+    doc: string;
+    expected: string;
+    actual: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: false;
+    detail: string;
+    doc: string;
+    expected: string;
+    actual: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: true;
+    where: string;
     reason: string;
+    truncated_fields?: readonly string[];
 } | {
     recorded: false;
     detail: string;
     reason: string;
+    truncated_fields?: readonly string[];
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     doc: import("typebox").TString;
     expected: import("typebox").TString;
@@ -2806,12 +2867,24 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     doc: string;
     expected: string;
     actual: string;
+    truncated_fields?: readonly string[];
 } | {
     recorded: false;
     detail: string;
     doc: string;
     expected: string;
     actual: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: true;
+    where: string;
+    reason: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: false;
+    detail: string;
+    reason: string;
+    truncated_fields?: readonly string[];
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     substrate: import("typebox").TOptional<import("typebox").TString>;
@@ -3442,6 +3515,34 @@ const bindEdgeAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<Aut
     bidirectional: import("typebox").TOptional<import("typebox").TBoolean>;
     inherit_movement_default: import("typebox").TOptional<import("typebox").TBoolean>;
 }>, VerbResult, NodeToolCapabilities>;
+```
+
+<a id="export-boundauthorfinding"></a>
+
+### `boundAuthorFinding`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+The finding with every text field bounded and cut fields listed in `truncated_fields`.
+
+```ts
+function boundAuthorFinding(finding: AuthorFinding): AuthorFinding;
+```
+
+<a id="export-boundfindingtext"></a>
+
+### `boundFindingText`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+`text` cut to `limit` code points. Walks at most `limit + 1` code points,
+so a huge argument is never expanded into an array.
+
+```ts
+function boundFindingText(text: string, limit: number): {
+    text: string;
+    cut: boolean;
+};
 ```
 
 <a id="export-canonicalscenejson"></a>

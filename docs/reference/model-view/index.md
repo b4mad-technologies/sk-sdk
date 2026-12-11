@@ -27,7 +27,7 @@ Ceiling is the most characters the roster may total; it is stored in `packages/s
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [PLAYER](player.md) | 23 | 42,938 | 42,938 | 20,887 | 13,261 | 8,127 | 663 | 0 | ≈ 17.2k | 26 |
 | [DM](dm.md) | 17 | 7,939 | 7,939 | 3,035 | 1,726 | 3,178 | 0 | 0 | ≈ 3.2k | 23 |
-| [AUTHOR](author.md) | 50 | 161,228 | 161,239 | 40,649 | 72,943 | 42,181 | 1,516 | 3,939 | ≈ 64.5k | 0 |
+| [AUTHOR](author.md) | 50 | 161,218 | 161,239 | 40,639 | 72,943 | 42,181 | 1,516 | 3,939 | ≈ 64.5k | 0 |
 
 ## AUTHOR tool groups
 
@@ -43,7 +43,7 @@ Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packag
 | `release` | Diff, export and apply manifests. | 3 | 6,876 | 42,468 | ≈ 17.0k |
 | `access` | Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do. | 7 | 8,653 | 44,245 | ≈ 17.7k |
 | `scenes` | Render and stage scenes. | 2 | 2,899 | 38,491 | ≈ 15.4k |
-| `feedback` | Report a documentation gap or something the manifest cannot express. | 2 | 1,238 | 36,830 | ≈ 14.7k |
+| `feedback` | Report a documentation gap or something the manifest cannot express. | 2 | 1,228 | 36,820 | ≈ 14.7k |
 
 ## Open findings
 
@@ -153,11 +153,11 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_trace_detail`](player.md#spellkave_trace_detail) | PLAYER | 818 | ≈ 330 | 388 | 228 | 202 | 0 |  |  |  |  |  |  |
 | [`spellkave_export_grants`](author.md#spellkave_export_grants) | AUTHOR | 779 | ≈ 310 | 572 | 105 | 102 | 0 |  |  |  |  |  |  |
 | [`spellkave_take_npc_control`](dm.md#spellkave_take_npc_control) | DM | 771 | ≈ 310 | 248 | 0 | 523 | 0 |  | 6 |  |  |  |  |
-| [`spellkave_note_doc_gap`](author.md#spellkave_note_doc_gap) | AUTHOR | 711 | ≈ 280 | 318 | 162 | 231 | 0 |  |  |  |  |  |  |
+| [`spellkave_note_doc_gap`](author.md#spellkave_note_doc_gap) | AUTHOR | 706 | ≈ 280 | 313 | 162 | 231 | 0 |  |  |  |  |  |  |
 | [`spellkave_revoke_role`](author.md#spellkave_revoke_role) | AUTHOR | 692 | ≈ 280 | 494 | 63 | 135 | 0 |  |  |  |  |  |  |
 | [`spellkave_return_npc_control`](dm.md#spellkave_return_npc_control) | DM | 646 | ≈ 260 | 216 | 0 | 430 | 0 |  | 5 |  |  |  |  |
 | [`spellkave_session_open`](dm.md#spellkave_session_open) | DM | 572 | ≈ 230 | 258 | 132 | 182 | 0 |  |  |  |  |  |  |
-| [`spellkave_declare_inexpressible`](author.md#spellkave_declare_inexpressible) | AUTHOR | 527 | ≈ 210 | 319 | 81 | 127 | 0 |  |  |  |  |  |  |
+| [`spellkave_declare_inexpressible`](author.md#spellkave_declare_inexpressible) | AUTHOR | 522 | ≈ 210 | 314 | 81 | 127 | 0 |  |  |  |  |  |  |
 | [`spellkave_list_grants`](author.md#spellkave_list_grants) | AUTHOR | 514 | ≈ 210 | 226 | 96 | 192 | 0 |  |  |  |  |  |  |
 | [`spellkave_suggest_next_action`](dm.md#spellkave_suggest_next_action) | DM | 477 | ≈ 190 | 105 | 252 | 120 | 0 |  |  |  |  |  | 1 |
 | [`spellkave_events`](dm.md#spellkave_events) | DM | 465 | ≈ 190 | 324 | 40 | 101 | 0 |  |  |  |  |  |  |

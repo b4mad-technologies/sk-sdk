@@ -115,13 +115,13 @@ declareTool({
 	parameters: DOCS_PARAMS,
 });
 
-// Every host that binds the two finding tools passes the shared local findings
-// recorder (`createAuthorFindingRecorder` in `@spellkave/host/node`); the answer
-// carries its receipt (author-findings tests in the host package,
+// The SDK's own hosts (CLI, session daemon, Pi) pass the shared local findings
+// recorder (`createAuthorFindingRecorder` in `@spellkave/host/node`); other
+// embedders may pass none. The answer carries the receipt either way (author-findings tests in the host package,
 // write-and-grant-text.test.ts in author-tools).
 /** Where a finding goes, shared by the two finding tools. */
 const FINDING_KEPT_TEXT =
-	"It writes nothing to the scratch workspace or world; the host logs it locally for maintainers and the answer says if it was recorded.";
+	"It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did.";
 
 export const INEXPRESSIBLE_PARAMS = Type.Object({
 	reason: Type.String({
