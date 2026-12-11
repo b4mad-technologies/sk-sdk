@@ -3407,8 +3407,8 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 	niche_id: Type.String({
 		description:
 			"Niche the affordance sits at; not checked. For 'capability:<capability id>' it writes that niche " +
-			"with provider 'actor' when the scratch workspace has none, keeping a scratch row's provider such as " +
-			"'place'. Give any other niche a row with spellkave_define_niche (place) or spellkave_write_rows " +
+			"with provider 'actor' when the scratch workspace has none, without looking in the live world or " +
+			"target, so it can shadow a target-only 'place' row; a scratch row's provider is kept. Give any other niche a row with spellkave_define_niche (place) or spellkave_write_rows " +
 			"(entity); spellkave_docs doc=getting-started-with-verbs explains providers.",
 	}),
 	display_name: Type.Optional(

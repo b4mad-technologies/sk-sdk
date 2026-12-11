@@ -1167,7 +1167,7 @@ Flags:
   --no-capability-gate
       true writes the affordance without a capability gate of its own, as the answer reports; its action may still require one. Not with a capability id.
   --niche-id <string>  (required)
-      Niche the affordance sits at; not checked. For 'capability:<capability id>' it writes that niche with provider 'actor' when the scratch workspace has none, keeping a scratch row's provider such as 'place'. Give any other niche a row with spellkave_define_niche (place) or spellkave_write_rows (entity); spellkave_docs doc=getting-started-with-verbs explains providers.
+      Niche the affordance sits at; not checked. For 'capability:<capability id>' it writes that niche with provider 'actor' when the scratch workspace has none, without looking in the live world or target, so it can shadow a target-only 'place' row; a scratch row's provider is kept. Give any other niche a row with spellkave_define_niche (place) or spellkave_write_rows (entity); spellkave_docs doc=getting-started-with-verbs explains providers.
   --display-name <string>
       Name of the action, outcome and affordance, default the id in title case, e.g. 'Trap Plate Inspect'.
   --description <string>
