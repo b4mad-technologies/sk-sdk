@@ -1,3 +1,4 @@
+import { VALIDATION_AUGMENT_KINDS, VALIDATION_REFERENCE_KINDS } from "./validation-reference-kinds";
 // embedded-manifest: {"category": "production_empty_manifest", "rationale": "the authoring verb runtime deliberately constructs the canonical empty manifest baseline"}
 
 import type { ExplorationResult } from "@spellkave/tool-contracts";
@@ -646,7 +647,7 @@ export interface VerbResult {
 	[extra: string]: unknown;
 }
 
-/**
+/*
  * Shared committer for every PoC write verb: render, validate in-process, and
  * persist ONLY on a clean result — never a partial/poisoned write. `mapParam`
  * lets each tool attach its own offending-parameter guess to a diagnostic (the
@@ -670,47 +671,7 @@ export interface VerbResult {
  * BEFORE pushing its new rows) — surfaced in `details.rows_replaced` (only
  * when > 0) so a re-run visibly reports replacement, never silent success.
  */
-export const VALIDATION_AUGMENT_KINDS = [
-	"resource_definitions",
-	"entity_definitions",
-	"object_state_definitions",
-	// Frame selections and relational tag rows resolve declared target vocabulary.
-	"tag_value_definitions",
-	"capability_definitions",
-	"dsl_macro_definitions",
-	// srd-cc executable finding #38 / issue #2092 — Cover/AC axes live as
-	// authored `modifier_target_definitions` in a sibling fragment; without
-	// this entry, `modifier_templates.applies_to` false-fails MF-VAL and
-	// content re-declares the axis row (upsert-safe cargo cult).
-	"modifier_target_definitions",
-	// sk-9ll.3: `equipment_slot_definitions` is a bundle-scoped catalog
-	// vocabulary row exactly like the definition kinds above — an item's
-	// weapon slot (e.g. `srd/slot/main-hand`, `chapters/equipment/index.ts`)
-	// lives in a SIBLING fragment of the SAME bundle, not in the scratch
-	// workspace a `spellkave_equip_item` call builds. Without this entry, the
-	// NEW `MF_VAL_ACTOR_EQUIP_SLOT_DEF_REF` static check (added alongside
-	// this verb) false-fails every cross-fragment equip call the SAME way
-	// MF-VAL-225 used to false-fail `modifier_templates.applies_to` before
-	// that entry landed.
-	"equipment_slot_definitions",
-	// World epoch 3 seeds no spatial vocabulary: substrates, coordinate kinds,
-	// area shapes (extents) and pose components come from bundles, so a
-	// reference to the target's rows must resolve in validation too.
-	"substrate_definitions",
-	"coordinate_kind_definitions",
-	"area_shape_definitions",
-	"pose_component_definitions",
-	// Vocabulary a bundle usually takes from a dependency: boundaries (MF-VAL-230),
-	// distance metrics (MF-VAL-332), roles (MF-VAL-369), and the audience and
-	// extent kinds that prompts and role bindings name (MF-VAL-101).
-	"boundary_definitions",
-	"distance_metric_definitions",
-	"role_definitions",
-	"audience_kind_definitions",
-	"extent_kind_definitions",
-	// Inscribe.kind resolves authored trace vocabulary (MF-VAL-417, server 3.1).
-	"trace_kind_definitions",
-] as const;
+
 
 /**
  * The epoch-3 spatial vocabulary kinds above, and the vocabulary listed after
@@ -740,14 +701,7 @@ const OPTIONAL_AUGMENT_KINDS: ReadonlySet<string> = new Set([
  * The validator exports no reference-kind catalog. The audit and diagnostic-code
  * drift guard live in validation-reference-audit.test.ts.
  */
-export const VALIDATION_REFERENCE_KINDS = [
-	"combat_grid_blueprints", "turn_scheduler", "session_definitions",
-	"affordance_templates", "action_definitions", "outcome_templates",
-	"consequence_templates", "modifier_templates", "condition_definitions",
-	"roll_tables", "location_definitions",
-	"outcome_graphs", "outcome_graph_nodes", "roll_table_entries",
-	"entity_port_definitions", "consequence_frame_writes",
-] as const;
+
 
 function referenceTokens(value: unknown, tokens = new Set<string>()): Set<string> {
 	if (typeof value === "string") {

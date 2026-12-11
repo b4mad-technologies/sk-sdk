@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { VALIDATION_AUGMENT_KINDS, VALIDATION_REFERENCE_KINDS } from "../authoring-verbs";
+import { VALIDATION_AUGMENT_KINDS, VALIDATION_REFERENCE_KINDS } from "../validation-reference-kinds";
 
 const audit = JSON.parse(readFileSync(new URL("./fixtures/validation-reference-audit.json", import.meta.url), "utf8")) as {
 	validator_version: string;

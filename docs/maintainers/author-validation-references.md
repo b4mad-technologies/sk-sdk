@@ -13,12 +13,12 @@ Wasm SHA-256. A changed binary, including a new reference using an existing code
 requires a fresh audit. A code set cannot classify new checks automatically.
 The binary guard deliberately also requires review for non-reference changes.
 
-`vocabulary`: existing shared catalog borrowing (local and live when served).
-`closure`: named definitions and their transitive references, local and live
-when served. `local`: an intentional existing local-only policy, **not** live
-coverage. `context`: the existing Rust existence/ownership context.
-`admission`: **not** borrowed; depends on runtime identity/authority/spatial facts.
-`mixed` and `owners` describe combined policies. Unavailable optional live
+vocabulary: existing shared catalog borrowing (local and live when served).
+closure: named definitions and their transitive references, local and live
+when served. local: an intentional existing local-only policy, **not** live
+coverage. context: the existing Rust existence/ownership context.
+admission: **not** borrowed; depends on runtime identity/authority/spatial facts.
+mixed and owners describe combined policies. Unavailable optional live
 accessors omit only that kind. Borrowed rows never enter scratch output.
 Executable row kinds made entirely of borrowed rows supply existence facts: their
 own DSL and secondary references are trusted as already admitted. If scratch
@@ -29,44 +29,44 @@ session's own missing-grid finding.
 
 | Check | Referenced table(s) | Covered by borrowing | Detail |
 |---|---|---|---|
-| MF-VAL-101 | `extent_kind_definitions`, `audience_kind_definitions` | vocabulary | Owner headers, capability extents and prompt audiences. |
-| MF-VAL-101 | `action_definitions`, `session_definitions`, `condition_definitions`, `location_definitions`, `modifier_templates` | closure | Prompt responses, OpenSession, target conditions, locations and condition modifiers. |
-| MF-VAL-101, MF-VAL-105, MF-VAL-373, MF-VAL-400 | `place_graphs`, `place_nodes` | local | Same-bundle spatial rows only; live graph/node facts require admission rather than lossy graph reconstruction. |
-| MF-VAL-210 | `outcome_templates` | closure | Roll-table results. |
-| MF-VAL-211, MF-VAL-213 | `roll_tables` | closure | DSL and grafted hook roll_table calls. |
-| MF-VAL-212, MF-VAL-213 | `action_definitions`, `affordance_templates`, `outcome_templates` | closure | Event-template literals are advisory, including synthesized events with no row. |
-| MF-VAL-214 | `bundles` | owners | Cross-bundle scope applies to the referenced kind; actual owner headers preserve dependency edges. |
-| MF-VAL-215, MF-VAL-319, MF-VAL-360, MF-VAL-363 | `equipment_slot_definitions` | vocabulary | Item slots, equipment seeds, instance slots and DSL equipped-slot selectors. |
-| MF-VAL-216, MF-VAL-242, MF-VAL-244, MF-VAL-325 | `entities` | local | Authored item/entity keys; live instance identity remains an admission check. |
-| MF-VAL-217, MF-VAL-263 | `resource_definitions` | vocabulary | ModifyResource and reaction budgets. |
-| MF-VAL-221, MF-VAL-223 | `action_definitions` | closure | Manipulation action references from affordance/outcome chains. |
-| MF-VAL-225 | `modifier_target_definitions` | vocabulary | Modifier composition axes. |
-| MF-VAL-226, MF-VAL-255 | `condition_definitions` | closure | Condition cascades and seeds now borrow definitions. Existing target-deferred diagnostic policy remains for these two codes. |
-| MF-VAL-230, MF-VAL-235, MF-VAL-353, MF-VAL-355 | `boundary_definitions` | vocabulary | Channel reset, recharge, FireBoundary and autonomy boundary references. No live table exists; that optional kind is omitted. |
-| MF-VAL-234, MF-VAL-312 | `economy_channel_definitions` | local | Live full channel reconstruction remains excluded because boundary declarations have no live projection. |
-| MF-VAL-236, MF-VAL-237, MF-VAL-284, MF-VAL-333 | `affordance_templates` | closure | Composition and combat-grid step references, including occupancy inspection. |
-| MF-VAL-241 | `turn_scheduler` | closure | Session scheduler catalog. |
-| MF-VAL-252, MF-VAL-358, MF-VAL-359 | `entity_definitions` | vocabulary | Entity seeds and nested containment/equipment definitions use the existing narrowed definition closure. |
-| MF-VAL-253, MF-VAL-329 | `object_state_definitions`, `resource_definitions` | vocabulary | Seed state and formula stat/effective/resource-bound reads. |
-| MF-VAL-254, MF-VAL-265, MF-VAL-316, MF-VAL-366 | `capability_definitions` | vocabulary | Seeds, actions, condition grants/suppressions and role capabilities. |
-| MF-VAL-258 | `outcome_graphs` | closure | Outcome-node parent graph. |
-| MF-VAL-259, MF-VAL-260 | `outcome_graph_nodes` | closure | Root and edge endpoint nodes, selected through the owning graph. |
-| MF-VAL-280 | `combat_grid_blueprints` | closure | Session grid reference; closes step/outcome/consequence dependencies too. |
-| MF-VAL-300, MF-VAL-303 | `tag_value_definitions` | vocabulary | Exact tag values and selections. Other ref-typed tag families use arbitrary natural-key kinds and remain advisory; they do not reject target-backed writes. |
-| MF-VAL-304, MF-DSL-MACRO-UNKNOWN | `dsl_macro_definitions` | vocabulary | Macro ownership and referenced macro compilation. |
-| MF-VAL-310 | `modifier_templates` | closure | Equip-modifier templates. |
-| MF-VAL-311, MF-VAL-416 | `consequence_templates`, `consequence_frame_writes` | closure | Equipment hook existence and inspection of referenced hook bodies. |
-| MF-VAL-320, MF-VAL-417 | `trace_kind_definitions` | vocabulary | Authored traces and Inscribe.kind; spatial_environment_state is exempt from MF-VAL-417. |
-| MF-VAL-332 | `distance_metric_definitions` | vocabulary | Grid distance metric. |
-| MF-VAL-336 | `affordance_templates`, `equipment_slot_definitions` | closure | Participant parent template and equipment-slot selection. |
-| MF-VAL-351 | `consequence_frame_writes` | closure | Boundary fireability inspects the target frame writes without persisting them. |
-| MF-VAL-361, MF-VAL-399, MF-VAL-400 | `area_shape_definitions` | vocabulary | Extent parameters, grid Cube selection and node extent requirements. |
-| MF-VAL-368, MF-VAL-369 | `role_definitions` | vocabulary | Aggregations and binding role IDs; roles remain selected by named references. |
-| MF-VAL-370, MF-VAL-374, MF-VAL-378, MF-VAL-382 | `entities`, `place_graphs`, `role_bindings` | admission | Subject/identity, seal ancestry, DM authority and binding constraints require live authority/instance facts; deliberately not copied as vocabulary. |
-| MF-VAL-386, MF-VAL-388 | `entity_definitions`, `tag_value_definitions` | vocabulary | Spawn/DM selection catalogs and exact allowed_ids. |
-| MF-VAL-389 | `condition_definitions`, `capability_definitions`, `extent_kind_definitions` | mixed | Condition grants use borrowed catalogs; graph/tag extent references retain spatial/tag policies. |
-| MF-VAL-391 | `containment_policy_definition`, `object_state_definitions`, `resource_definitions`, `tag_value_definitions`, `condition_definitions`, `entities` | context | Existing existence/owner-only containment context; dependency predicate DSL is not reconstructed. |
-| MF-VAL-404 | `outcome_templates` | closure | Claim-contention outcome, including its authored Arbitrate expression. |
-| MF-VAL-407, MF-VAL-408 | `entity_definitions`, `entity_port_definitions` | closure | Port owner definitions and named out ports; authored entities are local-only, runtime machine IDs remain admission facts. |
-| MF-VAL-415 | `pose_component_definitions` | vocabulary | Graph and grid elevation component selector. |
-| MF-VAL-405 | `capability_definitions` | vocabulary | Frontier capability declaration references. |
+| MF-VAL-101 | `[[extent_kind_definitions]]`, `[[audience_kind_definitions]]` | vocabulary | Owner headers, capability extents and prompt audiences. |
+| MF-VAL-101 | `[[action_definitions]]`, `[[session_definitions]]`, `[[condition_definitions]]`, `[[location_definitions]]`, `[[modifier_templates]]` | closure | Prompt responses, OpenSession, target conditions, locations and condition modifiers. |
+| MF-VAL-101, MF-VAL-105, MF-VAL-373, MF-VAL-400 | `[[place_graphs]]`, `[[place_nodes]]` | local | Same-bundle spatial rows only; live graph/node facts require admission rather than lossy graph reconstruction. |
+| MF-VAL-210 | `[[outcome_templates]]` | closure | Roll-table results. |
+| MF-VAL-211, MF-VAL-213 | `[[roll_tables]]` | closure | DSL and grafted hook roll_table calls. |
+| MF-VAL-212, MF-VAL-213 | `[[action_definitions]]`, `[[affordance_templates]]`, `[[outcome_templates]]` | closure | Event-template literals are advisory, including synthesized events with no row. |
+| MF-VAL-214 | `[[bundles]]` | owners | Cross-bundle scope applies to the referenced kind; actual owner headers preserve dependency edges. |
+| MF-VAL-215, MF-VAL-319, MF-VAL-360, MF-VAL-363 | `[[equipment_slot_definitions]]` | vocabulary | Item slots, equipment seeds, instance slots and DSL equipped-slot selectors. |
+| MF-VAL-216, MF-VAL-242, MF-VAL-244, MF-VAL-325 | `[[entities]]` | local | Authored item/entity keys; live instance identity remains an admission check. |
+| MF-VAL-217, MF-VAL-263 | `[[resource_definitions]]` | vocabulary | ModifyResource and reaction budgets. |
+| MF-VAL-221, MF-VAL-223 | `[[action_definitions]]` | closure | Manipulation action references from affordance/outcome chains. |
+| MF-VAL-225 | `[[modifier_target_definitions]]` | vocabulary | Modifier composition axes. |
+| MF-VAL-226, MF-VAL-255 | `[[condition_definitions]]` | closure | Condition cascades and seeds now borrow definitions. Existing target-deferred diagnostic policy remains for these two codes. |
+| MF-VAL-230, MF-VAL-235, MF-VAL-353, MF-VAL-355 | `[[boundary_definitions]]` | vocabulary | Channel reset, recharge, FireBoundary and autonomy boundary references. No live table exists; that optional kind is omitted. |
+| MF-VAL-234, MF-VAL-312 | `[[economy_channel_definitions]]` | local | Live full channel reconstruction remains excluded because boundary declarations have no live projection. |
+| MF-VAL-236, MF-VAL-237, MF-VAL-284, MF-VAL-333 | `[[affordance_templates]]` | closure | Composition and combat-grid step references, including occupancy inspection. |
+| MF-VAL-241 | `[[turn_scheduler]]` | closure | Session scheduler catalog. |
+| MF-VAL-252, MF-VAL-358, MF-VAL-359 | `[[entity_definitions]]` | vocabulary | Entity seeds and nested containment/equipment definitions use the existing narrowed definition closure. |
+| MF-VAL-253, MF-VAL-329 | `[[object_state_definitions]]`, `[[resource_definitions]]` | vocabulary | Seed state and formula stat/effective/resource-bound reads. |
+| MF-VAL-254, MF-VAL-265, MF-VAL-316, MF-VAL-366 | `[[capability_definitions]]` | vocabulary | Seeds, actions, condition grants/suppressions and role capabilities. |
+| MF-VAL-258 | `[[outcome_graphs]]` | closure | Outcome-node parent graph. |
+| MF-VAL-259, MF-VAL-260 | `[[outcome_graph_nodes]]` | closure | Root and edge endpoint nodes, selected through the owning graph. |
+| MF-VAL-280 | `[[combat_grid_blueprints]]` | closure | Session grid reference; closes step/outcome/consequence dependencies too. |
+| MF-VAL-300, MF-VAL-303 | `[[tag_value_definitions]]` | vocabulary | Exact tag values and selections. Other ref-typed tag families use arbitrary natural-key kinds and remain advisory; they do not reject target-backed writes. |
+| MF-VAL-304, MF-DSL-MACRO-UNKNOWN | `[[dsl_macro_definitions]]` | vocabulary | Macro ownership and referenced macro compilation. |
+| MF-VAL-310 | `[[modifier_templates]]` | closure | Equip-modifier templates. |
+| MF-VAL-311, MF-VAL-416 | `[[consequence_templates]]`, `[[consequence_frame_writes]]` | closure | Equipment hook existence and inspection of referenced hook bodies. |
+| MF-VAL-320, MF-VAL-417 | `[[trace_kind_definitions]]` | vocabulary | Authored traces and Inscribe.kind; spatial_environment_state is exempt from MF-VAL-417. |
+| MF-VAL-332 | `[[distance_metric_definitions]]` | vocabulary | Grid distance metric. |
+| MF-VAL-336 | `[[affordance_templates]]`, `[[equipment_slot_definitions]]` | closure | Participant parent template and equipment-slot selection. |
+| MF-VAL-351 | `[[consequence_frame_writes]]` | closure | Boundary fireability inspects the target frame writes without persisting them. |
+| MF-VAL-361, MF-VAL-399, MF-VAL-400 | `[[area_shape_definitions]]` | vocabulary | Extent parameters, grid Cube selection and node extent requirements. |
+| MF-VAL-368, MF-VAL-369 | `[[role_definitions]]` | vocabulary | Aggregations and binding role IDs; roles remain selected by named references. |
+| MF-VAL-370, MF-VAL-374, MF-VAL-378, MF-VAL-382 | `[[entities]]`, `[[place_graphs]]`, `[[role_bindings]]` | admission | Subject/identity, seal ancestry, DM authority and binding constraints require live authority/instance facts; deliberately not copied as vocabulary. |
+| MF-VAL-386, MF-VAL-388 | `[[entity_definitions]]`, `[[tag_value_definitions]]` | vocabulary | Spawn/DM selection catalogs and exact allowed_ids. |
+| MF-VAL-389 | `[[condition_definitions]]`, `[[capability_definitions]]`, `[[extent_kind_definitions]]` | mixed | Condition grants use borrowed catalogs; graph/tag extent references retain spatial/tag policies. |
+| MF-VAL-391 | `[[containment_policy_definition]]`, `[[object_state_definitions]]`, `[[resource_definitions]]`, `[[tag_value_definitions]]`, `[[condition_definitions]]`, `[[entities]]` | context | Existing existence/owner-only containment context; dependency predicate DSL is not reconstructed. |
+| MF-VAL-404 | `[[outcome_templates]]` | closure | Claim-contention outcome, including its authored Arbitrate expression. |
+| MF-VAL-407, MF-VAL-408 | `[[entity_definitions]]`, `[[entity_port_definitions]]` | closure | Port owner definitions and named out ports; authored entities are local-only, runtime machine IDs remain admission facts. |
+| MF-VAL-415 | `[[pose_component_definitions]]` | vocabulary | Graph and grid elevation component selector. |
+| MF-VAL-405 | `[[capability_definitions]]` | vocabulary | Frontier capability declaration references. |
