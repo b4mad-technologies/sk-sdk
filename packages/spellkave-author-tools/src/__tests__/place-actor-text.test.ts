@@ -629,13 +629,95 @@ describe("spellkave_stow_item and spellkave_equip_item write what their texts st
 		]);
 	});
 
-	it("stow refuses a live actor whose key does not start with its bundle id", async () => {
-		const s = setup({ target: liveActors([liveHero("hero")]) });
+	it("stow refuses a target actor whose key's first segment is not the bundle it is authored in", async () => {
+		const cases: [string, AuthorTarget][] = [
+			["v/act/hero", liveActors([{ ...liveHero("v/act/hero"), bundle_id: "v/act" }])],
+			["hero", liveActors([liveHero("hero")])],
+		];
+		for (const [key, live] of cases) {
+			const s = setup({ target: live });
+			await sword(s);
+			await expect(
+				s.call("spellkave_stow_item", { bundle: "w", actor_entity_key: key, item_entity_key: "w/sword" }),
+			).rejects.toThrow(/first segment of the key.*`actor_entity_key`/s);
+			expect(s.rows("entity_containment")).toEqual([]);
+		}
+		const root = localRoot({
+			entities: [rootEntity("hero", "npc"), rootEntity("w/sword")],
+			actor_spatial_locations: [{ entity_key: "hero", bundle_id: "v", place_node_id: "", selection_path: "manifest:hero" }],
+		});
+		try {
+			const local = setup({ target: root.target });
+			await expect(
+				local.call("spellkave_stow_item", { bundle: "w", actor_entity_key: "hero", item_entity_key: "w/sword" }),
+			).rejects.toThrow(/`actor_entity_key`/);
+		} finally {
+			root.done();
+		}
+	});
+
+	it("stow accepts a live actor when another bundle's mapping of the same key comes first", async () => {
+		const s = setup({ target: liveActors([{ ...liveHero("v/hero"), bundle_id: "x" }, liveHero("v/hero")]) });
 		await sword(s);
+		expect(
+			await s.call("spellkave_stow_item", { bundle: "w", actor_entity_key: "v/hero", item_entity_key: "w/sword" }),
+		).toMatchObject({ ok: true, container_entity_key: "v/hero" });
+	});
+
+	it("stow checks the key that becomes the row's container, not an actor beside container_entity_key", async () => {
+		const s = setup({ target: liveActors([liveHero("hero"), liveHero("v/hero")]) });
+		await sword(s);
+		await s.call("spellkave_place", { as: "entity", bundle: "w", kind: "item", at: "w/g/a", entity_key: "w/chest" });
+		expect(
+			await s.call("spellkave_stow_item", {
+				bundle: "w",
+				actor_entity_key: "hero",
+				item_entity_key: "w/sword",
+				container_entity_key: "w/chest",
+			}),
+		).toMatchObject({ ok: true, container_entity_key: "w/chest" });
+		expect(
+			await s.call("spellkave_stow_item", { bundle: "w", item_entity_key: "w/sword", container_entity_key: "v/hero" }),
+		).toMatchObject({ ok: true, container_entity_key: "v/hero" });
+		expect(s.rows("entities").some((row) => row.entity_key === "v/hero")).toBe(false);
 		await expect(
-			s.call("spellkave_stow_item", { bundle: "w", actor_entity_key: "hero", item_entity_key: "w/sword" }),
-		).rejects.toThrow(/does not start with 'v\/'.*`actor_entity_key`/s);
-		expect(s.rows("entity_containment")).toEqual([]);
+			s.call("spellkave_stow_item", { bundle: "w", item_entity_key: "w/sword", container_entity_key: "hero" }),
+		).rejects.toThrow(/`container_entity_key`/);
+	});
+
+	it("an anonymous placement skips keys the active target already holds", async () => {
+		const s = setup({ target: liveActors([{ ...liveHero("w/npc_1"), bundle_id: "w", kind: "npc" }]) });
+		await s.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/g/a" }], edges: [] });
+		const placed = await s.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/g/a" });
+		expect(placed.entity_keys).toEqual(["w/npc_2"]);
+
+		const root = localRoot({ entities: [rootEntity("w/npc_1", "npc"), rootEntity("w/npc_3", "npc")] });
+		try {
+			const local = setup({ target: root.target });
+			await local.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/g/a" }], edges: [] });
+			const next = await local.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/g/a" });
+			expect(next.entity_keys).toEqual(["w/npc_4"]);
+		} finally {
+			root.done();
+		}
+	});
+
+	it("stow drops a stale copy of a live actor that the earlier tool wrote, and keeps an authored row", async () => {
+		const copy = { entity_key: "v/hero", bundle_id: "v", name: "Hero", kind: "player", entity_def_id: "v/person", place_node_id: "" };
+		const s = setup({ target: liveActors([liveHero("v/hero")]) });
+		await sword(s);
+		const sceneRows = Object.fromEntries(
+			["bundles", "place_graphs", "place_nodes", "entities"].map((kind) => [kind, s.rows(kind)]),
+		);
+		s.seed({ ...sceneRows, entities: [...s.rows("entities"), copy] });
+		const answer = await s.call("spellkave_stow_item", { bundle: "w", actor_entity_key: "v/hero", item_entity_key: "w/sword" });
+		expect(answer).toMatchObject({ ok: true, removed_stale_actor_copy: "v/hero" });
+		expect(s.rows("entities").some((row) => row.entity_key === "v/hero")).toBe(false);
+
+		s.seed({ ...sceneRows, entities: [...sceneRows.entities as Rows, { ...copy, description: "The hero, as authored." }] });
+		const kept = await s.call("spellkave_stow_item", { bundle: "w", actor_entity_key: "v/hero", item_entity_key: "w/sword" });
+		expect(kept).not.toHaveProperty("removed_stale_actor_copy");
+		expect(s.rows("entities").find((row) => row.entity_key === "v/hero")).toMatchObject({ description: "The hero, as authored." });
 	});
 
 	it("stow refuses an actor found neither in the scratch workspace nor in the target", async () => {

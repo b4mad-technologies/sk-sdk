@@ -110,9 +110,9 @@ still needs regional baselines and may return `baseline_unavailable`.
 
 Supply a complete delta, including `schema_version` and the full `[[bundles]]`
 header for the changed bundle. Canonical validation/upserts still apply.
-A containment parent may be an entity already authored in the world, named by
-its `<bundle_id>/…` key; do not re-declare it, since an `entities` row replaces
-the authored entity. An unknown or runtime-spawned parent is refused
+A containment parent may be an entity already authored in the world whose key's
+first path segment is the bundle it was authored in; do not re-declare it, since
+an `entities` row replaces the authored entity. An unknown or runtime-spawned parent is refused
 (`MF-APPLY-026`). Entity retractions use
 `bundle:entity_key`. Missing apply authority (`MF-APPLY-015`) or a drain watchdog
 (`MF-APPLY-029`) is a refusal/uncertain outcome, never permission to retry blindly.

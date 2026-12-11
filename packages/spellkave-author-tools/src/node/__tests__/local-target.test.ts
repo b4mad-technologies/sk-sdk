@@ -374,6 +374,52 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 		}
 	});
 
+	it("an apply that moves an item replaces its containment row in the root", async () => {
+		const { createAuthorFacingBoundTools } = await import("@spellkave/author-tools");
+		const dir = mkdtempSync(join(tmpdir(), "spellkave-stow-move-"));
+		try {
+			const item = (key: string) => ({ entity_key: key, bundle_id: "cellar", name: key, kind: "item", place_node_id: "" });
+			const rootPath = join(dir, "manifest.toml");
+			writeFileSync(
+				rootPath,
+				renderSchemaManifest({
+					schema_version: "1.0.0",
+					bundles: [{ bundle_id: "cellar", display_name: "Cellar", author: "test", version: "1", depends_on: [] }],
+					entities: [item("cellar/chest"), item("cellar/box"), item("cellar/potion")],
+					entity_containment: [{ entity_key: "cellar/potion", container_entity_key: "cellar/chest", slot_id: "", direction: "" }],
+				} as never),
+			);
+			let scratch: string | null = null;
+			const tools = createAuthorFacingBoundTools({
+				workspace: {
+					readToml: () => scratch,
+					writeToml: (next) => {
+						scratch = next;
+						return "/scratch";
+					},
+				},
+				target: createLocalAuthorTarget(dir),
+				defaultBundle: "cellar",
+			}, authorInvocation());
+			const run = async (name: string, params: Record<string, unknown>) => {
+				const tool = tools.find((t) => t.name === name);
+				if (!tool) throw new Error(`missing ${name}`);
+				return (await checkedAuthorTool(tool).execute(name, params)).details as { ok: boolean };
+			};
+			expect(
+				await run("spellkave_stow_item", { item_entity_key: "cellar/potion", container_entity_key: "cellar/box" }),
+			).toMatchObject({ ok: true });
+			expect(await run("spellkave_apply_manifest_delta", {})).toMatchObject({ ok: true });
+			const root = inspectManifest(readFileSync(rootPath, "utf8"))
+				.manifest as { entity_containment: { entity_key: string; container_entity_key: string }[] };
+			expect(root.entity_containment).toEqual([
+				expect.objectContaining({ entity_key: "cellar/potion", container_entity_key: "cellar/box" }),
+			]);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
 	it("still refuses a stow with neither an actor nor a container", async () => {
 		const { createAuthorFacingBoundTools } = await import("@spellkave/author-tools");
 		const tool = createAuthorFacingBoundTools({

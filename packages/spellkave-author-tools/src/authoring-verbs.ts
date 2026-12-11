@@ -2926,18 +2926,24 @@ function resolveAt(
  * `key_prefix`) spawn — continues from however many `<bundle>/<slug>_<n>`
  * entities already exist in the workspace, so repeated calls are ADDITIVE
  * (a genuinely NEW entity_key every time) rather than colliding — matching
- * "anonymous spawns are additive" in the tool description.
+ * "anonymous spawns are additive" in the tool description. Keys the active
+ * target already holds (its entities, and a live world's authored actors) are
+ * skipped too: reusing one would stage a re-declaration that replaces it.
  */
 function nextAnonymousIndex(
 	manifest: Record<string, unknown>,
 	counters: Map<string, number>,
 	bundle: string,
 	slug: string,
+	target: AuthorTarget | undefined,
 ): number {
 	const stem = `${bundle}/${slug}_`;
 	if (!counters.has(slug)) {
 		let maxExisting = 0;
-		for (const row of stringRows(manifest, "entities")) {
+		const targetRows = target
+			? [...target.lookup("entities"), ...target.lookup("actor_spatial_locations")]
+			: [];
+		for (const row of [...stringRows(manifest, "entities"), ...targetRows]) {
 			const key = row.entity_key;
 			if (typeof key !== "string" || !key.startsWith(stem)) continue;
 			const ordinal = Number(key.slice(stem.length));
@@ -3107,7 +3113,7 @@ export const placeToolDef = defineTool({
 				ordinalLabel = i + 1;
 				entityKey = `${bundle}/${params.key_prefix}_${ordinalLabel}`;
 			} else {
-				ordinalLabel = nextAnonymousIndex(manifest, anonymousCounters, bundle, slug);
+				ordinalLabel = nextAnonymousIndex(manifest, anonymousCounters, bundle, slug, target);
 				entityKey = `${bundle}/${slug}_${ordinalLabel}`;
 			}
 			entityKeys.push(entityKey);
@@ -3808,45 +3814,98 @@ function hasActorSpatialLocation(
 }
 
 /**
- * Check that an entity_containment row can name `entityKey` as its container
- * without copying the actor into the scratch. A copied `entities` row would
- * re-declare the authored actor on apply and overwrite it with partial data.
- *
- * - In the scratch `entities`: the delta itself carries it.
- * - In a local target's root or dependencies: the apply merges into that root,
- *   which already holds the row.
- * - An actor authored in a live world: a delta apply resolves the key among the
- *   world's authored entities, but only under `<bundle_id>/...` of the bundle it
- *   was authored in, so a key without that prefix is refused here.
+ * The bundles the active target has authored `entityKey` under, for a key that
+ * an entity_containment row names without an `entities` row in the scratch: a
+ * local target's entities (root and dependencies), or a live world's authored
+ * players and npcs. Empty when the target does not know the key.
  */
-function assertContainerActorResolvable(
+function targetAuthoredBundles(entityKey: string, target: AuthorTarget | undefined): string[] {
+	if (target === undefined) return [];
+	const rows =
+		target.kind === "live"
+			? target
+					.lookup("actor_spatial_locations")
+					.filter((r) => r.entity_key === entityKey && (r.kind === "player" || r.kind === "npc"))
+			: target.lookup("entities").filter((r) => r.entity_key === entityKey);
+	return rows.map((r) => String(r.bundle_id ?? ""));
+}
+
+/**
+ * Check that the row's `container_entity_key` can name `entityKey` without an
+ * `entities` row for it in the scratch. A copied `entities` row would re-declare
+ * the authored entity on apply and overwrite it with partial data, so none is
+ * written. An apply finds a key that is not in the delta among the entities
+ * already authored, taking the bundle from the key's first path segment; a key
+ * whose first segment is not the bundle it was authored under is refused here.
+ * Returns false when neither the scratch nor the target knows the key.
+ */
+function containerKeyResolvable(
 	manifest: Record<string, unknown>,
 	entityKey: string,
 	target: AuthorTarget | undefined,
 	toolName: string,
 	paramName: string,
-): void {
-	if (stringRows(manifest, "entities").some((r) => r.entity_key === entityKey)) return;
-	if (target?.kind === "local" && target.resolveRef("entities", entityKey)) return;
-	const live =
-		target?.kind === "live"
-			? target.lookup("actor_spatial_locations").find((r) => r.entity_key === entityKey)
-			: undefined;
-	if (live !== undefined && (live.kind === "player" || live.kind === "npc")) {
-		const liveBundle = String(live.bundle_id ?? "");
-		if (liveBundle.length > 0 && entityKey.startsWith(`${liveBundle}/`)) return;
-		throw new Error(
-			`${toolName}: ${paramName} '${entityKey}' is an actor of the live world in bundle '${liveBundle}', ` +
-				`but its key does not start with '${liveBundle}/', so an apply cannot find it. ` +
-				`Use an actor whose key starts with its bundle id, or place the actor in the scratch workspace ` +
-				`first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`${paramName}\`.`,
-		);
-	}
+): boolean {
+	if (stringRows(manifest, "entities").some((r) => r.entity_key === entityKey)) return true;
+	const bundles = targetAuthoredBundles(entityKey, target);
+	if (bundles.length === 0) return false;
+	const firstSegment = entityKey.split("/")[0];
+	if (bundles.includes(firstSegment as string)) return true;
 	throw new Error(
-		`${toolName}: ${paramName} '${entityKey}' has no entities row in the workspace` +
-			`${target ? ` or the active ${target.kind} target` : ""} (looked for entity_key '${entityKey}'). ` +
-			`Place it first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`${paramName}\`.`,
+		`${toolName}: ${paramName} '${entityKey}' is authored in bundle '${bundles[0]}' of the active ` +
+			`${target?.kind} target, but an apply looks it up in bundle '${firstSegment}', the first segment of ` +
+			`the key, and cannot find it. Choose an entity whose key starts with '<its bundle id>/'; do not ` +
+			`place it again under this key, since that replaces it — the offending param is \`${paramName}\`.`,
 	);
+}
+
+/**
+ * A scratch `entities` row for a live player or npc that has exactly the shape
+ * the earlier stow tool copied from the live world: the live bundle, name, kind
+ * and definition, an empty place, no other values, and no actors or
+ * actor_spatial_locations row in the scratch. Applying it would overwrite the
+ * live actor, so the next stow of that actor drops it. Returns whether it did.
+ */
+function dropStaleLiveActorCopy(
+	manifest: Record<string, unknown>,
+	entityKey: string,
+	target: AuthorTarget | undefined,
+): boolean {
+	if (target?.kind !== "live") return false;
+	const live = target
+		.lookup("actor_spatial_locations")
+		.find((r) => r.entity_key === entityKey && (r.kind === "player" || r.kind === "npc"));
+	if (live === undefined) return false;
+	if (
+		stringRows(manifest, "actors").some((r) => r.entity_key === entityKey) ||
+		stringRows(manifest, "actor_spatial_locations").some((r) => r.entity_key === entityKey)
+	)
+		return false;
+	const rows = rowArray(manifest, "entities");
+	const index = rows.findIndex((r) => r.entity_key === entityKey);
+	const row = rows[index];
+	if (row === undefined) return false;
+	const copied: Record<string, unknown> = {
+		entity_key: entityKey,
+		bundle_id: String(live.bundle_id ?? ""),
+		name: String(live.name ?? entityKey),
+		kind: String(live.kind ?? ""),
+		entity_def_id: String(live.entity_def_id ?? ""),
+		place_node_id: "",
+	};
+	// Rendering the scratch fills in the defaults quantity 1 and no owner.
+	const defaults: Record<string, readonly unknown[]> = {
+		quantity: [undefined, 1, "1"],
+		owned_by_entity_key: [undefined, ""],
+	};
+	const sameAsCopy = Object.entries(row).every(([field, value]) =>
+		field in copied
+			? copied[field] === value
+			: (defaults[field] ?? [undefined, ""]).includes(value),
+	);
+	if (!sameAsCopy || Object.keys(copied).some((field) => row[field] !== copied[field])) return false;
+	rows.splice(index, 1);
+	return true;
 }
 
 // A SpacetimeDB identity is 32 bytes. Sessions report it, and role handover compares it, as
@@ -4236,13 +4295,6 @@ export const stowItemToolDef = defineTool({
 						`Place it first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`actor_entity_key\`.`,
 				);
 			}
-			assertContainerActorResolvable(
-				manifest,
-				actorEntityKey,
-				target,
-				STOW_ITEM_TOOL,
-				"actor_entity_key",
-			);
 		}
 
 		if (!entityInstanceExists(manifest, params.item_entity_key, target)) {
@@ -4253,15 +4305,27 @@ export const stowItemToolDef = defineTool({
 			);
 		}
 
+		// Only the key that becomes the row's container_entity_key must resolve on
+		// apply; an actor given next to container_entity_key is not in the row.
+		const containerParam =
+			params.container_entity_key !== undefined ? "container_entity_key" : "actor_entity_key";
 		const containerEntityKey = (params.container_entity_key ?? actorEntityKey) as string;
+		const droppedStaleCopy =
+			containerParam === "actor_entity_key" &&
+			dropStaleLiveActorCopy(manifest, containerEntityKey, target);
 		if (
-			containerEntityKey !== actorEntityKey &&
-			!entityInstanceExists(manifest, containerEntityKey, target)
+			!containerKeyResolvable(manifest, containerEntityKey, target, STOW_ITEM_TOOL, containerParam)
 		) {
 			throw new Error(
-				`${STOW_ITEM_TOOL}: container_entity_key '${containerEntityKey}' does not resolve to any authored ` +
-					`entities row (workspace${target ? ` or the active ${target.kind} target` : ""}) — place it first, ` +
-					`e.g. via ${PLACE_TOOL} — the offending param is \`container_entity_key\`.`,
+				containerParam === "actor_entity_key"
+					? `${STOW_ITEM_TOOL}: actor_entity_key '${containerEntityKey}' has no entities row in the workspace` +
+							`${target ? ` and is no known actor of the active ${target.kind} target` : ""} ` +
+							`(looked for entity_key '${containerEntityKey}'). Place a new ` +
+							`actor first, e.g. via ${PLACE_TOOL} with as "actor"; placing an actor the world already has ` +
+							`under its key replaces it — the offending param is \`actor_entity_key\`.`
+					: `${STOW_ITEM_TOOL}: container_entity_key '${containerEntityKey}' does not resolve to any authored ` +
+							`entities row (workspace${target ? ` or the active ${target.kind} target` : ""}) — place it first, ` +
+							`e.g. via ${PLACE_TOOL} — the offending param is \`container_entity_key\`.`,
 			);
 		}
 
@@ -4296,7 +4360,12 @@ export const stowItemToolDef = defineTool({
 					: d.path.includes(containerEntityKey)
 						? "container_entity_key"
 						: undefined,
-			{ bundle, item_entity_key: params.item_entity_key, container_entity_key: containerEntityKey },
+			{
+				bundle,
+				item_entity_key: params.item_entity_key,
+				container_entity_key: containerEntityKey,
+				...(droppedStaleCopy ? { removed_stale_actor_copy: containerEntityKey } : {}),
+			},
 		);
 	},
 });

@@ -14,7 +14,7 @@
 			},
 			"actor_entity_key": {
 				"type": "string",
-				"description": "Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace or the active local target, or a player or npc of a live target whose key starts with its bundle id and '/'; the actor is not copied. It is the container when container_entity_key is omitted."
+				"description": "Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace or the active local target, or a player or npc of a live target. It is the container when container_entity_key is omitted."
 			},
 			"item_entity_key": {
 				"type": "string",
@@ -22,7 +22,7 @@
 			},
 			"container_entity_key": {
 				"type": "string",
-				"description": "Key of the container, e.g. a chest or a kit the actor holds, with an entities row in the scratch workspace or the active local target; default actor_entity_key."
+				"description": "Key of the container, e.g. a chest or a kit the actor holds, in the scratch workspace or the active local target, or a live player or npc; default actor_entity_key. Outside the scratch, its key's first segment must be its bundle id."
 			},
 			"slot_id": {
 				"type": "string",

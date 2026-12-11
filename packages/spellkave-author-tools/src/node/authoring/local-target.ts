@@ -232,7 +232,10 @@ export function createLocalAuthorTarget(
 		}
 		for (const [table, rows] of Object.entries(delta)) {
 			if (!Array.isArray(rows)) continue;
-			const key = ROW_KIND_NATURAL_KEY[table];
+			// An item has one container: a containment row replaces the item's
+			// earlier one, as a repeat stow does in the scratch.
+			const key =
+				ROW_KIND_NATURAL_KEY[table] ?? (table === "entity_containment" ? "entity_key" : undefined);
 			const existing = [...rowsOfKind(merged, table)];
 			for (const row of rows as ManifestRow[]) {
 				if (table === "metadata_namespaces") {
