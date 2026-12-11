@@ -5,12 +5,14 @@ import {
   gatewayEnvironment,
   localEnvironment,
   LOCAL_PROFILE_OPTION,
+  LOCAL_TOOL_LOADING_OPTION,
 } from "../../packages/spellkave-player-mcp/src/program-config.ts";
 import { osmResources, programRoutes, tilesResources } from "../../packages/spellkave-player-mcp/src/program-routes.ts";
 import {
   docsMcpToolDescriptor,
   playerMcpGatewayToolDescriptors,
 } from "../../packages/spellkave-player-mcp/src/tools.ts";
+import { TOOL_LOADER } from "../../packages/spellkave-tool-contracts/src/tool-loading.ts";
 import {
   RUN_EVENTS_ENV,
   RUN_EVENTS_MODES,
@@ -35,6 +37,7 @@ export const programDetails = {
       `- \`${docsMcpToolDescriptor("author").name}\` — ${docsMcpToolDescriptor("author").title} for a session whose roster holds it (AUTHOR), ${docsMcpToolDescriptor("player").title} with only the player pages for any other roster or none. A hosted docs call is answered without asking for the roster, so it still reads every page.`,
       ...playerMcpGatewayToolDescriptors.map(({ name, title }) =>
         `- \`${name}\` — ${title}`), "",
+      `The local stdio server in \`on-demand\` tool loading also registers \`${TOOL_LOADER.name}\` (${TOOL_LOADER.label}) for an AUTHOR roster. The HTTP gateway always lists every tool.`, "",
       "## HTTP endpoints", "",
       "Map and OSM reads use the authenticated caller through session map ports. There is no operator-token map configuration. Account and Admin `/v1/*` routes are not served here.", "",
       "| Path | Purpose |", "| --- | --- |",
@@ -53,6 +56,7 @@ export const programDetails = {
       ...environmentRows(feedbackAppSettings), "",
       "## Local stdio configuration", "",
       `\`${LOCAL_PROFILE_OPTION.flag} <name>\` — ${LOCAL_PROFILE_OPTION.description}`, "",
+      `\`${LOCAL_TOOL_LOADING_OPTION.flag} <mode>\` — ${LOCAL_TOOL_LOADING_OPTION.description}`, "",
       "| Variable | Purpose |", "| --- | --- |",
       ...environmentRows(localEnvironment), "",
       "## Health probe configuration", "",

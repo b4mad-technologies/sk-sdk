@@ -11,13 +11,22 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createMcpHandler } from "@modelcontextprotocol/server";
+import {
+	createMcpHandler,
+	InMemoryTransport,
+	type JSONRPCMessage,
+	LATEST_PROTOCOL_VERSION,
+	type McpServer,
+} from "@modelcontextprotocol/server";
 import {
 	AUTHOR_TOOL_CONTRACTS,
 	type DocsAudience,
+	DM_TOOL_CONTRACTS,
 	DOCS_TOOL,
 	docsToolPresentation,
 	PLAYER_TOOL_NAMES,
+	TOOL_LOADER,
+	toolContractsForGroups,
 } from "@spellkave/tool-contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import { SPELLKAVE_FEEDBACK_TOOL } from "../feedback.ts";
@@ -254,6 +263,110 @@ describe("createLocalPlayerMcp", () => {
 			submitted_at: "2026-09-25T00:00:00.000Z",
 		});
 		expect(reference.reference).toBe(`local:${sink.path}#1`);
+	});
+});
+
+// A connected in-memory client: records every server notification.
+async function connectClient(server: McpServer) {
+	const [client, serverSide] = InMemoryTransport.createLinkedPair();
+	const notifications: string[] = [];
+	const pending = new Map<number, (message: JSONRPCMessage) => void>();
+	let id = 0;
+	client.onmessage = (message) => {
+		if ("id" in message && message.id !== undefined && !("method" in message)) pending.get(message.id as number)?.(message);
+		else if ("method" in message) notifications.push(message.method);
+	};
+	await server.connect(serverSide);
+	await client.start();
+	const request = (method: string, params: unknown = {}) =>
+		new Promise<Record<string, any>>((resolve) => {
+			id += 1;
+			pending.set(id, (message) => resolve((message as { result: Record<string, any> }).result ?? message));
+			void client.send({ jsonrpc: "2.0", id, method, params } as JSONRPCMessage);
+		});
+	await request("initialize", {
+		protocolVersion: LATEST_PROTOCOL_VERSION,
+		capabilities: {},
+		clientInfo: { name: "test", version: "0" },
+	});
+	await client.send({ jsonrpc: "2.0", method: "notifications/initialized" } as JSONRPCMessage);
+	const list = async () => ((await request("tools/list")).tools as Array<{ name: string }>).map((tool) => tool.name);
+	return { request, list, notifications, close: () => client.close() };
+}
+
+describe("AUTHOR tool loading over local stdio", () => {
+	const author = AUTHOR_TOOL_CONTRACTS.map((tool) => tool.name);
+	const start = async (roster: readonly string[], options: { toolLoading?: string; env?: NodeJS.ProcessEnv } = {}) => {
+		const root = fakeWorktree({ hero: "7" });
+		cleanups.push(root);
+		const calls: string[] = [];
+		const { server } = await createLocalPlayerMcp({
+			worktreeRoot: root,
+			env: options.env ?? {},
+			toolLoading: options.toolLoading,
+			attach: async () => ({
+				invoke: async (tool) => {
+					calls.push(tool);
+					return { ok: true, result: { content: [{ type: "text", text: `${tool} ok` }] } } as never;
+				},
+				toolNames: async () => ({ id: 1, ok: true as const, result: [...roster] }),
+			}),
+		});
+		return { server, calls, ...(await connectClient(server)) };
+	};
+	const core = toolContractsForGroups("AUTHOR", ["core"]).map((tool) => tool.name);
+
+	it("lists every tool by default and with mode all, without the loader", async () => {
+		const unset = await start(author);
+		const all = await start(author, { toolLoading: "all", env: { SPELLKAVE_AUTHOR_TOOL_LOADING: "on-demand" } });
+		const expected = [DOCS_TOOL, ...author.filter((name) => name !== DOCS_TOOL), SPELLKAVE_FEEDBACK_TOOL];
+		expect(await unset.list()).toEqual(expected);
+		expect(await all.list()).toEqual(expected);
+		expect(JSON.stringify(await all.request("tools/list"))).toBe(JSON.stringify(await unset.request("tools/list")));
+		await unset.close(); await all.close();
+	});
+
+	it("starts on-demand with core and the loader; the loader enables a group and announces the change", async () => {
+		const session = await start(author, { env: { SPELLKAVE_AUTHOR_TOOL_LOADING: "on-demand" } });
+		expect(await session.list()).toEqual([...core, SPELLKAVE_FEEDBACK_TOOL, TOOL_LOADER.name]);
+		const loaderListed = ((await session.request("tools/list")).tools as Array<{ name: string; description: string }>)
+			.find((tool) => tool.name === TOOL_LOADER.name);
+		expect(loaderListed?.description).toBe(TOOL_LOADER.description);
+
+		const hidden = await session.request("tools/call", { name: "spellkave_stage_scene", arguments: {} });
+		expect(JSON.stringify(hidden)).toContain("spellkave_stage_scene disabled");
+		expect(session.calls).toEqual([]);
+
+		const before = session.notifications.length;
+		const loaded = await session.request("tools/call", { name: TOOL_LOADER.name, arguments: { groups: ["scenes"] } });
+		expect(loaded.content[0].text).toContain("spellkave_render_scene, spellkave_stage_scene");
+		expect(session.notifications.slice(before)).toContain("notifications/tools/list_changed");
+		expect(await session.list()).toEqual(
+			[...toolContractsForGroups("AUTHOR", ["core", "scenes"]).map((tool) => tool.name), SPELLKAVE_FEEDBACK_TOOL, TOOL_LOADER.name]
+				.sort((a, b) => [DOCS_TOOL, ...author, SPELLKAVE_FEEDBACK_TOOL, TOOL_LOADER.name].indexOf(a)
+					- [DOCS_TOOL, ...author, SPELLKAVE_FEEDBACK_TOOL, TOOL_LOADER.name].indexOf(b)),
+		);
+		// Enabled now: the call reaches the tool's own argument check instead of the disabled refusal.
+		const enabled = await session.request("tools/call", { name: "spellkave_stage_scene", arguments: {} });
+		expect(JSON.stringify(enabled)).not.toContain("disabled");
+		expect(JSON.stringify(enabled)).not.toBe(JSON.stringify(hidden));
+		const unknown = await session.request("tools/call", { name: TOOL_LOADER.name, arguments: { groups: ["core"] } });
+		expect(unknown.isError).toBe(true);
+		await session.close();
+	});
+
+	it("leaves PLAYER and DM sessions unchanged in on-demand mode", async () => {
+		for (const roster of [[...PLAYER_TOOL_NAMES], DM_TOOL_CONTRACTS.map((tool) => tool.name)]) {
+			const plain = await start(roster);
+			const onDemand = await start(roster, { toolLoading: "on-demand" });
+			expect(JSON.stringify(await onDemand.request("tools/list"))).toBe(JSON.stringify(await plain.request("tools/list")));
+			expect(await onDemand.list()).not.toContain(TOOL_LOADER.name);
+			await plain.close(); await onDemand.close();
+		}
+	});
+
+	it("refuses an unknown mode as a usage error", async () => {
+		await expect(start(author, { toolLoading: "lazy" })).rejects.toBeInstanceOf(LocalPlayerMcpUsageError);
 	});
 });
 

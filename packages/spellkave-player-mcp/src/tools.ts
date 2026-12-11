@@ -3,6 +3,7 @@ import {
 	fromJsonSchema,
 	type JsonSchemaType,
 	McpServer,
+	type RegisteredTool,
 } from "@modelcontextprotocol/server";
 import { readPublicDocs } from "@spellkave/host/public-docs";
 import {
@@ -15,7 +16,10 @@ import {
 	getToolContract,
 	modelToolDescription,
 	PLAYER_TOOL_CONTRACTS,
+	TOOL_LOADER,
 	type ToolContract,
+	type ToolLoadout,
+	toolLoadResultText,
 } from "@spellkave/tool-contracts";
 
 import {
@@ -138,6 +142,13 @@ export function createPlayerMcpServer(
 	 * roster the server offers the default PLAYER tools, so it is `player`.
 	 */
 	docsAudience: DocsAudience = toolNames === undefined ? "player" : docsAudienceForTools(toolNames),
+	/**
+	 * Which registered tools the model sees. Omitted or in mode `all`, every tool is listed.
+	 * In `on-demand` mode the hidden tools stay registered but disabled, and the loader
+	 * enables them; the SDK then sends `notifications/tools/list_changed`. Only a server
+	 * that lives for the whole session, such as the local stdio server, can keep loads.
+	 */
+	loadout?: ToolLoadout,
 ): McpServer {
 	const requestNames = requestedToolName === undefined ? (toolNames ?? []) : [requestedToolName];
 	const authorRequest = requestNames.some((name) =>
@@ -150,13 +161,14 @@ export function createPlayerMcpServer(
 		instructions: PLAYER_MCP_INITIALIZE_INSTRUCTIONS,
 	});
 	const docsDescriptor = docsMcpToolDescriptor(docsAudience);
-	server.registerTool(docsDescriptor.name, docsDescriptor, (args) =>
+	const registered = new Map<string, RegisteredTool>();
+	registered.set(docsDescriptor.name, server.registerTool(docsDescriptor.name, docsDescriptor, (args) =>
 		readPublicDocs(args, docsVersionEvidence, docsAudience),
-	);
+	));
 	for (const descriptor of toolNames === undefined
 		? playerMcpToolDescriptors
 		: mcpToolDescriptors(toolNames.filter((name) => name !== DOCS_TOOL).map(getToolContract))) {
-		server.registerTool(
+		registered.set(descriptor.name, server.registerTool(
 			descriptor.name,
 			{
 				title: descriptor.title,
@@ -165,10 +177,10 @@ export function createPlayerMcpServer(
 				_meta: descriptor._meta,
 			},
 			(args) => handler(descriptor.name, args),
-		);
+		));
 	}
 	for (const descriptor of playerMcpGatewayToolDescriptors) {
-		server.registerTool(
+		registered.set(descriptor.name, server.registerTool(
 			descriptor.name,
 			{
 				title: descriptor.title,
@@ -177,7 +189,38 @@ export function createPlayerMcpServer(
 				_meta: descriptor._meta,
 			},
 			(args) => handler(descriptor.name, args),
-		);
+		));
 	}
+	if (loadout !== undefined && loadout.mode !== "all") registerToolLoader(server, registered, loadout);
 	return server;
+}
+
+/** Disables the tools the loadout hides and registers the loader that enables them. */
+function registerToolLoader(
+	server: McpServer,
+	registered: ReadonlyMap<string, RegisteredTool>,
+	loadout: ToolLoadout,
+): void {
+	const offered = [...registered.keys()];
+	const apply = () => {
+		const visible = new Set(loadout.visible(offered));
+		for (const [name, tool] of registered) {
+			if (visible.has(name) !== tool.enabled) tool.update({ enabled: visible.has(name) });
+		}
+		return visible;
+	};
+	if (!apply().has(TOOL_LOADER.name)) return;
+	const loader = server.registerTool(
+		TOOL_LOADER.name,
+		{
+			title: TOOL_LOADER.label,
+			description: TOOL_LOADER.description,
+			inputSchema: fromJsonSchema(TOOL_LOADER.parameters as JsonSchemaType),
+		},
+		(args) => {
+			const result = loadout.load((args as { groups: string[] }).groups, offered);
+			if (!apply().has(TOOL_LOADER.name)) loader.disable();
+			return { content: [{ type: "text", text: toolLoadResultText(result) }] };
+		},
+	);
 }

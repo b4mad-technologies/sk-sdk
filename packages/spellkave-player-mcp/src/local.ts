@@ -28,6 +28,7 @@ import {
 	resolveSpacetimeLoginToken,
 } from "@spellkave/world-client/node";
 import type { SessionBinding } from "@spellkave/host";
+import { createToolLoadout, resolveToolLoading } from "@spellkave/tool-contracts";
 import { attachLocalSessionDaemon, type SessionDaemonClient } from "@spellkave/host/node";
 import {
 	createSessionToolHandler,
@@ -44,7 +45,7 @@ import {
 import { OFF_REMOTE_MCP_RUN_OBSERVER } from "./observability.ts";
 import { createPlayerMcpServer, playerMcpServerInfo } from "./tools.ts";
 import { NOOP_PUBLIC_TRANSCRIPT_RECORDER } from "./transcript.ts";
-import { localEnvironment } from "./program-config.ts";
+import { LOCAL_TOOL_LOADING_OPTION, localEnvironment } from "./program-config.ts";
 
 export const LOCAL_PLAYER_MCP_SERVER_NAME = "spellkave-player-mcp-local";
 /** Env var naming the persona profile when no `--profile` flag is given. */
@@ -320,6 +321,8 @@ export interface LocalPlayerMcp {
 }
 
 export interface CreateLocalPlayerMcpOptions extends ResolveLocalPlayerBindingOptions {
+	/** `--tool-loading` value; else `SPELLKAVE_AUTHOR_TOOL_LOADING`; else `all`. */
+	toolLoading?: string;
 	/** Test seam: how the binding becomes a session client (default: the real daemon). */
 	attach?: (binding: SessionBinding, token: string) => Promise<PlayerSessionClient>;
 }
@@ -334,6 +337,16 @@ export interface CreateLocalPlayerMcpOptions extends ResolveLocalPlayerBindingOp
 export async function createLocalPlayerMcp(
 	options: CreateLocalPlayerMcpOptions = {},
 ): Promise<LocalPlayerMcp> {
+	const env = options.env ?? process.env;
+	let toolLoading: ReturnType<typeof resolveToolLoading>;
+	try {
+		toolLoading = resolveToolLoading([
+			{ value: options.toolLoading, source: LOCAL_TOOL_LOADING_OPTION.flag },
+			{ value: env[localEnvironment.toolLoading.name], source: localEnvironment.toolLoading.name },
+		]);
+	} catch (error) {
+		throw new LocalPlayerMcpUsageError((error as Error).message);
+	}
 	const resolved = resolveLocalPlayerBinding(options);
 	const client = options.attach
 		? await options.attach(resolved.binding, resolved.token)
@@ -341,7 +354,6 @@ export async function createLocalPlayerMcp(
 			() => resolveLocalPlayerBinding(options),
 			{ command: localSessionDaemonCommand() },
 		));
-	const env = options.env ?? process.env;
 	const ghRepo = env[LOCAL_FEEDBACK_GH_REPO_ENV]?.trim();
 	const jsonlSink = createLocalFeedbackSink(resolved.worktreeRoot);
 	const sink: FeedbackSink =
@@ -372,6 +384,11 @@ export async function createLocalPlayerMcp(
 			version: info.version,
 		},
 		offered?.ok ? offered.result : undefined,
+		undefined,
+		undefined,
+		undefined,
+		// One server serves the whole stdio session, so loaded groups persist in it.
+		toolLoading === "all" ? undefined : createToolLoadout(toolLoading),
 	);
 	return {
 		server,
