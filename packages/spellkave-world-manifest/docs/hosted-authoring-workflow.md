@@ -28,7 +28,7 @@ private applyset baseline cutover. HTTP and local stdio author callers receive
 the typed `baseline_unavailable` refusal before baseline subscription or enqueue,
 including for a new logical root or `force`. Tool discovery does not grant
 baseline access. Publisher reconciliation retains its operator-view route;
-regional comparable baseline delivery is tracked in sk-jay0.3.24.160. Scoped
+regional comparable baseline delivery is not available yet. Scoped
 instance reads and direct binding tools retain their separate admission checks.
 
 With publisher baseline access, use the offered `spellkave_applyset_apply`
@@ -56,9 +56,9 @@ ordinary observation, attempt and refusal recovery.
 ## Evidence and limits
 
 The authority transport proof (internal record, not in this repository)
-records AUTH-45-01/02 on a disposable node with real caller HTTP and local stdio
+records the transport cases on a disposable node with real caller HTTP and local stdio
 MCP, portable inputs and independent state assertions. Its named historical
-captures predate private baselines. The current AUTH-45-01 and local stdio cases
+captures predate private baselines. The current transport cases
 require typed baseline refusal and unchanged publisher reconciliation and role
 inventories. The paused-revoke case owns its retained viewer binding through
 publisher setup, preserving its revocation assertions independently of payload
@@ -69,10 +69,8 @@ connector, live WorkOS login, external Claude application or unaided discovery.
 Documentation revisions do not certify world behavior. Missing server version
 evidence remains `unknown`.
 
-[Scene setup](./parameterized-scenes.md) under `parameterized-scene-setups` (.50)
-has installed CLI and real caller HTTP MCP proof on a disposable local node;
-its captures do not certify a persistent hosted deployment. Atomic DM hand-over
-under `role-binding-hand-over` (.47) remains
+[Scene setup](./parameterized-scenes.md) has installed CLI and real caller HTTP MCP proof on a disposable local node;
+its captures do not certify a persistent hosted deployment. Atomic DM hand-over remains
 [planned](./hosted-authoring-guidance.md), with no passing badge for that
 unexecuted story. Inspect this connection's offered tools before attempting either
 operation.
@@ -111,7 +109,7 @@ the MCP tool itself retains its scoped admission. Portable applyset diff/apply
 still needs regional baselines and may return `baseline_unavailable`.
 
 Supply a complete delta, including `schema_version` and the full `[[bundles]]`
-header for the changed bundle. Canonical ADR-0085 validation/upserts still apply.
+header for the changed bundle. Canonical validation/upserts still apply.
 Re-declare a containment parent (`MF-APPLY-026`); entity retractions use
 `bundle:entity_key`. Missing apply authority (`MF-APPLY-015`) or a drain watchdog
 (`MF-APPLY-029`) is a refusal/uncertain outcome, never permission to retry blindly.

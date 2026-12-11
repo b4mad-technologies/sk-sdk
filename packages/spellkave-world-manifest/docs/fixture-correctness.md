@@ -51,7 +51,7 @@ candidate (only-at-seed, partial, or grep-only — wants an `MF-VAL` promotion) 
 
 | Surface | Codes / checks | When |
 |---|---|---|
-| **Static validate** | the `MF-VAL-*` family (static, 40+ codes) — `crates/spellkave-validate/src/refs.rs` | `spellkave validate` — *before* any node. Out-of-file frame-write refs hint (sk-zqc); `spellkave validate FILE --against <bundle>` or `--against live` resolves them against that existence-only index (sk-vjh.2). (`just check-manifest-refs`, the every-bundle CI gate over the central fixture pile, #1270, was retired 2026-08-11 alongside `world-fixtures/`'s move to `archive/world-fixtures/` — see `archive/README.md` Phase D.) |
+| **Static validate** | the `MF-VAL-*` family (static, 40+ codes) — `crates/spellkave-validate/src/refs.rs` | `spellkave validate` — *before* any node. Out-of-file frame-write refs hint; `spellkave validate FILE --against <bundle>` or `--against live` resolves them against that existence-only index. (`just check-manifest-refs`, the every-bundle CI gate over the central fixture pile, was retired 2026-08-11 alongside `world-fixtures/`'s move to `archive/world-fixtures/` — see `archive/README.md` Phase D.) |
 | **Grep lint** | `srd-fixture-hygiene` instance-row prohibition | `just srd-fixture-hygiene` — pre-seed, bash regex |
 | **Seed / apply** | the `MF-APPLY-*` family — the world API | `just seed` — DB constraint at commit (too late, fail-open until then) |
 | **Live-prove** | server-observed non-recurrence (the RED→fix→RED-absent loop) | the TS runners / `companion-twins` — proves a predicate *evaluates*, not just *parses* |
@@ -98,28 +98,28 @@ lint protects. Do not fold `srd/` into a content bundle.
 | ID | Symptom | Current detection | Enforcement |
 |---|---|---|---|
 | **R1** | A row references an id that resolves only *outside* its bundle's `depends_on` closure (dangling / wrong-scope ref). | `MF-VAL-214` (Fatal, static) | ✅ |
-| **R2** | A `capability_id` (global PK) is defined twice. | `MF-VAL-266` (static, `--bundle`) + `MF-APPLY-020` (seed) | ✅ — process-level guard: the mandatory pre-authoring existence check (step 0, [`authoring-process.md`](authoring-process.md), #1365) prevents the twin from being authored at all. |
-| **R3** | A generated fixture emits an id a hand-authored sibling also defines — file-clean, duplicates only **at seed**. Fix: rename or skip-emit on one of the two emitters (the acid_splash pattern); after the merge run `just wipe && just seed && just publish` to confirm, or trust `--bundle --dep` now that it's a static gate. Process-level guard: the pre-authoring existence check (step 0, [`authoring-process.md`](authoring-process.md), #1365). | `MF-VAL-272` (Fatal, static, `--bundle --dep`) + `MF-APPLY-020` (seed) | ✅ (#1359) — generalises the R2/MF-VAL-266 raw-`Vec` duplicate scan to `entity_def_id`, `action_id`, `roll_table_id`, `outcome_template_id`, `resource_definition_id`, `condition_definition_id`, `state_id` (object_state_definitions), `slot_id`, `template_id` (affordance_templates), and `entity_key`. Sweep found + fixed two live corpus offenders (a duplicate `srd/ac` object_state_definition and a duplicate `core/condition/controlled` id namespace collision in a self-contained demo). |
+| **R2** | A `capability_id` (global PK) is defined twice. | `MF-VAL-266` (static, `--bundle`) + `MF-APPLY-020` (seed) | ✅ — process-level guard: the mandatory pre-authoring existence check (step 0, [`authoring-process.md`](authoring-process.md)) prevents the twin from being authored at all. |
+| **R3** | A generated fixture emits an id a hand-authored sibling also defines — file-clean, duplicates only **at seed**. Fix: rename or skip-emit on one of the two emitters (the acid_splash pattern); after the merge run `just wipe && just seed && just publish` to confirm, or trust `--bundle --dep` now that it's a static gate. Process-level guard: the pre-authoring existence check (step 0, [`authoring-process.md`](authoring-process.md)). | `MF-VAL-272` (Fatal, static, `--bundle --dep`) + `MF-APPLY-020` (seed) | ✅ — generalises the R2/MF-VAL-266 raw-`Vec` duplicate scan to `entity_def_id`, `action_id`, `roll_table_id`, `outcome_template_id`, `resource_definition_id`, `condition_definition_id`, `state_id` (object_state_definitions), `slot_id`, `template_id` (affordance_templates), and `entity_key`. Sweep found + fixed two live corpus offenders (a duplicate `srd/ac` object_state_definition and a duplicate `core/condition/controlled` id namespace collision in a self-contained demo). |
 | **R4** | Seed FK (`entity_definition_initial_state/_capability/_condition`) targets an id missing from the bundle + deps. | `MF-VAL-252/253/254/255` (Fatal, static) | ✅ |
 | **R5** | A converter drops rows (validator accepts *fewer* rows silently). | none (validator is happy with fewer) | 📖 row-count check after extraction; auditor compares source-field count vs. emitted. |
-| **R6** | Two seed rows write the same `(entity, state)` — a duplicate `object_state` / `entity_definition_initial_state` — and the later include **silently last-write-wins** (e.g. a Bat HP 5 clobbered to 30, historical evidence: `archive/world-fixtures/srd/coverage/spells-behavior.md`, since deleted whole — `world-fixtures-retirement` Phase D, 2026-08-14 — the failure class is unchanged, only its example anchor is gone). Not rejected; not clamped. | `MF-VAL-270` (static, **Fatal**) | ✅ (#1359 — ratcheted Warning → Fatal; corpus swept clean at 0 offenders) — distinct from C6 (bounds) and R2 (capability PK). |
+| **R6** | Two seed rows write the same `(entity, state)` — a duplicate `object_state` / `entity_definition_initial_state` — and the later include **silently last-write-wins** (e.g. a Bat HP 5 clobbered to 30, historical evidence: `archive/world-fixtures/srd/coverage/spells-behavior.md`, since deleted whole on 2026-08-14 — the failure class is unchanged, only its example anchor is gone). Not rejected; not clamped. | `MF-VAL-270` (static, **Fatal**) | ✅ (ratcheted Warning → Fatal; corpus swept clean at 0 offenders) — distinct from C6 (bounds) and R2 (capability PK). |
 | **R7** | An `[[entities]]` instance (esp. `kind = npc`/`player`) carries **no `entity_def_id`**, so `derive_entity_target_niches` returns `None` and it is **silently dropped from `candidate_targets`** — it can never be a communicate/manipulate target (the footgun `demos/green_herald.toml` exists to document). | none | 📖 — **NOT a clean lint**: a sweep shows bare `npc`/`player` entities are the *norm* (~30+ across core/srd/phandelver/demos — most are legit runtime actors, not intended targets), so a blanket Warning would flag half the corpus. "Forgot the def" vs "fine bare actor" is intent-dependent. Needs an intent-aware check (canon-warden, issue filed). The narrow sub-case *`entity_def_id` set but **dangling*** IS a clean ref-integrity candidate. |
-| **R8** | A `[[metadata_attachments]]` row targets a missing world object (`target_kind` / `target_ref`) or uses an unregistered namespace / malformed payload. Without validation, author notes, driver personas, and art/narration pointers silently drift away from their objects. | apply-time metadata checks in `r_apply_world_manifest` + `spellkave-author manifest validate` namespace-shape checks; unknown `target_kind` also `MF-VAL-330` (static) | ✅ (#1765 + sk-jay0.3.5.15) — apply rejects unknown target kind, unresolved target ref, unregistered namespace, and malformed JSON; offline validate rejects unknown target kind (`MF-VAL-330`). Public `<bundle>.art.image` is legal on every admitted kind (not entity-only). Authoring docs live at [`metadata-attachments.md`](metadata-attachments.md). |
-| **R9** | An actor that will act as the SENDER of a `manipulate`/`move` call (any connection's `connectedActorId`, or the driving actor of a beat) carries **no `[[actor_identities]]` row**. Validates clean, seeds clean — rejected only at **act time**: `r_manipulate`/`r_move` return `status: "rejected"` with `evaluation_provenance.failure_kind = "actor_authorization_failed"` / `"no control authority for actor <id>: sender not bound via actor_identity"` (the `#856` sender-binding gate, landed 2026-06-17, the world API). Targets-only actors (never a sender) need no binding. Fix: `[[actor_identities]]` row with `identity = "$sender"` (resolves to the applying/connecting identity at manifest-apply), mirroring `phandelver/base/actors.toml:55` hero. Found live 2026-07-04: 3 pre-06-17 phandelver beats (`speak-to-room.toml`, `ranger-mark.toml`, `share-the-way.toml`) authored their bespoke driving actors before this gate existed and never got the row. | none (validator is happy; only the live apply-path rejects) | 📖 — runtime-only failure mode, same shape as R7 (silently absent until exercised); a static lint would need to cross-reference every beat's `connectedActorId`/sender against `actor_identities` rows, which the validator has no visibility into (that's walkthrough-script knowledge, not manifest content) — no clean static detection identified yet. |
+| **R8** | A `[[metadata_attachments]]` row targets a missing world object (`target_kind` / `target_ref`) or uses an unregistered namespace / malformed payload. Without validation, author notes, driver personas, and art/narration pointers silently drift away from their objects. | apply-time metadata checks in `r_apply_world_manifest` + `spellkave-author manifest validate` namespace-shape checks; unknown `target_kind` also `MF-VAL-330` (static) | ✅ — apply rejects unknown target kind, unresolved target ref, unregistered namespace, and malformed JSON; offline validate rejects unknown target kind (`MF-VAL-330`). Public `<bundle>.art.image` is legal on every admitted kind (not entity-only). Authoring docs live at [`metadata-attachments.md`](metadata-attachments.md). |
+| **R9** | An actor that will act as the SENDER of a `manipulate`/`move` call (any connection's `connectedActorId`, or the driving actor of a beat) carries **no `[[actor_identities]]` row**. Validates clean, seeds clean — rejected only at **act time**: `r_manipulate`/`r_move` return `status: "rejected"` with `evaluation_provenance.failure_kind = "actor_authorization_failed"` / `"no control authority for actor <id>: sender not bound via actor_identity"` (the sender-binding gate, landed 2026-06-17, the world API). Targets-only actors (never a sender) need no binding. Fix: `[[actor_identities]]` row with `identity = "$sender"` (resolves to the applying/connecting identity at manifest-apply), mirroring `phandelver/base/actors.toml:55` hero. Found live 2026-07-04: 3 pre-06-17 phandelver beats (`speak-to-room.toml`, `ranger-mark.toml`, `share-the-way.toml`) authored their bespoke driving actors before this gate existed and never got the row. | none (validator is happy; only the live apply-path rejects) | 📖 — runtime-only failure mode, same shape as R7 (silently absent until exercised); a static lint would need to cross-reference every beat's `connectedActorId`/sender against `actor_identities` rows, which the validator has no visibility into (that's walkthrough-script knowledge, not manifest content) — no clean static detection identified yet. |
 | **R10** | A location-dependent (place-provided) manipulation action/affordance has no `spatial_niche_attachments` row in the assembled manifest. It can validate and seed but fail at act time. Actor-/entity-provided manipulation niches do not need a place attachment. Generic movement requires an edge attachment; see [movement gates](./running-an-authored-act.md). | `MF-VAL-328` (static, **Warning**) | Reusable bundles can legitimately expect a downstream scene to author attachments. Definitions-only manifests (no `place_nodes`) are skipped. This validator rule exempts traversal templates; `sk lint` checks their edge attachment presence in the supplied closure. |
-| **R11** | A formula (`entity_definition_item_dsl_source.source` or `ModifyResource`/`ModifyChannel` `delta_source`) reads `stat`/`effective`/`resource_max`/`resource_min` for an id that is not a kernel-projected fact and has no `resource_definitions` or `object_state_definitions` row — first useful error used to appear only when a player acts (`UnknownField`). | `MF-VAL-329` (Fatal with the full `depends_on` closure present or on live admission; Info when the closure is not fully present offline, as `MF-VAL-217`) | ✅ (sk-84i.7) — diagnostic names the owning row and missing symbol. Unknown macros in the same formulas stay `MF-VAL-318` / `MF-DSL-MACRO-UNKNOWN`. |
+| **R11** | A formula (`entity_definition_item_dsl_source.source` or `ModifyResource`/`ModifyChannel` `delta_source`) reads `stat`/`effective`/`resource_max`/`resource_min` for an id that is not a kernel-projected fact and has no `resource_definitions` or `object_state_definitions` row — first useful error used to appear only when a player acts (`UnknownField`). | `MF-VAL-329` (Fatal with the full `depends_on` closure present or on live admission; Info when the closure is not fully present offline, as `MF-VAL-217`) | ✅ — diagnostic names the owning row and missing symbol. Unknown macros in the same formulas stay `MF-VAL-318` / `MF-DSL-MACRO-UNKNOWN`. |
 
 ### CONVENTION
 
 | ID | Symptom | Current detection | Enforcement |
 |---|---|---|---|
-| **C1** | Instance rows (`entities`, `actors`, `actor_spatial_locations`, `actor_capabilities`, `object_state`, `place_nodes`, `spatial_niche_attachments`, `actor_identities`) shipped in a **reusable** bundle's `base/**` — they leak into every world that loads it. | `srd-fixture-hygiene` grep lint (srd only, ratchet allowlist) | ⚠️ → **flagship promotion**: bash-grep, srd-only, doesn't travel with the bundle. Promote to an `MF-VAL` rule scoped to reusable bundles (#1268). |
+| **C1** | Instance rows (`entities`, `actors`, `actor_spatial_locations`, `actor_capabilities`, `object_state`, `place_nodes`, `spatial_niche_attachments`, `actor_identities`) shipped in a **reusable** bundle's `base/**` — they leak into every world that loads it. | `srd-fixture-hygiene` grep lint (srd only, ratchet allowlist) | ⚠️ → **flagship promotion**: bash-grep, srd-only, doesn't travel with the bundle. Promote to an `MF-VAL` rule scoped to reusable bundles. |
 | **C2** | A `bundle_id` violates the naming convention — snake_case (with `/` allowed as a namespace separator), aligned `file-stem == bundle_id == metadata.profile`. | `MF-VAL-271` (static, Warning) | ✅ — hyphen outliers migrated; the lint catches a regression. |
-| **C3** | An `srd.weapon`-tagged `entity_definition` carries no `entity_definition_item_dsl_source` slot `srd/damage`. | `MF-VAL-268` (Warning, static) | ✅ (repointed sk-hml / #2184 — was `srd/damage_profile`) |
-| **C3b** | An int `roll_table` is an identity-mapped uniform 1..N weight-1 table **without** a `die` tag (smuggled die / damage-profile class). | `MF-VAL-317` (Fatal, static **and live admission**) | ✅ (sk-s1e / #2184) — author `1dN`/`d20` or an item DSL-source slot; intentional named-die tables (`core/d20`) keep tag `die`. Live delta apply splices already-published headers/entries/die tags into the validation manifest (sk-3h5) so a second face on a living constant table is Fatal even when the delta omits the table. `roll_table('…')` refs against a published table admit via `LiveVocabulary`. |
+| **C3** | An `srd.weapon`-tagged `entity_definition` carries no `entity_definition_item_dsl_source` slot `srd/damage`. | `MF-VAL-268` (Warning, static) | ✅ (repointed — was `srd/damage_profile`) |
+| **C3b** | An int `roll_table` is an identity-mapped uniform 1..N weight-1 table **without** a `die` tag (smuggled die / damage-profile class). | `MF-VAL-317` (Fatal, static **and live admission**) | ✅ — author `1dN`/`d20` or an item DSL-source slot; intentional named-die tables (`core/d20`) keep tag `die`. Live delta apply splices already-published headers/entries/die tags into the validation manifest so a second face on a living constant table is Fatal even when the delta omits the table. `roll_table('…')` refs against a published table admit via `LiveVocabulary`. |
 | **C4** | An `srd/spell/<slug>` capability has no matching `srd/spell/<slug>` `entity_definition`. | `MF-VAL-264` (Warning, static) | ✅ |
 | **C5** | Deprecated descriptor tags (`manipulation.action_id`, `communication.mode`) instead of the typed fields. | `MF-VAL-220/227` (Fatal) + `224/228/229` (Warning) | ✅ |
-| **C6** | A seeded `entity_definition_initial_state` or instance `object_state` value exceeds the resource's `max` (or undercuts `min`) → **silently clamped**, not rejected. | `MF-VAL-269` (static, **Fatal**) | ✅ (#1359 — ratcheted Warning → Fatal; corpus swept clean at 0 offenders) — compares seed `value_int` vs. `resource_definition` bounds. |
+| **C6** | A seeded `entity_definition_initial_state` or instance `object_state` value exceeds the resource's `max` (or undercuts `min`) → **silently clamped**, not rejected. | `MF-VAL-269` (static, **Fatal**) | ✅ (ratcheted Warning → Fatal; corpus swept clean at 0 offenders) — compares seed `value_int` vs. `resource_definition` bounds. |
 
 ### SEMANTIC / modelling
 
@@ -127,9 +127,9 @@ lint protects. Do not fold `srd/` into a content bundle.
 |---|---|---|---|
 | **S1** | A predicate / DSL string **parses** but does not **evaluate** as intended (e.g. reads the wrong `target.state(...)`, integer-division edge). Example: `niche_definitions.predicate_source` using `target.has_tag('…')` — niche admission has no tag facts, only niche facts, so the predicate is always false; write `target.has_niche('…')` instead. | `MF-VAL-256/257/261` prove *parse + value-type* only | 📖 + **live-prove** (the only oracle: server-observed RED→fix→RED-absent). |
 | **S2** | Wrong difficulty modelling — a per-skill DC (`persuasion-dc`, `deception-dc`, …) instead of one intrinsic actor trait; a fixed DC where a contested check is the emergent shape. | none (parses fine) | 📖 prose-only: model ONE intrinsic actor trait and let contested checks emerge (the srd bundle's "modeling per-NPC social difficulty" coverage note retired with that bundle, 2026-08-14 — this row now carries the guidance). |
-| **S3** | A **generic** mechanic is authored into a **content** bundle (`phandelver/`) instead of `srd/` — the layering-invariant violation. A 5e-named stat column / statblock table / bespoke schema shape (anti-fossil). The mechanizable subset — ANY bundle defining an id outside its own namespace, not just `srd/`-shaped ones — is `MF-VAL-291` (static, **Warning**, #1510). The remaining 5e-named-column / bespoke-schema-shape judgment call is not mechanizable. | `MF-VAL-291` (static, Warning) for the id-namespace subset; prose-only (4 agent files) for the schema-shape subset | ✅ (namespace subset, #1510) / ⚠️ (schema-shape subset stays canon-warden + guidance). |
-| **S4** | Two (or more) `affordance_template` rows resolve the SAME `manipulation_action_id` — possibly at DIFFERENT niches — and EACH carries an independently stochastic predicate (a `d20`/dice/roll_table draw). The ADR-0021 D-2 Postscript retired the `priority` knob and promised a validation-time ambiguity diagnostic; `MF-VAL-341` (`affordance_selection.rs`) only covers the same-*niche* case. The act-time fan-out (`select_turn_aware`, the world API) evaluates every candidate across niches with its own fresh draw, first pass wins — a cross-niche overlap silently samples N independent rolls per act instead of the one each predicate individually implies (#1556 root cause). | `MF-VAL-273` (static, **Warning**, #1556) | ✅ — corpus swept clean for the known offenders: #1625 split `phandelver/hero/reactive_strike` away from `srd/attack/melee`, and #1629 split `phandelver/persuade` away from `srd/persuade`. |
-| **S5** | Two (or more) `affordance_template` rows share the SAME `niche_id` AND `outcome_template_id` with identical eligibility (`predicate_source` + `predicate_bool`) — leftover copies that differ only in `template_id` / `range_m`. Runtime then silently picks one via the `template_id` tie-break (crypt-fight deadlock: a range-0 twin of `srd/attack/melee/affordance`). `MF-VAL-341` groups by resolved action and skips move/sense, so this identical-offer shape was invisible there. Distinct predicates on the same niche+outcome (the core traversal-gate catalog) are alternative gates and stay quiet. | `MF-VAL-327` (static, **Warning**, sk-j8e.3 / BL-39) | ✅ — RED fixture `crates/spellkave-validate/tests/fixtures/duplicate_niche_outcome.toml`. |
+| **S3** | A **generic** mechanic is authored into a **content** bundle (`phandelver/`) instead of `srd/` — the layering-invariant violation. A 5e-named stat column / statblock table / bespoke schema shape (anti-fossil). The mechanizable subset — ANY bundle defining an id outside its own namespace, not just `srd/`-shaped ones — is `MF-VAL-291` (static, **Warning**). The remaining 5e-named-column / bespoke-schema-shape judgment call is not mechanizable. | `MF-VAL-291` (static, Warning) for the id-namespace subset; prose-only (4 agent files) for the schema-shape subset | ✅ (namespace subset) / ⚠️ (schema-shape subset stays canon-warden + guidance). |
+| **S4** | Two (or more) `affordance_template` rows resolve the SAME `manipulation_action_id` — possibly at DIFFERENT niches — and EACH carries an independently stochastic predicate (a `d20`/dice/roll_table draw). An earlier decision retired the `priority` knob and promised a validation-time ambiguity diagnostic; `MF-VAL-341` (`affordance_selection.rs`) only covers the same-*niche* case. The act-time fan-out (`select_turn_aware`, the world API) evaluates every candidate across niches with its own fresh draw, first pass wins — a cross-niche overlap silently samples N independent rolls per act instead of the one each predicate individually implies. | `MF-VAL-273` (static, **Warning**) | ✅ — corpus swept clean for the known offenders: `phandelver/hero/reactive_strike` was split away from `srd/attack/melee`, and `phandelver/persuade` was split away from `srd/persuade`. |
+| **S5** | Two (or more) `affordance_template` rows share the SAME `niche_id` AND `outcome_template_id` with identical eligibility (`predicate_source` + `predicate_bool`) — leftover copies that differ only in `template_id` / `range_m`. Runtime then silently picks one via the `template_id` tie-break (crypt-fight deadlock: a range-0 twin of `srd/attack/melee/affordance`). `MF-VAL-341` groups by resolved action and skips move/sense, so this identical-offer shape was invisible there. Distinct predicates on the same niche+outcome (the core traversal-gate catalog) are alternative gates and stay quiet. | `MF-VAL-327` (static, **Warning**) | ✅ — RED fixture `crates/spellkave-validate/tests/fixtures/duplicate_niche_outcome.toml`. |
 
 ### SOURCING
 
@@ -168,7 +168,7 @@ before the rule exists** (a fixture that fails *without* the rule and passes
 
 **Done:**
 
-- ✅ **CI coverage gap (#1270) — historical.** `scripts/ci/check_manifest_refs.sh`
+- ✅ **CI coverage gap — historical.** `scripts/ci/check_manifest_refs.sh`
   validated **every** `world-fixtures/*` bundle + each `demos/*.toml` (each in its
   own `core`-based closure, via the `check-refs` Rust binary), gating the existing
   rules over the previously-uncovered bundles and surfacing two demo bundles that
@@ -186,14 +186,14 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   stem-vs-id mismatches (`singular-event.toml`, `deferred-external-resolution/`,
   `dm-see-as-extent`, `identity-rebind`, `role-capability-write-gate`) were renamed
   so `file-stem == bundle_id == metadata.profile`. RED tests. Sweep: 0 offenders.
-- ✅ **C6/R6 severity ratchet (#1359).** `MF-VAL-269` and `MF-VAL-270` promoted
+- ✅ **C6/R6 severity ratchet.** `MF-VAL-269` and `MF-VAL-270` promoted
   Warning → Fatal, exactly the ratchet both rows called for. Corpus sweep found
   and fixed one real `MF-VAL-269` offender:
   `srd/monster/carpet-of-flying-5-by-7-ft`'s SRD-sourced (not mis-imported) STR
   40 seed, clamped to the resource's SRD-faithful 30 ceiling at import time
   (`archive/packages/spellkave-srd/src/import/import-foundry-actors.ts`, now archived, matching what the runtime clamp
   already did silently). `MF-VAL-270` swept clean at 0 offenders.
-- ✅ **R3 → `MF-VAL-272`** (#1359, "duplicate id across generated + hand-authored
+- ✅ **R3 → `MF-VAL-272`** ("duplicate id across generated + hand-authored
   bundle-closure rows"). Generalises the R2/`MF-VAL-266` raw-`Vec` duplicate scan
   (previously `capability_definitions.capability_id` only) to every other
   globally-unique definitional id column authors actually generate content for:
@@ -215,7 +215,7 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   in the normal dev loop; renamed into the demo's own `build_fixture/...`
   namespace instead.
 
-- ✅ **S3 (generalised) → `MF-VAL-291`** (#1510c) — generalises "no `srd/`-shaped
+- ✅ **S3 (generalised) → `MF-VAL-291`** — generalises "no `srd/`-shaped
   id defined outside `srd/`" from the single `srd` namespace to EVERY bundle: a
   row that DEFINES an id (not one that merely *references* another bundle's
   vocabulary — Class 5/`MF-VAL-214` already covers dangling/wrong-scope refs)
@@ -226,13 +226,12 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   `capability_definitions.capability_id` and the two instance-row id classes
   the sibling stacking-collision work targets, `entities.entity_key` and
   `place_graphs.place_graph_id`. RED tests in `refs.rs`. **Warning, not
-  Fatal** — the #1510 coordination note (2026-07-02T19:13Z) is binding: a new
-  Fatal lint landing mid-loop must never redden the running Phandelver
-  night-loop's PRs, the same MF-VAL-270/271/272 posture as #1359. **Corpus
+  Fatal** — a new Fatal lint landing mid-loop must never redden the running
+  Phandelver night-loop's PRs, the same MF-VAL-270/271/272 posture. **Corpus
   sweep is NOT clean** (unlike the 0-offender starts of C2/R6/C6) — 96 distinct
   `(id, bundle)` offenders across 20 bundles: `place_graph_id = "fixture"` (×4)
-  and `entity_key = "actor"` (×5, one more than #1510's tracked count) are
-  being renamed by the sibling `change/1510-stacking-collisions` branch; `core`
+  and `entity_key = "actor"` (×5) are being renamed by a sibling
+  stacking-collision change; `core`
   itself defines 6 foreign-namespace ids (`frontier.apply_manifest`,
   `homebrew/item/horn_blade`, `homebrew/horn-sheath`, place graphs `inn`/
   `village`/`zzz_storage_closet_blueprint`); `demos/deferred_external_resolution`
@@ -241,10 +240,10 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   `srd`, and `phandelver` content bundles' own bare (non-namespaced) instance
   ids (`entities.entity_key` / `place_graphs.place_graph_id`) — pre-existing
   convention across nearly every content bundle, `phandelver`'s ~20 location
-  blueprints included. Full breakdown in the PR body (refs #1510).
+  blueprints included.
 
-- ✅ **S4 → `MF-VAL-273`** (#1556) — the ambiguity diagnostic the ADR-0021 D-2
-  Postscript promised but the existing `MF-VAL-341` never delivered:
+- ✅ **S4 → `MF-VAL-273`** — the ambiguity diagnostic promised when the
+  `priority` knob was retired, but the existing `MF-VAL-341` never delivered:
   `MF-VAL-341` groups candidates by `(niche_id, action_id)`, so a genuine
   overlap between candidates on *different* niches was invisible to it, even
   though the act-time selection fan-out (`select_turn_aware`) evaluates
@@ -265,22 +264,22 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   it (the runtime's own admission order) — no architectural change was needed
   to see across bundles. **Initial corpus sweep found 2 live offenders**:
   `srd/attack/melee` (`srd/attack/melee/affordance` +
-  `phandelver/hero/reactive_strike/affordance`, the #1556 root-cause pair,
-  fixed by #1625) and `srd/persuade` (`srd/persuade/affordance` +
+  `phandelver/hero/reactive_strike/affordance`, the root-cause pair, since
+  fixed) and `srd/persuade` (`srd/persuade/affordance` +
   `phandelver/persuade/affordance`, gated at two different DCs — a fixed 21
-  vs. Toblen's own `phandelver/persuasion-dc` stat — fixed by #1629). Current
+  vs. Toblen's own `phandelver/persuasion-dc` stat — since fixed). Current
   combined-bundle sweep is clean of `MF-VAL-273`.
 
 - ✅ **R10 → `MF-VAL-328`** — a place-provided niche used by a manipulate affordance must have at least one `spatial_niche_attachments` row in the assembled manifest. **Warning, not Fatal** (reusable bundles expect a downstream scene to attach). Definitions-only manifests (no `place_nodes`) are skipped. Actor-/entity-provided niches and traversal templates are exempt from this validator rule. Generic movement still needs an edge attachment; `sk lint` checks for one in the supplied closure.
 - ✅ **Duplicate `consequence_frame_writes` ordinal per template → `MF-VAL-335`**
-  (manifest-natural-keys 1.3) — two `[[consequence_frame_writes]]` rows of the
+  — two `[[consequence_frame_writes]]` rows of the
   same `template_id` MUST NOT share an `ordinal`. **Fatal**: the storage key is
-  `(template_id, ordinal)` (task 1.1) and the server replaces a template's
+  `(template_id, ordinal)` and the server replaces a template's
   whole ordered write list on every apply, so a duplicate ordinal would abort
   the apply on a primary-key collision halfway through instead of failing
   cleanly at authoring time. RED tests in `crates/spellkave-validate/tests/cross_row_refs.rs`.
 - ✅ **Unknown visibility token → `MF-VAL-337`, unknown `elevation_class` → `MF-VAL-338`**
-  (sk-jay0.7.174.29) — every authored visibility field
+  — every authored visibility field
   (`object_state_definitions.default_visibility`,
   `capability_definitions.default_visibility`, `object_state.visibility`,
   `actor_capabilities.visibility`, `spatial_niche_attachments.visibility`,
@@ -296,7 +295,7 @@ before the rule exists** (a fixture that fails *without* the rule and passes
 
 **Open:**
 
-1. **C1 → `MF-VAL` "no instance rows in a reusable bundle's `base/**`"** (#1268) —
+1. **C1 → `MF-VAL` "no instance rows in a reusable bundle's `base/**`"** —
    promote the `srd-fixture-hygiene` grep into the validate crate, scoped by a
    per-bundle reusable/content flag. **Deferred:** ships *inert* (fires on 0 real
    manifests until the srd allowlist burn-down completes); the grep already
@@ -309,8 +308,8 @@ before the rule exists** (a fixture that fails *without* the rule and passes
    `core`'s own 6 offenders, `deferred_external_resolution`'s abbreviated
    namespace, and every content bundle's bare instance ids (`phandelver`'s ~20
    location blueprints are the biggest single chunk). Not a "next loop-quiet
-   window" flip like #1359 — size the burn-down as its own tracked follow-up
-   before proposing the Fatal flip.
+   window" flip like C6/R6 — size the burn-down as its own follow-up before
+   proposing the Fatal flip.
 
 ## <a id="why-one-place"></a>Why one place
 

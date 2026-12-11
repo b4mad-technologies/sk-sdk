@@ -9,7 +9,7 @@ sk can-i core/cast_mark --as core/hero --target core/mark
 sk can-i core/cast_mark --as core/bystander --target core/mark --expect refused
 ```
 
-`spellkave_can_i` is the same question. Proof: `openspec/specs/world-authoring-cli/spec.md`.
+`spellkave_can_i` is the same question.
 
 ## Supply the same participant arguments
 
@@ -34,30 +34,23 @@ produce different wire arguments through these two paths.
 
 The refusal's optional `note` explains this requirement. Verdict fields,
 expectations and exit codes retain their existing meaning; the note never
-selects a context or grants authority. The same-input investigation in
-`ledger/designs/can-i-participant-context.md` summarizes explicit-binding and
-context-token admission, independently bound player dispatch and rollback
-checks over 203 schema tables.
+selects a context or grants authority.
 
 ## What the answer means
 
 `admitted` means every check before resolution passed. It does not mean the
 act will succeed. The resolution, the reaction window, the checks at commit,
-and the consequence are listed as not run. Proof:
-`openspec/specs/world-affordance-resolution/spec.md`.
+and the consequence are listed as not run.
 
 `refused` names the check and the `failure_kind`. `capability_not_held`
 means the body lacks the selected action template's capability (including
-capabilities carried by items). Proof: the requirement "Selection admits
-only templates whose capability the actor holds" in
-`openspec/specs/world-affordance-resolution/spec.md`. It does not carry spent
+capabilities carried by items). It does not carry spent
 amounts, positions, or another actor's id. `errored` means the act path
 itself failed; the label is named and the error text is not.
 
 `disclosed` is whether the factored context offers the action to that body.
 It is reported beside `admitted`. When they differ, the result names both
-and calls neither a fault. Disclosure and eligibility stay separate
-(ADR-0140 D-4, ADR-0141 D-2).
+and calls neither a fault. Disclosure and eligibility stay separate.
 
 A template predicate that rolls a die can answer differently on a repeat.
 The verdict marks that. For how a roll resolves, use `sk eval`.
@@ -68,7 +61,6 @@ The probe runs the act path's own checks, in that path's order, and stops
 before resolution. The two checks of the sender's control are not run: the
 gate is `frontier.apply_manifest` on the caller's bound actor, not a seat
 on the body. A body that no actor inhabits is refused at the inhabit check.
-Proof: ADR-0148 D-4 and `openspec/specs/world-affordance-resolution/spec.md`.
 
 Human output (`--format human`) is one line for the answer, then one line
 per check (`label result`). A table was the other option in the design; one
@@ -78,9 +70,9 @@ pins.
 ## Authority
 
 The world answers a caller whose bound actor holds `frontier.apply_manifest`.
-A caller without it gets no verdict. ADR-0094 D-2 is one genesis grant, not
-a seat class. ADR-0103 D-1 grants nothing. The shipped PLAYER tools, DM
-tools, and `DmSeatPort` do not call the probe. Proof: ADR-0148 D-4.
+A caller without it gets no verdict. The genesis grant is one grant, not
+a seat class. The shipped PLAYER tools, DM
+tools, and `DmSeatPort` do not call the probe.
 
 ## Closed door
 

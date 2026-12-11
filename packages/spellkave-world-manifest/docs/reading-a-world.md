@@ -57,7 +57,7 @@ require the exact publisher's baseline access. Other callers receive the typed
 with `--force` or a new logical root. This temporarily removes the non-publisher
 HTTP and local stdio MCP diff/apply workflow. Binding-only direct deltas and
 scoped `get`/`describe` retain their independent admission lanes. Regional
-comparable baseline delivery is tracked in sk-jay0.3.24.160.
+comparable baseline delivery is not available yet.
 
 Publisher comparison reads the root, parts and comparable hashes together through
 one required operator-view subscription. Missing secure views return
@@ -66,15 +66,13 @@ The server checks generation and current extent admission at commit. Runtime
 changes can still race an optimistic comparison.
 
 Local installed CLI and migration evidence: the role-scoped proof (internal record, not in this repository).
-Hosted MCP transport and the complete exploration journey are proved by their
-owning changes, `authority-tools-over-mcp` (.45) and
-`persona-world-exploration` (.58). The publisher loft-chest example remains in
+Hosted MCP transport and the complete exploration journey are proved
+separately. The publisher loft-chest example remains in
 `sandbox/apply-loop/README.md`; its full dependency closure is broader than a
 regional read.
 
 The root, parts, comparable hashes and authored mapping bases are private.
-`private-applyset-baselines` closes this historical channel; refusal receipts,
+Private applyset baselines close this historical channel; refusal receipts,
 runtime-event satellites, validator audit and digest classification remain
-separate follow-ups (.156, .157, .159 and .161). Complete authored-metadata
-secrecy is not claimed. Hosted activation and .44 backfills remain release work
-under .139.
+open. Complete authored-metadata
+secrecy is not claimed. Hosted activation and scoped-reader backfills remain release work.

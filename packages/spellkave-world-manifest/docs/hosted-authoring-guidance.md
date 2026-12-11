@@ -8,17 +8,14 @@ caller-owned presence/payload tools are described in the supported
 
 ## Goal and remaining owners
 
-Named scene setup is implemented by `parameterized-scene-setups`
-(`sk-jay0.3.24.50`). The [scene guide](./parameterized-scenes.md) describes its
+Named scene setup is implemented. The [scene guide](./parameterized-scenes.md) describes its
 preview, separate graph/population commits, partial receipts and cleanup limits.
 The owning captures (internal record, not in this repository)
 verify installed CLI and real caller HTTP MCP on a disposable local node, including
 source guards and reset. They do not certify a persistent hosted deployment,
 external client or unaided discovery.
 
-Atomic transfer of DM responsibility still requires `role-binding-hand-over`
-(`sk-jay0.3.24.47`). Its owning usage artifact must supply runtime and consumer
-proof. This reference supplies no successful captured interaction for that story.
+Atomic transfer of DM responsibility is not built yet. This reference supplies no successful captured interaction for that story.
 
 ## Available reference
 

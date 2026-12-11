@@ -151,4 +151,4 @@ not wrong — the fixture is mechanical.
 
 - Spatial minimal cell: `spatial-minimal-cell`
 - Tool parameters: `tool-reference` (`spellkave_map_graph`, `spellkave_query`)
-- Metric embedding concept: package docs / ADR-0029 (graph `metres_per_unit`, not H3)
+- Metric embedding concept: package docs (graph `metres_per_unit`, not H3)
