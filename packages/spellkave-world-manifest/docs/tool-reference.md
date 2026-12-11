@@ -848,7 +848,7 @@ Put an entity inside a container, one entity_containment row: into the actor whe
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `actor_entity_key` | no | string |  | Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace, or a player or npc of a live target, then copied into the scratch workspace under its own bundle; one only in a local target's files is refused. It is the container when container_entity_key is omitted. |
+| `actor_entity_key` | no | string |  | Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace or the active local target, or a player or npc of a live target whose key starts with its bundle id and '/'; the actor is not copied. It is the container when container_entity_key is omitted. |
 | `bundle` | no | string |  | Bundle whose header the call adds when the scratch workspace has none; the entity_containment row has no bundle. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `container_entity_key` | no | string |  | Key of the container, e.g. a chest or a kit the actor holds, with an entities row in the scratch workspace or the active local target; default actor_entity_key. |
 | `direction` | no | string |  | Machine-port direction stored on the row, 'in' or 'out'; default ''. |

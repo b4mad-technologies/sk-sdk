@@ -1611,9 +1611,9 @@ export const STOW_ITEM_PARAMS = Type.Object({
 	actor_entity_key: Type.Optional(
 		Type.String({
 			description:
-				"Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace, or a player or npc of " +
-				"a live target, then copied into the scratch workspace under its own bundle; one only in a " +
-				"local target's files is refused. It is the container when container_entity_key is omitted.",
+				"Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace or the active local target, " +
+				"or a player or npc of a live target whose key starts with its bundle id and '/'; the actor is not " +
+				"copied. It is the container when container_entity_key is omitted.",
 		}),
 	),
 	item_entity_key: Type.String({

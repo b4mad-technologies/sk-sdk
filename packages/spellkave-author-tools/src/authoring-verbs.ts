@@ -3807,37 +3807,45 @@ function hasActorSpatialLocation(
 		: false;
 }
 
-/** Containment commit only sees THIS delta's `entities` map — not live id-keyed
- * ASL. Copy a live player/npc into the workspace so apply does not MF-APPLY-026
- * and then hang (drain Err with no outcome row). */
-function ensureWorkspaceEntityForLiveActor(
+/**
+ * Check that an entity_containment row can name `entityKey` as its container
+ * without copying the actor into the scratch. A copied `entities` row would
+ * re-declare the authored actor on apply and overwrite it with partial data.
+ *
+ * - In the scratch `entities`: the delta itself carries it.
+ * - In a local target's root or dependencies: the apply merges into that root,
+ *   which already holds the row.
+ * - An actor authored in a live world: a delta apply resolves the key among the
+ *   world's authored entities, but only under `<bundle_id>/...` of the bundle it
+ *   was authored in, so a key without that prefix is refused here.
+ */
+function assertContainerActorResolvable(
 	manifest: Record<string, unknown>,
 	entityKey: string,
-	bundle: string,
 	target: AuthorTarget | undefined,
 	toolName: string,
 	paramName: string,
-): number {
-	if (stringRows(manifest, "entities").some((r) => r.entity_key === entityKey)) return 0;
-	const live = target?.lookup("actor_spatial_locations").find((r) => r.entity_key === entityKey);
-	const entityDefId = live !== undefined ? String(live.entity_def_id ?? "") : "";
-	const kind = live !== undefined ? String(live.kind ?? "") : "";
-	if (entityDefId.length > 0 && (kind === "player" || kind === "npc")) {
-		patchManifest(manifest, "add-entity", {
-			entity_key: entityKey,
-			bundle_id: String(live?.bundle_id ?? bundle),
-			name: String(live?.name ?? entityKey),
-			kind,
-			entity_def_id: entityDefId,
-			place_node_id: "",
-		});
-		return 1;
+): void {
+	if (stringRows(manifest, "entities").some((r) => r.entity_key === entityKey)) return;
+	if (target?.kind === "local" && target.resolveRef("entities", entityKey)) return;
+	const live =
+		target?.kind === "live"
+			? target.lookup("actor_spatial_locations").find((r) => r.entity_key === entityKey)
+			: undefined;
+	if (live !== undefined && (live.kind === "player" || live.kind === "npc")) {
+		const liveBundle = String(live.bundle_id ?? "");
+		if (liveBundle.length > 0 && entityKey.startsWith(`${liveBundle}/`)) return;
+		throw new Error(
+			`${toolName}: ${paramName} '${entityKey}' is an actor of the live world in bundle '${liveBundle}', ` +
+				`but its key does not start with '${liveBundle}/', so an apply cannot find it. ` +
+				`Use an actor whose key starts with its bundle id, or place the actor in the scratch workspace ` +
+				`first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`${paramName}\`.`,
+		);
 	}
 	throw new Error(
-		`${toolName}: ${paramName} '${entityKey}' has no entities row in the workspace ` +
-			`(looked for entity_key '${entityKey}'; live actor_spatial_location is id-keyed by entity_id ` +
-			`and entity_containment apply cannot resolve a live-only container). Include the actor's ` +
-			`entities row in this delta or place it first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`${paramName}\`.`,
+		`${toolName}: ${paramName} '${entityKey}' has no entities row in the workspace` +
+			`${target ? ` or the active ${target.kind} target` : ""} (looked for entity_key '${entityKey}'). ` +
+			`Place it first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`${paramName}\`.`,
 	);
 }
 
@@ -4228,10 +4236,9 @@ export const stowItemToolDef = defineTool({
 						`Place it first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`actor_entity_key\`.`,
 				);
 			}
-			rowsAdded += ensureWorkspaceEntityForLiveActor(
+			assertContainerActorResolvable(
 				manifest,
 				actorEntityKey,
-				bundle,
 				target,
 				STOW_ITEM_TOOL,
 				"actor_entity_key",

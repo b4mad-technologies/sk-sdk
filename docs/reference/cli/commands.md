@@ -2197,7 +2197,7 @@ Flags:
   --bundle <string>
       Bundle whose header the call adds when the scratch workspace has none; the entity_containment row has no bundle. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --actor-entity-key <string>
-      Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace, or a player or npc of a live target, then copied into the scratch workspace under its own bundle; one only in a local target's files is refused. It is the container when container_entity_key is omitted.
+      Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace or the active local target, or a player or npc of a live target whose key starts with its bundle id and '/'; the actor is not copied. It is the container when container_entity_key is omitted.
   --item-entity-key <string>  (required)
       Key of the entity to stow, e.g. 'aoe_blast/lever', with an entities row in the scratch workspace or the active local target; not the container itself.
   --container-entity-key <string>
