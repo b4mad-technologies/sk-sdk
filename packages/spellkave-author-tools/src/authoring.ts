@@ -57,6 +57,7 @@ import {
 	type NodeToolCapabilities,
 } from "@spellkave/tool-contracts/runtime";
 import {
+	authoringCollectionMetadata,
 	authoringDocMetadata,
 	type Diagnostic,
 	type DiffOnlyFilter,
@@ -467,7 +468,7 @@ export function docIndex(_root?: string, audience: DocsAudience = "author"): Doc
 	return listAuthoringDocs()
 		.filter((doc) => isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
 		.map((doc) => ({
-			metadata: authoringDocMetadata(doc.id, ""),
+			metadata: authoringDocMetadata(doc.id, "", audience),
 			topic: docTopic(doc),
 			rel: doc.id,
 			title: doc.title,
@@ -614,7 +615,10 @@ export function fetchDoc(
 	const bodyChars = doc.body.length;
 	const oversized = bodyChars > DOC_OVERSIZE_CHARS;
 	const metadataFor = (body: string) =>
-		withDocsVersionEvidence(authoringDocMetadata(id, body), opts.versionEvidence);
+		withDocsVersionEvidence(
+			authoringDocMetadata(id, body, opts.audience ?? "author"),
+			opts.versionEvidence,
+		);
 
 	// Explicit section always wins. It returns the heading's whole subtree, so
 	// a tool name in tool-reference brings every nested parameter table and
@@ -799,7 +803,7 @@ export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHi
 	return ranked.slice(0, limit).map((hit) => {
 		const excerpt = excerptDocBody(hit.item.body);
 		return {
-			metadata: authoringDocMetadata(hit.item.id, ""),
+			metadata: authoringDocMetadata(hit.item.id, "", audience),
 			rel: hit.item.id,
 			title: hit.item.title,
 			kind: hit.item.kind,
@@ -837,8 +841,11 @@ export function resolveDocsResult(
 	/** Fixed by the host from the role it serves; never a model argument. */
 	audience: DocsAudience = "author",
 ): DocsResult {
-	const envelopeMetadata = (id = "index") =>
-		withDocsVersionEvidence(authoringDocMetadata(id, ""), versionEvidence);
+	const envelopeMetadata = (id?: string) =>
+		withDocsVersionEvidence(
+			id === undefined ? authoringCollectionMetadata(audience) : authoringDocMetadata(id, "", audience),
+			versionEvidence,
+		);
 	const index = () =>
 		docIndex(undefined, audience).map((entry) => ({
 			...entry,

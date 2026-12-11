@@ -196,16 +196,13 @@ describe("createLocalPlayerMcp", () => {
 		expect(await listed(author)).toMatchObject(docsToolPresentationAsListed("author"));
 
 		const playerIndex = await docs(player, {});
-		expect(playerIndex.details.index.map((entry: { rel: string }) => entry.rel).sort()).toEqual([
-			"personas/access",
-			"player/workflows",
-		]);
+		expect(playerIndex.details.index.map((entry: { rel: string }) => entry.rel).sort()).toEqual(["player/workflows"]);
 		const hidden = await docs(player, { doc: "tool-reference" });
 		expect(hidden.isError).toBe(true);
 		expect(hidden.details).toMatchObject({ unknown_id: "tool-reference", doc: null });
 		expect((await docs(player, { doc: "player/workflows", section: "Orient" })).details.doc.section).toBe("Orient");
 		for (const hit of (await docs(player, { query: "manifest tool reference", limit: 20 })).details.hits) {
-			expect(["personas/access", "player/workflows"]).toContain(hit.rel);
+			expect(hit.rel).toBe("player/workflows");
 		}
 
 		const authorIndex = await docs(author, {});

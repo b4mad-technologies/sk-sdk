@@ -3,9 +3,10 @@
 
 import { DOCS_TOOL, toolContractsForRole } from "@spellkave/tool-contracts";
 import { describe, expect, it } from "vitest";
+import { PLAYER_DOCS_COLLECTION_ID } from "@spellkave/world-manifest/tooling";
 import { discoverDocs, docIndex, fetchDoc, queryDocs, resolveDocsResult } from "../authoring";
 
-const PLAYER_DOC_IDS = ["personas/access", "player/workflows"];
+const PLAYER_DOC_IDS = ["player/workflows"];
 
 describe("docs audience", () => {
 	it("serves authors the same answers with or without an explicit audience", () => {
@@ -24,6 +25,57 @@ describe("docs audience", () => {
 		expect(docIndex(undefined, "author")).toEqual(docIndex());
 	});
 
+	// Literal expectations, so a change in author ranking or order fails here.
+	it("keeps the author index and ranking", () => {
+		const index = resolveDocsResult({});
+		if (index.shape !== "index") throw new Error("expected the index");
+		expect(index.index).toHaveLength(120);
+		expect(index.index.slice(0, 6).map((entry) => entry.rel)).toEqual([
+			"onramp",
+			"action-economy",
+			"authoring-process",
+			"behavior-composition",
+			"can-i",
+			"cli/workflows",
+		]);
+		expect(index.metadata?.document_id).toBe("index");
+		const top = (query: string) => {
+			const hits = resolveDocsResult({ query });
+			if (hits.shape !== "hits") throw new Error("expected hits");
+			return hits.hits.map((hit) => hit.rel);
+		};
+		expect(top("manifest format schema version")).toEqual([
+			"onramp",
+			"manipulate-ref-niche-attachment",
+			"can-i",
+		]);
+		expect(top("reaction window")).toEqual([
+			"patterns/post-commit-hit-reaction",
+			"patterns/trace-perceptibility-window",
+			"self-eligible-reaction-budget",
+		]);
+		expect(top("spell")).toEqual(["aoe-damage-spell", "behavior-composition", "damage-type-routing"]);
+	});
+
+	it("names no hidden page in a player's collection metadata", () => {
+		for (const params of [{}, { query: "refusal" }, { doc: "tool-reference" }]) {
+			const result = resolveDocsResult(params, undefined, "player");
+			expect(result.metadata?.document_id).toBe(PLAYER_DOCS_COLLECTION_ID);
+			if ("index" in result) {
+				for (const entry of result.index) expect(entry.metadata?.document_id).toBe(entry.rel);
+			}
+		}
+	});
+
+	it("ignores an audience smuggled into the model's arguments", () => {
+		const forged = { audience: "author" } as Record<string, unknown>;
+		const index = resolveDocsResult(forged as never, undefined, "player");
+		if (index.shape !== "index") throw new Error("expected the index");
+		expect(index.index.map((entry) => entry.rel)).toEqual(PLAYER_DOC_IDS);
+		const hidden = resolveDocsResult({ doc: "tool-reference", ...forged } as never, undefined, "player");
+		expect(hidden).toMatchObject({ ok: false, unknown_id: "tool-reference" });
+	});
+
 	it("indexes only player pages for a player", () => {
 		const result = resolveDocsResult({}, undefined, "player");
 		expect(result.shape).toBe("index");
@@ -39,6 +91,11 @@ describe("docs audience", () => {
 			}
 		}
 		expect(queryDocs("orient", { audience: "player" }).map((hit) => hit.rel)).toContain("player/workflows");
+		// The player field texts' own examples succeed in the player view.
+		expect(queryDocs("refusal", { audience: "player" }).map((hit) => hit.rel)).toEqual(["player/workflows"]);
+		expect(queryDocs("orient", { docPaths: ["player/"], audience: "player" }).map((hit) => hit.rel)).toEqual([
+			"player/workflows",
+		]);
 		// doc_paths can only narrow the player view, never widen it.
 		expect(queryDocs("tool", { docPaths: ["tool-reference"], audience: "player" })).toEqual([]);
 	});

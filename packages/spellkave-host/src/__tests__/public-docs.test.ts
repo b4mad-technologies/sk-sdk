@@ -10,10 +10,7 @@ describe("readPublicDocs", () => {
 		expect(details(readPublicDocs({}, undefined, "author"))).toEqual(whole);
 
 		const player = details(readPublicDocs({}, undefined, "player"));
-		expect(player.index.map((entry: { rel: string }) => entry.rel).sort()).toEqual([
-			"personas/access",
-			"player/workflows",
-		]);
+		expect(player.index.map((entry: { rel: string }) => entry.rel).sort()).toEqual(["player/workflows"]);
 	});
 
 	it("answers a player's fetch of an author-only page as an unknown id", () => {

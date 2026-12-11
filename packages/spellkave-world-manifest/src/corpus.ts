@@ -1011,7 +1011,15 @@ export function getAuthoringDoc(id: string): AuthoringDoc | undefined {
 export const DOC_LINK_LIMIT = 16;
 export const DOC_LINK_BYTES = 2000;
 
-export function authoringDocMetadata(id: string, deliveredBody?: string): DocsMetadata | undefined {
+/**
+ * Metadata for one page. `audience` limits structured links to pages that view
+ * serves, before they are counted or truncated.
+ */
+export function authoringDocMetadata(
+	id: string,
+	deliveredBody?: string,
+	audience: DocsAudience = "author",
+): DocsMetadata | undefined {
 	const doc = getAuthoringDoc(id);
 	if (!doc) return undefined;
 	const docSource = (entry: AuthoringDoc) =>
@@ -1036,7 +1044,12 @@ export function authoringDocMetadata(id: string, deliveredBody?: string): DocsMe
 				if (part === "..") parts.pop();
 				else if (part && part !== ".") parts.push(part);
 			}
-		const target = path ? DOCS.find((candidate) => docSource(candidate) === parts.join("/")) : doc;
+		const target = path
+			? DOCS.find(
+					(candidate) =>
+						docSource(candidate) === parts.join("/") && isAuthoringDocForAudience(candidate, audience),
+				)
+			: doc;
 		if (target) {
 			linksTotal += 1;
 			const link = { href, document_id: target.id, ...(section ? { section } : {}) };
@@ -1068,6 +1081,26 @@ export function authoringDocMetadata(id: string, deliveredBody?: string): DocsMe
 						"Retrieve a section by heading to resolve that section's links within the same budget.",
 				}
 			: {}),
+	};
+}
+
+/** Collection id of the player view's answers that are not about one page. */
+export const PLAYER_DOCS_COLLECTION_ID = "player-help";
+
+/**
+ * Metadata for an answer about the collection rather than one page (index, hits,
+ * unknown id). The author view names its `index` page; the player view names the
+ * collection itself, so it points at no page the player cannot open.
+ */
+export function authoringCollectionMetadata(audience: DocsAudience = "author"): DocsMetadata | undefined {
+	if (audience === "author") return authoringDocMetadata("index", "");
+	return {
+		document_id: PLAYER_DOCS_COLLECTION_ID,
+		corpus_revision: authoringCorpusRevision,
+		content_status: "implemented",
+		supported_surfaces: ["cli", "local-mcp"],
+		server_revision: "unknown",
+		compatibility: "unknown",
 	};
 }
 

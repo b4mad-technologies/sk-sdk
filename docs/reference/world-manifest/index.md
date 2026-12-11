@@ -95,6 +95,7 @@ Entry point: `packages/spellkave-world-manifest/src/index.ts`
 - [`OutcomeTemplateRow`](#export-outcometemplaterow)
 - [`OwnerSnapshot`](#export-ownersnapshot)
 - [`OwnerSnapshotHandle`](#export-ownersnapshothandle)
+- [`PLAYER_DOCS_COLLECTION_ID`](#export-player_docs_collection_id)
 - [`PRESENT_GROUPS`](#export-present_groups)
 - [`ROW_KIND_COMPOSITE_KEY`](#export-row_kind_composite_key)
 - [`ROW_KIND_NATURAL_KEY`](#export-row_kind_natural_key)
@@ -128,6 +129,7 @@ Entry point: `packages/spellkave-world-manifest/src/index.ts`
 - [`assertIdentityStable`](#export-assertidentitystable)
 - [`assertSpellCatalogBinding`](#export-assertspellcatalogbinding)
 - [`authorBehaviorFragment`](#export-authorbehaviorfragment)
+- [`authoringCollectionMetadata`](#export-authoringcollectionmetadata)
 - [`authoringCorpusRevision`](#export-authoringcorpusrevision)
 - [`authoringDocMetadata`](#export-authoringdocmetadata)
 - [`authoringDocSourcePath`](#export-authoringdocsourcepath)
@@ -1760,6 +1762,18 @@ type OwnerSnapshotHandle = {
 };
 ```
 
+<a id="export-player_docs_collection_id"></a>
+
+### `PLAYER_DOCS_COLLECTION_ID`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Collection id of the player view's answers that are not about one page.
+
+```ts
+const PLAYER_DOCS_COLLECTION_ID = "player-help";
+```
+
 <a id="export-present_groups"></a>
 
 ### `PRESENT_GROUPS`
@@ -2395,6 +2409,20 @@ function authorBehaviorFragment(opts: {
 }): Promise<void>;
 ```
 
+<a id="export-authoringcollectionmetadata"></a>
+
+### `authoringCollectionMetadata`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Metadata for an answer about the collection rather than one page (index, hits,
+unknown id). The author view names its `index` page; the player view names the
+collection itself, so it points at no page the player cannot open.
+
+```ts
+function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;
+```
+
 <a id="export-authoringcorpusrevision"></a>
 
 ### `authoringCorpusRevision`
@@ -2402,7 +2430,7 @@ function authorBehaviorFragment(opts: {
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:469849363316c5cd4effdcad1942886aa45f2c7455e09f7ce6092f09f852b861";
+const authoringCorpusRevision = "sha256:5eeffade783c9ab34565e81a1303919c03b24fbe3e6d67b3db074af0efc36f5c";
 ```
 
 <a id="export-authoringdocmetadata"></a>
@@ -2411,8 +2439,11 @@ const authoringCorpusRevision = "sha256:469849363316c5cd4effdcad1942886aa45f2c74
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
+Metadata for one page. `audience` limits structured links to pages that view
+serves, before they are counted or truncated.
+
 ```ts
-function authoringDocMetadata(id: string, deliveredBody?: string): DocsMetadata | undefined;
+function authoringDocMetadata(id: string, deliveredBody?: string, audience?: DocsAudience): DocsMetadata | undefined;
 ```
 
 <a id="export-authoringdocsourcepath"></a>
