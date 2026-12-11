@@ -161,6 +161,6 @@ sk --profile hero session stop
 
 Without `movement_defaults`, an edge with no per-edge affordance fails with `missing_traversal_affordance`. This small policy has no reach budget or long-running session: add those only when you need timed travel. Defaults apply to the owning bundle; dependencies do not inherit them.
 
-The executable recipe test runs every JSON block, checks that every trace kind an action writes is defined, and applies the complete manifest to a temporary local target. It does not run the shell commands: they need a running world, so CI makes no claim of a live player journey. For the next layer see [movement defaults](../../spellkave-world-manifest/docs/patterns/bundle-movement-default.md); query one row kind with `spellkave_query` and `schema: true` when extending the recipe.
+The executable recipe test runs every authoring JSON call, checks that every trace kind an action writes is defined, and applies the complete manifest to a temporary local target. It also replays each call against an offline live-target simulation with the earlier calls installed and fresh scratch, using the pinned validator and authoring WASM. It does not run the shell commands: they need a running world, so CI makes no claim of a live player journey. For the next layer see [movement defaults](../../spellkave-world-manifest/docs/patterns/bundle-movement-default.md); query one row kind with `spellkave_query` and `schema: true` when extending the recipe.
 
 Check the result with `sk tutorial check first-place <author-profile>`.
