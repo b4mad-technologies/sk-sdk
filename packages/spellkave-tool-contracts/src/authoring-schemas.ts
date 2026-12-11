@@ -698,7 +698,7 @@ export const QUERY_PARAMS = Type.Object({
 	schema: Type.Optional(
 		Type.Boolean({
 			description:
-				"Return row kind `kind`'s key, required fields, field types and `references` (field → kind its name points at) instead of rows; `kind` may name several kinds, comma-separated. " +
+				"Return row kind `kind`'s key, required fields, field types and `references` (field → kind, from field names; may miss some) instead of rows; `kind` may name several, comma-separated. " +
 				"Without `kind`, all row kinds and whether flat mode lists them. Reads no source; id, pattern, bundle and source are ignored; an unknown kind answers ok false with the nearest kinds.",
 		}),
 	),
@@ -4033,7 +4033,7 @@ export const EXPLAIN_PARAMS = Type.Object({
 			description:
 				"What `id` names. role: merged capability_ids, capabilities, contributing bundles, bound_to bindings. " +
 				"binding: state (planned in files, inert or realised live), capability_ids, derived_elevation_class. " +
-				"capability: roles, affordance_templates and action_definitions using it. place: seal_state. " +
+				"capability: roles, affordance_templates, action_definitions using it. place: seal_state. " +
 				"verb: a tool's description and admission; persona: its documented roles. " +
 				"table, view, reducer: description, columns or params, and a reducer's authority and errors.",
 		},
@@ -4041,8 +4041,8 @@ export const EXPLAIN_PARAMS = Type.Object({
 	id: Type.String({
 		description:
 			"Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), " +
-			"'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without " +
-			"'spellkave_' (verb), a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens), " +
+			"'place_graph' (extent-kind), a place graph or node id (place), a tool name with or without " +
+			"'spellkave_' (verb), a persona name such as 'Dungeon Master' (any case; '_' or ' ' for '-'), " +
 			"or 'entity' (table), 'place_node' (view), 'r_manipulate' (reducer).",
 	}),
 	source: Type.Optional(
@@ -4051,6 +4051,9 @@ export const EXPLAIN_PARAMS = Type.Object({
 				"Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; " +
 				"'live' reads the connected world and needs an active live target. Ignored for verb, persona, table, view and reducer.",
 		}),
+	),
+	full: Type.Optional(
+		Type.Boolean({ description: "table, view, reducer: the whole answer, not cut to 3,000 characters." }),
 	),
 }, { additionalProperties: false });
 
@@ -4063,7 +4066,7 @@ declareTool({
 	promptSnippet: "Explain a role, capability, tool or world table or reducer",
 	group: "core",
 	label: "Spellkave Explain",
-	description: "Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table means or who may call a reducer; for authored rows use spellkave_query. Returns JSON whose fields depend on `kind`; an unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: \"live\"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.",
+	description: "Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: \"live\"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.",
 	executionMode: "parallel",
 	roles: ["AUTHOR"],
 	cli: { positionals: ["kind", "id"] },

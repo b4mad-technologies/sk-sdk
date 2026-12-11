@@ -312,7 +312,7 @@
 		},
 		"schema": {
 			"type": "boolean",
-			"description": "Return row kind `kind`'s key, required fields, field types and `references` (field → kind its name points at) instead of rows; `kind` may name several kinds, comma-separated. Without `kind`, all row kinds and whether flat mode lists them. Reads no source; id, pattern, bundle and source are ignored; an unknown kind answers ok false with the nearest kinds.",
+			"description": "Return row kind `kind`'s key, required fields, field types and `references` (field → kind, from field names; may miss some) instead of rows; `kind` may name several, comma-separated. Without `kind`, all row kinds and whether flat mode lists them. Reads no source; id, pattern, bundle and source are ignored; an unknown kind answers ok false with the nearest kinds.",
 			"x-source": "derived"
 		}
 	},

@@ -51,7 +51,9 @@ describe("explicit local publisher mode", () => {
 		["spellkave_explain", { kind: "table", id: "entity" }],
 		["spellkave_explain", { kind: "reducer", id: "r_manipulate" }],
 		["spellkave_explain", { kind: "view", id: "no_such_view" }],
+		["spellkave_explain", { kind: "reducer", id: "r_apply_bundle_scoped", full: true }],
 		["spellkave_query", { schema: true, kind: "entities,actors" }],
+		["spellkave_query", { schema: true, kind: "entities,entitis" }],
 	])("passes %s %j through as the tool answers it", async (name, args) => {
 		const f = fixture(); createLocalPublisherPiTools(f.pi, { ...f, enabled: true }).refresh();
 		const viaPi = await f.tools.get(name)!.execute("pi", args);

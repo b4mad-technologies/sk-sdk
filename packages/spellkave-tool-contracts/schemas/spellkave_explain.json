@@ -50,12 +50,12 @@
 					"const": "reducer"
 				}
 			],
-			"description": "What `id` names. role: merged capability_ids, capabilities, contributing bundles, bound_to bindings. binding: state (planned in files, inert or realised live), capability_ids, derived_elevation_class. capability: roles, affordance_templates and action_definitions using it. place: seal_state. verb: a tool's description and admission; persona: its documented roles. table, view, reducer: description, columns or params, and a reducer's authority and errors.",
+			"description": "What `id` names. role: merged capability_ids, capabilities, contributing bundles, bound_to bindings. binding: state (planned in files, inert or realised live), capability_ids, derived_elevation_class. capability: roles, affordance_templates, action_definitions using it. place: seal_state. verb: a tool's description and admission; persona: its documented roles. table, view, reducer: description, columns or params, and a reducer's authority and errors.",
 			"x-source": "derived"
 		},
 		"id": {
 			"type": "string",
-			"description": "Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without 'spellkave_' (verb), a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens), or 'entity' (table), 'place_node' (view), 'r_manipulate' (reducer).",
+			"description": "Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), a tool name with or without 'spellkave_' (verb), a persona name such as 'Dungeon Master' (any case; '_' or ' ' for '-'), or 'entity' (table), 'place_node' (view), 'r_manipulate' (reducer).",
 			"x-source": "derived"
 		},
 		"source": {
@@ -70,6 +70,11 @@
 				}
 			],
 			"description": "Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb, persona, table, view and reducer.",
+			"x-source": "derived"
+		},
+		"full": {
+			"type": "boolean",
+			"description": "table, view, reducer: the whole answer, not cut to 3,000 characters.",
 			"x-source": "derived"
 		}
 	},

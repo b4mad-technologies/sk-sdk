@@ -39,7 +39,7 @@ export const explainToolDef = defineTool<
 	run: async (context, params) => {
 		if (params.kind === "table" || params.kind === "view" || params.kind === "reducer") {
 			// From the pinned bindings package alone: `source` does not apply.
-			const details = await explainWorldApi(params.kind, params.id);
+			const details = await explainWorldApi(params.kind, params.id, { full: params.full === true });
 			return { content: [{ type: "text", text: JSON.stringify(details) }], details };
 		}
 		if (params.kind === "verb" || params.kind === "persona") {

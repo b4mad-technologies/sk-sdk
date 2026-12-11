@@ -117,7 +117,9 @@ it.each([
 	["spellkave_explain", { kind: "view", id: "place_node" }],
 	["spellkave_explain", { kind: "reducer", id: "r_manipulate" }],
 	["spellkave_explain", { kind: "reducer", id: "manipulate" }],
+	["spellkave_explain", { kind: "reducer", id: "r_apply_bundle_scoped", full: true }],
 	["spellkave_query", { schema: true, kind: "entities,actors" }],
+	["spellkave_query", { schema: true, kind: "entities,entitis" }],
 ])("daemon delivery of %s %j equals the tool's own answer", async (tool, args) => {
 	const actual = await vi.importActual<typeof import("@spellkave/author-tools")>("@spellkave/author-tools");
 	vi.mocked(createAuthorFacingOperations).mockImplementation(actual.createAuthorFacingOperations);

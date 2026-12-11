@@ -1301,6 +1301,7 @@
 | `kind` | `derived` |
 | `id` | `derived` |
 | `source` | `derived` |
+| `full` | `derived` |
 
 ### spellkave_get
 

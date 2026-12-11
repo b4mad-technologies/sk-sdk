@@ -8,11 +8,12 @@ import { describe, expect, it } from "vitest";
 import { loadWorldDocs, loadWorldSchema } from "../bindings-data.ts";
 import { explainToolDef } from "../explain-tools.ts";
 import { queryToolDef } from "../index.ts";
-import { nearestNames } from "../nearest-names.ts";
+import { NEAREST_NAME_MAX_LENGTH, nearestNames } from "../nearest-names.ts";
+import { WORLD_API_ANSWER_LIMIT, cutAtBreak } from "../world-api-explain.ts";
 
 const context = { workspace: { readToml: () => null, writeToml: () => "unused" } };
 const explain = bindTool(explainToolDef, { context, capabilities: {} as never });
-const query = bindTool(queryToolDef, { context, capabilities: {} });
+const query = bindTool(queryToolDef, { context, capabilities: {} as never });
 // The package is read through the one data reader, as the tool reads it.
 const docs = (await loadWorldDocs()) as any;
 const schema = (await loadWorldSchema()) as any;
@@ -43,17 +44,45 @@ describe("spellkave_explain table, view and reducer", () => {
 		});
 	});
 
-	it("answers a reducer with its params, authority and errors", async () => {
-		const answer = await call(explain, { kind: "reducer", id: "r_manipulate" });
-		const entry = docs.reducers.r_manipulate as { sections: { Authority: string; Errors: string } };
-		expect(answer).toMatchObject({
+	it("answers a reducer with its params, authority and errors, cut to the limit unless full", async () => {
+		const entry = docs.reducers.r_manipulate as { description: string; sections: { Authority: string; Errors: string } };
+		const full = await call(explain, { kind: "reducer", id: "r_manipulate", full: true });
+		expect(full).toEqual({
 			ok: true,
 			kind: "reducer",
+			id: "r_manipulate",
+			summary: docs.reducers.r_manipulate.summary,
 			params: schema.reducers.r_manipulate.params,
 			authority: entry.sections.Authority,
 			errors: entry.sections.Errors,
+			description: entry.description,
 		});
-		expect(answer.columns).toBeUndefined();
+		const cut = await call(explain, { kind: "reducer", id: "r_manipulate" });
+		expect(JSON.stringify(cut).length).toBeLessThanOrEqual(WORLD_API_ANSWER_LIMIT);
+		expect(cut).toMatchObject({ summary: full.summary, params: full.params, full_chars: JSON.stringify(full).length });
+		expect(cut.truncated.length).toBeGreaterThan(0);
+		for (const field of ["authority", "errors", "description"]) {
+			if (cut.truncated.includes(field)) {
+				if (cut[field] !== undefined) expect(full[field].startsWith(cut[field])).toBe(true);
+			} else expect(cut[field]).toBe(full[field]);
+		}
+	});
+
+	it("keeps every table, view and reducer of the pinned package within the limit", async () => {
+		for (const kind of ["table", "view", "reducer"] as const)
+			for (const id of Object.keys(docs[`${kind}s`])) {
+				const answer = await call(explain, { kind, id });
+				expect(answer.ok, `${kind} ${id}`).toBe(true);
+				expect(JSON.stringify(answer).length, `${kind} ${id}`).toBeLessThanOrEqual(WORLD_API_ANSWER_LIMIT);
+				expect(answer.summary, `${kind} ${id}`).toBe(docs[`${kind}s`][id].summary);
+			}
+	});
+
+	it("cuts long text at a paragraph break, else at a sentence break", () => {
+		const text = "One. Two.\n\nThree is longer. Four.";
+		expect(cutAtBreak(text, JSON.stringify(text).length)).toBe("One. Two.");
+		expect(cutAtBreak(text, JSON.stringify("One. Two.").length - 1)).toBe("One.");
+		expect(cutAtBreak(text, 3)).toBe("");
 	});
 
 	it("lists near matches for an unknown name and never the catalogue", async () => {
@@ -72,38 +101,238 @@ describe("spellkave_explain table, view and reducer", () => {
 		});
 		const privateTable = Object.entries<any>(schema.tables).find(([, t]) => t.access === "private")![0];
 		expect(await call(explain, { kind: "table", id: privateTable })).toMatchObject({ ok: false, public: false });
+		const internalReducer = Object.entries<any>(schema.reducers).find(([, r]) => r.visibility === "internal")![0];
+		expect(await call(explain, { kind: "reducer", id: internalReducer })).toMatchObject({ ok: false, public: false });
+		// A public name the docs lack is not called private.
+		expect(await call(explain, { kind: "reducer", id: "r_no_such_reducer" })).not.toHaveProperty("public");
+	});
+
+	it("says a procedure asked as a reducer is a procedure", async () => {
+		expect(await call(explain, { kind: "reducer", id: "probe_manipulate" })).toMatchObject({
+			ok: false,
+			other_kinds: ["procedure"],
+		});
+	});
+
+	it("answers a huge unknown name at once, without suggestions", async () => {
+		const started = performance.now();
+		const answer = await call(explain, { kind: "table", id: "x".repeat(1_000_000) });
+		expect(answer).toMatchObject({ ok: false, nearest_ids: [] });
+		expect(performance.now() - started).toBeLessThan(1000);
 	});
 });
 
 describe("spellkave_query schema", () => {
 	it("answers several asked kinds in one call, and only those", async () => {
 		const answer = await call(query, { schema: true, kind: "entities, place_nodes,actors" });
-		expect(answer.shape).toBe("schema");
+		expect(answer).toMatchObject({ shape: "schema", ok: true });
 		expect(answer.schemas.map((entry: { kind: string }) => entry.kind)).toEqual(["entities", "place_nodes", "actors"]);
+	});
+
+	it("fails when any asked kind is unknown and still answers the known ones", async () => {
+		const answer = await call(query, { schema: true, kind: "entities,entitis" });
+		expect(answer.ok).toBe(false);
+		expect(answer.schemas[0]).toMatchObject({ kind: "entities", found: true });
+		expect(answer.schemas[1]).toMatchObject({ kind: "entitis", found: false });
+		expect(answer.schemas[1].nearest_kinds).toContain("entities");
+	});
+
+	it("keeps the list shape when a comma names one kind twice", async () => {
+		const answer = await call(query, { schema: true, kind: "entities,entities" });
+		expect(answer).toMatchObject({ shape: "schema", ok: true });
+		expect(answer.schemas.map((entry: { kind: string }) => entry.kind)).toEqual(["entities"]);
+	});
+
+	it("refuses too many comma-separated kinds", async () => {
+		const kind = Array.from({ length: 33 }, () => "entities").join(",");
+		await expect(query.execute("t", { schema: true, kind } as never)).rejects.toMatchObject({
+			issues: [{ path: "/kind", message: "at most 32 comma-separated kinds" }],
+		});
 	});
 
 	it("says what a kind needs: required fields and the kinds it references", async () => {
 		const answer = await call(query, { schema: true, kind: "entities" });
 		expect(answer.required).toEqual(expect.arrayContaining(["entity_key", "place_node_id"]));
-		expect(answer.references).toMatchObject({
-			place_node_id: "place_nodes",
+		expect(answer.references).toEqual({
 			entity_def_id: "entity_definitions",
 			owned_by_entity_key: "entities",
-		});
-		expect(answer.references).not.toHaveProperty("bundle_id");
-		const affordance = await call(query, { schema: true, kind: "affordance_templates" });
-		expect(affordance.references).toMatchObject({
-			capability_id: "capability_definitions",
-			niche_id: "niche_definitions",
-			outcome_template_id: "outcome_templates",
+			place_node_id: "place_nodes",
 		});
 	});
 
-	it("leaves out integer ids and names several kinds share", async () => {
-		const conditions = await call(query, { schema: true, kind: "target_conditions" });
-		expect(conditions.references).not.toHaveProperty("target_id");
-		const nodes = await call(query, { schema: true, kind: "outcome_graph_nodes" });
-		expect(nodes.references).not.toHaveProperty("node_id");
+	// The complete reference set of the installed schema, reviewed by hand. A new
+	// or changed entry must be checked again: a wrong reference is worse than none.
+	it("derives exactly the reviewed references for the installed schema", async () => {
+		const index = await call(query, { schema: true });
+		const found: Record<string, Record<string, string>> = {};
+		for (const { kind } of index.kinds as { kind: string }[]) {
+			const answer = await call(query, { schema: true, kind });
+			if (Object.keys(answer.references ?? {}).length > 0) found[kind] = answer.references;
+		}
+		expect(found).toEqual({
+			"action_definitions": {
+				"session_def_id": "session_definitions"
+			},
+			"actor_capabilities": {
+				"actor_entity_key": "entities"
+			},
+			"actor_equipment_slots": {
+				"actor_entity_key": "entities"
+			},
+			"actor_identities": {
+				"entity_key": "entities"
+			},
+			"actor_spatial_locations": {
+				"entity_key": "entities",
+				"place_node_id": "place_nodes"
+			},
+			"affordance_templates": {
+				"outcome_template_id": "outcome_templates"
+			},
+			"autonomy_jobs": {
+				"anchor_place_node_id": "place_nodes",
+				"subject_entity_key": "entities"
+			},
+			"combat_grid_blueprints": {
+				"edge_affordance_template_id": "affordance_templates"
+			},
+			"condition_capability_extent_grants": {
+				"condition_definition_id": "condition_definitions"
+			},
+			"condition_definition_tag": {
+				"condition_definition_id": "condition_definitions"
+			},
+			"condition_definitions": {
+				"modifier_template_id": "modifier_templates"
+			},
+			"entities": {
+				"entity_def_id": "entity_definitions",
+				"owned_by_entity_key": "entities",
+				"place_node_id": "place_nodes"
+			},
+			"entity_containment": {
+				"container_entity_key": "entities",
+				"entity_key": "entities"
+			},
+			"entity_definition_equip_modifier": {
+				"entity_def_id": "entity_definitions",
+				"modifier_template_id": "modifier_templates"
+			},
+			"entity_definition_initial_capability": {
+				"entity_def_id": "entity_definitions"
+			},
+			"entity_definition_initial_condition": {
+				"condition_definition_id": "condition_definitions",
+				"entity_def_id": "entity_definitions"
+			},
+			"entity_definition_initial_containment": {
+				"contained_entity_def_id": "entity_definitions",
+				"entity_def_id": "entity_definitions"
+			},
+			"entity_definition_initial_equipment": {
+				"entity_def_id": "entity_definitions",
+				"equipped_entity_def_id": "entity_definitions"
+			},
+			"entity_definition_initial_state": {
+				"entity_def_id": "entity_definitions"
+			},
+			"entity_definition_item_dsl_source": {
+				"entity_def_id": "entity_definitions"
+			},
+			"entity_definition_tag": {
+				"entity_def_id": "entity_definitions"
+			},
+			"entity_port_definitions": {
+				"entity_def_id": "entity_definitions"
+			},
+			"entity_resource_bound": {
+				"entity_key": "entities",
+				"resource_definition_id": "resource_definitions"
+			},
+			"entity_tag": {
+				"entity_key": "entities"
+			},
+			"location_traces": {
+				"location_def_id": "location_definitions"
+			},
+			"map_layers": {
+				"place_graph_id": "place_graphs"
+			},
+			"modifier_template_tag": {
+				"modifier_template_id": "modifier_templates"
+			},
+			"movement_defaults": {
+				"affordance_template_id": "affordance_templates",
+				"place_graph_id": "place_graphs"
+			},
+			"object_state": {
+				"entity_key": "entities"
+			},
+			"outcome_graph_edges": {
+				"outcome_graph_id": "outcome_graphs"
+			},
+			"outcome_graph_nodes": {
+				"outcome_graph_id": "outcome_graphs",
+				"outcome_template_id": "outcome_templates"
+			},
+			"outcome_template_tag": {
+				"outcome_template_id": "outcome_templates"
+			},
+			"outcome_templates": {
+				"consequence_template_id": "consequence_templates"
+			},
+			"place_edge_affordance": {
+				"affordance_template_id": "affordance_templates"
+			},
+			"place_edges": {
+				"place_graph_id": "place_graphs"
+			},
+			"place_nodes": {
+				"place_graph_id": "place_graphs"
+			},
+			"resource_definition_tag": {
+				"resource_definition_id": "resource_definitions"
+			},
+			"roll_table_entries": {
+				"roll_table_id": "roll_tables"
+			},
+			"roll_table_entry_tag": {
+				"roll_table_entry_id": "roll_table_entries"
+			},
+			"roll_table_tag": {
+				"roll_table_id": "roll_tables"
+			},
+			"session_definitions": {
+				"combat_grid_blueprint_id": "combat_grid_blueprints",
+				"turn_scheduler_id": "turn_scheduler"
+			},
+			"spatial_environment_state": {
+				"location_def_id": "location_definitions",
+				"place_edge_key": "place_edges",
+				"place_node_id": "place_nodes"
+			},
+			"spatial_niche_attachments": {
+				"on_entry_target_entity_key": "entities",
+				"place_node_id": "place_nodes"
+			},
+			"substrate_definitions": {
+				"coordinate_kind_id": "coordinate_kind_definitions"
+			},
+			"target_conditions": {
+				"condition_definition_id": "condition_definitions"
+			}
+		});
+	});
+
+	it("leaves out short local names, integer ids and names several kinds share", async () => {
+		for (const [kind, field] of [
+			["entity_port_definitions", "slot_id"],
+			["affordance_template_participants", "role_id"],
+			["target_conditions", "target_id"],
+			["outcome_graph_nodes", "node_id"],
+			["affordance_templates", "capability_id"],
+		] as const)
+			expect((await call(query, { schema: true, kind })).references, `${kind}.${field}`).not.toHaveProperty(field);
 	});
 
 	it("answers an unknown kind with near kinds, not the catalogue", async () => {
@@ -116,6 +345,14 @@ describe("spellkave_query schema", () => {
 });
 
 describe("nearestNames", () => {
+	it("returns at once for a huge name and skips names too far apart in length", () => {
+		const names = Array.from({ length: 2000 }, (_, i) => `name_${i}`.repeat(20));
+		const started = performance.now();
+		expect(nearestNames("y".repeat(NEAREST_NAME_MAX_LENGTH + 1), names)).toEqual([]);
+		expect(nearestNames("z".repeat(NEAREST_NAME_MAX_LENGTH), names)).toEqual([]);
+		expect(performance.now() - started).toBeLessThan(1000);
+	});
+
 	it("ranks by edit distance and keeps far names only when they contain the asked one", () => {
 		expect(nearestNames("entity", ["entity_tag", "entities", "zebra", "item_definitions"])).toEqual([
 			"entities",

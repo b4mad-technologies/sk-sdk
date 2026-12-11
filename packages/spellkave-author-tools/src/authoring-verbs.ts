@@ -1548,9 +1548,9 @@ export interface QuerySchemaKindResult {
 	required: string[];
 	fields: Record<string, unknown>;
 	/**
-	 * Fields whose name is another row kind's key, with that kind: the kinds a
-	 * row of this kind points at. Derived from field names alone (see
-	 * `schemaReferences`), so it is a lead to follow, not a validator rule.
+	 * Field → the row kind its name points at. Derived from field names alone
+	 * (see `schemaReferences`): it may miss references, and is a lead to
+	 * follow, not a validator rule.
 	 */
 	references: Record<string, string>;
 }
@@ -1567,8 +1567,13 @@ export interface QuerySchemaNotFoundResult {
 /** `schema: true` with `kind` naming several comma-separated row kinds: one answer per kind, in asked order. */
 export interface QuerySchemaManyResult {
 	shape: "schema";
+	/** False when any asked kind is unknown; the known ones are still answered. */
+	ok: boolean;
 	schemas: (QuerySchemaKindResult | QuerySchemaNotFoundResult)[];
 }
+
+/** At most this many comma-separated kinds in one schema question. */
+export const QUERY_SCHEMA_MAX_KINDS = 32;
 
 export type QueryResult =
 	| QuerySummaryResult
@@ -2061,12 +2066,15 @@ function schemaDefinition(schema: RowKindSchema, kind: string) {
 }
 
 /**
- * Names that point at a row kind: its natural key, when that key names the
- * kind unambiguously (`capability_id`, not a bare `node_id` or `state_id`
- * that several kinds use), and the kind's singular name plus `_id` or `_key`
- * (`place_node_id` for `place_nodes`). A name claimed by several kinds goes
- * to the kind whose singular name it is, else to the shortest kind name: the
- * main kind, not a satellite keyed by the same id (`entity_definitions`, not
+ * Names that point at a row kind, by its full name: the kind's singular name
+ * plus `_id` or `_key` (`place_node_id` for `place_nodes`), and its natural
+ * key when that key has at least two words before the suffix
+ * (`resource_definition_id`, `entity_def_id`). One-word keys such as
+ * `slot_id`, `role_id`, `capability_id` or `target_id` are left out: other
+ * kinds use the same names for local ids or roles of their own, and a wrong
+ * reference is worse than a missing one. A name two kinds claim goes to the
+ * kind whose singular name it is, else to the shorter kind name: the main kind,
+ * not a satellite keyed by the same id (`entity_definitions`, not
  * `entity_definition_containment_policy`).
  */
 function referenceNames(schema: RowKindSchema): Map<string, string> {
@@ -2080,7 +2088,7 @@ function referenceNames(schema: RowKindSchema): Map<string, string> {
 		const own = `${singular}${key.endsWith("_key") ? "_key" : "_id"}`;
 		add(own, kind);
 		preferred.set(own, kind);
-		if (key.includes("_") && !GENERIC_KEY_NAMES.has(key)) add(key, kind);
+		if (/_(?:id|key)$/.test(key) && key.split("_").length >= 3) add(key, kind);
 	}
 	const names = new Map<string, string>();
 	for (const [name, kinds] of byName) {
@@ -2091,15 +2099,13 @@ function referenceNames(schema: RowKindSchema): Map<string, string> {
 	return names;
 }
 
-/** Natural keys several unrelated kinds use; a field with one of these names says nothing about which kind it means. */
-const GENERIC_KEY_NAMES = new Set(["node_id", "local_id", "state_id", "kind_id", "policy_id", "template_id"]);
-
 /**
  * The kinds a row of `kind` points at, by field name: a string (or string
- * list) field whose name, or whose last part after a prefix such as `anchor_`
- * or `owned_by_`, is a reference name of another kind. `bundle_id` and the
- * kind's own key are left out. Integer ids and fields with other names (such
- * as `from_node_id` of an outcome graph edge) are not covered.
+ * list) field whose name is a reference name of another kind, or ends with
+ * one after a prefix such as `anchor_` or `owned_by_` (the longest such name
+ * wins). `bundle_id` and the kind's own key are left out. Derived from names
+ * only, so it misses fields named otherwise, such as `from_node_id` of an
+ * outcome graph edge or a one-word `capability_id`.
  */
 function schemaReferences(
 	kind: string,
@@ -2107,18 +2113,13 @@ function schemaReferences(
 	names: Map<string, string>,
 ): Record<string, string> {
 	const own = ROW_KIND_NATURAL_KEY[kind];
+	const longestFirst = [...names.keys()].sort((a, b) => b.length - a.length || a.localeCompare(b));
 	const references: Record<string, string> = {};
 	for (const [field, property] of Object.entries(fields)) {
 		if (field === own || field === "bundle_id" || !isStringField(property)) continue;
 		const base = field.replace(/_ids$/, "_id").replace(/_keys$/, "_key");
-		let target = names.get(base);
-		if (target === undefined)
-			for (const [name, candidate] of names)
-				if (base.endsWith(`_${name}`)) {
-					target = candidate;
-					break;
-				}
-		if (target !== undefined) references[field] = target;
+		const name = longestFirst.find((candidate) => base === candidate || base.endsWith(`_${candidate}`));
+		if (name !== undefined) references[field] = names.get(name)!;
 	}
 	return references;
 }
@@ -2179,8 +2180,16 @@ function resolveQuerySchema(
 			references: schemaReferences(asked, fields, names),
 		};
 	};
-	const asked = [...new Set(kind.split(",").map((part) => part.trim()).filter(Boolean))];
-	return asked.length <= 1 ? one(asked[0] ?? kind) : { shape: "schema", schemas: asked.map(one) };
+	// The shape follows the question: a comma asks for a list, even when the
+	// parts name one kind twice.
+	if (!kind.includes(",")) return one(kind);
+	const parts = kind.split(",");
+	if (parts.length > QUERY_SCHEMA_MAX_KINDS)
+		throw new ToolArgumentValidationError(QUERY_TOOL, [
+			{ path: "/kind", message: `at most ${QUERY_SCHEMA_MAX_KINDS} comma-separated kinds` },
+		]);
+	const schemas = [...new Set(parts.map((part) => part.trim()).filter(Boolean))].map(one);
+	return { shape: "schema", ok: schemas.every((entry) => entry.found), schemas };
 }
 
 function resolveQueryDetail(
