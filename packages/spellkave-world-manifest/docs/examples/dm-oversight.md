@@ -34,7 +34,7 @@ manifests; new manifests should set it explicitly. A typo that names no real
 extent grants no extra sight and is rejected at manifest apply; see the concept
 guide. `elevation_class = "internal"` is what reaches `Internal`/ungated
 `Discoverable` rows on top of `Hidden` — omitted, this grant would still see
-`Hidden` rows but not `Internal` ones (ADR-0084, #1938).
+`Hidden` rows but not `Internal` ones.
 
 ## The hidden row it reveals
 
@@ -63,4 +63,4 @@ The DM sees Hidden rows only for bodies in the *named* place graph — never
 globally. To oversee two regions, grant the capability twice with two
 `extent_ref`s. To share one DM seat among several people, bind several
 identities to the one DM actor. The breadth is always authored data, never a
-hardcoded rule (ADR-0007 D-3/D-4).
+hardcoded rule.

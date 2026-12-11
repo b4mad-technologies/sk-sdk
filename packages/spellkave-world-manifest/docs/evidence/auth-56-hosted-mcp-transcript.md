@@ -1,6 +1,6 @@
 # Historical caller MCP capture
 
-The archived integration run covered AUTH-56-01 and AUTH-56-02. This summary identifies that capture and records its assertions and cost.
+The archived integration run covered both public-docs cases. This summary identifies that capture and records its assertions and cost.
 
 ```json
 {

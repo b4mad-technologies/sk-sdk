@@ -48,7 +48,7 @@ collision) but they are different reads: grep for both when auditing.
 Where macros are legal: any gate-shaped int/bool predicate
 (`resolution_predicate_source`, `order_roll_source`, offer predicates),
 `entity_definition_item_dsl_source.source` (item slots, `MF-VAL-318` parse / `MF-VAL-329` unresolved `stat`/`effective` ids), and
-— as of sk-awlo — `ModifyResource.delta_source`/`ModifyChannel.delta_source`
+`ModifyResource.delta_source`/`ModifyChannel.delta_source`
 (the world API
 parse with `act_time_compiler_definitions(ctx)`, the same act-time world
 closure `order_roll_source`/`movement_cost_expression_source` use). Prefer
@@ -104,7 +104,7 @@ resolution_predicate_source = "let attack_roll = d20; macro('srd/attack_roll_hit
   (`MF-VAL-329` unresolved `stat`/`effective` ids)
 - the world API's
   `delta_source_macro_call_resolves_with_definition_present_and_fails_without`
-  (sk-awlo) — a `delta_source` calling `macro('t/one')` resolves when the
+  — a `delta_source` calling `macro('t/one')` resolves when the
   definition is live and still fails closed with `MF-DSL-MACRO-UNKNOWN`
   when it is not. The test drives the parser with a hand-built macro list;
   it does not read live `dsl_macro_definition` rows, so the act-time wiring
@@ -131,11 +131,11 @@ computed outside the DSL entirely),
 - Applying the floor-correction idiom to a truncation formula (breaks the
   lowest band).
 - **A `ForEachActorInRadius` body predicate ordering `stat(...)`/`effective(...)`
-  before `has_tag`/`has_capability`/etc.** (sk-awlo, 2026-08-23). Such a
+  before `has_tag`/`has_capability`/etc.** Such a
   predicate is evaluated against EVERY actor co-located with the frame
   write's center, not just the intended subject — a fail-closed `stat` read
   on a bystander that never bound that resource (a training dummy, an
-  object, a corpse) throws `UnknownField`. Before sk-pgsm that aborted the
+  object, a corpse) throws `UnknownField`. That once aborted the
   WHOLE consequence, including an earlier legitimate write on the real
   target (`srd/attack/unarmed-strike/damage/success`'s HP subtraction rolled
   back when the Monster Death guard, ordered second, threw on a co-located

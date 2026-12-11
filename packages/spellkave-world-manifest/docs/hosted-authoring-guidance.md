@@ -6,19 +6,16 @@ supported discovery while the hand-over story remains unexecuted. Public docs an
 caller-owned presence/payload tools are described in the supported
 [hosted workflow](./hosted-authoring-workflow.md).
 
-## Goal and remaining owners
+## Goal and remaining stories
 
-Named scene setup is implemented by `parameterized-scene-setups`
-(`sk-jay0.3.24.50`). The [scene guide](./parameterized-scenes.md) describes its
+Named scene setup is implemented. The [scene guide](./parameterized-scenes.md) describes its
 preview, separate graph/population commits, partial receipts and cleanup limits.
 The owning captures (internal record, not in this repository)
 verify installed CLI and real caller HTTP MCP on a disposable local node, including
 source guards and reset. They do not certify a persistent hosted deployment,
 external client or unaided discovery.
 
-Atomic transfer of DM responsibility still requires `role-binding-hand-over`
-(`sk-jay0.3.24.47`). Its owning usage artifact must supply runtime and consumer
-proof. This reference supplies no successful captured interaction for that story.
+The hosted workflow for atomic transfer of DM responsibility has no successful capture yet; this reference supplies none.
 
 ## Available reference
 
@@ -29,7 +26,7 @@ not certify these compound workflows or confer any role.
 
 ## Evidence status
 
-AUTH-56-02 requires an unexecuted story to retain its planned status. CLI, MCP and
+An unexecuted story retains its planned status. CLI, MCP and
 web readers can open this combined reference, but supported search does not
 advertise its remaining hand-over story as a usable workflow. Retrieve the scene
 guide for the implemented local operation and inspect the tools actually offered

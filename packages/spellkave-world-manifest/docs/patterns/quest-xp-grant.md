@@ -15,8 +15,7 @@ When a quest terminal fires I need to grant a fixed XP reward to the present par
 - A completed giver settlement must follow successful recipient awards.
 - Kavemouth currently selects the hero and co-located catalog companions
   (Rogue, Hesper, Caddoc), joined or not. Its resolver does not filter on
-  `srd.party.heroes`; this known membership gap is tracked as
-  `sk-jay0.3.4.11.7`. Party extent admission is a separate kernel decision.
+  `srd.party.heroes`; this is a known membership gap. Party extent admission is a separate kernel decision.
 
 ## Solution
 
@@ -40,7 +39,7 @@ of a companion spawned later. Missing recipient award-marker observations make t
 incomplete, so it dispatches nothing. This is not a general rule that numeric
 writes cannot initialize absent rows from resource definitions. Changing an already placed body's
 definition does not create its new birth-time state homes; migration policy
-is tracked separately in `sk-jay0.2.57`.
+is a separate, open question.
 
 ## Authored write example
 

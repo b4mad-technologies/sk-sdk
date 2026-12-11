@@ -28,7 +28,7 @@ In order; stop at the first hit.
    (`lingering-hazard-zone`, `rest-boundary-resource-refill`), host watches
    (`kill-xp-grant`, `quest-xp-grant`) for grants and narration.
 5. **A reaction window is never a forced rule.** In a turn-based session a
-   window has no timeout and waits for `r_react` (ADR-0093 D-7), so a
+   window has no timeout and waits for `r_react`, so a
    player who never answers keeps the benefit; forced rules belong in
    condition hooks.
 6. **Attempt it and keep the error.** A verdict needs the authored rows and
@@ -48,12 +48,12 @@ In order; stop at the first hit.
 8. **Name it content-neutrally.** The kernel has no damage, ally, faction,
    spell or class; it has resources, tags, conditions, events, subjects.
 9. **Grep the populators before claiming a fact is unreadable.**
-   `selection/entity_facts.rs` (`subject_capability_facts`) and
-   `roll_bias.rs` (`manipulation_spatial_gate_facts`) are the two places a
+   The subject capability facts and the manipulation spatial gate facts
+   are the two places a
    condition gate / outcome guard reads cross-party capabilities and distance.
    A silent `has_capability → false` is often a missing thread into one of
    those pools, not a missing DSL op — and `target.has_capability` never sees
-   granted capabilities (`sk-jay0.2.48`).
+   granted capabilities.
 
 ## Related
 

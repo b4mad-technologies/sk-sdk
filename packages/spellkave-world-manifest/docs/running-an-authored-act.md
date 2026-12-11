@@ -29,7 +29,7 @@ niche must explicitly select one of three fixed providers:
 
 - `provider = "actor"` — the actor's capability carries the verb everywhere;
   **no attachment row is needed** (a target is an argument, not a
-  precondition — bead `sk-rd0`). This is the right choice for
+  precondition). This is the right choice for
   `capability:*`-style verbs like attacks, Dodge or Rest.
 - `provider = "entity"` — a candidate entity affords the niche through its
   own tags/state satisfying the niche predicate; no attachment row.
@@ -61,7 +61,7 @@ actor-in-a-place, not of the actor alone. If `r_manipulate` rejects with
 (the world API),
 the error now tells you which of
 these is missing (no affordances / capability not held / niche not anchored) —
-and, since #1968's canon-warden gate pass 2, a niche that DID resolve but
+and a niche that DID resolve but
 whose affordance predicate simply evaluated false (an ordinary miss, e.g. a
 failed attack roll) is now DISTINGUISHABLE from the "niche never resolved"
 shape above: the rejection's `failure_kind` is `"niche_unresolved"` for the
@@ -71,7 +71,7 @@ one fired. A third value, `"capability_not_held"`, means every candidate for
 the action names a template `capability_id` the actor does not hold: the kernel
 checks that capability at act time, so the predicate does not need to repeat it,
 and an empty `capability_id` is ungated. All are open `failure_kind` STRING
-values (ADR-0018), never a closed enum.
+values, never a closed enum.
 
 ## Player-facing proof flow
 
@@ -116,10 +116,10 @@ spacetime call <db> r_advance_turn 1
 ```
 
 `r_session_open` calls the first turn advance itself when `turn_rule =
-"Sequential"` and the participant list is not empty (`r_session_open.rs:168-173`);
+"Sequential"` and the participant list is not empty;
 an extra `r_advance_turn` right after opening skips the first participant.
 
-**Combat turns rotate only through `r_advance_turn`.** Since ADR-0092 no
+**Combat turns rotate only through `r_advance_turn`.** No
 multi-participant session auto-advances on the world clock, and the tick
 heartbeat does not read `round_duration_ms`; the heartbeat only terminates
 promoted long-running actions (the world API). A slow
@@ -134,7 +134,7 @@ participant therefore holds the turn until someone calls `r_advance_turn`
 `{"entity":<actor>}`, not `{"world":{}}` (world is rejected for subject-resolved
 acts).
 
-### Self-targeting (ADR-0060)
+### Self-targeting
 
 By default `r_manipulate` **rejects** an `{"entity": <actor>}` target when
 the acting entity and the target are the same entity. This preserves the
@@ -162,7 +162,7 @@ self-target fact only for actions whose `self_eligible = true`.
 others — the affordance still fans out to every other co-located distinct
 entity too. For an action that should target **only** the acting entity
 (rest, meditate, a pure self-buff — never a co-located NPC), set
-`self_only = true` instead (ADR-0075, amends ADR-0060):
+`self_only = true` instead:
 
 ```toml
 [[action_definitions]]
@@ -218,12 +218,10 @@ dice trace.
 
 ## Worked example
 
-A grid combat session mints an **ephemeral place-graph** at open (ADR-0052): each
+A grid combat session mints an **ephemeral place-graph** at open: each
 participant stands on an ordinary `place_node` cell. The full chain is then plain
 substrate — a tactical move is `r_move` over a grid `place_edge` (budget-gated),
-and an AoE is `ForEachActorInRadius` over the grid's `place_node` positions. See
-ADR-0052
-and the `tactical-grid-as-place-graph` change's demo for the worked proof.
+and an AoE is `ForEachActorInRadius` over the grid's `place_node` positions.
 
 ## Movement gates: capability + reach are independent
 
@@ -269,8 +267,7 @@ its first hour chasing the wrong one before finding this).
    binding is read off the edge's *resolved traversal mode* — a
    `place_edge_affordance` row's `bindings_json` (or a combat-grid
    blueprint's own `edge_affordance_bindings_json`), a bundle/graph-scoped
-   `[[movement_defaults]]` row the edge inherits (ADR-0101,
-   movement-defaults-modes-terrain-cost: ordinary edges author zero
+   `[[movement_defaults]]` row the edge inherits (ordinary edges author zero
    `place_edge_affordance` rows of their own and still resolve a reach
    binding this way — see "Movement defaults: zero rows for ordinary
    walking" below), or the two merged when the edge's own row *refines* the
@@ -281,15 +278,15 @@ its first hour chasing the wrong one before finding this).
    treats the resolved resource as a per-actor movement BUDGET, in grid
    cells converted through the place graph's `metres_per_unit`. A step whose
    distance is within the budget still commits immediately. A step whose
-   distance exceeds a **positive** budget is no longer refused (#2230): one
+   distance exceeds a **positive** budget is no longer refused: one
    `r_move` opens the session named by the resolved mode's
    `long_running_move_session` binding (srd authors `srd/long_running_move`;
    core authors `core/long_running_move`), the walker stays at the origin
    and is busy until `ceil(distance/speed)` of a 6000 ms round, then the
    destination write lands. Missing that binding fails loudly and names the
    binding. The travel session is Sequential with an empty
-   `turn_scheduler_id` — a clock-only session, not combat initiative
-   (#2232). Zero or missing speed still fails closed with
+   `turn_scheduler_id` — a clock-only session, not combat initiative.
+   Zero or missing speed still fails closed with
    `movement_reach_exceeded`. This check is evaluated before the capability
    predicate but is otherwise completely unrelated to it.
 
@@ -364,8 +361,8 @@ place:
   `place_edge.inherit_movement_default = false`, no own row either) rejects
   with the same `MissingTraversalAffordance` reason as before this change,
   before either gate above is even evaluated.
-- **Destination occupancy is an authored read, not a kernel veto (ADR-0134
-  D-3).** `r_move` has no built-in "cell already taken" rule. Whether a step
+- **Destination occupancy is an authored read, not a kernel veto.**
+  `r_move` has no built-in "cell already taken" rule. Whether a step
   onto an occupied node is legal is a clause on the edge's traversal
   template, read through the `occupants_at('<scope>', '<excluding_condition>')`
   leaf: it counts actors other than the mover that hold an
@@ -382,18 +379,18 @@ place:
   (the bundle-wide movement default every ordinary place edge inherits)
   carries no such clause, so ambient nodes keep free co-location. A refused step surfaces as the
   ordinary traversal-predicate refusal (`failure_kind`
-  `predicate_no_longer_holds`, detail `affordance_template=<id>;…`,
-  ADR-0091 D-3), never a dedicated occupancy kind. A grid whose template
+  `predicate_no_longer_holds`, detail `affordance_template=<id>;…`),
+  never a dedicated occupancy kind. A grid whose template
   reads no `occupants_at` lets actors stack (see the
   `[[combat_grid_blueprints]]` section below for the annotation that makes
   that intent explicit). Session-join seating (`select_free_grid_cell`) and
   session-open seat assignment still never seat a joiner on an occupied
   cell; those are placement rules, not movement.
 
-### Movement defaults: zero rows for ordinary walking (ADR-0101)
+### Movement defaults: zero rows for ordinary walking
 
 Authoring one `place_edge_affordance` row per walkable edge was the only way
-to make an edge traversable before movement-defaults-modes-terrain-cost. A
+to make an edge traversable before movement defaults existed. A
 bundle- or graph-scoped `[[movement_defaults]]` row (authoring verb
 `spellkave_set_movement_default`) now supplies the default traversal mode for
 every edge that does not opt out — resolution is EDGE > GRAPH (the edge's own
@@ -426,8 +423,7 @@ session points at a combat grid blueprint. The blueprint declares the grid
 shape and the traversal affordance that should be materialised for generated
 edges. `combat_grid_blueprints.edge_affordance_template_id` /
 `edge_affordance_bindings_json` is the prior art `[[movement_defaults]]`
-generalised for ordinary place graphs (ADR-0101,
-movement-defaults-modes-terrain-cost, "Movement defaults" above): one
+generalised for ordinary place graphs ("Movement defaults" above): one
 authored default template + bindings applied to every generated edge unless
 `edge_overrides_json` says otherwise for that edge — the blueprint stays the
 producer of concrete edge-tier rows for grids specifically (expanded once at
@@ -464,7 +460,7 @@ edge_overrides_json = '''
 ```
 
 `distance_metric_id` names the `[[distance_metric_definitions]]` row the grid
-measures distance under (ADR-0134): the reach gate, the
+measures distance under: the reach gate, the
 `core/distance_to_actor_mm` fact, the movement cost of a step and
 opportunity-attack range all read the same metric, so they agree on every
 grid. The `core` bundle seeds `core/metric/euclidean` (straight line, the
@@ -479,7 +475,7 @@ shapes (`point_in_shape`, node extents) keep raw Euclidean geometry whatever
 the grid's metric says.
 
 `accepts_stacked_occupancy` states that this grid lets actors share a cell.
-Since ADR-0134 D-3 the kernel has no built-in occupancy veto: whether a step
+The kernel has no built-in occupancy veto: whether a step
 onto an occupied cell is legal is a clause on the edge template, read through
 `occupants_at('to_node', '<condition id>')` (the SRD 5.2 grid-step template blocks
 on any living occupant and lets corpses be entered). A blueprint whose
@@ -500,12 +496,12 @@ with two authored edge exceptions. Authors should treat it as the simplest grid
 policy, not as a hard-coded combat rule. Terrain, locked cells, or flight-only
 movement should change the grid blueprint or the edge affordance bindings, so
 the same `r_move` path keeps carrying tactical movement — `GridEdgeOverride`
-also carries `mode_id` (ADR-0101), so a generated edge can be given a fly-only
+also carries `mode_id`, so a generated edge can be given a fly-only
 or walk-or-swim alternative the same way a manifest-authored edge can. A
 `movement_cost_cells` override like `"Rough ground"` above authors a *static*
 per-edge multiplier; the same generated edge's traversal template can instead
 carry a `movement_cost_expression_source` that reads the incident cells'
-`spatial_environment_state` (`@from_node`/`@to_node` facts, ADR-0101 D-4) — the
+`spatial_environment_state` (`@from_node`/`@to_node` facts) — the
 grid struct needs no change for that, the expression lives on the template.
 The older `session_definitions.grid_edge_affordance_*` fields are a legacy
 fallback for direct reducer calls that pass an explicit grid extent; authored

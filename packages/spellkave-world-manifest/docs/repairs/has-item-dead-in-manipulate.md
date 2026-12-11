@@ -1,6 +1,6 @@
 # `has_item` works inside a manipulate predicate — RETIRED gotcha, kept for readers of old manifests
 
-**This gotcha no longer applies.** Since bead sk-vjh.7,
+**This gotcha no longer applies.**
 `actor.has_item('<item_def_id>')` is a real possession gate inside an
 `r_manipulate` action predicate. `manipulation_facts`
 (the world API)
@@ -34,7 +34,7 @@ predicate. See [`consumable-inventory-consume`](../patterns/consumable-inventory
 
 ## History
 
-Before sk-vjh.7, `manipulation_facts` left the DSL `items` pool at its empty
+Formerly, `manipulation_facts` left the DSL `items` pool at its empty
 default. Only `r_move`'s `traversal_affordance_facts_from_bindings` populated
 it, so `has_item(...)` was true only inside an edge-traversal predicate and
 silently false everywhere else — a dead half of an `&&` chain that shipped
@@ -42,7 +42,7 @@ unnoticed more than once. Manifests written in that era route around it: they
 gate on a resource or state flag toggled by an explicit act, or they lean on a
 `RemoveItem` prevalidate to reject the attempt. Those manifests still work.
 They are no longer the recommended shape, and prose anywhere claiming
-`has_item` is dead in a manipulate predicate predates sk-vjh.7.
+`has_item` is dead in a manipulate predicate is out of date.
 
 ---
 

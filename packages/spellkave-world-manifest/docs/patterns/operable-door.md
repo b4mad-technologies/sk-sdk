@@ -153,7 +153,7 @@ CLI run.
 - Disabling the inherited movement default and accidentally discarding the
   SRD movement budget.
 - Expecting a baseline reapply to reset played state. Runtime spatial-state
-  overrides survive reapply (ADR-0154); use the authored operations to reset
+  overrides survive reapply; use the authored operations to reset
   this door.
 
 ## Related

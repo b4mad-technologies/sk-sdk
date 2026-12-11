@@ -5,8 +5,8 @@ schema_version = "1.0.0"
 # Regenerate: just doc-examples-author dm-oversight
 #
 # Worked example: define a DM who sees the Hidden state of every body inside
-# an authored region (ADR-0007 D-4 'see-as extent').
-# Full narrative: packages/spellkave-world-author/docs/examples/dm-oversight.md
+# an authored region (a see-as extent).
+# Full narrative: the `dm-oversight` doc (`sk docs dm-oversight`)
 
 [[actor_capabilities]]
 actor_entity_key = "dm_oversight/dm"
@@ -70,7 +70,7 @@ bundle_id = "dm_oversight"
 default_extent_params_json = '{"ball_radius":0}'
 default_extent_shape_id = "core/area/node_ball"
 depends_on = ["core"]
-description = "Define a DM that sees Hidden rows within an authored region (ADR-0007 D-4)."
+description = "Define a DM that sees Hidden rows within an authored region."
 display_name = "DM Oversight"
 tag_prefixes = []
 version = "1.0.0"

@@ -40,8 +40,8 @@ Split the verb into three stages:
    resolution die does not require it, because the validator's locality
    pass reads only `affordance_templates.predicate_source`
    (`crates/spellkave-validate/src/lib.rs:554-600`).
-3. **Consequence** — the hit's `ModifyResource` damage write. As of
-   sk-awlo `delta_source` is macro-aware at act time — inline the formula
+3. **Consequence** — the hit's `ModifyResource` damage write.
+   `delta_source` is macro-aware at act time — inline the formula
    for a genuinely one-off number, or call a macro when the same formula
    already has a named, reusable definition (see
    [`derived-value-mechanism`](./derived-value-mechanism.md)).
@@ -104,6 +104,6 @@ one consequence), [`interaction-dsl-and-world-authoring`](../interaction-dsl-and
 - Thrown Acid, Alchemist's Fire, Holy Water (`srd/item/<slug>/throw`): the
   target's Dexterity save, written from the thrower's side
   (`d20 + DC - mod >= 22`, same unbiased odds). The target's own save
-  modifiers are not routed onto that d20; its against-bearer attack bias is
-  (sk-jay0.2.41). Details:
+  modifiers are not routed onto that d20; its against-bearer attack bias is.
+  Details:
   `equipment-catalogue.md` (`@spellkave/srd-cc` docs, not in this repository).

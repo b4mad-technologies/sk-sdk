@@ -13,11 +13,11 @@ feature and equipment grants wait for Confirm.
 
 ## Forces
 
-- Free text proposes a value for explicit adoption (ADR-0096 D-7). The
+- Free text proposes a value for explicit adoption. The
   creation parser's existing exact-label exception remains an open decision;
   new dialogs should select options by acted slot.
 - Grants follow confirmation, and each successful act precedes the corresponding
-  latch (ADR-0096 D-4/D-5).
+  latch.
 - Menus can exceed the sixteen-slot palette and require repeated picks.
 - A talking NPC needs ordinary palette acts; privileged sheet changes use a
   separately admitted DM presence, within its extent.
@@ -128,7 +128,7 @@ is computed or applied by the dialogue runtime.
 - Claiming that all creation writes are deferred until Confirm: explicit name
   and description adoption can occur earlier.
 - Copying creation's exact spoken-label convenience into a new dialogue while
-  its parse-to-propose decision (`sk-jay0.1.48`) remains open.
+  its parse-to-propose decision remains open.
 
 ## SRD features that use this
 
