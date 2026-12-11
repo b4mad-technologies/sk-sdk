@@ -225,9 +225,13 @@ function render(examples: BuiltExample[], proseBodies: Record<string, string>): 
 		["personas/access", "docs/guides/player-and-npc/persona-routes"],
 		["player/workflows", "docs/guides/player-and-npc/player-loop"],
 	] satisfies [string, string][]) {
-		const meta = JSON.parse(readFileSync(`${sourcePath}.meta.json`, "utf8")) as ExampleSidecar;
+		const meta = JSON.parse(readFileSync(`${sourcePath}.meta.json`, "utf8")) as ExampleSidecar & { audience?: unknown };
 		if (typeof meta.title !== "string" || typeof meta.intent !== "string" || !Array.isArray(meta.tags) || !meta.tags.every((tag) => typeof tag === "string")) throw new Error(`Invalid guide metadata: ${id}`);
+		// Optional readers of the page; absent means author-only.
+		const audience = meta.audience;
+		if (audience !== undefined && (!Array.isArray(audience) || audience.length === 0 || !audience.every((value) => value === "player" || value === "author"))) throw new Error(`Invalid guide audience: ${id}`);
 		packageGuides.push({ id, title: meta.title, kind: "guide", summary: meta.intent, tags: meta.tags,
+			...(audience === undefined ? {} : { audience: [...new Set(audience as ("player" | "author")[])] }),
 			body: readFileSync(`${sourcePath}.md`, "utf8"), source_path: `${sourcePath}.md` });
 	}
 	packageGuides.push({

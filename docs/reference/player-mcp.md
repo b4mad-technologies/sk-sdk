@@ -22,7 +22,7 @@ The HTTP gateway and local stdio server project the session's tool roster. See t
 
 Both transports also register these supplemental tools:
 
-- `spellkave_docs` — Modding Docs
+- `spellkave_docs` — Modding Docs for a session whose roster holds it (AUTHOR), Spellkave Help with only the player pages for any other roster or none. A hosted docs call is answered without asking for the roster, so it still reads every page.
 - `spellkave_feedback` — Spellkave Feedback
 
 ## HTTP endpoints

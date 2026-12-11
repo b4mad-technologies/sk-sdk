@@ -39,9 +39,12 @@ import type {
 	ApplysetRootInfo,
 } from "./applyset-diff-types";
 import {
+	authoringCollectionMetadata,
+	PLAYER_DOCS_COLLECTION_ID,
 	authoringDocMetadata,
 	extractAuthoringDocSection,
 	findAuthoringDocSection,
+	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
 	listAuthoringDocs,
@@ -201,7 +204,10 @@ export function inspectRowReferences(manifest: Record<string, unknown>, kind: st
 }
 
 export {
+	authoringCollectionMetadata,
+	PLAYER_DOCS_COLLECTION_ID,
 	authoringDocMetadata,
+	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
 	diffManifests,
 	extractAuthoringDocSection,

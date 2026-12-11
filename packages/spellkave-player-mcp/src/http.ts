@@ -16,7 +16,12 @@ import {
 	SeatClaimProbeError,
 	SeatClaimUnavailableError,
 } from "@spellkave/player-mcp/identity";
-import { DOCS_TOOL, type DocsVersionEvidence, getToolContract } from "@spellkave/tool-contracts";
+import {
+	DOCS_TOOL,
+	type DocsAudience,
+	type DocsVersionEvidence,
+	getToolContract,
+} from "@spellkave/tool-contracts";
 import {
 	createSessionToolHandler,
 	type MapDeepLinkOptions,
@@ -132,6 +137,7 @@ export function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): Playe
 	const requestRoster = new AsyncLocalStorage<{
 		toolNames?: readonly string[];
 		toolName?: string;
+		docsAudience?: DocsAudience;
 	}>();
 	const mcp: McpHttpHandler = createMcpHandler(
 		() =>
@@ -141,6 +147,7 @@ export function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): Playe
 				requestRoster.getStore()?.toolNames,
 				options.docsVersionEvidence,
 				requestRoster.getStore()?.toolName,
+				requestRoster.getStore()?.docsAudience,
 			),
 		{
 			legacy: "stateless",
@@ -182,22 +189,31 @@ export function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): Playe
 										.json()
 										.catch(() => null)
 								: null;
-						const publicRequest =
+						const docsCall =
 							rpc !== null &&
 							typeof rpc === "object" &&
 							"method" in rpc &&
-							(rpc.method === "initialize" ||
-								(rpc.method === "tools/call" &&
-									"params" in rpc &&
-									rpc.params !== null &&
-									typeof rpc.params === "object" &&
-									"name" in rpc.params &&
-									rpc.params.name === DOCS_TOOL));
+							rpc.method === "tools/call" &&
+							"params" in rpc &&
+							rpc.params !== null &&
+							typeof rpc.params === "object" &&
+							"name" in rpc.params &&
+							rpc.params.name === DOCS_TOOL;
+						const publicRequest =
+							docsCall ||
+							(rpc !== null &&
+								typeof rpc === "object" &&
+								"method" in rpc &&
+								rpc.method === "initialize");
 						const listed = publicRequest ? undefined : await options.client.toolNames?.();
 						if (listed !== undefined && !listed.ok) throw new Error(listed.error.message);
 						return requestRoster.run(
 							{
 								toolNames: listed?.ok ? listed.result : undefined,
+								// A docs call skips roster discovery, so the gateway cannot tell an
+								// author from a player here; an author without a seat must not lose
+								// pages, so this call reads the whole corpus.
+								...(docsCall ? { docsAudience: "author" as const } : {}),
 								toolName:
 									rpc !== null &&
 									typeof rpc === "object" &&
