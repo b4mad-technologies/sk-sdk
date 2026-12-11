@@ -12,6 +12,27 @@ export function createNodeOperationHost(
 ): OperationHost {
 	return {
 		cwd, env,
+		...(process.stdin.isTTY && process.stdout.isTTY ? {
+			runInteractive: ((command, args, options) => new Promise((resolve, reject) => {
+				const child = spawn(command, [...args], {
+					cwd: options.cwd ?? cwd,
+					env: (options.env ?? env) as NodeJS.ProcessEnv,
+					signal: options.signal,
+					stdio: "inherit",
+				});
+				let failure: OperationError | undefined;
+				let spawned = false;
+				child.once("spawn", () => { spawned = true; });
+				child.on("error", (cause: NodeJS.ErrnoException) => {
+					// Node reports cancellation as AbortError; close still carries the result.
+					if (!spawned && cause.code !== "ABORT_ERR") failure = new OperationError("process", `Cannot run ${command}.`, { cause });
+				});
+				child.on("close", (exitCode, signal) => {
+					if (failure) reject(failure);
+					else resolve({ exitCode, signal });
+				});
+			})) satisfies NonNullable<OperationHost["runInteractive"]>,
+		} : {}),
 		readFile(filePath) { try { return readFileSync(filePath, "utf8"); } catch { return null; } },
 		exists: filePath => existsSync(filePath),
 		now: () => Date.now(),

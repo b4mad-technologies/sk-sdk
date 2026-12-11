@@ -866,3 +866,12 @@ already applied writes, forceful cleanup after a second interrupt, changing the
 daemon protocol, and live-world acceptance. Detached process lifetime remains
 explicit. The final installed-consumer proof uses packed artifacts and supplied
 operation outcomes offline; it does not claim live-world behavior.
+
+## Amendment (2026-12-11): interactive terminal process port
+
+Login and one-time-password programs need the user's real terminal, which captured
+`run` cannot supply. `OperationHost.runInteractive?` inherits stdio, accepts cwd,
+replacement env and a required abort signal, kills on abort, and resolves with
+exit code/signal without captured output. Capability is presence: the Node host
+provides it only when stdin and stdout are TTYs at creation, memory tests may
+inject a fake, and Pi/hosted sessions omit it.

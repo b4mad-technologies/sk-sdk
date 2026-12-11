@@ -25,6 +25,7 @@ Entry point: `packages/spellkave-tool-contracts/src/operation.ts`
 - [`ToolArgumentValidationError`](#export-toolargumentvalidationerror)
 - [`ToolCapabilityUnavailableError`](#export-toolcapabilityunavailableerror)
 - [`defineOperation`](#export-defineoperation)
+- [`requireInteractive`](#export-requireinteractive)
 - [`toolArgumentIssues`](#export-toolargumentissues)
 
 ## Export declarations
@@ -193,6 +194,19 @@ interface OperationHost {
         readonly env?: Readonly<Record<string, string | undefined>>;
         readonly signal: AbortSignal;
     }): Promise<OperationProcessResult>;
+    /**
+     * Run a child on the user's terminal: stdio inherited, nothing captured, the child is killed
+     * on abort. Present only when the host has an interactive terminal; hosts without one omit it.
+     * As with run, env replaces the whole child environment; omission uses the host environment.
+     */
+    runInteractive?(command: string, args: readonly string[], options: {
+        readonly cwd?: string;
+        readonly env?: Readonly<Record<string, string | undefined>>;
+        readonly signal: AbortSignal;
+    }): Promise<{
+        readonly exitCode: number | null;
+        readonly signal: string | null;
+    }>;
     /** Own process group, append-only log files, unref; no cancellation or automatic cleanup. */
     spawnDetached(command: string, args: readonly string[], options: {
         readonly cwd?: string;
@@ -344,6 +358,18 @@ Infer parameters/rejections; validate arguments, cancellation, world grants and 
 function defineOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown, const Code extends string = never>(operation: Omit<Operation<P, V, W, Client, NoInfer<Code>>, "rejections"> & {
     readonly rejections?: readonly Code[];
 }): Operation<P, V, W, Client, Code>;
+```
+
+<a id="export-requireinteractive"></a>
+
+### `requireInteractive`
+
+[Source](../../../packages/spellkave-tool-contracts/src/operation.ts)
+
+Require terminal capability before an operation starts interactive work.
+
+```ts
+function requireInteractive(host: OperationHost, what: string): NonNullable<OperationHost["runInteractive"]>;
 ```
 
 <a id="export-toolargumentissues"></a>

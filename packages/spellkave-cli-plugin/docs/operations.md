@@ -132,6 +132,26 @@ or 0 (existence probe); false means absent, while permission errors throw.
 It never signals a process group. Pids can be reused: a pid file alone does not
 establish ownership of a process in a later invocation.
 
+### Interactive terminal processes
+
+`runInteractive` is an optional port for programs that prompt on the user's
+terminal, such as login and one-time-password flows. The Node host includes it
+only when both stdin and stdout are TTYs at host creation. Capability is presence;
+Pi and hosted sessions omit it. Use `requireInteractive(host, "operation name")`
+from `@spellkave/tool-contracts/operation` to refuse with
+`ToolCapabilityUnavailableError`, capability `tty`, when absent.
+
+Call it with `(command, args, { signal, cwd?, env? })`. Stdio is inherited and
+nothing is captured. `env` replaces the whole child environment; omission uses
+the host environment. Abort sends SIGTERM, as for `run`. The promise waits for
+child close and resolves with `{ exitCode: number | null, signal: string | null }`,
+including nonzero exits, signal termination and cancellation; spawn failure rejects.
+For offline tests, supply an `effects.runInteractive` handler to
+`createMemoryOperationHost`; the port is absent by default. A mock handler can
+record calls and return scripted exit/signal results.
+
+### Other management ports
+
 `sleep` rejects with reason aborted on cancellation. `http` accepts method,
 headers, body, a required timeoutMs and signal. Every HTTP status is a result;
 redirects are returned without following them. Timeout and transport errors

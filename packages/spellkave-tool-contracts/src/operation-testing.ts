@@ -6,7 +6,7 @@ export function createMemoryOperationHost(options: {
 	readonly cwd?: string;
 	readonly env?: OperationHost["env"];
 	readonly files?: Readonly<Record<string, string>>;
-	readonly effects?: Partial<Pick<OperationHost, "run" | "spawnDetached" | "kill" | "http" | "sleep">>;
+	readonly effects?: Partial<Pick<OperationHost, "run" | "runInteractive" | "spawnDetached" | "kill" | "http" | "sleep">>;
 } = {}): OperationHost & { readonly files: Map<string, string> } {
 	const files = new Map(Object.entries(options.files ?? {}));
 	let now = 0;
