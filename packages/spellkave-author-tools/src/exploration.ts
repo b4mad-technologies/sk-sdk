@@ -77,6 +77,8 @@ export interface ExplorationSnapshot {
 export interface ExplorationPort {
 	/** Host-confirmed publisher admission; absent or false keeps live diagnoses fixed. */
 	readonly readsAsPublisher?: boolean;
+	/** The sources this port serves, when it knows them; refusals offer the others. */
+	readonly served?: readonly ExplorationSourceKind[];
 	snapshot(source: ExplorationSourceKind): Promise<ExplorationSnapshot>;
 }
 /**
@@ -106,6 +108,19 @@ export class ExplorationSourceNotServedError extends Error {
 		this.name = "ExplorationSourceNotServedError";
 		this.source = source;
 		this.served = served;
+		this.hint = hint;
+	}
+}
+/**
+ * A reader exists but will not read this source for this caller, and a repeat will not change
+ * that (for example a caller without any authorized read scope). `cause` and `hint` are fixed
+ * host text, never row-dependent.
+ */
+export class ExplorationSourceRefusedError extends Error {
+	readonly hint: string;
+	constructor(cause: string, hint: string) {
+		super(cause);
+		this.name = "ExplorationSourceRefusedError";
 		this.hint = hint;
 	}
 }
@@ -490,6 +505,48 @@ function preview(
 	if (unique.length) out.truncated = unique;
 	return out;
 }
+/** Argument combinations wrong by the request alone, independent of any source. */
+function requestOnlyRefusal(
+	request: ExploreRequest,
+): "invalid_input" | "missing_source_id" | undefined {
+	if (request.text !== undefined && Array.from(request.text).length > 256)
+		return "invalid_input";
+	if (request.operation !== "search" && request.operation !== "summary" && !request.ref)
+		return "invalid_input";
+	if (
+		request.operation === "summary" &&
+		Object.keys(request).some(
+			(key) =>
+				!["operation", "source", "source_id", "view", "limit", "facets", "tags"].includes(key),
+		)
+	)
+		return "invalid_input";
+	if (
+		request.operation === "summary" &&
+		request.limit !== undefined &&
+		(!Number.isInteger(request.limit) || request.limit < 1 || request.limit > 100)
+	)
+		return "invalid_input";
+	if (
+		request.view !== undefined &&
+		(!["summary", "search", "neighbors"].includes(request.operation) ||
+			!["objects", "rows"].includes(request.view) ||
+			(request.view === "objects" && request.kind !== undefined))
+	)
+		return "invalid_input";
+	if (
+		(request.facets !== undefined &&
+			(request.operation !== "summary" || typeof request.facets !== "boolean")) ||
+		(request.operation === "summary" && request.limit !== undefined && request.facets !== true)
+	)
+		return "invalid_input";
+	if (request.offset !== undefined && request.operation !== "field")
+		return "invalid_input";
+	// A reference is only meaningful with the source it came from; the engine checks it after reading.
+	if ((request.ref || request.within) && request.source_id === undefined)
+		return "missing_source_id";
+	return undefined;
+}
 /**
  * Runs bounded discovery over one host-admitted snapshot, checking source-bound
  * references/cursors and returning explicit scope, coverage, truncation or availability
@@ -507,11 +564,20 @@ export async function explore(
 		),
 	) as ExploreRequest;
 	const restart = [{ tool: "spellkave_query", params: { explore: replay } }];
+	// Arguments wrong by request alone answer the same on every host, before any reader opens.
+	const malformed = requestOnlyRefusal(request);
+	if (malformed)
+		return refusal(
+			base(unavailableSource(sourceKind, "not_read"), request.operation),
+			"unavailable",
+			malformed,
+		);
 	let snapshot: ExplorationSnapshot;
 	let publisher = false;
 	try {
 		publisher = sourceKind === "live" && port?.readsAsPublisher === true;
-		if (!port) throw new Error("exploration reader is not configured");
+		// No port at all is a host that serves no source: the same refusal as an empty one.
+		if (!port) throw new ExplorationSourceNotServedError(sourceKind, []);
 		snapshot = await port.snapshot(sourceKind);
 	} catch (error) {
 		// A file source the caller named but that cannot be read will not heal by retrying:
@@ -528,25 +594,34 @@ export async function explore(
 					hint: oneLine(error.hint, CAUSE_CODE_POINTS),
 				},
 			);
-		// A source this host never serves will not appear on a repeat: name the served ones.
-		if (error instanceof ExplorationSourceNotServedError)
+		// A source this host never serves, or will not read for this caller, will not appear
+		// on a repeat: name the cause and the other sources this host serves.
+		if (
+			error instanceof ExplorationSourceNotServedError ||
+			error instanceof ExplorationSourceRefusedError
+		) {
+			const others = (
+				error instanceof ExplorationSourceNotServedError ? error.served : (port?.served ?? [])
+			).filter((source) => source !== sourceKind);
+			const pick = others.length
+				? `Pick a served source: ${others.join(", ")}.`
+				: "This host serves no other exploration source; use flat mode or spellkave_get.";
+			const hint =
+				error instanceof ExplorationSourceRefusedError
+					? `${error.hint} ${pick}`
+					: (error.hint ?? pick);
 			return refusal(
 				base(unavailableSource(sourceKind), request.operation),
 				"unavailable",
 				"reader_unavailable",
 				[],
-				[...error.served],
+				others,
 				{
-					cause: error.message,
-					hint: oneLine(
-						error.hint ??
-							(error.served.length
-								? `Pick a served source: ${error.served.join(", ")}.`
-								: "This host serves no exploration source; use flat mode or spellkave_get."),
-						CAUSE_CODE_POINTS,
-					),
+					cause: oneLine(error.message, CAUSE_CODE_POINTS),
+					hint: oneLine(hint, CAUSE_CODE_POINTS),
 				},
 			);
+		}
 		// An unreachable reader is transient infrastructure: repeating the call is the supported route.
 		return refusal(
 			base(unavailableSource(sourceKind), request.operation),
@@ -563,42 +638,6 @@ export async function explore(
 		return refusal(result, "unavailable", "source_mismatch");
 	if (size(result) > EXPLORATION_BYTE_LIMIT)
 		return refusal(result, "unavailable", "projection_key_too_large");
-	if (request.text !== undefined && Array.from(request.text).length > 256)
-		return refusal(result, "unavailable", "invalid_input");
-	if (request.operation !== "search" && request.operation !== "summary" && !request.ref)
-		return refusal(result, "unavailable", "invalid_input");
-	if (
-		request.operation === "summary" &&
-		Object.keys(request).some(
-			(key) =>
-				!["operation", "source", "source_id", "view", "limit", "facets", "tags"].includes(key),
-		)
-	)
-		return refusal(result, "unavailable", "invalid_input");
-	if (
-		request.operation === "summary" &&
-		request.limit !== undefined &&
-		(!Number.isInteger(request.limit) || request.limit < 1 || request.limit > 100)
-	)
-		return refusal(result, "unavailable", "invalid_input");
-	if (
-		request.view !== undefined &&
-		(!["summary", "search", "neighbors"].includes(request.operation) ||
-			!["objects", "rows"].includes(request.view) ||
-			(request.view === "objects" && request.kind !== undefined))
-	)
-		return refusal(result, "unavailable", "invalid_input");
-	if (
-		(request.facets !== undefined &&
-			(request.operation !== "summary" || typeof request.facets !== "boolean")) ||
-		(request.operation === "summary" && request.limit !== undefined && request.facets !== true)
-	)
-		return refusal(result, "unavailable", "invalid_input");
-	if (request.offset !== undefined && request.operation !== "field")
-		return refusal(result, "unavailable", "invalid_input");
-	// A reference is only meaningful with the source it came from; the engine checks that below.
-	if ((request.ref || request.within) && request.source_id === undefined)
-		return refusal(result, "unavailable", "missing_source_id");
 	// Collection membership is static schema, never inferred from admitted row data.
 	if (request.operation === "search" && request.kind) {
 		const collection = snapshot.collections[request.kind];

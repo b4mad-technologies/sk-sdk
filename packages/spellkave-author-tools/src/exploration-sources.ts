@@ -27,6 +27,7 @@ export function composeExplorationPort(
 ): ExplorationPort {
 	const served = ORDER.filter((source) => readers[source] !== undefined);
 	return {
+		served,
 		get readsAsPublisher() {
 			return readers.live?.readsAsPublisher === true;
 		},

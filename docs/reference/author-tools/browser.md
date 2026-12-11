@@ -86,6 +86,7 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`ExplorationSnapshot`](#export-explorationsnapshot)
 - [`ExplorationSourceError`](#export-explorationsourceerror)
 - [`ExplorationSourceNotServedError`](#export-explorationsourcenotservederror)
+- [`ExplorationSourceRefusedError`](#export-explorationsourcerefusederror)
 - [`GrantArtifact`](#export-grantartifact)
 - [`GrantExtent`](#export-grantextent)
 - [`GrantSnapshot`](#export-grantsnapshot)
@@ -1452,6 +1453,8 @@ Host snapshot provider for an explicitly selected live, workspace or local disco
 interface ExplorationPort {
     /** Host-confirmed publisher admission; absent or false keeps live diagnoses fixed. */
     readonly readsAsPublisher?: boolean;
+    /** The sources this port serves, when it knows them; refusals offer the others. */
+    readonly served?: readonly ExplorationSourceKind[];
     snapshot(source: ExplorationSourceKind): Promise<ExplorationSnapshot>;
 }
 ```
@@ -1576,6 +1579,23 @@ class ExplorationSourceNotServedError extends Error {
     /** The host's own route to this source, when it has one (e.g. a flag that connects it). */
     readonly hint: string | undefined;
     constructor(source: ExplorationSourceKind, served: readonly ExplorationSourceKind[], hint?: string);
+}
+```
+
+<a id="export-explorationsourcerefusederror"></a>
+
+### `ExplorationSourceRefusedError`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
+
+A reader exists but will not read this source for this caller, and a repeat will not change
+that (for example a caller without any authorized read scope). `cause` and `hint` are fixed
+host text, never row-dependent.
+
+```ts
+class ExplorationSourceRefusedError extends Error {
+    readonly hint: string;
+    constructor(cause: string, hint: string);
 }
 ```
 

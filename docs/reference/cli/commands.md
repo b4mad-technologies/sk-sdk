@@ -2046,7 +2046,7 @@ Read authored rows in one of two modes; mixing the flat fields with `explore` is
 
 Flags:
   --explore <json>
-      Explore mode, without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page`, and up to four requests in `next` to send as `explore`. A refusal is ok false with status, reason and error_class; reason 'reader_unavailable' with `valid` means this host does not serve that source: pick one from `valid`, not a repeat. An argument the operation does not take (`fields` with summary or neighbors, `view` 'objects' with `kind`, an undeclared field name) is a thrown argument error naming the valid choices. Only rows this connection may read are shown.
+      Explore mode, without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page`, and up to four requests in `next` to send as `explore`. A refusal is ok false with status, reason and error_class; 'reader_unavailable' with `valid`: that source is out here (see `cause`); use one in `valid` or flat mode, not a repeat. An argument the operation does not take (`fields` with summary or neighbors, `view` 'objects' with `kind`, an undeclared field name) is a thrown argument error naming the valid choices. Only rows this connection may read are shown.
       Structured — pass JSON, or supply the whole payload with --json.
   --kind <string>
       Manifest row kind as spellkave_write_rows names it, e.g. 'resource_definitions'; `*_tag` kinds have a two-field key. Omit for a summary; an unknown kind is refused.

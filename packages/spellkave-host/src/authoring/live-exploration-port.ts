@@ -12,6 +12,7 @@
 import type { SpellkaveSession } from "@spellkave/world-client";
 import {
 	type ExplorationPort,
+	ExplorationSourceRefusedError,
 	type ExplorationSnapshot,
 	explorationDigest,
 	projectExplorationManifest,
@@ -244,7 +245,12 @@ export function createLiveExplorationPort(deps: {
 			}
 			// No authorized scope is no read for an ordinary caller (WE-07).
 			const hasScope = publisher || (captured?.source.authorized_scopes.length ?? 0) > 0;
-			if (!hasScope) throw new Error("reader_unavailable: no authorized scope");
+			// Not transient: a repeat reads the same scopes. Fixed text only.
+			if (!hasScope)
+				throw new ExplorationSourceRefusedError(
+					"no authorized scope",
+					"This identity has no authorized read scope in this world; a role binding grants one.",
+				);
 			const manifest: Record<string, unknown> = {};
 			for (const kind of CATALOG_KINDS) {
 				const accessor = LIVE_TABLE_ACCESSORS[kind];
