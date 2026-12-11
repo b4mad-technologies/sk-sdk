@@ -40,6 +40,7 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`AuthoringFacetStep`](#export-authoringfacetstep)
 - [`BIND_ACTOR_TOOL`](#export-bind_actor_tool)
 - [`BIND_EDGE_AFFORDANCE_TOOL`](#export-bind_edge_affordance_tool)
+- [`BindingsDocFile`](#export-bindingsdocfile)
 - [`CAN_I_TOOL`](#export-can_i_tool)
 - [`CanIPort`](#export-caniport)
 - [`CanIProbeAnswer`](#export-caniprobeanswer)
@@ -217,6 +218,8 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`handOverRole`](#export-handoverrole)
 - [`handOverRoleToolDef`](#export-handoverroletooldef)
 - [`linkPlacesToolDef`](#export-linkplacestooldef)
+- [`listBindingsDocs`](#export-listbindingsdocs)
+- [`listBindingsTopics`](#export-listbindingstopics)
 - [`listGrantsToolDef`](#export-listgrantstooldef)
 - [`liveNodeToken`](#export-livenodetoken)
 - [`loadAuthoringDocs`](#export-loadauthoringdocs)
@@ -249,6 +252,7 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`requireWriteBundle`](#export-requirewritebundle)
 - [`resolveAuthorTarget`](#export-resolveauthortarget)
 - [`resolveAuthoredEntityId`](#export-resolveauthoredentityid)
+- [`resolveBindingsDoc`](#export-resolvebindingsdoc)
 - [`resolveDocsResult`](#export-resolvedocsresult)
 - [`resolveLocalAuthorTarget`](#export-resolvelocalauthortarget)
 - [`resolveRefTagValue`](#export-resolvereftagvalue)
@@ -893,6 +897,21 @@ Give existing place edges an affordance template of their own, one place_edge_af
 
 ```ts
 const BIND_EDGE_AFFORDANCE_TOOL = "spellkave_bind_edge_affordance";
+```
+
+<a id="export-bindingsdocfile"></a>
+
+### `BindingsDocFile`
+
+[Source](../../../packages/spellkave-author-tools/src/node/bindings-docs.ts)
+
+One shipped docs file: its path under `docs/` and its text.
+
+```ts
+interface BindingsDocFile {
+    readonly path: string;
+    readonly text: string;
+}
 ```
 
 <a id="export-can_i_tool"></a>
@@ -4861,6 +4880,34 @@ const linkPlacesToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolC
 }>, VerbResult, NodeToolCapabilities>;
 ```
 
+<a id="export-listbindingsdocs"></a>
+
+### `listBindingsDocs`
+
+[Source](../../../packages/spellkave-author-tools/src/node/bindings-docs.ts)
+
+Every `.md` and `.toml` file under `docs/<prefix>/`, at any depth, with its
+text, sorted by path. Paths use `/` and are relative to `docs/`, e.g.
+`listBindingsDocs("client/topics")` gives `client/topics/first-place.md`
+and the example manifests beside it. A prefix the package does not ship
+gives an error.
+
+```ts
+function listBindingsDocs(prefix: string): Promise<BindingsDocFile[]>;
+```
+
+<a id="export-listbindingstopics"></a>
+
+### `listBindingsTopics`
+
+[Source](../../../packages/spellkave-author-tools/src/node/bindings-docs.ts)
+
+The topic pages: the `.md` files directly in `docs/client/topics/`, sorted.
+
+```ts
+function listBindingsTopics(): Promise<string[]>;
+```
+
 <a id="export-listgrantstooldef"></a>
 
 ### `listGrantsToolDef`
@@ -5406,6 +5453,20 @@ Numeric id for a retracted entity from the cached authored-key map.
 
 ```ts
 function resolveAuthoredEntityId(db: SnapshotLike, bundleId: string, entityKey: string): string | null;
+```
+
+<a id="export-resolvebindingsdoc"></a>
+
+### `resolveBindingsDoc`
+
+[Source](../../../packages/spellkave-author-tools/src/node/bindings-docs.ts)
+
+The file path of one file the package ships under `docs/`, e.g.
+`client/topics/first-place.md`. Refuses a path that is absolute or climbs
+out of `docs/`, and a file the package does not ship.
+
+```ts
+function resolveBindingsDoc(path: string): string;
 ```
 
 <a id="export-resolvedocsresult"></a>

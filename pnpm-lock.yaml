@@ -56,6 +56,9 @@ importers:
       '@spellkave/agent-observability':
         specifier: workspace:*
         version: link:../spellkave-agent-observability
+      '@spellkave/bindings':
+        specifier: 3.0.1
+        version: 3.0.1(vue@3.5.46(typescript@5.9.3))
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts

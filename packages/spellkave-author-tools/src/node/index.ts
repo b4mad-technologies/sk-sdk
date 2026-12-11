@@ -4,3 +4,4 @@ export * from "./filesystem";
 export * from "./local-node-credentials";
 export * from "./raster";
 export * from "./telemetry";
+export * from "./bindings-docs.ts";
