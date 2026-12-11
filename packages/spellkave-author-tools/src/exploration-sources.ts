@@ -3,7 +3,7 @@
  * no source falls back to another, and a source without a reader answers which ones work.
  */
 import type { ExplorationSourceKind } from "@spellkave/tool-contracts";
-import { inspectManifest } from "@spellkave/world-manifest";
+import { inspectManifest } from "@spellkave/world-manifest/tooling";
 import type { AuthorWorkspace } from "./authoring";
 import {
 	type ExplorationPort,
