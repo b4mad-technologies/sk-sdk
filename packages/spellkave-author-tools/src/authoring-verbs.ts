@@ -708,6 +708,8 @@ const VALIDATION_AUGMENT_KINDS = [
 	"role_definitions",
 	"audience_kind_definitions",
 	"extent_kind_definitions",
+	// Inscribe.kind resolves authored trace vocabulary (MF-VAL-417, server 3.1).
+	"trace_kind_definitions",
 ] as const;
 
 /**
@@ -726,6 +728,7 @@ const OPTIONAL_AUGMENT_KINDS: ReadonlySet<string> = new Set([
 	"role_definitions",
 	"audience_kind_definitions",
 	"extent_kind_definitions",
+	"trace_kind_definitions",
 	"economy_channel_definitions",
 ]);
 
