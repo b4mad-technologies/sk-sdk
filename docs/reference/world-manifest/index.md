@@ -2430,7 +2430,7 @@ function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | un
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:28c053f2dee3923f5a573b2fd44cefd5503bfc0b2314a73970db15f42173c9a4";
+const authoringCorpusRevision: string;
 ```
 
 <a id="export-authoringdocmetadata"></a>

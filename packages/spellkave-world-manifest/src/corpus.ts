@@ -35,7 +35,10 @@ import {
 	GENERATED_PROSE_BODIES,
 } from "./corpus.generated";
 
-export const authoringCorpusRevision = GENERATED_CORPUS_REVISION;
+// Typed as `string`, not as the literal hash: the generated API reference prints
+// the declared type, and a literal there changes with every corpus edit and
+// makes unrelated branches conflict in generated pages.
+export const authoringCorpusRevision: string = GENERATED_CORPUS_REVISION;
 
 export type AuthoringDocKind = "reference" | "guide" | "example" | "repair";
 
