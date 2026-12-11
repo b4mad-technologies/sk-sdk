@@ -1,7 +1,7 @@
 /**
  * The machine side of one guided question: where a guided dialogue stands,
  * for a client that remembers nothing. An NPC sends it beside the spoken
- * question; the shape is built by `crates/spellkave-npc-host/src/guide.rs`
+ * question; the shape is built by the native NPC host's guide walker
  * (design: `ledger/designs/guided-dialogue-tree.md`).
  *
  * Presentation only. It never decides what may be answered: admission checks

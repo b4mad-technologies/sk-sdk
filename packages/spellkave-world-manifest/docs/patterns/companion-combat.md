@@ -14,7 +14,7 @@ optionally spend a healing consumable when the hero is bloodied.
 
 - Follow already exists as seat policy (`companion-follow`) with no pathfinding
   FrameWriteOp.
-- Combat roles are content-free data (`@spellkave/adventure-runtime/npc-kinds`), run by the Rust NPC host's kinds (`crates/spellkave-npc-host`; the TypeScript brains were deleted, sk-jay0.1.55.60.8).
+- Combat roles are content-free data (`@spellkave/adventure-runtime/npc-kinds`), run by the Rust NPC host's kinds (the TypeScript brains were deleted).
 - Ally vs foe identity is host-owned (the brain must not invent factions).
 - Healing is "if a matching heal affordance is offered for the ally" —
   inventory is expressed by the palette, not a second inventory protocol
@@ -90,7 +90,7 @@ createCompanionBrain({
 
 ## Proof
 
-- Offline simulation: the Rust host's companion engine tests (`crates/spellkave-npc-host`).
+- Offline simulation: the Rust host's companion engine tests.
 - Live representative: `packages/spellkave-srd-cc/src/test/live-self-seeding/mechanics/party-mill-fight.test.ts` (companion seats in a real multi-NPC fight). The never-the-hero and follow-after-session claims are proven offline only, in the companion-brain test above
 
 ## Related

@@ -93,7 +93,7 @@ is computed or applied by the dialogue runtime.
 
 ## Proof
 
-- `crates/spellkave-npc-host/src/dm/engine/creation_tests.rs` pins the draft
+- the native host's DM creation tests pin the draft
   and its offers on the Rust DM engine: slot binding in catalog order, the
   class change that clears class-dependent picks, the token grammar, the
   vocabulary, and stepping back and forward

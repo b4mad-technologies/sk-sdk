@@ -113,7 +113,7 @@ external node first. The cleanup proof explicitly makes that choice, executes
 the existing authored Despawn primitive and checks the surviving bodies. The
 live proof also found that an occupant's `actor_spatial_location` can retain its
 deleted node after this entity-location update. That existing cleanup defect is
-tracked in `sk-jay0.3.24.169`; spatial cleanup is incomplete, so inspect both
+open; spatial cleanup is incomplete, so inspect both
 location components and avoid treating graph removal as a coherent reset.
 Runtime spawns, carried
 loot, events and graph satellites may remain outside applyset memory. Existing
@@ -123,10 +123,9 @@ name prefix is not cleanup ownership. The receipt always reports cleanup
 coverage as unknown and complete teardown as false. There is no one-shot
 uninstall, automatic reset or recorded-proof replay in this workflow.
 
-The installed CLI and HTTP MCP caller-daemon scenarios are verified in the
-AUTH-50-01/02 captures, with
-reproduction and limits (internal record, not in this repository).
+The installed CLI and HTTP MCP caller-daemon scenarios are verified in local
+captures, with reproduction and limits (internal record, not in this repository).
 Queued source drift, late player arrival and a real world reset have separate
 live proofs. CLI/MCP captures use synthetic local worlds; external client
 authentication and unaided discovery remain unverified. Final portable evidence
-publication belongs to `portable-persona-guidance` (`sk-jay0.3.24.56`).
+publication is separate work.

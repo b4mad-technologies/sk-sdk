@@ -19,7 +19,7 @@ do.
 
 - Subscriptions are per connection. A DM seat has ONE port and connection
   that every watch on that seat shares; `subscribeReaders` widens it
-  additively (the retired TypeScript DM port; the Rust host's reader tiers, `crates/spellkave-npc-host/READER-HYDRATION.md`).
+  additively (the retired TypeScript DM port; the Rust host's reader tiers).
   Nothing widens it automatically: a callback the host supplies reads only
   what some reader manifest on that connection has subscribed, so a table
   that neither the watch's manifest nor the host subscribes stays empty.
