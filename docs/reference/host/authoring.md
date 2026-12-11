@@ -542,6 +542,12 @@ interface AuthorTarget {
     lookup(rowKind: string, filter?: AuthorTargetLookupFilter): ManifestRow[];
     applyBatch(toml: string): Promise<AuthorTargetApplyResult>;
     /**
+     * Apply a scratch workspace: drop the scaffold headers of bundles the target defines, judged
+     * against the target as read in this same call, then apply like `applyBatch`. Absent: the
+     * caller strips them with `withoutRedundantScaffoldBundles` and calls `applyBatch`.
+     */
+    applyScratch?(toml: string): Promise<AuthorTargetApplyResult>;
+    /**
      * Rows of `rowKind` an apply replaces in place: a local target's root file rows. Rows outside
      * it, such as an include's or a dependency's, are not replaced. Absent: every lookup row is.
      */

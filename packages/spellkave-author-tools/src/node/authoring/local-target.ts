@@ -4,6 +4,7 @@ import { realpathSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import {
 	type AuthorTarget,
+	type AuthorTargetApplyResult,
 	entityMentionFields,
 	type ManifestRow,
 	newFatalDiagnostics,
@@ -437,6 +438,16 @@ export function createLocalAuthorTarget(
 			: newRootApplyset(mergedDelta.merged);
 		return { ...validateLocal(mergedDelta.merged, applyset), applyset };
 	};
+	/** Apply `toml` against the closure read since the caller cleared the cache. */
+	const applyRead = (toml: string): AuthorTargetApplyResult => {
+		const { rendered, applyset, detail } = previewApply(ownManifest(), toml);
+		if (detail !== undefined || rendered === undefined)
+			return { ok: false, detail: detail ?? "local target: nothing to write." };
+		filesystem.ensureDirectory(filesystem.dirname(rootPath));
+		filesystem.writeText(rootPath, rendered);
+		cache = undefined;
+		return applyset === undefined ? { ok: true } : { ok: true, applyset };
+	};
 	const self: AuthorTarget = {
 		kind: "local",
 		resolveRef(rowKind, id) {
@@ -612,15 +623,14 @@ export function createLocalAuthorTarget(
 				return { ok: false, detail: `local target: could not prepare removal: ${String(error)}` };
 			}
 		},
+		async applyScratch(toml) {
+			// Strip the scaffold headers against the closure as read now, in this same call.
+			cache = undefined;
+			return applyRead(withoutRedundantScaffoldBundles(toml, self));
+		},
 		async applyBatch(toml) {
 			cache = undefined;
-			const { rendered, applyset, detail } = previewApply(ownManifest(), toml);
-			if (detail !== undefined || rendered === undefined)
-				return { ok: false, detail: detail ?? "local target: nothing to write." };
-			filesystem.ensureDirectory(filesystem.dirname(rootPath));
-			filesystem.writeText(rootPath, rendered);
-			cache = undefined;
-			return applyset === undefined ? { ok: true } : { ok: true, applyset };
+			return applyRead(toml);
 		},
 	};
 	return self;

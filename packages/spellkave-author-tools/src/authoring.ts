@@ -1210,9 +1210,12 @@ const applyManifestDeltaToolDef = defineTool<
 			assertModifierTargetAdmission(manifest, target, APPLY_MANIFEST_DELTA_TOOL);
 		}
 		if (target !== undefined) {
-			const result = await target.applyBatch(
-				source === "scratch" ? withoutRedundantScaffoldBundles(toml, target) : toml,
-			);
+			const result =
+				source !== "scratch"
+					? await target.applyBatch(toml)
+					: target.applyScratch !== undefined
+						? await target.applyScratch(toml)
+						: await target.applyBatch(withoutRedundantScaffoldBundles(toml, target));
 			return applyToolResult({
 				...result,
 				target: target.kind,
