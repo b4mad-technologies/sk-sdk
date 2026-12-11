@@ -87,16 +87,30 @@ Plugin groups and their flags depend on the active manifest's `sk.plugins`. Regi
 
 ```text
 sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
+sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
+sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
 
-Start pi with the installed host role extension and the full role lock-down flags.
-The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
-Omit it to use the extension's normal profile resolution. Publishing a local world
-creates an AUTHOR profile; use the name reported by your world plugin. List profiles
-with sk config get-contexts, then run: sk agent dm <author-profile>.
+Start pi with the installed role extension and the role's lock-down flags.
+
+dm and player act in a world. The profile is a normal sk persona name;
+--profile <name> is an equivalent spelling. Omit it to use the extension's normal
+profile resolution. Publishing a local world creates an AUTHOR profile; use the
+name reported by your world plugin. List profiles with sk config get-contexts,
+then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
 DM starts with core tools and a loader (on-demand). Override with --tool-loading,
 author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
 are passed explicitly to pi. Player always uses its full authorized roster.
+
+tester is a fresh agent that uses sk like a new user. It gets no profile, world
+or credential from sk agent. --cut strict (default): its one tool runs an sk
+command, without a shell. --cut wide: pi's read, bash, edit and write tools plus
+that sk tool. Neither cut is a sandbox: it runs under your account.
+
+--headless runs pi once, without the terminal UI, on the text in --brief. The
+JSON event stream goes to stdout, or to a new --transcript file. sk returns pi's
+exit code; pi can exit 0 after a failed model call, so check the transcript.
+
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
 Install @earendil-works/pi-coding-agent with support for the lock-down flags.
@@ -110,16 +124,30 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 
 ```text
 sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
+sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
+sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
 
-Start pi with the installed host role extension and the full role lock-down flags.
-The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
-Omit it to use the extension's normal profile resolution. Publishing a local world
-creates an AUTHOR profile; use the name reported by your world plugin. List profiles
-with sk config get-contexts, then run: sk agent dm <author-profile>.
+Start pi with the installed role extension and the role's lock-down flags.
+
+dm and player act in a world. The profile is a normal sk persona name;
+--profile <name> is an equivalent spelling. Omit it to use the extension's normal
+profile resolution. Publishing a local world creates an AUTHOR profile; use the
+name reported by your world plugin. List profiles with sk config get-contexts,
+then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
 DM starts with core tools and a loader (on-demand). Override with --tool-loading,
 author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
 are passed explicitly to pi. Player always uses its full authorized roster.
+
+tester is a fresh agent that uses sk like a new user. It gets no profile, world
+or credential from sk agent. --cut strict (default): its one tool runs an sk
+command, without a shell. --cut wide: pi's read, bash, edit and write tools plus
+that sk tool. Neither cut is a sandbox: it runs under your account.
+
+--headless runs pi once, without the terminal UI, on the text in --brief. The
+JSON event stream goes to stdout, or to a new --transcript file. sk returns pi's
+exit code; pi can exit 0 after a failed model call, so check the transcript.
+
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
 Install @earendil-works/pi-coding-agent with support for the lock-down flags.
@@ -133,16 +161,67 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 
 ```text
 sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
+sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
+sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
 
-Start pi with the installed host role extension and the full role lock-down flags.
-The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
-Omit it to use the extension's normal profile resolution. Publishing a local world
-creates an AUTHOR profile; use the name reported by your world plugin. List profiles
-with sk config get-contexts, then run: sk agent dm <author-profile>.
+Start pi with the installed role extension and the role's lock-down flags.
+
+dm and player act in a world. The profile is a normal sk persona name;
+--profile <name> is an equivalent spelling. Omit it to use the extension's normal
+profile resolution. Publishing a local world creates an AUTHOR profile; use the
+name reported by your world plugin. List profiles with sk config get-contexts,
+then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
 DM starts with core tools and a loader (on-demand). Override with --tool-loading,
 author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
 are passed explicitly to pi. Player always uses its full authorized roster.
+
+tester is a fresh agent that uses sk like a new user. It gets no profile, world
+or credential from sk agent. --cut strict (default): its one tool runs an sk
+command, without a shell. --cut wide: pi's read, bash, edit and write tools plus
+that sk tool. Neither cut is a sandbox: it runs under your account.
+
+--headless runs pi once, without the terminal UI, on the text in --brief. The
+JSON event stream goes to stdout, or to a new --transcript file. sk returns pi's
+exit code; pi can exit 0 after a failed model call, so check the transcript.
+
+--print-command prints shell-quoted argv without starting pi or reading credentials.
+SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
+Install @earendil-works/pi-coding-agent with support for the lock-down flags.
+Extra pi arguments follow --. Extensions, tool selection, resource/trust enabling,
+role/profile overrides, and credential arguments are refused. Keep authentication
+in pi's credential store or environment. The child exit code is returned;
+Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130).
+```
+
+### `sk agent tester`
+
+```text
+sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
+sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
+sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
+
+Start pi with the installed role extension and the role's lock-down flags.
+
+dm and player act in a world. The profile is a normal sk persona name;
+--profile <name> is an equivalent spelling. Omit it to use the extension's normal
+profile resolution. Publishing a local world creates an AUTHOR profile; use the
+name reported by your world plugin. List profiles with sk config get-contexts,
+then run: sk agent dm <author-profile>.
+--local-publisher is DM-only and still requires the extension's loopback checks.
+DM starts with core tools and a loader (on-demand). Override with --tool-loading,
+author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
+are passed explicitly to pi. Player always uses its full authorized roster.
+
+tester is a fresh agent that uses sk like a new user. It gets no profile, world
+or credential from sk agent. --cut strict (default): its one tool runs an sk
+command, without a shell. --cut wide: pi's read, bash, edit and write tools plus
+that sk tool. Neither cut is a sandbox: it runs under your account.
+
+--headless runs pi once, without the terminal UI, on the text in --brief. The
+JSON event stream goes to stdout, or to a new --transcript file. sk returns pi's
+exit code; pi can exit 0 after a failed model call, so check the transcript.
+
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
 Install @earendil-works/pi-coding-agent with support for the lock-down flags.
