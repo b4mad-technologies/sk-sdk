@@ -20,12 +20,12 @@
 		},
 		"origin_cell_res10": {
 			"type": "string",
-			"description": "Root outdoor H3 resolution-10 cell as a decimal string; the resolution-7 and -4 cells are derived. Only composition roots set it. A call with nodes rewrites the graph row: without this field, or with '0', the origin becomes 0. To set only the origin of an existing graph, use place_graph_id.",
+			"description": "Resolution-10 H3 cell of the graph's origin, decimal (e.g. '622051492129996799') or hex; the resolution-7 and -4 cells are derived. Set it only on a root outdoor graph; the call checks neither. A call with nodes rewrites the graph row: without this field, or with '0', the origin becomes 0. To set only an existing graph's origin, use place_graph_id.",
 			"x-source": "derived"
 		},
 		"place_graph_id": {
 			"type": "string",
-			"description": "Id of a place graph in the scratch workspace, e.g. 'aoe_blast/arena', to set only its origin: with origin_cell_res10 and bundle only, the call changes the three origin cells of that row and nothing else. It refuses an unknown id, a graph of another bundle and a blank or '0' origin.",
+			"description": "Id of a place graph in the scratch workspace, e.g. 'aoe_blast/arena', whose origin alone to set: with origin_cell_res10 and bundle only, the call changes that row's three origin cells and writes no other row, not even a bundle header. It refuses an unknown id, a graph of another bundle, a blank or '0' origin, and a scratch workspace without that bundle's header.",
 			"x-source": "derived"
 		},
 		"bearing": {

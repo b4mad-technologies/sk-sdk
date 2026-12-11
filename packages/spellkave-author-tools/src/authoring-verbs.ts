@@ -2638,16 +2638,16 @@ async function setPlaceGraphOrigin(
 			`${AUTHOR_PLACE_TOOL}: place_graph '${graphId}' belongs to bundle '${String(graph.bundle_id)}', not '${bundle}'.`,
 		);
 	}
-	const rowsAdded = ensureBundleScaffold(manifest, bundle) + 1;
-	// The server derives node cells from the projected positions (world epoch
-	// 3), so only the graph's datum is stamped.
+	// Only the graph's datum is stamped: no bundle header is added, unlike the
+	// nodes form, and the server derives node cells from the projected
+	// positions (world epoch 3).
 	graph.origin_cell_res10 = cells.cell_res10;
 	graph.origin_cell_res7 = cells.cell_res7;
 	graph.origin_cell_res4 = cells.cell_res4;
 	return commitOrReport(
 		context,
 		manifest,
-		rowsAdded,
+		0,
 		1,
 		AUTHOR_PLACE_TOOL,
 		(d) => (d.path.includes(graphId) ? "origin_cell_res10" : undefined),

@@ -27,7 +27,7 @@ Ceiling is the most characters the roster may total; it is stored in `packages/s
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [PLAYER](player.md) | 23 | 42,938 | 42,938 | 20,887 | 13,261 | 8,127 | 663 | 0 | ≈ 17.2k | 26 |
 | [DM](dm.md) | 17 | 7,939 | 7,939 | 3,035 | 1,726 | 3,178 | 0 | 0 | ≈ 3.2k | 23 |
-| [AUTHOR](author.md) | 50 | 164,390 | 164,471 | 34,317 | 80,051 | 41,116 | 7,178 | 1,728 | ≈ 65.8k | 214 |
+| [AUTHOR](author.md) | 50 | 164,466 | 164,471 | 34,252 | 80,192 | 41,116 | 7,178 | 1,728 | ≈ 65.8k | 213 |
 
 ## Open findings
 
@@ -37,9 +37,9 @@ The [tool-text rules](../../maintainers/tool-descriptions.md) explain each rule.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [PLAYER](player.md) | 15 | 1 | 4 | 6 | 0 | 26 |
 | [DM](dm.md) | 15 | 2 | 0 | 0 | 6 | 23 |
-| [AUTHOR](author.md) | 64 | 118 | 20 | 11 | 1 | 214 |
+| [AUTHOR](author.md) | 64 | 117 | 20 | 11 | 1 | 213 |
 | In no roster | 3 | 0 | 0 | 0 | 0 | 3 |
-| **All tools** | 97 | 121 | 24 | 17 | 7 | 266 |
+| **All tools** | 97 | 120 | 24 | 17 | 7 | 265 |
 
 Tools in no roster: `spellkave_pace_time`, `spellkave_acting_context`.
 
@@ -70,7 +70,7 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_define_condition`](author.md#spellkave_define_condition) | AUTHOR | 7,743 | ≈ 3.1k | 1,196 | 3,832 | 2,715 | 0 |  | 2 | 8 |  |  |  |
 | [`spellkave_place`](author.md#spellkave_place) | AUTHOR | 6,125 | ≈ 2.5k | 1,134 | 3,288 | 1,152 | 0 | 551 |  |  |  |  |  |
 | [`spellkave_set_metadata`](author.md#spellkave_set_metadata) | AUTHOR | 6,103 | ≈ 2.4k | 976 | 3,236 | 1,891 | 0 |  |  |  |  |  |  |
-| [`spellkave_author_place`](author.md#spellkave_author_place) | AUTHOR | 5,708 | ≈ 2.3k | 738 | 3,121 | 1,146 | 703 |  |  | 9 | 4 |  |  |
+| [`spellkave_author_place`](author.md#spellkave_author_place) | AUTHOR | 5,784 | ≈ 2.3k | 673 | 3,262 | 1,146 | 703 |  |  | 8 | 4 |  |  |
 | [`spellkave_map`](player.md#spellkave_map) | PLAYER | 5,441 | ≈ 2.2k | 1,112 | 2,808 | 858 | 663 |  |  |  | 4 | 1 |  |
 | [`spellkave_map_graph`](author.md#spellkave_map_graph) | AUTHOR | 5,261 | ≈ 2.1k | 779 | 2,406 | 1,059 | 1,017 |  |  | 1 | 4 | 1 |  |
 | [`spellkave_define_session`](author.md#spellkave_define_session) | AUTHOR | 4,923 | ≈ 2.0k | 741 | 3,087 | 1,095 | 0 |  |  | 11 |  |  |  |

@@ -12002,7 +12002,7 @@ describe("spatial toolbox — link / map_layer / metadata", () => {
 		);
 		expect(origin.details).toMatchObject({
 			ok: true,
-			rows_added: 1,
+			rows_added: 0,
 			rows_replaced: 1,
 			place_graph_id: "tb/g",
 			origin_cell_res10: "622051492129996799",
@@ -12018,6 +12018,31 @@ describe("spatial toolbox — link / map_layer / metadata", () => {
 		]);
 		for (const table of ["place_nodes", "place_edges", "bundles"])
 			expect(tableRows(manifest, table), table).toEqual(tableRows(before, table));
+	});
+
+	it("author_place with place_graph_id adds no bundle header to a scratch workspace without one", async () => {
+		const authored = fakeWorkspace(null);
+		await authorPlaceToolDef.run(
+			contextWith({ workspace: authored }),
+			{ bundle: "tb", nodes: [{ id: "tb/g/a", name: "A", x: 0, y: 0 }], edges: [] },
+			"g",
+		);
+		// The scratch holds the graph and its node but no [[bundles]] header.
+		const { bundles: _header, ...rows } = inspectManifest(authored.current() ?? "").manifest as Record<string, unknown>;
+		const scratch = renderSchemaManifest(rows as never);
+		const workspace = fakeWorkspace(scratch);
+		const origin = await authorPlaceToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "tb", place_graph_id: "tb/g", origin_cell_res10: "622051492129996799" },
+			"origin",
+		);
+		// The header the save would need is not added, so validation refuses the save
+		// and the scratch keeps its earlier content.
+		expect(origin.details).toMatchObject({
+			ok: false,
+			diagnostics: expect.arrayContaining([expect.objectContaining({ code: "MF-VAL-101", path: "place_graphs.bundle_id" })]),
+		});
+		expect(workspace.current()).toBe(scratch);
 	});
 
 	it("author_place with place_graph_id refuses what annotate_place refused and leaves the scratch alone", async () => {

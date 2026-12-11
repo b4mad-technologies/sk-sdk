@@ -370,7 +370,7 @@ const ATTACH_MAP_LAYER_TOOL = "spellkave_attach_map_layer";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-PoC (#1968): author ONE place_graph + its place_nodes (+ optional place_edges) in a single call, wrapping the existing patchManifest place ops. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). Nodes get metric positions (explicit x/y or auto circle/line) and optional elevation. substrate defaults to outdoor; pass substrate:'indoor' for buildings. PoC boundary: one place_graph per call. map_graph draws outdoor world-compose by default; pass graph=<id> to draw an indoor plan. Top-level `description` sets the GRAPH's own description; each `nodes[].description` sets that ONE node's own arrival prose instead (T5 follow-up) — author both when a node deserves its own sensory detail beyond the graph-level blurb.
+Author one place graph in the scratch workspace, or set only the origin of one already there. With nodes and edges (edges [] for none), the call writes the graph row, one place_nodes row per node and one directed place_edges row per [from, to] pair, and adds a [[bundles]] header for the bundle when the scratch workspace has none. Nodes take x/y, or all get an automatic layout when any lacks them, and an optional elevation; substrate defaults to outdoor, so pass 'indoor' for buildings. The top-level description is the graph's text; nodes[].description, a node's arrival prose. With place_graph_id and origin_cell_res10, the call changes only that graph's origin cells.
 
 ```ts
 const AUTHOR_PLACE_PARAMS: Type.TObject<{
@@ -403,7 +403,7 @@ const AUTHOR_PLACE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968): author ONE place_graph + its place_nodes (+ optional place_edges) in a single call, wrapping the existing patchManifest place ops. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). Nodes get metric positions (explicit x/y or auto circle/line) and optional elevation. substrate defaults to outdoor; pass substrate:'indoor' for buildings. PoC boundary: one place_graph per call. map_graph draws outdoor world-compose by default; pass graph=<id> to draw an indoor plan. Top-level `description` sets the GRAPH's own description; each `nodes[].description` sets that ONE node's own arrival prose instead (T5 follow-up) — author both when a node deserves its own sensory detail beyond the graph-level blurb.
+Author one place graph in the scratch workspace, or set only the origin of one already there. With nodes and edges (edges [] for none), the call writes the graph row, one place_nodes row per node and one directed place_edges row per [from, to] pair, and adds a [[bundles]] header for the bundle when the scratch workspace has none. Nodes take x/y, or all get an automatic layout when any lacks them, and an optional elevation; substrate defaults to outdoor, so pass 'indoor' for buildings. The top-level description is the graph's text; nodes[].description, a node's arrival prose. With place_graph_id and origin_cell_res10, the call changes only that graph's origin cells.
 
 ```ts
 const AUTHOR_PLACE_TOOL = "spellkave_author_place";

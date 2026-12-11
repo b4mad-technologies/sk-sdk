@@ -2598,7 +2598,7 @@ Result:
 
 **Author Place (verb PoC)** — execution mode `sequential`.
 
-PoC : author ONE place_graph + its place_nodes (+ optional place_edges) in a single call, wrapping the existing patchManifest place ops. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). Nodes get metric positions (explicit x/y or auto circle/line) and optional elevation. substrate defaults to outdoor; pass substrate:'indoor' for buildings. PoC boundary: one place_graph per call. map_graph draws outdoor world-compose by default; pass graph=<id> to draw an indoor plan. Top-level `description` sets the GRAPH's own description; each `nodes[].description` sets that ONE node's own arrival prose instead (T5 follow-up) — author both when a node deserves its own sensory detail beyond the graph-level blurb.
+Author one place graph in the scratch workspace, or set only the origin of one already there. With nodes and edges (edges [] for none), the call writes the graph row, one place_nodes row per node and one directed place_edges row per [from, to] pair, and adds a [[bundles]] header for the bundle when the scratch workspace has none. Nodes take x/y, or all get an automatic layout when any lacks them, and an optional elevation; substrate defaults to outdoor, so pass 'indoor' for buildings. The top-level description is the graph's text; nodes[].description, a node's arrival prose. With place_graph_id and origin_cell_res10, the call changes only that graph's origin cells.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -2609,9 +2609,9 @@ PoC : author ONE place_graph + its place_nodes (+ optional place_edges) in a sin
 | `edges` | no | array<array<string>> |  | [from_node_id, to_node_id] pairs with both ends in `nodes`; required with nodes, [] for none. |
 | `metres_per_unit` | no | number |  | Graph unit → metres (ADR-0029). Default 1. Outdoor world maps often use >1. |
 | `nodes` | no | array<object> |  | One or more place nodes sharing one place graph path, the graph id; the first becomes the graph's anchor_node_id. Required unless place_graph_id is given. |
-| `origin_cell_res10` | no | string |  | Root outdoor H3 resolution-10 cell as a decimal string; the resolution-7 and -4 cells are derived. Only composition roots set it. A call with nodes rewrites the graph row: without this field, or with '0', the origin becomes 0. To set only the origin of an existing graph, use place_graph_id. |
+| `origin_cell_res10` | no | string |  | Resolution-10 H3 cell of the graph's origin, decimal (e.g. '622051492129996799') or hex; the resolution-7 and -4 cells are derived. Set it only on a root outdoor graph; the call checks neither. A call with nodes rewrites the graph row: without this field, or with '0', the origin becomes 0. To set only an existing graph's origin, use place_graph_id. |
 | `parent_graph_id` | no | string |  | Composition parent place_graph_id (ADR-0029 / Item 25). Empty/omit = root. Nested outdoor graphs project into the parent frame on the world map. |
-| `place_graph_id` | no | string |  | Id of a place graph in the scratch workspace, e.g. 'aoe_blast/arena', to set only its origin: with origin_cell_res10 and bundle only, the call changes the three origin cells of that row and nothing else. It refuses an unknown id, a graph of another bundle and a blank or '0' origin. |
+| `place_graph_id` | no | string |  | Id of a place graph in the scratch workspace, e.g. 'aoe_blast/arena', whose origin alone to set: with origin_cell_res10 and bundle only, the call changes that row's three origin cells and writes no other row, not even a bundle header. It refuses an unknown id, a graph of another bundle, a blank or '0' origin, and a scratch workspace without that bundle's header. |
 | `substrate` | no | string |  | substrate_id for the graph and every node (core: outdoor \| indoor \| tactical). Default 'outdoor'. Houses/interiors should use 'indoor'. |
 
 #### `nodes[]`
