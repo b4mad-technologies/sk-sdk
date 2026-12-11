@@ -30,7 +30,6 @@ import { type FakeIssuer, startFakeIssuer } from "./support/fake-issuer.ts";
 import { type FakeWorkosUsers, startFakeWorkosUsers } from "./support/fake-workos-users.ts";
 import {
 	BUNDLE,
-	freePort,
 	type Gateway,
 	gatewayEnv,
 	HEALTH_BUNDLE,
@@ -450,7 +449,8 @@ When(
 	async (world: World, setting: string, value: string) => {
 		const issuer = await issuerOf(world);
 		const dir = mkdtempSync(join(tmpdir(), "player-mcp-behaviour-"));
-		const env: Record<string, string> = gatewayEnv(dir, issuer.issuer, await freePort());
+		// These invalid configurations are rejected before the gateway binds.
+		const env: Record<string, string> = gatewayEnv(dir, issuer.issuer, 8081);
 		if (value === "") delete env[setting];
 		else env[setting] = value;
 		const gateway = cliRunner({

@@ -18,14 +18,14 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | [`@spellkave/player-mcp`](../../packages/spellkave-player-mcp/package.json) | — |
 | [`@spellkave/scenario-kit`](../../packages/spellkave-scenario-kit/package.json) | — |
 | [`@spellkave/tool-contracts`](../../packages/spellkave-tool-contracts/package.json) | — |
-| [`@spellkave/world-client`](../../packages/spellkave-world-client/package.json) | `3.0.0` (`dependencies`) |
+| [`@spellkave/world-client`](../../packages/spellkave-world-client/package.json) | `3.0.1` (`dependencies`) |
 | [`@spellkave/world-manifest`](../../packages/spellkave-world-manifest/package.json) | — |
 | [`@spellkave/world-map`](../../packages/spellkave-world-map/package.json) | — |
 | [`@spellkave/world-model`](../../packages/spellkave-world-model/package.json) | — |
 
 ## Resolved versions
 
-Versions of `@spellkave/bindings` that `pnpm-lock.yaml` installs: `3.0.0`.
+Versions of `@spellkave/bindings` that `pnpm-lock.yaml` installs: `3.0.1`.
 
 ## Bindings names in use
 
