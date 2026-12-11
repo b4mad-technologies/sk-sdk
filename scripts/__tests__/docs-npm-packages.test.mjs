@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { sdkNpmPublishPackages, sdkNpmPublishTarballs } from "../lib/sdk-npm-packages.mjs";
+import { checkPublishedVersions, isolatedNpmEnvironment, parseSdkCheckArguments } from "../lib/sdk-npm-published.mjs";
 
 test("the public release set includes both programs in tarball order", () => {
 	assert.deepEqual(sdkNpmPublishPackages, [
@@ -52,4 +53,47 @@ test("every packed workspace runtime dependency is in the pack set", () => {
 			if (range.startsWith("workspace:")) assert.ok(packed.has(dependency), `${manifest.name} needs ${dependency}`);
 		}
 	}
+});
+
+test("the install check takes an artifact directory or one exact published version", () => {
+	assert.deepEqual(parseSdkCheckArguments(["artifacts"]), { mode: "packed", artifactDirectory: "artifacts" });
+	assert.deepEqual(parseSdkCheckArguments(["--published", "1.2.3"]), { mode: "published", version: "1.2.3" });
+	assert.deepEqual(parseSdkCheckArguments(["--published", "0.0.0-stage"]), { mode: "published", version: "0.0.0-stage" });
+	for (const version of ["latest", "^1.2.3", "1.2", "v1.2.3"]) {
+		assert.throws(() => parseSdkCheckArguments(["--published", version]), /one exact version/);
+	}
+	for (const args of [[], ["--published"], ["--published", "1.2.3", "extra"], ["--other"], ["one", "two"]]) {
+		assert.throws(() => parseSdkCheckArguments(args), /Usage:/);
+	}
+});
+
+test("the published check names every missing package and only reports metadata", async () => {
+	const lines = [];
+	const log = (line) => lines.push(line);
+	const complete = { version: "1.2.3", "dist.integrity": "sha512-x", "dist.attestations": { provenance: {} }, "dist-tags": { latest: "1.2.3" } };
+	const names = await checkPublishedVersions("1.2.3", async () => complete, log);
+	assert.equal(names.length, sdkNpmPublishPackages.length);
+	assert.match(lines[0], /integrity present, provenance present, dist-tag latest 1\.2\.3$/);
+
+	lines.length = 0;
+	await checkPublishedVersions("1.2.3", async () => ({ version: "1.2.3" }), log);
+	assert.match(lines[0], /integrity not reported, provenance not reported/);
+
+	await assert.rejects(
+		checkPublishedVersions("1.2.3", async (spec) => /\/(cli|host)@/.test(spec) ? undefined : complete, log),
+		/for 2 of 14 packages:\n  @spellkave\/host\n  @spellkave\/cli$/,
+	);
+});
+
+test("the published check hides the caller's npm settings and tokens", (t) => {
+	const directory = mkdtempSync(join(tmpdir(), "sk-sdk-npm-env-test-"));
+	t.after(() => rmSync(directory, { recursive: true, force: true }));
+	const environment = isolatedNpmEnvironment({
+		PATH: "/bin", NPM_TOKEN: "a", NODE_AUTH_TOKEN: "b", NPM_CONFIG_USERCONFIG: "/home/x/.npmrc",
+		"npm_config_//registry.npmjs.org/:_authToken": "c",
+	}, directory);
+	assert.deepEqual(Object.keys(environment).sort(), [
+		"PATH", "npm_config_cache", "npm_config_globalconfig", "npm_config_registry", "npm_config_userconfig",
+	]);
+	assert.equal(readFileSync(environment.npm_config_userconfig, "utf8"), "");
 });
