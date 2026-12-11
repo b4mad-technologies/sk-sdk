@@ -27,6 +27,7 @@ if (!["packages/spellkave-author-tools/src/docs-pages.generated.ts"]
 	throw new Error("Run pnpm build to prepare the authoring corpus before packing");
 }
 
+const sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
 const packedPackages = new Set(packages.map((name) => `@spellkave/${name}`));
 const output = resolve(destination);
 mkdirSync(output, { recursive: true });
@@ -42,6 +43,7 @@ try {
 
 		assertPublishableDependencies(manifest);
 		manifest.version = version;
+		manifest.gitHead = sourceRevision;
 		delete manifest.private;
 		delete manifest.devDependencies;
 		delete manifest.scripts;

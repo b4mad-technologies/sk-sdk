@@ -1,4 +1,6 @@
+import { authoringCorpusRevision } from "@spellkave/author-tools";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PackageVersion, VersionRecord } from "./version-operation.ts";
@@ -46,9 +48,19 @@ export function checkoutCommit(root: string): string | undefined {
 	return undefined;
 }
 
-export function cliPackageVersion(): VersionRecord["cli"] {
-	const source = fileURLToPath(new URL("../package.json", import.meta.url));
+export function cliPackageVersion(source = fileURLToPath(new URL("../package.json", import.meta.url))): VersionRecord["cli"] {
 	const pkg = JSON.parse(readFileSync(source, "utf8"));
-	const commit = checkoutCommit(resolve(dirname(source), "../.."));
+	const commit = typeof pkg.gitHead === "string" && /^[a-f0-9]{40,64}$/.test(pkg.gitHead)
+		? pkg.gitHead : checkoutCommit(resolve(dirname(source), "../.."));
 	return { name: pkg.name, version: typeof pkg.version === "string" ? pkg.version : null, ...(commit ? { commit } : {}) };
+}
+
+/** The corpus and dependency pin belong to this installation, never the caller's cwd. */
+export function installationVersions(): Pick<VersionRecord, "docs" | "bindings"> {
+	const client = readPackageVersion(createRequire(import.meta.url).resolve("@spellkave/world-client"), "@spellkave/world-client");
+	const manifest = JSON.parse(readFileSync(client.source!, "utf8"));
+	return {
+		docs: { revision: authoringCorpusRevision },
+		bindings: { name: "@spellkave/bindings", version: manifest.dependencies["@spellkave/bindings"] },
+	};
 }

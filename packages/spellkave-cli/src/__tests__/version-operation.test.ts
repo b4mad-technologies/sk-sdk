@@ -2,10 +2,11 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, realpathSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
+import { authoringCorpusRevision } from "@spellkave/author-tools";
 import { defineGroup, definePlugin } from "@spellkave/cli-plugin";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { createVersionOperation } from "../index.ts";
-import { checkoutCommit, cliPackageVersion, readPackageVersion } from "../package-version.ts";
+import { checkoutCommit, cliPackageVersion, installationVersions, readPackageVersion } from "../package-version.ts";
 import { defaultPluginSource, inspectPlugins } from "../plugins.ts";
 import { runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
@@ -15,7 +16,7 @@ function scratch() { const dir = mkdtempSync(join(tmpdir(), "sk-version-")); dir
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); vi.unstubAllEnvs(); });
 
 it("exposes a world-free operation with strict contract-derived arguments and a JSON value", async () => {
-	const record = { cli: { name: "@spellkave/cli", version: "1.2.3" }, plugins: [
+	const record = { cli: { name: "@spellkave/cli", version: "1.2.3" }, ...installationVersions(), plugins: [
 		{ name: "one", version: "2.3.4", source: "/one/package.json" }, { name: "two", version: null, source: null },
 	] };
 	const read = vi.fn(() => record), operation = createVersionOperation(read);
@@ -26,7 +27,7 @@ it("exposes a world-free operation with strict contract-derived arguments and a 
 	expect(read).toHaveBeenCalledOnce(); expect(JSON.parse(JSON.stringify(record))).toEqual(record);
 });
 
-it.each([["version"], ["--version"], ["--format", "human", "version"], ["--format", "toon", "--version"]].map(argv => ({ argv })))("prints the same JSON record for $argv without a server or process", async ({ argv }) => {
+it.each([["version"], ["--version"], ["--format", "jsonl", "version"], ["--format", "toon", "--version"]].map(argv => ({ argv })))("prints the same JSON record for $argv without a server or process", async ({ argv }) => {
 	const entries = [{ package: "@example/one", group: "one" }, { package: "@example/two", group: "two" }];
 	const load = vi.fn(async (name: string) => definePlugin({ package: name, root: defineGroup({ name: entries.find(e => e.package === name)!.group, description: "Test plugin", children: [] }) }));
 	const packageVersion = vi.fn((name: string) => ({ name, version: name === "@example/one" ? "2.3.4" : null, source: `/${name}/package.json` }));
@@ -35,7 +36,13 @@ it.each([["version"], ["--version"], ["--format", "human", "version"], ["--forma
 	expect(capture.out).toHaveLength(1); expect(capture.err).toEqual([]);
 	const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
 	const record = JSON.parse(capture.out[0]!);
-	expect(record).toEqual({ cli: { name: pkg.name, version: pkg.version, commit: expect.stringMatching(/^[a-f0-9]{40,64}$/) }, plugins: entries.map(e => packageVersion(e.package)) });
+	const client = JSON.parse(readFileSync(new URL("../../../spellkave-world-client/package.json", import.meta.url), "utf8"));
+	expect(record).toEqual({
+		cli: { name: pkg.name, version: pkg.version, commit: expect.stringMatching(/^[a-f0-9]{40,64}$/) },
+		docs: { revision: authoringCorpusRevision },
+		bindings: { name: "@spellkave/bindings", version: client.dependencies["@spellkave/bindings"] },
+		plugins: entries.map(e => packageVersion(e.package)),
+	});
 	expect(load).toHaveBeenCalledTimes(2); expect(connect).not.toHaveBeenCalled(); expect(ensure).not.toHaveBeenCalled(); expect(run).not.toHaveBeenCalled();
 });
 
@@ -89,4 +96,28 @@ it("reads detached, loose and packed worktree HEADs and omits unavailable commit
 it.each([["version", "extra"], ["--version", "extra"]].map(argv => ({ argv })))("rejects extra arguments for $argv", async ({ argv }) => {
 	const capture = collect(); expect(await runCli(argv, capture.io, undefined, undefined, { plugins: { entries: [], load: vi.fn() } })).toBe(1);
 	expect(capture.out.join("\n")).toContain("takes no arguments");
+});
+
+it.each(["version", "--version"])("renders installed metadata as text for %s without connecting", async command => {
+	const capture = collect(), connect = vi.fn(), ensure = vi.fn();
+	expect(await runCli(["--format", "human", command], capture.io, connect, ensure, { plugins: { entries: [], load: vi.fn() } })).toBe(0);
+	expect(capture.out[0]).toContain(`@spellkave/cli ${cliPackageVersion().version}`);
+	expect(capture.out[0]).toContain(`Source revision: ${cliPackageVersion().commit}`);
+	expect(capture.out[0]).toContain(`Docs corpus revision: ${authoringCorpusRevision}`);
+	expect(capture.out[0]).toContain(`@spellkave/bindings ${installationVersions().bindings.version}`);
+	expect(connect).not.toHaveBeenCalled(); expect(ensure).not.toHaveBeenCalled();
+});
+
+it("uses packed provenance before checkout metadata and reports missing provenance honestly", () => {
+	const root = scratch(), source = join(root, "packages", "cli", "package.json");
+	mkdirSync(join(root, "packages", "cli"), { recursive: true });
+	const pkg = { name: "@spellkave/cli", version: "0.0.0-ci" }, packedCommit = "c".repeat(40);
+	writeFileSync(source, JSON.stringify(pkg));
+	expect(cliPackageVersion(source)).toEqual(pkg);
+	writeFileSync(source, JSON.stringify({ ...pkg, gitHead: packedCommit }));
+	expect(cliPackageVersion(source)).toEqual({ ...pkg, commit: packedCommit });
+	mkdirSync(join(root, ".git")); writeFileSync(join(root, ".git", "HEAD"), "d".repeat(40));
+	expect(cliPackageVersion(source).commit).toBe(packedCommit);
+	writeFileSync(source, JSON.stringify({ ...pkg, gitHead: "invalid" }));
+	expect(cliPackageVersion(source).commit).toBe("d".repeat(40));
 });
