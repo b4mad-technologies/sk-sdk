@@ -6,7 +6,7 @@ schema_version = "1.0.0"
 #
 # Worked example: the MINIMAL, single-identity spell (best practice).
 # Full narrative (the three discipline points, the lint rules that gate them):
-# packages/spellkave-world-author/docs/examples/spell-identity-minimal.md
+# the `spell-identity-minimal` doc (`sk docs spell-identity-minimal`)
 
 [[action_definitions]]
 action_id = "spell_identity/cast_spark"

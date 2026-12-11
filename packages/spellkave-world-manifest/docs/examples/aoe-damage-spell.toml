@@ -8,7 +8,7 @@ schema_version = "1.0.0"
 # ForEachActorInRadius (select every co-located actor) + ModifyResource
 # (per-target read-modify-write), landing in one consequence_frame_writes row.
 # Full narrative + open axes:
-# packages/spellkave-world-author/docs/examples/aoe-damage-spell.md
+# the `aoe-damage-spell` doc (`sk docs aoe-damage-spell`)
 
 [[action_definition_tag]]
 action_id = "aoe_blast/cast_firebloom"

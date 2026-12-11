@@ -6,7 +6,7 @@ schema_version = "1.0.0"
 #
 # Worked example: define a DM who sees the Hidden state of every body inside
 # an authored region (a see-as extent).
-# Full narrative: packages/spellkave-world-author/docs/examples/dm-oversight.md
+# Full narrative: the `dm-oversight` doc (`sk docs dm-oversight`)
 
 [[actor_capabilities]]
 actor_entity_key = "dm_oversight/dm"
