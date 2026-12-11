@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BINDINGS_DATA_READER, BINDINGS_DOCS_READER, bindingsDataImportAllowed, namesBindings } from "../check-bindings-seam.ts";
+import { BINDINGS_DATA_READER, BINDINGS_DOCS_READER, bindingsDataImportAllowed, bindingsPinProblems, namesBindings } from "../check-bindings-seam.ts";
 import { checkSources, scanSources, coverageFailures, EXPECTED_CATALOG_CONSTANTS } from "../check-schema-contract.ts";
 import { readBindingsSnapshot } from "../../packages/spellkave-world-client/scripts/generate-kernel-contract.ts";
 
@@ -140,6 +140,14 @@ test("author-tools reads only bindings data files, and only from its two readers
 	const other = BINDINGS_DATA_READER.replace("bindings-data.ts", "explain-tools.ts");
 	assert.equal(allowed(other, "@spellkave/bindings/world.docs.json"), false);
 	assert.equal(allowed(other, "@spellkave/bindings/docs/client/README.md"), false);
+});
+
+test("world-client and author-tools pin the same exact bindings version", () => {
+	const client = "@spellkave/world-client", tools = "@spellkave/author-tools";
+	assert.deepEqual(bindingsPinProblems({ [client]: "3.0.1", [tools]: "3.0.1" }), []);
+	assert.equal(bindingsPinProblems({ [client]: "3.0.1", [tools]: "3.0.0" }).length, 1);
+	assert.match(bindingsPinProblems({ [client]: "3.0.1", [tools]: "^3.0.1" })[0]!, /not an exact version/);
+	assert.match(bindingsPinProblems({ [client]: "3.0.1", [tools]: undefined })[0]!, /does not declare/);
 });
 
 test("local catalogs respect lexical scopes", () => {

@@ -51,6 +51,37 @@ export function bindingsDataImportAllowed(file: string, specifier: string): bool
 	return BINDINGS_DATA_ALLOWED.get(file)?.some((allows) => allows(specifier)) ?? false;
 }
 
+/**
+ * The packages that declare `@spellkave/bindings`: world-client for the client
+ * code, author-tools for the data files. Both must pin the same exact version,
+ * or pnpm installs two and the tools describe another world API than the
+ * client speaks. Returns one message per problem.
+ */
+export function bindingsPinProblems(declared: Readonly<Record<string, string | undefined>>): string[] {
+	const problems: string[] = [];
+	for (const [name, version] of Object.entries(declared)) {
+		if (version === undefined) problems.push(`${name} does not declare ${bindings}`);
+		else if (!/^\d+\.\d+\.\d+$/.test(version))
+			problems.push(`${name} declares ${bindings} as '${version}', not an exact version`);
+	}
+	const versions = new Set(Object.values(declared).filter((v) => v !== undefined));
+	if (versions.size > 1)
+		problems.push(
+			`${bindings} pins differ: ${Object.entries(declared).map(([name, v]) => `${name} ${v}`).join(", ")}; a bump changes all of them`,
+		);
+	return problems;
+}
+
+function checkPinnedVersions() {
+	const declared = Object.fromEntries(
+		[sdk, authorTools].map((dir) => {
+			const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+			return [manifest.name as string, manifest.dependencies?.[bindings] as string | undefined];
+		}),
+	);
+	assert.deepEqual(bindingsPinProblems(declared), []);
+}
+
 function checkDependencyDeclarations() {
 	const violations: string[] = [];
 	for (const dir of [dirname(packagesDir), ...manifests]) {
@@ -188,6 +219,7 @@ function checkConsumerAccess() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 	checkDependencyDeclarations();
+	checkPinnedVersions();
 	checkConsumerAccess();
 	console.log("Bindings dependency and consumer access seam passed.");
 }
