@@ -69,7 +69,7 @@ movement_descriptor = "move"
 		const incomplete = await lintBundle(entry, [dependency], true);
 		expect(incomplete.clean).toBe(true); // Findings belong to the dependency.
 		expect(incomplete.findings.map((finding) => finding.rule)).toEqual([
-			"movement-actor-status", "movement-edge-attachment",
+			"movement-edge-attachment",
 		]);
 		writeFileSync(dependency, `${rules}
 [[spatial_niche_attachments]]
@@ -78,9 +78,7 @@ niche_id = "rules/passable"
 place_edge_id = 0
 `);
 		const complete = await lintBundle(entry, [dependency], true);
-		expect(complete.findings).toEqual([
-			expect.objectContaining({ rule: "movement-actor-status", severity: "warning", bundleId: "rules" }),
-		]);
+		expect(complete.findings).toEqual([]);
 		expect(complete.clean).toBe(true);
 	});
 

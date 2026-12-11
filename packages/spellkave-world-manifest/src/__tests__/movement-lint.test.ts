@@ -52,25 +52,13 @@ describe("offline movement authoring lint", () => {
 	});
 
 	it.each(["actor.status('rules/ready') == true", 'actor . status ("rules/ready") == false'])(
-		"warns for a movement condition read: %s", (predicate) => {
+		"accepts a movement actor status read without findings: %s", (predicate) => {
 			const manifest = fixture();
 			const template = (manifest.affordance_templates as Record<string, unknown>[])[0]!;
 			template.predicate_source = predicate;
-			expect(movementFindings(manifest)).toEqual([
-				expect.objectContaining({ rule: "movement-actor-status", severity: "warning", bundleId: "rules" }),
-			]);
+			expect(lintManifest(manifest)).toEqual([]);
 		},
 	);
-
-	it("leaves manipulate-only condition predicates alone and ignores quoted status text", () => {
-		const manifest = fixture();
-		const template = (manifest.affordance_templates as Record<string, unknown>[])[0]!;
-		template.predicate_source = `actor.has_capability("actor.status('ready')")`;
-		expect(movementFindings(manifest)).toEqual([]);
-		template.predicate_source = "actor.status('rules/ready') == true";
-		delete manifest.movement_defaults;
-		expect(movementFindings(manifest)).toEqual([]);
-	});
 
 	it("emits independent registered warnings in deterministic order", () => {
 		const manifest = fixture();
@@ -79,7 +67,7 @@ describe("offline movement authoring lint", () => {
 		(manifest.affordance_templates as Record<string, unknown>[])[0]!.predicate_source = "actor.status('rules/ready') == true";
 		const findings = movementFindings(manifest);
 		expect(findings.map((finding) => finding.rule)).toEqual([
-			"movement-actor-status", "movement-edge-attachment", "movement-outcome-descriptor",
+			"movement-edge-attachment", "movement-outcome-descriptor",
 		]);
 		for (const finding of findings) expect(LINT_RULES).toContain(finding.rule);
 	});

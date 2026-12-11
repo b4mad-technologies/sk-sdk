@@ -249,12 +249,11 @@ its first hour chasing the wrong one before finding this).
    ```
 
    These are SDK-observable movement requirements even when validation and
-   sealing accept the authored rows. **Current limitation:** movement
-   predicates cannot read actor conditions through `actor.status(...)`.
-   Use a condition's `grants_capability_while_active` and gate movement with
-   `actor.has_capability(...)` instead. `sk lint <manifest.toml> --bundle --dep <dependency.toml>` warns
-   about missing movement descriptors, missing edge attachments in the supplied
-   manifest closure, and movement predicates that read `actor.status(...)`.
+   sealing accept the authored rows. Movement predicates can read actor
+   statuses through `actor.status(...)` and capabilities through
+   `actor.has_capability(...)`. `sk lint <manifest.toml> --bundle --dep <dependency.toml>` warns
+   about missing movement descriptors and missing edge attachments in the supplied
+   manifest closure.
    `actor.has_capability("core/walk")`, on the other hand, is never granted
    for free: an actor with no `core/walk` `actor_capabilities` row fails
    every move over a **core** traversal template, always with the identical
