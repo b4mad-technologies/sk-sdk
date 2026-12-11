@@ -9,7 +9,7 @@ import { createWorldPublisherSqlReader } from "../world-publisher.ts";
 import { createLiveAuthorTarget } from "../authoring/live-author-target.ts";
 import { createLiveExplorationPort } from "../authoring/live-exploration-port.ts";
 import { createSessionScratch, type SessionScratch } from "../authoring/session-scratch.ts";
-import { composeExplorationPort } from "@spellkave/author-tools";
+import { composeExplorationPort, type ExplorationPort } from "@spellkave/author-tools";
 import { createLiveCanIPort } from "../authoring/live-can-i-port.ts";
 import { localCredentialLeaseDeadline } from "../node/local-credential.ts";
 import { createCallerPiTools, createLocalPublisherPiTools, type CallerPiApi, type CallerPiOptions } from "./index.ts";
@@ -58,13 +58,18 @@ async function openPiTransport(pi: CallerPiApi, options: PiConnectionOptions, sc
 			const refresh = async () => { snapshot = await readPublisherSnapshot(sql); };
 			const read = createOwnerInstanceRead({ snapshot: () => snapshot, worldTick: () => world.session.currentWorldTick(), readsAsPublisher: true });
 			exploration = createLiveExplorationPort({ session: () => world.session, world: target, publisher: { snapshot: () => snapshot, query: sql } });
+			// Each live explore reads current instances, like its catalog and place queries.
+			const freshLive = (port: ExplorationPort): ExplorationPort => ({
+				get readsAsPublisher() { return port.readsAsPublisher; },
+				snapshot: async source => { await refresh(); return port.snapshot(source); },
+			});
 			const adapter = createLocalPublisherPiTools(pi, { enabled: true, world, invocation, measure, author: {
 				workspace: scratch.workspace,
 				target: createLiveAuthorTarget({ db: () => world.snapshot(), readsAsPublisher: () => world.session.readsAsPublisher,
 					applyDelta: async toml => { const result = await ports.applyDelta(toml); await refresh(); return result; } }),
 				db: () => world.snapshot(), exportManifest: ports.exportManifest,
 				readInstance: { get: async input => { await refresh(); return read.get(input); }, describe: async input => { await refresh(); return read.describe(input); } },
-				exploration: composeExplorationPort({ live: exploration, workspace: scratch.exploration }), canI: createLiveCanIPort({ conn: world.session.conn as never, db: () => world.snapshot() }),
+				exploration: composeExplorationPort({ live: freshLive(exploration), workspace: scratch.exploration }), canI: createLiveCanIPort({ conn: world.session.conn as never, db: () => world.snapshot() }),
 			} });
 			return { ...lease, refresh: adapter.refresh, close() { adapter.close(); exploration?.close(); signal.removeEventListener("abort", abort); world.close(); } };
 		} catch (error) { exploration?.close(); signal.removeEventListener("abort", abort); world.close(); throw error; }
