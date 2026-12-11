@@ -8,9 +8,37 @@
 
 Entry point: `packages/spellkave-world-model/src/docs-metadata.ts`
 
+- [`DOCS_AUDIENCES`](#export-docs_audiences)
+- [`DocsAudience`](#export-docsaudience)
 - [`DocsMetadata`](#export-docsmetadata)
 
 ## Export declarations
+
+<a id="export-docs_audiences"></a>
+
+### `DOCS_AUDIENCES`
+
+[Source](../../../packages/spellkave-world-model/src/docs-metadata.ts)
+
+Who a packaged help page is written for. The author view is the whole corpus;
+the player view holds only pages tagged `player`. A host fixes the audience
+from the role it serves; it is never a model-supplied argument.
+
+```ts
+const DOCS_AUDIENCES: readonly ["player", "author"];
+```
+
+<a id="export-docsaudience"></a>
+
+### `DocsAudience`
+
+[Source](../../../packages/spellkave-world-model/src/docs-metadata.ts)
+
+One reader view of the packaged help: `player` or `author`.
+
+```ts
+type DocsAudience = (typeof DOCS_AUDIENCES)[number];
+```
 
 <a id="export-docsmetadata"></a>
 
