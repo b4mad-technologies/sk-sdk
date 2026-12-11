@@ -101,6 +101,28 @@ it("refuses a seed root when the authored read answers with the wrong columns an
 	expect(disconnect).toHaveBeenCalledOnce();
 });
 
+it.each(["http://fixture.invalid/tenant/", "http://fixture.invalid/tenant"])("refuses to check a seed root under the path prefix of %s", async (url) => {
+	vi.stubEnv("SPELLKAVE_URL", url);
+	const path = join(directory, "manifest.toml"); writeFileSync(path, manifest);
+	const captured = collect();
+	expect(await runCli(["--format", "jsonl", "seed", path], captured.io)).toBe(2);
+	expect(createPublisherSqlReader).not.toHaveBeenCalled();
+	expect(applyWorldManifestReducer).not.toHaveBeenCalled();
+	const record = captured.out.map((line) => JSON.parse(line))[0];
+	expect(record).toMatchObject({ kind: "seed_root", status: "failed", code: "seed_loss_check_unavailable" });
+	expect(record.detail).toContain("path prefix");
+});
+
+it("reads the world's entities on a root URL", async () => {
+	const path = join(directory, "manifest.toml"); writeFileSync(path, manifest);
+	const captured = collect();
+	const pending = runCli(["--format", "jsonl", "seed", path], captured.io);
+	await vi.waitFor(() => expect(applyWorldManifestReducer).toHaveBeenCalledOnce());
+	expect(createPublisherSqlReader).toHaveBeenCalledOnce();
+	digests.push({ manifestDigest: "sealed" }); events.onUpdate("manifest_apply_digest");
+	expect(await pending).toBe(0);
+});
+
 it("prints the same expiry message from the seed command and tears down its owner", async () => {
 	const path = join(directory, "manifest.toml"); writeFileSync(path, manifest);
 	const captured = collect();

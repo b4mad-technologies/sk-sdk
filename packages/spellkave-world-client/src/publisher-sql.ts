@@ -15,14 +15,11 @@ class DecodeFailure extends Error {
 }
 
 /** Decoded rows of one statement. `columns` (not enumerable) names the statement's
- * schema columns in order, so a caller can check the shape even when no row came back. */
+ * schema columns in order, duplicates included, so a caller can check the shape even
+ * when no row came back. */
 export type PublisherSqlRows = Record<string, unknown>[] & { readonly columns: readonly string[] };
 
 /** Publisher HTTP SQL reader; never registers WebSocket tables.
- * The endpoint resolves `v1/database/<db>/sql` against the world URL the same way the
- * client resolves its websocket `v1/database/<db>/subscribe`, so both reach one world:
- * `https://host/tenant/` keeps its `/tenant/` prefix; like the websocket URL, a base
- * without a trailing slash loses its last path segment.
  * Wire contract (pinned 2.16.3): crates/client-api/src/routes/database.rs::sql
  * returns Json<Vec<SqlStmtResult<ProductValue>>>; SqlStmtResult is in
  * crates/client-api-messages/src/http.rs. SATS ser/impls.rs serializes
@@ -45,8 +42,8 @@ export function createPublisherSqlReader(args: {
 	fetch?: typeof fetch;
 }): (sql: string) => Promise<PublisherSqlRows> {
 	if (!args.token) throw new Error("publisher SQL requires an authenticated token");
-	const base = new URL(args.url.trim().replace(/^ws:/, "http:").replace(/^wss:/, "https:"));
-	const endpoint = new URL(`v1/database/${encodeURIComponent(args.db)}/sql`, base);
+	const endpoint = new URL(args.url.replace(/^ws:/, "http:").replace(/^wss:/, "https:"));
+	endpoint.pathname = `/v1/database/${encodeURIComponent(args.db)}/sql`;
 	return async (sql) => {
 		let response: Response;
 		try {
@@ -83,7 +80,8 @@ export function createPublisherSqlReader(args: {
 		try {
 			const elements = statement.schema.elements;
 			const rows = statement.rows.map((row, i) => product(elements, row, `row[${i}]`));
-			const columns = elements.map((element, i) => nameOf(element, `schema.field[${i}]`));
+			// An unnamed column is reported as "" so an empty answer keeps decoding as before.
+			const columns = elements.map((element) => typeof element?.name?.some === "string" ? element.name.some : "");
 			return Object.defineProperty(rows, "columns", { value: Object.freeze(columns), enumerable: false }) as PublisherSqlRows;
 		} catch (error) {
 			if (error instanceof DecodeFailure) throw error;

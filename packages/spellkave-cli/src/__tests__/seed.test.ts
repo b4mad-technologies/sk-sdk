@@ -42,7 +42,8 @@ interface FakeWorld {
 /** `held` is what the world holds as authored entity keys per bundle, or a failed read. */
 function fakeWorld(
 	verdicts: ManifestApplyResult[] = [],
-	held: Array<[bundle: string, keys: string[]]> | { unavailable: string } = [],
+	/** `unavailable`/`rejects` apply to every read, or only to reads that ask for `only`. */
+	held: Array<[bundle: string, keys: string[]]> | { unavailable?: string; rejects?: string; only?: string } = [],
 ): FakeWorld {
 	const world: FakeWorld = {
 		connections: [],
@@ -62,7 +63,12 @@ function fakeWorld(
 				},
 				readAuthoredEntityKeys: async (bundleIds): Promise<AuthoredEntityKeysRead> => {
 					world.reads.push([...bundleIds]);
-					if (!Array.isArray(held)) return { available: false, reason: held.unavailable };
+					if (!Array.isArray(held)) {
+						if (held.only !== undefined && !bundleIds.includes(held.only))
+							return { available: true, keys: new Map(bundleIds.map((id) => [id, []])) };
+						if (held.rejects !== undefined) throw new Error(held.rejects);
+						return { available: false, reason: held.unavailable ?? "" };
+					}
 					const map = new Map(held);
 					return { available: true, keys: new Map(bundleIds.map((id) => [id, map.get(id) ?? []])) };
 				},
@@ -336,9 +342,13 @@ describe("sk seed refuses a root that would delete entities", () => {
 		expect(detail).toContain("Earlier roots in this run stay applied.");
 		expect(result).toMatchObject({ kind: "seed_result", ok: false, roots: 3, applied: 1 });
 		expect(err.join("\n")).toContain("--replace");
-		const hint = await nextHint(fakeWorld([], [["scratch", ["a", "b"]]]), ["seed", partial]);
+		// The first root was sealed in this run, so the rerun needs --tolerate-applied.
+		const hint = await nextHint(fakeWorld([], [["scratch", ["a", "b"]]]), ["seed", CATALOG_DIR, partial]);
 		expect(hint).toContain("add the listed entities");
-		expect(hint).toContain("--replace");
+		expect(hint).toContain("sk seed <roots...> --tolerate-applied --replace");
+		const alone = await nextHint(fakeWorld([], [["scratch", ["a", "b"]]]), ["seed", partial]);
+		expect(alone).toContain("sk seed <roots...> --replace");
+		expect(alone).not.toContain("--tolerate-applied");
 	});
 
 	it("checks a root without a bundle header through the bundle_id of its rows", async () => {
@@ -435,10 +445,52 @@ describe("sk seed refuses a root that would delete entities", () => {
 		expect(hint).toContain("--replace");
 		expect(hint).not.toContain("--tolerate-applied");
 		expect(hint).not.toContain("add the listed entities");
+		const later = await nextHint(fakeWorld([], { unavailable: "publisher SQL refused: HTTP 403", only: "scratch" }), ["seed", CATALOG_DIR, root]);
+		expect(later).toContain("as the publisher");
+		expect(later).toContain("sk seed <roots...> --tolerate-applied --replace");
+	});
+
+	it("turns a read that fails outright into the same refusal record", async () => {
+		const world = fakeWorld([], { rejects: "SQL failed" });
+		const root = writeRoot(dir, "scratch", header("scratch") + entity("scratch", "a"));
+		const { code, records, result } = await sk(world, ["seed", root]);
+		expect(code).toBe(EXIT_IN_WORLD);
+		expect(world.applied).toHaveLength(0);
+		expect(records[0]).toMatchObject({ kind: "seed_root", status: "failed", code: SEED_LOSS_CHECK_UNAVAILABLE });
+		expect(String(records[0]?.detail)).toContain("SQL failed");
+		expect(result).toMatchObject({ kind: "seed_result", ok: false, roots: 1, applied: 0 });
 	});
 });
 
 describe("applySeedRoots cancellation", () => {
+	it("ends promptly as aborted when cancelled while the read is pending", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "sk-seed-"));
+		try {
+			const flat = await flattenSeedRoot(writeRoot(dir, "scratch", header("scratch") + entity("scratch", "a")));
+			const controller = new AbortController();
+			let started!: () => void;
+			const reading = new Promise<void>((resolve) => { started = resolve; });
+			const apply = vi.fn();
+			const target: SeedTarget = {
+				applyWorldManifest: apply,
+				// Never settles: only the abort can end the wait.
+				readAuthoredEntityKeys: () => { started(); return new Promise<never>(() => {}); },
+				close: () => {},
+			};
+			const records: unknown[] = [];
+			const running = applySeedRoots(target, [flat], {
+				tolerateApplied: false, signal: controller.signal, onRoot: (record) => records.push(record),
+			});
+			await reading;
+			controller.abort();
+			await expect(running).rejects.toMatchObject({ name: "AbortError" });
+			expect(records).toEqual([]);
+			expect(apply).not.toHaveBeenCalled();
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
 	it("leaves no unhandled rejection when the read aborts and rejects at once", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "sk-seed-"));
 		const unhandled: unknown[] = [];

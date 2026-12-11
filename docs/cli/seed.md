@@ -57,8 +57,10 @@ names the bundle, how many entities would be lost and the first few of them.
 
 Reading the entities needs the identity that published the module. If the
 check cannot run (another identity, or the read fails), `sk seed` refuses the
-root and says why; use `--replace` to seed without the check. `--dry-run`
-connects to nothing, so the check does not run there.
+root and says why; use `--replace` to seed without the check. A world URL with
+a path, such as `https://host/tenant/`, cannot be checked, so a root that names
+a bundle is refused there unless you pass `--replace`. `--dry-run` connects to
+nothing, so the check does not run there.
 
 The check has limits:
 

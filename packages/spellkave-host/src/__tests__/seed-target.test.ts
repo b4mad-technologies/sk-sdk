@@ -1,5 +1,17 @@
 import { snapshotDbFromRows, catalogueRefusal, type FixtureRow } from "@spellkave/world-client/testing";
 import { createPublisherSqlReader } from "@spellkave/world-client";
+const sqlStub = vi.hoisted(() => ({ on: false }));
+vi.mock("@spellkave/world-client", async (original) => {
+	const actual = await original<typeof import("@spellkave/world-client")>();
+	return {
+		...actual,
+		subscribeLiveManifestApplyWait: async () => {},
+		// The real reader unless a test turns the stub on; the port test counts its calls.
+		createPublisherSqlReader: vi.fn((args: Parameters<typeof actual.createPublisherSqlReader>[0]) =>
+			!sqlStub.on ? actual.createPublisherSqlReader(args)
+				: async () => Object.defineProperty([], "columns", { value: ["manifest_key", "bundle_id", "entity_id"] })),
+	};
+});
 import { describe, expect, it, vi } from "vitest";
 import { readAuthoredEntityKeys, type SeedSession, seedTargetFromSession } from "../world-manifest";
 import type { WorldBinding } from "../world-binding";
@@ -100,10 +112,13 @@ describe("readAuthoredEntityKeys", () => {
 	const answer = (rows: Record<string, unknown>[], columns = COLUMNS) =>
 		Object.defineProperty([...rows], "columns", { value: columns, enumerable: false }) as Record<string, unknown>[] & { columns: string[] };
 	const reply = (rows: Record<string, unknown>[], columns = COLUMNS) => () => async () => answer(rows, columns);
+	/** The read as the seed port makes it, on a world URL without a path. */
+	const readKeys = (world: WorldBinding, ids: string[], query: Parameters<typeof readAuthoredEntityKeys>[2], options: { url?: string; signal?: AbortSignal } = {}) =>
+		readAuthoredEntityKeys(world, ids, query, { url: "http://127.0.0.1:3000", ...options });
 
 	it("groups the publisher's authored keys by the asked bundles", async () => {
 		const sent: string[] = [];
-		const read = await readAuthoredEntityKeys(fakeWorld(true), ["one", "two", "new"], () => async (sql) => {
+		const read = await readKeys(fakeWorld(true), ["one", "two", "new"], () => async (sql) => {
 			sent.push(sql);
 			return answer([
 				{ manifest_key: "one:chest", bundle_id: "one", entity_id: 1n },
@@ -116,7 +131,7 @@ describe("readAuthoredEntityKeys", () => {
 	});
 
 	it("strips the row's own bundle id, which may contain ':'", async () => {
-		const read = await readAuthoredEntityKeys(fakeWorld(true), ["a:b"], reply([
+		const read = await readKeys(fakeWorld(true), ["a:b"], reply([
 			{ manifest_key: "a:b:chest", bundle_id: "a:b", entity_id: 1n },
 			{ manifest_key: "a:b:c", bundle_id: "a", entity_id: 2n },
 		]));
@@ -124,7 +139,7 @@ describe("readAuthoredEntityKeys", () => {
 	});
 
 	it("handles bundles named like object members", async () => {
-		const read = await readAuthoredEntityKeys(fakeWorld(true), ["__proto__"], reply([
+		const read = await readKeys(fakeWorld(true), ["__proto__"], reply([
 			{ manifest_key: "constructor:a", bundle_id: "constructor", entity_id: 1n },
 			{ manifest_key: "__proto__:b", bundle_id: "__proto__", entity_id: 2n },
 		]));
@@ -133,39 +148,99 @@ describe("readAuthoredEntityKeys", () => {
 
 	it("is unavailable without publisher access, on a failed read and on rows without the expected columns", async () => {
 		const never = () => { throw new Error("must not query"); };
-		expect(await readAuthoredEntityKeys(fakeWorld(false), ["one"], never))
+		expect(await readKeys(fakeWorld(false), ["one"], never))
 			.toEqual({ available: false, reason: "reading authored entities needs publisher access" });
 		const failing = () => async () => { throw new Error("publisher SQL refused: HTTP 403"); };
-		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], failing))
+		expect(await readKeys(fakeWorld(true), ["one"], failing))
 			.toEqual({ available: false, reason: "publisher SQL refused: HTTP 403" });
-		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], reply([{ key: "one:a" }], ["key"])))
+		expect(await readKeys(fakeWorld(true), ["one"], reply([{ key: "one:a" }], ["key"])))
 			.toMatchObject({ available: false });
-		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], reply([{ manifest_key: "other:a", bundle_id: "one" }])))
+		expect(await readKeys(fakeWorld(true), ["one"], reply([{ manifest_key: "other:a", bundle_id: "one" }])))
 			.toMatchObject({ available: false });
 	});
 
 	it("an empty successful read means nothing to lose", async () => {
-		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], reply([])))
+		expect(await readKeys(fakeWorld(true), ["one"], reply([])))
 			.toEqual({ available: true, keys: new Map([["one", []]]) });
 	});
 
 	it("is unavailable when an empty answer does not carry the expected columns", async () => {
-		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], reply([], ["wrong"])))
+		expect(await readKeys(fakeWorld(true), ["one"], reply([], ["wrong"])))
 			.toMatchObject({ available: false });
 		// A reader that does not report its schema cannot prove the shape either.
-		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], () => async () => []))
+		expect(await readKeys(fakeWorld(true), ["one"], () => async () => []))
 			.toMatchObject({ available: false });
 		// The real decoder: HTTP 200, one wrong column, zero rows.
 		const fetch = vi.fn().mockResolvedValue(new Response(
 			'[{"schema":{"elements":[{"name":{"some":"wrong"},"algebraic_type":{"String":[]}}]},"rows":[]}]', { status: 200 }));
 		const query = () => createPublisherSqlReader({ url: "http://node.test", db: "world", token: "t", fetch });
-		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], query)).toMatchObject({ available: false });
+		expect(await readKeys(fakeWorld(true), ["one"], query)).toMatchObject({ available: false });
 	});
 
 	it("rejects with the abort reason instead of reporting a failed read", async () => {
 		const controller = new AbortController();
 		const query = () => async () => { controller.abort(); throw new Error("fetch aborted"); };
-		await expect(readAuthoredEntityKeys(fakeWorld(true), ["one"], query, { signal: controller.signal }))
+		await expect(readKeys(fakeWorld(true), ["one"], query, { signal: controller.signal }))
 			.rejects.toMatchObject({ name: "AbortError" });
+	});
+
+	it("does not read when the world URL has a path prefix", async () => {
+		const query = vi.fn(reply([]));
+		for (const url of ["https://node.test/tenant/", "https://node.test/tenant"])
+			expect(await readKeys(fakeWorld(true), ["one"], query, { url }))
+				.toEqual({ available: false, reason: "the world URL has a path prefix; the entity check cannot be sure it reads the same world" });
+		expect(query).not.toHaveBeenCalled();
+		expect(await readKeys(fakeWorld(true), ["one"], query, { url: "wss://node.test/" })).toMatchObject({ available: true });
+		expect(query).toHaveBeenCalledOnce();
+	});
+
+	it("is unavailable when the answer names a column twice", async () => {
+		// The decoder keeps the last of two same-named fields, which would hide the first pair.
+		const columns = ["manifest_key", "bundle_id", "manifest_key", "bundle_id"];
+		expect(await readKeys(fakeWorld(true), ["demo"], reply([{ manifest_key: "other:chest", bundle_id: "other" }], columns)))
+			.toMatchObject({ available: false });
+		expect(await readKeys(fakeWorld(true), ["demo"], reply([], columns))).toMatchObject({ available: false });
+	});
+
+	it("stops waiting promptly when aborted while the SQL request is pending", async () => {
+		const controller = new AbortController();
+		let started!: () => void;
+		const pending = new Promise<void>((resolve) => { started = resolve; });
+		const query = () => () => { started(); return new Promise<never>(() => {}); };
+		const read = readKeys(fakeWorld(true), ["one"], query, { signal: controller.signal });
+		await pending;
+		controller.abort();
+		await expect(read).rejects.toMatchObject({ name: "AbortError" });
+	});
+});
+
+// Every way to build the port decides on the URL the read would actually use.
+describe("createWorldSeedPort entity read", () => {
+	function fakeWorld(url: string) {
+		return {
+			binding: { url, db: "world", identity: "a".repeat(64) }, generation: 1, signal: new AbortController().signal,
+			session: { readsAsPublisher: true, authenticatedToken: "token", conn: {} },
+			assertOpen: () => {}, run: <T>(work: () => Promise<T>) => work(), close: () => {},
+		} as unknown as WorldBinding;
+	}
+
+	it("reads on a root URL and refuses to read under a path prefix, also with one argument", async () => {
+		const { createWorldSeedPort } = await import("../world-manifest");
+		const reader = vi.mocked(createPublisherSqlReader);
+		reader.mockClear();
+		sqlStub.on = true;
+		// The canonical binding URL has lost the trailing slash of https://node.test/tenant/.
+		for (const [world, options] of [
+			[fakeWorld("https://node.test/tenant"), undefined],
+			[fakeWorld("https://node.test/tenant"), { url: "https://node.test/tenant/", token: "t" }],
+		] as const) {
+			const port = await createWorldSeedPort(world, options);
+			expect(await port.readAuthoredEntityKeys(["one"])).toMatchObject({ available: false });
+		}
+		expect(reader).not.toHaveBeenCalled();
+		const port = await createWorldSeedPort(fakeWorld("http://127.0.0.1:3000"));
+		expect(await port.readAuthoredEntityKeys(["one"])).toEqual({ available: true, keys: new Map([["one", []]]) });
+		expect(reader).toHaveBeenCalledOnce();
+		sqlStub.on = false;
 	});
 });

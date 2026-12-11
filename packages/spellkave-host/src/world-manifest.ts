@@ -72,35 +72,72 @@ function rowString(row: Record<string, unknown>, camel: string, snake: string): 
 	return typeof value === "string" ? value : undefined;
 }
 
+/** Settle with `work`, or reject with the signal's reason as soon as it aborts.
+ * Only the wait stops; the work itself keeps its own lifetime. */
+function untilAborted<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+	if (signal === undefined) return work;
+	return new Promise<T>((resolve, reject) => {
+		const abort = () => reject(signal.reason);
+		work.then(
+			(value) => { signal.removeEventListener("abort", abort); resolve(value); },
+			(error) => { signal.removeEventListener("abort", abort); reject(error); },
+		);
+		if (signal.aborted) abort();
+		else signal.addEventListener("abort", abort, { once: true });
+	});
+}
+
+/** Why the SQL read cannot be trusted to reach the connected world, if it cannot. */
+function pathPrefixReason(url: string): string | undefined {
+	let path: string;
+	try {
+		path = new URL(url.trim()).pathname;
+	} catch {
+		return "the world URL could not be read; the entity check cannot be sure it reads the same world";
+	}
+	return path === "" || path === "/"
+		? undefined
+		: "the world URL has a path prefix; the entity check cannot be sure it reads the same world";
+}
+
 /**
  * Read which authored entities (players, npcs, items) the world holds for each
  * asked bundle. The full mapping is publisher-only, so it is read with one
  * authenticated publisher SQL statement; the caller-filtered view may omit rows.
- * Any failure, including an answer whose schema lacks the `manifest_key` and
- * `bundle_id` columns (even with no rows), makes the read unavailable. Cancellation rejects with the signal's reason.
+ * `url` is the world URL the read would use: with a path prefix the SQL route may
+ * reach another world than the websocket, so nothing is read. Any failure, an
+ * answer whose schema lacks the `manifest_key` and `bundle_id` columns (even with
+ * no rows) or names a column twice makes the read unavailable. Cancellation rejects
+ * with the signal's reason and stops waiting for the HTTP request; the request
+ * itself ends with the world's lifetime or its own timeout.
  */
 export async function readAuthoredEntityKeys(
 	world: WorldBinding,
 	bundleIds: readonly string[],
 	query: () => SqlQuery,
-	options: { signal?: AbortSignal } = {},
+	options: { url: string; signal?: AbortSignal },
 ): Promise<AuthoredEntityKeysRead> {
-	options.signal?.throwIfAborted();
+	const { signal } = options;
+	signal?.throwIfAborted();
 	const keys = new Map<string, string[]>(bundleIds.map((id) => [id, []]));
 	if (bundleIds.length === 0) return { available: true, keys };
+	const prefix = pathPrefixReason(options.url);
+	if (prefix !== undefined) return { available: false, reason: prefix };
 	if (world.session.readsAsPublisher !== true)
 		return { available: false, reason: "reading authored entities needs publisher access" };
 	let rows: PublisherSqlAnswer;
 	try {
 		// ci-allow(raw-sql): publisher-only HTTP SQL, never a WebSocket subscription.
-		rows = await query()("SELECT * FROM raw_manifest_authored_entity");
+		rows = await untilAborted(Promise.resolve().then(() => query()("SELECT * FROM raw_manifest_authored_entity")), signal);
 	} catch (error) {
-		options.signal?.throwIfAborted();
+		signal?.throwIfAborted();
 		return { available: false, reason: error instanceof Error ? error.message : String(error) };
 	}
-	options.signal?.throwIfAborted();
+	signal?.throwIfAborted();
 	const shape = "the authored entity read did not return the expected manifest_key and bundle_id columns";
-	if (!Array.isArray(rows.columns) || !rows.columns.includes("manifest_key") || !rows.columns.includes("bundle_id"))
+	const columns = rows.columns;
+	if (!Array.isArray(columns) || new Set(columns).size !== columns.length
+		|| !columns.includes("manifest_key") || !columns.includes("bundle_id"))
 		return { available: false, reason: shape };
 	for (const row of rows) {
 		const manifestKey = rowString(row, "manifestKey", "manifest_key");
@@ -115,17 +152,17 @@ export async function readAuthoredEntityKeys(
 
 /** Whole-manifest apply over an actorless owner's guarded cache and update stream.
  * `url` is the address the connection was opened with and `token` its credential;
- * the authored-entity read sends its publisher SQL there. */
+ * the authored-entity read sends its publisher SQL there. Without `url` the
+ * binding's canonical URL is used, which has lost any trailing slash. */
 export async function createWorldSeedPort(world: WorldBinding, options: { url?: string; token?: string } = {}) {
 	await observeWorldManifestApply(world);
-	const query = () => createWorldPublisherSqlReader(world, {
-		url: options.url?.trim() ?? world.binding.url, db: world.binding.db, token: options.token ?? "",
-	});
+	const url = options.url ?? world.binding.url;
+	const query = () => createWorldPublisherSqlReader(world, { url, db: world.binding.db, token: options.token ?? "" });
 	return guardWorldPort(world, {
 		...seedTargetFromSession({
 			conn: world.session.conn, disconnect: () => world.close(),
 		}, createWorldManifestApplyPort(world)),
 		readAuthoredEntityKeys: (bundleIds: readonly string[], read: { signal?: AbortSignal } = {}) =>
-			readAuthoredEntityKeys(world, bundleIds, query, read),
+			readAuthoredEntityKeys(world, bundleIds, query, { url, ...read }),
 	});
 }

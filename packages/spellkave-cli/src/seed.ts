@@ -259,7 +259,14 @@ async function lossRefusal(
 	}
 	const { bundles, entities } = seedRootContents(manifest);
 	if (bundles.length === 0) return undefined;
-	const read = await untilAborted(target.readAuthoredEntityKeys(bundles, signal ? { signal } : {}), signal);
+	let read: AuthoredEntityKeysRead;
+	try {
+		read = await untilAborted(Promise.resolve().then(() => target.readAuthoredEntityKeys(bundles, signal ? { signal } : {})), signal);
+	} catch (error) {
+		// Cancellation stays cancellation; any other failed read is a refusal of this root.
+		signal?.throwIfAborted();
+		read = { available: false, reason: error instanceof Error ? error.message : String(error) };
+	}
 	signal?.throwIfAborted();
 	if (!read.available)
 		return { code: SEED_LOSS_CHECK_UNAVAILABLE,
@@ -349,7 +356,7 @@ export const SEED_USAGE =
 	"else the current context (`sk config view` shows which). The connection's identity needs the\n" +
 	"right to apply a world manifest; on a fresh local module that is the publishing identity.\n" +
 	"Reading the world's entities needs that publishing identity too; when the read cannot run,\n" +
-	"the root is refused.\n\n" +
+	"the root is refused. A world URL with a path (https://host/tenant/) cannot be checked.\n\n" +
 	"  --dry-run            read and flatten every root, report size and hash, connect to nothing;\n" +
 	"                       the entity check needs the world, so it does not run\n" +
 	"  --tolerate-applied   a root the world has already sealed counts as success\n" +

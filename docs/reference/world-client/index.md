@@ -3363,7 +3363,8 @@ interface ProvenanceWatermark {
 [Source](../../../packages/spellkave-world-client/src/publisher-sql.ts)
 
 Decoded rows of one statement. `columns` (not enumerable) names the statement's
-schema columns in order, so a caller can check the shape even when no row came back.
+schema columns in order, duplicates included, so a caller can check the shape even
+when no row came back.
 
 ```ts
 type PublisherSqlRows = Record<string, unknown>[] & {
@@ -4894,10 +4895,6 @@ function createManifestApplyLane(): ManifestApplyLane;
 [Source](../../../packages/spellkave-world-client/src/publisher-sql.ts)
 
 Publisher HTTP SQL reader; never registers WebSocket tables.
-The endpoint resolves `v1/database/<db>/sql` against the world URL the same way the
-client resolves its websocket `v1/database/<db>/subscribe`, so both reach one world:
-`https://host/tenant/` keeps its `/tenant/` prefix; like the websocket URL, a base
-without a trailing slash loses its last path segment.
 Wire contract (pinned 2.16.3): crates/client-api/src/routes/database.rs::sql
 returns Json<Vec<SqlStmtResult<ProductValue>>>; SqlStmtResult is in
 crates/client-api-messages/src/http.rs. SATS ser/impls.rs serializes

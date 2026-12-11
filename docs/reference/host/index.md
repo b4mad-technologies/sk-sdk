@@ -1358,7 +1358,8 @@ function createWorldPublisherSqlReader(world: WorldBinding, options: WorldTarget
 
 Whole-manifest apply over an actorless owner's guarded cache and update stream.
 `url` is the address the connection was opened with and `token` its credential;
-the authored-entity read sends its publisher SQL there.
+the authored-entity read sends its publisher SQL there. Without `url` the
+binding's canonical URL is used, which has lost any trailing slash.
 
 ```ts
 function createWorldSeedPort(world: WorldBinding, options?: {
@@ -1516,11 +1517,16 @@ function openWorldBinding(target: WorldTarget, deps: WorldBindingDeps): Promise<
 Read which authored entities (players, npcs, items) the world holds for each
 asked bundle. The full mapping is publisher-only, so it is read with one
 authenticated publisher SQL statement; the caller-filtered view may omit rows.
-Any failure, including an answer whose schema lacks the `manifest_key` and
-`bundle_id` columns (even with no rows), makes the read unavailable. Cancellation rejects with the signal's reason.
+`url` is the world URL the read would use: with a path prefix the SQL route may
+reach another world than the websocket, so nothing is read. Any failure, an
+answer whose schema lacks the `manifest_key` and `bundle_id` columns (even with
+no rows) or names a column twice makes the read unavailable. Cancellation rejects
+with the signal's reason and stops waiting for the HTTP request; the request
+itself ends with the world's lifetime or its own timeout.
 
 ```ts
-function readAuthoredEntityKeys(world: WorldBinding, bundleIds: readonly string[], query: () => SqlQuery, options?: {
+function readAuthoredEntityKeys(world: WorldBinding, bundleIds: readonly string[], query: () => SqlQuery, options: {
+    url: string;
     signal?: AbortSignal;
 }): Promise<AuthoredEntityKeysRead>;
 ```

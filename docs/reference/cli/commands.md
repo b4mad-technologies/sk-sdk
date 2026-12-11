@@ -878,7 +878,7 @@ The world is the author connection: --profile <name>, else SPELLKAVE_URL and SPE
 else the current context (`sk config view` shows which). The connection's identity needs the
 right to apply a world manifest; on a fresh local module that is the publishing identity.
 Reading the world's entities needs that publishing identity too; when the read cannot run,
-the root is refused.
+the root is refused. A world URL with a path (https://host/tenant/) cannot be checked.
 
   --dry-run            read and flatten every root, report size and hash, connect to nothing;
                        the entity check needs the world, so it does not run

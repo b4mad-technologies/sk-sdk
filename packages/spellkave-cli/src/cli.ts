@@ -2420,12 +2420,16 @@ const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOpe
 				io.record({ kind: "seed_result", ok: result.ok, db: result.db, roots: result.total,
 					applied: result.roots.filter(root => root.status === "applied").length,
 					already_applied: result.roots.filter(root => root.status === "already_applied").length });
+				// A rerun meets the roots this run already sealed; only --tolerate-applied lets it pass them.
+				const sealed = result.roots.some(root => root.status === "applied" || root.status === "already_applied");
+				const tolerate = sealed ? " --tolerate-applied" : "";
 				if (!result.ok && result.roots.some(root => root.code === SEED_LOSS_CHECK_UNAVAILABLE))
-					io.hint("Next:\n  sk could not read the world's entities as the publisher; connect with the publishing identity and rerun\n" +
-						"  sk seed <roots...> --replace — skip the check and seed anyway");
+					io.hint("Next:\n  sk could not read the world's entities as the publisher; connect with the publishing identity and rerun" +
+						(sealed ? " with --tolerate-applied" : "") + "\n" +
+						`  sk seed <roots...>${tolerate} --replace — skip the check and seed anyway`);
 				else if (!result.ok && result.roots.some(root => root.code === SEED_ENTITIES_MISSING))
-					io.hint("Next:\n  add the listed entities to the root, then rerun with --tolerate-applied\n" +
-						"  sk seed <roots...> --tolerate-applied --replace — seed anyway and delete what the root does not list");
+					io.hint("Next:\n  add the listed entities to the root, then rerun" + (sealed ? " with --tolerate-applied" : "") + "\n" +
+						`  sk seed <roots...>${tolerate} --replace — seed anyway and delete what the root does not list`);
 				else if (!result.ok) io.hint("Next:\n  sk validate <root> --bundle --dep <dependency>... — check the refused root offline\n" +
 					"  sk seed <roots...> --tolerate-applied — rerun after a fix; sealed roots are skipped");
 			};
