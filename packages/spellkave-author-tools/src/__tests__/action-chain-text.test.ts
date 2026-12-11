@@ -247,6 +247,33 @@ describe("spellkave_define_action_verb writes what its text states", () => {
 		expect(answer).toMatchObject({ replaced_required_capability: "w/trigger/plate", replaced_affordance_capability_id: "w/bear" });
 	});
 
+	it("reports only gates an apply would replace: not an include's or a dependency's row", async () => {
+		const held: Record<string, Record<string, unknown>[]> = {
+			action_definitions: [{ action_id: "w/maul", bundle_id: "w", required_capability: "w/trigger/plate" }],
+			affordance_templates: [{ template_id: "w/maul/affordance", bundle_id: "w", capability_id: "w/bear" }],
+		};
+		const { call } = setup({
+			kind: "local",
+			lookup: (kind) => held[kind] ?? [],
+			ownRows: () => [],
+			resolveRef: () => false,
+			applyBatch: async () => ({ ok: true }),
+		});
+		const answer = await call("spellkave_define_action_verb", { ...verb, id: "maul" });
+		expect(answer).not.toHaveProperty("replaced_required_capability");
+		expect(answer).not.toHaveProperty("replaced_affordance_capability_id");
+	});
+
+	it("answers ok false with a detail when the target cannot be read at all", async () => {
+		const unreadable = () => {
+			throw new Error("target offline");
+		};
+		const { call } = setup({ kind: "live", lookup: unreadable, resolveRef: unreadable, applyBatch: unreadable });
+		const answer = (await call("spellkave_define_action_verb", { ...verb, id: "maul" })) as Details & { detail?: string };
+		expect(answer.ok).toBe(false);
+		expect(answer.detail).toContain("the target could not be read, so nothing was saved: target offline");
+	});
+
 	it("no_capability_gate writes the affordance without a gate while the action keeps its capability", async () => {
 		const { call, rows } = setup();
 		await call("spellkave_define_capability", capability);

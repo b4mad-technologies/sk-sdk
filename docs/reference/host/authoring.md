@@ -540,6 +540,11 @@ interface AuthorTarget {
     resolveRef(rowKind: string, id: string): boolean;
     lookup(rowKind: string, filter?: AuthorTargetLookupFilter): ManifestRow[];
     applyBatch(toml: string): Promise<AuthorTargetApplyResult>;
+    /**
+     * Rows of `rowKind` an apply replaces in place: a local target's root file rows. Rows outside
+     * it, such as an include's or a dependency's, are not replaced. Absent: every lookup row is.
+     */
+    ownRows?(rowKind: string): ManifestRow[];
     /** Local file edit, including staged rows that would otherwise resurrect the entity. */
     removeEntity?(entityKey: string, workspace: {
         readToml(): string | null;

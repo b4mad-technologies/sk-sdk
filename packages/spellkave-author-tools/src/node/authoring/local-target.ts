@@ -447,6 +447,9 @@ export function createLocalAuthorTarget(
 				? rows
 				: rows.filter((row) => row.bundle_id === filter.bundle);
 		},
+		ownRows(rowKind) {
+			return rowsOfKind(ownManifest(), rowKind);
+		},
 		async removeEntity(entityKey, workspace) {
 			const beforeRoot = filesystem.exists(rootPath) ? filesystem.readText(rootPath) : null;
 			const beforeScratch = workspace.readToml();

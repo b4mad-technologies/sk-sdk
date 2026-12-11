@@ -1314,10 +1314,37 @@ function commitOrReport(
 	// target, behavior is BYTE-IDENTICAL to before this change: closed-world,
 	// standalone, honest fatal — offline single-file authoring stays exactly
 	// as strict as today.
-	const target = resolveAuthorTarget(context.target);
-	assertLiveScaffoldPrerequisites(manifest, target);
-	assertModifierTargetAdmission(manifest, target, toolName);
-	const diagnostics = validateScratchAgainstTarget(manifest, target, toml);
+	const resolved = resolveAuthorTarget(context.target);
+	// A target that cannot be read is a structured refusal, not a thrown error; the checks'
+	// own refusals still throw.
+	let unreadable: unknown;
+	const read = <T>(fn: () => T): T => {
+		try {
+			return fn();
+		} catch (error) {
+			unreadable = error;
+			throw error;
+		}
+	};
+	const target: AuthorTarget | undefined =
+		resolved === undefined
+			? undefined
+			: {
+					...resolved,
+					kind: resolved.kind,
+					lookup: (kind, filter) => read(() => resolved.lookup(kind, filter)),
+					resolveRef: (kind, id) => read(() => resolved.resolveRef(kind, id)),
+				};
+	let diagnostics: Diagnostic[];
+	try {
+		assertLiveScaffoldPrerequisites(manifest, target);
+		assertModifierTargetAdmission(manifest, target, toolName);
+		diagnostics = validateScratchAgainstTarget(manifest, target, toml);
+	} catch (error) {
+		if (unreadable === undefined) throw error;
+		const detail = `${toolName}: the target could not be read, so nothing was saved: ${unreadable instanceof Error ? unreadable.message : String(unreadable)}`;
+		return { content: [{ type: "text", text: detail }], details: { ok: false, detail } as VerbResult };
+	}
 	// A target's own already-committed content may carry pre-existing, accepted
 	// WARNINGS (the SAME "empirically confirmed... every one of them" posture
 	// `spellkave_write_rows`'s own `blockOn: "fatal"` doc comment names for
@@ -6228,12 +6255,13 @@ export const defineActionVerbToolDef = defineTool({
 			(spendsChannelPlacement === "affordance" || spendsChannelPlacement === "both");
 
 		// A repeat call rewrites both gates; the answer names each earlier one it changed, from
-		// the scratch row or else the target's, when the target can be read.
+		// the scratch row or else a target row an apply replaces (not an include's or a
+		// dependency's), when the target can be read.
 		const earlier = (kind: string, key: string, id: string, field: string): unknown => {
 			const own = stringRows(manifest, kind).find((r) => r[key] === id);
 			if (own !== undefined) return own[field];
 			try {
-				return target?.lookup(kind).find((r) => r[key] === id)?.[field];
+				return (target?.ownRows?.(kind) ?? target?.lookup(kind))?.find((r) => r[key] === id)?.[field];
 			} catch {
 				return undefined;
 			}
