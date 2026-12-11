@@ -1084,7 +1084,7 @@ const removeEntityToolDef = defineTool<
 			return authoringToolResult({
 				ok: false,
 				detail:
-					"remove_entity requires an active local target (--target); no world or file changes were sent.",
+					"spellkave_remove_entity needs an active local target; no world or file changes were sent.",
 			});
 		const result = await target.removeEntity(params.entity_key, context.workspace);
 		return authoringToolResult({

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_set_movement_default",
 	"label": "Set Movement Default",
-	"description": "Author a bundle- or graph-scoped default traversal mode (ADR-0101) — the primitive that makes ordinary walking need ZERO per-edge place_edge_affordance rows (A-1). Validates affordance_template_id (and place_graph_id, when given) both already resolve, then upserts by (bundle_id, place_graph_id, mode_id, affordance_template_id) — re-authoring the SAME scope+mode+template REPLACES bindings_json; a second template in the same scope+mode is a sibling row (AND-join); a distinct mode_id is a third alternative (OR, cheapest-mode charges).",
+	"description": "Write one movement_defaults row: the affordance template that the bundle's edges, or with `place_graph_id` one graph's edges, use unless an edge's inherit_movement_default is false, so ordinary walking needs no per-edge rows (spellkave_docs doc=patterns/bundle-movement-default); for single edges use spellkave_bind_edge_affordance. The template and a given graph must exist in the scratch workspace, the live world or the active target. A repeat call with the same bundle, place_graph_id, mode_id and template replaces bindings_json, another template or mode_id adds a row; how they combine: spellkave_docs doc=running-an-authored-act section='Movement defaults'. On success the answer names `bundle`, `place_graph_id`, `mode_id`, `affordance_template_id` and `bindings_json`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -14,31 +14,25 @@
 			},
 			"place_graph_id": {
 				"type": "string",
-				"description": "movement_defaults.place_graph_id (default \"\" — bundle scope, applies to every edge in the bundle with no closer graph default). Set to scope this default to ONE place_graph instead (must already exist in workspace/live/target) — a graph-scoped default beats a bundle-scoped one for edges in that graph (D-2: edge > graph > bundle)."
+				"description": "Place graph the default applies to, e.g. 'tb/hamlet'; default '' for the bundle's edges. For that graph's edges a graph default wins over the bundle default."
 			},
 			"mode_id": {
 				"type": "string",
-				"description": "movement_defaults.mode_id (default \"\" — the implicit default mode, same open author-chosen vocabulary as spellkave_bind_edge_affordance's mode_id, e.g. \"fly\"). Rows sharing one (scope, mode_id) AND-join; a distinct mode_id under the same scope is an alternative the kernel OR-picks the cheapest passing one from."
+				"description": "Traversal mode of the row, an id you choose, e.g. 'fly'; default '' (the default mode)."
 			},
 			"affordance_template_id": {
 				"type": "string",
-				"description": "movement_defaults.affordance_template_id — must already resolve to an authored affordance_templates row (workspace, live, or the active target); this call does not auto-create it."
+				"description": "Affordance template id, e.g. 'srd/affordance/step'; it must already exist, the call never creates it."
 			},
 			"bindings_json": {
 				"type": "string",
-				"description": "movement_defaults.bindings_json (default \"\"). e.g. '{\"movement_reach_resource\":\"srd/speed-walk\",\"long_running_move_session\":\"srd/long_running_move\"}' for srd Step."
+				"description": "Binding JSON stored on the row, e.g. '{\"movement_reach_resource\":\"srd/speed-walk\",\"long_running_move_session\":\"srd/long_running_move\"}'; default ''."
 			}
 		},
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
-	"promptSnippet": "Author a bundle/graph-wide default traversal mode (no per-edge rows needed)",
-	"promptGuidelines": [
-		"Author ONE bundle-scoped default (omit place_graph_id) up front for ordinary walking — every edge inherits it unless its own inherit_movement_default is false.",
-		"place_graph_id scopes to one graph and wins over a bundle default there (edge > graph > bundle).",
-		"mode_id groups AND-joined rows in one mode; give a fly/swim alternative its own mode_id so the kernel treats it as an OR-alternative, not a conflicting AND-join.",
-		"Idempotent: re-calling with the same (bundle, place_graph_id, mode_id, affordance_template_id) replaces bindings_json in place."
-	],
+	"promptSnippet": "Set the default movement affordance of a bundle's or graph's edges",
 	"roles": [
 		"AUTHOR"
 	],

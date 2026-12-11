@@ -918,66 +918,77 @@ send the changed rows of the SRD root to the current context's world
 ### `sk spellkave_attach_map_layer`
 
 ```text
-Author a [[map_layers]] backdrop pointer for a place_graph. Does NOT vendor the image — asset_path resolves at map_graph time via SPELLKAVE_MAP_ASSETS_ROOT/<asset_module> or FVTT_DATA_ROOT. The caller names asset_module, source_kind and posture; nothing is assumed. Optionally stamps provenance metadata on the graph. When the file is present, image_width/height are filled from PNG IHDR if unset.
+Write a map_layers row that points a place graph in the scratch workspace at a backdrop image, and by default a provenance.source attachment on the graph; the image is not copied and need not exist yet. spellkave_map_graph with `graph` draws the layer when it finds the file (spellkave_docs doc=place-graph-occupancy), reading layers from the scratch workspace whatever its `source`. A repeat call with the same map_layer_id replaces the layer but adds a second provenance attachment, so pass provenance false then. On success the answer names `bundle`, `map_layer_id`, `place_graph_id`, `asset_module`, `asset_path`, `image_width_px` and `image_height_px`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --place-graph-id <string>  (required)
-      place_graph this backdrop belongs to.
+      Place graph in the scratch workspace that the image belongs to, e.g. 'kavemouth/hamlet'.
   --asset-path <string>  (required)
-      Relative path under the asset module, e.g. "maps/hamlet.jpg".
+      Path of the image in the asset module, e.g. "maps/hamlet.jpg".
   --asset-module <string>  (required)
-      Asset module id: the folder that holds the image. Resolves SPELLKAVE_MAP_ASSETS_ROOT/<module> and FVTT_DATA_ROOT/<module>. No default.
+      Folder that holds the image, e.g. "kavemouth-maps". No default; a blank value is refused.
   --display-name <string>
+      Layer name; default the graph id's last segment in title case.
   --map-layer-id <string>
-      Defaults to <place_graph_id>/backdrop.
+      Layer id; default '<place_graph_id>/backdrop'.
   --posture <string>  (required)
-      License posture stamp of the image, e.g. "cc-by-4.0" or "proprietary". No default.
+      Licence of the image, e.g. "cc-by-4.0" or "proprietary". No default; a blank value is refused.
   --source-kind <string>  (required)
-      Where the image comes from, e.g. "first-party" or a named map source. No default.
+      Where the image comes from, e.g. "first-party" or a named map source. No default; a blank value is refused.
   --grid-size-px <number>
+      Pixels per grid square in the image, e.g. 140; default 0.
   --grid-distance-m <number>
+      Metres per grid square; default 1.524 (5 feet).
   --image-width-px <number>
+      Image width in pixels. When this or image_height_px is not above 0, both are read from a PNG found at the asset path, else stay 0.
   --image-height-px <number>
+      Image height in pixels; see image_width_px.
   --local-width-cells <number>
+      Image width in grid squares; default image_width_px / grid_size_px when both are above 0, else 0.
   --local-height-cells <number>
+      Image height in grid squares; default derived like local_width_cells.
   --image-origin-x <number>
+      Offset of the image's corner along x, in grid squares; default 0.
   --image-origin-y <number>
+      Offset of the image's corner along y, in grid squares; default 0.
   --rotation-deg <number>
+      Rotation of the image in degrees; default 0.
   --state <string>
-      aligned | provisional | unmatched | template (default "template").
+      Alignment state: 'aligned', 'provisional', 'unmatched' or 'template' (default).
   --provenance
+      Default true: also write a provenance.source attachment on the graph from map_id, asset_path, asset_module, posture, license_url and source_url, and the namespace row when missing.
   --map-id <string>
-      Catalog map id for provenance payload.
+      Catalog map id, stored in the provenance attachment; default ''.
   --license-url <string>
-      License text URL for the provenance payload. No default.
+      URL of the licence text, stored in the provenance attachment; default ''.
   --source-url <string>
-      Source page URL for the provenance payload. No default.
+      URL of the source page, stored in the provenance attachment; default ''.
 ```
 
 ### `sk spellkave_author_place`
 
 ```text
-Author one place graph in the scratch workspace, or set only the origin of one already there. With nodes and edges (edges [] for none), the call writes the graph row, one place_nodes row per node and one directed place_edges row per [from, to] pair, and adds a [[bundles]] header for the bundle when the scratch workspace has none. Nodes take x/y, or all get an automatic layout when any lacks them, and an optional elevation; substrate defaults to outdoor, so pass 'indoor' for buildings. The top-level description is the graph's text; nodes[].description, a node's arrival prose. With place_graph_id and origin_cell_res10, the call changes only that graph's origin cells.
+Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed place_edges row '<from>-><to>' per pair, plus a header for the bundle when the scratch workspace lacks one; with `place_graph_id` and `origin_cell_res10` alone, only that graph's origin. Link existing nodes, also across graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, `place_graph_id`, `layout` (each node's position) and `edges`, or with `place_graph_id` the three origin cells. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --substrate <string>
-      substrate_id for the graph and every node (core: outdoor | indoor | tactical). Default 'outdoor'. Houses/interiors should use 'indoor'.
+      Substrate id of the graph and every node, e.g. 'indoor' for a building; default 'outdoor'.
   --parent-graph-id <string>
-      Composition parent place_graph_id (ADR-0029 / Item 25). Empty/omit = root. Nested outdoor graphs project into the parent frame on the world map.
+      Id of the place graph this one is nested in, e.g. 'kavemouth/hamlet'; omit for a root graph.
   --origin-cell-res10 <string>
       Resolution-10 H3 cell of the graph's origin, decimal (e.g. '622051492129996799') or hex; the resolution-7 and -4 cells are derived. Set it only on a root outdoor graph; the call checks neither. A call with nodes rewrites the graph row: without this field, or with '0', the origin becomes 0. To set only an existing graph's origin, use place_graph_id.
   --place-graph-id <string>
       Id of a place graph in the scratch workspace, e.g. 'aoe_blast/arena', whose origin alone to set: with origin_cell_res10 and bundle only, the call changes that row's three origin cells and writes no other row, not even a bundle header. It refuses an unknown id, a graph of another bundle, a blank or '0' origin, and a scratch workspace without that bundle's header.
   --bearing <number>
-      Clockwise rotation degrees relative to parent/world frame (ADR-0029). Default 0.
+      Clockwise rotation of the graph in degrees against its parent or the world; default 0.
   --metres-per-unit <number>
-      Graph unit → metres (ADR-0029). Default 1. Outdoor world maps often use >1.
+      Metres per graph unit, e.g. 5; default 1.
   --display-name <string>
-      place_graph display_name; default title-cased graph local id.
+      Graph name; default the graph id's last segment in title case.
   --nodes <json>
       One or more place nodes sharing one place graph path, the graph id; the first becomes the graph's anchor_node_id. Required unless place_graph_id is given.
       Structured — pass JSON, or supply the whole payload with --json.
@@ -985,48 +996,48 @@ Flags:
       [from_node_id, to_node_id] pairs with both ends in `nodes`; required with nodes, [] for none.
       Structured — pass JSON, or supply the whole payload with --json.
   --description <string>
-      Sets the generated place_graph's own `description` column (#1968 — a first-class, never load-bearing authoring field, not a metadata_attachments row).
+      Text of the graph, e.g. 'A walled hamlet.'; omitted, the graph has none.
 ```
 
 ### `sk spellkave_bind_actor`
 
 ```text
-#1968 verb-UX round 6: bind an already-placed actor's identity (actor_identities, upsert-by-entity_key) and, optionally, grant it one or more capabilities (actor_capabilities) in a single call — folds the genesis-window self-grant idiom (an identity bind + a `frontier.apply_manifest` grant, the `srd/regdar`/`phandelver/hero` pattern every ad-hoc live-authored actor bundle needs post-core/player-retirement) from 2 spellkave_write_rows calls into 1. `entity_key` must already carry an actor_spatial_locations row (workspace, live, or the active target) — place it first via spellkave_place (mirrors spellkave_define_behavior's own `grant_to` precondition). #1968 workspace idempotency: re-authoring the SAME entity_key's identity bind REPLACES it (never duplicates — the server itself upserts on (actor_id, identity), and every corpus fixture binds one entity_key to exactly one identity); each capabilities[] grant upserts by (actor_entity_key, capability_id, source), mirroring add-capability-grant.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary' (spellkave_docs doc=actor-identity-bindings); to grant without binding use spellkave_write_rows with kind 'actor_capabilities', and for frontier.* capabilities spellkave_grant_role. A repeat call replaces the actor's identity row and each grant with the same capability_id and source, and keeps its other grants. On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --entity-key <string>  (required)
-      entity_key of an already-placed actor (e.g. via spellkave_place) — must already carry an actor_spatial_locations row (workspace, live, or the active target); this call does not place one.
+      Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'.
   --identity <string>
-      actor_identities.identity. Default '$sender' resolves to whoever submits the applying delta. Pass a concrete identity hex string only when binding to a KNOWN, fixed identity instead.
+      Login identity as hex; default '$sender', the identity that applies the rows.
   --role <primary|co-pilot>
-      actor_identities.role: the seat kind, 'primary' (default) or 'co-pilot'. World epoch 3 refuses any other value (MF-VAL-397), including the former 'dm'. A co-pilot binding is the kind r_offer_control grants; releasing the primary binding removes it. Visibility and write authority come from the capability grant alone.
+      Seat kind of the binding, default 'primary'.
   --capabilities <json>
-      actor_capabilities grants issued to the SAME entity_key, alongside the identity bind. Default `[]` (identity-only bind — no grant). Ordinary capability rows are supported; frontier.* capability requests are refused with a pointer to spellkave_grant_role.
+      Capabilities to grant the actor, one actor_capabilities row each; default none.
       Structured — pass JSON, or supply the whole payload with --json.
 ```
 
 ### `sk spellkave_bind_edge_affordance`
 
 ```text
-Attach a place_edge_affordance to an edge that ALREADY exists (author it first via spellkave_link_places / spellkave_author_place) — closes the write_rows-only gap where a raw place_edge_affordance write validated nothing against edge_key. Derives edge_key(s) exactly as spellkave_link_places does (from->to), validates the edge AND the affordance_template_id both already resolve (workspace, live, or the active target), then upserts by (edge_key, affordance_template_id, mode_id) — re-authoring the SAME triple REPLACES bindings_json rather than duplicating (mirrors the Rust add-place-edge-affordance patch op; ADR-0101 widened the key with mode_id). Optionally also REPLACES the edge's own inherit_movement_default flag (requires the edge already authored in THIS workspace).
+Give existing place edges an affordance template of their own, one place_edge_affordance row per direction (both by default); for every edge of a bundle or graph use spellkave_set_movement_default, and create edges with spellkave_link_places or spellkave_author_place. The edges and the template must exist in the scratch workspace, the live world or the active target; the call adds no bundle header. A repeat call with the same edge, template and mode_id replaces bindings_json, another template or mode_id adds a row; how rows, modes and defaults combine: spellkave_docs doc=running-an-authored-act section='Movement defaults'. On success the answer names `edge_keys`, `affordance_template_id`, `bindings_json`, `mode_id`, `bidirectional` and `inherit_movement_default` (null when not given). Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --from <string>  (required)
-      place_edges.from_node_id of an edge that ALREADY exists (workspace, live, or the active target) — this call never creates one. Author it first via spellkave_link_places / spellkave_author_place.
+      Node id where the edge starts, e.g. 'tb/out/pad'; the edge '<from>-><to>' must already exist.
   --to <string>  (required)
-      place_edges.to_node_id of the same already-existing edge.
+      Node id where the edge ends; with `bidirectional` the edge '<to>-><from>' must exist too.
   --affordance-template-id <string>  (required)
-      place_edge_affordance.affordance_template_id — must already resolve to an authored affordance_templates row (workspace, live, or the active target); this call does not auto-create it.
+      Affordance template id, e.g. 'srd/affordance/step'; it must already exist, the call never creates it.
   --bindings-json <string>
-      place_edge_affordance.bindings_json (default ""). e.g. '{"movement_reach_resource":"srd/speed-walk"}' for srd Step.
+      Binding JSON stored on the row, e.g. '{"movement_reach_resource":"srd/speed-walk"}'; default ''.
   --mode-id <string>
-      place_edge_affordance.mode_id (ADR-0101 D-1, default "" — the implicit default mode). An open author-chosen id (e.g. "fly", "swim") — rows sharing one (edge_key, mode_id) AND-join (all must pass); distinct mode_ids on the SAME edge OR (the cheapest passing mode charges and supplies the long-running-move session). Upserts by (edge_key, affordance_template_id, mode_id) — the SAME template under two different mode_ids on one edge is a sibling row, not a replace.
+      Traversal mode of the row, an id you choose, e.g. 'fly'; default '' (the default mode). One template under two mode_ids on one edge gets a warning.
   --bidirectional
-      Attach to both from->to and to->from edges (default true) — mirrors spellkave_link_places' own default. Both edges must already exist when true. Pass false to bind only the from->to direction.
+      Default true: bind both '<from>-><to>' and '<to>-><from>'; false binds only the first.
   --inherit-movement-default
-      place_edges.inherit_movement_default (ADR-0101 D-1, schema default true) — REPLACES the flag on every already-existing edge this call targets (from->to, and to->from too when bidirectional). false means the edge owns its FULL mode set from its own place_edge_affordance rows alone (the fly-only-chasm idiom); true (or omitting this param) leaves/restores the resolved bundle/graph movement_default in play. Requires the edge to already be an authored [[place_edges]] row IN THIS WORKSPACE (not just live/target) — this is a whole-row re-author under the hood, so it needs the edge's other columns already in hand to avoid silently dropping them.
+      Also set the edges' inherit_movement_default: false keeps the bundle and graph movement default off them, true lets it apply. Only for edges in the scratch workspace; a later spellkave_link_places or spellkave_author_place call that writes the edge resets it to true.
 ```
 
 ### `sk spellkave_can_i`
@@ -1099,7 +1110,7 @@ Flags:
   --resumable
       Stored on the action, default false; spellkave_docs doc=long-running-actions explains how true credits an interrupted session's progress to the next one.
   --self-eligible
-      true lets the acting actor target itself; default false. On a reaction it also makes the actor a candidate reactor, and the success consequence then needs a ModifyResource budget or the action a `spends_channel` (MF-VAL-263; spellkave_docs doc=repairs/self-eligible-reaction-budget).
+      true lets the acting actor target itself; default false. On a reaction it also makes the actor a candidate reactor, and the success consequence then needs a ModifyResource budget or the action a `spends_channel` (MF-VAL-263; spellkave_docs doc=self-eligible-reaction-budget).
   --self-only
       true refuses every target but the acting actor; default false. Set `self_eligible` too: the SDK's NPC brain lets an actor target itself only with `self_eligible`.
   --spends-channel <string>
@@ -1159,7 +1170,7 @@ Flags:
   --session-def-id <string>
       Session definition id, required when `cost_time_ms` is above 5000 (MF-VAL-395); write it with spellkave_define_session. Default ''.
   --self-eligible
-      true lets the acting actor target itself; default false. On a reaction it also makes the actor a candidate reactor, and the success consequence then needs a ModifyResource budget or the action a `spends_channel` (MF-VAL-263; spellkave_docs doc=repairs/self-eligible-reaction-budget).
+      true lets the acting actor target itself; default false. On a reaction it also makes the actor a candidate reactor, and the success consequence then needs a ModifyResource budget or the action a `spends_channel` (MF-VAL-263; spellkave_docs doc=self-eligible-reaction-budget).
   --self-only
       true refuses every target but the acting actor; default false. Set `self_eligible` too: the SDK's NPC brain lets an actor target itself only with `self_eligible`.
   --spends-channel <string>
@@ -1693,17 +1704,17 @@ force the complete tool-reference body
 ### `sk spellkave_equip_item`
 
 ```text
-equip an already-placed, already-stowed item into a named equipment slot on an actor (actor_equipment_slots, upsert-by-(actor_entity_key, slot_id)) — folds the 'give the hero a starter weapon' idiom's raw actor_equipment_slots write into one checked call. `slot_id` existence and `item_entity_key`'s existence/placeability are enforced by the SAME validator the linter and manifest admission use (no bespoke re-check here); THIS call's own precondition is the one thing only it can see across separate tool calls — a slot already occupied by a DIFFERENT item is a hard rejection (matches the runtime EquipItem affordance's SlotAlreadyOccupied check), while re-equipping the SAME item into the SAME slot is idempotent.
+Put an item that an actor holds into one of its equipment slots: one actor_equipment_slots row. Stow the item on the actor first with spellkave_stow_item. The call refuses a slot that holds another item in the scratch workspace or the active target; equipping the same item into the same slot again replaces the row. On success the answer names `bundle`, `actor_entity_key`, `item_entity_key` and `slot_id`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
-      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
+      Bundle whose header the call adds when the scratch workspace has none; the actor_equipment_slots row has no bundle. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --actor-entity-key <string>  (required)
-      actor_equipment_slots.actor_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place.
+      Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'.
   --item-entity-key <string>  (required)
-      actor_equipment_slots.item_key — an already-authored entities row that entity_containment already places inside actor_entity_key (stow it first via spellkave_stow_item).
+      Key of an item the actor holds, e.g. 'aoe_blast/lever': an entities row and a containment row in the actor, both in the scratch workspace or the active target (spellkave_stow_item).
   --slot-id <string>  (required)
-      actor_equipment_slots.slot_id — must already resolve to an authored equipment_slot_definitions row.
+      Equipment slot id, e.g. 'aoe_blast/slot/main_hand'; validation refuses a slot without an equipment_slot_definitions row (MF-VAL-319).
 ```
 
 ### `sk spellkave_eval`
@@ -2015,11 +2026,11 @@ Flags:
 ### `sk spellkave_remove_entity`
 
 ```text
-Remove a placed entity and its dependent instance rows from the active local root file, and clean matching staged scratch rows so a later flush cannot recreate it. Requires a local target; live targets are refused. Root headers, definitions and unrelated rows remain. Include-owned rows and surviving containment/ownership references are refused with recovery guidance before writes. Reports removed row counts. Does not change the running world: use diff/apply with prune separately.
+Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment and entity metadata, from the local target's root manifest file and from the scratch workspace, so a later apply cannot write it back. It needs an active local target and refuses otherwise; it never writes to a live world, where the entity stays until spellkave_applyset_apply with `prune` retracts it. Definitions, bundle headers and other rows stay; it refuses, writing nothing, when an include file holds or names the entity or another row still refers to it, such as an item stored inside it. There is no undo: the rows are deleted from the file. On success the answer counts the deleted rows per kind in `removed.root` and `removed.workspace`.
 
 Flags:
   --entity-key <string>  (required)
-      Exact authored key of the placed entity to remove from the local root and staged scratch, e.g. my_adventure/torch. This edits files only; preview and apply world pruning separately.
+      Exact key of the placed entity, e.g. 'my_adventure/torch'.
 ```
 
 ### `sk spellkave_render_scene`
@@ -2082,19 +2093,19 @@ Flags:
 ### `sk spellkave_set_movement_default`
 
 ```text
-Author a bundle- or graph-scoped default traversal mode (ADR-0101) — the primitive that makes ordinary walking need ZERO per-edge place_edge_affordance rows (A-1). Validates affordance_template_id (and place_graph_id, when given) both already resolve, then upserts by (bundle_id, place_graph_id, mode_id, affordance_template_id) — re-authoring the SAME scope+mode+template REPLACES bindings_json; a second template in the same scope+mode is a sibling row (AND-join); a distinct mode_id is a third alternative (OR, cheapest-mode charges).
+Write one movement_defaults row: the affordance template that the bundle's edges, or with `place_graph_id` one graph's edges, use unless an edge's inherit_movement_default is false, so ordinary walking needs no per-edge rows (spellkave_docs doc=patterns/bundle-movement-default); for single edges use spellkave_bind_edge_affordance. The template and a given graph must exist in the scratch workspace, the live world or the active target. A repeat call with the same bundle, place_graph_id, mode_id and template replaces bindings_json, another template or mode_id adds a row; how they combine: spellkave_docs doc=running-an-authored-act section='Movement defaults'. On success the answer names `bundle`, `place_graph_id`, `mode_id`, `affordance_template_id` and `bindings_json`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --place-graph-id <string>
-      movement_defaults.place_graph_id (default "" — bundle scope, applies to every edge in the bundle with no closer graph default). Set to scope this default to ONE place_graph instead (must already exist in workspace/live/target) — a graph-scoped default beats a bundle-scoped one for edges in that graph (D-2: edge > graph > bundle).
+      Place graph the default applies to, e.g. 'tb/hamlet'; default '' for the bundle's edges. For that graph's edges a graph default wins over the bundle default.
   --mode-id <string>
-      movement_defaults.mode_id (default "" — the implicit default mode, same open author-chosen vocabulary as spellkave_bind_edge_affordance's mode_id, e.g. "fly"). Rows sharing one (scope, mode_id) AND-join; a distinct mode_id under the same scope is an alternative the kernel OR-picks the cheapest passing one from.
+      Traversal mode of the row, an id you choose, e.g. 'fly'; default '' (the default mode).
   --affordance-template-id <string>  (required)
-      movement_defaults.affordance_template_id — must already resolve to an authored affordance_templates row (workspace, live, or the active target); this call does not auto-create it.
+      Affordance template id, e.g. 'srd/affordance/step'; it must already exist, the call never creates it.
   --bindings-json <string>
-      movement_defaults.bindings_json (default ""). e.g. '{"movement_reach_resource":"srd/speed-walk","long_running_move_session":"srd/long_running_move"}' for srd Step.
+      Binding JSON stored on the row, e.g. '{"movement_reach_resource":"srd/speed-walk","long_running_move_session":"srd/long_running_move"}'; default ''.
 ```
 
 ### `sk spellkave_stage_scene`
@@ -2112,37 +2123,37 @@ Flags:
 ### `sk spellkave_stow_item`
 
 ```text
-place an already-authored entity inside a container (entity_containment, upsert-by-entity_key — a re-authored containment MOVES the entity, mirroring add-entity-containment's own upsert semantics). Folds the 'starter pack straight into the hero' / 'item straight onto its holder' idiom (container_entity_key omitted, defaults to actor_entity_key) AND the nested-container idiom (container_entity_key explicit, e.g. a torch into an already-stowed field kit) into one checked call, replacing a raw spellkave_write_rows entity_containment call.
+Put an entity inside a container, one entity_containment row: into the actor when only `actor_entity_key` is given, or into `container_entity_key`, such as a chest or a kit, with or without an actor. A given actor needs an entities row in the scratch workspace, or must be a player or npc in the active target, which the call then copies into the scratch workspace under the actor's own bundle. Stowing the same item again moves it: the row is replaced. On success the answer names `bundle`, `item_entity_key` and `container_entity_key`; then spellkave_equip_item can equip an item the actor holds. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
-      Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
+      Bundle whose header the call adds when the scratch workspace has none; the entity_containment row has no bundle. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --actor-entity-key <string>
-      The actor stowing item_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place. Also the DEFAULT container when container_entity_key is omitted. Omit it to put an item into a placed container with no actor involved (a potion in a chest): then container_entity_key is required.
+      Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'. It is the container when container_entity_key is omitted; omit it to stow into a container alone.
   --item-entity-key <string>  (required)
-      entity_containment.entity_key — an already-placed entity (workspace or the active target) to move into container_entity_key (or actor_entity_key when container_entity_key is omitted).
+      Key of the entity to stow, e.g. 'aoe_blast/lever', with an entities row in the scratch workspace or the active target; not the container itself.
   --container-entity-key <string>
-      entity_containment.container_entity_key. Default actor_entity_key — the common 'give the actor this item directly' case (a starter weapon straight into the hero's inventory). Pass a DIFFERENT already-placed container (e.g. a field kit already stowed on the actor) to nest item_entity_key inside IT instead (the torch-inside-the-field-kit idiom).
+      Key of the container, e.g. a chest or a kit the actor holds, with an entities row in the scratch workspace or the active target; default actor_entity_key.
   --slot-id <string>
-      entity_containment.slot_id — machine-port slot id. Default '' (loose carriage — the common item-in-backpack/actor-holding-item case, not a machine port).
+      Machine-port slot stored on the row; default '' (loose carriage).
   --direction <string>
-      entity_containment.direction — machine-port direction ('in'/'out'). Default '' (loose carriage).
+      Machine-port direction stored on the row, 'in' or 'out'; default ''.
 ```
 
 ### `sk spellkave_tag_entity`
 
 ```text
-retag an already-placed entity's INSTANCE-level entity_tag rows from a call/file OTHER than the one that placed it (e.g. crypt-fight.ts tagging a hero placed by hero.ts) — the narrow post-placement counterpart to spellkave_place's own `tags` param, for exactly the case those verbs cannot cover: an entity_key placed elsewhere. `entity_key` must already carry an entities row (workspace or the active target) — place it first via spellkave_place (mirrors spellkave_bind_actor's own precondition). Default `mode: 'add'` upserts the listed tags and leaves every OTHER tag on the entity untouched (idempotent); `mode: 'replace'` clears every existing entity_tag row for `entity_key` first, then reseeds exactly `tags` — use `replace` only when THIS call owns the entity's complete tag set, since it WOULD clobber tags authored by the entity's own placement call otherwise. Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking).
+Add instance tags, one entity_tag row each, to an entity that an earlier call placed, also one of another bundle; to tag while placing use spellkave_place `tags`. The rows carry this call's `bundle` even on another bundle's entity, and `mode` decides whether existing tags stay. On success the answer names `bundle`, `entity_key` and `mode`, and `tag_capability_grants` lists each capability a tag grants through a tag_capability_grant row, when there is one. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
       Bundle that owns the tag rows this call writes; it may differ from the bundle that placed entity_key. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --entity-key <string>  (required)
-      entity_key of an already-placed entity (e.g. via spellkave_place, in THIS bundle or another) — must already carry an entities row (workspace or the active target); this call does not place one. Use this verb instead of re-invoking the placement tool when the entity's placement call lives in a DIFFERENT file/call than the one adding this tag.
+      Key of a placed entity, e.g. 'kavemouth/hero_1', with an entities row in the scratch workspace or the active target. With a live target only one in the scratch workspace saves; validation refuses the rest (MF-VAL-242).
   --tags <string-list>  (required)
-      One INSTANCE-level entity_tag row per tag, mirroring spellkave_place's own `tags` param exactly (same row shape, same MF-VAL-300 grammar, same tag_capability_grant diagnostic) — the difference is WHEN: this verb runs AFTER the entity already exists, against an entity_key placed by a DIFFERENT call/file.
+      Tags to write, e.g. ['kavemouth.party_member']. A tag without a '.' (MF-VAL-297) or outside the namespaces of the rows' bundle (MF-VAL-298) gets a warning.
   --mode <add|replace>
-      Default 'add': upsert the listed tags, leaving every OTHER tag already on this entity_key untouched (idempotent — re-listing an already-present tag is a no-op) — the safe default for a cross-file caller that does not own the entity's full tag set (this verb's whole reason to exist: REPLACING would clobber tags the entity's OWN placement call already authored elsewhere). Set 'replace' only when THIS call owns the entity's complete tag set: it clears EVERY existing entity_tag row for `entity_key` first, then reseeds exactly `tags` (a re-run with fewer tags drops the stale ones, mirroring spellkave_place's own clear-and-reseed).
+      'add' (default) writes only the tags the entity lacks and keeps the rest. 'replace' first removes every tag row of the entity in the scratch workspace, other bundles' included; use it only when this call owns all of the entity's tags.
 ```
 
 ### `sk spellkave_write_rows`

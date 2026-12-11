@@ -113,7 +113,7 @@
 		},
 		"self_eligible": {
 			"type": "boolean",
-			"description": "true lets the acting actor target itself; default false. On a reaction it also makes the actor a candidate reactor, and the success consequence then needs a ModifyResource budget or the action a `spends_channel` (MF-VAL-263; spellkave_docs doc=repairs/self-eligible-reaction-budget).",
+			"description": "true lets the acting actor target itself; default false. On a reaction it also makes the actor a candidate reactor, and the success consequence then needs a ModifyResource budget or the action a `spends_channel` (MF-VAL-263; spellkave_docs doc=self-eligible-reaction-budget).",
 			"x-source": "derived"
 		},
 		"self_only": {

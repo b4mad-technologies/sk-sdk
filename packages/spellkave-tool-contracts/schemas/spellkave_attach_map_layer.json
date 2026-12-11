@@ -17,99 +17,110 @@
 		},
 		"place_graph_id": {
 			"type": "string",
-			"description": "place_graph this backdrop belongs to.",
+			"description": "Place graph in the scratch workspace that the image belongs to, e.g. 'kavemouth/hamlet'.",
 			"x-source": "derived"
 		},
 		"asset_path": {
 			"type": "string",
-			"description": "Relative path under the asset module, e.g. \"maps/hamlet.jpg\".",
+			"description": "Path of the image in the asset module, e.g. \"maps/hamlet.jpg\".",
 			"x-source": "derived"
 		},
 		"asset_module": {
 			"type": "string",
 			"minLength": 1,
-			"description": "Asset module id: the folder that holds the image. Resolves SPELLKAVE_MAP_ASSETS_ROOT/<module> and FVTT_DATA_ROOT/<module>. No default.",
+			"description": "Folder that holds the image, e.g. \"kavemouth-maps\". No default; a blank value is refused.",
 			"x-source": "derived"
 		},
 		"display_name": {
 			"type": "string",
+			"description": "Layer name; default the graph id's last segment in title case.",
 			"x-source": "derived"
 		},
 		"map_layer_id": {
 			"type": "string",
-			"description": "Defaults to <place_graph_id>/backdrop.",
+			"description": "Layer id; default '<place_graph_id>/backdrop'.",
 			"x-source": "derived"
 		},
 		"posture": {
 			"type": "string",
 			"minLength": 1,
-			"description": "License posture stamp of the image, e.g. \"cc-by-4.0\" or \"proprietary\". No default.",
+			"description": "Licence of the image, e.g. \"cc-by-4.0\" or \"proprietary\". No default; a blank value is refused.",
 			"x-source": "derived"
 		},
 		"source_kind": {
 			"type": "string",
 			"minLength": 1,
-			"description": "Where the image comes from, e.g. \"first-party\" or a named map source. No default.",
+			"description": "Where the image comes from, e.g. \"first-party\" or a named map source. No default; a blank value is refused.",
 			"x-source": "derived"
 		},
 		"grid_size_px": {
 			"type": "number",
+			"description": "Pixels per grid square in the image, e.g. 140; default 0.",
 			"x-source": "derived"
 		},
 		"grid_distance_m": {
 			"type": "number",
+			"description": "Metres per grid square; default 1.524 (5 feet).",
 			"x-source": "derived"
 		},
 		"image_width_px": {
 			"type": "number",
+			"description": "Image width in pixels. When this or image_height_px is not above 0, both are read from a PNG found at the asset path, else stay 0.",
 			"x-source": "derived"
 		},
 		"image_height_px": {
 			"type": "number",
+			"description": "Image height in pixels; see image_width_px.",
 			"x-source": "derived"
 		},
 		"local_width_cells": {
 			"type": "number",
+			"description": "Image width in grid squares; default image_width_px / grid_size_px when both are above 0, else 0.",
 			"x-source": "derived"
 		},
 		"local_height_cells": {
 			"type": "number",
+			"description": "Image height in grid squares; default derived like local_width_cells.",
 			"x-source": "derived"
 		},
 		"image_origin_x": {
 			"type": "number",
+			"description": "Offset of the image's corner along x, in grid squares; default 0.",
 			"x-source": "derived"
 		},
 		"image_origin_y": {
 			"type": "number",
+			"description": "Offset of the image's corner along y, in grid squares; default 0.",
 			"x-source": "derived"
 		},
 		"rotation_deg": {
 			"type": "number",
+			"description": "Rotation of the image in degrees; default 0.",
 			"x-source": "derived"
 		},
 		"state": {
 			"type": "string",
-			"description": "aligned | provisional | unmatched | template (default \"template\").",
+			"description": "Alignment state: 'aligned', 'provisional', 'unmatched' or 'template' (default).",
 			"x-source": "derived"
 		},
 		"provenance": {
 			"type": "boolean",
+			"description": "Default true: also write a provenance.source attachment on the graph from map_id, asset_path, asset_module, posture, license_url and source_url, and the namespace row when missing.",
 			"x-source": "derived"
 		},
 		"map_id": {
 			"type": "string",
-			"description": "Catalog map id for provenance payload.",
+			"description": "Catalog map id, stored in the provenance attachment; default ''.",
 			"x-source": "derived"
 		},
 		"license_url": {
 			"type": "string",
-			"description": "License text URL for the provenance payload. No default.",
+			"description": "URL of the licence text, stored in the provenance attachment; default ''.",
 			"x-source": "derived"
 		},
 		"source_url": {
 			"type": "string",
-			"description": "Source page URL for the provenance payload. No default.",
+			"description": "URL of the source page, stored in the provenance attachment; default ''.",
 			"x-source": "derived"
 		}
 	},

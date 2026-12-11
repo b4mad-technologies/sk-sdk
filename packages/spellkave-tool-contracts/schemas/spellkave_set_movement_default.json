@@ -13,22 +13,22 @@
 		},
 		"place_graph_id": {
 			"type": "string",
-			"description": "movement_defaults.place_graph_id (default \"\" — bundle scope, applies to every edge in the bundle with no closer graph default). Set to scope this default to ONE place_graph instead (must already exist in workspace/live/target) — a graph-scoped default beats a bundle-scoped one for edges in that graph (D-2: edge > graph > bundle).",
+			"description": "Place graph the default applies to, e.g. 'tb/hamlet'; default '' for the bundle's edges. For that graph's edges a graph default wins over the bundle default.",
 			"x-source": "derived"
 		},
 		"mode_id": {
 			"type": "string",
-			"description": "movement_defaults.mode_id (default \"\" — the implicit default mode, same open author-chosen vocabulary as spellkave_bind_edge_affordance's mode_id, e.g. \"fly\"). Rows sharing one (scope, mode_id) AND-join; a distinct mode_id under the same scope is an alternative the kernel OR-picks the cheapest passing one from.",
+			"description": "Traversal mode of the row, an id you choose, e.g. 'fly'; default '' (the default mode).",
 			"x-source": "derived"
 		},
 		"affordance_template_id": {
 			"type": "string",
-			"description": "movement_defaults.affordance_template_id — must already resolve to an authored affordance_templates row (workspace, live, or the active target); this call does not auto-create it.",
+			"description": "Affordance template id, e.g. 'srd/affordance/step'; it must already exist, the call never creates it.",
 			"x-source": "derived"
 		},
 		"bindings_json": {
 			"type": "string",
-			"description": "movement_defaults.bindings_json (default \"\"). e.g. '{\"movement_reach_resource\":\"srd/speed-walk\",\"long_running_move_session\":\"srd/long_running_move\"}' for srd Step.",
+			"description": "Binding JSON stored on the row, e.g. '{\"movement_reach_resource\":\"srd/speed-walk\",\"long_running_move_session\":\"srd/long_running_move\"}'; default ''.",
 			"x-source": "derived"
 		}
 	},
