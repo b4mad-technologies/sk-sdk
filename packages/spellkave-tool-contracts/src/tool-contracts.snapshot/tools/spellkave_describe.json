@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_describe",
 	"label": "Describe",
-	"description": "Describe one authored entity of the connected world: its row, the instance rows naming it (`slices`), its place and container chain, and what it contains, equips or owns (`belonging`). Like spellkave_get, which reads single rows, it needs a live connection and reads no workspace or files. Success is ok true with row, slices, numeric_id, place, container_chain, chain_end (reason place, none, cycle or outside_read_scope), belonging, match_count and left_out; failure is ok false with code and message. A caller-scoped read adds `source`, and incomplete coverage ends the chain with outside_read_scope.",
+	"description": "Describe one authored entity of the connected world: its row, the instance rows naming it (`slices`), its place and container chain, and what it contains, equips or owns (`belonging`). It needs the same connection and read authority as spellkave_get and reads no workspace or files. Success is ok true with row, slices, numeric_id, place when known, container_chain, chain_end (reason place, none, cycle or outside_read_scope), belonging, match_count and left_out; failure is ok false with code and message as for spellkave_get. A caller-scoped read adds `source`, and incomplete coverage of entities or containment ends the chain with outside_read_scope.",
 	"parameters": {
 		"type": "object",
 		"required": [

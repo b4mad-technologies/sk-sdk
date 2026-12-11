@@ -18,7 +18,7 @@
 		},
 		"out": {
 			"type": "string",
-			"description": "File path, relative to the host's working directory; overwritten if present. Give exactly one of out and out_dir.",
+			"description": "File path, absolute or relative to the host's working directory; overwritten if present. Give exactly one of out and out_dir.",
 			"x-source": "derived"
 		},
 		"out_dir": {

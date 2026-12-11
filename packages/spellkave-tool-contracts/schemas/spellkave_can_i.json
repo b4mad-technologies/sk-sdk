@@ -57,7 +57,7 @@
 						},
 						"id": {
 							"type": "string",
-							"description": "Sent as given: a node id for place_node, a decimal id for entity and place_edge; none for world.",
+							"description": "Sent as given: a node id for place_node, the world's decimal id for entity (numeric_id in spellkave_get) and place_edge, a string for location; none for world.",
 							"x-source": "derived"
 						}
 					},
@@ -89,7 +89,7 @@
 					"const": "refused"
 				}
 			],
-			"description": "Expected answer; any other answer makes the result ok false with expected and actual.",
+			"description": "Expected answer; a verdict with another answer becomes ok false with expected and actual.",
 			"x-source": "derived"
 		}
 	},

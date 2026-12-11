@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_query",
 	"label": "Query Manifest / Definitions",
-	"description": "Read authored rows in one of two modes; mixing the flat fields with `explore` is refused. Flat mode reads the scratch workspace plus `source`: no `kind` gives a summary of bundle ids and row counts, `kind` a sorted id list, `kind` with `id` one whole row and its references, `schema` a row kind's fields; summary and list name their sources. `explore` reads one source, the connected world by default, in pages with ready-made follow-up calls: it finds places, definitions and instances by text, tag or containment and walks links, showing declared fields, not whole rows. Use flat mode to check an id before writing or to read a whole row or schema, explore to find your way around a world; for live instance rows use spellkave_get, for an entity's place and belongings spellkave_describe.",
+	"description": "Read authored rows in one of two modes; mixing the flat fields with `explore` is refused. Flat mode works on every host and reads the scratch workspace plus `source`: no `kind` gives a summary of bundle ids and row counts per kind, `kind` a sorted id list, `kind` with `id` one whole row and its references, `schema` a row kind's fields; summary and list name their sources, and failures are thrown errors. `explore` pages through one source, finding places, definitions and instances by text, tag or containment and following links, but shows declared fields, not whole rows; it needs a reader the host provides. Use flat mode to see what a world holds, to check an id before writing, or to read a whole row or schema; for live instance rows use spellkave_get, for an entity's place and belongings spellkave_describe.",
 	"parameters": {
 		"type": "object",
 		"properties": {
@@ -38,7 +38,7 @@
 								"const": "field"
 							}
 						],
-						"description": "'summary' counts rows; 'search' finds rows; 'detail' shows the declared fields of `ref`; 'neighbors' lists rows linked to `ref` either way; 'references' its links in one `direction`; 'field' one `field` of `ref` in full."
+						"description": "'summary' counts rows; 'search' finds rows; 'detail' shows the declared fields of `ref`; 'neighbors' lists rows linked to `ref` either way; 'references' its links in one `direction`; 'field' the text of one `field` of `ref`."
 					},
 					"source": {
 						"anyOf": [
@@ -55,7 +55,7 @@
 								"const": "local"
 							}
 						],
-						"description": "Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace, 'local' the local folder target or manifest file. A source the host cannot read answers status 'unavailable'."
+						"description": "Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace, 'local' the local folder target or manifest file. 'workspace' and 'local' need a host that reads files."
 					},
 					"source_id": {
 						"type": "string",
@@ -99,7 +99,7 @@
 					"text": {
 						"type": "string",
 						"maxLength": 512,
-						"description": "Search only: matched in id, label, description and tags, ignoring case; label matches rank first. At most 256 characters."
+						"description": "Search only: matched in id, label, description and tags, ignoring case; label matches rank first. Text over 256 characters is refused."
 					},
 					"tags": {
 						"type": "array",
@@ -139,7 +139,7 @@
 							}
 						},
 						"additionalProperties": false,
-						"description": "Search only: keep results inside this returned row: a graph's nodes, a node's occupants, an actor's contents. Needs `source_id`."
+						"description": "Search only: keep rows inside this returned row, at any depth. Needs `source_id`."
 					},
 					"ref": {
 						"type": "object",
@@ -179,7 +179,7 @@
 					},
 					"field": {
 						"type": "string",
-						"description": "Field operation: the declared text field of `ref` to read in full."
+						"description": "Field operation: the declared text field of `ref` to read; long text comes in parts, continued with `cursor`."
 					},
 					"offset": {
 						"type": "integer",
@@ -193,13 +193,13 @@
 							"maxLength": 256
 						},
 						"maxItems": 16,
-						"description": "Search and detail: declared scalar fields to show instead of the defaults, e.g. ['label']."
+						"description": "Search and detail only: declared scalar fields to show instead of the defaults, e.g. ['label']."
 					},
 					"limit": {
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 100,
-						"description": "Page size, default 5 for search, 20 otherwise; for summary the tag-facet cap (default 12), only with facets."
+						"description": "Rows per page, default 5 for search, 20 otherwise; for summary the tag-facet cap (default 12), only with facets."
 					},
 					"cursor": {
 						"type": "string",
@@ -208,7 +208,7 @@
 					}
 				},
 				"additionalProperties": false,
-				"description": "Explore mode, sent without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page` and ready-to-run follow-ups in `next`; refusals are ok false with status, reason and error_class, and malformed requests are argument errors. Only rows this connection may read are shown."
+				"description": "Explore mode, without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page`, and up to four requests in `next` to send as `explore`. A refusal is ok false with status, reason and error_class; reason 'reader_unavailable' means this host has no reader for that source: use flat mode or spellkave_get, not a repeat. An argument the operation does not take (`fields` with summary or neighbors, `view` 'objects' with `kind`, an undeclared field name) is a thrown argument error naming the valid choices. Only rows this connection may read are shown."
 			},
 			"kind": {
 				"type": "string",
@@ -258,7 +258,7 @@
 						"const": "both"
 					}
 				],
-				"description": "With `id`: 'both' (default) adds outbound_refs and inbound_refs, 'outbound' only outbound, 'none' neither. Inbound ones come only from the row's own source; `*_tag` rows get outbound only."
+				"description": "With `id`: 'both' (default) adds outbound_refs and inbound_refs, 'outbound' only outbound, 'none' neither; follow one by calling again with its kind and id. Inbound ones come only from the row's own source; `*_tag` rows get outbound only."
 			},
 			"source": {
 				"anyOf": [
@@ -275,7 +275,7 @@
 						"const": "live"
 					}
 				],
-				"description": "Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. Omit to add the configured target or, without one, a connected world if the host has one. Scratch rows win on the same key."
+				"description": "Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. Omit to add the configured target or, without one, a connected world if the host has one. A scratch row replaces one with the same key; map_graph keeps keyless actor locations from both."
 			},
 			"schema": {
 				"type": "boolean",
@@ -285,16 +285,13 @@
 		"additionalProperties": false
 	},
 	"executionMode": "parallel",
-	"promptSnippet": "Read authored rows: summary, list, one row by id, schema, or explore one source",
+	"promptSnippet": "Read authored rows: summary, list, one row by id, schema, or explore",
 	"examples": [
 		{
-			"description": "Find rows matching 'arena' in the scratch workspace, such as the place node aoe_blast/arena/center.",
+			"description": "List the place node ids that contain 'arena', such as aoe_blast/arena/center.",
 			"args": {
-				"explore": {
-					"operation": "search",
-					"source": "workspace",
-					"text": "arena"
-				}
+				"kind": "place_nodes",
+				"pattern": "arena"
 			}
 		}
 	],

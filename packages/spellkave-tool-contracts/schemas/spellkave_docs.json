@@ -5,27 +5,27 @@
 	"properties": {
 		"query": {
 			"type": "string",
-			"description": "Search text, e.g. 'how do I express object decay over time'; hits rank by keyword and heading matches. Ignored when `doc` is set.",
+			"description": "Search text, e.g. 'reaction window'; docs that contain more of its words rank higher. Ignored when `doc` is set.",
 			"x-source": "derived"
 		},
 		"doc": {
 			"type": "string",
-			"description": "Exact doc id, the `rel` of an index entry or a hit, e.g. 'dm-oversight'.",
+			"description": "Exact doc id: the `rel` of an index entry or a hit.",
 			"x-source": "derived"
 		},
 		"section": {
 			"type": "string",
-			"description": "With `doc`: heading text or anchor of the one section to return, e.g. 'Fact shape', or a tool name in doc 'tool-reference'. Ignored without `doc`.",
+			"description": "With `doc`: heading text or anchor of one section, e.g. 'Fact shape'; the text up to the next heading comes back. Ignored without `doc`.",
 			"x-source": "derived"
 		},
 		"outline": {
 			"type": "boolean",
-			"description": "With `doc`: return only title, summary and headings; `section` wins over it.",
+			"description": "With `doc`: the body becomes title, summary and the list of headings, with the doc's worked example kept; `section` wins over it.",
 			"x-source": "derived"
 		},
 		"full": {
 			"type": "boolean",
-			"description": "With `doc`: return the whole body even when it is over 8,000 characters.",
+			"description": "With `doc`: the whole body even when it is over 8,000 characters; `outline` wins over it.",
 			"x-source": "derived"
 		},
 		"doc_paths": {

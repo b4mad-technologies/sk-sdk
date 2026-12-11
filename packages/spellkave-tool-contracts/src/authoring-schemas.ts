@@ -20,28 +20,28 @@ export const DOCS_PARAMS = Type.Object({
 	query: Type.Optional(
 		Type.String({
 			description:
-				"Search text, e.g. 'how do I express object decay over time'; hits rank by keyword and heading matches. Ignored when `doc` is set.",
+				"Search text, e.g. 'reaction window'; docs that contain more of its words rank higher. Ignored when `doc` is set.",
 		}),
 	),
 	doc: Type.Optional(
 		Type.String({
-			description: "Exact doc id, the `rel` of an index entry or a hit, e.g. 'dm-oversight'.",
+			description: "Exact doc id: the `rel` of an index entry or a hit.",
 		}),
 	),
 	section: Type.Optional(
 		Type.String({
 			description:
-				"With `doc`: heading text or anchor of the one section to return, e.g. 'Fact shape', or a tool name in doc 'tool-reference'. Ignored without `doc`.",
+				"With `doc`: heading text or anchor of one section, e.g. 'Fact shape'; the text up to the next heading comes back. Ignored without `doc`.",
 		}),
 	),
 	outline: Type.Optional(
 		Type.Boolean({
-			description: "With `doc`: return only title, summary and headings; `section` wins over it.",
+			description: "With `doc`: the body becomes title, summary and the list of headings, with the doc's worked example kept; `section` wins over it.",
 		}),
 	),
 	full: Type.Optional(
 		Type.Boolean({
-			description: "With `doc`: return the whole body even when it is over 8,000 characters.",
+			description: "With `doc`: the whole body even when it is over 8,000 characters; `outline` wins over it.",
 		}),
 	),
 	doc_paths: Type.Optional(
@@ -61,16 +61,16 @@ declareTool({
 	name: "spellkave_docs",
 	label: "Modding Docs",
 	description:
-		"Read the packaged Spellkave docs; it needs no connection and reads no world or workspace. " +
+		"Read the packaged Spellkave docs; no connection or world is needed. " +
 		"Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); " +
 		"`query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; " +
-		"`doc` returns that document (shape 'doc'), and without `section` also its worked TOML when it has one. " +
-		"A document over 8,000 characters comes back as its headings unless `section` or `full` is set: doc 'tool-reference' then lists the AUTHOR tools, and `section` with a tool name opens that tool's parameters. " +
-		"An unknown `doc` or `section` answers ok false with the index or the doc's headings; start with doc 'onramp'.",
+		"`doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. " +
+		"A document over 8,000 characters comes back as an outline unless `section` or `full` is set. " +
+		"An unknown `doc` or `section` answers ok false with the index or the doc's headings.",
 	executionMode: "parallel",
 	promptSnippet: "Query the packaged Spellkave authoring corpus or list its bounded index",
 	promptGuidelines: [
-		"Use spellkave_docs to read the relevant doc before guessing a manifest row or DSL form.",
+		"Use spellkave_docs to read the relevant doc before guessing a manifest row or DSL form; doc 'onramp' starts modding, and doc 'tool-reference' lists the AUTHOR tools, with a tool name as `section` giving its top-level parameters.",
 	],
 	cli: {
 		positionals: ["doc", "section"],
@@ -165,7 +165,7 @@ export const EXPORT_MANIFEST_PARAMS = Type.Object({
 	),
 	out: Type.Optional(
 		Type.String({
-			description: "File path, relative to the host's working directory; overwritten if present. Give exactly one of out and out_dir.",
+			description: "File path, absolute or relative to the host's working directory; overwritten if present. Give exactly one of out and out_dir.",
 		}),
 	),
 	out_dir: Type.Optional(
@@ -182,7 +182,9 @@ declareTool({
 	description:
 		"Write one bundle of the connected world to a manifest TOML file; the world builds the export, and only a publisher may call it. " +
 		"With `actor` only that actor and what hangs off it are kept. " +
-		"Success is ok true with bundle_id, status, row_count, diagnostics and out_path; a failed export is ok false with error, plus code for an MF-EXPORT error. " +
+		"No connection, or both or neither of `out` and `out_dir`, is a thrown error before the world is asked. " +
+		"A written file is ok true with bundle_id, status, row_count, diagnostics and out_path; check status and diagnostics. " +
+		"A refusal by the world, e.g. to a non-publisher, is ok false with error and code (an MF-EXPORT code, else empty). " +
 		"Compare the file with a reference using spellkave_diff.",
 	executionMode: "sequential",
 	promptSnippet: "Write a live bundle, or one actor of it, to a TOML file",
@@ -244,8 +246,9 @@ declareTool({
 	label: "Get",
 	description:
 		"Read authored instance rows of the connected world: one whole row by `key`, or a listing. " +
-		"It needs a live connection, reads no workspace or files, and returns no object without an authored key. " +
-		"Success is ok true with tick, labels and row, or rows with match_count and left_out; failure is ok false with code and message, e.g. unknown_key, or not_found_in_scope on a caller-scoped read, which also carries `source` (spellkave_docs doc=reading-a-world). " +
+		"It needs a live connection holding frontier.read_hidden or frontier.read_internal, or a publisher; it reads no workspace or files and returns no object without an authored key. " +
+		"Success is ok true with tick, labels and row, or rows with match_count and left_out; failure is ok false with code (not_publisher, usage, unknown_key, ambiguous_bundle, not_found_in_scope or reader_unavailable) and message. " +
+		"A caller-scoped read also carries `source` (spellkave_docs doc=reading-a-world). " +
 		"For definitions use spellkave_query; for one entity with its belongings spellkave_describe.",
 	executionMode: "sequential",
 	promptSnippet: "Read instance rows from the running world by kind and authored key",
@@ -294,9 +297,9 @@ declareTool({
 	label: "Describe",
 	description:
 		"Describe one authored entity of the connected world: its row, the instance rows naming it (`slices`), its place and container chain, and what it contains, equips or owns (`belonging`). " +
-		"Like spellkave_get, which reads single rows, it needs a live connection and reads no workspace or files. " +
-		"Success is ok true with row, slices, numeric_id, place, container_chain, chain_end (reason place, none, cycle or outside_read_scope), belonging, match_count and left_out; failure is ok false with code and message. " +
-		"A caller-scoped read adds `source`, and incomplete coverage ends the chain with outside_read_scope.",
+		"It needs the same connection and read authority as spellkave_get and reads no workspace or files. " +
+		"Success is ok true with row, slices, numeric_id, place when known, container_chain, chain_end (reason place, none, cycle or outside_read_scope), belonging, match_count and left_out; failure is ok false with code and message as for spellkave_get. " +
+		"A caller-scoped read adds `source`, and incomplete coverage of entities or containment ends the chain with outside_read_scope.",
 	executionMode: "sequential",
 	promptSnippet: "Describe one placed authored entity and what belongs to it",
 	cli: {
@@ -341,7 +344,7 @@ export const CAN_I_PARAMS = Type.Object({
 				id: Type.Optional(
 					Type.String({
 						description:
-							"Sent as given: a node id for place_node, a decimal id for entity and place_edge; none for world.",
+							"Sent as given: a node id for place_node, the world's decimal id for entity (numeric_id in spellkave_get) and place_edge, a string for location; none for world.",
 					}),
 				),
 			}, { additionalProperties: false }),
@@ -359,7 +362,7 @@ export const CAN_I_PARAMS = Type.Object({
 	),
 	expect: Type.Optional(
 		Type.Union([Type.Literal("admitted"), Type.Literal("refused")], {
-			description: "Expected answer; any other answer makes the result ok false with expected and actual.",
+			description: "Expected answer; a verdict with another answer becomes ok false with expected and actual.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -369,8 +372,9 @@ declareTool({
 	label: "Can I",
 	description:
 		"Ask the connected world's admission probe whether body `as` may perform `action` on `target` now; the scratch workspace is not read. " +
+		"The caller's bound actor needs frontier.apply_manifest; without it the answer is ok false with cause and, when given, refusal_code. " +
 		"A verdict is ok true with answer (admitted, refused or errored), admitted, disclosed, checks, and optional fields such as refusing_check, failure_kind, template_id, draws and note. " +
-		"A refused caller gets ok false with cause and refusal_code; an unknown authored key ok false with key and cause. " +
+		"An unknown authored key is ok false with key and cause. " +
 		"spellkave_docs doc=can-i says which checks run and that an admitted answer holds for this instant only, not a promise that the act succeeds; to test an expression offline use spellkave_eval.",
 	executionMode: "sequential",
 	promptSnippet: "Ask the world whether this actor may perform this action, and which check decides",
@@ -637,7 +641,7 @@ export const READ_SOURCE = Type.Optional(
 	Type.Union([Type.Literal("workspace"), Type.Literal("local"), Type.Literal("live")], {
 		description:
 			"Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. " +
-			"Omit to add the configured target or, without one, a connected world if the host has one. Scratch rows win on the same key.",
+			"Omit to add the configured target or, without one, a connected world if the host has one. A scratch row replaces one with the same key; map_graph keeps keyless actor locations from both.",
 	}),
 );
 
@@ -675,7 +679,7 @@ export const QUERY_PARAMS = Type.Object({
 	refs: Type.Optional(
 		Type.Union([Type.Literal("none"), Type.Literal("outbound"), Type.Literal("both")], {
 			description:
-				"With `id`: 'both' (default) adds outbound_refs and inbound_refs, 'outbound' only outbound, 'none' neither. Inbound ones come only from the row's own source; `*_tag` rows get outbound only.",
+				"With `id`: 'both' (default) adds outbound_refs and inbound_refs, 'outbound' only outbound, 'none' neither; follow one by calling again with its kind and id. Inbound ones come only from the row's own source; `*_tag` rows get outbound only.",
 		}),
 	),
 	source: READ_SOURCE,
@@ -693,18 +697,18 @@ declareTool({
 	label: "Query Manifest / Definitions",
 	description:
 		"Read authored rows in one of two modes; mixing the flat fields with `explore` is refused. " +
-		"Flat mode reads the scratch workspace plus `source`: no `kind` gives a summary of bundle ids and row counts, `kind` a sorted id list, `kind` with `id` one whole row and its references, `schema` a row kind's fields; summary and list name their sources. " +
-		"`explore` reads one source, the connected world by default, in pages with ready-made follow-up calls: it finds places, definitions and instances by text, tag or containment and walks links, showing declared fields, not whole rows. " +
-		"Use flat mode to check an id before writing or to read a whole row or schema, explore to find your way around a world; for live instance rows use spellkave_get, for an entity's place and belongings spellkave_describe.",
+		"Flat mode works on every host and reads the scratch workspace plus `source`: no `kind` gives a summary of bundle ids and row counts per kind, `kind` a sorted id list, `kind` with `id` one whole row and its references, `schema` a row kind's fields; summary and list name their sources, and failures are thrown errors. " +
+		"`explore` pages through one source, finding places, definitions and instances by text, tag or containment and following links, but shows declared fields, not whole rows; it needs a reader the host provides. " +
+		"Use flat mode to see what a world holds, to check an id before writing, or to read a whole row or schema; for live instance rows use spellkave_get, for an entity's place and belongings spellkave_describe.",
 	examples: [
 		{
 			description:
-				"Find rows matching 'arena' in the scratch workspace, such as the place node aoe_blast/arena/center.",
-			args: { explore: { operation: "search", source: "workspace", text: "arena" } },
+				"List the place node ids that contain 'arena', such as aoe_blast/arena/center.",
+				args: { kind: "place_nodes", pattern: "arena" },
 		},
 	],
 	executionMode: "parallel",
-	promptSnippet: "Read authored rows: summary, list, one row by id, schema, or explore one source",
+	promptSnippet: "Read authored rows: summary, list, one row by id, schema, or explore",
 	roles: ["AUTHOR"],
 	admission: {
 		anyOf: [{ kind: "prefix", prefix: "frontier." }, { kind: "publisher" }],
@@ -732,7 +736,7 @@ export const MAP_GRAPH_PARAMS = Type.Object({
 			{
 				description:
 					"Layout: 'elevation_band' one floor (see `z`), 'all_floors_offset' floors side by side, 'topology_only' by adjacency ignoring positions, 'metric' all floors in one plane, 'h3_world' outdoor nodes on their H3 cells. " +
-					"Omit to choose: h3_world without `graph` when two or more and at least half the nodes have cells, topology_only when no node has a position, elevation_band for indoor or tactical graphs with several floors, else metric.",
+					"Omit to choose: h3_world without `graph` when two or more and at least half the nodes have cells, elevation_band for indoor or tactical graphs with several floors, else metric. Nodes without a position are drawn only with 'topology_only' or 'h3_world'; pass 'topology_only' for such a graph.",
 			},
 		),
 	),
@@ -764,7 +768,7 @@ export const MAP_GRAPH_PARAMS = Type.Object({
 			{
 				description:
 					"The one artifact rendered: 'svg' (default) puts the SVG in details.svg and adds a PNG image; 'utf8', 'ascii' and 'braille' put that text map in the like-named details field; " +
-					"'inventory' only the place and occupant list; 'jpg' writes a JPEG file and returns its path in details.jpg_path, or null when nothing could be laid out.",
+					"'inventory' only the text inventory; 'jpg' writes a JPEG file and returns its path in details.jpg_path. Without a layout the artifact is null.",
 			},
 		),
 	),
@@ -791,7 +795,8 @@ declareTool({
 	description:
 		"Draw the place graph as a picture or a text map. It reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the scratch workspace plus the source `source` names, like spellkave_query's flat mode. " +
 		"The answer's details give source, graph, has_layout, places, routes, actors, unreachable and inventory, plus the artifact `output_type` asks for. " +
-		"Badges count the actors on each place; to name who stands where, list entities with spellkave_query (kind 'entities', fields 'preferred') and group them by place_node_id (spellkave_docs doc=place-graph-occupancy). " +
+		"The inventory lists each place with its position, actor count and neighbours. " +
+		"To name who stands where, list entities and group them by place_node_id: spellkave_get kind 'entities' in the connected world, spellkave_query kind 'entities' with fields 'preferred' for workspace or local rows (spellkave_docs doc=place-graph-occupancy). " +
 		"Map-layer backdrops come from the scratch workspace only, whatever `source` says, and are drawn only when `graph` is set.",
 	executionMode: "parallel",
 	promptSnippet: "Draw the place-graph from existing query sources",
@@ -3924,7 +3929,7 @@ declareTool({
 	name: "spellkave_eval",
 	label: "Evaluate DSL Expression",
 	description:
-		"Evaluate one DSL expression offline against the facts and dice you supply, not world state; macros and roll-table entries come from the scratch workspace, then the configured target, and facts.roll_tables overrides both. " +
+		"Evaluate one DSL expression offline against the facts and dice you supply, not world state; macros and roll-table entries come from the scratch workspace, then the host's target (a local folder or the connected world), and facts.roll_tables overrides both. " +
 		"Success is ok true with value {type, value} (a false predicate included), draws and trace; failure is ok false with rejection {kind, message} or error. " +
 		"spellkave_docs doc=rule-bench explains facts, dice and traces; to ask whether a body may act in the world use spellkave_can_i.",
 	examples: [

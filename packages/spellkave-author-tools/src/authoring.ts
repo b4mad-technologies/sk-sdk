@@ -543,7 +543,7 @@ function renderToolReferenceIndex(
 	return [
 		"# Tool reference — AUTHOR verbs",
 		"",
-		`${tools.length} tools. Open one with \`sk docs tool-reference <tool>\` (e.g. \`sk docs tool-reference spellkave_define_session\`).`,
+		`${tools.length} tools. Open one by passing its name as \`section\` (e.g. section \`spellkave_define_session\`).`,
 		"",
 		"| Tool | Label | Summary |",
 		"|---|---|---|",
@@ -618,7 +618,7 @@ export function fetchDoc(
 				headings: tools.map((tool) => tool.name),
 				body_chars: bodyChars,
 				oversized: true,
-				hint: "sk docs tool-reference <tool>   # e.g. sk docs tool-reference spellkave_define_session",
+				hint: "Pass a tool name as section, e.g. section 'spellkave_define_session'.",
 			};
 		}
 		const outlineBody = [
@@ -629,7 +629,7 @@ export function fetchDoc(
 			"## Headings",
 			...headings.map((h) => `- ${h}`),
 			"",
-			`_Full body is ${bodyChars} chars. Open one heading with \`--section "<heading>"\`, or pass \`--full\` only if you need the entire document._`,
+			`_Full body is ${bodyChars} chars. Open one heading with \`section\`, or set \`full\` only if you need the entire document._`,
 		].join("\n");
 		return {
 			rel: doc.id,
@@ -643,7 +643,7 @@ export function fetchDoc(
 			headings,
 			body_chars: bodyChars,
 			oversized: oversized || undefined,
-			hint: `sk docs --doc ${doc.id} --section "<heading>"  # or --full`,
+			hint: `Pass one heading as section, or set full for the whole document.`,
 			// Worked manifests stay on the doc payload even in outline mode (#1983).
 			...(doc.walkthrough === undefined ? {} : { walkthrough: doc.walkthrough }),
 			...(doc.toml === undefined ? {} : { toml: doc.toml }),
@@ -666,7 +666,7 @@ export function fetchDoc(
 		headings: oversized ? headings : undefined,
 		oversized: oversized || undefined,
 		hint: oversized
-			? `Large doc (${bodyChars} chars). Prefer --section; you forced --full.`
+			? `Large doc (${bodyChars} chars). Prefer section; full was set.`
 			: undefined,
 		...(doc.walkthrough === undefined ? {} : { walkthrough: doc.walkthrough }),
 		...(doc.toml === undefined ? {} : { toml: doc.toml }),

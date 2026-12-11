@@ -1594,9 +1594,9 @@ describe("spellkave_query — no-`kind` summary shape (former spellkave_manifest
 			bundle_ids: [],
 			row_kinds: {},
 		});
-		expect(summary.guidance).toContain("spellkave_connect");
+		expect(summary.guidance).toContain("Only the scratch workspace was read");
 		expect(summary.guidance).toContain("author.target");
-		expect(summary.guidance).toContain("spellkave_config");
+		expect(summary.guidance).not.toMatch(/spellkave_connect|spellkave_config/);
 		expect(summary.guidance).toContain(".spellkave/config.toml");
 		expect(summary.guidance).toContain("SPELLKAVE_AUTHOR_LOCAL_TARGET");
 	});
@@ -1648,7 +1648,7 @@ describe("spellkave_query — no-`kind` summary shape (former spellkave_manifest
 		const text = result.content.find(
 			(block): block is { type: "text"; text: string } => block.type === "text",
 		)?.text;
-		expect(text).toContain("spellkave_connect");
+		expect(text).toContain("Only the scratch workspace was read");
 		const details = result.details as { guidance?: string; inventory: string };
 		expect(details.guidance).toContain("sk config set --project author.target");
 		expect(details.inventory).toContain(".spellkave/config.toml");

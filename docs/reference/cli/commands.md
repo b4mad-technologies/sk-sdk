@@ -304,7 +304,7 @@ send the changed rows of the SRD root to the current context's world
 ### `sk can-i`
 
 ```text
-Ask the connected world's admission probe whether body `as` may perform `action` on `target` now; the scratch workspace is not read. A verdict is ok true with answer (admitted, refused or errored), admitted, disclosed, checks, and optional fields such as refusing_check, failure_kind, template_id, draws and note. A refused caller gets ok false with cause and refusal_code; an unknown authored key ok false with key and cause. spellkave_docs doc=can-i says which checks run and that an admitted answer holds for this instant only, not a promise that the act succeeds; to test an expression offline use spellkave_eval.
+Ask the connected world's admission probe whether body `as` may perform `action` on `target` now; the scratch workspace is not read. The caller's bound actor needs frontier.apply_manifest; without it the answer is ok false with cause and, when given, refusal_code. A verdict is ok true with answer (admitted, refused or errored), admitted, disclosed, checks, and optional fields such as refusing_check, failure_kind, template_id, draws and note. An unknown authored key is ok false with key and cause. spellkave_docs doc=can-i says which checks run and that an admitted answer holds for this instant only, not a promise that the act succeeds; to test an expression offline use spellkave_eval.
 
 Positional parameters: action, as, target
 
@@ -319,7 +319,7 @@ Flags:
       Manipulation arguments sent as given, default {}; supply the selected items and fresh expected_participants or participant_context as the real act would (spellkave_docs doc=can-i).
       Structured — pass JSON, or supply the whole payload with --json.
   --expect <admitted|refused>
-      Expected answer; any other answer makes the result ok false with expected and actual.
+      Expected answer; a verdict with another answer becomes ok false with expected and actual.
 
 sk can-i core/cast_mark --as core/hero --target core/mark
 ask whether the hero may cast mark
@@ -1043,7 +1043,7 @@ Flags:
 ### `sk spellkave_can_i`
 
 ```text
-Ask the connected world's admission probe whether body `as` may perform `action` on `target` now; the scratch workspace is not read. A verdict is ok true with answer (admitted, refused or errored), admitted, disclosed, checks, and optional fields such as refusing_check, failure_kind, template_id, draws and note. A refused caller gets ok false with cause and refusal_code; an unknown authored key ok false with key and cause. spellkave_docs doc=can-i says which checks run and that an admitted answer holds for this instant only, not a promise that the act succeeds; to test an expression offline use spellkave_eval.
+Ask the connected world's admission probe whether body `as` may perform `action` on `target` now; the scratch workspace is not read. The caller's bound actor needs frontier.apply_manifest; without it the answer is ok false with cause and, when given, refusal_code. A verdict is ok true with answer (admitted, refused or errored), admitted, disclosed, checks, and optional fields such as refusing_check, failure_kind, template_id, draws and note. An unknown authored key is ok false with key and cause. spellkave_docs doc=can-i says which checks run and that an admitted answer holds for this instant only, not a promise that the act succeeds; to test an expression offline use spellkave_eval.
 
 Positional parameters: action, as, target
 
@@ -1058,7 +1058,7 @@ Flags:
       Manipulation arguments sent as given, default {}; supply the selected items and fresh expected_participants or participant_context as the real act would (spellkave_docs doc=can-i).
       Structured — pass JSON, or supply the whole payload with --json.
   --expect <admitted|refused>
-      Expected answer; any other answer makes the result ok false with expected and actual.
+      Expected answer; a verdict with another answer becomes ok false with expected and actual.
 
 sk can-i core/cast_mark --as core/hero --target core/mark
 ask whether the hero may cast mark
@@ -1612,7 +1612,7 @@ Flags:
 ### `sk spellkave_describe`
 
 ```text
-Describe one authored entity of the connected world: its row, the instance rows naming it (`slices`), its place and container chain, and what it contains, equips or owns (`belonging`). Like spellkave_get, which reads single rows, it needs a live connection and reads no workspace or files. Success is ok true with row, slices, numeric_id, place, container_chain, chain_end (reason place, none, cycle or outside_read_scope), belonging, match_count and left_out; failure is ok false with code and message. A caller-scoped read adds `source`, and incomplete coverage ends the chain with outside_read_scope.
+Describe one authored entity of the connected world: its row, the instance rows naming it (`slices`), its place and container chain, and what it contains, equips or owns (`belonging`). It needs the same connection and read authority as spellkave_get and reads no workspace or files. Success is ok true with row, slices, numeric_id, place when known, container_chain, chain_end (reason place, none, cycle or outside_read_scope), belonging, match_count and left_out; failure is ok false with code and message as for spellkave_get. A caller-scoped read adds `source`, and incomplete coverage of entities or containment ends the chain with outside_read_scope.
 
 Positional parameters: key
 
@@ -1656,21 +1656,21 @@ compare a created candidate export to Renn without key-prefix noise
 ### `sk spellkave_docs`
 
 ```text
-Read the packaged Spellkave docs; it needs no connection and reads no world or workspace. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), and without `section` also its worked TOML when it has one. A document over 8,000 characters comes back as its headings unless `section` or `full` is set: doc 'tool-reference' then lists the AUTHOR tools, and `section` with a tool name opens that tool's parameters. An unknown `doc` or `section` answers ok false with the index or the doc's headings; start with doc 'onramp'.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set. An unknown `doc` or `section` answers ok false with the index or the doc's headings.
 
 Positional parameters: doc, section
 
 Flags:
   --query <string>
-      Search text, e.g. 'how do I express object decay over time'; hits rank by keyword and heading matches. Ignored when `doc` is set.
+      Search text, e.g. 'reaction window'; docs that contain more of its words rank higher. Ignored when `doc` is set.
   --doc <string>
-      Exact doc id, the `rel` of an index entry or a hit, e.g. 'dm-oversight'.
+      Exact doc id: the `rel` of an index entry or a hit.
   --section <string>
-      With `doc`: heading text or anchor of the one section to return, e.g. 'Fact shape', or a tool name in doc 'tool-reference'. Ignored without `doc`.
+      With `doc`: heading text or anchor of one section, e.g. 'Fact shape'; the text up to the next heading comes back. Ignored without `doc`.
   --outline
-      With `doc`: return only title, summary and headings; `section` wins over it.
+      With `doc`: the body becomes title, summary and the list of headings, with the doc's worked example kept; `section` wins over it.
   --full
-      With `doc`: return the whole body even when it is over 8,000 characters.
+      With `doc`: the whole body even when it is over 8,000 characters; `outline` wins over it.
   --doc-paths <string-list>
       With `query`: search only docs whose id equals or contains one of these strings, e.g. ['patterns/'].
   --limit <number>
@@ -1720,7 +1720,7 @@ Flags:
 ### `sk spellkave_eval`
 
 ```text
-Evaluate one DSL expression offline against the facts and dice you supply, not world state; macros and roll-table entries come from the scratch workspace, then the configured target, and facts.roll_tables overrides both. Success is ok true with value {type, value} (a false predicate included), draws and trace; failure is ok false with rejection {kind, message} or error. spellkave_docs doc=rule-bench explains facts, dice and traces; to ask whether a body may act in the world use spellkave_can_i.
+Evaluate one DSL expression offline against the facts and dice you supply, not world state; macros and roll-table entries come from the scratch workspace, then the host's target (a local folder or the connected world), and facts.roll_tables overrides both. Success is ok true with value {type, value} (a false predicate included), draws and trace; failure is ok false with rejection {kind, message} or error. spellkave_docs doc=rule-bench explains facts, dice and traces; to ask whether a body may act in the world use spellkave_can_i.
 
 Positional parameters: expression
 
@@ -1770,7 +1770,7 @@ Which roles, affordances and actions use a capability.
 ### `sk spellkave_export`
 
 ```text
-Write one bundle of the connected world to a manifest TOML file; the world builds the export, and only a publisher may call it. With `actor` only that actor and what hangs off it are kept. Success is ok true with bundle_id, status, row_count, diagnostics and out_path; a failed export is ok false with error, plus code for an MF-EXPORT error. Compare the file with a reference using spellkave_diff.
+Write one bundle of the connected world to a manifest TOML file; the world builds the export, and only a publisher may call it. With `actor` only that actor and what hangs off it are kept. No connection, or both or neither of `out` and `out_dir`, is a thrown error before the world is asked. A written file is ok true with bundle_id, status, row_count, diagnostics and out_path; check status and diagnostics. A refusal by the world, e.g. to a non-publisher, is ok false with error and code (an MF-EXPORT code, else empty). Compare the file with a reference using spellkave_diff.
 
 Positional parameters: bundle
 
@@ -1780,7 +1780,7 @@ Flags:
   --actor <string>
       entity_key of one actor, e.g. 'kavemouth/adventure/hero_1'; the file keeps only its instance rows and those of what it contains, owns or equips. An unknown key answers ok false.
   --out <string>
-      File path, relative to the host's working directory; overwritten if present. Give exactly one of out and out_dir.
+      File path, absolute or relative to the host's working directory; overwritten if present. Give exactly one of out and out_dir.
   --out-dir <string>
       Directory for '<slug>.toml', slug `actor` else `bundle` with '/' and ':' as '-'.
 
@@ -1803,7 +1803,7 @@ Export grants
 ### `sk spellkave_get`
 
 ```text
-Read authored instance rows of the connected world: one whole row by `key`, or a listing. It needs a live connection, reads no workspace or files, and returns no object without an authored key. Success is ok true with tick, labels and row, or rows with match_count and left_out; failure is ok false with code and message, e.g. unknown_key, or not_found_in_scope on a caller-scoped read, which also carries `source` (spellkave_docs doc=reading-a-world). For definitions use spellkave_query; for one entity with its belongings spellkave_describe.
+Read authored instance rows of the connected world: one whole row by `key`, or a listing. It needs a live connection holding frontier.read_hidden or frontier.read_internal, or a publisher; it reads no workspace or files and returns no object without an authored key. Success is ok true with tick, labels and row, or rows with match_count and left_out; failure is ok false with code (not_publisher, usage, unknown_key, ambiguous_bundle, not_found_in_scope or reader_unavailable) and message. A caller-scoped read also carries `source` (spellkave_docs doc=reading-a-world). For definitions use spellkave_query; for one entity with its belongings spellkave_describe.
 
 Positional parameters: kind, key
 
@@ -1906,13 +1906,13 @@ List grants
 ### `sk spellkave_map_graph`
 
 ```text
-Draw the place graph as a picture or a text map. It reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the scratch workspace plus the source `source` names, like spellkave_query's flat mode. The answer's details give source, graph, has_layout, places, routes, actors, unreachable and inventory, plus the artifact `output_type` asks for. Badges count the actors on each place; to name who stands where, list entities with spellkave_query (kind 'entities', fields 'preferred') and group them by place_node_id (spellkave_docs doc=place-graph-occupancy). Map-layer backdrops come from the scratch workspace only, whatever `source` says, and are drawn only when `graph` is set.
+Draw the place graph as a picture or a text map. It reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the scratch workspace plus the source `source` names, like spellkave_query's flat mode. The answer's details give source, graph, has_layout, places, routes, actors, unreachable and inventory, plus the artifact `output_type` asks for. The inventory lists each place with its position, actor count and neighbours. To name who stands where, list entities and group them by place_node_id: spellkave_get kind 'entities' in the connected world, spellkave_query kind 'entities' with fields 'preferred' for workspace or local rows (spellkave_docs doc=place-graph-occupancy). Map-layer backdrops come from the scratch workspace only, whatever `source` says, and are drawn only when `graph` is set.
 
 Flags:
   --graph <string>
       place_graph_id of one graph to draw, any substrate, e.g. 'aoe_blast/arena'. Omit to compose every outdoor graph.
   --slice <elevation_band|all_floors_offset|topology_only|metric|h3_world>
-      Layout: 'elevation_band' one floor (see `z`), 'all_floors_offset' floors side by side, 'topology_only' by adjacency ignoring positions, 'metric' all floors in one plane, 'h3_world' outdoor nodes on their H3 cells. Omit to choose: h3_world without `graph` when two or more and at least half the nodes have cells, topology_only when no node has a position, elevation_band for indoor or tactical graphs with several floors, else metric.
+      Layout: 'elevation_band' one floor (see `z`), 'all_floors_offset' floors side by side, 'topology_only' by adjacency ignoring positions, 'metric' all floors in one plane, 'h3_world' outdoor nodes on their H3 cells. Omit to choose: h3_world without `graph` when two or more and at least half the nodes have cells, elevation_band for indoor or tactical graphs with several floors, else metric. Nodes without a position are drawn only with 'topology_only' or 'h3_world'; pass 'topology_only' for such a graph.
   --z <number>
       Elevation of the floor drawn with slice 'elevation_band', default 0.
   --z-tolerance <number>
@@ -1920,13 +1920,13 @@ Flags:
   --lod <structure|furnished>
       'furnished' (default) adds a badge with the actor count per place; 'structure' draws places and routes only.
   --output-type <utf8|ascii|braille|inventory|svg|jpg>
-      The one artifact rendered: 'svg' (default) puts the SVG in details.svg and adds a PNG image; 'utf8', 'ascii' and 'braille' put that text map in the like-named details field; 'inventory' only the place and occupant list; 'jpg' writes a JPEG file and returns its path in details.jpg_path, or null when nothing could be laid out.
+      The one artifact rendered: 'svg' (default) puts the SVG in details.svg and adds a PNG image; 'utf8', 'ascii' and 'braille' put that text map in the like-named details field; 'inventory' only the text inventory; 'jpg' writes a JPEG file and returns its path in details.jpg_path. Without a layout the artifact is null.
   --output-dir <string>
       With output_type 'jpg' only: directory for the file, absolute or relative to the host's working directory; omit for a new temporary directory. An unchanged picture is not rewritten.
   --output-name <string>
       With output_type 'jpg' only: file name without extension; default the graph id in lower case with '-' for other characters, or 'map' without `graph`.
   --source <workspace|local|live>
-      Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. Omit to add the configured target or, without one, a connected world if the host has one. Scratch rows win on the same key.
+      Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. Omit to add the configured target or, without one, a connected world if the host has one. A scratch row replaces one with the same key; map_graph keeps keyless actor locations from both.
 ```
 
 ### `sk spellkave_note_doc_gap`
@@ -2001,11 +2001,11 @@ Flags:
 ### `sk spellkave_query`
 
 ```text
-Read authored rows in one of two modes; mixing the flat fields with `explore` is refused. Flat mode reads the scratch workspace plus `source`: no `kind` gives a summary of bundle ids and row counts, `kind` a sorted id list, `kind` with `id` one whole row and its references, `schema` a row kind's fields; summary and list name their sources. `explore` reads one source, the connected world by default, in pages with ready-made follow-up calls: it finds places, definitions and instances by text, tag or containment and walks links, showing declared fields, not whole rows. Use flat mode to check an id before writing or to read a whole row or schema, explore to find your way around a world; for live instance rows use spellkave_get, for an entity's place and belongings spellkave_describe.
+Read authored rows in one of two modes; mixing the flat fields with `explore` is refused. Flat mode works on every host and reads the scratch workspace plus `source`: no `kind` gives a summary of bundle ids and row counts per kind, `kind` a sorted id list, `kind` with `id` one whole row and its references, `schema` a row kind's fields; summary and list name their sources, and failures are thrown errors. `explore` pages through one source, finding places, definitions and instances by text, tag or containment and following links, but shows declared fields, not whole rows; it needs a reader the host provides. Use flat mode to see what a world holds, to check an id before writing, or to read a whole row or schema; for live instance rows use spellkave_get, for an entity's place and belongings spellkave_describe.
 
 Flags:
   --explore <json>
-      Explore mode, sent without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page` and ready-to-run follow-ups in `next`; refusals are ok false with status, reason and error_class, and malformed requests are argument errors. Only rows this connection may read are shown.
+      Explore mode, without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page`, and up to four requests in `next` to send as `explore`. A refusal is ok false with status, reason and error_class; reason 'reader_unavailable' means this host has no reader for that source: use flat mode or spellkave_get, not a repeat. An argument the operation does not take (`fields` with summary or neighbors, `view` 'objects' with `kind`, an undeclared field name) is a thrown argument error naming the valid choices. Only rows this connection may read are shown.
       Structured — pass JSON, or supply the whole payload with --json.
   --kind <string>
       Manifest row kind as spellkave_write_rows names it, e.g. 'resource_definitions'; `*_tag` kinds have a two-field key. Omit for a summary; an unknown kind is refused.
@@ -2019,14 +2019,14 @@ Flags:
       List only: scalar columns copied onto each item besides id and bundle_id; 'preferred' picks a few per kind, e.g. name and place_node_id for entities.
       Structured — pass JSON, or supply the whole payload with --json.
   --refs <none|outbound|both>
-      With `id`: 'both' (default) adds outbound_refs and inbound_refs, 'outbound' only outbound, 'none' neither. Inbound ones come only from the row's own source; `*_tag` rows get outbound only.
+      With `id`: 'both' (default) adds outbound_refs and inbound_refs, 'outbound' only outbound, 'none' neither; follow one by calling again with its kind and id. Inbound ones come only from the row's own source; `*_tag` rows get outbound only.
   --source <workspace|local|live>
-      Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. Omit to add the configured target or, without one, a connected world if the host has one. Scratch rows win on the same key.
+      Besides the scratch workspace: 'workspace' nothing, 'local' the local folder target, 'live' the connected world, each refused when unavailable. Omit to add the configured target or, without one, a connected world if the host has one. A scratch row replaces one with the same key; map_graph keeps keyless actor locations from both.
   --schema
       Return row kind `kind`'s key, required fields and field types instead of rows; without `kind`, all row kinds and whether flat mode lists them. Reads no source, so id, pattern, bundle and source are ignored; an unknown kind answers ok false.
 
-sk query --explore '{"operation":"search","source":"workspace","text":"arena"}'
-Find rows matching 'arena' in the scratch workspace, such as the place node aoe_blast/arena/center.
+sk query --kind place_nodes --pattern arena
+List the place node ids that contain 'arena', such as aoe_blast/arena/center.
 ```
 
 ### `sk spellkave_remove_entity`

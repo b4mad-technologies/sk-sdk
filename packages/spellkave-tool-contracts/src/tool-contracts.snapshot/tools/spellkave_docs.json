@@ -1,29 +1,29 @@
 {
 	"name": "spellkave_docs",
 	"label": "Modding Docs",
-	"description": "Read the packaged Spellkave docs; it needs no connection and reads no world or workspace. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), and without `section` also its worked TOML when it has one. A document over 8,000 characters comes back as its headings unless `section` or `full` is set: doc 'tool-reference' then lists the AUTHOR tools, and `section` with a tool name opens that tool's parameters. An unknown `doc` or `section` answers ok false with the index or the doc's headings; start with doc 'onramp'.",
+	"description": "Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set. An unknown `doc` or `section` answers ok false with the index or the doc's headings.",
 	"parameters": {
 		"type": "object",
 		"properties": {
 			"query": {
 				"type": "string",
-				"description": "Search text, e.g. 'how do I express object decay over time'; hits rank by keyword and heading matches. Ignored when `doc` is set."
+				"description": "Search text, e.g. 'reaction window'; docs that contain more of its words rank higher. Ignored when `doc` is set."
 			},
 			"doc": {
 				"type": "string",
-				"description": "Exact doc id, the `rel` of an index entry or a hit, e.g. 'dm-oversight'."
+				"description": "Exact doc id: the `rel` of an index entry or a hit."
 			},
 			"section": {
 				"type": "string",
-				"description": "With `doc`: heading text or anchor of the one section to return, e.g. 'Fact shape', or a tool name in doc 'tool-reference'. Ignored without `doc`."
+				"description": "With `doc`: heading text or anchor of one section, e.g. 'Fact shape'; the text up to the next heading comes back. Ignored without `doc`."
 			},
 			"outline": {
 				"type": "boolean",
-				"description": "With `doc`: return only title, summary and headings; `section` wins over it."
+				"description": "With `doc`: the body becomes title, summary and the list of headings, with the doc's worked example kept; `section` wins over it."
 			},
 			"full": {
 				"type": "boolean",
-				"description": "With `doc`: return the whole body even when it is over 8,000 characters."
+				"description": "With `doc`: the whole body even when it is over 8,000 characters; `outline` wins over it."
 			},
 			"doc_paths": {
 				"type": "array",
@@ -41,7 +41,7 @@
 	"executionMode": "parallel",
 	"promptSnippet": "Query the packaged Spellkave authoring corpus or list its bounded index",
 	"promptGuidelines": [
-		"Use spellkave_docs to read the relevant doc before guessing a manifest row or DSL form."
+		"Use spellkave_docs to read the relevant doc before guessing a manifest row or DSL form; doc 'onramp' starts modding, and doc 'tool-reference' lists the AUTHOR tools, with a tool name as `section` giving its top-level parameters."
 	],
 	"cli": {
 		"positionals": [

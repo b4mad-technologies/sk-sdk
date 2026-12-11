@@ -166,6 +166,11 @@ describe("spellkave_query flat mode reads what its text states", () => {
 		expect(scratchRow.inbound_refs ?? []).not.toContainEqual(expect.objectContaining({ id: "w/fly/use" }));
 	});
 
+	it("throws its failures instead of answering ok false", async () => {
+		await expect(setup().call("spellkave_query", { kind: "no_such_kind" })).rejects.toThrow();
+		await expect(setup().call("spellkave_query", { id: "x" })).rejects.toThrow();
+	});
+
 	it("copies only scalar columns and keeps id and bundle_id in a list", async () => {
 		const s = setup();
 		await s.call("spellkave_define_resource", RESOURCE);
@@ -230,6 +235,37 @@ describe("spellkave_query explore reads what its text states", () => {
 		expect((await search("instances")).items).toEqual([]);
 	});
 
+	it("refuses fields the operation does not take, naming the declared ones", async () => {
+		const writer = setup();
+		await writer.call("spellkave_define_resource", RESOURCE);
+		const e = setup({ workspace: writer.workspace, exploration: createFileExplorationPort({ workspace: writer.workspace, workspacePath: "/offline-workspace" }) });
+		expect(await argumentIssues(e.call("spellkave_query", { explore: { operation: "summary", source: "workspace", fields: ["label"] } }))).toMatch(
+			/invalid_input/,
+		);
+		expect(
+			await argumentIssues(
+				e.call("spellkave_query", { explore: { operation: "search", source: "workspace", kind: "resource_definitions", fields: ["nope"] } }),
+			),
+		).toMatch(/unsupported_field; valid: .*label/);
+	});
+
+	it("returns long field text in parts continued by cursor", async () => {
+		const writer = setup();
+		await writer.call("spellkave_define_resource", { ...RESOURCE, description: "d".repeat(5000) });
+		const e = setup({ workspace: writer.workspace, exploration: createFileExplorationPort({ workspace: writer.workspace, workspacePath: "/offline-workspace" }) });
+		const found = await e.call("spellkave_query", { explore: { operation: "search", source: "workspace", kind: "resource_definitions" } });
+		const item = (found.items as { ref: Record<string, string> }[])[0]!;
+		const source_id = (found.source as { source_id: string }).source_id;
+		const first = await e.call("spellkave_query", { explore: { operation: "field", source: "workspace", source_id, ref: item.ref, field: "description" } });
+		const page = first.page as { complete: boolean; next_cursor?: string };
+		expect(page.complete).toBe(false);
+		expect(String((first.items as { fields: Record<string, string> }[])[0]!.fields.description).length).toBeLessThan(5000);
+		const rest = await e.call("spellkave_query", {
+			explore: { operation: "field", source: "workspace", source_id, ref: item.ref, field: "description", cursor: page.next_cursor },
+		});
+		expect((rest.page as { complete: boolean }).complete).toBe(true);
+	});
+
 	it("refuses text over 256 characters and 'objects' with a kind as argument errors", async () => {
 		const workspace = memoryWorkspace();
 		const e = setup({ workspace, exploration: createFileExplorationPort({ workspace, workspacePath: "/offline-workspace" }) });
@@ -271,6 +307,26 @@ describe("spellkave_map_graph reads what its text states", () => {
 		const withoutGraph = await s.call("spellkave_map_graph", {});
 		expect(withoutGraph.has_layout).toBe(true);
 		expect(String(withoutGraph.svg)).not.toContain("BACKDROP-MARK");
+	});
+
+	it("draws a graph without positions only when slice 'topology_only' is passed", async () => {
+		const node = (node_id: string) => ({ node_id, place_graph_id: "w/h", bundle_id: "w", display_name: node_id, substrate_id: "indoor", pos_present: false });
+		const local = target("local", {
+			place_graphs: [{ place_graph_id: "w/h", bundle_id: "w", display_name: "Hall", substrate_id: "indoor" }],
+			place_nodes: [node("w/h/a"), node("w/h/b")],
+			place_edges: [{ edge_key: "w/h/a->w/h/b", from_node_id: "w/h/a", to_node_id: "w/h/b", place_graph_id: "w/h", bundle_id: "w" }],
+		});
+		const s = setup({ target: local });
+		const auto = await s.call("spellkave_map_graph", { graph: "w/h" });
+		expect(auto).toMatchObject({ has_layout: false, svg: null });
+		expect(await s.call("spellkave_map_graph", { graph: "w/h", slice: "topology_only" })).toMatchObject({ has_layout: true });
+	});
+
+	it("lists places with an actor count, not occupant names, in the inventory", async () => {
+		const s = setup();
+		await s.call("spellkave_author_place", NODES);
+		const answer = await s.call("spellkave_map_graph", { output_type: "inventory" });
+		expect(String(answer.inventory)).toMatch(/w\/g\/a .*adjacent=\[w\/g\/b\]/);
 	});
 
 	it("returns only the requested artifact", async () => {
@@ -401,6 +457,26 @@ describe("spellkave_docs answers as its text states", () => {
 		expect(hits.length).toBeGreaterThan(0);
 		// 600 characters, plus an ellipsis when the body is cut.
 		for (const hit of hits) expect(hit.excerpt.length).toBeLessThanOrEqual(601);
+	});
+
+	it("gives hints in parameter names, never CLI flags or commands", async () => {
+		const s = setup();
+		for (const doc of ["tool-reference", "dm-oversight"]) {
+			const answer = (await s.call("spellkave_docs", { doc })).doc as { hint?: string; body: string; outline?: boolean };
+			expect(answer.outline).toBe(true);
+			const pointer = answer.body.split("\n").filter((line) => /Open one|Full body is/.test(line));
+			expect(pointer).toHaveLength(1);
+			expect(`${answer.hint}\n${pointer.join("\n")}`).not.toMatch(/--|sk docs/);
+		}
+		const forced = (await s.call("spellkave_docs", { doc: "dm-oversight", full: true })).doc as { hint?: string };
+		expect(forced.hint).not.toMatch(/--/);
+	});
+
+	it("lets outline win over full, and section return only the text up to the next heading", async () => {
+		const s = setup();
+		expect(((await s.call("spellkave_docs", { doc: "dm-oversight", outline: true, full: true })).doc as { outline?: boolean }).outline).toBe(true);
+		const section = (await s.call("spellkave_docs", { doc: "tool-reference", section: "spellkave_query" })).doc as { body: string };
+		expect(section.body).not.toContain("#### explore");
 	});
 
 	it("opens the sections the texts point to", async () => {

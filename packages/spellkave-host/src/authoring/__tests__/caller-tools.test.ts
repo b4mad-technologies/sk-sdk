@@ -61,3 +61,20 @@ describe("caller session AUTHOR writes", () => {
 		tools.close();
 	});
 });
+
+describe("caller session reads", () => {
+	// The MCP daemon and Pi caller mode wire no exploration reader: explore cannot answer
+	// there, while flat mode reads the connected world through the live target.
+	it("answers explore with reader_unavailable and serves the flat summary", async () => {
+		const invocation = { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal };
+		const tools = createCallerSessionOperationTools({ session: { conn: {} }, binding: {}, world: { signal: invocation.signal } } as never, {} as never, invocation);
+		const author = vi.mocked(bindCallerOperations).mock.calls.at(-1)![0].author as AuthorToolContext;
+		expect(author.exploration).toBeUndefined();
+		const query = createAuthorFacingBoundTools(author, invocation).find((tool) => tool.name === "spellkave_query")!;
+		const explored = (await query.execute("explore", { explore: { operation: "summary" } })) as { details: unknown };
+		expect(explored.details).toMatchObject({ ok: false, status: "unavailable", reason: "reader_unavailable" });
+		const summary = (await query.execute("summary", {})) as { details: unknown };
+		expect(summary.details).toMatchObject({ shape: "summary", source: "workspace+live", bundle_ids: ["core"] });
+		tools.close();
+	});
+});
