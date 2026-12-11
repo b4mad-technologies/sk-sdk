@@ -141,6 +141,7 @@ import {
 	createLiveScopedSnapshotPort,
 } from "@spellkave/host/authoring";
 import {
+	createAuthorFindingRecorder,
 	localCredentialLeaseDeadline,
 	validateLocalCredential,
 	type DaemonCommand,
@@ -1247,6 +1248,7 @@ function buildContext(
 ): AuthorToolContext {
 	const dependencyManifests = configuredDependencies(options, io);
 	const workspace = createFileAuthorWorkspace(resolve(options.workspaceDir));
+	const recordFinding = createAuthorFindingRecorder({ surface: "cli" });
 	let target: AuthorTarget | undefined = liveTarget;
 	if (target === undefined && options.targetDir !== undefined) {
 		try {
@@ -1295,7 +1297,14 @@ function buildContext(
 		// discriminator (`doc_gap` / `inexpressible`), which a spread would
 		// silently write over ADR-0002's line-level `kind`. Two discriminators
 		// at two levels, neither shadowing the other.
-		onFinding: (finding: AuthorFinding) => io.record({ kind: "finding", finding }),
+		//
+		// The shared host port keeps the finding in the local findings log, as on
+		// every other host; its receipt is what the tool answers.
+		onFinding: (finding: AuthorFinding) => {
+			const receipt = recordFinding(finding);
+			io.record({ kind: "finding", finding });
+			return receipt;
+		},
 		...(target === undefined ? {} : { target }),
 		...(exportManifest === undefined ? {} : { exportManifest }),
 		...(applyset === undefined ? {} : { applyset }),
