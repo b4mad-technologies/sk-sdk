@@ -29,6 +29,7 @@ import type { TSchema } from "typebox";
 import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";
 
 import { createCallerSessionOperationTools } from "../authoring/caller-tools";
+import { createAuthorFindingRecorder } from "./author-findings.ts";
 import type { SessionBinding } from "../binding.ts";
 import type { ToolResult } from "../player-tools/tool-registry.ts";
 import { refusalResult } from "@spellkave/play-tools";
@@ -639,7 +640,8 @@ export async function startDaemon(options: StartDaemonOptions): Promise<DaemonHa
 			// `serveDaemon` below returns, and the tools must be built first.
 			releaseInvokeLock: () => handle?.dispatcher.releaseCurrentInvoke(),
 		},
-	}, { host: createNodeOperationHost(env, process.cwd()), config: {}, signal: replyLifetime.signal });
+	}, { host: createNodeOperationHost(env, process.cwd()), config: {}, signal: replyLifetime.signal },
+	undefined, createAuthorFindingRecorder({ surface: "session-daemon", env }));
 
 	handle = await serveDaemon({
 		binding: options.binding,

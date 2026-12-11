@@ -65,8 +65,7 @@ open key and does NOT speak the closing line.
 different function, `creationStructuredDraftsComplete`
 (`…/dm/creation/steps.ts:104-146`), which accepts "no kit" and "no skills"
 when none remain to pick, while `missingConfirmKeys` always requires them.
-That is this page's anti-pattern in the reference implementation (bug
-`sk-jay0.1.49`).
+That is this page's anti-pattern in the reference implementation.
 
 ## Related
 

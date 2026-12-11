@@ -61,7 +61,7 @@ capability a caster's spell may name. Only its own attempts to act are gated.
 `entity_definitions.grants_capability_while_equipped` is a *source*, not a
 seeded `capability` row. Equip writes only an `entity_equipment_slot`; unequip
 deletes it; `capability_ids_for_actor` scans occupied slots on read and unions
-the CSVs into the wearer's grant set (bead sk-54d / #2940). Order inside the
+the CSVs into the wearer's grant set. Order inside the
 fold is identity grants, then equipped-item grants, then condition grants;
 `fold_actor_capabilities` then applies suppression. Unequipping drops only that
 item's ids. `grants_capability_while_present_in_location` is still unread.
@@ -85,13 +85,13 @@ implied condition as its own `target_condition` row.
 This field shipped as **dead metadata** — written by the manifest committer,
 read by nothing — and as a CSV-in-a-string. Authoring it validated and seeded
 cleanly, then silently did nothing; the `dead-grants-capability-while-active`
-lint (#1846) existed to warn authors off it. Bead sk-syo made it real, added
+lint existed to warn authors off it. It is now real; the change added
 the suppressing twin, turned both into proper lists, and retired that lint. If
-you find prose anywhere claiming this field is inert, it predates sk-syo.
+you find prose anywhere claiming this field is inert, it predates that change.
 
 The sibling column `grants_capability_while_equipped` had the same
-dead-metadata shape (Equip never seeded a capability row) until sk-54d folded
-it into `capability_ids_for_actor`. Do not re-teach a worn item as a condition
+dead-metadata shape (Equip never seeded a capability row) until it was folded
+into `capability_ids_for_actor`. Do not re-teach a worn item as a condition
 grant to work around that; the item column is the primitive.
 
 ---

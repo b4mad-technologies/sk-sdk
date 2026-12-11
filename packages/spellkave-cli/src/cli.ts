@@ -140,6 +140,7 @@ import {
 	createLiveScopedSnapshotPort,
 } from "@spellkave/host/authoring";
 import {
+	createAuthorFindingRecorder,
 	localCredentialLeaseDeadline,
 	validateLocalCredential,
 	type DaemonCommand,
@@ -171,6 +172,7 @@ import {
 	type AuthorTarget,
 	type AuthorToolContext,
 	authorFacingToolDefinitions,
+	composeExplorationPort,
 	connectedAuthorAnswer,
 	type ExplorationPort,
 	type ManifestExportRow,
@@ -190,7 +192,7 @@ import {
 import { nodeToolCapability } from "@spellkave/author-tools/node";
 import {
 	applysetRootPath,
-	createFileExplorationPort,
+	createFileExplorationReaders,
 	LocalAuthorTargetDirectoryError,
 	resolveLocalAuthorTarget,
 } from "@spellkave/author-tools/node/authoring";
@@ -1214,21 +1216,6 @@ function sessionDaemonCommand(): DaemonCommand {
  * `--target ""` used to silently resolve to the current working directory;
  * it now surfaces as a `UsageError` instead.
  */
-/** Each source is served by exactly one port; no source falls back to another. */
-function composeExplorationPorts(
-	files: ExplorationPort,
-	live: ExplorationPort | undefined,
-): ExplorationPort {
-	return {
-		get readsAsPublisher() { return live?.readsAsPublisher === true; },
-		snapshot: (source) => {
-			if (source !== "live") return files.snapshot(source);
-			if (live === undefined) throw new Error("reader_unavailable: no live connection");
-			return live.snapshot(source);
-		},
-	};
-}
-
 function configuredDependencies(options: GlobalOptions, io: RecordIo): Record<string, string> {
 	// An explicit fixture-root retains the legacy per-call override.
 	if (options.fixturesRoot !== undefined && Object.keys(options.config.dependencies).length > 0) {
@@ -1256,6 +1243,7 @@ function buildContext(
 ): AuthorToolContext {
 	const dependencyManifests = configuredDependencies(options, io);
 	const workspace = createFileAuthorWorkspace(resolve(options.workspaceDir));
+	const recordFinding = createAuthorFindingRecorder({ surface: "cli" });
 	let target: AuthorTarget | undefined = liveTarget;
 	if (target === undefined && options.targetDir !== undefined) {
 		try {
@@ -1274,16 +1262,26 @@ function buildContext(
 	return {
 		workspace,
 		...(grants === undefined ? {} : { grants }),
-		exploration: composeExplorationPorts(
-			createFileExplorationPort({
+		// Each source only when this call can read it; an unserved one says how to get it.
+		exploration: (() => {
+			const files = createFileExplorationReaders({
 				workspace,
 				workspacePath: resolve(options.workspaceDir),
 				localPath: options.targetDir,
 				fixturesRoot: options.fixturesRoot,
 				dependencyManifests,
-			}),
-			liveExploration,
-		),
+			});
+			return composeExplorationPort({
+				workspace: files.workspace,
+				...(options.targetDir === undefined ? {} : { local: files.local }),
+				...(liveExploration === undefined ? {} : { live: liveExploration }),
+			}, {
+				live: options.targetDir === undefined
+					? "Put --live (and --profile <name> if needed) before the command to read the connected world."
+					: "--live reads the connected world but excludes --target: run the command with --live instead of --target.",
+				local: "Source local needs a manifest, but no --target was given: pass --target <manifest.toml or a directory holding manifest.toml> before the command.",
+			});
+		})(),
 		...(scenes === undefined ? {} : { scenes }),
 		// Findings are a first-class result of an authoring run, not a log
 		// line — `spellkave_declare_inexpressible` reporting "the substrate
@@ -1294,7 +1292,14 @@ function buildContext(
 		// discriminator (`doc_gap` / `inexpressible`), which a spread would
 		// silently write over ADR-0002's line-level `kind`. Two discriminators
 		// at two levels, neither shadowing the other.
-		onFinding: (finding: AuthorFinding) => io.record({ kind: "finding", finding }),
+		//
+		// The shared host port keeps the finding in the local findings log, as on
+		// every other host; its receipt is what the tool answers.
+		onFinding: (finding: AuthorFinding) => {
+			const receipt = recordFinding(finding);
+			io.record({ kind: "finding", finding });
+			return receipt;
+		},
 		...(target === undefined ? {} : { target }),
 		...(exportManifest === undefined ? {} : { exportManifest }),
 		...(applyset === undefined ? {} : { applyset }),

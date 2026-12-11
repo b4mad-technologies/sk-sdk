@@ -23,7 +23,7 @@ optionally spend a healing consumable when the hero is bloodied.
   drinker, so a heal dispatched at the ally never matches it. Caddoc, the
   rogue and Hesper still wire `srd/consume` as their heal id (so it lights up
   if an administer verb lands); until then their heal branch does not fire
-  (`npcs/quests/hesper.ts:61-68`; tracked as `sk-jay0.1.23.35.7`). A heal
+  (`npcs/quests/hesper.ts:61-68`). A heal
   that works today needs an ally-targeted verb such as
   `srd/spell/cure-wounds/cast`.
 - Speech lines (join / combat join) are app-owned.
@@ -35,7 +35,7 @@ Two shipped shapes use it:
 
 - **Companion kind** (the Rust host's `companion` kind; formerly `createCompanionBrain`): Caddoc
   (`healer`) and Aldwin's rogue (`skirmisher`) — steps 1–6 below.
-- **Shared player runtime kit** (Hesper, sk-jay0.1.23.12): Hesper no longer
+- **Shared player runtime kit** (Hesper): Hesper no longer
   has a brain of her own. She runs the host's shared player runtime (the TypeScript
   `buildPlayerRuntimeSeat` was deleted); the archer role brain is her combat-cycle
   `tacticalOverride` (hero never a target), and the join is a policy switch
@@ -60,9 +60,9 @@ Companion brain steps:
 
 A later companion is **configuration only**: `{ role, isCompanion, speech,
 allyTargetRef, readAllyNodeId, readSelfNodeId, world, actions }` (plus the
-optional `heal` overlay) — no new brain module (sk-609b.15).
+optional `heal` overlay) — no new brain module.
 
-Storyline slots (sk-609b.15): **Aldwin's rogue** (`skirmisher`) at hero L2;
+Storyline slots: **Aldwin's rogue** (`skirmisher`) at hero L2;
 **Hesper** (`archer`) after Q6; **Caddoc** (`healer`) after Q10. See
 `kavemouth-party.md` in `sk-content`.
 
@@ -111,4 +111,4 @@ createCompanionBrain({
 - **Aldwin's Blade** (rogue skirmisher, companion brain) after hero L2 dialog offer.
 - **Hesper of the Lodge** (archer, player-runtime kit) after Q6; fights in Q7 warren.
 - **Brother Caddoc** (healer, companion brain) after Q10 — heal branch
-  inert until an administer verb exists (`sk-jay0.1.23.35.7`).
+  inert until an administer verb exists.

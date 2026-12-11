@@ -223,7 +223,7 @@ describe("findings routing — callback, not shared mutable state", () => {
 	it("spellkave_declare_inexpressible routes an inexpressible finding", async () => {
 		const findings: AuthorFinding[] = [];
 		const tool = toolByName(
-			contextWith({ onFinding: (f) => findings.push(f) }),
+			contextWith({ onFinding: (f) => { findings.push(f); } }),
 			DECLARE_INEXPRESSIBLE_TOOL,
 		);
 
@@ -243,7 +243,7 @@ describe("findings routing — callback, not shared mutable state", () => {
 			actual: "validator rejected the field as unknown",
 		});
 
-		expect(result.details).toMatchObject({ doc: "dsl-grammar" });
+		expect(result.details).toMatchObject({ doc: "dsl-grammar", recorded: false });
 	});
 });
 

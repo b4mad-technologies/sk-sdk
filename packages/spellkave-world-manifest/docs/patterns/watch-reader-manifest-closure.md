@@ -31,7 +31,7 @@ do.
   documented default rather than a bug.
 - Perception-gated `visible_*` tables differ per socket: the same reader can
   work on an operator connection and return nothing on the NPC's own.
-- Runtime `session` / `session_participant` are **private** (ADR-0057, sk-2qt).
+- Runtime `session` / `session_participant` are **private**.
   Clients subscribe `session` / `session_participant`. A caller
   sees only sessions whose roster includes a directly-controlled body, or a body
   reached by an Internal-elevated DM extent. Unrelated sockets receive no
@@ -77,7 +77,7 @@ resolver. Live proof:
 `just srd-cc-live src/test/live-self-seeding/mechanics/q4-quest-xp.test.ts` —
 `Aldwin granted 200 quest XP for Q4 to 2,143,15`, `xpAfter={hero:200,
 rogue:200, hesper:200}`. Before the table was subscribed the same wiring
-granted `to 2` alone (bead `sk-awlo.15`, PR #2792 measurement).
+granted `to 2` alone.
 
 ## Related
 
@@ -100,7 +100,7 @@ Equally wrong: adding the whole `visible_*` surface to a watch "to be safe".
 Each table is bandwidth on a long-lived connection; subscribe what a named
 resolver reads, and say which one in a comment.
 
-Equally wrong for combat/travel: iterating `db.session` after sk-2qt. The raw
+Equally wrong for combat/travel: iterating `db.session`. The raw
 table is not on the wire; subscribe and read `session` (and
 `session_participant` for the roster) from a connection that actually
 participates or holds Internal DM elevation.

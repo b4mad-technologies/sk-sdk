@@ -42,6 +42,7 @@
 // order; `exampleParams` remains only for tools without contract examples.
 import { readFile, writeFile } from "node:fs/promises";
 import {
+	AUTHOR_FINDINGS_STATE_WHERE,
 	AUTHOR_PLACE_TOOL,
 	type AuthorFacingToolDefinition,
 	authorFacingToolDefinitions,
@@ -160,7 +161,12 @@ async function computeExamples(): Promise<ReadonlyMap<string, readonly ToolExamp
 	const byName = new Map<string, AuthorFacingToolDefinition>(
 		authorFacingToolDefinitions.map((def) => [def.name, def]),
 	);
-	const context: AuthorToolContext = { workspace: offlineWorkspace() };
+	// The SDK's hosts keep findings in their local findings log; show that
+	// normal answer. The stub only answers the receipt and writes nothing.
+	const context: AuthorToolContext = {
+		workspace: offlineWorkspace(),
+		onFinding: () => ({ recorded: true, where: AUTHOR_FINDINGS_STATE_WHERE }),
+	};
 	const examples = new Map<string, ToolExampleRender[]>();
 
 	for (const name of EXAMPLE_EXECUTION_ORDER) {

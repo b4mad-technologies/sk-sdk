@@ -232,7 +232,7 @@ Result:
       "summary": "Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI.",
 ```
 
-Result shortened: the first 3,992 of 83,192 characters are shown.
+Result shortened: the first 3,992 of 83,095 characters are shown.
 
 ## `spellkave_query`
 
@@ -243,7 +243,7 @@ Read authored rows in one of two modes; mixing the flat fields with `explore` is
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | Only rows owned by this bundle, e.g. 'aoe_blast', in a summary or a list; ignored with `id`. |
-| `explore` | no | object |  | Explore mode, without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page`, and up to four requests in `next` to send as `explore`. A refusal is ok false with status, reason and error_class; reason 'reader_unavailable' means this host has no reader for that source: use flat mode or spellkave_get, not a repeat. An argument the operation does not take (`fields` with summary or neighbors, `view` 'objects' with `kind`, an undeclared field name) is a thrown argument error naming the valid choices. Only rows this connection may read are shown. |
+| `explore` | no | object |  | Explore mode, without flat fields: paged reads of one source. Answers carry `source.source_id`, `items` with a `ref` each, `page`, and up to four requests in `next` to send as `explore`. A refusal is ok false with status, reason and error_class; 'reader_unavailable' with `valid`: that source is out here (see `cause`); use one in `valid` or flat mode, not a repeat. An argument the operation does not take (`fields` with summary or neighbors, `view` 'objects' with `kind`, an undeclared field name) is a thrown argument error naming the valid choices. Only rows this connection may read are shown. |
 | `fields` | no | "preferred" \\| array<string> |  | List only: scalar columns copied onto each item besides id and bundle_id; 'preferred' picks a few per kind, e.g. name and place_node_id for entities. |
 | `id` | no | string |  | Key of one row of `kind`; the answer has `found`, and when found `source` and the whole `row`. Join a `*_tag` key with '::', e.g. 'srd/wis::ability_score'. Needs `kind`; not with `pattern`. |
 | `kind` | no | string |  | Manifest row kind as spellkave_write_rows names it, e.g. 'resource_definitions'; `*_tag` kinds have a two-field key. Omit for a summary; an unknown kind is refused. |
@@ -268,7 +268,7 @@ Read authored rows in one of two modes; mixing the flat fields with `explore` is
 | `offset` | no | integer |  | Field operation: code point to start at, default 0. |
 | `operation` | yes | "summary" \\| "search" \\| "detail" \\| "neighbors" \\| "references" \\| "field" |  | 'summary' counts rows; 'search' finds rows; 'detail' shows the declared fields of `ref`; 'neighbors' lists rows linked to `ref` either way; 'references' its links in one `direction`; 'field' the text of one `field` of `ref`. |
 | `ref` | no | object |  | Returned row that detail, neighbors, references and field act on; needs `source_id`. |
-| `source` | no | "live" \\| "workspace" \\| "local" |  | Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace, 'local' the local folder target or manifest file. 'workspace' and 'local' need a host that reads files. |
+| `source` | no | "live" \\| "workspace" \\| "local" |  | Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace, 'local' the local folder target or manifest file, only on a host that reads files. |
 | `source_id` | no | string |  | `source.source_id` of the answer that returned `ref` or `within`; required with them. One from another source or connection answers reason 'reference_source_changed'. |
 | `tags` | no | array<string> |  | Summary: count these literal tags separately on definitions and distinct objects. Search: require all tags. Tags are never inherited from definitions. |
 | `text` | no | string |  | Search only: matched in id, label, description and tags, ignoring case; label matches rank first. Text over 256 characters is refused. |
@@ -361,7 +361,7 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Declare Inexpressible** — execution mode `sequential`.
 
-State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_note_doc_gap when a doc and the tools disagree.
+State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -381,7 +381,9 @@ Result:
 
 ```json
 {
-  "reason": "No documented row kind expresses a resource pool that regenerates on a delay after combat ends — every recovery_rule is a fixed enum (e.g. long_rest/short_rest), not a scheduled predicate."
+  "reason": "No documented row kind expresses a resource pool that regenerates on a delay after combat ends — every recovery_rule is a fixed enum (e.g. long_rest/short_rest), not a scheduled predicate.",
+  "recorded": true,
+  "where": "the author-findings log in the Spellkave state directory on the machine running this tool host; that machine's operator can read it"
 }
 ```
 
@@ -389,7 +391,7 @@ Result:
 
 **Note Doc Gap** — execution mode `sequential`.
 
-Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
+Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -415,7 +417,9 @@ Result:
 {
   "doc": "manifest-format",
   "expected": "resource_definitions.recovery_rule accepts an arbitrary string.",
-  "actual": "The validator rejects any recovery_rule outside the documented closed set."
+  "actual": "The validator rejects any recovery_rule outside the documented closed set.",
+  "recorded": true,
+  "where": "the author-findings log in the Spellkave state directory on the machine running this tool host; that machine's operator can read it"
 }
 ```
 

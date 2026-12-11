@@ -1,4 +1,4 @@
-# Caller MCP guidance evidence — AUTH-56-01/02
+# Caller MCP guidance evidence
 
 Verified for the captured implementation and disposable-node surface below. The current corpus may embed this earlier capture; its response metadata identifies that distinction. This is not deployed-service or external-application acceptance.
 

@@ -10,7 +10,7 @@ I need a choose-N menu (fighting style, subclass, ASI-or-feat, expertise) that a
 
 ## Forces
 
-- The world must behave identically without the metadata (ADR-0073 D-1):
+- The world must behave identically without the metadata:
   menus are DM-side facts, never server behavior.
 - One attachment row **per option member**, never one row per menu — the
   reader regroups by menu id, and the members stay individually

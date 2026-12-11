@@ -8,8 +8,8 @@ import {
 } from "../../packages/spellkave-player-mcp/src/program-config.ts";
 import { osmResources, programRoutes, tilesResources } from "../../packages/spellkave-player-mcp/src/program-routes.ts";
 import {
+  docsMcpToolDescriptor,
   playerMcpGatewayToolDescriptors,
-  publicDocsMcpToolDescriptors,
 } from "../../packages/spellkave-player-mcp/src/tools.ts";
 import {
   RUN_EVENTS_ENV,
@@ -32,7 +32,8 @@ export const programDetails = {
       "## Served tools", "",
       "The HTTP gateway and local stdio server project the session's tool roster. See the [player and DM tools](player-tools.md) for gameplay contracts. The roster follows the session's admitted authority.", "",
       "Both transports also register these supplemental tools:", "",
-      ...[...publicDocsMcpToolDescriptors, ...playerMcpGatewayToolDescriptors].map(({ name, title }) =>
+      `- \`${docsMcpToolDescriptor("author").name}\` — ${docsMcpToolDescriptor("author").title} for a session whose roster holds it (AUTHOR), ${docsMcpToolDescriptor("player").title} with only the player pages for any other roster or none. A hosted docs call is answered without asking for the roster, so it still reads every page.`,
+      ...playerMcpGatewayToolDescriptors.map(({ name, title }) =>
         `- \`${name}\` — ${title}`), "",
       "## HTTP endpoints", "",
       "Map and OSM reads use the authenticated caller through session map ports. There is no operator-token map configuration. Account and Admin `/v1/*` routes are not served here.", "",

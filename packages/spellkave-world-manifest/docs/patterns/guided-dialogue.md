@@ -19,8 +19,8 @@ remembering anything itself.
 - A client that keeps its own list of answers must copy the NPC's rules to
   keep that list right, and loses it in another browser.
 - The NPC stays the authority. A client shows what it is sent and offers
-  actions; the world decides (ADR-0141, ADR-0073 D-1).
-- NPC documents hold no expressions (ADR-0165 D-2). A step's condition is one
+  actions; the world decides.
+- NPC documents hold no expressions. A step's condition is one
   atom about another step of the same guide.
 - What a question's options are is the kind's knowledge (a class's skills, a
   merchant's wares), not the guide's.
@@ -131,8 +131,7 @@ steps of the DM's creation guide:
 - `packages/spellkave-world-client/src/__tests__/audience_trace_presentation.test.ts`:
   the machine side is read from the occurrence's own trace; a malformed one is
   dropped and the question kept.
-- These are engine, kernel and reader tests. The hand-played live run is
-  recorded in `ledger/designs/guided-dialogue-tree.md`.
+- These are engine, kernel and reader tests.
 
 ## Related
 

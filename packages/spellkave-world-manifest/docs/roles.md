@@ -58,7 +58,7 @@ time. Kavemouth's publisher-applied `kavemouth/scripted-dm` definition
 adds `frontier.pace_time` for Aldwin. The local tool factory offers
 `spellkave_pace_time` only on a caller-owned connection with a current
 pacing presence; it refuses a publisher connection. Hosted roster and
-routing are transitional until `authority-tools-over-mcp` (.45).
+routing are transitional.
 See [clock controls](./dm-oversight.md#controlling-the-shared-clock).
 
 ## Bind a role to a subject
@@ -82,7 +82,7 @@ stable actor principal: the runtime-only `subject_actor_id` keeps that link
 when the NPC changes bodies. It is not an authoring field or an exported hint.
 
 A legacy ordinary-body apply holder can store a binding without possessing authority to realise
-it until .84 removes that adapter. Scoped writers need D6 even to store an inert record. Such a row is **inert**: `presence_entity_id = 0`, no grants or identity
+it until universal activation removes that adapter. Scoped writers need D6 even to store an inert record. Such a row is **inert**: `presence_entity_id = 0`, no grants or identity
 mirrors. A realised binding creates a separate placeless entity and actor,
 with its role capabilities on that presence body and durable `role = "presence"`
 identity mirrors. It does not put authority on the subject's character body.
@@ -131,7 +131,7 @@ and full RemoveItem consumption end Player summon grants; live Player summons
 continue surviving disconnect. Presence revocation resolves current embodiment
 only; no retained-control fallback or legacy backfill is provided.
 
-Proximity-host integration is tracked by `sk-jay0.3.24.144`. An idempotent re-claim keeps
+Proximity-host integration is open. An idempotent re-claim keeps
 that existing binding and its provenance; a redundant self-bind is a no-op, not an authority
 bootstrap. Changing a role-bound NPC's durable primary membership requires D6
 bind rights; an existing connection-scoped claim does not waive them.
@@ -139,7 +139,7 @@ bind rights; an existing connection-scoped claim does not waive them.
 Realisation requires publisher/genesis authority, or a covering
 `frontier.bind.<role_id>` grant, or covering grants of every capability in the
 non-empty merged role. The holder paths refuse roles containing capabilities
-in the remaining extent-blind list: `frontier.apply_manifest` (until .82). Each grant must
+in the remaining extent-blind list: `frontier.apply_manifest` (until cutover). Each grant must
 be live and cover the requested extent; authority may be held across multiple
 bodies owned by the caller. Editing a realised binding also needs coverage of
 its existing extent. See the world API for
@@ -158,15 +158,15 @@ A scoped writer changing a role definition or aggregation needs live covering gr
 
 Every changed merged role also checks its affected realised bindings, using the role index. The writer must be able to bind both the old and final sets at every retained binding extent (`MF-APPLY-036`, `realised_binding_impact`). Retracted bindings are checked as removals; an explicit rebind checks both sides. Inert bindings stay inert during role edits. Explicit resubmission of an inert binding can realise it when the sender passes D6; the existing duplicate-digest exception preserves that realization path. Unchanged role vocabulary does not trigger a new row authority decision. Escalate admits a row but does not waive these binding checks.
 
-Two root operations still need publisher/genesis admission (`MF-APPLY-035`): introducing an unknown `frontier.*` capability definition (`reserved_definition_root`) and introducing `frontier.pace_time` into a merged role (`clock_root`), through definition, aggregation or replacement. Maintaining an existing reserved definition uses the ordinary scoped holder-or-escalate rule. A legacy ordinary-body apply holder retains main's ordinary-role rule until .84; reserved upsert ids still require the publisher. `MF-VAL-379` warns that these rows need live admission.
+Two root operations still need publisher/genesis admission (`MF-APPLY-035`): introducing an unknown `frontier.*` capability definition (`reserved_definition_root`) and introducing `frontier.pace_time` into a merged role (`clock_root`), through definition, aggregation or replacement. Maintaining an existing reserved definition uses the ordinary scoped holder-or-escalate rule. A legacy ordinary-body apply holder retains main's ordinary-role rule until universal activation; reserved upsert ids still require the publisher. `MF-VAL-379` warns that these rows need live admission.
 
-Scoped ordinary tombstones additionally need covering `frontier.prune` (`MF-APPLY-046`), including every remembered cascade target. `--force` only overrides applyset memory checks. Binding retractions use D6 without a prune prerequisite. Legacy ordinary-body pruning remains transitional until .84. The publisher/genesis bare `actor_capabilities` lane retains `MF-APPLY-033` until release follow-up .67; gameplay equipment, conditions, tags and blueprint cloning cannot produce reserved authority.
+Scoped ordinary tombstones additionally need covering `frontier.prune` (`MF-APPLY-046`), including every remembered cascade target. `--force` only overrides applyset memory checks. Binding retractions use D6 without a prune prerequisite. Legacy ordinary-body pruning remains transitional until universal activation. The publisher/genesis bare `actor_capabilities` lane retains `MF-APPLY-033` until hosted migration; gameplay equipment, conditions, tags and blueprint cloning cannot produce reserved authority.
 
 Presence elevation is derived from the merged role: `frontier.read_internal`
 produces Internal reach; otherwise the derived class is Hidden, including
-roles with no read capability. The read-depth compatibility bridge (.35)
+roles with no read capability. The read-depth compatibility bridge
 also accepts capability-ID depth while retaining the legacy scalar until
-hosted migration (.67) and final cutover (.82).
+hosted migration and final cutover.
 
 ### Choose sight and write scope
 
@@ -184,9 +184,9 @@ admit placed edits but cannot claim a placeless definition or an applyset root.
 See [extent-scoped apply](./getting-started-with-verbs.md#extent-scoped-apply)
 for the row rules and compatibility boundary. Captured local author examples (internal record, not in this repository)
 record an admitted `sk apply -k` edit, a refused `sk apply -k --dry-run` takeover and
-independent live postconditions for AUTH-36-01/02. The captures identify the
+independent live postconditions. The captures identify the
 proved revision and publisher bootstrap; hosted MCP delivery and packaged
-persona guidance remain with `.45` and `.56`.
+persona guidance remain open.
 
 Aldwin's publisher-authored `kavemouth/aldwin-author-bundle` binding grants
 `kavemouth/scripted-dm` over Bundle `kavemouth`, alongside the existing
@@ -199,7 +199,7 @@ authority is separate from the scripted runtime: Aldwin opens shared authored
 menus through its admitted DM presence, and the occurrence retains the
 directed trace that supplies its question and labels. Runtime creation and
 advancement perform finite acts; the interim prompt applyset route is retired.
-`.91` supplies runtime condition/actor ownership, and world-owned vessels
+Runtime condition/actor ownership is separate runtime work; world-owned vessels
 retain that state when their adventure bundle is reapplied.
 
 ## Explain the authored vocabulary
@@ -233,7 +233,7 @@ descriptions are omitted. Empty subjects fail `MF-VAL-370` and the commit path
 independently forbids empty stored subjects (the world API).
 Read elevation and transient NPC claims alone disclose no binding row
 (live regression: `role-bindings-and-presence.live.test.ts`). Explicit binding
-inspection is the AUTH-34-01 transition; owned-actor selection is still .45.
+inspection is transitional; hosted owned-actor selection remains transitional.
 Capability answers list the roles containing it and the authored templates
 and actions requiring it. Extent-kind answers retain the authored resolution
 shape. Unknown ids exit `2` and offer the nearest authored IDs by prefix.
@@ -266,11 +266,11 @@ record the ordinary credential boundary, actual bundle contributions,
 files/live agreement and independent unchanged-catalog assertions after refusal.
 The installed artifact ran outside checkout with its declared peer explicitly
 supplied and its dependency links contained inside the artifact; distribution
-portability follow-up `sk-jay0.3.24.62` owns those installation prerequisites.
+portability of those installation prerequisites remains open.
 
 These historical examples verify local explanation and refusal before bindings
-landed. The binding contract above is implemented by .34; the dedicated
-grant/revoke journey remains .43 (AJ-02). This record establishes neither the
+landed. The binding contract above is implemented; the dedicated
+grant/revoke journey remains open. This record establishes neither the
 new binding admissions nor hosted MCP delivery. The complete text accounting
 and failed exploratory attempts are linked from the acceptance directory; a
 scripted pass does not establish unaided discovery or an efficiency threshold.
@@ -278,7 +278,7 @@ scripted pass does not establish unaided discovery or an efficiency threshold.
 ## Proven binding journeys
 
 The local binding evidence (internal record, not in this repository) records
-AUTH-34-01 targeted inspection of two distinct bindings and AUTH-34-02 revocation
+targeted inspection of two distinct bindings and revocation
 while retaining the independent character claim. Each versioned trace records
 real admission, refusals and independent state checks. The examples above are
 supported locally; hosted MCP delivery and final owned-presence selection remain
@@ -290,14 +290,14 @@ threshold or unaided discovery.
 Rollout uses two publishes: first publish this schema-compatible module with
 the binding table and defaulted runtime hints while the publisher/genesis grant
 lane remains open. Apply core roles and migrated binding bundles as publisher
-on every catalog world. Follow-up .67 supplies the second publish, which closes
-the bare-grant lane after that migration. Publishing alone does not backfill
+on every catalog world. The second publish, after hosted migration, closes
+the bare-grant lane. Publishing alone does not backfill
 bindings. Preserve authored configuration and realised authority on rollback;
 an older module needs an explicit compatible migration. Legacy queued applies
 without a recorded sender/verdict fail closed and need resubmission; authors
 must not supply server admission hints. See the [live apply contract](./getting-started-with-verbs.md#authority-reconciliation-during-live-apply).
 
-The privacy fix in `sk-jay0.3.24.89` changes shipped live readers: subscribe to
+The privacy fix changes shipped live readers: subscribe to
 `role_binding`, including AUTHOR explain/MCP, live AuthorTarget and the
 Rust role-binding list/inspect and doctor surfaces. Authored manifest rows and
 publisher bundle export keep their original subject values. Grant-verb narrows
@@ -320,7 +320,7 @@ local proof does not authorize a hosted activation.
 
 Admission and drain-time rechecks use the original submitting identity and live authority. The role definitions, aggregations, presence grants and bindings form the bounded atomic authority unit at cursor 1. A refusal before cursor 0 starts writes leaves the world unchanged. A refusal at cursor 1 can retain ordinary cursor-0 writes; it leaves the authority unit unchanged and follows the existing quarantine/unknown-applyset-base recovery contract. Inspect the failure, reconcile the actual state and resubmit an authorized delta; do not assume that the entire manifest rolled back.
 
-The role-escalation slice changes no table, column, reducer signature or binding layout. The subsequent handover slice adds defaulted binding metadata, private receipt tables and caller projections; publish its matching schema and clients together. Preserve persistent state with an incremental publish and verify realised and inert bindings and grants. Recovery uses a compatible module or a forward fix retaining escalation, affected-binding, prune, namespace and privacy checks. An older module that admits the refused edits violates the security floor and is not a recovery build. The local rehearsal and supported CLI scenarios are recorded in the escalation evidence (internal record, not in this repository); hosted activation and portable persona publication remain separate operator/.56 work.
+The role-escalation slice changes no table, column, reducer signature or binding layout. The subsequent handover slice adds defaulted binding metadata, private receipt tables and caller projections; publish its matching schema and clients together. Preserve persistent state with an incremental publish and verify realised and inert bindings and grants. Recovery uses a compatible module or a forward fix retaining escalation, affected-binding, prune, namespace and privacy checks. An older module that admits the refused edits violates the security floor and is not a recovery build. The local rehearsal and supported CLI scenarios are recorded in the escalation evidence (internal record, not in this repository); hosted activation and portable persona publication remain separate operator work.
 
 ## Prepared places
 
@@ -397,10 +397,10 @@ field is added to either tool contract.
 A generic force option is not a seal break. The captured regional edit first
 receives `MF-APPLY-038`; its scoped forced retry receives `MF-APPLY-042` at root
 ownership admission and changes neither the node, seal nor break audit. Root
-claims and force decisions belong to `.36`/`.37`; this proves the break-specific
-substrate boundary. Hosted MCP delivery (`sk-jay0.3.24.45`) and final portable
-publication (`sk-jay0.3.24.56`) remain transitional. These package-owned examples
-supply `.56`'s publication source; a scripted pass does not prove unaided discovery.
+claims and force decisions are covered separately; this proves the break-specific
+substrate boundary. Hosted MCP delivery and final portable
+publication remain transitional. These package-owned examples
+are the publication source; a scripted pass does not prove unaided discovery.
 
 ## Runtime binding deltas
 

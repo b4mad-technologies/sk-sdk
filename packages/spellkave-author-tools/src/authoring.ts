@@ -20,7 +20,7 @@ import { renderSceneToolDef, type ScenesPort, stageSceneToolDef } from "./scene-
 //
 
 import type { InstanceRead } from "@spellkave/world-model/instance-read";
-import type { DocsMetadata } from "@spellkave/world-model/docs-metadata";
+import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
 	AUTHOR_TOOL_NAMES,
 	type DocsVersionEvidence,
@@ -57,6 +57,7 @@ import {
 	type NodeToolCapabilities,
 } from "@spellkave/tool-contracts/runtime";
 import {
+	authoringCollectionMetadata,
 	authoringDocMetadata,
 	type Diagnostic,
 	type DiffOnlyFilter,
@@ -66,6 +67,7 @@ import {
 	filterManifestForActor,
 	flattenManifestDiff,
 	inspectManifest,
+	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
 	listAuthoringDocs,
@@ -287,9 +289,9 @@ export function repoRoot(_filesystem: FilesystemPort): string {
  * determinism. The corpus lives in `@spellkave/world-manifest`; this package keeps
  * the tool names stable while avoiding filesystem globbing.
  */
-export function discoverDocs(_root?: string): string[] {
+export function discoverDocs(_root?: string, audience: DocsAudience = "author"): string[] {
 	return listAuthoringDocs()
-		.filter(isSupportedAuthoringDoc)
+		.filter((doc) => isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
 		.map((doc) => doc.id)
 		.sort();
 }
@@ -403,6 +405,8 @@ export interface DocQueryOptions {
 	docPaths?: string[];
 	/** Max number of doc slices to return. Default 3. */
 	limit?: number;
+	/** Host-fixed reader view; default `author`, the whole corpus. */
+	audience?: DocsAudience;
 }
 
 const DEFAULT_QUERY_LIMIT = 3;
@@ -461,11 +465,11 @@ function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
  * authoring doc. Topics run from general orientation to specific examples;
  * entries remain alphabetical within each topic.
  */
-export function docIndex(_root?: string): DocIndexEntry[] {
+export function docIndex(_root?: string, audience: DocsAudience = "author"): DocIndexEntry[] {
 	return listAuthoringDocs()
-		.filter(isSupportedAuthoringDoc)
+		.filter((doc) => isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
 		.map((doc) => ({
-			metadata: authoringDocMetadata(doc.id, ""),
+			metadata: authoringDocMetadata(doc.id, "", audience),
 			topic: docTopic(doc),
 			rel: doc.id,
 			title: doc.title,
@@ -589,6 +593,8 @@ export function fetchDoc(
 		outline?: boolean;
 		full?: boolean;
 		versionEvidence?: Readonly<DocsVersionEvidence>;
+		/** Host-fixed reader view; a doc outside it answers like an unknown id. */
+		audience?: DocsAudience;
 	} = {},
 ):
 	| DocFetchResult
@@ -601,13 +607,19 @@ export function fetchDoc(
 			/** Set when more than one heading matches; each as `Parent > Heading`. */
 			matches?: string[];
 	  } {
-	const doc = listAuthoringDocs().find((candidate) => candidate.id === id);
+	const doc = listAuthoringDocs().find(
+		(candidate) =>
+			candidate.id === id && isAuthoringDocForAudience(candidate, opts.audience ?? "author"),
+	);
 	if (doc === undefined) return undefined;
 	const headings = listAuthoringDocSections(doc.body).map((s) => s.heading);
 	const bodyChars = doc.body.length;
 	const oversized = bodyChars > DOC_OVERSIZE_CHARS;
 	const metadataFor = (body: string) =>
-		withDocsVersionEvidence(authoringDocMetadata(id, body), opts.versionEvidence);
+		withDocsVersionEvidence(
+			authoringDocMetadata(id, body, opts.audience ?? "author"),
+			opts.versionEvidence,
+		);
 
 	// Explicit section always wins. It returns the heading's whole subtree, so
 	// a tool name in tool-reference brings every nested parameter table and
@@ -750,9 +762,11 @@ export function renderDocIndex(root?: string): string {
  */
 export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHit[] {
 	const limit = opts.limit && opts.limit > 0 ? Math.trunc(opts.limit) : DEFAULT_QUERY_LIMIT;
+	const audience = opts.audience ?? "author";
+	const visible = new Set(discoverDocs(undefined, audience));
 	const allowed = opts.docPaths
-		? new Set(discoverDocs().filter((id) => opts.docPaths?.some((p) => id === p || id.includes(p))))
-		: undefined;
+		? new Set([...visible].filter((id) => opts.docPaths?.some((p) => id === p || id.includes(p))))
+		: visible;
 	// Narrow FIRST, truncate second. `docPaths` is documented as restricting
 	// the SEARCH ("can only narrow the corpus"), so it has to be applied to the
 	// candidate set, not to an already-truncated result page.
@@ -762,7 +776,7 @@ export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHi
 			qLower,
 		);
 	const ranked = queryAuthoringDocs(query, Number.MAX_SAFE_INTEGER)
-		.filter((hit) => !allowed || allowed.has(hit.item.id))
+		.filter((hit) => allowed.has(hit.item.id))
 		.map((hit) => {
 			let score = hit.score;
 			const item = hit.item;
@@ -790,7 +804,7 @@ export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHi
 	return ranked.slice(0, limit).map((hit) => {
 		const excerpt = excerptDocBody(hit.item.body);
 		return {
-			metadata: authoringDocMetadata(hit.item.id, ""),
+			metadata: authoringDocMetadata(hit.item.id, "", audience),
 			rel: hit.item.id,
 			title: hit.item.title,
 			kind: hit.item.kind,
@@ -825,11 +839,16 @@ export type DocsResult = { metadata?: DocsMetadata } & (
 export function resolveDocsResult(
 	params: Static<typeof DOCS_PARAMS>,
 	versionEvidence?: Readonly<DocsVersionEvidence>,
+	/** Fixed by the host from the role it serves; never a model argument. */
+	audience: DocsAudience = "author",
 ): DocsResult {
-	const envelopeMetadata = (id = "index") =>
-		withDocsVersionEvidence(authoringDocMetadata(id, ""), versionEvidence);
+	const envelopeMetadata = (id?: string) =>
+		withDocsVersionEvidence(
+			id === undefined ? authoringCollectionMetadata(audience) : authoringDocMetadata(id, "", audience),
+			versionEvidence,
+		);
 	const index = () =>
-		docIndex().map((entry) => ({
+		docIndex(undefined, audience).map((entry) => ({
 			...entry,
 			metadata: withDocsVersionEvidence(entry.metadata, versionEvidence),
 		}));
@@ -839,6 +858,7 @@ export function resolveDocsResult(
 			outline: params.outline,
 			full: params.full,
 			versionEvidence,
+			audience,
 		});
 		// An unknown id answers WITH the bounded index — the caller's next move
 		// is always "which ids exist", and making them ask again for it is a
@@ -875,7 +895,7 @@ export function resolveDocsResult(
 	return {
 		shape: "hits",
 		metadata: envelopeMetadata(),
-		hits: queryDocs(params.query, { docPaths: params.doc_paths, limit: params.limit }).map(
+		hits: queryDocs(params.query, { docPaths: params.doc_paths, limit: params.limit, audience }).map(
 			(hit) => ({ ...hit, metadata: withDocsVersionEvidence(hit.metadata, versionEvidence) }),
 		),
 	};
@@ -988,8 +1008,97 @@ export interface AuthorWorkspace {
  * with a finding (log it, persist it, forward it upstream).
  */
 export type AuthorFinding =
-	| { kind: "doc_gap"; doc: string; expected: string; actual: string }
-	| { kind: "inexpressible"; reason: string };
+	| { kind: "doc_gap"; doc: string; expected: string; actual: string; truncated_fields?: readonly string[] }
+	| { kind: "inexpressible"; reason: string; truncated_fields?: readonly string[] };
+
+/** Longest kept text field of a finding, in code points; longer text is cut. */
+export const AUTHOR_FINDING_TEXT_LIMIT = 2000;
+/** Longest kept doc id of a finding, in code points. */
+export const AUTHOR_FINDING_DOC_LIMIT = 200;
+
+/**
+ * Canonical `where` of a finding kept in the default findings log. A hosted
+ * tool host keeps it on its own machine, so the wording names that machine's
+ * operator as the reader rather than the caller.
+ */
+export const AUTHOR_FINDINGS_STATE_WHERE =
+	"the author-findings log in the Spellkave state directory on the machine running this tool host; that machine's operator can read it";
+
+/**
+ * `text` cut to `limit` code points. Walks at most `limit + 1` code points,
+ * so a huge argument is never expanded into an array.
+ */
+export function boundFindingText(text: string, limit: number): { text: string; cut: boolean } {
+	let count = 0;
+	let end = 0;
+	for (const point of text) {
+		if (count === limit) return { text: text.slice(0, end), cut: true };
+		end += point.length;
+		count += 1;
+	}
+	return { text, cut: false };
+}
+
+/** The finding with every text field bounded and cut fields listed in `truncated_fields`. */
+export function boundAuthorFinding(finding: AuthorFinding): AuthorFinding {
+	const cut = new Set(finding.truncated_fields ?? []);
+	const bound = (field: string, text: string, limit: number) => {
+		const result = boundFindingText(String(text), limit);
+		if (result.cut) cut.add(field);
+		return result.text;
+	};
+	const fields: AuthorFinding =
+		finding.kind === "doc_gap"
+			? {
+					kind: "doc_gap",
+					doc: bound("doc", finding.doc, AUTHOR_FINDING_DOC_LIMIT),
+					expected: bound("expected", finding.expected, AUTHOR_FINDING_TEXT_LIMIT),
+					actual: bound("actual", finding.actual, AUTHOR_FINDING_TEXT_LIMIT),
+				}
+			: { kind: "inexpressible", reason: bound("reason", finding.reason, AUTHOR_FINDING_TEXT_LIMIT) };
+	return cut.size === 0 ? fields : { ...fields, truncated_fields: [...cut] };
+}
+
+/**
+ * What the host did with a finding, as the finding tools report it to the
+ * caller. `where` names the record in words that hold on every host; `detail`
+ * says why nothing was kept.
+ */
+export type AuthorFindingReceipt =
+	| { recorded: true; where: string }
+	| { recorded: false; detail: string };
+
+function isFindingReceipt(value: unknown): value is AuthorFindingReceipt {
+	if (typeof value !== "object" || value === null) return false;
+	const receipt = value as Record<string, unknown>;
+	return receipt.recorded === true
+		? typeof receipt.where === "string"
+		: receipt.recorded === false && typeof receipt.detail === "string";
+}
+
+/** Hand a finding to the host's port. Never throws: a failed or absent port
+ * is reported as not recorded, so the tool still answers. */
+function recordAuthorFinding(context: AuthorToolContext, finding: AuthorFinding): AuthorFindingReceipt {
+	if (context.onFinding === undefined)
+		return { recorded: false, detail: "This host keeps no findings log." };
+	try {
+		const receipt = context.onFinding(finding);
+		return isFindingReceipt(receipt)
+			? receipt
+			: { recorded: false, detail: "This host did not confirm that it kept the finding." };
+	} catch {
+		return { recorded: false, detail: "The host failed to write its findings log." };
+	}
+}
+
+/** Bound the finding, hand it to the host, and answer the same bounded text
+ * (with `truncated_fields` when cut) plus the host's receipt. */
+function findingToolResult(context: AuthorToolContext, raw: AuthorFinding) {
+	const finding = boundAuthorFinding(raw);
+	const receipt = recordAuthorFinding(context, finding);
+	const { kind: _kind, ...echo } = finding;
+	return authoringToolResult({ ...echo, ...receipt });
+}
 
 /**
  * Host context the AUTHOR-facing subset binds against (parallel to
@@ -1008,8 +1117,13 @@ export interface AuthorToolContext {
 	workspace: AuthorWorkspace;
 	/** Node hosts opt into file persistence through this narrow runtime capability. */
 	filesystem?: FilesystemPort;
-	/** Route a `declare_inexpressible`/`note_doc_gap` finding to the host. */
-	onFinding?: (finding: AuthorFinding) => void;
+	/**
+	 * Route a `declare_inexpressible`/`note_doc_gap` finding to the host. Return
+	 * a receipt saying whether and where it was kept; a host that returns nothing
+	 * or throws makes the tool answer "not recorded". Hosts keep findings locally:
+	 * `@spellkave/host/node`'s `createAuthorFindingRecorder` is the shared port.
+	 */
+	onFinding?: (finding: AuthorFinding) => AuthorFindingReceipt | void;
 	/**
 	 * Dispatch a manifest-delta TOML to the live driver (ADR-0034 D-6/D-8,
 	 * `r_apply_manifest_delta`, upsert semantics, validated server-side against
@@ -1112,8 +1226,7 @@ const declareInexpressibleToolDef = defineTool({
 			"No documented row kind expresses a resource pool that regenerates on a delay after combat ends — every recovery_rule is a fixed enum (e.g. long_rest/short_rest), not a scheduled predicate.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof INEXPRESSIBLE_PARAMS>) => {
-		context.onFinding?.({ kind: "inexpressible", reason: params.reason });
-		return authoringToolResult({ reason: params.reason });
+		return findingToolResult(context, { kind: "inexpressible", reason: params.reason });
 	},
 });
 
@@ -1126,13 +1239,12 @@ const noteDocGapToolDef = defineTool({
 		actual: "The validator rejects any recovery_rule outside the documented closed set.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DOC_GAP_PARAMS>) => {
-		context.onFinding?.({
+		return findingToolResult(context, {
 			kind: "doc_gap",
 			doc: params.doc,
 			expected: params.expected,
 			actual: params.actual,
 		});
-		return authoringToolResult(params);
 	},
 });
 

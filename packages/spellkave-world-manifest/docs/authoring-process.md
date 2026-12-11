@@ -1,7 +1,7 @@
 # Authoring process — the shared agent contract
 
 <!-- BLAST RADIUS: this file is the single source for the SHARED authoring
-     process (#1364). Consumers reference it and carry only role deltas:
+     process. Consumers reference it and carry only role deltas:
        packages/spellkave-cli/skill/SKILL.md (sk CLI surface; home of the
                                               query-first decision table —
                                               `.agents/skills/sk-author/SKILL.md`
@@ -56,7 +56,7 @@ bytes than the prose files, several of which run to hundreds of lines. The decis
 mapping each question class to its command lives at the top of
 [`packages/spellkave-cli/skill/SKILL.md`](../../spellkave-cli/skill/SKILL.md)
 — the packaged `sk` skill (`sk skill path` prints its own location;
-`.agents/skills/sk-author/SKILL.md` is a stub pointing at it, #1367)
+`.agents/skills/sk-author/SKILL.md` is a stub pointing at it)
 — consult it before opening any prose file in this directory. Prose reads
 are the documented fallback for questions the queries cannot resolve, never
 the default.
@@ -67,20 +67,20 @@ the default.
   (`patchManifest` / `renderSchemaManifestJson` + `validateManifestToml`) or
   the AUTHOR verbs that write through it (`sk define_*`, `sk write_rows`, …).
   **NEVER hand-edit TOML past the validator.** A validator rejection is a
-  FINDING, not a license to force bytes (ADR-0021/0025). No granular-reducer
+  FINDING, not a license to force bytes. No granular-reducer
   side doors.
 - Confirm row shapes with `sk query --schema --kind <row_kind>` before
   editing a driver or writing schema JSON.
-- **Surface ownership is ruled by ADR-0072** (`specifications/adr/0072-…`):
+- **Surface ownership rule:**
   behavior-chain **composition** (capability→outcome→affordance→action→
   consequence→frame-writes) belongs to the world-author **composition layer**
-  (`ActorBehavior` / `authorBehaviorFragment`; promoted per #1526 into
+  (`ActorBehavior` / `authorBehaviorFragment`; in
   `src/compose.ts` in this package; the old `scripts/srd/behavior-cluster.ts`
   home and its re-export shim were retired with the `spellkave-srd` package).
   Queries, inspection, validation, and **mechanical one-row edits** belong to
   the `sk` CLI (`sk patch` ops). The CLI never grows behavior-chain
-  composition, and a new `author-*.ts` driver file must cite ADR-0072 (D-3,
-  a review rule, not a CI gate) — add data entries to an existing driver, or
+  composition, and a new `author-*.ts` driver file must justify why it is neither a data entry
+  nor a composition-layer shape (a review rule, not a CI gate) — add data entries to an existing driver, or
   a new shape to the composition layer, instead.
 
 ## Sources of truth — READ, never rely on memory
@@ -149,14 +149,10 @@ the default.
 - Live proof, never forgeable, oracle = deterministic non-recurrence.
 - Branch + PR; **never push main, never auto-merge**. English only (even if
   the operator writes German).
-- **Use the current repository contracts.** Track scope and handoffs in
-  Beads. In a repository checkout, read `docs/beads.md`,
-  `docs/development.md`, and `docs/testing.md`; kernel/K-rule changes also
-  follow `server/CLAUDE.md`, the governing ADRs, and the canon-warden gate.
-  When design artifacts are required, follow `openspec/README.md` in that
-  checkout. These are repository files, not addresses in the packaged docs
-  corpus. Operator approval remains required wherever the governing contract
-  or the current task requires it.
+- **Use the current repository contracts.** In a repository checkout, follow
+  that repository's own development and testing contracts; kernel/K-rule
+  changes also pass the canon-warden gate. Operator approval remains required
+  wherever the governing contract or the current task requires it.
 
 ## Prepare a named scene
 

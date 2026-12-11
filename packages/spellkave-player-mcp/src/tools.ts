@@ -8,7 +8,10 @@ import { readPublicDocs } from "@spellkave/host/public-docs";
 import {
 	AUTHOR_TOOL_CONTRACTS,
 	DOCS_TOOL,
+	type DocsAudience,
 	type DocsVersionEvidence,
+	docsAudienceForTools,
+	docsToolPresentation,
 	getToolContract,
 	modelToolDescription,
 	PLAYER_TOOL_CONTRACTS,
@@ -97,15 +100,17 @@ export function mcpToolDescriptors(contracts: readonly ToolContract[]) {
 export const playerMcpToolDescriptors = mcpToolDescriptors(PLAYER_TOOL_CONTRACTS);
 
 // Product help is offered independently of world/character/authority ports.
-// Reuse the AUTHOR contract without offering any of its mutation operations.
-export const publicDocsMcpToolDescriptors = AUTHOR_TOOL_CONTRACTS.filter(
-	(definition) => definition.name === DOCS_TOOL,
-).map((definition) => ({
-	name: definition.name,
-	title: definition.label,
-	description: modelToolDescription(definition),
-	inputSchema: fromJsonSchema(definition.parameters as JsonSchemaType),
-}));
+// Offer the AUTHOR contract's docs tool without any of its mutation operations;
+// label, description and field texts follow the audience the host fixes.
+export function docsMcpToolDescriptor(audience: DocsAudience) {
+	const presentation = docsToolPresentation(audience);
+	return {
+		name: DOCS_TOOL,
+		title: presentation.label,
+		description: presentation.description,
+		inputSchema: fromJsonSchema(presentation.parameters as JsonSchemaType),
+	};
+}
 
 /** Gateway-local PLAYER ops tools (not part of the companion gameplay registry). */
 export const playerMcpGatewayToolDescriptors = [
@@ -128,6 +133,11 @@ export function createPlayerMcpServer(
 	toolNames?: readonly string[],
 	docsVersionEvidence?: Readonly<DocsVersionEvidence>,
 	requestedToolName?: string,
+	/**
+	 * Docs view fixed by the transport. Omitted, it follows `toolNames`; without a
+	 * roster the server offers the default PLAYER tools, so it is `player`.
+	 */
+	docsAudience: DocsAudience = toolNames === undefined ? "player" : docsAudienceForTools(toolNames),
 ): McpServer {
 	const requestNames = requestedToolName === undefined ? (toolNames ?? []) : [requestedToolName];
 	const authorRequest = requestNames.some((name) =>
@@ -139,11 +149,10 @@ export function createPlayerMcpServer(
 			: PLAYER_MCP_MAX_INPUT_ELEMENTS,
 		instructions: PLAYER_MCP_INITIALIZE_INSTRUCTIONS,
 	});
-	for (const descriptor of publicDocsMcpToolDescriptors) {
-		server.registerTool(descriptor.name, descriptor, (args) =>
-			readPublicDocs(args, docsVersionEvidence),
-		);
-	}
+	const docsDescriptor = docsMcpToolDescriptor(docsAudience);
+	server.registerTool(docsDescriptor.name, docsDescriptor, (args) =>
+		readPublicDocs(args, docsVersionEvidence, docsAudience),
+	);
 	for (const descriptor of toolNames === undefined
 		? playerMcpToolDescriptors
 		: mcpToolDescriptors(toolNames.filter((name) => name !== DOCS_TOOL).map(getToolContract))) {

@@ -8,7 +8,10 @@ import {
 	manifestApplyHandles,
 	readLiveRows,
 } from "@spellkave/world-client";
-import { type AuthorToolContext } from "@spellkave/author-tools";
+import {
+	type AuthorToolContext,
+	composeExplorationPort,
+} from "@spellkave/author-tools";
 import { toolContractsForAuthority } from "@spellkave/tool-contracts";
 import {
 	playerArgumentRefusal,
@@ -29,6 +32,8 @@ import type { LiveSession } from "../session";
 import { createLiveApplysetPort } from "./live-applyset-port";
 import { createLiveAuthorTarget } from "./live-author-target";
 import { createLiveCanIPort } from "./live-can-i-port";
+import { createLiveExplorationPort } from "./live-exploration-port";
+import { createSessionScratch, type SessionScratch } from "./session-scratch";
 import { createLiveGrantsPort } from "./live-grants-port";
 import { createLiveScenesPort } from "./live-scenes-port";
 import { createLiveScopedSnapshotPort } from "./live-scoped-instance-port";
@@ -41,6 +46,8 @@ function createCallerTools(
 	live: LiveSession, playerContext: SpellkaveToolContext,
 	bind: (ports: CallerOperationPorts) => readonly BoundTool<TSchema, unknown>[],
 	validate?: (tool: Pick<BoundTool<TSchema, unknown>, "name" | "parameters">, args: unknown) => void,
+	scratch: SessionScratch = createSessionScratch(),
+	onFinding?: AuthorToolContext["onFinding"],
 ) {
 	const session = live.session;
 	const selector = createActingContextSelector(session, { boundBodyId: live.actorId });
@@ -53,7 +60,6 @@ function createCallerTools(
 				: Reflect.get(db, name, receiver),
 	});
 	const scoped = createLiveScopedSnapshotPort({ session, world: live.binding });
-	let scratch: string | null = null;
 	let waitReady: Promise<void> | undefined;
 	const apply = async (toml: string) => {
 		waitReady ??= subscribeLiveManifestApplyWait(session.conn);
@@ -78,16 +84,22 @@ function createCallerTools(
 			return applysetBackend.applyBundle(call);
 		},
 	};
+	// Live through this session's caller-scoped views, and the session scratch. A local
+	// target needs file access this session does not have, so that source is not served.
+	const liveExploration = createLiveExplorationPort({
+		session,
+		world: live.binding,
+		callerScoped: true,
+	});
 	const author: AuthorToolContext = {
-		workspace: {
-			readToml: () => scratch,
-			writeToml: (text) => {
-				scratch = text;
-				return "session-scratch";
-			},
-		},
+		workspace: scratch.workspace,
+		exploration: composeExplorationPort({
+			live: liveExploration,
+			workspace: scratch.exploration,
+		}),
 		applyDelta: apply,
 		applyset,
+		...(onFinding === undefined ? {} : { onFinding }),
 		canI: createLiveCanIPort({
 			conn: session.conn as never,
 			db: () => ({}),
@@ -228,7 +240,13 @@ function createCallerTools(
 			];
 		});
 	}
-	return { tools, close: () => scoped.close() };
+	return {
+		tools,
+		close: () => {
+			scoped.close();
+			liveExploration.close();
+		},
+	};
 }
 
 
@@ -239,6 +257,10 @@ function createCallerTools(
  */
 export function createCallerSessionOperationTools(
 	live: LiveSession, playerContext: SpellkaveToolContext, invocation: OperationContextBase,
+	/** Session-owned author scratch that outlives this binding (e.g. across a lease renewal). */
+	scratch?: SessionScratch,
+	/** The host's local findings port, e.g. `createAuthorFindingRecorder` from `@spellkave/host/node`. */
+	onFinding?: AuthorToolContext["onFinding"],
 ) {
 	const lifetime = new AbortController();
 	const signal = AbortSignal.any([invocation.signal, live.world.signal, lifetime.signal]);
@@ -249,7 +271,7 @@ export function createCallerSessionOperationTools(
 		// existing bad_request frame guard remains outside this delivery API.
 		if (!Check(tool.parameters, args)) throw new ToolArgumentValidationError(tool.name,
 			toolArgumentIssues(tool.parameters, args));
-	});
+	}, scratch, onFinding);
 	return {
 		close() { lifetime.abort(); binding.close(); },
 		tools: () => binding.tools().map(tool => ({

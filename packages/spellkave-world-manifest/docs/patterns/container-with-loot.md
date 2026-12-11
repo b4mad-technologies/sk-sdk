@@ -27,7 +27,7 @@ adventure — reusing the SRD's own generic pickup verb instead.
   `slot_id`/`direction` stay empty on the `entity_containment` row (an open
   chest is not a socketed part).
 - A per-actor one-shot search gate (the retired "faucet" design, superseded
-  by this pattern and never merged; PR #3618 shipped the rebuild) forges a fresh item out of nothing
+  by this pattern and never merged) forges a fresh item out of nothing
   instead of moving an authored one, and needs an explicit per-actor
   `object_state` seed row for every body the search must work for — which
   itself risks two traps: `actor.stat(<state>)` on a resource with no seeded
@@ -37,9 +37,8 @@ adventure — reusing the SRD's own generic pickup verb instead.
   placement's own `resources` param clears and reseeds `object_state`, so
   seeding the gate BEFORE the body's own placement silently wipes the seed.
   A gate authored only for the creation candidate also strands every OTHER
-  player body, since the gate is per-actor but seeded for exactly one actor
-  (sk-jay0.1.23.36.22.3, closed as obsolete once this pattern replaced the
-  faucet). None of that machinery is needed here.
+  player body, since the gate is per-actor but seeded for exactly one actor.
+  None of that machinery is needed here.
 
 ## Solution
 
@@ -51,10 +50,10 @@ adventure — reusing the SRD's own generic pickup verb instead.
    `depends_on = ["srd"]`; the closure check is `MF-VAL-214`); no local
    entity_definition is required just to hold loot.
 2. The loot items placed the same way, then moved inside the container with
-   `spellkave_stow_item` (sk-9ll.3) — `item_entity_key` plus
+   `spellkave_stow_item` — `item_entity_key` plus
    `container_entity_key` set to the container's key, `slot_id`/`direction`
-   both omitted (loose carriage). No actor is needed for a container
-   (sk-jay0.3.26.9), so a chest in a world without NPCs is filled the same
+   both omitted (loose carriage). No actor is needed for a container,
+   so a chest in a world without NPCs is filled the same
    way. With `actor_entity_key` (an actor with a spatial location) and
    `container_entity_key` omitted, the same verb puts the item straight
    into that actor's carriage — the way to hand a reward item to a hero at
@@ -66,8 +65,7 @@ adventure — reusing the SRD's own generic pickup verb instead.
    contained item's own `item:<id>` target ref moves it into the actor's
    carriage and spends one of the actor's free object interactions
    (`srd/economy_channel/object_interaction`) — authored to cover exactly one
-   pickup per turn (a second contained item needs a new turn:
-   sk-jay0.1.23.36.22.6 finding).
+   pickup per turn (a second contained item needs a new turn).
 
 ## TOML example
 
@@ -114,7 +112,7 @@ player does with the item once carried).
 
 - A bespoke per-adventure "search the container" action that `InsertItem`s a
   fresh item into the actor's inventory instead of moving an authored one
-  out of the container — the retired faucet design (never merged; PR #3618 shipped this pattern instead):
+  out of the container — the retired faucet design (never merged):
   it forges items ex nihilo, needs an explicit per-actor `object_state` seed
   row for every body (else `actor.stat` fails `UnknownField`, closing the
   whole predicate — see Forces), and a gate seeded only for the creation
@@ -131,4 +129,4 @@ player does with the item once carried).
 ## SRD features that use this
 
 - Kavemouth's loft chest (`kavemouth/adventure/item/loft_chest_1`, 2x Potion
-  of Healing, sk-jay0.1.23.36.22.2 — design §6, L-4 loop pilot).
+  of Healing).

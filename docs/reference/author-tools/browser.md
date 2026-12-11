@@ -15,6 +15,9 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`AUTHORING_FACET_STEPS`](#export-authoring_facet_steps)
 - [`AUTHOR_CONNECTED_TOOL_NAMES`](#export-author_connected_tool_names)
 - [`AUTHOR_FACING_TOOL_NAMES`](#export-author_facing_tool_names)
+- [`AUTHOR_FINDINGS_STATE_WHERE`](#export-author_findings_state_where)
+- [`AUTHOR_FINDING_DOC_LIMIT`](#export-author_finding_doc_limit)
+- [`AUTHOR_FINDING_TEXT_LIMIT`](#export-author_finding_text_limit)
 - [`AUTHOR_OFFLINE_TOOL_NAMES`](#export-author_offline_tool_names)
 - [`AUTHOR_PLACE_TOOL`](#export-author_place_tool)
 - [`ApplyBundleCall`](#export-applybundlecall)
@@ -23,6 +26,7 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`AuthorFacingBoundTool`](#export-authorfacingboundtool)
 - [`AuthorFacingToolDefinition`](#export-authorfacingtooldefinition)
 - [`AuthorFinding`](#export-authorfinding)
+- [`AuthorFindingReceipt`](#export-authorfindingreceipt)
 - [`AuthorSnapshotDb`](#export-authorsnapshotdb)
 - [`AuthorTarget`](#export-authortarget)
 - [`AuthorTargetApplyResult`](#export-authortargetapplyresult)
@@ -81,10 +85,13 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`EXPORT_MANIFEST_TOOL`](#export-export_manifest_tool)
 - [`ExplorationIdentity`](#export-explorationidentity)
 - [`ExplorationPort`](#export-explorationport)
+- [`ExplorationReaders`](#export-explorationreaders)
 - [`ExplorationRelation`](#export-explorationrelation)
 - [`ExplorationRow`](#export-explorationrow)
 - [`ExplorationSnapshot`](#export-explorationsnapshot)
 - [`ExplorationSourceError`](#export-explorationsourceerror)
+- [`ExplorationSourceNotServedError`](#export-explorationsourcenotservederror)
+- [`ExplorationSourceRefusedError`](#export-explorationsourcerefusederror)
 - [`GrantArtifact`](#export-grantartifact)
 - [`GrantExtent`](#export-grantextent)
 - [`GrantSnapshot`](#export-grantsnapshot)
@@ -148,16 +155,20 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`authorPlaceToolDef`](#export-authorplacetooldef)
 - [`bindActorToolDef`](#export-bindactortooldef)
 - [`bindEdgeAffordanceToolDef`](#export-bindedgeaffordancetooldef)
+- [`boundAuthorFinding`](#export-boundauthorfinding)
+- [`boundFindingText`](#export-boundfindingtext)
 - [`canonicalSceneJson`](#export-canonicalscenejson)
 - [`classifyWorldAdded`](#export-classifyworldadded)
 - [`collectLivePlaces`](#export-collectliveplaces)
 - [`collectWorldRows`](#export-collectworldrows)
 - [`compareExplorationKeys`](#export-compareexplorationkeys)
+- [`composeExplorationPort`](#export-composeexplorationport)
 - [`connectedAuthorAnswer`](#export-connectedauthoranswer-2)
 - [`createAuthorFacingBoundTools`](#export-createauthorfacingboundtools)
 - [`createAuthorFacingOperations`](#export-createauthorfacingoperations)
 - [`createBrowserAuthorFacingBoundTools`](#export-createbrowserauthorfacingboundtools)
 - [`createDocsTool`](#export-createdocstool)
+- [`createWorkspaceExplorationReader`](#export-createworkspaceexplorationreader)
 - [`defineActionToolDef`](#export-defineactiontooldef)
 - [`defineActionVerbToolDef`](#export-defineactionverbtooldef)
 - [`defineAffordanceToolDef`](#export-defineaffordancetooldef)
@@ -339,6 +350,44 @@ Names of the AUTHOR-facing subset, in registration order.
 const AUTHOR_FACING_TOOL_NAMES: readonly string[];
 ```
 
+<a id="export-author_findings_state_where"></a>
+
+### `AUTHOR_FINDINGS_STATE_WHERE`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+Canonical `where` of a finding kept in the default findings log. A hosted
+tool host keeps it on its own machine, so the wording names that machine's
+operator as the reader rather than the caller.
+
+```ts
+const AUTHOR_FINDINGS_STATE_WHERE = "the author-findings log in the Spellkave state directory on the machine running this tool host; that machine's operator can read it";
+```
+
+<a id="export-author_finding_doc_limit"></a>
+
+### `AUTHOR_FINDING_DOC_LIMIT`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+Longest kept doc id of a finding, in code points.
+
+```ts
+const AUTHOR_FINDING_DOC_LIMIT = 200;
+```
+
+<a id="export-author_finding_text_limit"></a>
+
+### `AUTHOR_FINDING_TEXT_LIMIT`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+Longest kept text field of a finding, in code points; longer text is cut.
+
+```ts
+const AUTHOR_FINDING_TEXT_LIMIT = 2000;
+```
+
 <a id="export-author_offline_tool_names"></a>
 
 ### `AUTHOR_OFFLINE_TOOL_NAMES`
@@ -487,9 +536,31 @@ type AuthorFinding = {
     doc: string;
     expected: string;
     actual: string;
+    truncated_fields?: readonly string[];
 } | {
     kind: "inexpressible";
     reason: string;
+    truncated_fields?: readonly string[];
+};
+```
+
+<a id="export-authorfindingreceipt"></a>
+
+### `AuthorFindingReceipt`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+What the host did with a finding, as the finding tools report it to the
+caller. `where` names the record in words that hold on every host; `detail`
+says why nothing was kept.
+
+```ts
+type AuthorFindingReceipt = {
+    recorded: true;
+    where: string;
+} | {
+    recorded: false;
+    detail: string;
 };
 ```
 
@@ -642,8 +713,13 @@ interface AuthorToolContext {
     workspace: AuthorWorkspace;
     /** Node hosts opt into file persistence through this narrow runtime capability. */
     filesystem?: FilesystemPort;
-    /** Route a `declare_inexpressible`/`note_doc_gap` finding to the host. */
-    onFinding?: (finding: AuthorFinding) => void;
+    /**
+     * Route a `declare_inexpressible`/`note_doc_gap` finding to the host. Return
+     * a receipt saying whether and where it was kept; a host that returns nothing
+     * or throws makes the tool answer "not recorded". Hosts keep findings locally:
+     * `@spellkave/host/node`'s `createAuthorFindingRecorder` is the shared port.
+     */
+    onFinding?: (finding: AuthorFinding) => AuthorFindingReceipt | void;
     /**
      * Dispatch a manifest-delta TOML to the live driver (ADR-0034 D-6/D-8,
      * `r_apply_manifest_delta`, upsert semantics, validated server-side against
@@ -902,7 +978,7 @@ interface ConnectedAuthorAnswer {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_note_doc_gap when a doc and the tools disagree.
+State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 ```ts
 const DECLARE_INEXPRESSIBLE_TOOL = "spellkave_declare_inexpressible";
@@ -1301,6 +1377,8 @@ interface DocQueryOptions {
     docPaths?: string[];
     /** Max number of doc slices to return. Default 3. */
     limit?: number;
+    /** Host-fixed reader view; default `author`, the whole corpus. */
+    audience?: DocsAudience;
 }
 ```
 
@@ -1488,8 +1566,22 @@ Host snapshot provider for an explicitly selected live, workspace or local disco
 interface ExplorationPort {
     /** Host-confirmed publisher admission; absent or false keeps live diagnoses fixed. */
     readonly readsAsPublisher?: boolean;
+    /** The sources this port serves, when it knows them; refusals offer the others. */
+    readonly served?: readonly ExplorationSourceKind[];
     snapshot(source: ExplorationSourceKind): Promise<ExplorationSnapshot>;
 }
+```
+
+<a id="export-explorationreaders"></a>
+
+### `ExplorationReaders`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration-sources.ts)
+
+Readers per source; an absent entry is a source this host does not serve.
+
+```ts
+type ExplorationReaders = Partial<Record<ExplorationSourceKind, ExplorationPort>>;
 ```
 
 <a id="export-explorationrelation"></a>
@@ -1579,6 +1671,42 @@ it; live failures use the fixed infrastructure reason with a bounded reader diag
 
 ```ts
 class ExplorationSourceError extends Error {
+    readonly hint: string;
+    constructor(cause: string, hint: string);
+}
+```
+
+<a id="export-explorationsourcenotservederror"></a>
+
+### `ExplorationSourceNotServedError`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
+
+This host has no reader for the selected source at all (for example a local target in a
+session without file access). Retrying cannot help; the refusal names the sources served.
+
+```ts
+class ExplorationSourceNotServedError extends Error {
+    readonly source: ExplorationSourceKind;
+    readonly served: readonly ExplorationSourceKind[];
+    /** The host's own route to this source, when it has one (e.g. a flag that connects it). */
+    readonly hint: string | undefined;
+    constructor(source: ExplorationSourceKind, served: readonly ExplorationSourceKind[], hint?: string);
+}
+```
+
+<a id="export-explorationsourcerefusederror"></a>
+
+### `ExplorationSourceRefusedError`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
+
+A reader exists but will not read this source for this caller, and a repeat will not change
+that (for example a caller without any authorized read scope). `cause` and `hint` are fixed
+host text, never row-dependent.
+
+```ts
+class ExplorationSourceRefusedError extends Error {
     readonly hint: string;
     constructor(cause: string, hint: string);
 }
@@ -1855,7 +1983,7 @@ type MemoryEntry = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
+Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world; a host that keeps a findings log records it, and the answer says if it did. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 ```ts
 const NOTE_DOC_GAP_TOOL = "spellkave_note_doc_gap";
@@ -2763,15 +2891,57 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
 }>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     reason: import("typebox").TString;
 }>, {
+    recorded: true;
+    where: string;
+    doc: string;
+    expected: string;
+    actual: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: false;
+    detail: string;
+    doc: string;
+    expected: string;
+    actual: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: true;
+    where: string;
     reason: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: false;
+    detail: string;
+    reason: string;
+    truncated_fields?: readonly string[];
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     doc: import("typebox").TString;
     expected: import("typebox").TString;
     actual: import("typebox").TString;
 }>, {
+    recorded: true;
+    where: string;
     doc: string;
     expected: string;
     actual: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: false;
+    detail: string;
+    doc: string;
+    expected: string;
+    actual: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: true;
+    where: string;
+    reason: string;
+    truncated_fields?: readonly string[];
+} | {
+    recorded: false;
+    detail: string;
+    reason: string;
+    truncated_fields?: readonly string[];
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     substrate: import("typebox").TOptional<import("typebox").TString>;
@@ -3420,6 +3590,34 @@ const bindEdgeAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<Aut
 }>, VerbResult, NodeToolCapabilities>;
 ```
 
+<a id="export-boundauthorfinding"></a>
+
+### `boundAuthorFinding`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+The finding with every text field bounded and cut fields listed in `truncated_fields`.
+
+```ts
+function boundAuthorFinding(finding: AuthorFinding): AuthorFinding;
+```
+
+<a id="export-boundfindingtext"></a>
+
+### `boundFindingText`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+`text` cut to `limit` code points. Walks at most `limit + 1` code points,
+so a huge argument is never expanded into an array.
+
+```ts
+function boundFindingText(text: string, limit: number): {
+    text: string;
+    cut: boolean;
+};
+```
+
 <a id="export-canonicalscenejson"></a>
 
 ### `canonicalSceneJson`
@@ -3491,6 +3689,19 @@ Lexicographically compares component arrays using UTF-8 byte order, then compone
 
 ```ts
 function compareExplorationKeys(a: readonly string[], b: readonly string[]): number;
+```
+
+<a id="export-composeexplorationport"></a>
+
+### `composeExplorationPort`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration-sources.ts)
+
+Publisher admission is the live reader's; file sources never carry it. `unservedHints`
+names a host's own route to a source it does not serve now (e.g. a flag that connects it).
+
+```ts
+function composeExplorationPort(readers: ExplorationReaders, unservedHints?: Partial<Record<ExplorationSourceKind, string>>): ExplorationPort;
 ```
 
 <a id="export-connectedauthoranswer-2"></a>
@@ -3574,6 +3785,25 @@ Reads ONLY the packaged `@spellkave/world-manifest` corpus.
 
 ```ts
 function createDocsTool(root?: string): BoundTool<typeof DOCS_PARAMS, AuthorToolResult<DocsResult>>;
+```
+
+<a id="export-createworkspaceexplorationreader"></a>
+
+### `createWorkspaceExplorationReader`
+
+[Source](../../../packages/spellkave-author-tools/src/exploration-sources.ts)
+
+The scratch workspace as an exploration source. `sourceId` is the opaque root identity
+(a path digest for a directory, a per-session token for in-memory scratch); `name` and
+`hint` describe it in an unreadable diagnosis.
+
+```ts
+function createWorkspaceExplorationReader(options: {
+    workspace: Pick<AuthorWorkspace, "readToml">;
+    sourceId: string;
+    name: string;
+    hint: string;
+}): ExplorationPort;
 ```
 
 <a id="export-defineactiontooldef"></a>
@@ -4093,7 +4323,7 @@ determinism. The corpus lives in `@spellkave/world-manifest`; this package keeps
 the tool names stable while avoiding filesystem globbing.
 
 ```ts
-function discoverDocs(_root?: string): string[];
+function discoverDocs(_root?: string, audience?: DocsAudience): string[];
 ```
 
 <a id="export-docindex"></a>
@@ -4107,7 +4337,7 @@ authoring doc. Topics run from general orientation to specific examples;
 entries remain alphabetical within each topic.
 
 ```ts
-function docIndex(_root?: string): DocIndexEntry[];
+function docIndex(_root?: string, audience?: DocsAudience): DocIndexEntry[];
 ```
 
 <a id="export-entitymentionfields"></a>
@@ -4284,6 +4514,8 @@ function fetchDoc(id: string, opts?: {
     outline?: boolean;
     full?: boolean;
     versionEvidence?: Readonly<DocsVersionEvidence>;
+    /** Host-fixed reader view; a doc outside it answers like an unknown id. */
+    audience?: DocsAudience;
 }): DocFetchResult | undefined | {
     error: "unknown_section";
     id: string;
@@ -4958,7 +5190,9 @@ function resolveAuthoredEntityId(db: SnapshotLike, bundleId: string, entityKey: 
 Resolve the merged tool's shape: `doc` => one doc, else `query` => hits, else index.
 
 ```ts
-function resolveDocsResult(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>): DocsResult;
+function resolveDocsResult(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>,
+/** Fixed by the host from the role it serves; never a model argument. */
+audience?: DocsAudience): DocsResult;
 ```
 
 <a id="export-resolvereftagvalue"></a>

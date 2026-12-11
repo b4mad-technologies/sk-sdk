@@ -95,6 +95,7 @@ Entry point: `packages/spellkave-world-manifest/src/index.ts`
 - [`OutcomeTemplateRow`](#export-outcometemplaterow)
 - [`OwnerSnapshot`](#export-ownersnapshot)
 - [`OwnerSnapshotHandle`](#export-ownersnapshothandle)
+- [`PLAYER_DOCS_COLLECTION_ID`](#export-player_docs_collection_id)
 - [`PRESENT_GROUPS`](#export-present_groups)
 - [`ROW_KIND_COMPOSITE_KEY`](#export-row_kind_composite_key)
 - [`ROW_KIND_NATURAL_KEY`](#export-row_kind_natural_key)
@@ -128,6 +129,7 @@ Entry point: `packages/spellkave-world-manifest/src/index.ts`
 - [`assertIdentityStable`](#export-assertidentitystable)
 - [`assertSpellCatalogBinding`](#export-assertspellcatalogbinding)
 - [`authorBehaviorFragment`](#export-authorbehaviorfragment)
+- [`authoringCollectionMetadata`](#export-authoringcollectionmetadata)
 - [`authoringCorpusRevision`](#export-authoringcorpusrevision)
 - [`authoringDocMetadata`](#export-authoringdocmetadata)
 - [`authoringDocSourcePath`](#export-authoringdocsourcepath)
@@ -171,6 +173,7 @@ Entry point: `packages/spellkave-world-manifest/src/index.ts`
 - [`inspectRowReferences`](#export-inspectrowreferences)
 - [`inspectSchemaManifest`](#export-inspectschemamanifest)
 - [`instanceKeyFields`](#export-instancekeyfields)
+- [`isAuthoringDocForAudience`](#export-isauthoringdocforaudience)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
 - [`isValid`](#export-isvalid)
 - [`lintManifest`](#export-lintmanifest)
@@ -415,6 +418,12 @@ interface AuthoringDoc {
     body: string;
     /** Repository-relative build input for a guide owned by another product package. */
     source_path?: string;
+    /**
+     * Readers the page is true for. Absent means author-only. A page tagged
+     * `player` is served to callers without the AUTHOR role; tag it only when
+     * every statement holds for a reader who has no AUTHOR tools.
+     */
+    audience?: DocsAudience[];
     /** Authored publication facts; omitted for established corpus material. */
     publication?: Pick<DocsMetadata, "content_status" | "supported_surfaces" | "feature_prerequisites">;
     /**
@@ -1753,6 +1762,18 @@ type OwnerSnapshotHandle = {
 };
 ```
 
+<a id="export-player_docs_collection_id"></a>
+
+### `PLAYER_DOCS_COLLECTION_ID`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Collection id of the player view's answers that are not about one page.
+
+```ts
+const PLAYER_DOCS_COLLECTION_ID = "player-help";
+```
+
 <a id="export-present_groups"></a>
 
 ### `PRESENT_GROUPS`
@@ -2388,6 +2409,20 @@ function authorBehaviorFragment(opts: {
 }): Promise<void>;
 ```
 
+<a id="export-authoringcollectionmetadata"></a>
+
+### `authoringCollectionMetadata`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+Metadata for an answer about the collection rather than one page (index, hits,
+unknown id). The author view names its `index` page; the player view names the
+collection itself, so it points at no page the player cannot open.
+
+```ts
+function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;
+```
+
 <a id="export-authoringcorpusrevision"></a>
 
 ### `authoringCorpusRevision`
@@ -2395,7 +2430,7 @@ function authorBehaviorFragment(opts: {
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:6bcba3dcd3a9d9627b7eeea8cec4d4fc1348a0cf2c7a190791e2786f9ead7f8f";
+const authoringCorpusRevision: string;
 ```
 
 <a id="export-authoringdocmetadata"></a>
@@ -2404,8 +2439,11 @@ const authoringCorpusRevision = "sha256:6bcba3dcd3a9d9627b7eeea8cec4d4fc1348a0cf
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
+Metadata for one page. `audience` limits structured links to pages that view
+serves, before they are counted or truncated.
+
 ```ts
-function authoringDocMetadata(id: string, deliveredBody?: string): DocsMetadata | undefined;
+function authoringDocMetadata(id: string, deliveredBody?: string, audience?: DocsAudience): DocsMetadata | undefined;
 ```
 
 <a id="export-authoringdocsourcepath"></a>
@@ -2964,6 +3002,18 @@ D-4: natural key if defined, else storage-key fields in schema order.
 
 ```ts
 function instanceKeyFields(kind: string): readonly string[];
+```
+
+<a id="export-isauthoringdocforaudience"></a>
+
+### `isAuthoringDocForAudience`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+The author view is the whole corpus; the player view holds only pages tagged `player`.
+
+```ts
+function isAuthoringDocForAudience(doc: AuthoringDoc, audience: DocsAudience): boolean;
 ```
 
 <a id="export-issupportedauthoringdoc"></a>

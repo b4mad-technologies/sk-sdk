@@ -74,6 +74,7 @@ export {
 	sha256HexNode,
 	socketPath,
 } from "./paths.ts";
+export * from "./author-findings.ts";
 export * from "./player-run-observer.ts";
 export {
 	type DrainPushesRequest,

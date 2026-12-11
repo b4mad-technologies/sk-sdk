@@ -78,7 +78,7 @@ starting conditions onto every placed instance. Worked example:
 
 ## Bundle layout and seed order (short)
 
-`just seed` has no default manifest (sk-mts): pass the bundle to seed, e.g.
+`just seed` has no default manifest: pass the bundle to seed, e.g.
 `packages/spellkave-mechanics/fixtures/core` for the bare substrate or
 `packages/spellkave-srd-cc/fixtures` for SRD rules, and layer your bundle on
 top. Reserved keys and embedded DSL fields are explicit — see

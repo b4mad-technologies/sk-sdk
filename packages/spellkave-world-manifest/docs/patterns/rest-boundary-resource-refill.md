@@ -17,8 +17,8 @@ and feature uses.
   `recharges_on` clocks; it does **not** walk `resource_definitions`.
 - There is no `ForEachResource` / tag-driven refill frame write. Attempts to
   invent one are a kernel gap; content must list the pools.
-- `actor.stat('<pool>')` fails closed when the pool was never seeded
-  (finding #35). Gate every class-specific refill with
+- `actor.stat('<pool>')` fails closed when the pool was never seeded.
+  Gate every class-specific refill with
   `actor.has_capability('<feature>')` so `cond` is lazy and skips the
   untaken branch (`crates/spellkave-dsl` `Op::Cond`).
 - Full refill uses `actor.resource_max(id) - actor.stat(id)` (effective max
@@ -130,7 +130,7 @@ cond(actor.has_capability('srd/class-feature/fighter/second-wind'),
 Long Rest HP/slot recovery and the return of spent Hit Point Dice; one Hit
 Point Die spent per Short Rest; Second Wind / Rage / Focus / Channel Divinity
 partial short + full long; Action Surge either rest; Arcane Recovery and
-Magical Cunning as separate verbs (BL-70); curated wand charges (Wand of
-Magic Missiles, Wand of Fireballs, sk-609b.13) — modelled as a full refill
+Magical Cunning as separate verbs; curated wand charges (Wand of
+Magic Missiles, Wand of Fireballs) — modelled as a full refill
 on a Long Rest (`rest.toml:308-317`), not the SRD's partial recharge at
 dawn.

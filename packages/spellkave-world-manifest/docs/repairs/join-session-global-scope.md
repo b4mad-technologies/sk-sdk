@@ -20,7 +20,7 @@ non-ephemeral node: leftover positions on any ephemeral tactical-grid instance
 seated on this session's grid" / "already seated on an ephemeral grid").
 Session-open is the reseat path — it ignores those leftover cells and
 row-major-seats from the new grid, restoring later to the new grid's
-`anchor_node_id` (BL-76). `participant_ref` only ever
+`anchor_node_id`. `participant_ref` only ever
 resolves to `Actor`, `TargetActor`, or a literal numeric entity id (never
 authorable, since entities are runtime-minted) — so the joiner/leaver must
 always be the acting entity or its target, never a third named NPC.

@@ -1,5 +1,6 @@
 export * from "./admission";
 export * from "./contract-data";
+export * from "./docs-audience";
 export * from "./docs-metadata";
 export * from "./exploration";
 export * from "./metadata";

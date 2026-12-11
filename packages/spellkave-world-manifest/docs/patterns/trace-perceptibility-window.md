@@ -64,7 +64,7 @@ schema_json = "{}"
 
 A trace kind is content even when the KERNEL writes its rows. When a body
 walks out of a place node the kernel inscribes `core/departure` at the node it
-left (bead sk-jay0.1.23.35.4), and this window is the whole reason a companion
+left, and this window is the whole reason a companion
 one room behind can still follow: the departing body's own room-mates perceive
 it as it happens, and anyone who arrives within the authored window finds the
 trail still fresh.
@@ -101,7 +101,6 @@ Two rules this example shows that the table above does not:
 
 - `packages/spellkave-srd-cc/src/test/live-self-seeding/mechanics/speech.ts`
   (walk out / speak / walk back in pins the arrival rule)
-- Demo: `openspec/specs/world-knowledge-and-perception/demos/sk-n16-speech-anchor-and-temporal-admission.md`
 - the world API (the kernel-emitted
   example above: its seam-B window tests use the same number 6, hard-coded
   in the test, and assert the 10× lifetime)

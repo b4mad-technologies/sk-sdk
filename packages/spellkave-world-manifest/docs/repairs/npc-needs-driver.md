@@ -51,18 +51,15 @@ its lair at night and attacks intruders.
   spawn a goblin entity adjacent to any player in the lair. No
   preferences, no pathing. Deterministic. Allowed.
 
-Binding rules:
-ADR-0003 D-1
-(no actor decision logic in the module) and
-ADR-0004 D-1/D-2
-(autonomy is scenery-only; NPC behavior is out of scope).
+Binding rules: no actor decision logic in the module; autonomy is
+scenery-only, and NPC behavior is out of scope.
 
 ## Host metrics vocabulary is not a manifest field
 
 Cycle-step, error-code, and tool names on `spellkave.world_actor.cycle_failures_total`
 and `spellkave.world_actor.requests_total` are declared by the adventure package
 that boots the driver — passed as `metricsVocabulary` into `startAdventureHost` —
-not as world-manifest rows and not as a generic runtime registry (ADR-0115 D-4).
+not as world-manifest rows and not as a generic runtime registry.
 A missing list is a boot error. An unlisted step, error code, or tool name is
 logged once as unmapped; the exporter still collapses the metric attribute to
 bound cardinality. First consumer:
