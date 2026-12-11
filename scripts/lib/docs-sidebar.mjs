@@ -2,8 +2,106 @@ import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { localLink } from "./docs-links.mjs";
 
+/**
+ * Pages that no hand-written index lists get their place from their path.
+ * Each section becomes one group of the start sidebar, placed before the
+ * group named by `before`, and lists every page under its prefixes. An
+ * `exclusive` section is the only place of its pages: a guide index that
+ * also links them does not list them again.
+ */
+export const pathSections = [
+  // The corpus has its own generated index, which groups the pages by kind.
+  { text: "Language", prefixes: ["packages/spellkave-world-manifest/docs/"], before: "Maintainers",
+    index: "packages/spellkave-world-manifest/docs/index.md" },
+  // Guides and reports that the behaviour tests generate.
+  { text: "Behaviour", exclusive: true, before: "Maintainers", prefixes: [
+    "packages/spellkave-cli/docs/", "packages/spellkave-player-mcp/docs/", "packages/spellkave-player-mcp/behaviour/",
+  ] },
+  { text: "Decisions", prefixes: ["adr/"], before: "Maintainers" },
+  { text: "Agent skills", prefixes: ["packages/spellkave-cli/skill/"], before: "Maintainers" },
+];
+const prefixOf = (section, file) => section.prefixes.find((prefix) => file.startsWith(prefix));
+
+function pageTitle(root, file) {
+  const heading = /^# (.+)$/m.exec(readFileSync(join(root, file), "utf8"));
+  if (!heading) return posix.basename(file, ".md");
+  // A trailing parenthesis explains the title; the sidebar keeps the title.
+  return heading[1].replace(/`/g, "").replace(/\s+\([^()]*\)$/, "").trim();
+}
+
+/** The groups of a section index: one per `### ` heading, pages in table order. */
+function indexedGroup(root, pages, route, section) {
+  const { text, index } = section;
+  const groups = [];
+  const placed = new Set([index]);
+  for (const line of readFileSync(join(root, index), "utf8").split("\n")) {
+    const heading = /^### (.+)$/.exec(line);
+    if (heading) {
+      // The sidebar keeps the kind; the index explains it after a dash or in parentheses.
+      const kind = heading[1].replace(/`/g, "").replace(/\s+(?:—|\().*$/, "");
+      groups.push({ text: kind, collapsed: true, items: [] });
+      continue;
+    }
+    const row = /^\| \[`?([^\]`]+)`?\]\(([^)#]+)\)/.exec(line);
+    if (!row || !groups.length) continue;
+    const file = posix.join(posix.dirname(index), row[2]);
+    if (!pages.has(file) || placed.has(file)) continue;
+    placed.add(file);
+    // The index names each page by its short id, which is also what a reader types to fetch it.
+    groups.at(-1).items.push({ text: row[1], link: route(file) });
+  }
+  const rest = [...pages].filter((file) => prefixOf(section, file) && !placed.has(file)).sort();
+  // Pages the index does not list still need a place.
+  if (rest.length) {
+    groups.push({
+      text: "Not in the index",
+      collapsed: true,
+      items: rest.map((file) => ({ text: pageTitle(root, file), link: route(file) })),
+    });
+  }
+  return {
+    text,
+    collapsed: true,
+    items: [{ text: pageTitle(root, index), link: route(index) }, ...groups.filter(({ items }) => items.length)],
+  };
+}
+
+/** Indexes first, then pages by path; each folder becomes a nested group. */
+function pathGroup(root, pages, route, section) {
+  if (section.index && pages.has(section.index)) return indexedGroup(root, pages, route, section);
+  const { text } = section;
+  const rank = (name) => name === "README.md" ? 0 : name === "index.md" ? 1 : 2;
+  const files = [...pages].filter((file) => prefixOf(section, file)).sort((a, b) => {
+    const [left, right] = [a, b].map((file) => posix.basename(file));
+    return rank(left) - rank(right) || (a < b ? -1 : a > b ? 1 : 0);
+  });
+  const items = [];
+  const folders = new Map();
+  for (const file of files) {
+    const item = { text: pageTitle(root, file), link: route(file) };
+    const [folder, ...rest] = file.slice(prefixOf(section, file).length).split("/");
+    if (!rest.length) { items.push(item); continue; }
+    if (!folders.has(folder)) {
+      folders.set(folder, { text: folder[0].toUpperCase() + folder.slice(1), collapsed: true, items: [] });
+    }
+    folders.get(folder).items.push(item);
+  }
+  const nested = [...folders].sort(([a], [b]) => a < b ? -1 : 1).map(([, group]) => group);
+  return { text, collapsed: true, items: [...items, ...nested] };
+}
+
+/** A hand-written sidebar label fits one line of the sidebar, also when nested. */
+export const labelLimit = 26;
+
 /** Index link order is the reading order, including generated package entry points. */
 export function documentationSidebars(root, pages, route) {
+  const longLabels = [];
+  function short(file, item) {
+    if (item.text.length > labelLimit) {
+      longLabels.push(`${file}: link text "${item.text}" has ${item.text.length} characters; the sidebar shows at most ${labelLimit}`);
+    }
+    return item;
+  }
   function entries(file, section) {
     let heading;
     return readFileSync(join(root, file), "utf8").split("\n").flatMap((line) => {
@@ -15,40 +113,52 @@ export function documentationSidebars(root, pages, route) {
       const target = localLink(root, pages, file, href);
       if (!target?.page) throw new Error(`${file}: sidebar link has no page: ${href}`);
       return [{
+        heading,
         page: target.page,
         item: { text: label.replace(/`/g, ""), link: route(target.page) + target.suffix },
       }];
     });
   }
 
-  function sections(file) {
-    return [...readFileSync(join(root, file), "utf8").matchAll(/^## (.+)$/gm)]
-      .map(([, text]) => ({
-        text,
-        collapsed: true,
-        items: entries(file, text).map(({ item }) => item),
-      }));
+  // A package's hand-written README sits with that package's generated reference.
+  function packageNode(page, item, children) {
+    const readme = `packages/spellkave-${posix.basename(page, ".md")}/README.md`;
+    const items = pages.has(readme) ? [{ text: "Package README", link: route(readme) }, ...children] : children;
+    return items.length ? { ...item, collapsed: true, items } : item;
   }
+  const attached = (file) => /^packages\/spellkave-[^/]+\/README\.md$/.test(file)
+    && pages.has(`docs/reference/${file.split("/")[1].replace(/^spellkave-/, "")}.md`);
 
-  const indexed = {};
-  function productIndex(page, item) {
+  // An index under docs/ lists its guides in reading order. Reference pages and
+  // package READMEs it also links have their one place in the reference group.
+  function guideIndex(page, item) {
     const directory = posix.dirname(page) + "/";
-    const linked = new Set(entries(page).map(({ page }) => page));
+    const all = entries(page);
+    const linked = new Set(all.map(({ page }) => page));
     const missing = [...pages].filter((file) => file !== page && file.startsWith(directory) && !linked.has(file));
     if (missing.length) throw new Error(missing.map((file) => `${page}: no sidebar link for ${file}`).join("\n"));
-    indexed["/" + directory] = [item, ...sections(page)];
+    // Background links point at concepts and internals, which have their own groups.
+    const seen = new Set();
+    const elsewhere = (target) => target.startsWith("docs/reference/") || attached(target)
+      || pathSections.some((section) => section.exclusive && prefixOf(section, target));
+    const items = all.filter(({ heading, page: target, item }) => {
+      if (heading === "Background" || elsewhere(target) || seen.has(item.link)) return false;
+      seen.add(item.link);
+      return true;
+    }).map(({ item }) => short(page, item));
+    return items.length ? { ...item, collapsed: true, items } : item;
   }
 
-  const packages = entries("docs/reference/index.md", "Packages on npm").map(({ page, item }) => ({
-    ...item,
-    collapsed: true,
-    items: entries(page, "Entry points").map(({ item }) => item),
-  }));
+  // Under its package an entry point is named by its subpath alone.
+  const packages = entries("docs/reference/index.md", "Packages on npm").map(({ page, item }) =>
+    packageNode(page, { ...item, text: item.text.replace(/^@[^/]+\//, "") },
+      entries(page, "Entry points").map(({ item: entry }) => ({
+        ...entry,
+        text: entry.text.startsWith(item.text) ? entry.text.slice(item.text.length) || "main entry" : entry.text,
+      }))));
   if (!packages.length) throw new Error("docs/reference/index.md: reference sidebar package list is empty");
-  const programs = entries("docs/reference/index.md", "Programs").map(({ page, item }) => {
-    const commands = entries(page, "Commands").map(({ item }) => item);
-    return commands.length ? { ...item, collapsed: true, items: commands } : item;
-  });
+  const programs = entries("docs/reference/index.md", "Programs").map(({ page, item }) =>
+    packageNode(page, item, entries(page, "Commands").map(({ item }) => item)));
   const groups = [];
   const start = "docs/README.md";
   for (const section of readFileSync(join(root, start), "utf8").matchAll(/^## (.+)$/gm)) {
@@ -57,19 +167,18 @@ export function documentationSidebars(root, pages, route) {
       text,
       collapsed: true,
       items: entries(start, text).map(({ page, item }) => {
+        if (!page.startsWith("docs/reference/")) short(start, item);
         if (page === "docs/reference/index.md") return { ...item, collapsed: true, items: [...programs, ...packages] };
         // A multi-page generated reference lists its pages under "## Pages" in its index.
         if (/^docs\/reference\/.+\/index\.md$/.test(page)) {
           const children = entries(page, "Pages").map(({ item }) => item);
           if (children.length) return { ...item, collapsed: true, items: children };
         }
-        if (/^docs\/[^/]+\/README\.md$/.test(page)) productIndex(page, item);
+        if (/^docs\/[^/]+\/README\.md$/.test(page)) return guideIndex(page, item);
         return item;
       }),
     });
   }
-  // Reference pages have their own reading order; an unknown guide must never
-  // become a generated page's default next-page destination.
   const reference = groups.find((group) => group.items.some((item) => item.link === route("docs/reference/index.md")));
   if (!reference) throw new Error(`${start}: missing reference index link`);
   const counts = new Map();
@@ -89,13 +198,27 @@ export function documentationSidebars(root, pages, route) {
       return count === 1 ? [] : [`${file}: reference sidebar has ${count} entries; expected exactly one`];
     });
   if (problems.length) throw new Error(problems.join("\n"));
-  // Installed corpus guides retain their source paths and use their product's
-  // navigation. Keep the generated reference tree independent of these guides.
-  for (const [legacy, product] of [
-    ["player-and-npc", "sdk"], ["run-and-test", "cli"], ["build-tools", "authoring"],
-  ]) {
-    const sidebar = indexed[`/docs/${product}/`];
-    if (sidebar) indexed[`/docs/guides/${legacy}/`] = sidebar;
+  if (longLabels.length) throw new Error(longLabels.join("\n"));
+  for (const section of pathSections) {
+    const group = pathGroup(root, pages, route, section);
+    if (!group.items.length) continue;
+    const position = groups.findIndex((other) => other.text === section.before);
+    groups.splice(position === -1 ? groups.length : position, 0, group);
   }
-  return { ...indexed, "/docs/reference/": [reference], "/": groups };
+  // One sidebar for every page: the navigation does not change under the reader.
+  const sidebars = { "/": groups };
+  // A page that no sidebar lists can be served and still never be found.
+  const listed = new Set([route(start)]);
+  (function collect(items) {
+    for (const item of items) {
+      if (item.link) listed.add(item.link.split(/[?#]/)[0]);
+      if (item.items) collect(item.items);
+    }
+  })(Object.values(sidebars).flat());
+  const unplaced = [...pages].filter((file) => !listed.has(route(file))).sort();
+  if (unplaced.length) {
+    throw new Error(unplaced.map((file) =>
+      `${file}: no place in the sidebar; link it from an index or add a path section in scripts/lib/docs-sidebar.mjs`).join("\n"));
+  }
+  return sidebars;
 }

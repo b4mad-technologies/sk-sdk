@@ -5,15 +5,15 @@ against a Spellkave world.
 
 ## Start
 
-- [Open a world and attempt a move](get-started.md)
+- [Open a world and move](get-started.md)
 
 ## How-to guides
 
-- [Read a world with the TypeScript SDK](typescript-sdk.md)
-- [Bind player tools to a host](bind-player-tools.md)
+- [Read a world in TypeScript](typescript-sdk.md)
+- [Bind player tools](bind-player-tools.md)
 - [Follow the player loop](../guides/player-and-npc/player-loop.md)
 - [Use the test helpers](live-test-kit.md)
-- [Diagnose memory in an NPC host](npc-memory.md)
+- [Diagnose NPC memory](npc-memory.md)
 
 ## Reference
 

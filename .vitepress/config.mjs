@@ -90,6 +90,16 @@ function provenance(markdown) {
 const sidebars = documentationSidebars(root, pages, (file) =>
   "/" + readmeRoute(file).replace(/\.md$/, "").replace(/(^|\/)index$/, "$1"));
 
+// The theme cuts a long entry to one line, so each entry carries its full title for hover.
+const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function hoverTitles(items) {
+  return items.map((item) => {
+    const text = escapeHtml(item.text);
+    return { ...item, text: `<span title="${text}">${text}</span>`, ...(item.items && { items: hoverTitles(item.items) }) };
+  });
+}
+for (const key of Object.keys(sidebars)) sidebars[key] = hoverTitles(sidebars[key]);
+
 const config = withMermaid({
   title: "Spellkave SDK",
   rewrites: readmeRoute,
@@ -131,6 +141,8 @@ const config = withMermaid({
     nav: [
       { text: "Start here", link: "/" },
       { text: "SDK reference", link: "/docs/reference/" },
+      { text: "World authoring", link: "/packages/spellkave-world-manifest/docs/README" },
+      { text: "Decisions", link: "/adr/" },
     ],
     notFound: {
       title: "NOT IN THE PREVIEW",
