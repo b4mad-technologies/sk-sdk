@@ -202,11 +202,15 @@ const LISTED_KEYS = 5;
 /** Settle with `work`, or reject with the signal's reason as soon as it aborts. */
 function untilAborted<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
 	if (signal === undefined) return work;
-	signal.throwIfAborted();
 	return new Promise<T>((resolve, reject) => {
 		const abort = () => reject(signal.reason);
-		signal.addEventListener("abort", abort, { once: true });
-		work.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+		// Handle `work` first: a late rejection must never go unhandled.
+		work.then(
+			(value) => { signal.removeEventListener("abort", abort); resolve(value); },
+			(error) => { signal.removeEventListener("abort", abort); reject(error); },
+		);
+		if (signal.aborted) abort();
+		else signal.addEventListener("abort", abort, { once: true });
 	});
 }
 

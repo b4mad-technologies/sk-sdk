@@ -3,7 +3,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { connect, invokeLiveReducer, applyWorldManifestReducer, subscribeLiveManifestApplyWait, type SpellkaveSession } from "@spellkave/world-client";
+import { connect, createPublisherSqlReader, invokeLiveReducer, applyWorldManifestReducer, subscribeLiveManifestApplyWait, type SpellkaveSession } from "@spellkave/world-client";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { renderManifest } from "@spellkave/world-manifest";
 import { WORLD_CREDENTIAL_EXPIRED_MESSAGE } from "@spellkave/host";
@@ -11,11 +11,15 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runCli } from "../cli";
 import { connectSeedTarget } from "../seed";
 import { collect } from "./helpers";
+/** An empty decoded SQL answer that names its schema columns, as the world client returns it. */
+function sqlAnswer(columns: string[]) {
+	return Object.defineProperty([] as Record<string, unknown>[], "columns", { value: columns, enumerable: false }) as Record<string, unknown>[] & { columns: string[] };
+}
 vi.mock("@spellkave/world-client", async (original) => ({
 	...await original<typeof import("@spellkave/world-client")>(), connect: vi.fn(),
 	invokeLiveReducer: vi.fn(async () => {}), applyWorldManifestReducer: vi.fn(async () => {}),
 	subscribeLiveManifestApplyWait: vi.fn(async () => {}),
-	createPublisherSqlReader: vi.fn(() => async () => []),
+	createPublisherSqlReader: vi.fn(() => async () => sqlAnswer(["manifest_key", "bundle_id", "entity_id"])),
 }));
 const manifest = renderManifest({ header: { bundleId: "fixture", displayName: "Fixture", author: "SDK tests", version: "1.0.0", description: "Contract fixture", dependsOn: [] } });
 let directory: string;
@@ -85,6 +89,16 @@ it("bounds native-token startup by the existing one-hour local lease", async () 
 	await rejected;
 	expect(disconnect).toHaveBeenCalledOnce(); expect(subscribeLiveManifestApplyWait).not.toHaveBeenCalled();
 	expect(vi.getTimerCount()).toBe(0);
+});
+
+it("refuses a seed root when the authored read answers with the wrong columns and no rows", async () => {
+	vi.mocked(createPublisherSqlReader).mockImplementationOnce(() => async () => sqlAnswer(["wrong"]));
+	const path = join(directory, "manifest.toml"); writeFileSync(path, manifest);
+	const captured = collect();
+	expect(await runCli(["--format", "jsonl", "seed", path], captured.io)).toBe(2);
+	expect(applyWorldManifestReducer).not.toHaveBeenCalled();
+	expect(captured.out.map((line) => JSON.parse(line))[0]).toMatchObject({ kind: "seed_root", status: "failed", code: "seed_loss_check_unavailable" });
+	expect(disconnect).toHaveBeenCalledOnce();
 });
 
 it("prints the same expiry message from the seed command and tears down its owner", async () => {

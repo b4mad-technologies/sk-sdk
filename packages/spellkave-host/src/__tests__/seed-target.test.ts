@@ -1,5 +1,6 @@
 import { snapshotDbFromRows, catalogueRefusal, type FixtureRow } from "@spellkave/world-client/testing";
-import { describe, expect, it } from "vitest";
+import { createPublisherSqlReader } from "@spellkave/world-client";
+import { describe, expect, it, vi } from "vitest";
 import { readAuthoredEntityKeys, type SeedSession, seedTargetFromSession } from "../world-manifest";
 import type { WorldBinding } from "../world-binding";
 
@@ -94,17 +95,21 @@ describe("readAuthoredEntityKeys", () => {
 	function fakeWorld(publisher: boolean): WorldBinding {
 		return { session: { readsAsPublisher: publisher }, snapshot: () => ({}) } as unknown as WorldBinding;
 	}
-	const reply = (rows: Record<string, unknown>[]) => () => async () => rows;
+	const COLUMNS = ["manifest_key", "bundle_id", "entity_id"];
+	/** A decoded answer as the world client returns it: rows plus the schema's column names. */
+	const answer = (rows: Record<string, unknown>[], columns = COLUMNS) =>
+		Object.defineProperty([...rows], "columns", { value: columns, enumerable: false }) as Record<string, unknown>[] & { columns: string[] };
+	const reply = (rows: Record<string, unknown>[], columns = COLUMNS) => () => async () => answer(rows, columns);
 
 	it("groups the publisher's authored keys by the asked bundles", async () => {
 		const sent: string[] = [];
 		const read = await readAuthoredEntityKeys(fakeWorld(true), ["one", "two", "new"], () => async (sql) => {
 			sent.push(sql);
-			return [
+			return answer([
 				{ manifest_key: "one:chest", bundle_id: "one", entity_id: 1n },
 				{ manifest_key: "two:one/chest", bundle_id: "two", entity_id: 2n },
 				{ manifest_key: "other:x", bundle_id: "other", entity_id: 3n },
-			];
+			]);
 		});
 		expect(sent).toEqual(["SELECT * FROM raw_manifest_authored_entity"]);
 		expect(read).toEqual({ available: true, keys: new Map([["one", ["chest"]], ["two", ["one/chest"]], ["new", []]]) });
@@ -133,7 +138,7 @@ describe("readAuthoredEntityKeys", () => {
 		const failing = () => async () => { throw new Error("publisher SQL refused: HTTP 403"); };
 		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], failing))
 			.toEqual({ available: false, reason: "publisher SQL refused: HTTP 403" });
-		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], reply([{ key: "one:a" }])))
+		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], reply([{ key: "one:a" }], ["key"])))
 			.toMatchObject({ available: false });
 		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], reply([{ manifest_key: "other:a", bundle_id: "one" }])))
 			.toMatchObject({ available: false });
@@ -142,6 +147,19 @@ describe("readAuthoredEntityKeys", () => {
 	it("an empty successful read means nothing to lose", async () => {
 		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], reply([])))
 			.toEqual({ available: true, keys: new Map([["one", []]]) });
+	});
+
+	it("is unavailable when an empty answer does not carry the expected columns", async () => {
+		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], reply([], ["wrong"])))
+			.toMatchObject({ available: false });
+		// A reader that does not report its schema cannot prove the shape either.
+		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], () => async () => []))
+			.toMatchObject({ available: false });
+		// The real decoder: HTTP 200, one wrong column, zero rows.
+		const fetch = vi.fn().mockResolvedValue(new Response(
+			'[{"schema":{"elements":[{"name":{"some":"wrong"},"algebraic_type":{"String":[]}}]},"rows":[]}]', { status: 200 }));
+		const query = () => createPublisherSqlReader({ url: "http://node.test", db: "world", token: "t", fetch });
+		expect(await readAuthoredEntityKeys(fakeWorld(true), ["one"], query)).toMatchObject({ available: false });
 	});
 
 	it("rejects with the abort reason instead of reporting a failed read", async () => {

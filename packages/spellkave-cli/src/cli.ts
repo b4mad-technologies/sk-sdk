@@ -2420,7 +2420,10 @@ const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOpe
 				io.record({ kind: "seed_result", ok: result.ok, db: result.db, roots: result.total,
 					applied: result.roots.filter(root => root.status === "applied").length,
 					already_applied: result.roots.filter(root => root.status === "already_applied").length });
-				if (!result.ok && result.roots.some(root => root.code === SEED_ENTITIES_MISSING || root.code === SEED_LOSS_CHECK_UNAVAILABLE))
+				if (!result.ok && result.roots.some(root => root.code === SEED_LOSS_CHECK_UNAVAILABLE))
+					io.hint("Next:\n  sk could not read the world's entities as the publisher; connect with the publishing identity and rerun\n" +
+						"  sk seed <roots...> --replace — skip the check and seed anyway");
+				else if (!result.ok && result.roots.some(root => root.code === SEED_ENTITIES_MISSING))
 					io.hint("Next:\n  add the listed entities to the root, then rerun with --tolerate-applied\n" +
 						"  sk seed <roots...> --tolerate-applied --replace — seed anyway and delete what the root does not list");
 				else if (!result.ok) io.hint("Next:\n  sk validate <root> --bundle --dep <dependency>... — check the refused root offline\n" +

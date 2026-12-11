@@ -53,4 +53,29 @@ describe("publisher HTTP SQL", () => {
 		const query = createPublisherSqlReader({ url: "http://node.test", db: "world", token: "secret", fetch });
 		await expect(query("SELECT * FROM raw_capability")).rejects.toThrow("publisher SQL transport failed");
 	});
+
+	it("resolves the SQL route the way the client resolves its websocket route", async () => {
+		const empty = '[{"schema":{"elements":[]},"rows":[]}]';
+		const cases: Array<[string, string]> = [
+			["http://node.test", "http://node.test/v1/database/world/sql"],
+			["wss://node.test/", "https://node.test/v1/database/world/sql"],
+			["https://node.test/tenant/", "https://node.test/tenant/v1/database/world/sql"],
+			// Without a trailing slash the last segment is replaced, as for `v1/database/<db>/subscribe`.
+			["https://node.test/tenant", "https://node.test/v1/database/world/sql"],
+		];
+		for (const [url, expected] of cases) {
+			const fetch = vi.fn().mockResolvedValue(new Response(empty, { status: 200 }));
+			await createPublisherSqlReader({ url, db: "world", token: "secret", fetch })("SELECT 1");
+			expect(fetch.mock.calls[0]?.[0], url).toBe(expected);
+			const ws = new URL("v1/database/world/subscribe", new URL(url));
+			expect(new URL(expected).pathname.replace(/sql$/, "subscribe"), url).toBe(ws.pathname);
+		}
+	});
+
+	it("reports the statement's columns even when no row comes back", async () => {
+		const body = '[{"schema":{"elements":[{"name":{"some":"wrong"},"algebraic_type":{"String":[]}}]},"rows":[]}]';
+		const rows = await reader(body).query("SELECT * FROM raw_manifest_authored_entity");
+		expect(rows).toEqual([]);
+		expect(rows.columns).toEqual(["wrong"]);
+	});
 });

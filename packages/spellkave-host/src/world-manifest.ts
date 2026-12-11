@@ -1,6 +1,6 @@
 import { enqueueAndWaitManifestApply, applyWorldManifestReducer, manifestApplyHandles, subscribeLiveManifestApplyWait } from "@spellkave/world-client";
 import { guardWorldPort } from "./world-ports";
-import { createWorldPublisherSqlReader } from "./world-publisher";
+import { createWorldPublisherSqlReader, type PublisherSqlAnswer } from "./world-publisher";
 import type { WorldBinding } from "./world-binding";
 
 /** Observe an apply inside its owning lease. Closing wakes the observer, whose
@@ -65,7 +65,7 @@ export type AuthoredEntityKeysRead =
 	| { readonly available: true; readonly keys: ReadonlyMap<string, readonly string[]> }
 	| { readonly available: false; readonly reason: string };
 
-type SqlQuery = (sql: string) => Promise<Record<string, unknown>[]>;
+type SqlQuery = (sql: string) => Promise<PublisherSqlAnswer>;
 
 function rowString(row: Record<string, unknown>, camel: string, snake: string): string | undefined {
 	const value = row[camel] ?? row[snake];
@@ -76,8 +76,8 @@ function rowString(row: Record<string, unknown>, camel: string, snake: string): 
  * Read which authored entities (players, npcs, items) the world holds for each
  * asked bundle. The full mapping is publisher-only, so it is read with one
  * authenticated publisher SQL statement; the caller-filtered view may omit rows.
- * Any failure, including rows without the expected columns, makes the read
- * unavailable. Cancellation rejects with the signal's reason.
+ * Any failure, including an answer whose schema lacks the `manifest_key` and
+ * `bundle_id` columns (even with no rows), makes the read unavailable. Cancellation rejects with the signal's reason.
  */
 export async function readAuthoredEntityKeys(
 	world: WorldBinding,
@@ -90,7 +90,7 @@ export async function readAuthoredEntityKeys(
 	if (bundleIds.length === 0) return { available: true, keys };
 	if (world.session.readsAsPublisher !== true)
 		return { available: false, reason: "reading authored entities needs publisher access" };
-	let rows: Record<string, unknown>[];
+	let rows: PublisherSqlAnswer;
 	try {
 		// ci-allow(raw-sql): publisher-only HTTP SQL, never a WebSocket subscription.
 		rows = await query()("SELECT * FROM raw_manifest_authored_entity");
@@ -99,12 +99,15 @@ export async function readAuthoredEntityKeys(
 		return { available: false, reason: error instanceof Error ? error.message : String(error) };
 	}
 	options.signal?.throwIfAborted();
+	const shape = "the authored entity read did not return the expected manifest_key and bundle_id columns";
+	if (!Array.isArray(rows.columns) || !rows.columns.includes("manifest_key") || !rows.columns.includes("bundle_id"))
+		return { available: false, reason: shape };
 	for (const row of rows) {
 		const manifestKey = rowString(row, "manifestKey", "manifest_key");
 		const bundleId = rowString(row, "bundleId", "bundle_id");
 		// The key is exactly `<bundle_id>:<row key>`; a bundle id may itself contain ':'.
 		if (manifestKey === undefined || bundleId === undefined || !manifestKey.startsWith(`${bundleId}:`))
-			return { available: false, reason: "the authored entity rows do not have the expected manifest_key and bundle_id columns" };
+			return { available: false, reason: shape };
 		keys.get(bundleId)?.push(manifestKey.slice(bundleId.length + 1));
 	}
 	return { available: true, keys };

@@ -75,6 +75,14 @@ function fakeWorld(
 	return world;
 }
 
+/** The human "Next:" hint after a seed run (hints are printed in human format only). */
+async function nextHint(world: FakeWorld, argv: string[]): Promise<string> {
+	const io = collect();
+	await runCli(["--format", "human", ...argv], io.io, undefined, undefined, { connectSeed: world.connectSeed });
+	const out = io.out.join("\n");
+	return out.slice(out.indexOf("Next:"));
+}
+
 async function sk(world: FakeWorld | undefined, argv: string[]) {
 	const io = collect();
 	const refuseConnect: ConnectSeed = async () => {
@@ -328,6 +336,9 @@ describe("sk seed refuses a root that would delete entities", () => {
 		expect(detail).toContain("Earlier roots in this run stay applied.");
 		expect(result).toMatchObject({ kind: "seed_result", ok: false, roots: 3, applied: 1 });
 		expect(err.join("\n")).toContain("--replace");
+		const hint = await nextHint(fakeWorld([], [["scratch", ["a", "b"]]]), ["seed", partial]);
+		expect(hint).toContain("add the listed entities");
+		expect(hint).toContain("--replace");
 	});
 
 	it("checks a root without a bundle header through the bundle_id of its rows", async () => {
@@ -361,18 +372,19 @@ describe("sk seed refuses a root that would delete entities", () => {
 	});
 
 	it("checks every bundle of a root and names only the one that would lose entities", async () => {
-		const held: Array<[string, string[]]> = [["one", ["x"]], ["two", ["x", "y"]]];
+		// Entity keys are unique across the root, as the validator requires.
+		const held: Array<[string, string[]]> = [["one", ["p"]], ["two", ["q", "r"]]];
 		const world = fakeWorld([], held);
-		const root = writeRoot(dir, "pair", header("one") + header("two") + entity("one", "x") + entity("two", "x"));
+		const root = writeRoot(dir, "pair", header("one") + header("two") + entity("one", "p") + entity("two", "q"));
 		const { code, records } = await sk(world, ["seed", root]);
 		expect(code).toBe(EXIT_IN_WORLD);
 		expect(world.reads).toEqual([["one", "two"]]);
 		const detail = String(records[0]?.detail);
-		expect(detail).toContain('bundle "two": 1 entity (y)');
+		expect(detail).toContain('bundle "two": 1 entity (r)');
 		expect(detail).not.toContain('bundle "one"');
 
 		const complete = fakeWorld([], held);
-		const full = writeRoot(dir, "full", header("one") + header("two") + entity("one", "x") + entity("two", "x") + entity("two", "y"));
+		const full = writeRoot(dir, "full", header("one") + header("two") + entity("one", "p") + entity("two", "q") + entity("two", "r"));
 		expect((await sk(complete, ["seed", full])).code).toBe(EXIT_OK);
 		expect(complete.applied).toHaveLength(1);
 	});
@@ -418,10 +430,43 @@ describe("sk seed refuses a root that would delete entities", () => {
 		expect(String(records[0]?.detail)).toContain("needs publisher access");
 		expect(String(records[0]?.detail)).toContain("--replace");
 		expect(String(records[0]?.detail)).not.toContain("Earlier roots");
+		const hint = await nextHint(fakeWorld([], { unavailable: "publisher SQL refused: HTTP 403" }), ["seed", root]);
+		expect(hint).toContain("as the publisher");
+		expect(hint).toContain("--replace");
+		expect(hint).not.toContain("--tolerate-applied");
+		expect(hint).not.toContain("add the listed entities");
 	});
 });
 
 describe("applySeedRoots cancellation", () => {
+	it("leaves no unhandled rejection when the read aborts and rejects at once", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "sk-seed-"));
+		const unhandled: unknown[] = [];
+		const onUnhandled = (reason: unknown) => unhandled.push(reason);
+		process.on("unhandledRejection", onUnhandled);
+		try {
+			const flat = await flattenSeedRoot(writeRoot(dir, "scratch", header("scratch") + entity("scratch", "a")));
+			const controller = new AbortController();
+			const apply = vi.fn();
+			const target: SeedTarget = {
+				applyWorldManifest: apply,
+				readAuthoredEntityKeys: () => {
+					controller.abort();
+					return Promise.reject(new Error("read failed"));
+				},
+				close: () => {},
+			};
+			await expect(applySeedRoots(target, [flat], { tolerateApplied: false, signal: controller.signal }))
+				.rejects.toBeDefined();
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			expect(unhandled).toEqual([]);
+			expect(apply).not.toHaveBeenCalled();
+		} finally {
+			process.off("unhandledRejection", onUnhandled);
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
 	it("ends as aborted, not as a refusal, when cancelled during the entity read", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "sk-seed-"));
 		try {

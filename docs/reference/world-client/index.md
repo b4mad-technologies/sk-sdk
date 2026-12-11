@@ -160,6 +160,7 @@ Entry point: `packages/spellkave-world-client/src/index.ts`
 - [`ProfileSource`](#export-profilesource)
 - [`ProvenanceRow`](#export-provenancerow)
 - [`ProvenanceWatermark`](#export-provenancewatermark)
+- [`PublisherSqlRows`](#export-publishersqlrows)
 - [`RActorWakeUpFn`](#export-ractorwakeupfn)
 - [`RAdvanceTurnFn`](#export-radvanceturnfn)
 - [`READER_SCOPED_TABLES`](#export-reader_scoped_tables)
@@ -3355,6 +3356,21 @@ interface ProvenanceWatermark {
 }
 ```
 
+<a id="export-publishersqlrows"></a>
+
+### `PublisherSqlRows`
+
+[Source](../../../packages/spellkave-world-client/src/publisher-sql.ts)
+
+Decoded rows of one statement. `columns` (not enumerable) names the statement's
+schema columns in order, so a caller can check the shape even when no row came back.
+
+```ts
+type PublisherSqlRows = Record<string, unknown>[] & {
+    readonly columns: readonly string[];
+};
+```
+
 <a id="export-ractorwakeupfn"></a>
 
 ### `RActorWakeUpFn`
@@ -4878,6 +4894,10 @@ function createManifestApplyLane(): ManifestApplyLane;
 [Source](../../../packages/spellkave-world-client/src/publisher-sql.ts)
 
 Publisher HTTP SQL reader; never registers WebSocket tables.
+The endpoint resolves `v1/database/<db>/sql` against the world URL the same way the
+client resolves its websocket `v1/database/<db>/subscribe`, so both reach one world:
+`https://host/tenant/` keeps its `/tenant/` prefix; like the websocket URL, a base
+without a trailing slash loses its last path segment.
 Wire contract (pinned 2.16.3): crates/client-api/src/routes/database.rs::sql
 returns Json<Vec<SqlStmtResult<ProductValue>>>; SqlStmtResult is in
 crates/client-api-messages/src/http.rs. SATS ser/impls.rs serializes
@@ -4899,7 +4919,7 @@ function createPublisherSqlReader(args: {
     db: string;
     token: string;
     fetch?: typeof fetch;
-}): (sql: string) => Promise<Record<string, unknown>[]>;
+}): (sql: string) => Promise<PublisherSqlRows>;
 ```
 
 <a id="export-createrejectionledger"></a>

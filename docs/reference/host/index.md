@@ -471,7 +471,7 @@ registry-owned map exports.
 interface MapProjectorOptions {
     project: MapProjectionPort;
     /** Contract-test port, also used to verify handshake-token propagation. No recordings. */
-    publisherSql?: typeof createPublisherSqlReader;
+    publisherSql?: PublisherSqlReaderFactory;
     now?: () => number;
 }
 ```
@@ -1346,8 +1346,8 @@ read in world.run(); fetch itself is cancelled by the owner's lifetime.
 ```ts
 function createWorldPublisherSqlReader(world: WorldBinding, options: WorldTarget & {
     token: string;
-    reader?: typeof createPublisherSqlReader;
-}): (sql: string) => Promise<Record<string, unknown>[]>;
+    reader?: PublisherSqlReaderFactory;
+}): (sql: string) => Promise<PublisherSqlAnswer>;
 ```
 
 <a id="export-createworldseedport"></a>
@@ -1516,8 +1516,8 @@ function openWorldBinding(target: WorldTarget, deps: WorldBindingDeps): Promise<
 Read which authored entities (players, npcs, items) the world holds for each
 asked bundle. The full mapping is publisher-only, so it is read with one
 authenticated publisher SQL statement; the caller-filtered view may omit rows.
-Any failure, including rows without the expected columns, makes the read
-unavailable. Cancellation rejects with the signal's reason.
+Any failure, including an answer whose schema lacks the `manifest_key` and
+`bundle_id` columns (even with no rows), makes the read unavailable. Cancellation rejects with the signal's reason.
 
 ```ts
 function readAuthoredEntityKeys(world: WorldBinding, bundleIds: readonly string[], query: () => SqlQuery, options?: {
