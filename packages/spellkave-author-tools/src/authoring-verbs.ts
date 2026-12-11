@@ -3832,6 +3832,12 @@ function ensureWorkspaceEntityForLiveActor(
 	);
 }
 
+/** Comparison key of a login: hex without '0x' in lower case; '$sender' as `sender` when known. */
+function loginKey(identity: string, sender: string | undefined): string {
+	const value = identity === "$sender" && sender !== undefined && sender !== "" ? sender : identity;
+	return /^(0x)?[0-9a-fA-F]+$/.test(value) ? value.toLowerCase().replace(/^0x/, "") : value;
+}
+
 export const bindActorToolDef = defineTool({
 	contract: BIND_ACTOR_TOOL,
 	schema: BIND_ACTOR_PARAMS,
@@ -3862,33 +3868,45 @@ export const bindActorToolDef = defineTool({
 		}
 
 		// actor_identities is keyed by (entity_key, identity): a co-pilot is an extra
-		// row beside the primary, never a replacement for it.
+		// row beside the primary, never a replacement for it. Logins compare by
+		// canonical hex; '$sender' resolves only when a live connection names it.
 		const identity = params.identity ?? "$sender";
 		const role = params.role ?? "primary";
-		const ownRow = (r: Record<string, unknown>) => r.entity_key === params.entity_key;
-		if (
-			role === "co-pilot" &&
-			stringRows(manifest, "actor_identities").some(
-				(r) => ownRow(r) && r.identity === identity && r.role !== "co-pilot",
-			)
-		) {
+		const sender =
+			target?.kind === "live" ? context.explainDisclosure?.connectedIdentity : undefined;
+		const sameLogin = (a: unknown, b: unknown) =>
+			loginKey(String(a), sender) === loginKey(String(b), sender);
+		const ownRows = stringRows(manifest, "actor_identities").filter(
+			(r) => r.entity_key === params.entity_key,
+		);
+		if (role === "co-pilot" && ownRows.some((r) => sameLogin(r.identity, identity) && r.role !== "co-pilot")) {
 			throw new Error(
 				`${BIND_ACTOR_TOOL}: identity '${identity}' already holds a direct binding of '${params.entity_key}'; ` +
 					"a co-pilot cannot replace it — name another login in the offending param `identity`.",
 			);
 		}
-		rowsReplaced += clearRowsWhere(manifest, "actor_identities", (r) =>
-			ownRow(r) &&
-			(r.identity === identity || (role !== "co-pilot" && r.role !== "co-pilot")),
-		);
+		const replaces = (r: Record<string, unknown>) =>
+			r.entity_key === params.entity_key &&
+			(sameLogin(r.identity, identity) || (role === "primary" && r.role === "primary"));
+		// An omitted `provenance` keeps the one this login's row already carries.
+		const provenance =
+			params.provenance ??
+			ownRows.find((r) => sameLogin(r.identity, identity) && typeof r.provenance === "string")
+				?.provenance;
+		rowsReplaced += clearRowsWhere(manifest, "actor_identities", replaces);
 		rowArray(manifest, "actor_identities").push({
 			bundle_id: bundle,
 			entity_key: params.entity_key,
 			identity,
 			role,
-			...(params.provenance !== undefined ? { provenance: params.provenance } : {}),
+			...(provenance !== undefined ? { provenance } : {}),
 		});
 		rowsAdded += 1;
+		const noPrimary =
+			role === "co-pilot" &&
+			!stringRows(manifest, "actor_identities").some(
+				(r) => r.entity_key === params.entity_key && r.role === "primary",
+			);
 
 		for (const grant of params.capabilities ?? []) {
 			const source = grant.source ?? "manifest";
@@ -3918,7 +3936,17 @@ export const bindActorToolDef = defineTool({
 			rowsReplaced,
 			BIND_ACTOR_TOOL,
 			(d) => (d.path.includes(params.entity_key) ? "entity_key" : undefined),
-			{ bundle, entity_key: params.entity_key },
+			{
+				bundle,
+				entity_key: params.entity_key,
+				...(noPrimary
+					? {
+							warning:
+								`no 'primary' binding of '${params.entity_key}' is in the scratch workspace; a co-pilot ` +
+								"needs a Service primary, which is checked when the rows are applied.",
+						}
+					: {}),
+			},
 		);
 	},
 });

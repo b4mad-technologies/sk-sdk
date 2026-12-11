@@ -1023,7 +1023,7 @@ Flags:
 ### `sk spellkave_bind_actor`
 
 ```text
-Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written (see `identity`). A 'primary' call replaces the actor's non-co-pilot rows; a 'co-pilot' call adds a row beside them and refuses an identity that holds one. A repeat call for one identity replaces its row; grants it does not repeat stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character (spellkave_docs doc=actor-identity-bindings). On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login (hex in any case) replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
@@ -1035,7 +1035,7 @@ Flags:
   --role <primary|co-pilot>
       'primary' (default) gives direct control; 'co-pilot' gives steering consent without direct control, sight or character selection.
   --provenance <service|person>
-      'person' for a human login, 'service' (the default when omitted) for a program. A co-pilot needs a 'service' primary and no 'person' row (MF-VAL-377).
+      'person' for a human login, 'service' (default) for a program; omitted on a repeat call, the row's own is kept. A co-pilot needs a 'service' primary and no 'person' row (MF-VAL-377).
   --capabilities <json>
       Grants, one actor_capabilities row each; default none.
       Structured — pass JSON, or supply the whole payload with --json.

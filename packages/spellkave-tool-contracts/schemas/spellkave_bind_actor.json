@@ -46,7 +46,7 @@
 					"const": "person"
 				}
 			],
-			"description": "'person' for a human login, 'service' (the default when omitted) for a program. A co-pilot needs a 'service' primary and no 'person' row (MF-VAL-377).",
+			"description": "'person' for a human login, 'service' (default) for a program; omitted on a repeat call, the row's own is kept. A co-pilot needs a 'service' primary and no 'person' row (MF-VAL-377).",
 			"x-source": "derived"
 		},
 		"capabilities": {
@@ -59,7 +59,7 @@
 				"properties": {
 					"capability_id": {
 						"type": "string",
-						"description": "Capability id, e.g. 'aoe_blast/walk'; validation refuses an unknown one (MF-VAL-365), and the call a frontier.* id (use spellkave_grant_role).",
+						"description": "Capability id, e.g. 'aoe_blast/walk'. The call does not look it up; validation refuses an unknown one (MF-VAL-365), and the call refuses a frontier.* id (use spellkave_grant_role).",
 						"x-source": "derived"
 					},
 					"source": {
