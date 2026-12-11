@@ -673,7 +673,7 @@ const VALIDATION_AUGMENT_KINDS = [
 	"resource_definitions",
 	"entity_definitions",
 	"object_state_definitions",
-	// Authored SetEntityTag selections resolve declared vocabulary on the target.
+	// Frame selections and relational tag rows resolve declared target vocabulary.
 	"tag_value_definitions",
 	"capability_definitions",
 	"dsl_macro_definitions",
@@ -885,6 +885,34 @@ function frameSelectionIds(value: unknown): Set<string> {
 	return ids;
 }
 
+/** Exact tag references checked by tag-grammar admission (MF-VAL-300).
+ * `tag_capability_grant.tag` is intentionally open, not a vocabulary reference.
+ */
+const TAG_REFERENCE_KINDS = [
+	"entity_definition_tag",
+	"object_state_definition_tag",
+	"capability_definition_tag",
+	"niche_definition_tag",
+	"outcome_template_tag",
+	"action_definition_tag",
+	"resource_definition_tag",
+	"roll_table_tag",
+	"roll_table_entry_tag",
+	"modifier_template_tag",
+	"condition_definition_tag",
+	"entity_tag",
+] as const;
+
+function referencedTagValues(manifest: Record<string, unknown>): Set<string> {
+	const tags = frameSelectionIds(manifest.consequence_frame_writes);
+	for (const kind of TAG_REFERENCE_KINDS) {
+		for (const row of stringRows(manifest, kind)) {
+			if (typeof row.tag === "string") tags.add(row.tag);
+		}
+	}
+	return tags;
+}
+
 function referencedEntityDefIds(...scanTargets: readonly Record<string, unknown>[]): Set<string> {
 	const ids = new Set<string>();
 	for (const manifestLike of scanTargets) {
@@ -1014,7 +1042,7 @@ function augmentForValidation(
 			(PLACE_AUGMENT_KINDS_LOCAL_ONLY as readonly string[]).includes(kind);
 		const selectedIds =
 			kind === "tag_value_definitions"
-				? frameSelectionIds(manifest.consequence_frame_writes)
+				? referencedTagValues(manifest)
 				: undefined;
 		// The validator warns about every role definition it sees, so borrow only
 		// the roles this delta names.
