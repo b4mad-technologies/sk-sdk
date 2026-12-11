@@ -13,6 +13,8 @@ import { modelViewPages } from "./lib/docs-model-view.mjs";
 import { checkAdjacentDocBlocks, checkExportCoverage } from "./lib/docs-coverage.mjs";
 import { checkHandwritten } from "./lib/docs-handwritten.mjs";
 import { bindingsPage, packagesPage, referencePages } from "./lib/docs-reference.mjs";
+import { checkTutorials } from "./lib/docs-tutorials.mjs";
+import { TUTORIAL_IDS } from "../packages/spellkave-cli/src/tutorial-operations.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
@@ -83,6 +85,7 @@ const markdown = await createMarkdownRenderer(root, {
   highlight: () => "",
 });
 problems.push(...checkLinks(root, pages, markdown));
+problems.push(...checkTutorials(root, pages, TUTORIAL_IDS));
 if (!update) problems.push(...checkHandwritten(root, pages, markdown));
 
 if (problems.length) {

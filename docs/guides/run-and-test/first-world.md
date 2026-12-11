@@ -1,3 +1,14 @@
+---
+title: From an empty world to DM and player agents
+summary: Start from an empty world, let a DM agent author a place, then let a player agent act in it.
+kind: tutorial
+tags: [getting-started, agents]
+audience: author
+tutorial_id: first-world
+tutorial_requires: [sk, pi, pi-model, world-backend]
+tutorial_check: sk tutorial check first-world <author-profile>
+---
+
 # From an empty world to DM and player agents
 
 Use a local or hosted world; the same profiles and agent commands work with
