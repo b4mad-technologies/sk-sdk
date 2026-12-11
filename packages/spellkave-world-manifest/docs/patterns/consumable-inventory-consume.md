@@ -42,7 +42,7 @@ one verb per item that every creature sees whether or not it holds the item.
   the reducer revalidates the item source before committing the consume.
 - A gate that KEEPS the item is a different job: put
   `actor.has_item('<item_def_id>')` on the affordance predicate. The DSL
-  `items` pool carries the acting body's directly-carried items since sk-vjh.7
+  `items` pool carries the acting body's directly-carried items
   (proof anchor: the `manipulation_facts_expose_carried_items_to_has_item`
   unit test in `r_manipulate/selection/candidates.rs`); see
   [has-item-dead-in-manipulate](../repairs/has-item-dead-in-manipulate.md) for
@@ -70,13 +70,13 @@ one verb per item that every creature sees whether or not it holds the item.
 4. Per consumable, ONE affordance template on that niche. Its
    `capability_id` is what disclosure keys on — the materialiser offers only
    templates whose `capability_id` the actor holds
-   (`affordance_materialiser/mod.rs:76-78`; an empty one is never offered,
-   sk-jay0.1.23.36.22.10). Its `spends_channel = <bundle>/economy_channel/bonus`
+   (`affordance_materialiser/mod.rs:76-78`; an empty one is never offered).
+   Its `spends_channel = <bundle>/economy_channel/bonus`
    makes the drink a Bonus Action: `r_manipulate` meters the template's
    channel (`r_manipulate/mod.rs:556-575`); an action-level `spends_channel`
    meters only `r_react` reactions. Its predicate re-checks the capability,
-   because act-time selection does not enforce `capability_id`
-   (`sk-jay0.2.46`), and selects the item definition as target
+   because act-time selection does not enforce `capability_id`,
+   and selects the item definition as target
    (`actor.has_capability('<cap>') && target.has_niche('<item_def_id>')`).
    Its outcome template names the shared action AND
    `invoke_outcome_graph('<item>/consume/graph')`. The graph is one terminal
@@ -90,9 +90,9 @@ one verb per item that every creature sees whether or not it holds the item.
 srd-cc authoring: `playing-the-game/fragments/consume.ts` owns the action,
 niche and shared consequence; `consumeTemplateCalls` adds one template per
 consumable beside its definition (magic-items). The graph + node pair is
-written through verb-runner's `outcomeGraphRowsCall`, the finding #66
+written through verb-runner's `outcomeGraphRowsCall`, a
 workaround: `spellkave_write_rows` cannot write a bare graph and its nodes
-atomically (`sk-jay0.7.172`). `spellkave_define_behavior` with the
+atomically. `spellkave_define_behavior` with the
 OutcomeGraph primitive writes a graph with its nodes only for a new action
 it creates itself, so an author outside srd-cc cannot build this pattern
 with the public verbs today; write the rows as manifest TOML instead.
@@ -174,8 +174,7 @@ The templates share action and niche with mutually exclusive predicates, so
 
 - One self-only verb per consumable. Every creature sees every verb whether
   or not it carries the item, and a brain or player cannot tell from the
-  context which consumable it holds. This package retired that shape in
-  sk-jay0.1.23.36.22.17.
+  context which consumable it holds. This package retired that shape.
 - Putting the item effect on the shared action's consequence: every template
   would apply the same effect.
 - Reading the retired `core/owned` niche instead of `target.owned`: the
@@ -191,7 +190,7 @@ The templates share action and niche with mutually exclusive predicates, so
 
 ## SRD features that use this
 
-- `srd/consume` with one template per consumable (sk-jay0.1.23.36.22.17):
+- `srd/consume` with one template per consumable:
   Potion of Healing, all 4 tiers (`srd/item/potion-of-healing*`); Potion of
   Giant Strength (`srd/item/potion-of-giant-strength`); the expressible SRD
   potions (`srd/magic_item/potion-*`: climbing, heroism, resistance, speed,

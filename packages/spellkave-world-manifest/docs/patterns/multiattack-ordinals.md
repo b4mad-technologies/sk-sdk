@@ -22,7 +22,7 @@ I need a creature to make several attacks in one action (Multiattack), or an act
   critical-hit handling, and it has no damage-type ladder, so resistance,
   immunity and vulnerability are ignored (srd-cc
   `src/chapters/monsters/starter-behaviors.ts:224-233`; the breath/area route
-  does route, `:340-346`). Tracked as `sk-jay0.3.10.5`. Add the ladder from
+  does route, `:340-346`). Add the ladder from
   [`damage-type-routing`](./damage-type-routing.md) by hand if a stat block
   needs it.
 

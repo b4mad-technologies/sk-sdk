@@ -90,7 +90,7 @@ tag = "srd.weapon.property.finesse"     # family srd.weapon registered in tag_pr
   bundle namespace.
 - Forgetting the `tag_prefixes` entry and reading `MF-VAL-298` / `MF-VAL-306`
   as a validator bug. (`MF-VAL-306` used to double as a DSL-macro check too;
-  sk-jay0.7.174.28 moved that one to `MF-VAL-356`.)
+  that one is now `MF-VAL-356`.)
 - Minting a relation-shaped tag without declaring its family and target.
 
 ## SRD features that use this

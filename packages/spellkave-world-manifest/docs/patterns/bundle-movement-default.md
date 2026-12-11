@@ -10,7 +10,7 @@ I want every edge in my bundle's place graphs to be walkable with the standard s
 
 ## Forces
 
-- Ordinary walking needs zero per-edge rows (ADR-0101 A-1); a row per edge
+- Ordinary walking needs zero per-edge rows; a row per edge
   is generated noise that hides the few edges that really differ.
 - The kernel never names a bundle's ids: it resolves the reach resource
   and the long-running move session through binding keys.

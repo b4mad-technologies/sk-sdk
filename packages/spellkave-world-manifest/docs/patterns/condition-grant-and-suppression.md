@@ -58,8 +58,7 @@ grants_capability_while_active = ["srd/capability/death_save"]
   `a_grant_adds_a_capability_the_body_does_not_own`,
   `suppression_beats_a_grant_of_the_same_capability` (`:1295-1332`).
 - The fold applies to the **actor** subject only; `target.has_capability`
-  reads raw capability rows (`entity_facts.rs:185-201` vs `:346-351`; decision
-  `sk-jay0.2.48`).
+  reads raw capability rows (`entity_facts.rs:185-201` vs `:346-351`).
 - Repair doc: [`repairs/condition-capability-grant-and-suppression.md`](../repairs/condition-capability-grant-and-suppression.md).
 
 ## Explain the condition to its holder
@@ -90,8 +89,8 @@ Persistence and authorized-read proof:
   persists until something explicitly removes it. That is correct for a
   condition its subject can end, and a trap for one it cannot. Kavemouth
   shipped a Prone that lasted forever — inflictable on a player by a monster,
-  via the Topple weapon-mastery rider, with no save and no Stand Up authored
-  (`sk-0m4.120.50`). Before authoring a condition, name the thing that ends
+  via the Topple weapon-mastery rider, with no save and no Stand Up authored.
+  Before authoring a condition, name the thing that ends
   it; if the answer is "an action nobody has built yet", give it a boundary.
   Note the two generated references do not show this field: `dsl-grammar.md`
   documents the DSL operator (which genuinely has only `subject` and

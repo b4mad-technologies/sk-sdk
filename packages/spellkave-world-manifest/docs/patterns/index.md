@@ -23,9 +23,9 @@ page from generator source (`// pattern: <slug>`) and emitted TOML
 ## The convention (no CI gate)
 
 The pattern catalog was protected by a bidirectional CI gate
-(`scripts/ci/check-pattern-refs.sh`) until it was retired sk-jay0.7.164.5: it
+(`scripts/ci/check-pattern-refs.sh`) until it was retired: it
 was never wired into a GitHub workflow (reachable only through `just
-ci-pr-gates`, itself workflow-unreachable — PR #3455 / `no-orphan-gates`),
+ci-pr-gates`, itself workflow-unreachable),
 and was found failing against the tree — dangling composition refs, 10 orphan
 pattern pages, 10 uncited complex-dir files — at deletion time, i.e. it had
 already been silently unenforced for a while. The catalog and the citation

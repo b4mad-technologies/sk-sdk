@@ -15,9 +15,9 @@ the bearer's own facts silently fails closed (`has_capability` → false).
 
 - Condition `gate_predicate_source` evaluates against the roll-bias fact pool,
   not the affordance-selection pool.
-- Before sk-609b.16 that pool carried distance only; capability facts were
+- That pool once carried distance only; capability facts were
   absent, so every `actor.has_capability(...)` in a gate was always false.
-- ADR-0045 D-4 forbids a second `capability` table scan — the gate pool must
+- A second `capability` table scan is forbidden — the gate pool must
   reuse `subject_capability_facts`.
 - Actor and Target subjects both matter: In Darkness gates on the actor;
   Invisible gates on the attacker while the condition sits on the target.
@@ -27,11 +27,11 @@ the bearer's own facts silently fails closed (`has_capability` → false).
   (the world API,
   `:185-201` vs `:346-351`). A gate on a *target's* granted sense (e.g. See
   Invisibility from the condition) is therefore false. Keep counter-capability
-  reads on the actor, as the shipped gates below do (decision `sk-jay0.2.48`).
+  reads on the actor, as the shipped gates below do.
 
 ## Solution
 
-1. **Kernel (already shipped sk-609b.16):**
+1. **Kernel (already shipped):**
    `manipulation_spatial_gate_facts` populates `capabilities` via
    `subject_capability_facts(ctx, Some(actor_ref), Some(target_entity_ref))`.
    Every roll-bias seam goes through `roll_bias::resolve`.

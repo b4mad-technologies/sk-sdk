@@ -16,7 +16,7 @@ condition's `expires_at_boundary`.)
 ## Forces
 
 - A reaction window (`post-commit-hit-reaction`) is **optional by design**:
-  ADR-0093 D-7 turn-bound windows have no timeout, so "never answer" is a
+  turn-bound windows have no timeout, so "never answer" is a
   legal outcome. A forced save modelled as a window can be kept forever by
   silence — wrong rule, wrong canon.
 - Condition hooks already exist: `condition_definition.hooks` run on **every**
@@ -24,8 +24,7 @@ condition's `expires_at_boundary`.)
   only the **active** `target_condition` rows, and run one side effect:
   `invoke_outcome_graph(...)` (see the next bullets).
 - `Layer2.ResourceDelta` hooks see `resource_id`/`template_id` (Text) and
-  `entity_id`/`delta`/`new_value` (Int). Kernel opening K-B (2026-08-22,
-  ADR-0106) made those Int facts readable, registered the newer event kinds
+  `entity_id`/`delta`/`new_value` (Int). A kernel change made those Int facts readable, registered the newer event kinds
   for the validator, exposed the holder's own entity id as
   `target.stat('core/entity_id')`, and fixed the side-effect payload so hook
   consequences actually execute on the holder.
@@ -71,7 +70,7 @@ The hook row accepts exactly `event_kind`, `detail_filter_source` and
 
 ### Residual: DC cannot use `$event.detail.delta` inside the consequence
 
-Attempted (content, sk-609b.12.2): put the SRD DC
+Attempted (content): put the SRD DC
 `max(10, (0 - $event.detail.delta) / 2)` on the **consequence template's**
 `ForEachActorInRadius.predicate_source` (where the CON save must run, because
 hook evaluation facts do not carry ability scores — only event detail +
@@ -83,7 +82,7 @@ Actor/TargetActor via `apply_consequence_with_bindings` with
 
 **Shipped content: no save at all.** The filter has no die roll and the
 template only removes the condition, so any HP loss the holder did not cause
-ends concentration (`casting.toml:62-80`; bug `sk-jay0.3.12.1`). The
+ends concentration (`casting.toml:62-80`). The
 generator comment, the template description ("failed CON save DC 10") and
 the live-test header claim a DC 10 save that does not exist. The live proof
 `packages/spellkave-srd-cc/src/test/live-self-seeding/mechanics/condition-hooks.ts`
@@ -93,16 +92,14 @@ damage.
 
 ## Proof
 
-- Kernel demos (K-B): `openspec/specs/world-interaction-kernel/demos/sk-609b-kb-condition-hooks.demo.md`
-  — other-caused HP loss removes the holder's condition via the template's
+- Kernel demos: other-caused HP loss removes the holder's condition via the template's
   `RemoveCondition`, a self-caused spend does not fire, a second
-  concentrating creature is untouched; `sk-609b-kb-reentrancy-bound.demo.md`
-  — an authored A↔B hook cycle stops at depth 3 with the reducer still `ok`.
+  concentrating creature is untouched; an authored A↔B hook cycle stops at depth 3 with the reducer still `ok`.
 - Authoring reference: `interaction-dsl-and-world-authoring.md` §"Reacting to
   events with condition hooks".
 - Content: `packages/spellkave-srd-cc` concentration (`srd/condition/concentrating`),
   Deflect Attacks (`srd/condition/deflect-ready`), Relentless Endurance
-  (`srd/condition/relentless-endurance-ready`) — sk-609b.12.2.
+  (`srd/condition/relentless-endurance-ready`).
 
 ## Used by
 

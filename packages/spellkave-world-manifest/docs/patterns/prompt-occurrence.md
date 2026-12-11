@@ -16,7 +16,7 @@ guess (hotbar ordering, a hard-coded id, a display-name matcher).
 
 ## Forces
 
-- Disclosure is not eligibility (ADR-0139/ADR-0141): a client seeing an
+- Disclosure is not eligibility: a client seeing an
   action does not mean it is THE answer to the open question.
 - Reused generic slots. A shared palette (`dialog-choice-slots`'s
   `dm/dialog/choice/k`) is fired by every conversation a talker ever has — a
@@ -149,13 +149,12 @@ disambiguates), [`draft-then-confirm-wizard`](./draft-then-confirm-wizard.md)
 - A static prompt id with no occurrence: ABA-replayable, cannot express
   replacement or closure.
 - Authoring `audience_kind_ref` to a Rust-enumerated string instead of a
-  `core/audience/*` id or an authored `audience_kind_definition` row
-  (ADR-0018 D-1).
+  `core/audience/*` id or an authored `audience_kind_definition` row.
 - Bundling a free-form, many-turns-open station (several simultaneously
   valid actions, no single "the" answer) under one `prompt_definition` —
-  D-5's at-most-once consumption would reject every response after the
+  its at-most-once consumption would reject every response after the
   first. Not every open question fits this pattern; a multi-field input
-  station does not (ADR-0142 G-5, still open).
+  station does not (still open).
 
 ## SRD features that use this
 
@@ -164,4 +163,4 @@ authored menu acts (`packages/spellkave-srd-cc/docs/character-creation.md`);
 kavemouth's quest accept/decline offers
 (`packages/spellkave-adventure-kavemouth/docs/kavemouth-quests.md`), whose
 cross-bundle `response_action_ids` resolve through the narrowed
-`action_definitions` reference-closure augmentation (sk-jay0.2.33.15.7).
+`action_definitions` reference-closure augmentation.

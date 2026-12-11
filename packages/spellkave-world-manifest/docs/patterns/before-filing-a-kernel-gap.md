@@ -28,7 +28,7 @@ In order; stop at the first hit.
    (`lingering-hazard-zone`, `rest-boundary-resource-refill`), host watches
    (`kill-xp-grant`, `quest-xp-grant`) for grants and narration.
 5. **A reaction window is never a forced rule.** In a turn-based session a
-   window has no timeout and waits for `r_react` (ADR-0093 D-7), so a
+   window has no timeout and waits for `r_react`, so a
    player who never answers keeps the benefit; forced rules belong in
    condition hooks.
 6. **Attempt it and keep the error.** A verdict needs the authored rows and
@@ -53,7 +53,7 @@ In order; stop at the first hit.
    condition gate / outcome guard reads cross-party capabilities and distance.
    A silent `has_capability → false` is often a missing thread into one of
    those pools, not a missing DSL op — and `target.has_capability` never sees
-   granted capabilities (`sk-jay0.2.48`).
+   granted capabilities.
 
 ## Related
 
