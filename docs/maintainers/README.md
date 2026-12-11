@@ -49,6 +49,51 @@ Read both generations with `readAuthorFindings()` from `@spellkave/host/node`; i
 resolves the state directory the same way the hosts do and returns the findings and
 their `gap_reports` count.
 
+## Tutorial pages
+
+A tutorial is a page whose end state a command can verify. It declares this in flat
+front matter (no nested maps; lists are written inline):
+
+```yaml
+---
+title: From an empty world to DM and player agents
+summary: One sentence about what the reader ends up with.
+kind: tutorial
+tags: [getting-started, agents]
+audience: author
+tutorial_id: first-world
+tutorial_requires: [sk, pi, pi-model, world-backend]
+tutorial_check: sk tutorial check first-world <author-profile>
+---
+```
+
+`kind: tutorial` marks the page. `tutorial_id` is kebab-case, unique and never reused.
+`tutorial_requires` lists what must exist before step one:
+
+| Token | Meaning |
+| --- | --- |
+| `sk` | The sk CLI is installed. |
+| `pi` | pi is installed. |
+| `pi-model` | pi has a model configured and authenticated. |
+| `world-backend` | A local world plugin, or the URL, database and operator credential of a hosted world. |
+
+`pnpm docs:check` rejects an incomplete header, and a check id without a page. Tokens
+are defined in [`docs-tutorials.mjs`](../../scripts/lib/docs-tutorials.mjs).
+
+`sk tutorial check <id> [<author-profile>]` reads the world and prints
+`{tutorial, pass, checks: [{name, pass, detail}]}`. It exits 0 on pass and 1 on fail;
+usage and connection errors also exit 1, as an `error` record. It needs publisher
+access, because it reads private tables. To add a tutorial, add one entry to the
+registry in [`tutorial-operations.ts`](../../packages/spellkave-cli/src/tutorial-operations.ts)
+and the header to its page; add a token if it needs something new.
+
+For `first-world`:
+
+| Check | Passes when |
+| --- | --- |
+| `seated_player` | `raw_actor_identity` has a `primary` row with `Person` provenance whose identity is not the checking profile's. |
+| `accepted_move` | `raw_evaluation_provenance` has a `Succeeded` `Affordance` row (move, manipulate or sense) for that player's current body (`actor.current_body`), made by that player's identity. |
+
 ## Corpus verification
 
 Pages in `packages/spellkave-world-manifest/docs` are verified when they are generated tool documentation or their examples run in a test; `corpus-verification.ts` records the prose evidence, and corpus tests validate every packaged TOML example. Preserve existing `planned` and `historical` statuses; otherwise pages without executable evidence receive `publication.content_status: "unverified"` and are excluded from agent search and indexes while remaining directly accessible and visible in the viewer with a warning. The unverified-page baseline in the world-manifest tests may only shrink as pages gain executable evidence; do not delete pages without an owner decision.

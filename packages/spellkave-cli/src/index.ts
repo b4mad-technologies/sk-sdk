@@ -1,5 +1,5 @@
 export { deriveFlags, type FlagKind, type FlagSpec, parseToolArgs, UsageError } from "./args.ts";
-export { buildAgentArgv, resolveAgentExtension, type AgentRole, type AgentArgvOptions } from "./agent.ts";
+export { buildAgentArgv, resolveAgentExtension, type AgentRole, type AgentCut, type AgentArgvOptions } from "./agent.ts";
 export {
 	type InspectResult,
 	inspectBundle,
@@ -59,4 +59,5 @@ export { createConfigOperations, type ConfigManagementServices } from "./config-
 
 export { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionReply, type SessionSocket, type SessionManagementServices, type SessionManagementResult, type SessionEventsClient, type SessionEventsAttachment } from "./session-operations.ts";
 
+export { tutorialCheckOperation, TUTORIAL_IDS, type TutorialWorldReader, type TutorialCheck, type TutorialCheckResult } from "./tutorial-operations.ts";
 export { createMetadataOperations, type MetadataServices, type MetadataValue } from "./metadata-operations.ts";
