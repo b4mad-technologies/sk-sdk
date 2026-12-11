@@ -188,9 +188,13 @@ describe("Pi findings land in the local findings log", () => {
 			const f = fixture();
 			const connection = await openPiConnection(f.pi, { ...f.options, role: "AUTHOR" });
 			vi.setSystemTime(3_600_001); await connection.refresh();
-			const [first, second] = vi.mocked(createCallerPiTools).mock.calls.map(([, options]) => options.onFinding);
-			expect(second).toBe(first);
-			expect(first?.({ kind: "doc_gap", doc: "d", expected: "e", actual: "a" })).toMatchObject({ recorded: true });
+			const [first, second] = vi.mocked(createCallerPiTools).mock.calls.map(([, options]) => options);
+			expect(second!.onFinding).toBe(first!.onFinding);
+			// The caller roster builds its AUTHOR context with this port; run the real tool on it.
+			const gap = createAuthorFacingBoundTools({ workspace: second!.scratch!.workspace, onFinding: second!.onFinding }, second!.invocation)
+				.find((tool) => tool.name === "spellkave_note_doc_gap")!;
+			const answer = (await gap.execute("g", { doc: "d", expected: "e", actual: "a" })) as { details: unknown };
+			expect(answer.details).toEqual({ doc: "d", expected: "e", actual: "a", recorded: true, where: AUTHOR_FINDINGS_WHERE });
 			expect(readAuthorFindings().findings[0]?.data).toMatchObject({ surface: "pi-caller", tool: "spellkave_note_doc_gap" });
 			connection.close();
 		} finally { vi.useRealTimers(); }
