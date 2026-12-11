@@ -32,7 +32,7 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.",
+			"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.",
 			"x-source": "derived"
 		},
 		"stackable": {

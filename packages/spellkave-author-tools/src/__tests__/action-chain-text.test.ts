@@ -31,6 +31,8 @@ describe("spellkave_define_capability writes what its text states", () => {
 		const { call, rows } = setup();
 		expect(await call("spellkave_define_capability", { bundle: "w", id: "trigger/plate", actor_kind: "", description: "" })).toMatchObject({ ok: true });
 		expect(rows("capability_definitions")[0]).toMatchObject({ capability_id: "w/trigger/plate", display_name: "Trigger Plate", default_visibility: "Public" });
+		expect(await call("spellkave_define_capability", { ...capability, id: "odd", actor_kind: "not a kind" })).toMatchObject({ ok: true, diagnostics: [] });
+		expect(rows("capability_definitions")[1]).toMatchObject({ actor_kind: "not a kind" });
 	});
 
 	it("accepts the visibility classes and refuses another value with MF-VAL-337", async () => {
@@ -50,6 +52,14 @@ describe("spellkave_define_capability writes what its text states", () => {
 		expect(codes(flat)).toEqual(expect.arrayContaining(["warning:MF-VAL-297:tags[0].tag", "warning:MF-VAL-298:tags[0].tag"]));
 		const namespaced = await setup().call("spellkave_define_capability", { ...capability, tags: ["w.trap"] });
 		expect(namespaced).toMatchObject({ ok: true, diagnostics: [] });
+	});
+
+	it("diagnostics cover the whole scratch workspace, not only the rows of this call", async () => {
+		const { call, codes } = setup();
+		await call("spellkave_define_capability", { ...capability, tags: ["trap"] });
+		const later = await call("spellkave_define_consequence", { bundle: "w", id: "trap/plate/success" });
+		expect(later.ok).toBe(true);
+		expect(codes(later)).toEqual(expect.arrayContaining(["warning:MF-VAL-297:", "warning:MF-VAL-298:"]));
 	});
 });
 
@@ -82,11 +92,61 @@ describe("spellkave_define_action writes what its text states", () => {
 			...action, id: "react", reaction_eligibility: "1 == 1", reaction_trigger: "world.tick > 1",
 		});
 		expect(codes(global)).toContain("fatal:MF-VAL-239:reaction_trigger");
+		const session = await call("spellkave_define_action", {
+			...action, id: "react", reaction_eligibility: "1 == 1", reaction_trigger: "session.round > 1",
+		});
+		expect(codes(session)).toContain("fatal:MF-VAL-239:reaction_trigger");
+	});
+
+	it("refuses an action without a capability", async () => {
+		const { call } = setup();
+		await expect(call("spellkave_define_action", { ...action, id: "free", required_capability: "" })).rejects.toThrow(/`required_capability`/);
+	});
+
+	it("a self_eligible reaction needs a budget in its success consequence (MF-VAL-263)", async () => {
+		const { call, codes } = setup();
+		await call("spellkave_define_capability", capability);
+		await call("spellkave_define_consequence", { bundle: "w", id: "none" });
+		expect(await call("spellkave_define_action", { ...action, id: "self", self_eligible: true })).toMatchObject({ ok: true });
+		const reaction = await call("spellkave_define_action", {
+			...action, id: "self", self_eligible: true, reaction_eligibility: "actor.has_capability('w/trigger/plate')",
+		});
+		expect(codes(reaction).some((code) => code.startsWith("fatal:MF-VAL-263"))).toBe(true);
+	});
+});
+
+describe("worked routes of the guide's action-chain section", () => {
+	it("a reaction: capability, consequence and an action with the reaction fields, without an affordance", async () => {
+		const { call, rows } = setup();
+		await call("spellkave_define_capability", capability);
+		await call("spellkave_define_consequence", { bundle: "w", id: "react/success" });
+		const reaction = await call("spellkave_define_action", {
+			bundle: "w", id: "react", required_capability: "w/trigger/plate", on_success: "w/react/success",
+			reaction_eligibility: "actor.has_capability('w/trigger/plate')", reaction_trigger: "$event.kind == 'r_move'",
+			reaction_window_ms: 3000,
+		});
+		expect(reaction).toMatchObject({ ok: true, action_id: "w/react", diagnostics: [] });
+		expect(rows("action_definitions")[0]).toMatchObject({
+			reaction_eligibility: "actor.has_capability('w/trigger/plate')", reaction_trigger: "$event.kind == 'r_move'",
+		});
+		expect(String(rows("action_definitions")[0]?.reaction_window_ms)).toBe("3000");
+		expect(rows("affordance_templates")).toEqual([]);
+	});
+
+	it("changing only the consequence: define_consequence on '<action>/success' replaces its frame writes", async () => {
+		const { call, rows } = setup();
+		const inscribe = (kind: string) => ({ Inscribe: { kind, location_kind: "binding", location_ref: "ActorSpatialRef", payload_json: "{}" } });
+		await call("spellkave_define_action_verb", { ...verb, id: "lever", consequence: { frame_writes: [inscribe("old"), inscribe("older")] } });
+		const action = rows("action_definitions")[0];
+		const replaced = await call("spellkave_define_consequence", { bundle: "w", id: "lever/success", frame_writes: [inscribe("new")] });
+		expect(replaced).toMatchObject({ ok: true, template_id: "w/lever/success", rows_replaced: 3 });
+		expect(rows("consequence_frame_writes")).toMatchObject([{ template_id: "w/lever/success", ordinal: 0, frame_write: inscribe("new") }]);
+		expect(rows("action_definitions")).toEqual([action]);
 	});
 });
 
 describe("spellkave_define_affordance writes what its text states", () => {
-	it("refuses a niche without a niche_definitions row, and a world-wide predicate (MF-VAL-202)", async () => {
+	it("refuses a niche without a niche_definitions row and a world-wide predicate (MF-VAL-202), not an unknown action", async () => {
 		const { call, codes } = setup();
 		await call("spellkave_define_capability", capability);
 		await call("spellkave_define_niche", { bundle: "w", id: "plate", description: "A plate." });
@@ -119,6 +179,8 @@ describe("spellkave_define_action_verb writes what its text states", () => {
 		await call("spellkave_define_action_verb", { ...verb, id: "maul", required_capability: "w/trigger/plate", affordance_capability_id: "w/bear" });
 		expect(rows("action_definitions")[0]).toMatchObject({ required_capability: "w/trigger/plate" });
 		expect(rows("affordance_templates")[0]).toMatchObject({ capability_id: "w/bear" });
+		await call("spellkave_define_action_verb", { ...verb, id: "maul", required_capability: "w/trigger/plate", affordance_capability_id: "" });
+		expect(rows("affordance_templates")[0]).toMatchObject({ capability_id: "" });
 		await expect(call("spellkave_define_action_verb", { ...verb, id: "x", affordance_capability_id: "w/missing" })).rejects.toThrow(
 			/`affordance_capability_id`/,
 		);
@@ -139,6 +201,32 @@ describe("spellkave_define_action_verb writes what its text states", () => {
 		expect(codes(nested)).toContain("fatal:MF-VAL-237:composes");
 		const roll = await call("spellkave_define_action_verb", { ...verb, id: "roll", resolution_mode: "Stochastic", resolution_predicate_source: "d20 >= 13" });
 		expect(codes(roll)).toContain("fatal:MF-VAL-348:on_failure");
+	});
+
+	it("shares the outcome and affordance ids of spellkave_define_affordance with the same bundle and id", async () => {
+		const { call, rows } = setup();
+		await call("spellkave_define_capability", capability);
+		await call("spellkave_define_niche", { bundle: "w", id: "plate", description: "A plate." });
+		await call("spellkave_define_affordance", { bundle: "w", id: "trap/plate", niche_id: "w/plate", capability_id: "w/trigger/plate", manipulation_action_id: "w/trip" });
+		const verbCall = await call("spellkave_define_action_verb", { bundle: "w", id: "trap/plate", niche_id: "w/plate" });
+		expect(verbCall).toMatchObject({ ok: true, rows_replaced: 2 });
+		expect(rows("outcome_templates")).toMatchObject([{ outcome_template_id: "w/trap/plate/outcome", manipulation_action_id: "w/trap/plate" }]);
+		expect(rows("affordance_templates")).toMatchObject([{ template_id: "w/trap/plate/affordance", capability_id: "" }]);
+	});
+
+	it("writes a 'capability:' niche with provider 'actor' only when the scratch workspace has none, keeping an existing provider", async () => {
+		const { call, rows } = setup();
+		await call("spellkave_define_capability", capability);
+		await call("spellkave_write_rows", {
+			bundle: "w", kind: "niche_definitions",
+			rows: [{ niche_id: "capability:w/trigger/plate", display_name: "plate", description: "", predicate_source: "", provider: "place" }],
+		});
+		await call("spellkave_define_action_verb", { bundle: "w", id: "use", required_capability: "w/trigger/plate", niche_id: "capability:w/trigger/plate" });
+		expect(rows("niche_definitions")).toMatchObject([{ niche_id: "capability:w/trigger/plate", provider: "place" }]);
+		const fresh = setup();
+		await fresh.call("spellkave_define_capability", capability);
+		await fresh.call("spellkave_define_action_verb", { bundle: "w", id: "use", required_capability: "w/trigger/plate", niche_id: "capability:w/trigger/plate" });
+		expect(fresh.rows("niche_definitions")).toMatchObject([{ niche_id: "capability:w/trigger/plate", provider: "actor" }]);
 	});
 
 	it("display_name defaults to the id in title case on the action, outcome and affordance", async () => {

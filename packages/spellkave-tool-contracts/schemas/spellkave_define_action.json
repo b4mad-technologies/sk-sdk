@@ -20,7 +20,7 @@
 		},
 		"required_capability": {
 			"type": "string",
-			"description": "Capability the action requires, e.g. 'aoe_blast/trigger/plate'. It must already exist in the scratch workspace, the live world or the active target, or the call is refused (create it with spellkave_define_capability).",
+			"description": "Capability the action requires, e.g. 'aoe_blast/trigger/plate'. It must be non-empty and already exist in the scratch workspace, the live world or the active target, or the call is refused; spellkave_define_action_verb writes an action without one.",
 			"x-source": "derived"
 		},
 		"on_success": {
@@ -64,17 +64,17 @@
 		},
 		"resolution_predicate_source": {
 			"type": "string",
-			"description": "Bool DSL expression evaluated once when a 'Stochastic' action resolves, e.g. 'd20 >= 13'; default ''.",
+			"description": "Bool DSL roll expression stored for a 'Stochastic' action, e.g. 'd20 >= 13'; default ''. spellkave_docs doc=patterns/offer-vs-resolution-roll explains why the roll belongs here, not in the predicate.",
 			"x-source": "derived"
 		},
 		"resolution_scope": {
 			"type": "string",
-			"description": "Scope id for actor-side resolution modifiers that apply to this action beyond those for every action of the actor; omit for none.",
+			"description": "Resolution scope id stored on the action, e.g. 'srd/attack_roll'; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate shows a modifier target that a matching scope selects.",
 			"x-source": "derived"
 		},
 		"non_steering": {
 			"type": "boolean",
-			"description": "true asserts that the action's writes on its target are non-steering, so it takes no claim on the target; default false leaves the runtime classifier in charge. Never set it for a hostile effect.",
+			"description": "true marks the action's writes on its target as non-steering; default false. spellkave_docs doc=patterns/operable-door sets it on cooperative world-state actions; never set it for a hostile effect.",
 			"x-source": "derived"
 		},
 		"session_def_id": {
@@ -84,38 +84,38 @@
 		},
 		"resumable": {
 			"type": "boolean",
-			"description": "true lets interrupted progress be credited on the next matching promotion to a session; default false. See spellkave_docs doc=long-running-actions.",
+			"description": "Stored on the action, default false; spellkave_docs doc=long-running-actions explains how true credits an interrupted session's progress to the next one.",
 			"x-source": "derived"
 		},
 		"self_eligible": {
 			"type": "boolean",
-			"description": "true lets the acting actor be its own reactor when the action is a reaction; default false.",
+			"description": "true lets the acting actor target itself; default false. On a reaction it also makes the actor a candidate reactor, and the success consequence then needs a ModifyResource budget or the action a `spends_channel` (MF-VAL-263; spellkave_docs doc=repairs/self-eligible-reaction-budget).",
 			"x-source": "derived"
 		},
 		"self_only": {
 			"type": "boolean",
-			"description": "true makes the action target only the acting actor, which admits the actor without `self_eligible`; default false.",
+			"description": "true refuses every target but the acting actor; default false. Set `self_eligible` too: the SDK's NPC brain lets an actor target itself only with `self_eligible`.",
 			"x-source": "derived"
 		},
 		"spends_channel": {
 			"type": "string",
-			"description": "Economy channel id the action spends, e.g. 'srd/economy_channel/primary'; without it a reaction through this action is unmetered. Affordances carry their own copy; spellkave_docs doc=action-economy explains both.",
+			"description": "Economy channel id stored on the action, e.g. 'srd/economy_channel/primary'; omit for none. spellkave_docs doc=action-economy keeps the same id on the affordance, which spellkave_define_action_verb or spellkave_write_rows writes.",
 			"x-source": "derived"
 		},
 		"reaction_eligibility": {
 			"type": "string",
-			"description": "Bool DSL expression over a candidate reactor that makes the action a reaction, e.g. \"actor.has_capability('aoe_blast/trigger/plate')\"; omit for an action that is no reaction.",
+			"description": "Bool DSL expression over a candidate reactor, e.g. \"actor.has_capability('aoe_blast/trigger/plate')\". With it or `reaction_trigger` the action is a reaction (spellkave_docs doc=patterns/post-commit-hit-reaction); omit both for an ordinary action.",
 			"x-source": "derived"
 		},
 		"reaction_window_ms": {
 			"type": "integer",
 			"minimum": 0,
-			"description": "How long the reaction window stays open, in milliseconds; omitted while `reaction_eligibility` is set, a default applies.",
+			"description": "Reaction window length in milliseconds stored on the action, e.g. 3000; omit to store none.",
 			"x-source": "derived"
 		},
 		"reaction_trigger": {
 			"type": "string",
-			"description": "Bool DSL expression over the triggering event, e.g. \"$event.kind == 'r_move'\"; omit to react to every trigger at the same place. Reading world.* or session.* is refused (MF-VAL-239).",
+			"description": "Bool DSL expression over the triggering event, e.g. \"$event.kind == 'r_move'\"; omit for none. Reading world.* or session.* is refused (MF-VAL-239).",
 			"x-source": "derived"
 		},
 		"description": {
@@ -129,7 +129,7 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.",
+			"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.",
 			"x-source": "derived"
 		}
 	},

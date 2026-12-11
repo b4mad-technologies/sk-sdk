@@ -30,10 +30,9 @@ An attempted foreign role redeclaration is fatal (`MF-VAL-367`) before upsert;
 unresolved capabilities use `MF-VAL-366`, and an unknown role or empty
 aggregation uses `MF-VAL-368`. Role rows do not participate in `MF-VAL-364`.
 
-The core fixture bundle (`fixtures/core` of the sk-server mechanics package)
-defines these standard roles. A world or an offline check sees them only when
-that bundle is applied or in the file closure. Each listed capability has the
-`frontier.` prefix:
+The core fixture bundle defines these standard roles. A world or an offline
+check sees them only when that bundle is applied or in the file closure. Each
+listed capability has the `frontier.` prefix:
 
 | Role | Capability suffixes |
 |---|---|

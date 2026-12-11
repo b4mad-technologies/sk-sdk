@@ -20,7 +20,7 @@
 		},
 		"actor_kind": {
 			"type": "string",
-			"description": "Free-text actor kind stored on the definition, e.g. 'entity'; '' passes validation too.",
+			"description": "Actor kind stored on the definition as given, e.g. 'entity'; no value is checked, and '' passes too.",
 			"x-source": "derived"
 		},
 		"display_name": {
@@ -35,7 +35,7 @@
 		},
 		"default_visibility": {
 			"type": "string",
-			"description": "Read visibility of grants of this capability whose actor_capabilities row sets none: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337).",
+			"description": "Default visibility class stored on the definition: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337). spellkave_docs doc=interaction-dsl-and-world-authoring explains the classes and the per-grant override.",
 			"x-source": "derived"
 		},
 		"tags": {
@@ -44,7 +44,7 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.",
+			"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.",
 			"x-source": "derived"
 		}
 	},

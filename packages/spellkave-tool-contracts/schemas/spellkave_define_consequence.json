@@ -45,7 +45,7 @@
 				],
 				"x-source": "derived"
 			},
-			"description": "Frame writes in order, the array index becoming each row's ordinal: an object keyed by the operation, e.g. {\"Inscribe\": {...}} or {\"ModifyResource\": {...}}, or the string 'BreakPlaceSeal'. Copy each operation's fields from an existing row (spellkave_query, kind 'consequence_frame_writes') or a docs example. Omit for a consequence without frame writes.",
+			"description": "Frame writes in order, the array index becoming each row's ordinal: an object keyed by the operation, e.g. {\"Inscribe\": {...}} or {\"ModifyResource\": {...}}, or the string 'BreakPlaceSeal'. Copy each operation's fields from a docs example, such as the Inscribe writes in spellkave_docs doc=interaction-dsl-and-world-authoring. Omit for a consequence without frame writes.",
 			"x-source": "derived"
 		}
 	},
