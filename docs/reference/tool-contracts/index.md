@@ -1717,13 +1717,15 @@ type DocsAudience = (typeof DOCS_AUDIENCES)[number];
 
 [Source](../../../packages/spellkave-tool-contracts/src/docs-audience.ts)
 
-What a host shows a model as the docs tool's label and description.
+What a host shows a model as the docs tool's label, description and parameters.
 
 ```ts
 interface DocsToolPresentation {
     label: string;
     /** Model-visible description, examples included. */
     description: string;
+    /** Parameter schema whose field descriptions use examples that work in this view. */
+    parameters: TSchema;
 }
 ```
 
@@ -4864,7 +4866,7 @@ function docsAudienceForTools(toolNames: readonly string[]): DocsAudience;
 
 [Source](../../../packages/spellkave-tool-contracts/src/docs-audience.ts)
 
-Label and description of `spellkave_docs` for an audience. The author view is the
+Label, description and parameter schema of `spellkave_docs` for an audience. The author view is the
 AUTHOR contract's own text; the player view has its own text and adds no tool to any
 role roster.
 

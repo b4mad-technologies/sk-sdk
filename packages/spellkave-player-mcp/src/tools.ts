@@ -100,20 +100,17 @@ export function mcpToolDescriptors(contracts: readonly ToolContract[]) {
 export const playerMcpToolDescriptors = mcpToolDescriptors(PLAYER_TOOL_CONTRACTS);
 
 // Product help is offered independently of world/character/authority ports.
-// Reuse the AUTHOR contract's schema without offering any of its mutation operations;
-// label and description follow the audience the session's roster gives.
+// Offer the AUTHOR contract's docs tool without any of its mutation operations;
+// label, description and field texts follow the audience the host fixes.
 export function docsMcpToolDescriptor(audience: DocsAudience) {
 	const presentation = docsToolPresentation(audience);
 	return {
 		name: DOCS_TOOL,
 		title: presentation.label,
 		description: presentation.description,
-		inputSchema: fromJsonSchema(getToolContract(DOCS_TOOL).parameters as JsonSchemaType),
+		inputSchema: fromJsonSchema(presentation.parameters as JsonSchemaType),
 	};
 }
-
-/** The docs tool as an AUTHOR session sees it. */
-export const publicDocsMcpToolDescriptors = [docsMcpToolDescriptor("author")];
 
 /** Gateway-local PLAYER ops tools (not part of the companion gameplay registry). */
 export const playerMcpGatewayToolDescriptors = [
@@ -136,6 +133,11 @@ export function createPlayerMcpServer(
 	toolNames?: readonly string[],
 	docsVersionEvidence?: Readonly<DocsVersionEvidence>,
 	requestedToolName?: string,
+	/**
+	 * Docs view fixed by the transport. Omitted, it follows `toolNames`; without a
+	 * roster the server offers the default PLAYER tools, so it is `player`.
+	 */
+	docsAudience: DocsAudience = toolNames === undefined ? "player" : docsAudienceForTools(toolNames),
 ): McpServer {
 	const requestNames = requestedToolName === undefined ? (toolNames ?? []) : [requestedToolName];
 	const authorRequest = requestNames.some((name) =>
@@ -147,16 +149,9 @@ export function createPlayerMcpServer(
 			: PLAYER_MCP_MAX_INPUT_ELEMENTS,
 		instructions: PLAYER_MCP_INITIALIZE_INSTRUCTIONS,
 	});
-	// A known roster fixes the docs view: AUTHOR reads the whole corpus, every other
-	// role the player pages. Without one (the default PLAYER roster, or a public docs
-	// call that skips roster discovery) the tool is shown as the player sees it but
-	// answers from the whole corpus, as it did before the views existed.
-	const docsAudience: DocsAudience =
-		toolNames === undefined ? "player" : docsAudienceForTools(toolNames);
-	const docsContentAudience: DocsAudience = toolNames === undefined ? "author" : docsAudience;
 	const docsDescriptor = docsMcpToolDescriptor(docsAudience);
 	server.registerTool(docsDescriptor.name, docsDescriptor, (args) =>
-		readPublicDocs(args, docsVersionEvidence, docsContentAudience),
+		readPublicDocs(args, docsVersionEvidence, docsAudience),
 	);
 	for (const descriptor of toolNames === undefined
 		? playerMcpToolDescriptors

@@ -150,7 +150,8 @@ describe("createLocalPlayerMcp", () => {
 	it("serves a PLAYER session player docs and an AUTHOR session the whole corpus", async () => {
 		const root = fakeWorktree({ hero: "7" });
 		cleanups.push(root);
-		const serve = async (roster: readonly string[], method: string, params: unknown) => {
+		// `undefined` is a session client without a roster method.
+		const serve = async (roster: readonly string[] | undefined, method: string, params: unknown) => {
 			const { server } = await createLocalPlayerMcp({
 				worktreeRoot: root,
 				env: {},
@@ -158,7 +159,9 @@ describe("createLocalPlayerMcp", () => {
 					invoke: async () => {
 						throw new Error("docs never reach the world");
 					},
-					toolNames: async () => ({ id: 1, ok: true, result: [...roster] }),
+					...(roster === undefined
+						? {}
+						: { toolNames: async () => ({ id: 1, ok: true as const, result: [...roster] }) }),
 				}),
 			});
 			const handler = createMcpHandler(() => server, { legacy: "stateless" });
@@ -179,24 +182,53 @@ describe("createLocalPlayerMcp", () => {
 				: text;
 			return (JSON.parse(data ?? "{}") as { result: Record<string, unknown> }).result;
 		};
-		const docs = async (roster: readonly string[], args: unknown) => {
+		const docs = async (roster: readonly string[] | undefined, args: unknown) => {
 			const result = (await serve(roster, "tools/call", { name: DOCS_TOOL, arguments: args })) as {
 				content: Array<{ text: string }>;
 				isError?: boolean;
 			};
-			return { isError: result.isError === true, details: JSON.parse(result.content[0]!.text) };
+			let details: Record<string, unknown> & { index?: Array<{ rel: string }> } = {};
+			try {
+				details = JSON.parse(result.content[0]!.text);
+			} catch {}
+			return { isError: result.isError === true, text: result.content[0]!.text, details: details as any };
 		};
-		const listed = async (roster: readonly string[]) =>
-			((await serve(roster, "tools/list", {})) as { tools: Array<{ name: string; title?: string; description?: string }> })
-				.tools.find((tool) => tool.name === DOCS_TOOL);
+		type Listed = {
+			name: string;
+			title?: string;
+			description?: string;
+			inputSchema?: { properties?: Record<string, { description?: string }> };
+		};
+		const listed = async (roster: readonly string[] | undefined) =>
+			((await serve(roster, "tools/list", {})) as { tools: Listed[] }).tools.find((tool) => tool.name === DOCS_TOOL);
 		const player = [...PLAYER_TOOL_NAMES];
 		const author = AUTHOR_TOOL_CONTRACTS.map((tool) => tool.name);
 
 		expect(await listed(player)).toMatchObject(docsToolPresentationAsListed("player"));
 		expect(await listed(author)).toMatchObject(docsToolPresentationAsListed("author"));
+		expect((await listed(player))?.inputSchema?.properties?.section?.description).toContain("'Orient'");
+		expect((await listed(author))?.inputSchema?.properties?.section?.description).toContain("'Fact shape'");
+
+		// No roster method: the server offers the default PLAYER tools, so the player view.
+		expect(await listed(undefined)).toMatchObject({
+			title: "Spellkave Help",
+			description: docsToolPresentation("player").description,
+		});
+		const noRoster = await docs(undefined, {});
+		expect(noRoster.details.index.map((entry: { rel: string }) => entry.rel)).toEqual(["player/workflows"]);
+		expect((await docs(undefined, { doc: "tool-reference" })).details).toMatchObject({
+			unknown_id: "tool-reference",
+		});
+
+		// A forged audience in the arguments changes nothing.
+		const forged = await docs(player, { audience: "author" });
+		expect(forged.text).not.toContain("tool-reference");
+		const forgedFetch = await docs(player, { doc: "tool-reference", audience: "author" });
+		expect(forgedFetch.isError).toBe(true);
+		expect(forgedFetch.text).not.toContain("AUTHOR verbs");
 
 		const playerIndex = await docs(player, {});
-		expect(playerIndex.details.index.map((entry: { rel: string }) => entry.rel).sort()).toEqual(["player/workflows"]);
+		expect(playerIndex.details.index.map((entry: { rel: string }) => entry.rel)).toEqual(["player/workflows"]);
 		const hidden = await docs(player, { doc: "tool-reference" });
 		expect(hidden.isError).toBe(true);
 		expect(hidden.details).toMatchObject({ unknown_id: "tool-reference", doc: null });
