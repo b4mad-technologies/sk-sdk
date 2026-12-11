@@ -83,6 +83,37 @@ structure, so a client that shows the model only `content` gets the text.
 - `sk` renders docs answers as their text; its output no longer special-cases
   the removed `tools`, `headings`, `hint` and `oversized` fields.
 
+### Breaking: the hand-kept docs corpus is retired
+
+Every served page now carries its own front matter; the hand-kept page list
+and the separate worked-example metadata files are gone.
+
+- These exports leave `@spellkave/world-manifest` (root and `./tooling`)
+  without an alias: `mergeAuthoringDocExample`, `listManifestPackageDocs`,
+  `listAuthoringExamples`, `getAuthoringExample`, `queryAuthoringExamples`
+  and `renderAuthoringDocsIndex`. `@spellkave/author-tools` (root and
+  `./docs`) gains `listAuthoringExamples`, `getAuthoringExample` and
+  `queryAuthoringExamples`; an example's `intent` is still its own summary,
+  also where a concept page owns its id (`dm-oversight`,
+  `damage-type-routing`), and its `tags` now include the concept's.
+- `docs/manifest-format.md` and `docs/dsl-grammar.md` leave the
+  `@spellkave/world-manifest` tarball. Both pages are served from the pinned
+  `@spellkave/validate-wasm` (`docs/`), rewritten for an empty world as the
+  removed sync script did: no channels, anchor kinds or scheduler are
+  preloaded, and `core/` example ids that are not kernel or runtime ids read
+  `garden/`. A docs check fails once the pinned package no longer needs the
+  rewrite.
+- Pattern pages have kind `pattern` instead of `guide`: their index line,
+  the `kind` in a doc's details and `doc_paths: ["pattern"]` change. Four are
+  indexed: `patterns/container-with-loot`,
+  `patterns/consumable-inventory-consume`,
+  `patterns/cross-party-capability-gate` and `patterns/equip-gated-modifier`.
+- Repair tags keep their spelling (`ApplyStatus`); `$sender`, `item:` and
+  `entity:` became `sender`, `item` and `entity`, which a search term matches
+  exactly.
+- The docs viewer lists unverified pages in their own sidebar group, and
+  marks them "(unverified)" where a guide index lists them.
+
 ### Breaking: the docs corpus moves to `@spellkave/author-tools/docs`
 
 The served authoring docs are built from page front matter in

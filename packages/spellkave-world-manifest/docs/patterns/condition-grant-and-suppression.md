@@ -1,3 +1,11 @@
+---
+title: "Condition capability grant and suppression"
+summary: "While a condition holds I need to grant or remove an ability to act (a capability), not just a fact a predicate might forget to read."
+kind: pattern
+tags: [patterns, condition, grant, and, suppression]
+audience: author
+---
+
 # Condition capability grant and suppression
 
 ## Name

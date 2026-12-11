@@ -1,3 +1,11 @@
+---
+title: "NPCs need a driver — there is no autonomous NPC behavior"
+summary: "Spellkave's module has a hard rule: **it contains no actor decision"
+kind: repair
+tags: [repair, troubleshooting, gotcha, npc, driver, autonomy, schedule]
+audience: author
+---
+
 # NPCs need a driver — there is no autonomous NPC behavior
 
 Spellkave's module has a hard rule: **it contains no actor decision

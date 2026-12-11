@@ -1,3 +1,11 @@
+---
+title: "`RelocateEntity` is the un-gated, world-scoped forced-move leaf — no `place_edge` required, unlike `JoinSession`/`LeaveSession` it never touches a session"
+summary: "A consequence that must move an actor somewhere it did NOT choose to walk"
+kind: repair
+tags: [repair, troubleshooting, gotcha, RelocateEntity, forced-move]
+audience: author
+---
+
 # `RelocateEntity` is the un-gated, world-scoped forced-move leaf — no `place_edge` required, unlike `JoinSession`/`LeaveSession` it never touches a session
 
 A consequence that must move an actor somewhere it did NOT choose to walk

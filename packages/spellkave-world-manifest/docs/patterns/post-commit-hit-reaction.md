@@ -1,3 +1,11 @@
+---
+title: "Post-commit hit reaction (OA-shaped mitigate)"
+summary: "A feature should fire as an off-turn reaction after another creature's manipulate commits against you (a counter-blow, a post-hit heal). Opportunity Attack already shows the off-t…"
+kind: pattern
+tags: [patterns, post, commit, hit, reaction]
+audience: author
+---
+
 # Post-commit hit reaction (OA-shaped mitigate)
 
 ## Name

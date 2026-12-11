@@ -28,5 +28,4 @@ validate, or visualize world content.
 
 ## Background
 
-- [Authoring corpus index](../../packages/spellkave-world-manifest/docs/index.md)
 - [Player-scoped map design](../maintainers/player-scoped-map-view.md)

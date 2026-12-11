@@ -1,3 +1,12 @@
+---
+title: "Minimal single-identity spell"
+summary: "Author the clean, lint-clean end-state of a spell: one identity (capability_id == entity_def_id == required_capability), one cast action with no twin, taxonomy tags on the identity only."
+kind: example
+tags: [spell, identity, emit-spell, best-practice, lint, capability, render-discipline]
+audience: author
+example: spell-identity-minimal.toml
+---
+
 # Minimal single-identity spell
 
 The smallest **lint-clean** spell skeleton — the shape the `emitSpell` primitive

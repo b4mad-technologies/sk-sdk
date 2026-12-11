@@ -1,3 +1,12 @@
+---
+title: "Area-of-effect damage spell"
+summary: "Add an area-of-effect blast that damages every co-located actor (ForEachActorInRadius + ModifyResource)."
+kind: example
+tags: [aoe, spell, damage, for-each-actor, modify-resource, frame-write]
+audience: author
+example: aoe-damage-spell.toml
+---
+
 # Worked example — an area-of-effect damage spell
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

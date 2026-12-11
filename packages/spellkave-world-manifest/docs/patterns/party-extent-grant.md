@@ -1,3 +1,11 @@
+---
+title: "Party-extent grant (addressability across graphs as a privilege)"
+summary: "My DM (or a bonded item) must address a party member who is on ANOTHER place graph — the inn hearth to the tomb crypt — and a bigger `range_m` does not work."
+kind: pattern
+tags: [patterns, party, extent, grant]
+audience: author
+---
+
 # Party-extent grant (addressability across graphs as a privilege)
 
 ## Name

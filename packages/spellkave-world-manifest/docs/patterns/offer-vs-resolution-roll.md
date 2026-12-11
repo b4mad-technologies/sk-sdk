@@ -1,3 +1,11 @@
+---
+title: "Offer vs resolution roll (the d20 lives in act-time resolution)"
+summary: "I need an attack or check that can miss: where does the d20 go so the verb is always offered when it is attemptable, and only the act decides hit or miss?"
+kind: pattern
+tags: [patterns, offer, vs, resolution, roll]
+audience: author
+---
+
 # Offer vs resolution roll (the d20 lives in act-time resolution)
 
 ## Name

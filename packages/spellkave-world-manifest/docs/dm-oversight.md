@@ -1,3 +1,11 @@
+---
+title: "Defining a DM: region oversight (see-as extent)"
+summary: "Bind a DM role to a principal through a separate presence body, with bounded read oversight and authorised handover."
+kind: guide
+tags: [dm, visibility, hidden, extent, place-graph, capability, oversight, binding, presence]
+audience: author
+---
+
 # Defining a DM: region oversight (see-as extent)
 
 Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
@@ -224,7 +232,7 @@ A fixed illustrative identity hex is not evidence of a real occupant.
 
 - [Roles and bindings](./roles.md) — authored fields, D6 admission and rollout.
 - [Privileges](./privileges.md) — current gates and temporary bare-grant lane.
-- [Manifest format](./manifest-format.md) — role-binding and ordinary grant rows.
+- Manifest format (`manifest-format`, shipped as `@spellkave/validate-wasm/docs/manifest-format.md`) — role-binding and ordinary grant rows.
 - [Ordinary extent example](./examples/dm-oversight.toml) — the visibility substrate.
 
 ## Working around prepared places

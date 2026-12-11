@@ -157,7 +157,6 @@ Entry point: `packages/spellkave-world-manifest/src/index.ts`
 - [`findAuthoringDocSection`](#export-findauthoringdocsection)
 - [`findRowByCompositeKey`](#export-findrowbycompositekey)
 - [`flattenManifestDiff`](#export-flattenmanifestdiff)
-- [`getAuthoringExample`](#export-getauthoringexample)
 - [`grantDelta`](#export-grantdelta)
 - [`identityFieldsOf`](#export-identityfieldsof)
 - [`identityOf`](#export-identityof)
@@ -170,15 +169,12 @@ Entry point: `packages/spellkave-world-manifest/src/index.ts`
 - [`isValid`](#export-isvalid)
 - [`lintManifest`](#export-lintmanifest)
 - [`listAuthoringDocSections`](#export-listauthoringdocsections)
-- [`listAuthoringExamples`](#export-listauthoringexamples)
-- [`listManifestPackageDocs`](#export-listmanifestpackagedocs)
 - [`listingPreferredFields`](#export-listingpreferredfields)
 - [`loadBundleChain`](#export-loadbundlechain)
 - [`loadBundleChainDetailed`](#export-loadbundlechaindetailed)
 - [`loadFlattened`](#export-loadflattened)
 - [`manifestTagPrefixFamilies`](#export-manifesttagprefixfamilies)
 - [`memoryWorkspace`](#export-memoryworkspace)
-- [`mergeAuthoringDocExample`](#export-mergeauthoringdocexample)
 - [`mergeRowTables`](#export-mergerowtables)
 - [`mergedRoleCapabilityIds`](#export-mergedrolecapabilityids)
 - [`outboundRefsExcluding`](#export-outboundrefsexcluding)
@@ -188,10 +184,8 @@ Entry point: `packages/spellkave-world-manifest/src/index.ts`
 - [`patchManifest`](#export-patchmanifest)
 - [`prepareActorExportToml`](#export-prepareactorexporttoml)
 - [`projectScenarioGuide`](#export-projectscenarioguide)
-- [`queryAuthoringExamples`](#export-queryauthoringexamples)
 - [`readPublisherSnapshot`](#export-readpublishersnapshot)
 - [`refTagOutboundRefs`](#export-reftagoutboundrefs)
-- [`renderAuthoringDocsIndex`](#export-renderauthoringdocsindex)
 - [`renderCompleteManifest`](#export-rendercompletemanifest)
 - [`renderFile`](#export-renderfile)
 - [`renderFragmentFromRows`](#export-renderfragmentfromrows)
@@ -401,9 +395,7 @@ interface AuthoringDoc {
     id: string;
     title: string;
     kind: AuthoringDocKind;
-    /** One-line, browsable-index-friendly summary (#1968) — hand-authored for
-     * prose docs (PROSE_DOCS below), the example's own `intent` for example
-     * docs (`scripts/generate-authoring-corpus.ts`). Never the doc body. */
+    /** One-line summary from the page's front matter; never the body. */
     summary: string;
     tags: string[];
     body: string;
@@ -446,9 +438,8 @@ interface AuthoringDoc {
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Page kinds. Front-matter pages use the server kinds (overview, recipe,
-pattern, repair, guide) and the SDK kinds tutorial and reference; pages
-still described in this file use guide, reference, example and repair.
+Page kinds: the server kinds (overview, recipe, pattern, repair, guide), the
+SDK kinds tutorial and reference, and example for a worked manifest page.
 
 ```ts
 type AuthoringDocKind = "overview" | "recipe" | "pattern" | "repair" | "guide" | "tutorial" | "reference" | "example";
@@ -2797,16 +2788,6 @@ function flattenManifestDiff(diff: ManifestDiff, only?: DiffOnlyFilter): {
 };
 ```
 
-<a id="export-getauthoringexample"></a>
-
-### `getAuthoringExample`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function getAuthoringExample(id: string): AuthoringExample | undefined;
-```
-
 <a id="export-grantdelta"></a>
 
 ### `grantDelta`
@@ -2971,30 +2952,6 @@ corpus test keeps it that way instead of this parser handling them.
 function listAuthoringDocSections(body: string): AuthoringDocSection[];
 ```
 
-<a id="export-listauthoringexamples"></a>
-
-### `listAuthoringExamples`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function listAuthoringExamples(): AuthoringExample[];
-```
-
-<a id="export-listmanifestpackagedocs"></a>
-
-### `listManifestPackageDocs`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-The pages still kept in this package, with no publication verdict: the
-served corpus in `@spellkave/author-tools` merges them with the front-matter
-pages and decides which are verified.
-
-```ts
-function listManifestPackageDocs(): AuthoringDoc[];
-```
-
 <a id="export-listingpreferredfields"></a>
 
 ### `listingPreferredFields`
@@ -3097,18 +3054,6 @@ output files.
 function memoryWorkspace(): HarnessWorkspace & {
     current(): string | null;
 };
-```
-
-<a id="export-mergeauthoringdocexample"></a>
-
-### `mergeAuthoringDocExample`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-Canonical concept identity/publication wins; example supplies its payload.
-
-```ts
-function mergeAuthoringDocExample(prose: AuthoringDoc, example: AuthoringDoc): AuthoringDoc;
 ```
 
 <a id="export-mergerowtables"></a>
@@ -3254,16 +3199,6 @@ function projectScenarioGuide(capture: ScenarioCapture, current: {
 };
 ```
 
-<a id="export-queryauthoringexamples"></a>
-
-### `queryAuthoringExamples`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-```ts
-function queryAuthoringExamples(query: string, limit?: number): CorpusQueryResult<AuthoringExample>[];
-```
-
 <a id="export-readpublishersnapshot"></a>
 
 ### `readPublisherSnapshot`
@@ -3305,16 +3240,6 @@ proposed via OpenSpec) gets no ref-tag resolution, not a crash.
 
 ```ts
 function refTagOutboundRefs(manifest: Record<string, unknown>, row: Record<string, unknown>, refTagFamilies?: readonly RefTagFamily[]): OutboundRowRef[];
-```
-
-<a id="export-renderauthoringdocsindex"></a>
-
-### `renderAuthoringDocsIndex`
-
-[Source](../../../packages/spellkave-world-manifest/src/docs-index.ts)
-
-```ts
-function renderAuthoringDocsIndex(allDocs: readonly AuthoringDoc[], examples: readonly AuthoringExample[]): string;
 ```
 
 <a id="export-rendercompletemanifest"></a>

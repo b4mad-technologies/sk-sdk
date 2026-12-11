@@ -1,3 +1,11 @@
+---
+title: "Mass stand-down: `ForEachActorInRadius` + `ApplyStatus`, not per-entity writes"
+summary: "A single deterministic act (e.g. an NPC leader calling off its allies) can"
+kind: repair
+tags: [repair, troubleshooting, gotcha, ForEachActorInRadius, ApplyStatus, aoe]
+audience: author
+---
+
 # Mass stand-down: `ForEachActorInRadius` + `ApplyStatus`, not per-entity writes
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

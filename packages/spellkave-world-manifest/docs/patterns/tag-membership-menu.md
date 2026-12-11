@@ -1,3 +1,11 @@
+---
+title: "Tag-membership menu (derive lists from tags, tables from tag metadata)"
+summary: "I need a list (all fighting styles, all wizard spells of level 1, every skill) for a menu or a filter, or a finite reference table (ability-score meaning bands, DC bands) for auth…"
+kind: pattern
+tags: [patterns, tag, membership, menu]
+audience: author
+---
+
 # Tag-membership menu (derive lists from tags, tables from tag metadata)
 
 ## Name

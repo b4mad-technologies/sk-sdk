@@ -1,3 +1,11 @@
+---
+title: "Proactive level-up watch"
+summary: "When the hero crosses the next XP threshold, the DM should call them over and offer the level-up — the player should not have to poll their own sheet."
+kind: pattern
+tags: [patterns, proactive, level, up]
+audience: author
+---
+
 # Proactive level-up watch
 
 ## Name

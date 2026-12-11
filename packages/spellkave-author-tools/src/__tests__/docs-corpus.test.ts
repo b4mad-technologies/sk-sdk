@@ -1,25 +1,28 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
 	composePublicDocCorpora,
 	findAuthoringDocSection,
-	getAuthoringExample,
 	listAuthoringDocSections,
-	listAuthoringExamples,
-	queryAuthoringExamples,
 	validateManifestToml,
 } from "@spellkave/world-manifest";
 import {
 	authoringDocMetadata,
 	authoringDocSourcePath,
 	getAuthoringDoc,
+	getAuthoringExample,
+	isIndexedAuthoringDoc,
 	isServerAuthoringDoc,
 	listAuthoringDocs,
+	listAuthoringExamples,
 	queryAuthoringDocs,
+	queryAuthoringExamples,
 } from "../docs-corpus";
 import { TEST_BACKED_DOCS } from "../docs-verification";
+import { servedDoc } from "../docs-served";
 import { splitFrontMatter } from "../docs-front-matter";
 
 // Repository root from this file: __tests__ → src → spellkave-author-tools → packages.
@@ -119,7 +122,7 @@ describe("authoring corpus", () => {
 		const docs = listAuthoringDocs();
 		for (const page of pages) {
 			const doc = docs.find((entry) => entry.id === `patterns/${page.slice(0, -3)}`);
-			expect(doc?.body, page).toBe(readFileSync(join(patternsDir, page), "utf8"));
+			expect(doc?.body, page).toBe(splitFrontMatter(readFileSync(join(patternsDir, page), "utf8"), page)?.body);
 			expect(doc?.summary.length).toBeLessThanOrEqual(180);
 		}
 		expect(docs.filter((doc) => doc.id.startsWith("patterns/"))).toHaveLength(pages.length);
@@ -299,16 +302,22 @@ describe("authoring corpus single-source guards", () => {
 		expect(servedIds).toEqual(tomlIds);
 	});
 
-	// D-2: every example has a matching .md walkthrough and .meta.json sidecar.
-	it("every example .toml has a matching .md and .meta.json", () => {
-		const files = new Set(readdirSync(EXAMPLES_DIR));
+	// D-2: every example has a walkthrough page whose front matter names its manifest.
+	it("every example .toml has a walkthrough .md that names it in its front matter", () => {
 		for (const example of listAuthoringExamples()) {
-			expect(files.has(`${example.id}.md`), `${example.id}: missing walkthrough .md`).toBe(true);
-			expect(
-				files.has(`${example.id}.meta.json`),
-				`${example.id}: missing sidecar .meta.json`,
-			).toBe(true);
+			const page = readFileSync(join(EXAMPLES_DIR, `${example.id}.md`), "utf8");
+			expect(splitFrontMatter(page, example.id)?.fields.get("example"), example.id).toBe(`${example.id}.toml`);
 		}
+	});
+
+	it("merges a worked example into the concept page with its id", () => {
+		const doc = getAuthoringDoc("dm-oversight");
+		const read = (path: string) => splitFrontMatter(readFileSync(join(MODDING_DIR, path), "utf8"), path)?.body;
+		expect(doc?.kind).toBe("guide");
+		expect(doc?.body).toBe(read("dm-oversight.md"));
+		expect(doc?.walkthrough).toBe(read("examples/dm-oversight.md"));
+		expect(doc?.toml).toBe(readFileSync(join(EXAMPLES_DIR, "dm-oversight.toml"), "utf8"));
+		expect(doc?.expectedDiagnostics).toEqual(getAuthoringExample("dm-oversight")?.expectedDiagnostics);
 	});
 
 	// R1 (#1968): the corpus carries FULL prose, not a one-line summary — a
@@ -465,10 +474,8 @@ describe("authoring corpus single-source guards", () => {
 	});
 
 	it("packaged docs name no tracker or design-history reference", () => {
-		// Synced byte for byte from the public language repository; edited there.
-		const synced = new Set(["dsl-grammar", "manifest-format"]);
+		// Server pages included: a design-history reference there reaches agents too.
 		const bad = listAuthoringDocs()
-			.filter((doc) => !synced.has(doc.id))
 			.flatMap((doc) =>
 				[doc.title, doc.summary, ...doc.tags, doc.body, doc.walkthrough ?? "", doc.toml ?? ""]
 					.map((text) => trackerReference(text))
@@ -480,6 +487,58 @@ describe("authoring corpus single-source guards", () => {
 });
 
 describe("page origin and verification", () => {
+	const record = (id: string, kind: string, extra: Record<string, unknown> = {}) => ({
+		id,
+		source: "sdk" as const,
+		source_path: `docs/${id}.md`,
+		meta: { title: id, summary: "concept summary", kind, tags: [], audience: ["author"], ...extra },
+		body: "concept body",
+	});
+
+	it.each(["planned", "historical"] as const)("keeps a %s concept's publication facts when it gains a worked example", (status) => {
+		const publication = {
+			content_status: status,
+			supported_surfaces: ["cli"],
+			feature_prerequisites: [{ feature: "review-probe", status, minimum_revision: "unknown" }],
+		};
+		const doc = servedDoc(
+			{
+				...record("probe-concept", "concept", publication),
+				toml: 'bundle_id = "probe"\n',
+				expectedDiagnostics: [],
+				walkthrough: "example walkthrough",
+				intent: "example intent",
+			} as Parameters<typeof servedDoc>[0],
+			new Set(),
+		);
+		expect(doc.publication).toEqual(publication);
+		expect(doc.body).toBe("concept body");
+		expect(doc.toml).toBe('bundle_id = "probe"\n');
+		expect(doc.walkthrough).toBe("example walkthrough");
+		expect(isIndexedAuthoringDoc(doc)).toBe(false);
+	});
+
+	it.each(["planned", "historical"] as const)("keeps every %s page out of the index and search, whatever its kind", (status) => {
+		for (const kind of ["guide", "concept", "reference", "repair", "pattern", "example"]) {
+			const doc = servedDoc(record(`${kind}-probe`, kind, { content_status: status }) as Parameters<typeof servedDoc>[0], new Set());
+			expect(doc.publication?.content_status, kind).toBe(status);
+			expect(isIndexedAuthoringDoc(doc), kind).toBe(false);
+		}
+		const current = servedDoc(record("current-guide", "guide") as Parameters<typeof servedDoc>[0], new Set(["current-guide"]));
+		expect(isIndexedAuthoringDoc(current)).toBe(true);
+		// Real planned and historical pages: openable by id, never a hit.
+		for (const doc of listAuthoringDocs().filter((entry) => ["planned", "historical"].includes(entry.publication?.content_status ?? ""))) {
+			expect(getAuthoringDoc(doc.id), doc.id).toBeDefined();
+			expect(queryAuthoringDocs(doc.title, 50).map(({ item }) => item.id), doc.id).not.toContain(doc.id);
+		}
+	});
+
+	it("keeps a worked example's own intent when a concept page owns its id", () => {
+		expect(getAuthoringExample("dm-oversight")?.intent).toMatch(/^Author a game-master body that sees the Hidden rows/);
+		expect(getAuthoringExample("damage-type-routing")?.intent).toMatch(/^Route a fire spell's HP loss/);
+		expect(getAuthoringDoc("damage-type-routing")?.summary).toMatch(/^Author typed damage/);
+	});
+
 	it("verifies a page by origin only when the pinned bindings package ships it", () => {
 		expect(isServerAuthoringDoc("topics/first-place")).toBe(true);
 		expect(TEST_BACKED_DOCS["topics/first-place"]).toBeUndefined();
@@ -501,7 +560,37 @@ describe("page origin and verification", () => {
 		expect(authoringDocSourcePath("onramp")).toBe("@spellkave/author-tools/docs/README.md");
 		expect(authoringDocSourcePath("dm-oversight")).toBe("@spellkave/world-manifest/docs/dm-oversight.md");
 		expect(authoringDocSourcePath("topics/first-place")?.endsWith("/docs/client/topics/first-place.md")).toBe(true);
+		expect(authoringDocSourcePath("manifest-format")).toBe("@spellkave/validate-wasm/docs/manifest-format.md");
 		expect(authoringDocSourcePath("first-world")).toBeUndefined();
 		expect(authoringDocSourcePath("no-such-page")).toBeUndefined();
+	});
+});
+
+describe("language reference pages from @spellkave/validate-wasm", () => {
+	it("serves manifest-format and dsl-grammar by id from the package text, never as hits", async () => {
+		const { fetchDoc, queryDocs } = await import("../authoring");
+		const wasmDocs = (id: string) =>
+			readFileSync(createRequire(import.meta.url).resolve(`@spellkave/validate-wasm/docs/${id}.md`), "utf8");
+		for (const id of ["manifest-format", "dsl-grammar"]) {
+			const doc = listAuthoringDocs().find((entry) => entry.id === id);
+			// The package text, rewritten line by line for an empty world
+			// (scripts/lib/empty-world-reference.ts, tested there).
+			const raw = wasmDocs(id).split("\n");
+			const body = doc?.body.split("\n") ?? [];
+			expect(body.length, id).toBe(raw.length);
+			expect(body[0], id).toBe(raw[0]);
+			expect(doc?.body, id).not.toMatch(/`core` bootstrap ships|`core` bundle supplies|core\/poisoned/);
+			expect(doc?.kind).toBe("reference");
+			expect(doc?.publication?.content_status).toBeUndefined();
+			expect(fetchDoc(id, { outline: true }), id).toBeDefined();
+			expect(queryDocs(id, { limit: 50 }).map((hit) => hit.rel)).not.toContain(id);
+		}
+	});
+
+	it("keeps the documented `sk docs` examples that name manifest-format working", async () => {
+		const { fetchDoc } = await import("../authoring");
+		const section = fetchDoc("manifest-format", { section: "Required header" });
+		if (!section || "error" in section) throw new Error("expected the Required header section");
+		expect(section.details.section).toBe("Required header");
 	});
 });

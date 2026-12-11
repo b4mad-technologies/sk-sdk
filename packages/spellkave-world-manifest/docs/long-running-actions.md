@@ -1,3 +1,11 @@
+---
+title: "Long-running actions, busy policy, and resumable progress"
+summary: "Author actions with real in-world duration (rituals, crafting, rests): the §5.10 promotion threshold, busy allow/break predicates, authored expiry, and opt-in resumable progress."
+kind: guide
+tags: [long-running, cost_time_ms, promotion, session, busy, busy_allow_pred, busy_break_pred, resumable, progress, interrupted_work, duration, ritual, rest]
+audience: author
+---
+
 # Long-running actions, busy policy, and resumable progress
 
 Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

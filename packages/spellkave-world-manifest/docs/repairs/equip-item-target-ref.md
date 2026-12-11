@@ -1,3 +1,11 @@
+---
+title: "Equipping items: target-ref prefix, ownership depth, and `core/drop`'s real scope"
+summary: "**Gotcha — entity:<id> vs item:<id> target refs resolve through DIFFERENT"
+kind: repair
+tags: [repair, troubleshooting, gotcha, item, entity, equip, out_of_range, drop]
+audience: author
+---
+
 # Equipping items: target-ref prefix, ownership depth, and `garden/drop`'s real scope
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

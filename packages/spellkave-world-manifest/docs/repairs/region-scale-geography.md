@@ -1,3 +1,11 @@
+---
+title: "Region-scale geography: check the live place graph, not a stale brief"
+summary: "**Gotcha — a beat brief's \"region nodes: ZERO\" open flank can go stale the"
+kind: repair
+tags: [repair, troubleshooting, gotcha, region, place_graph, foundry, geography]
+audience: author
+---
+
 # Region-scale geography: check the live place graph, not a stale brief
 
 (OV1/RH1 and the Thundertree/Old Owl Well/Wyvern Tor graphs are worked

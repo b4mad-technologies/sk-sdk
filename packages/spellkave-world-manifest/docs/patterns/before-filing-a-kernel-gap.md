@@ -1,3 +1,11 @@
+---
+title: "Before filing a kernel gap"
+summary: "Three lanes filed Action Surge as a kernel gap although `extra-action-budget` existed; two filed \"concentration needs damage facts\" although condition hooks existed. Canon-warden …"
+kind: pattern
+tags: [patterns, before, filing, a, kernel, gap]
+audience: author
+---
+
 # Before filing a kernel gap
 
 ## Name

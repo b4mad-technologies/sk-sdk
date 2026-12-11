@@ -1,19 +1,19 @@
 // The served docs corpus: server topic pages from the pinned bindings package,
-// SDK tool pages from packages/spellkave-author-tools/docs, and the pages still
-// kept in packages/spellkave-world-manifest/docs. spellkave_docs, the docs
+// the language reference pages of @spellkave/validate-wasm, and every SDK page,
+// all built at preparation from page front matter. spellkave_docs, the docs
 // viewer and the tests read pages, page metadata and publication facts here.
 import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
 	type AuthoringDoc,
 	type AuthoringDocKind,
+	type AuthoringExample,
 	composePublicDocCorpora,
 	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
-	listManifestPackageDocs,
 } from "@spellkave/world-manifest/tooling";
-import { type DocsPageRecord, SERVER_VIEWER_DIR } from "./docs-front-matter";
+import { LANGUAGE_VIEWER_DIR, SERVER_VIEWER_DIR } from "./docs-front-matter";
 import { DOCS_CORPUS_REVISION, DOCS_PAGES } from "./docs-pages.generated";
-import { TEST_BACKED_DOCS } from "./docs-verification";
+import { servedDoc } from "./docs-served";
 
 /**
  * Content identity of the served corpus. Typed as `string`, not as the literal
@@ -26,28 +26,6 @@ export const authoringCorpusRevision: string = DOCS_CORPUS_REVISION;
 /** Kinds that are reference material: fetchable by id, never in the index or hits. */
 const REFERENCE_KINDS: ReadonlySet<AuthoringDocKind> = new Set(["reference"]);
 
-function pageDoc(page: DocsPageRecord): AuthoringDoc {
-	const { meta } = page;
-	return {
-		id: page.id,
-		title: meta.title,
-		kind: meta.kind,
-		summary: meta.summary,
-		tags: meta.tags,
-		body: page.body,
-		source_path: page.source_path,
-		audience: meta.audience,
-		...(meta.content_status || meta.supported_surfaces
-			? {
-					publication: {
-						content_status: meta.content_status ?? "implemented",
-						supported_surfaces: meta.supported_surfaces ?? ["cli", "local-mcp"],
-					},
-				}
-			: {}),
-		...(page.toml === undefined ? {} : { toml: page.toml }),
-	};
-}
 
 /**
  * Pages verified by origin: the topic pages of the pinned bindings package,
@@ -63,33 +41,20 @@ export function isServerAuthoringDoc(id: string): boolean {
 }
 
 /**
- * An SDK page without a worked manifest or test evidence is unverified: kept
- * for the viewer and direct ids, out of the index and search. Server pages are
- * verified by their origin; planned and historical pages keep their status.
+ * Pages a pinned server package ships, verified where the server writes them:
+ * the bindings topic pages and the language reference from validate-wasm.
  */
-function withVerification(doc: AuthoringDoc): AuthoringDoc {
-	if (
-		isServerAuthoringDoc(doc.id) ||
-		(doc.publication && doc.publication.content_status !== "implemented") ||
-		doc.id === "tool-reference" ||
-		doc.toml !== undefined ||
-		TEST_BACKED_DOCS[doc.id]
-	)
-		return doc;
-	return {
-		...doc,
-		publication: {
-			...doc.publication,
-			content_status: "unverified",
-			supported_surfaces: doc.publication?.supported_surfaces ?? ["cli", "local-mcp"],
-		},
-	};
-}
+const SERVER_ORIGIN_IDS: ReadonlySet<string> = new Set(
+	DOCS_PAGES.filter((page) => page.source !== "sdk").map((page) => page.id),
+);
 
-const DOCS: AuthoringDoc[] = composePublicDocCorpora([
-	DOCS_PAGES.map(pageDoc),
-	listManifestPackageDocs(),
-]).map(withVerification);
+const DOCS: AuthoringDoc[] = composePublicDocCorpora([DOCS_PAGES.map((page) => servedDoc(page, SERVER_ORIGIN_IDS))]);
+/** Worked examples: SDK pages with a manifest and its checked validator diagnostics. */
+const EXAMPLES: AuthoringExample[] = DOCS_PAGES.flatMap((page) =>
+	page.toml !== undefined && page.expectedDiagnostics !== undefined
+		? [{ id: page.id, intent: page.intent ?? page.meta.summary, tags: page.meta.tags, toml: page.toml, expectedDiagnostics: page.expectedDiagnostics }]
+		: [],
+);
 const BY_ID = new Map(DOCS.map((doc) => [doc.id, doc]));
 const BY_SOURCE = new Map(DOCS.map((doc) => [doc.source_path, doc]));
 
@@ -102,13 +67,16 @@ export function listAuthoringDocs(): AuthoringDoc[] {
 const PACKAGE_DOCS: readonly (readonly [string, string])[] = [
 	["packages/spellkave-author-tools/docs/", "@spellkave/author-tools/docs/"],
 	["packages/spellkave-world-manifest/docs/", "@spellkave/world-manifest/docs/"],
+	// The language reference, a dependency of @spellkave/world-manifest.
+	[`${LANGUAGE_VIEWER_DIR}/`, "@spellkave/validate-wasm/docs/"],
 ];
 
 /**
  * Where an installed package ships a page's Markdown, as a specifier for
  * `import.meta.resolve`, e.g. `@spellkave/author-tools/docs/first-place.md`;
  * a server page names its file in the pinned bindings package, e.g.
- * `@spellkave/bindings/docs/client/topics/first-place.md`. `undefined` for an
+ * `@spellkave/bindings/docs/client/topics/first-place.md`; a language reference
+ * page names its file in `@spellkave/validate-wasm`. `undefined` for an
  * unknown id and for guides kept only in the repository's `docs/` folder.
  */
 export function authoringDocSourcePath(id: string): string | undefined {
@@ -249,21 +217,43 @@ export function authoringDocMetadata(
 /** Collection id of the player view's answers that are not about one page. */
 export const PLAYER_DOCS_COLLECTION_ID = "player-help";
 
+/** `document_id` of an author answer about the whole collection; no page has this id. */
+export const AUTHOR_DOCS_COLLECTION_ID = "index";
+
 /**
  * Metadata for an answer about the collection rather than one page (index, hits,
- * unknown id), with the collection's own status. The author view names the
- * `index` collection; the player view its own, so it points at no page the
- * player cannot open.
+ * unknown id). It names the collection of the caller's view, never a page.
  */
 export function authoringCollectionMetadata(audience: DocsAudience = "author"): DocsMetadata | undefined {
-	// The collection has its own status: the index lists verified pages only,
-	// whatever the status of the `index` page itself.
+	// The collection's status: the index it answers with lists verified pages only.
 	return {
-		document_id: audience === "author" ? "index" : PLAYER_DOCS_COLLECTION_ID,
+		document_id: audience === "author" ? AUTHOR_DOCS_COLLECTION_ID : PLAYER_DOCS_COLLECTION_ID,
 		corpus_revision: authoringCorpusRevision,
 		content_status: "implemented",
 		supported_surfaces: ["cli", "local-mcp"],
 		server_revision: "unknown",
 		compatibility: "unknown",
 	};
+}
+
+/** Every worked example, sorted by id. */
+export function listAuthoringExamples(): AuthoringExample[] {
+	return [...EXAMPLES].sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** One worked example by id, or `undefined`. */
+export function getAuthoringExample(id: string): AuthoringExample | undefined {
+	return EXAMPLES.find((example) => example.id === id);
+}
+
+/** Rank worked examples by how many query terms their id, intent and tags hold. */
+export function queryAuthoringExamples(query: string, limit = 5): CorpusQueryResult<AuthoringExample>[] {
+	const queryTerms = terms(query);
+	return EXAMPLES.map((example) => {
+		const haystack = [example.id, example.intent, example.tags.join(" ")].join(" ").toLowerCase();
+		return { item: example, score: queryTerms.filter((term) => haystack.includes(term)).length };
+	})
+		.filter((result) => result.score > 0)
+		.sort((a, b) => b.score - a.score || a.item.id.localeCompare(b.item.id))
+		.slice(0, limit);
 }

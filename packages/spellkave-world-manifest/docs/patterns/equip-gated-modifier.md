@@ -1,3 +1,11 @@
+---
+title: "Equip-gated modifier (numeric stat modifier active while item is equipped)"
+summary: "An item (armor, shield, ring, magic item) provides a continuous numeric bonus or replacement (e.g. Armor Class, Speed, saving throw bonus) while equipped in a valid equipment slot…"
+kind: pattern
+tags: [patterns, equip, gated, modifier]
+audience: author
+---
+
 # Equip-gated modifier (numeric stat modifier active while item is equipped)
 
 ## Name

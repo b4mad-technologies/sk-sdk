@@ -24,9 +24,9 @@ import {
 	EXPORT_MANIFEST_TOOL,
 	NOTE_DOC_GAP_TOOL,
 	QUERY_TOOL,
+	getAuthoringExample,
 } from "@spellkave/author-tools";
 import { nodeToolCapability } from "@spellkave/author-tools/node";
-import { getAuthoringExample } from "@spellkave/world-manifest";
 import { describe, expect, it, vi } from "vitest";
 
 type AuthorTestTool = Omit<

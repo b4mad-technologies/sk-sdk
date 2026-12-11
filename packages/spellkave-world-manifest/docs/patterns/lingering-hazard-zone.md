@@ -1,3 +1,11 @@
+---
+title: "Lingering hazard zone (self-pulsing)"
+summary: "I need a Cloudkill / burning-room hazard that damages whoever stands in it each round, then fades, without the player re-casting every turn."
+kind: pattern
+tags: [patterns, lingering, hazard, zone]
+audience: author
+---
+
 # Lingering hazard zone (self-pulsing)
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

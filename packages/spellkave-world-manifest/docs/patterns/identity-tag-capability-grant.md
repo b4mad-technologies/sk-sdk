@@ -1,3 +1,11 @@
+---
+title: "Identity-tag capability grant"
+summary: "Every creature should be able to walk, attack, dodge, rest and attempt checks — how do I grant that once instead of copying capability rows onto every definition, and when is a di…"
+kind: pattern
+tags: [patterns, identity, tag, capability, grant]
+audience: author
+---
+
 # Identity-tag capability grant
 
 ## Name

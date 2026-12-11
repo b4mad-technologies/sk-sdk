@@ -229,6 +229,7 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`fetchDoc`](#export-fetchdoc)
 - [`flatText`](#export-flattext)
 - [`getAuthoringDoc`](#export-getauthoringdoc)
+- [`getAuthoringExample`](#export-getauthoringexample)
 - [`grantRole`](#export-grantrole)
 - [`grantRoleToolDef`](#export-grantroletooldef)
 - [`grantSnapshot`](#export-grantsnapshot-2)
@@ -239,6 +240,7 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`isIndexedAuthoringDoc`](#export-isindexedauthoringdoc)
 - [`linkPlacesToolDef`](#export-linkplacestooldef)
 - [`listAuthoringDocs`](#export-listauthoringdocs)
+- [`listAuthoringExamples`](#export-listauthoringexamples)
 - [`listGrantsToolDef`](#export-listgrantstooldef)
 - [`loadAuthoringDocs`](#export-loadauthoringdocs)
 - [`mapGraphToolDef`](#export-mapgraphtooldef)
@@ -257,6 +259,7 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`previewScene`](#export-previewscene)
 - [`projectExplorationManifest`](#export-projectexplorationmanifest)
 - [`queryAuthoringDocs`](#export-queryauthoringdocs)
+- [`queryAuthoringExamples`](#export-queryauthoringexamples)
 - [`queryDocs`](#export-querydocs)
 - [`queryToolDef`](#export-querytooldef)
 - [`refTagOutboundRefs`](#export-reftagoutboundrefs)
@@ -3813,9 +3816,7 @@ const authorPlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
 [Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
 
 Metadata for an answer about the collection rather than one page (index, hits,
-unknown id), with the collection's own status. The author view names the
-`index` collection; the player view its own, so it points at no page the
-player cannot open.
+unknown id). It names the collection of the caller's view, never a page.
 
 ```ts
 function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;
@@ -4970,6 +4971,18 @@ One served page by id, or `undefined` for an unknown id.
 function getAuthoringDoc(id: string): AuthoringDoc | undefined;
 ```
 
+<a id="export-getauthoringexample"></a>
+
+### `getAuthoringExample`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+One worked example by id, or `undefined`.
+
+```ts
+function getAuthoringExample(id: string): AuthoringExample | undefined;
+```
+
 <a id="export-grantrole"></a>
 
 ### `grantRole`
@@ -5170,6 +5183,18 @@ Every served page, with its publication verdict; unverified pages included.
 
 ```ts
 function listAuthoringDocs(): AuthoringDoc[];
+```
+
+<a id="export-listauthoringexamples"></a>
+
+### `listAuthoringExamples`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+Every worked example, sorted by id.
+
+```ts
+function listAuthoringExamples(): AuthoringExample[];
 ```
 
 <a id="export-listgrantstooldef"></a>
@@ -5482,6 +5507,18 @@ that names a tag exactly counts like a title word.
 
 ```ts
 function queryAuthoringDocs(query: string, limit?: number, candidate?: (doc: AuthoringDoc) => boolean): CorpusQueryResult<AuthoringDoc>[];
+```
+
+<a id="export-queryauthoringexamples"></a>
+
+### `queryAuthoringExamples`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+Rank worked examples by how many query terms their id, intent and tags hold.
+
+```ts
+function queryAuthoringExamples(query: string, limit?: number): CorpusQueryResult<AuthoringExample>[];
 ```
 
 <a id="export-querydocs"></a>

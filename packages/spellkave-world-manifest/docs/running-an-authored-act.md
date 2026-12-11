@@ -1,3 +1,11 @@
+---
+title: "Running an authored act through r_manipulate"
+summary: "Runbook of non-obvious requirements for an authored act to actually fire through r_manipulate, in bite order."
+kind: repair
+tags: [manipulate, affordance, capability, act, runbook, troubleshooting]
+audience: author
+---
+
 # Running an authored act through `r_manipulate`
 
 Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

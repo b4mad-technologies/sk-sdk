@@ -1,3 +1,11 @@
+---
+title: "Advisory Action Default"
+summary: "Advisory Action Default"
+kind: pattern
+tags: [patterns, advisory, action, default]
+audience: author
+---
+
 # Advisory Action Default
 
 Use public `ui.affordance_defaults` metadata on one `affordance_template` to

@@ -1,3 +1,11 @@
+---
+title: "Hosted-world observability for authors"
+summary: "A hosted world's NPC cycles and tool outcomes are visible to the world"
+kind: repair
+tags: [repair, observability, hosted, author, openobserve, control-plane]
+audience: author
+---
+
 # Hosted-world observability for authors
 
 A world you own on the hosted runtime has a **scoped** observability

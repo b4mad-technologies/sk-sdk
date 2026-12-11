@@ -457,9 +457,6 @@ importers:
       '@spellkave/live-test-kit':
         specifier: workspace:*
         version: link:../spellkave-live-test-kit
-      '@spellkave/tool-contracts':
-        specifier: workspace:*
-        version: link:../spellkave-tool-contracts
       '@spellkave/world-client':
         specifier: workspace:*
         version: link:../spellkave-world-client

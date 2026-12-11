@@ -81,7 +81,6 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`isAuthoringDocForAudience`](#export-isauthoringdocforaudience)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
 - [`listAuthoringDocSections`](#export-listauthoringdocsections)
-- [`listManifestPackageDocs`](#export-listmanifestpackagedocs)
 - [`liveManifestRowIdentities`](#export-livemanifestrowidentities)
 - [`loadBrowserAuthorTooling`](#export-loadbrowserauthortooling)
 - [`manifestRowIdentities`](#export-manifestrowidentities)
@@ -1336,20 +1335,6 @@ corpus test keeps it that way instead of this parser handling them.
 
 ```ts
 function listAuthoringDocSections(body: string): AuthoringDocSection[];
-```
-
-<a id="export-listmanifestpackagedocs"></a>
-
-### `listManifestPackageDocs`
-
-[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
-
-The pages still kept in this package, with no publication verdict: the
-served corpus in `@spellkave/author-tools` merges them with the front-matter
-pages and decides which are verified.
-
-```ts
-function listManifestPackageDocs(): AuthoringDoc[];
 ```
 
 <a id="export-livemanifestrowidentities"></a>

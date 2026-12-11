@@ -1,3 +1,11 @@
+---
+title: "Bundle movement default (walking with zero per-edge rows)"
+summary: "I want every edge in my bundle's place graphs to be walkable with the standard step policy and reach budget, without authoring a `place_edge_affordance` row on each edge."
+kind: pattern
+tags: [patterns, bundle, movement, default]
+audience: author
+---
+
 # Bundle movement default (walking with zero per-edge rows)
 
 ## Name

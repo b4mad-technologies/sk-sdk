@@ -45,7 +45,12 @@ export function localLink(root, pages, from, href) {
   return { suffix };
 }
 
-export function checkLinks(root, pages, markdown) {
+/**
+ * Broken links and anchors, and pages no link path reaches from docs/README.md.
+ * `listed` names pages another index places, such as the sidebar built from
+ * front matter; the walk starts from them too.
+ */
+export function checkLinks(root, pages, markdown, listed = []) {
   const documents = new Map([...pages].map((file) => {
     const text = readFileSync(join(root, file), "utf8");
     const tokens = markdown.parse(text, { relativePath: file, path: join(root, file) });
@@ -84,7 +89,7 @@ export function checkLinks(root, pages, markdown) {
       }
     }
   }
-  const reachable = new Set(["docs/README.md"]);
+  const reachable = new Set(["docs/README.md", ...listed]);
   for (const page of reachable) {
     for (const target of linkedPages.get(page) ?? []) reachable.add(target);
   }

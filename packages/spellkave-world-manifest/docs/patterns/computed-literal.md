@@ -1,3 +1,11 @@
+---
+title: "Computed-literal delta_source compositions"
+summary: "I need to write a resource delta whose magnitude was computed outside the DSL (NPC host read another entity, TS chose N XP, etc.)."
+kind: pattern
+tags: [patterns, computed, literal]
+audience: author
+---
+
 # Computed-literal delta_source compositions
 
 ## Name

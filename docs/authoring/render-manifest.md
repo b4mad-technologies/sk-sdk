@@ -26,7 +26,7 @@ export function renderWorkshop(version: string) {
 }
 ```
 
-Add rows using the [authoring corpus](../../packages/spellkave-world-manifest/docs/index.md)
+Add rows using the [authoring corpus](../../packages/spellkave-author-tools/docs/README.md)
 and validate the rendered manifest before applying it. The
 [seed guide](../cli/seed.md) describes loading content into a world.
 

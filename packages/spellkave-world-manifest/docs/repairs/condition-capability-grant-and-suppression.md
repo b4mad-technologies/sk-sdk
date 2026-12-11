@@ -1,3 +1,11 @@
+---
+title: "Conditions grant and suppress capabilities while active"
+summary: "Both fields on `[[condition_definitions]]` are lists of `capability_id`s, and"
+kind: repair
+tags: [repair, troubleshooting, gotcha, grants_capability_while_active, suppresses_capability_while_active, capability, condition, ApplyStatus]
+audience: author
+---
+
 # Conditions grant and suppress capabilities while active
 
 Both fields on `[[condition_definitions]]` are lists of `capability_id`s, and

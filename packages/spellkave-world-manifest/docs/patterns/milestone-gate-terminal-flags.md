@@ -1,3 +1,11 @@
+---
+title: "Milestone gate on prior terminal flags"
+summary: "My advancement beat gates on flags a much larger prior beat already set — do I have to replay that whole beat?"
+kind: pattern
+tags: [patterns, milestone, gate, terminal, flags]
+audience: author
+---
+
 # Milestone gate on prior terminal flags
 
 ## Name

@@ -1,3 +1,11 @@
+---
+title: "Mastery-gated attack variant (stricter sibling of a shared attack)"
+summary: "I need an on-hit rider (Weapon Mastery Sap/Vex, Sneak Attack dice, …) that cannot live inside the shared melee/ranged success consequence, because the shared write either (a) rebo…"
+kind: pattern
+tags: [patterns, mastery, gated, attack, variant]
+audience: author
+---
+
 # Mastery-gated attack variant (stricter sibling of a shared attack)
 
 ## Name

@@ -1,9 +1,9 @@
 import type { DocsAudience } from "@spellkave/world-model/docs-metadata";
 import type { TSchema } from "typebox";
+import { DOCS_MODES_TEXT, DOCS_UNKNOWN_TEXT } from "./authoring-schemas";
 import { DOCS_TOOL } from "./authoring-tool-names";
 import { getToolContract, type ToolContract } from "./metadata";
 import { modelToolDescription } from "./tool-examples";
-import { DOCS_MODES_TEXT, DOCS_UNKNOWN_TEXT } from "./authoring-schemas";
 
 export { DOCS_AUDIENCES, type DocsAudience } from "@spellkave/world-model/docs-metadata";
 
@@ -25,17 +25,14 @@ export interface DocsToolPresentation {
 	parameters: TSchema;
 }
 
-// Player field texts: the same fields and rules as the AUTHOR schema, with examples
-// that succeed in the player view.
-const PLAYER_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
-	query:
-		"Search text, e.g. 'refusal'; docs that contain more of its words rank higher. Ignored when `doc` is set.",
-	section:
-		"With `doc`: heading text or anchor of one section, e.g. 'Orient', or 'Parent > Heading' for a repeated name; with all its subheadings. Ignored without `doc`.",
-	outline: "With `doc`: the outline (title, summary, sections) even for a short page; `section` and `full` win over it.",
-	full: "With `doc`: the whole page or the whole `section`, whatever its size.",
-	doc_paths:
-		"Ids, folders ending '/', id prefixes ending '*', or kinds, e.g. ['player/']; narrows `query` or, alone, lists them.",
+// Player field texts are the AUTHOR texts with examples that succeed in the player
+// view: [author text, player text] per field. A contract edit that drops one fails here.
+const PLAYER_FIELD_EXAMPLES: Readonly<Record<string, readonly [string, string]>> = {
+	query: ["'reaction window'", "'refusal'"],
+	// Player pages carry no worked example.
+	section: ["'Fact shape', 'Parent > Heading' for a repeated name, or 'Worked example'", "'Orient', or 'Parent > Heading' for a repeated name"],
+	full: [" with its worked example,", ""],
+	doc_paths: ["['patterns/']", "['player/']"],
 };
 
 /** The AUTHOR schema as plain JSON with the player field texts; the contract stays untouched. */
@@ -43,10 +40,11 @@ function playerParameters(): TSchema {
 	const schema = JSON.parse(JSON.stringify(getToolContract(DOCS_TOOL).parameters)) as {
 		properties: Record<string, { description?: string }>;
 	};
-	for (const [field, description] of Object.entries(PLAYER_FIELD_DESCRIPTIONS)) {
+	for (const [field, [author, player]] of Object.entries(PLAYER_FIELD_EXAMPLES)) {
 		const property = schema.properties[field];
-		if (property === undefined) throw new Error(`spellkave_docs has no field '${field}'`);
-		property.description = description;
+		if (!property?.description?.includes(author))
+			throw new Error(`spellkave_docs field '${field}' no longer says ${author}`);
+		property.description = property.description.replace(author, player);
 	}
 	return schema as unknown as TSchema;
 }

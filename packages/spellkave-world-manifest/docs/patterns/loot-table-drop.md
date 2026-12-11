@@ -1,3 +1,11 @@
+---
+title: "Loot table drop"
+summary: "A quest terminal or boss kill should pay a treasure item drawn from SRD rarity/CR guidance — without smuggling free-text item names into `roll_table` (int-draw only) and without a…"
+kind: pattern
+tags: [patterns, loot, table, drop]
+audience: author
+---
+
 # Loot table drop
 
 ## Name

@@ -1,3 +1,12 @@
+---
+title: "Author a dark cave passage"
+summary: "Seed ambient spatial state from TOML and make authored traversal and manipulation predicates read it."
+kind: example
+tags: [spatial, environment-state, movement, manipulation, predicate, cave]
+audience: author
+example: authored-dark-cave.toml
+---
+
 # Example - author a dark cave passage
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

@@ -1,3 +1,11 @@
+---
+title: "Quest composition (giver slot + objective + terminal watch + reward)"
+summary: "I need a quest: an NPC offers it, the hero does something in the world, and when it is done the hero is rewarded — and there is no quest row kind."
+kind: pattern
+tags: [patterns, quest, composition]
+audience: author
+---
+
 # Quest composition (giver slot + objective + terminal watch + reward)
 
 ## Name

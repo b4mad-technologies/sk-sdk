@@ -1,3 +1,11 @@
+---
+title: "Kill-time XP grant"
+summary: "When a creature dies I need the killer to receive that corpse's XP worth immediately — not when someone later takes a \"claim victory\" verb."
+kind: pattern
+tags: [patterns, kill, xp, grant]
+audience: author
+---
+
 # Kill-time XP grant
 
 ## Name

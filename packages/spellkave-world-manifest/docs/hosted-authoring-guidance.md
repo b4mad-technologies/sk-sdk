@@ -1,3 +1,13 @@
+---
+title: "Hosted compound workflows — evidence and remaining stories"
+summary: "Reference verified local scene setup and the remaining atomic DM hand-over story, with explicit hosted deployment limits."
+kind: guide
+tags: [hosted, authoring, planning, prerequisites]
+audience: author
+content_status: planned
+feature_prerequisites: [parameterized-scene-setups:implemented:dd6f2d57e394ebe303f6c7426640c809c27226ec, role-binding-hand-over:planned:unknown]
+---
+
 # Hosted compound workflows — evidence and remaining stories
 
 Status: **local scene setup verified; atomic DM hand-over planned**.

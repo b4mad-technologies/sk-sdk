@@ -1,3 +1,11 @@
+---
+title: "Dialogue prompt occurrence (which question is open, for whom)"
+summary: "A speaker asks a closed question (\"Which class?\", \"Stand with me? 1: yes, 2: I must pass\"). The answers are ordinary authored actions the addressee could also fire for a totally d…"
+kind: pattern
+tags: [patterns, prompt, occurrence]
+audience: author
+---
+
 # Dialogue prompt occurrence (which question is open, for whom)
 
 Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.

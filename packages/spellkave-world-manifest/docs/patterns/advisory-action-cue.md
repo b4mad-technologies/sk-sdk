@@ -1,3 +1,11 @@
+---
+title: "Advisory action cue (rank and explain a visible action)"
+summary: "Several actions can be factually visible at once. An author wants to make a natural next step easier to discover (for example, speaking to a person or taking a visible exit), but …"
+kind: pattern
+tags: [patterns, advisory, action, cue]
+audience: author
+---
+
 # Advisory action cue (rank and explain a visible action)
 
 ## Name

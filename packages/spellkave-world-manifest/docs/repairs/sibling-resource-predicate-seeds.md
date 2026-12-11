@@ -1,3 +1,11 @@
+---
+title: "Sibling resource pools each need their OWN predicate-safety seed"
+summary: "**Gotcha — seeding one resource pool does NOT seed a sibling pool with the"
+kind: repair
+tags: [repair, troubleshooting, gotcha, resource, predicate, seed, object_state]
+audience: author
+---
+
 # Sibling resource pools each need their OWN predicate-safety seed
 
 (The RH3/RH6/CC1–CC3 worked examples are from the retired Phandelver bundle, deleted in `fd2288bdea` — recover via `git show`, see `archive/README.md`; the rule still holds.)

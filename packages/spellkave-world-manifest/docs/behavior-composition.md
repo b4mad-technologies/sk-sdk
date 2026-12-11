@@ -1,3 +1,11 @@
+---
+title: "Behavior composition — the ActorBehavior layer"
+summary: "Turn one declarative ActorBehavior object into the full capability/outcome/affordance/action/consequence chain."
+kind: guide
+tags: [behavior, compose, actor-behavior, shape, spell, monster-action, driver, programmatic]
+audience: author
+---
+
 # Behavior composition — the `ActorBehavior` layer
 
 The composition layer in `@spellkave/world-manifest` turns **one declarative

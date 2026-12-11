@@ -29,9 +29,9 @@ describe("corpus audience", () => {
 	});
 
 	it("treats a page without audience as author-only", () => {
-		const untagged = listAuthoringDocs().filter((doc) => doc.audience === undefined);
-		expect(untagged.length).toBeGreaterThan(0);
-		for (const doc of untagged) expect(isAuthoringDocForAudience(doc, "player"), doc.id).toBe(false);
+		// Every page states its audience in front matter; the rule still covers a page that does not.
+		for (const doc of listAuthoringDocs())
+			expect(isAuthoringDocForAudience({ ...doc, audience: undefined }, "player"), doc.id).toBe(false);
 	});
 
 	it("leaves the AUTHOR tool reference, modding on-ramp and manifest format out of the player view", () => {
@@ -41,7 +41,6 @@ describe("corpus audience", () => {
 			"onramp",
 			"manifest-format",
 			"dsl-grammar",
-			"index",
 			"cli/workflows",
 			"personas/access",
 		]) {
@@ -85,18 +84,21 @@ describe("corpus audience", () => {
 				expect(visible.has(link.document_id) || link.document_id === doc.id, `${doc.id} → ${link.document_id}`).toBe(true);
 			}
 		}
-		// The corpus index links every page: the author view counts them, the player view does not.
-		const author = authoringDocMetadata("index");
-		const player = authoringDocMetadata("index", undefined, "player");
+		// The tool reference links many author pages: the author view counts them, the player view does not.
+		const author = authoringDocMetadata("tool-reference");
+		const player = authoringDocMetadata("tool-reference", undefined, "player");
 		expect(author?.links_total ?? 0).toBeGreaterThan(16);
 		expect(author?.links_truncated).toBe(true);
 		expect(player?.links_total ?? 0).toBeLessThanOrEqual(visible.size);
 		expect(player?.links_truncated).toBeUndefined();
 	});
 
-	it("gives each collection its own status and names no hidden page for the player", () => {
-		// The index lists verified pages only, whatever the `index` page's own status.
-		expect(authoringCollectionMetadata("author")).toMatchObject({ document_id: "index", content_status: "implemented" });
+	it("gives each collection its own status and names no page for either view", () => {
+		// The index lists verified pages only; the collection is not a page.
+		const author = authoringCollectionMetadata("author");
+		expect(author).toMatchObject({ document_id: "index", content_status: "implemented" });
+		expect(author?.links).toBeUndefined();
+		expect(listAuthoringDocs().some((doc) => doc.id === author?.document_id)).toBe(false);
 		const player = authoringCollectionMetadata("player");
 		expect(player?.document_id).not.toBe("index");
 		expect(listAuthoringDocs().some((doc) => doc.id === player?.document_id)).toBe(false);
