@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_diff",
 	"label": "Diff Manifests",
-	"description": "Compare two manifest TOML files row by row identity, ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. Use it to check a world export against a reference; it needs a host that reads local files. Fields an export does not return, such as expires_at_tick, are ignored by default; kinds without row identity are listed in unkeyed_kinds. The answer has ok, counts only_left, only_right and changed, per-kind counts in kinds, and the three lists; differences are not a failure. An unreadable file throws.",
+	"description": "Compare two manifest TOML files, matching rows by identity and ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. Use it to check a world export against a reference; it needs a host that reads local files. Some fields an export fills in, such as entities' place_node_id and object_state's expires_at_tick, are ignored by default; kinds without row identity are listed in unkeyed_kinds. The answer has ok, counts only_left, only_right and changed, per-kind counts in kinds, and the three lists; differences are not a failure. An unreadable file throws.",
 	"parameters": {
 		"type": "object",
 		"required": [

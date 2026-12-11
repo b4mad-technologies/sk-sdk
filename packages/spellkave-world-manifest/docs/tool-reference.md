@@ -2532,7 +2532,7 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Declare Inexpressible** — execution mode `sequential`.
 
-State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing and nothing keeps it: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_note_doc_gap when a doc and the tools disagree.
+State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_note_doc_gap when a doc and the tools disagree.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -2560,7 +2560,7 @@ Result:
 
 **Note Doc Gap** — execution mode `sequential`.
 
-Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing and nothing keeps it: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
+Report that a doc led you to expect something the validator or a tool did not do, then keep working. It writes nothing to the scratch workspace or world: the answer echoes the arguments, and the CLI also prints them as a finding. Use spellkave_declare_inexpressible when no row kind can express the intent at all.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -4557,12 +4557,12 @@ Write open metadata into the scratch workspace: a top-level [metadata] key of th
 
 **Write Rows (generic escape hatch)** — execution mode `sequential`.
 
-Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds none and only warns in attachment_warnings about an action or affordance niche without attachment. A row replaces the scratch row with its key; binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added again. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind or empty rows throws. Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
+Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | Bundle filled into rows without bundle_id, required anyway; its header is added if missing, except for kind 'bundles'. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
-| `kind` | yes | string |  | Row kind, a top-level manifest table; spellkave_query with schema true lists its key and fields. |
+| `kind` | yes | string |  | Row kind, a top-level manifest table; spellkave_query with schema true lists its fields. |
 | `rows` | yes | array<object> |  | Rows as column objects; an unknown column throws. |
 
 ### Example
@@ -4649,7 +4649,7 @@ Result:
 
 **Apply Manifest Delta** — execution mode `sequential`.
 
-Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. It throws without a target or with an empty scratch workspace and no `toml`. A caller without publisher access is refused before sending when the rows cannot be compared with the world (detail 'unchecked_scoped_write: …'). A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. The answer names target and source; the scratch workspace is kept, so a repeat call sends it again. For an applyset's changed rows use spellkave_applyset_apply.
+Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. It has no preview, refuses ('not connected') without a target, and throws on an empty scratch workspace without `toml`. In an MCP or Pi caller session, and on any connection without publisher access, it sends only rows the world does not hold yet: an existing row or a retraction other than a role binding is refused before sending with detail 'unchecked_scoped_write: …', an entity retraction with 'scope_prune_unsupported'; change existing rows with spellkave_applyset_apply, which needs publisher access. A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. The scratch workspace stays after sending while the connection lasts.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -4676,7 +4676,7 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Diff Manifests** — execution mode `parallel`.
 
-Compare two manifest TOML files row by row identity, ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. Use it to check a world export against a reference; it needs a host that reads local files. Fields an export does not return, such as expires_at_tick, are ignored by default; kinds without row identity are listed in unkeyed_kinds. The answer has ok, counts only_left, only_right and changed, per-kind counts in kinds, and the three lists; differences are not a failure. An unreadable file throws.
+Compare two manifest TOML files, matching rows by identity and ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. Use it to check a world export against a reference; it needs a host that reads local files. Some fields an export fills in, such as entities' place_node_id and object_state's expires_at_tick, are ignored by default; kinds without row identity are listed in unkeyed_kinds. The answer has ok, counts only_left, only_right and changed, per-kind counts in kinds, and the three lists; differences are not a failure. An unreadable file throws.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -4722,15 +4722,15 @@ Result:
 
 **Apply Applyset** — execution mode `sequential`.
 
-Compare an applyset root, a manifest declaring `applyset = "<name>"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, when conflicts or seal_drift_not_checked is not empty and force is not set, or when a caller without publisher access has rows other than role bindings whose world state it could not compare. ok false with sent true means the world refused the call or no verdict arrived in time: run dry_run again before retrying. Without a connection that reads applyset records it throws; the scratch workspace is spellkave_apply_manifest_delta's.
+Compare an applyset root, a manifest declaring `applyset = "<name>"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, or when conflicts or seal_drift_not_checked is not empty and force is not set. ok false with sent true means the world refused the call or no verdict arrived in time, and part may be written: read the world and run dry_run again before retrying. It needs publisher access, dry_run included, and fails with 'baseline_unavailable' without it; without an applyset connection it throws.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `dep` | no | array<string> |  | Local paths of dependency roots (a root manifest or its directory), read only to validate the root. Leave it empty with source. |
 | `dir` | no | string |  | Local path of the applyset's root manifest, or of the directory that holds it under the default root manifest name. The files the root includes are read too. Give exactly one of dir and source; dir needs a host that can read local files. |
 | `dry_run` | no | boolean |  | Report and send nothing. ok true does not mean an apply would pass; review conflicts, not_checked, seal_drift_not_checked, refused_by_extent and prune_candidates. |
-| `force` | no | boolean |  | Write the files' rows over the rows listed in conflicts, re-seal the graphs listed in seal_drift_not_checked, and with prune retract an entity with world-added or unreadable rows. Drift alone needs no force. After a send that used it, force_used names what it overrode: world_changed, world_added_rows, and root_takeover when the applyset was recorded under another root path. It does not lift the refusal for rows a caller without publisher access could not compare. |
-| `prune` | no | boolean |  | Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. With dry_run, world_added_rows lists those rows per entity, and the answer is ok false with a 'cannot look' error when they cannot be read, force or not. |
+| `force` | no | boolean |  | Write the files' rows over the rows listed in conflicts, re-seal the graphs listed in seal_drift_not_checked, and with prune retract an entity with world-added or unreadable rows. Drift alone needs no force. After a send that used it, force_used names what it overrode: world_changed, world_added_rows, and root_takeover when the applyset was recorded under another root path. |
+| `prune` | no | boolean |  | Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true. With dry_run, world_added_rows lists those rows per entity, and the answer is ok false with a 'cannot look' error when they cannot be read, force or not. |
 | `source` | no | object |  | The applyset root passed as text, for a host that cannot read local files. Give exactly one of dir and source. At most 128 fragments, and at most 1 MiB for all paths and texts together. |
 
 #### `source`
@@ -4809,14 +4809,14 @@ Describe one authored entity of the connected world: its row, the instance rows 
 
 **Grant role** — execution mode `sequential`.
 
-Bind `subject` to role `role` over one extent; calling again with the same arguments rewrites the same binding. With the caller grant protocol the binding is sent to the connected world at once, as you: it throws before sending when your grant inventory denies it, else answers binding_ids, coverage and preview, ok false carrying the world's refusal. Without the protocol it writes the local folder target's files or else the scratch workspace, throwing on a fatal validation finding; a live connection without it throws. Bind a character's identity with spellkave_bind_actor; spellkave_docs doc=grants covers bind authority and expiry.
+Bind `subject` to role `role` over one extent; calling again with the same arguments rewrites the same binding. With the caller grant protocol the binding is sent to the connected world at once, as you: it throws before sending when your grant inventory denies it, else answers binding_ids, coverage and preview, ok false carrying the world's refusal. Without the protocol it writes the local folder target's files, answering ok false with detail when they do not validate, or else the scratch workspace, validated alone so role and extent must be defined there, throwing on a fatal finding; a live connection without it throws. Bind a character's identity with spellkave_bind_actor; spellkave_docs doc=grants covers bind authority and expiry.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | Owner of a scratch or local-target binding; a live grant ignores it. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | no | string |  | Free text stored on the binding. |
 | `expires_at_tick` | no | string |  | Expiry tick stored on the binding, e.g. '1200'. |
-| `extent` | yes | string |  | Extent id, e.g. 'kavemouth/inn'. Live only: '*' binds each extent your grant inventory lists for the role now, and needs a complete inventory. |
+| `extent` | yes | string |  | Extent id, e.g. 'kavemouth/inn'. Live only: '*' binds every extent of the role's whole-world expansion in your grant inventory, of any kind, and needs that inventory complete and bindable. |
 | `extent_kind` | yes | string | `"place_graph"` | Extent kind, e.g. 'place_graph' or 'bundle'. |
 | `role` | yes | string |  | Role id, e.g. 'dm'. |
 | `subject` | yes | string |  | A 64-hex identity, an NPC key, or '$sender' for you (live only). |
@@ -4829,7 +4829,7 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Revoke role** — execution mode `sequential`.
 
-Remove one role binding from the connected world at once, as you; it throws when the binding is not visible to you or your grant inventory cannot manage it. It then reads the bindings again: ok only when the binding is confirmed gone, else ok false with detail 'revocation not confirmed: …', and the binding may still hold; check spellkave_list_grants. Without a live connection offering the caller grant protocol it throws.
+Remove one role binding from the connected world at once, as you; it throws when the binding is not visible to you or your grant inventory cannot manage it. A world refusal comes back as ok false with its detail and code. Otherwise it reads the bindings again: ok only when the binding is confirmed gone, else ok false with detail 'revocation not confirmed: …' and the binding may still hold; a changed destination throws. Without a live connection offering the caller grant protocol it throws.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -4859,7 +4859,7 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Export grants** — execution mode `sequential`.
 
-Return the role bindings no bundle owns that the connected world shows you, as artifact 'spellkave-grants/v1': a manifest plus a receipt with endpoint, world instance, tick, original expiries, coverage and digests. Coverage is 'complete' for a publisher, else 'scoped' and missing others' grants. It changes no world and throws on a binding without a concrete subject. Without a live connection offering the caller grant protocol it throws. spellkave_docs doc=grants section='Restore after reset' explains restoring.
+Return the role bindings no bundle owns that the connected world shows you, as artifact 'spellkave-grants/v1': a manifest, a receipt with endpoint, world instance, tick, original expiries, coverage and artifact digest, and an envelope digest. Coverage is 'complete' for a publisher, else 'scoped' to what you can see. It changes no world and throws on a binding without a concrete subject. Without a live connection offering the caller grant protocol it throws. No tool restores it; spellkave_docs doc=grants section='Restore after reset' describes the operator's restore.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -4888,7 +4888,7 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Hand over role** — execution mode `sequential`.
 
-Give one role binding a new holder in the connected world at once, as you; role, extent and expiry stay. Copy the expected_* values from spellkave_prepare_hand_over. It succeeds only with the world's transfer receipt (ok, receipt, reconciled); without one it throws: call again with the same request_id and arguments, which returns the earlier receipt rather than sending twice; other arguments under it throw. It throws without a connection offering the caller hand-over protocol.
+Give one role binding a new holder in the connected world at once, as you; role, extent and expiry stay. Copy the expected_* values from spellkave_prepare_hand_over. It succeeds only with the world's transfer receipt (ok, receipt, reconciled), else throws. A retry with the same request_id and arguments returns the receipt when the world shows one, else sends again; spellkave_docs doc=grants section='Hand over one binding' says an identical retry gets the same receipt, and other arguments under a receipted request_id throw. It throws without a connection offering the caller hand-over protocol.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -4909,13 +4909,13 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Render scene** — execution mode `sequential`.
 
-Turn a scene package (an empty blueprint place graph plus figure groups) into a plan for one run: a copy of the blueprint at an anchor node, then figures, keyed under '<bundle_id>/<setup_name>'. It validates both phases offline against the dependency TOML and writes nothing; an invalid field throws, naming it. On a live caller connection serving scene sources it also checks the world's blueprint is complete and empty and pins caller and world in plan.source_review; only such a plan can be staged. The answer is ok with plan. spellkave_docs doc=parameterized-scenes shows a package and the workflow.
+Turn a scene package (a blueprint place graph plus figure groups) into a plan for one run: a copy of the blueprint at an anchor node, then figures, keyed under '<bundle_id>/<setup_name>'. It validates both phases offline against the dependency TOML and writes nothing; an invalid field throws, naming it. On a live caller connection serving scene sources it also requires the world's blueprint to be complete and empty, else throws, and pins caller and world in plan.source_review; only such a plan can be staged. The answer is ok with plan. spellkave_docs doc=parameterized-scenes shows a package and the workflow.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `dependencies` | yes | array<string> |  | TOML text of each bundle in package.dependencies, at most 1 MiB each, holding the blueprint, anchor and entity definitions. |
+| `dependencies` | yes | array<string> |  | TOML text of each bundle in package.dependencies, at most 1,048,576 characters each, holding the blueprint, anchor and entity definitions. |
 | `package` | yes | object |  | Exactly: format 'spellkave-scene/v1', id, version, bundle_id (owner of the run), blueprint_id, dependencies (bundle ids) and figures (key, entity_def_id, node_local_id, name, kind, default_count, max_count). |
-| `setup_name` | yes | string |  | Name of this run, e.g. 'trial-b'; a name already used in the dependencies is refused. |
+| `setup_name` | yes | string |  | Name of this run, e.g. 'trial-b'; a name whose graph or figure keys the dependencies already hold is refused. |
 | `values` | yes | object |  | anchor_id (a dependency place node), optional bearing_deg and counts per figure key, e.g. {"anchor_id": "catalog/room/entry", "counts": {"targets": 2}}. |
 
 ### Example
@@ -4926,7 +4926,7 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Stage scene** — execution mode `sequential`.
 
-Create a rendered scene in the connected world at once, as you, in two applies, graph then population; a later failure does not undo the first. Pass a plan rendered on this connection, unmodified; an offline or changed plan or another world instance throws before sending, as does a connection without scene sources. The answer is a receipt: each phase 'committed', 'refused' or 'unknown', figures with entity ids when readable, cleanup guidance; ok only when both committed. Nothing is retried: after 'unknown' or a refusal inspect the world with spellkave_get, and render again under a new setup_name.
+Create a rendered scene in the connected world at once, as you, in two applies, graph then population; a later failure does not undo the first. Pass a plan rendered on this connection, unmodified: an offline or changed plan, an expected_world_instance_id other than the plan's, or a connection without scene sources throws. The answer is a receipt: each phase 'committed', 'refused' or 'unknown', figures with entity ids when readable, cleanup guidance; ok only when both committed. A changed caller, world or blueprint since rendering answers ok false with the graph phase 'refused' before sending; a phase the world refused or did not confirm in time is also 'refused' and may have written. Nothing is retried: after 'unknown' or 'refused' read the world, and render again under a new setup_name.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|

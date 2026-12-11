@@ -26,7 +26,7 @@ export const GRANT_ROLE_PARAMS = Type.Object({
 	extent_kind: Type.String({ default: "place_graph", description: "Extent kind, e.g. 'place_graph' or 'bundle'." }),
 	extent: Type.String({
 		description:
-			"Extent id, e.g. 'kavemouth/inn'. Live only: '*' binds each extent your grant inventory lists for the role now, and needs a complete inventory.",
+			"Extent id, e.g. 'kavemouth/inn'. Live only: '*' binds every extent of the role's whole-world expansion in your grant inventory, of any kind, and needs that inventory complete and bindable.",
 	}),
 	expires_at_tick: Type.Optional(
 		Type.String({ pattern: DECIMAL_ID_PATTERN, description: "Expiry tick stored on the binding, e.g. '1200'." }),
@@ -47,7 +47,7 @@ declareTool({
 	description:
 		"Bind `subject` to role `role` over one extent; calling again with the same arguments rewrites the same binding. " +
 		"With the caller grant protocol the binding is sent to the connected world at once, as you: it throws before sending when your grant inventory denies it, else answers binding_ids, coverage and preview, ok false carrying the world's refusal. " +
-		"Without the protocol it writes the local folder target's files or else the scratch workspace, throwing on a fatal validation finding; a live connection without it throws. " +
+		"Without the protocol it writes the local folder target's files, answering ok false with detail when they do not validate, or else the scratch workspace, validated alone so role and extent must be defined there, throwing on a fatal finding; a live connection without it throws. " +
 		"Bind a character's identity with spellkave_bind_actor; spellkave_docs doc=grants covers bind authority and expiry.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
@@ -81,7 +81,8 @@ declareTool({
 	label: "Revoke role",
 	description:
 		"Remove one role binding from the connected world at once, as you; it throws when the binding is not visible to you or your grant inventory cannot manage it. " +
-		"It then reads the bindings again: ok only when the binding is confirmed gone, else ok false with detail 'revocation not confirmed: …', and the binding may still hold; check spellkave_list_grants. " +
+		"A world refusal comes back as ok false with its detail and code. " +
+		"Otherwise it reads the bindings again: ok only when the binding is confirmed gone, else ok false with detail 'revocation not confirmed: …' and the binding may still hold; a changed destination throws. " +
 		GRANT_PROTOCOL_TEXT,
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
@@ -150,11 +151,11 @@ declareTool({
 	name: "spellkave_export_grants",
 	label: "Export grants",
 	description:
-		"Return the role bindings no bundle owns that the connected world shows you, as artifact 'spellkave-grants/v1': a manifest plus a receipt with endpoint, world instance, tick, original expiries, coverage and digests. " +
-		"Coverage is 'complete' for a publisher, else 'scoped' and missing others' grants. " +
+		"Return the role bindings no bundle owns that the connected world shows you, as artifact 'spellkave-grants/v1': a manifest, a receipt with endpoint, world instance, tick, original expiries, coverage and artifact digest, and an envelope digest. " +
+		"Coverage is 'complete' for a publisher, else 'scoped' to what you can see. " +
 		"It changes no world and throws on a binding without a concrete subject. " +
 		GRANT_PROTOCOL_TEXT + " " +
-		"spellkave_docs doc=grants section='Restore after reset' explains restoring.",
+		"No tool restores it; spellkave_docs doc=grants section='Restore after reset' describes the operator's restore.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	cli: {
@@ -236,7 +237,8 @@ declareTool({
 	description:
 		"Give one role binding a new holder in the connected world at once, as you; role, extent and expiry stay. " +
 		"Copy the expected_* values from spellkave_prepare_hand_over. " +
-		"It succeeds only with the world's transfer receipt (ok, receipt, reconciled); without one it throws: call again with the same request_id and arguments, which returns the earlier receipt rather than sending twice; other arguments under it throw. " +
+		"It succeeds only with the world's transfer receipt (ok, receipt, reconciled), else throws. " +
+		"A retry with the same request_id and arguments returns the receipt when the world shows one, else sends again; spellkave_docs doc=grants section='Hand over one binding' says an identical retry gets the same receipt, and other arguments under a receipted request_id throw. " +
 		"It throws without a connection offering the caller hand-over protocol.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],

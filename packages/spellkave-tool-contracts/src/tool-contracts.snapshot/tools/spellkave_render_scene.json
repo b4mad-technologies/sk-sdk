@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_render_scene",
 	"label": "Render scene",
-	"description": "Turn a scene package (an empty blueprint place graph plus figure groups) into a plan for one run: a copy of the blueprint at an anchor node, then figures, keyed under '<bundle_id>/<setup_name>'. It validates both phases offline against the dependency TOML and writes nothing; an invalid field throws, naming it. On a live caller connection serving scene sources it also checks the world's blueprint is complete and empty and pins caller and world in plan.source_review; only such a plan can be staged. The answer is ok with plan. spellkave_docs doc=parameterized-scenes shows a package and the workflow.",
+	"description": "Turn a scene package (a blueprint place graph plus figure groups) into a plan for one run: a copy of the blueprint at an anchor node, then figures, keyed under '<bundle_id>/<setup_name>'. It validates both phases offline against the dependency TOML and writes nothing; an invalid field throws, naming it. On a live caller connection serving scene sources it also requires the world's blueprint to be complete and empty, else throws, and pins caller and world in plan.source_review; only such a plan can be staged. The answer is ok with plan. spellkave_docs doc=parameterized-scenes shows a package and the workflow.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -32,7 +32,7 @@
 			"setup_name": {
 				"type": "string",
 				"pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
-				"description": "Name of this run, e.g. 'trial-b'; a name already used in the dependencies is refused."
+				"description": "Name of this run, e.g. 'trial-b'; a name whose graph or figure keys the dependencies already hold is refused."
 			},
 			"dependencies": {
 				"type": "array",
@@ -40,7 +40,7 @@
 					"type": "string"
 				},
 				"maxItems": 32,
-				"description": "TOML text of each bundle in package.dependencies, at most 1 MiB each, holding the blueprint, anchor and entity definitions."
+				"description": "TOML text of each bundle in package.dependencies, at most 1,048,576 characters each, holding the blueprint, anchor and entity definitions."
 			}
 		},
 		"additionalProperties": false

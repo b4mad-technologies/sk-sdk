@@ -14,7 +14,7 @@
 		},
 		"kind": {
 			"type": "string",
-			"description": "Row kind, a top-level manifest table; spellkave_query with schema true lists its key and fields.",
+			"description": "Row kind, a top-level manifest table; spellkave_query with schema true lists its fields.",
 			"x-source": "derived"
 		},
 		"rows": {
