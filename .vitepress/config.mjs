@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, statSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { withMermaid } from "vitepress-plugin-mermaid";
@@ -9,6 +9,7 @@ import { documentationSidebars } from "../scripts/lib/docs-sidebar.mjs";
 import { excludedPages, githubSlug, localLink, markdownPages, serverDocsPrefix } from "../scripts/lib/docs-links.mjs";
 
 import { publicationBanners } from "../scripts/lib/docs-publication.mjs";
+import { buildInfo, readGit } from "./build-info.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 // The served corpus imports workspace packages as TypeScript; the config
@@ -23,16 +24,18 @@ const unverifiedSources = new Set(JSON.parse(execFileSync(process.execPath, [
 // The repo is the source directory so links between packages keep their paths.
 const pages = markdownPages(root);
 const repository = "https://github.com/b4mad-technologies/sk-sdk";
-const revision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+const build = buildInfo(root);
+const revision = build.revision || "HEAD";
+const sites = JSON.parse(readFileSync(new URL("../docs/.vitepress/sites.json", import.meta.url), "utf8"));
 // One inventory of the preview commit also distinguishes source files from directories.
-const sourceKinds = new Map(execFileSync("git", ["ls-tree", "-r", "-t", "--full-tree", revision],
-  { cwd: root, encoding: "utf8" }).trim().split("\n").map((line) => {
+const sourceKinds = new Map(readGit(root, ["ls-tree", "-r", "-t", "--full-tree", revision])
+  .split("\n").filter(Boolean).map((line) => {
     const [metadata, path] = line.split("\t");
     return [path, metadata.split(" ")[1]];
   }));
 const note = createProvenanceNote(repository, revision, sourceKinds);
 const declarationLine = createDeclarationLineLookup((file) => sourceKinds.get(file) === "blob"
-  ? execFileSync("git", ["show", `${revision}:${file}`], { cwd: root, encoding: "utf8" })
+  ? readGit(root, ["show", `${revision}:${file}`])
   : undefined);
 
 const startPage = "docs/README.md";
@@ -167,6 +170,8 @@ const config = withMermaid({
     },
   },
   themeConfig: {
+    docsSites: { currentId: "sdk", sites },
+    buildInfo: build,
     search: { provider: "local" },
     outline: [2, 3],
     nav: [

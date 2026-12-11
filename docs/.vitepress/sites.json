@@ -1,0 +1,4 @@
+[
+  { "id": "sdk", "label": "SDK", "url": "https://sdk-docs.spellkave.com/" },
+  { "id": "server", "label": "Server", "url": "https://server-docs.spellkave.com/" }
+]
