@@ -31,7 +31,7 @@ function fixture(t) {
 test("one sidebar holds the guides of each index and the reference by package", (t) => {
   const { root, pages, write, route } = fixture(t);
   write("packages/spellkave-sample/README.md", "# Sample package\n");
-  write("docs/sdk/README.md", "# SDK\n\n## Guides\n\n- [Guide](guide.md)\n\n## Reference\n\n- [Sample API](../reference/sample.md)\n- [Sample README](../../packages/spellkave-sample/README.md)\n\n## Background\n\n- [Guide again](guide.md)\n");
+  write("docs/sdk/README.md", "# SDK\n\n## Guides\n\n- [Guide](guide.md)\n\n## Reference\n\n- [Sample API](../reference/sample.md)\n- [Sample README](../../packages/spellkave-sample/README.md)\n\n## More\n\n- [Guide again](guide.md)\n\n## Background\n\n- [Terms](../reference/terms.md)\n");
   const sidebars = documentationSidebars(root, pages, route);
   assert.deepEqual(Object.keys(sidebars), ["/"]);
   const [guides, reference] = sidebars["/"];
@@ -91,7 +91,7 @@ test("pages outside the indexes are placed by their path, before the named group
   write("packages/spellkave-world-manifest/docs/patterns/one.md", "# One\n");
   const groups = documentationSidebars(root, pages, route)["/"];
   assert.deepEqual(groups.map(({ text }) => text),
-    ["Products", "Reference", "World authoring corpus", "Decisions", "Maintainers"]);
+    ["Products", "Reference", "Language", "Decisions", "Maintainers"]);
   assert.deepEqual(groups[3].items, [
     { text: "Decision records", link: "/adr/" },
     { text: "0001-first", link: "/adr/0001-first" },
@@ -110,7 +110,7 @@ test("a path section with its own index takes the groups and order of that index
   write(corpus + "b.md", "# Bee\n");
   write(corpus + "patterns/a.md", "# Ay\n");
   write(corpus + "stray.md", "# Stray\n");
-  const group = documentationSidebars(root, pages, route)["/"].find(({ text }) => text === "World authoring corpus");
+  const group = documentationSidebars(root, pages, route)["/"].find(({ text }) => text === "Language");
   assert.deepEqual(group.items, [
     { text: "Corpus index", link: "/" + corpus },
     { text: "Guides", collapsed: true, items: [

@@ -9,8 +9,6 @@ is generated from the source and ordered by package.
 - [Open a world and attempt a move](sdk/get-started.md) uses an authenticated session binding.
 - [Pi tool adapter](../packages/spellkave-host/src/pi-tools/README.md) exposes caller-scoped author/player tools in an isolated agent session.
 - [Start a player or DM in pi](guides/run-and-test/pi-roles.md) gives plain pi and headed vega launch commands using normal sk profiles.
-- [Concepts](concepts.md) explains world targets, credentials, seats, bodies and actions.
-- [World compatibility](sdk/versions.md) points to binding evidence and operator prerequisites.
 
 ## Guides
 
@@ -18,6 +16,12 @@ is generated from the source and ordered by package.
 - [CLI](cli/README.md) helps authors and players work from a terminal with `sk`.
 - [MCP server](mcp/README.md) helps client developers integrate with the player gateway over Model Context Protocol.
 - [World authoring](authoring/README.md) helps authors and tool developers create, validate, and visualize world content.
+
+## Concepts
+
+- [Concepts](concepts.md) explains world targets, credentials, seats, bodies and actions.
+- [Roles and access](guides/player-and-npc/persona-routes.md) explains which role reaches which tools.
+- [World compatibility](sdk/versions.md) points to binding evidence and operator prerequisites.
 
 ## Reference (generated)
 

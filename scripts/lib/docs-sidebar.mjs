@@ -5,15 +5,22 @@ import { localLink } from "./docs-links.mjs";
 /**
  * Pages that no hand-written index lists get their place from their path.
  * Each section becomes one group of the start sidebar, placed before the
- * group named by `before`, and lists every page under its prefix.
+ * group named by `before`, and lists every page under its prefixes. An
+ * `exclusive` section is the only place of its pages: a guide index that
+ * also links them does not list them again.
  */
 export const pathSections = [
   // The corpus has its own generated index, which groups the pages by kind.
-  { text: "World authoring corpus", prefix: "packages/spellkave-world-manifest/docs/", before: "Maintainers",
+  { text: "Language", prefixes: ["packages/spellkave-world-manifest/docs/"], before: "Maintainers",
     index: "packages/spellkave-world-manifest/docs/index.md" },
-  { text: "Decisions", prefix: "adr/", before: "Maintainers" },
-  { text: "Agent skills", prefix: "packages/spellkave-cli/skill/", before: "Maintainers" },
+  // Guides and reports that the behaviour tests generate.
+  { text: "Behaviour", exclusive: true, before: "Maintainers", prefixes: [
+    "packages/spellkave-cli/docs/", "packages/spellkave-player-mcp/docs/", "packages/spellkave-player-mcp/behaviour/",
+  ] },
+  { text: "Decisions", prefixes: ["adr/"], before: "Maintainers" },
+  { text: "Agent skills", prefixes: ["packages/spellkave-cli/skill/"], before: "Maintainers" },
 ];
+const prefixOf = (section, file) => section.prefixes.find((prefix) => file.startsWith(prefix));
 
 function pageTitle(root, file) {
   const heading = /^# (.+)$/m.exec(readFileSync(join(root, file), "utf8"));
@@ -23,7 +30,8 @@ function pageTitle(root, file) {
 }
 
 /** The groups of a section index: one per `### ` heading, pages in table order. */
-function indexedGroup(root, pages, route, { text, prefix, index }) {
+function indexedGroup(root, pages, route, section) {
+  const { text, index } = section;
   const groups = [];
   const placed = new Set([index]);
   for (const line of readFileSync(join(root, index), "utf8").split("\n")) {
@@ -41,7 +49,7 @@ function indexedGroup(root, pages, route, { text, prefix, index }) {
     placed.add(file);
     groups.at(-1).items.push({ text: pageTitle(root, file), link: route(file) });
   }
-  const rest = [...pages].filter((file) => file.startsWith(prefix) && !placed.has(file)).sort();
+  const rest = [...pages].filter((file) => prefixOf(section, file) && !placed.has(file)).sort();
   // Pages the index does not list still need a place.
   if (rest.length) {
     groups.push({
@@ -60,9 +68,9 @@ function indexedGroup(root, pages, route, { text, prefix, index }) {
 /** Indexes first, then pages by path; each folder becomes a nested group. */
 function pathGroup(root, pages, route, section) {
   if (section.index && pages.has(section.index)) return indexedGroup(root, pages, route, section);
-  const { text, prefix } = section;
+  const { text } = section;
   const rank = (name) => name === "README.md" ? 0 : name === "index.md" ? 1 : 2;
-  const files = [...pages].filter((file) => file.startsWith(prefix)).sort((a, b) => {
+  const files = [...pages].filter((file) => prefixOf(section, file)).sort((a, b) => {
     const [left, right] = [a, b].map((file) => posix.basename(file));
     return rank(left) - rank(right) || (a < b ? -1 : a > b ? 1 : 0);
   });
@@ -70,7 +78,7 @@ function pathGroup(root, pages, route, section) {
   const folders = new Map();
   for (const file of files) {
     const item = { text: pageTitle(root, file), link: route(file) };
-    const [folder, ...rest] = file.slice(prefix.length).split("/");
+    const [folder, ...rest] = file.slice(prefixOf(section, file).length).split("/");
     if (!rest.length) { items.push(item); continue; }
     if (!folders.has(folder)) {
       folders.set(folder, { text: folder[0].toUpperCase() + folder.slice(1), collapsed: true, items: [] });
@@ -94,6 +102,7 @@ export function documentationSidebars(root, pages, route) {
       const target = localLink(root, pages, file, href);
       if (!target?.page) throw new Error(`${file}: sidebar link has no page: ${href}`);
       return [{
+        heading,
         page: target.page,
         item: { text: label.replace(/`/g, ""), link: route(target.page) + target.suffix },
       }];
@@ -117,9 +126,12 @@ export function documentationSidebars(root, pages, route) {
     const linked = new Set(all.map(({ page }) => page));
     const missing = [...pages].filter((file) => file !== page && file.startsWith(directory) && !linked.has(file));
     if (missing.length) throw new Error(missing.map((file) => `${page}: no sidebar link for ${file}`).join("\n"));
+    // Background links point at concepts and internals, which have their own groups.
     const seen = new Set();
-    const items = all.filter(({ page: target, item }) => {
-      if (target.startsWith("docs/reference/") || attached(target) || seen.has(item.link)) return false;
+    const elsewhere = (target) => target.startsWith("docs/reference/") || attached(target)
+      || pathSections.some((section) => section.exclusive && prefixOf(section, target));
+    const items = all.filter(({ heading, page: target, item }) => {
+      if (heading === "Background" || elsewhere(target) || seen.has(item.link)) return false;
       seen.add(item.link);
       return true;
     }).map(({ item }) => item);
