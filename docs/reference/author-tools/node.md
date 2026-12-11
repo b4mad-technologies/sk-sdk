@@ -185,6 +185,7 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`discoverDocs`](#export-discoverdocs)
 - [`docIndex`](#export-docindex)
 - [`driveManifestScene`](#export-drivemanifestscene)
+- [`entityMentionFields`](#export-entitymentionfields)
 - [`entityReferenceFields`](#export-entityreferencefields)
 - [`equipItemToolDef`](#export-equipitemtooldef)
 - [`equipmentSlotsFromEntries`](#export-equipmentslotsfromentries)
@@ -208,6 +209,7 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`loadAuthoringDocs`](#export-loadauthoringdocs)
 - [`mapGraphToolDef`](#export-mapgraphtooldef)
 - [`memoryViewFromEntries`](#export-memoryviewfromentries)
+- [`newFatalDiagnostics`](#export-newfataldiagnostics)
 - [`nodeFilesystem`](#export-nodefilesystem)
 - [`nodeMapPort`](#export-nodemapport)
 - [`nodeTelemetryPort`](#export-nodetelemetryport)
@@ -4251,6 +4253,18 @@ accumulated manifest TOML.
 function driveManifestScene(calls: readonly VerbCall[], invocation: OperationContext<"none" | "per-call">, target?: AuthorTarget): Promise<string>;
 ```
 
+<a id="export-entitymentionfields"></a>
+
+### `entityMentionFields`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Fields of `row` that the reference table names as pointing at `entityKey`.
+
+```ts
+function entityMentionFields(kind: string, row: ManifestRow, entityKey: string): string[];
+```
+
 <a id="export-entityreferencefields"></a>
 
 ### `entityReferenceFields`
@@ -4652,6 +4666,20 @@ Applyset-memory entries that name `entityKey`, for D-8's expected set.
 function memoryViewFromEntries(entries: readonly MemoryEntry[], entityKey: string, bundleId?: string): MemoryEntityView;
 ```
 
+<a id="export-newfataldiagnostics"></a>
+
+### `newFatalDiagnostics`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Fatal diagnostics of `after` that `before` does not have, compared one by one by code,
+message and path (the message names the row or key), so a new fatal cannot hide behind an
+existing one with the same code.
+
+```ts
+function newFatalDiagnostics(before: Diagnostic[], after: Diagnostic[]): Diagnostic[];
+```
+
 <a id="export-nodefilesystem"></a>
 
 ### `nodeFilesystem`
@@ -4763,9 +4791,9 @@ const placeToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContex
 [Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
 
 Plan the removal of one entity from a manifest: rows it owns (identity fields entity_key or
-actor_entity_key) and dependent placed-item references go. A surviving row of anything else
-that names the entity, in any field and at any depth, refuses the plan without mutating the
-input and names that row's kind and key.
+actor_entity_key) and dependent placed-item references go. A surviving row that names the
+entity through a field of ENTITY_REFERENCE_RULES refuses the plan without mutating the input
+and names that row's kind and key; other references are caught by validating the result.
 
 ```ts
 function planEntityRemoval(manifest: Record<string, unknown>, entityKey: string): {

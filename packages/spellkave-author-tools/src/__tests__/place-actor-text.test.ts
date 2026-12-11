@@ -767,14 +767,30 @@ describe("spellkave_remove_entity", () => {
 		expect(valid, JSON.stringify(valid)).toMatchObject({ ok: true });
 	});
 
-	it("names nested references in lists and in strings such as 'machine_port_key:<key>'", () => {
+	it("each entry of the reference table refuses; free text and a same-named capability do not", () => {
 		const entities = [{ entity_key: "w/hero" }, { entity_key: "w/hero2" }];
-		expect(planEntityRemoval({ entities, metadata_attachments: [{ target_kind: "place", target_ref: "w/g", namespace: "w.party", value: { actor_keys: ["w/hero2", "w/hero"] } }] }, "w/hero").detail)
-			.toContain("metadata_attachments row");
-		expect(planEntityRemoval({ entities, consequence_frame_writes: [{ template_id: "w/t", ordinal: 0, frame_write: { Inscribe: { target: "machine_port_key:w/hero" } } }] }, "w/hero").detail)
-			.toMatch(/surviving consequence_frame_writes row '[^']+' refers to it through 'frame_write'/);
-		expect(planEntityRemoval({ entities, consequence_frame_writes: [{ template_id: "w/t", ordinal: 0, frame_write: { Inscribe: { target: "machine_port_key:w/hero2" } } }] }, "w/hero"))
-			.toMatchObject({ removed: { entities: 1 } });
+		const plan = (rows: Record<string, unknown>) => planEntityRemoval({ entities, ...rows }, "w/hero");
+		expect(plan({ role_bindings: [{ binding_id: "w/b", subject: "w/hero" }] }).detail).toContain(
+			"surviving role_bindings row 'w/b' refers to it through 'subject'",
+		);
+		expect(
+			plan({ metadata_attachments: [{ target_kind: "place", target_ref: "w/g", namespace: "w.dm", value: { watches: { initiative: { hostile_actor_keys: ["w/hero"] } } } }] }).detail,
+		).toContain("hostile_actor_keys / actor_keys");
+		expect(
+			plan({ metadata_attachments: [{ target_kind: "place", target_ref: "w/g", namespace: "w.dm", value: { on_sight: { actor_keys: ["w/hero2", "w/hero"] } } }] }).detail,
+		).toContain("hostile_actor_keys / actor_keys");
+		expect(
+			plan({ consequence_frame_writes: [{ template_id: "w/t", ordinal: 0, frame_write: { InsertItem: { destination: { MachinePort: { machine_port_ref: "machine_port_key:w/hero" } } } } }] }).detail,
+		).toContain("machine_port_key:<entity_key>");
+		expect(plan({ entity_containment: [{ entity_key: "w/coin", container_entity_key: "w/hero" }] }).detail).toContain("container_entity_key");
+		for (const rows of [
+			{ metadata_attachments: [{ target_kind: "place", target_ref: "w/g", namespace: "w.note", value: "See w/hero here" }] },
+			{ role_definitions: [{ role_id: "w/r", capability_ids: ["w/hero"] }] },
+			{ capability_definitions: [{ capability_id: "w/hero" }] },
+			{ consequence_frame_writes: [{ template_id: "w/t", ordinal: 0, frame_write: { InsertItem: { destination: { MachinePort: { machine_port_ref: "machine_port_key:w/hero2" } } } } }] },
+		])
+			expect(plan(rows)).toMatchObject({ removed: { entities: 1 } });
+		expect(planEntityRemoval({ entities }, "")).toMatchObject({ removed: {}, detail: expect.stringContaining("empty") });
 	});
 
 	it("validates the planned scratch before persisting and refuses a removal that adds a fatal", async () => {

@@ -4098,16 +4098,15 @@ declareTool({
 	group: "inventory",
 	label: "Remove Entity",
 	description:
-		"Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment, " +
-		"actor, location, identity, capability and entity metadata rows, from the scratch workspace and, with an " +
-		"active local target, from its root manifest file, so a later apply cannot write it back. It never writes " +
+		"Delete a placed entity and the rows that hang on it, such as its tags, states, containment, actor, " +
+		"location, identity and metadata rows, from the scratch workspace and, with an " +
+		"active local target, from its root file, so a later apply cannot write it back. It never writes " +
 		"to a live world: an entity already applied there stays, even when the answer is ok with target 'scratch'; " +
 		"spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files no longer " +
 		"name. It refuses, writing nothing, when another row names " +
-		"the entity in any field, such as a role binding's `subject` or an item stored inside it, an include file " +
-		"of the root names it, the scratch has include rows, rows hang on the key without an entities row, or the " +
-		"scratch or root would gain a fatal diagnostic; a failed write is restored unless the refusal says " +
-		"otherwise. There is no undo. The answer counts deleted rows per kind in `removed.root` and " +
+		"the entity by key, as a role binding's `subject` or a `machine_port_key:` ref, the scratch has include " +
+		"rows, rows hang on the key without an entities row, or the scratch with the root and its includes would " +
+		"gain a fatal diagnostic; a failed write is restored unless the refusal says otherwise. The answer counts deleted rows per kind in `removed.root` and " +
 		"`removed.workspace`; a key no row names answers ok false.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],

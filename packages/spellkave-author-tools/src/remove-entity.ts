@@ -22,42 +22,74 @@ export function entityReferenceFields(row: ManifestRow, entityKey: string): stri
 	);
 }
 
-// Free text and provenance never reference an entity; `*_id` fields name definitions,
-// while manifests name entities by key.
-const NON_REFERENCE_FIELDS = new Set(["name", "display_name", "description", "label", "source"]);
-const KEY_CHAR = /[A-Za-z0-9_\-/.]/;
-
-/** Whether `text` holds `entityKey` as a whole token, e.g. 'machine_port_key:w/hero' but not 'w/hero2'. */
-function holdsKey(text: string, entityKey: string): boolean {
-	for (let at = text.indexOf(entityKey); at >= 0; at = text.indexOf(entityKey, at + 1)) {
-		const before = at === 0 ? "" : (text[at - 1] ?? "");
-		const after = text[at + entityKey.length] ?? "";
-		if (!KEY_CHAR.test(before) && !KEY_CHAR.test(after)) return true;
-	}
-	return false;
+function listHolds(value: unknown, entityKey: string): boolean {
+	return Array.isArray(value) && value.includes(entityKey);
 }
 
-function mentionsKey(value: unknown, entityKey: string): boolean {
-	if (typeof value === "string") return holdsKey(value, entityKey);
-	if (Array.isArray(value)) return value.some((item) => mentionsKey(item, entityKey));
-	if (value !== null && typeof value === "object")
-		return Object.values(value).some((item) => mentionsKey(item, entityKey));
-	return false;
+/** Every value under `field` names, at any depth of `value`. */
+function nestedValues(value: unknown, fields: ReadonlySet<string>): unknown[] {
+	if (Array.isArray(value)) return value.flatMap((item) => nestedValues(item, fields));
+	if (value === null || typeof value !== "object") return [];
+	return Object.entries(value).flatMap(([field, item]) => [
+		...(fields.has(field) ? [item] : []),
+		...nestedValues(item, fields),
+	]);
 }
+
+function nestedStrings(value: unknown): string[] {
+	if (typeof value === "string") return [value];
+	if (Array.isArray(value)) return value.flatMap(nestedStrings);
+	if (value !== null && typeof value === "object") return Object.values(value).flatMap(nestedStrings);
+	return [];
+}
+
+const DM_ACTOR_KEY_LISTS: ReadonlySet<string> = new Set(["hostile_actor_keys", "actor_keys"]);
 
 /**
- * Every field of `row` whose value names `entityKey`, at any depth and inside strings such as
- * 'machine_port_key:<key>', lists of actor keys or a role binding's `subject`.
+ * Entity references the removal refuses on by itself. `entityReferenceFields` already reads the
+ * key-named fields on every row kind: `entity_key` and `*_entity_key` (manifest-format names
+ * entities by key, e.g. entity_containment.container_entity_key), `item_key` on equipment and
+ * `target_ref` with target_kind 'entity' on metadata. This table adds the references in other
+ * fields. Every other reference is left to validating the state after removal, which is the
+ * authority on what would dangle.
  */
-export function entityMentionFields(row: ManifestRow, entityKey: string): string[] {
-	return Object.entries(row).flatMap(([field, value]) =>
-		NON_REFERENCE_FIELDS.has(field) ||
-		field === "bundle_id" ||
-		(typeof value === "string" && field.endsWith("_id")) ||
-		!mentionsKey(value, entityKey)
-			? []
-			: [field],
-	);
+const ENTITY_REFERENCE_RULES: readonly {
+	kind: string;
+	field: string;
+	/** Where the reference is documented. */
+	source: string;
+	refers(row: ManifestRow, entityKey: string): boolean;
+}[] = [
+	{
+		kind: "role_bindings",
+		field: "subject",
+		source: "manifest-format role_bindings; MF-VAL-370 names a non-playable authored actor subject",
+		refers: (row, key) => row.subject === key,
+	},
+	{
+		kind: "metadata_attachments",
+		field: "value.…hostile_actor_keys / actor_keys",
+		source: "metadata-attachments: DM duties initiative watch lists of actor keys",
+		refers: (row, key) =>
+			nestedValues(row.value, DM_ACTOR_KEY_LISTS).some((list) => listHolds(list, key)),
+	},
+	{
+		kind: "consequence_frame_writes",
+		field: "frame_write.…machine_port_key:<entity_key>",
+		source: "manifest-format consequence_frame_writes: InsertItem MachinePort machine_port_ref",
+		refers: (row, key) =>
+			nestedStrings(row.frame_write).includes(`machine_port_key:${key}`),
+	},
+];
+
+/** Fields of `row` that the reference table names as pointing at `entityKey`. */
+export function entityMentionFields(kind: string, row: ManifestRow, entityKey: string): string[] {
+	return [
+		...entityReferenceFields(row, entityKey),
+		...ENTITY_REFERENCE_RULES.filter((rule) => rule.kind === kind && rule.refers(row, entityKey)).map(
+			(rule) => rule.field,
+		),
+	];
 }
 
 function rowLabel(kind: string, row: ManifestRow, index: number): string {
@@ -72,9 +104,9 @@ function rowLabel(kind: string, row: ManifestRow, index: number): string {
 
 /**
  * Plan the removal of one entity from a manifest: rows it owns (identity fields entity_key or
- * actor_entity_key) and dependent placed-item references go. A surviving row of anything else
- * that names the entity, in any field and at any depth, refuses the plan without mutating the
- * input and names that row's kind and key.
+ * actor_entity_key) and dependent placed-item references go. A surviving row that names the
+ * entity through a field of ENTITY_REFERENCE_RULES refuses the plan without mutating the input
+ * and names that row's kind and key; other references are caught by validating the result.
  */
 export function planEntityRemoval(
 	manifest: Record<string, unknown>,
@@ -84,6 +116,8 @@ export function planEntityRemoval(
 	removed: Record<string, number>;
 	detail?: string;
 } {
+	if (entityKey.length === 0)
+		return { manifest, removed: {}, detail: "cannot remove an entity with an empty entity_key." };
 	const next = { ...manifest };
 	const removed: Record<string, number> = {};
 	for (const [kind, rows] of Object.entries(manifest)) {
@@ -104,7 +138,7 @@ export function planEntityRemoval(
 				removed[kind] = (removed[kind] ?? 0) + 1;
 				continue;
 			}
-			const mentions = entityMentionFields(row, entityKey);
+			const mentions = entityMentionFields(kind, row, entityKey);
 			if (mentions.length > 0)
 				return {
 					manifest,
@@ -116,6 +150,27 @@ export function planEntityRemoval(
 		next[kind] = kept;
 	}
 	return { manifest: next, removed };
+}
+
+/**
+ * Fatal diagnostics of `after` that `before` does not have, compared one by one by code,
+ * message and path (the message names the row or key), so a new fatal cannot hide behind an
+ * existing one with the same code.
+ */
+export function newFatalDiagnostics(before: Diagnostic[], after: Diagnostic[]): Diagnostic[] {
+	const identity = (d: Diagnostic) => `${d.code}\u0000${d.message}\u0000${d.path}`;
+	const seen = new Map<string, number>();
+	for (const d of before)
+		if (d.severity === "fatal") seen.set(identity(d), (seen.get(identity(d)) ?? 0) + 1);
+	return after.filter((d) => {
+		if (d.severity !== "fatal") return false;
+		const left = seen.get(identity(d)) ?? 0;
+		if (left > 0) {
+			seen.set(identity(d), left - 1);
+			return false;
+		}
+		return true;
+	});
 }
 
 /** A view of `target` without the rows `entityKey` owns, for validating a removal that also leaves the target. */
@@ -152,17 +207,9 @@ export function removalValidationDetail(
 	const planned = plan(scratch, entityKey);
 	if (planned.detail !== undefined || Object.keys(planned.removed).length === 0) return undefined;
 	const after = target?.kind === "local" ? targetWithout(target, entityKey) : target;
-	const fatalCounts = (diagnostics: Diagnostic[]) => {
-		const counts = new Map<string, number>();
-		for (const d of diagnostics)
-			if (d.severity === "fatal") counts.set(d.code, (counts.get(d.code) ?? 0) + 1);
-		return counts;
-	};
-	const was = fatalCounts(validateScratchAgainstTarget(scratch, target));
-	const checked = validateScratchAgainstTarget(planned.manifest, after);
-	const now = fatalCounts(checked);
-	const added = checked.filter(
-		(d) => d.severity === "fatal" && (now.get(d.code) ?? 0) > (was.get(d.code) ?? 0),
+	const added = newFatalDiagnostics(
+		validateScratchAgainstTarget(scratch, target),
+		validateScratchAgainstTarget(planned.manifest, after),
 	);
 	if (added.length === 0) return undefined;
 	return (

@@ -1140,7 +1140,10 @@ const removeEntityToolDef = defineTool({
 		// (live target or none) edits the scratch workspace alone and never sends rows.
 		const removeLocal = target?.kind === "local" ? target.removeEntity : undefined;
 		const local = removeLocal !== undefined;
-		const invalid = removalValidationDetail(params.entity_key, context.workspace, target);
+		// A local target validates root, includes and scratch together itself.
+		const invalid = local
+			? undefined
+			: removalValidationDetail(params.entity_key, context.workspace, target);
 		let result: AuthorTargetRemoveResult;
 		if (invalid !== undefined) result = { ok: false, detail: invalid };
 		else if (local) result = await removeLocal.call(target, params.entity_key, context.workspace);

@@ -3,12 +3,14 @@
 import { isDeepStrictEqual } from "node:util";
 import {
 	type AuthorTarget,
-	entityReferenceFields,
+	entityMentionFields,
 	type ManifestRow,
+	newFatalDiagnostics,
 	planEntityRemoval,
 } from "@spellkave/author-tools";
 import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 import {
+	type Diagnostic,
 	inspectManifest,
 	loadBundleChainDetailed,
 	ROW_KIND_NATURAL_KEY,
@@ -163,10 +165,118 @@ export function createLocalAuthorTarget(
 				).manifest as Record<string, unknown>,
 			};
 		});
+	/**
+	 * Merge a delta into a root manifest the way an apply does, without writing: rows upsert by
+	 * natural key, include-owned rows must match their include, metadata keys replace.
+	 */
+	const mergeDelta = (
+		base: Record<string, unknown>,
+		delta: Record<string, unknown>,
+		fragments: { path: string; manifest: Record<string, unknown> }[],
+	): { merged: Record<string, unknown> } | { detail: string } => {
+		const merged = { ...base };
+		if (delta.metadata !== undefined) {
+			if (
+				delta.metadata === null ||
+				typeof delta.metadata !== "object" ||
+				Array.isArray(delta.metadata)
+			)
+				return { detail: "local target: manifest metadata must be an object." };
+			const existing = merged.metadata;
+			if (
+				existing !== undefined &&
+				(existing === null || typeof existing !== "object" || Array.isArray(existing))
+			)
+				return {
+					detail: "local target: existing manifest metadata must be an object.",
+				};
+			// Root metadata is owned by the local root only. A delta replaces named
+			// top-level keys but never merges dependency metadata into this file.
+			merged.metadata = {
+				...(existing as Record<string, unknown> | undefined),
+				...delta.metadata,
+			};
+		}
+		for (const [table, rows] of Object.entries(delta)) {
+			if (!Array.isArray(rows)) continue;
+			const key = ROW_KIND_NATURAL_KEY[table];
+			const existing = [...rowsOfKind(merged, table)];
+			for (const row of rows as ManifestRow[]) {
+				if (table === "metadata_namespaces") {
+					const foreignOwner = [...existing, ...rowsOfKind(chain(), "metadata_namespaces")].find(
+						(item) => item.namespace === row.namespace && item.bundle_id !== row.bundle_id,
+					);
+					if (foreignOwner !== undefined)
+						return {
+							detail: `local target: namespace '${String(row.namespace)}' is already owned by bundle '${String(foreignOwner.bundle_id)}'.`,
+						};
+				}
+				const specialIdentity =
+					table === "metadata_attachments"
+						? metadataAttachmentIdentity(row)
+						: table === "metadata_namespaces"
+							? metadataNamespaceIdentity(row)
+							: undefined;
+				const includeOwner = fragments.find(({ manifest }) =>
+					rowsOfKind(manifest, table).some((item) =>
+						key !== undefined
+							? item[key] === row[key]
+							: specialIdentity !== undefined
+								? (table === "metadata_attachments"
+										? metadataAttachmentIdentity(item)
+										: metadataNamespaceIdentity(item)) === specialIdentity
+								: isDeepStrictEqual(item, row),
+					),
+				);
+				if (includeOwner !== undefined) {
+					if (
+						rowsOfKind(includeOwner.manifest, table).some((item) => isDeepStrictEqual(item, row))
+					)
+						continue;
+					return {
+						detail: `local target: ${table} row '${String(key === undefined ? specialIdentity : row[key])}' is owned by include '${includeOwner.path}'; edit that file. No files were written.`,
+					};
+				}
+				const matches =
+					specialIdentity === undefined
+						? []
+						: existing
+								.map((item, index) => ({ item, index }))
+								.filter(({ item }) =>
+									table === "metadata_attachments"
+										? metadataAttachmentIdentity(item) === specialIdentity
+										: metadataNamespaceIdentity(item) === specialIdentity,
+								);
+				if (matches.length > 1)
+					return {
+						detail: `local target: ambiguous ${table} identity; repair duplicate rows before applying.`,
+					};
+				const index =
+					matches.length === 1
+						? (matches[0]?.index ?? -1)
+						: key === undefined
+							? -1
+							: existing.findIndex((item) => item[key] === row[key]);
+				if (index >= 0) existing[index] = row;
+				// A keyless row cannot upsert, and the scratch re-sends every row on
+				// each flush: skip an exact copy instead of appending it again
+				// (sk-jay0.3.26.23).
+				else if (
+					key === undefined &&
+					specialIdentity === undefined &&
+					existing.some((item) => sameRow(item, row))
+				)
+					continue;
+				else existing.push(row);
+			}
+			merged[table] = existing;
+		}
+		return { merged };
+	};
 	const validateLocal = (
 		merged: Record<string, unknown>,
 		applyset?: string,
-	): { rendered: string; detail?: string } => {
+	): { rendered: string; detail?: string; fatal: Diagnostic[] } => {
 		const rendered =
 			applyset === undefined
 				? renderSchemaManifest(merged)
@@ -190,6 +300,7 @@ export function createLocalAuthorTarget(
 			if (!(error instanceof LocalAuthorDependencyError) || error.bundleId !== "core")
 				return {
 					rendered,
+					fatal: [],
 					detail: `local target: ${error instanceof Error ? error.message : String(error)}`,
 				};
 			// Local includes must still participate in the fallback check.
@@ -208,9 +319,10 @@ export function createLocalAuthorTarget(
 		if (fatal.length > 0)
 			return {
 				rendered,
+				fatal,
 				detail: fatal.map((d) => `${d.code}: ${d.message} (${d.path})`).join("; "),
 			};
-		return { rendered };
+		return { rendered, fatal };
 	};
 	return {
 		kind: "local",
@@ -250,11 +362,12 @@ export function createLocalAuthorTarget(
 						detail:
 							"local target: remove_entity requires a flat scratch; its include files were left unchanged.",
 					};
-				for (const fragment of readIncludes(root)) {
-					for (const rows of Object.values(fragment.manifest)) {
+				const fragments = readIncludes(root);
+				for (const fragment of fragments) {
+					for (const [kind, rows] of Object.entries(fragment.manifest)) {
 						if (
 							Array.isArray(rows) &&
-							rows.some((row) => entityReferenceFields(row, entityKey).length > 0)
+							rows.some((row) => entityMentionFields(kind, row, entityKey).length > 0)
 						)
 							return {
 								ok: false,
@@ -279,6 +392,20 @@ export function createLocalAuthorTarget(
 					};
 				const checked = rootChanged ? validateLocal(rootPlan.manifest) : undefined;
 				if (checked?.detail !== undefined) return { ok: false, detail: checked.detail };
+				// The authority on what would dangle: root, includes, dependencies and scratch
+				// merged as an apply sees them, before and after the removal.
+				const afterState = mergeDelta(rootPlan.manifest, scratchPlan.manifest, fragments);
+				if ("detail" in afterState) return { ok: false, detail: afterState.detail };
+				const beforeState = mergeDelta(root, scratch, fragments);
+				const baseline = validateLocal("merged" in beforeState ? beforeState.merged : root);
+				const added = newFatalDiagnostics(baseline.fatal, validateLocal(afterState.merged).fatal);
+				if (added.length > 0)
+					return {
+						ok: false,
+						detail:
+							`local target: cannot remove '${entityKey}': the root, its includes and the scratch would ` +
+							`fail validation together; no files were written. ${added.map((d) => `${d.code}: ${d.message} (${d.path})`).join("; ")}`,
+					};
 				const nextScratch = scratchChanged ? renderSchemaManifest(scratchPlan.manifest) : null;
 				// Validate both plans before persistence. Restore prior bytes if either
 				// host write fails; include files never enter this write set.
@@ -336,106 +463,9 @@ export function createLocalAuthorTarget(
 			} catch (error) {
 				return { ok: false, detail: `local target: could not read include: ${String(error)}` };
 			}
-			if (delta.metadata !== undefined) {
-				if (
-					delta.metadata === null ||
-					typeof delta.metadata !== "object" ||
-					Array.isArray(delta.metadata)
-				)
-					return { ok: false, detail: "local target: manifest metadata must be an object." };
-				const existing = merged.metadata;
-				if (
-					existing !== undefined &&
-					(existing === null || typeof existing !== "object" || Array.isArray(existing))
-				)
-					return {
-						ok: false,
-						detail: "local target: existing manifest metadata must be an object.",
-					};
-				// Root metadata is owned by the local root only. A delta replaces named
-				// top-level keys but never merges dependency metadata into this file.
-				merged.metadata = {
-					...(existing as Record<string, unknown> | undefined),
-					...delta.metadata,
-				};
-			}
-			for (const [table, rows] of Object.entries(delta)) {
-				if (!Array.isArray(rows)) continue;
-				const key = ROW_KIND_NATURAL_KEY[table];
-				const existing = rowsOfKind(merged, table);
-				for (const row of rows as ManifestRow[]) {
-					if (table === "metadata_namespaces") {
-						const foreignOwner = [...existing, ...rowsOfKind(chain(), "metadata_namespaces")].find(
-							(item) => item.namespace === row.namespace && item.bundle_id !== row.bundle_id,
-						);
-						if (foreignOwner !== undefined)
-							return {
-								ok: false,
-								detail: `local target: namespace '${String(row.namespace)}' is already owned by bundle '${String(foreignOwner.bundle_id)}'.`,
-							};
-					}
-					const specialIdentity =
-						table === "metadata_attachments"
-							? metadataAttachmentIdentity(row)
-							: table === "metadata_namespaces"
-								? metadataNamespaceIdentity(row)
-								: undefined;
-					const includeOwner = fragments.find(({ manifest }) =>
-						rowsOfKind(manifest, table).some((item) =>
-							key !== undefined
-								? item[key] === row[key]
-								: specialIdentity !== undefined
-									? (table === "metadata_attachments"
-											? metadataAttachmentIdentity(item)
-											: metadataNamespaceIdentity(item)) === specialIdentity
-									: isDeepStrictEqual(item, row),
-						),
-					);
-					if (includeOwner !== undefined) {
-						if (
-							rowsOfKind(includeOwner.manifest, table).some((item) => isDeepStrictEqual(item, row))
-						)
-							continue;
-						return {
-							ok: false,
-							detail: `local target: ${table} row '${String(key === undefined ? specialIdentity : row[key])}' is owned by include '${includeOwner.path}'; edit that file. No files were written.`,
-						};
-					}
-					const matches =
-						specialIdentity === undefined
-							? []
-							: existing
-									.map((item, index) => ({ item, index }))
-									.filter(({ item }) =>
-										table === "metadata_attachments"
-											? metadataAttachmentIdentity(item) === specialIdentity
-											: metadataNamespaceIdentity(item) === specialIdentity,
-									);
-					if (matches.length > 1)
-						return {
-							ok: false,
-							detail: `local target: ambiguous ${table} identity; repair duplicate rows before applying.`,
-						};
-					const index =
-						matches.length === 1
-							? (matches[0]?.index ?? -1)
-							: key === undefined
-								? -1
-								: existing.findIndex((item) => item[key] === row[key]);
-					if (index >= 0) existing[index] = row;
-					// A keyless row cannot upsert, and the scratch re-sends every row on
-					// each flush: skip an exact copy instead of appending it again
-					// (sk-jay0.3.26.23).
-					else if (
-						key === undefined &&
-						specialIdentity === undefined &&
-						existing.some((item) => sameRow(item, row))
-					)
-						continue;
-					else existing.push(row);
-				}
-				merged[table] = existing;
-			}
+			const mergedDelta = mergeDelta(merged, delta, fragments);
+			if ("detail" in mergedDelta) return { ok: false, detail: mergedDelta.detail };
+			Object.assign(merged, mergedDelta.merged);
 			// A new root is named after its single bundle (ADR-0145 D-1), as every
 			// generator names its root, so a caller can resolve the fixture paths.
 			// An existing root keeps whatever applyset it has, or none.
