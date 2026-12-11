@@ -476,7 +476,12 @@ Outcome of looking up one heading in a doc body.
 ```ts
 type AuthoringDocSectionLookup = {
     kind: "found";
+    /** The heading with its whole subtree as `body`. */
     section: AuthoringDocSection;
+    /** The heading's own text, up to its first subheading. */
+    ownBody: string;
+    /** A selector for each direct subheading, as `findAuthoringDocSection` accepts it. */
+    subsections: string[];
 } | {
     kind: "ambiguous";
     matches: string[];
@@ -2390,7 +2395,7 @@ function authorBehaviorFragment(opts: {
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:67670800aa9002baf7892cc85b14f53c0fd0acf504cc9a333be736b87a66b86c";
+const authoringCorpusRevision = "sha256:594dd5ffe1696877c6925939f1f700d59cbaaafd5be094751bb95015292c94a7";
 ```
 
 <a id="export-authoringdocmetadata"></a>
@@ -2739,8 +2744,10 @@ function explainVocabularyWith(kind: ExplainKind, id: string, source: "files" | 
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Return one heading's subtree by heading text or anchor; `undefined` when no
-heading or more than one matches. See `findAuthoringDocSection`.
+Return one heading's subtree by heading text, anchor or `Parent > Heading` selector;
+`undefined` when no heading or more than one matches. It returns the heading with
+every deeper heading below it, not only the text up to the next heading, and
+`undefined` rather than the first of several matches. See `findAuthoringDocSection`.
 
 ```ts
 function extractAuthoringDocSection(body: string, section: string): AuthoringDocSection | undefined;
@@ -2772,12 +2779,14 @@ function filteredRowCount(manifest: SchemaManifest): number;
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Look up one heading of a doc body by heading text or anchor. The result is
-the heading's whole subtree: its own text and every deeper heading below it,
-up to the next heading of the same or a higher level. Matching is
-case-insensitive. An exact heading or anchor match wins over a heading that
-only contains the text. When more than one heading matches at the winning
-tier, nothing is returned; `matches` names each one with its parent headings.
+Look up one heading of a doc body by heading text, anchor, or a `Parent > Heading`
+selector (whitespace around `>` is free; each part matches like a heading, and the
+heading may sit at any depth below its parent). The result is the heading's whole
+subtree: its own text and every deeper heading below it, up to the next heading of
+the same or a higher level. Matching is case-insensitive: exact heading text wins over
+an anchor match, which wins over a heading that only contains the text. When several
+headings match at the winning tier, nothing is returned; `matches` gives a selector
+for each that names it alone.
 
 ```ts
 function findAuthoringDocSection(body: string, section: string): AuthoringDocSectionLookup;
@@ -3000,9 +3009,11 @@ function lintManifest(manifest: Record<string, unknown>, options?: LintManifestO
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Split a markdown body into heading sections (ATX #..###### only). Lines
-inside fenced code blocks are body text, never headings, so a `#` comment
-in a TOML or shell example does not start a section.
+Split a markdown body into heading sections (ATX `#`..`######` only, indented by at
+most three spaces, closing `#`s dropped). Lines inside fenced code blocks are body
+text, never headings, so a `#` comment in a TOML or shell example does not start a
+section. The corpus has no setext headings and no headings inside HTML comments; a
+corpus test keeps it that way instead of this parser handling them.
 
 ```ts
 function listAuthoringDocSections(body: string): AuthoringDocSection[];

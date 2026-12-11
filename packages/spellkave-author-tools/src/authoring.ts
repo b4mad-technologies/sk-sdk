@@ -409,6 +409,12 @@ export const DOC_EXCERPT_CHARS = 600;
  * is set (~2k tokens at 4 chars/token).
  */
 export const DOC_OVERSIZE_CHARS = 8000;
+/**
+ * A `section` answer over this size becomes the section's own text plus a list of its
+ * subsections unless `full` is set. The largest tool entry in `tool-reference` is about
+ * 18,000 characters and must still come back whole.
+ */
+export const SECTION_OUTLINE_CHARS = 20_000;
 
 /** First ~n chars of prose on a paragraph boundary when possible. */
 export function excerptDocBody(body: string, maxChars = DOC_EXCERPT_CHARS): string {
@@ -582,7 +588,9 @@ export function fetchDoc(
 
 	// Explicit section always wins. It returns the heading's whole subtree, so
 	// a tool name in tool-reference brings every nested parameter table and
-	// the tool's examples. No size cap applies: the caller named the part.
+	// the tool's examples. A subtree over SECTION_OUTLINE_CHARS (a document's
+	// title, a long chapter) answers with its own text and its subsections
+	// unless `full` is set.
 	if (opts.section !== undefined && opts.section.trim() !== "") {
 		const lookup = findAuthoringDocSection(doc.body, opts.section);
 		if (lookup.kind !== "found") {
@@ -595,18 +603,36 @@ export function fetchDoc(
 			};
 		}
 		const hit = lookup.section;
+		const sectionOutline = hit.body.length > SECTION_OUTLINE_CHARS && opts.full !== true;
+		const body = sectionOutline
+			? [
+					lookup.ownBody.trimEnd(),
+					"",
+					"Subsections:",
+					...lookup.subsections.map((subsection) => `- ${subsection}`),
+					"",
+					`_The whole section is ${hit.body.length} chars. Open one subsection with \`section\`, or set \`full\` for all of it._`,
+				].join("\n")
+			: hit.body;
 		return {
 			rel: doc.id,
-			metadata: metadataFor(hit.body),
+			metadata: metadataFor(body),
 			title: doc.title,
 			kind: doc.kind,
 			summary: doc.summary,
 			tags: doc.tags,
-			body: hit.body,
+			body,
 			section: hit.heading,
 			section_anchor: hit.anchor,
 			body_chars: bodyChars,
 			headings,
+			...(sectionOutline
+				? {
+						outline: true,
+						oversized: true,
+						hint: "Pass one subsection as section, or set full for the whole section.",
+					}
+				: {}),
 		};
 	}
 

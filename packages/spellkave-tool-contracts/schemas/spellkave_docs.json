@@ -15,7 +15,7 @@
 		},
 		"section": {
 			"type": "string",
-			"description": "With `doc`: heading text or anchor of one section, e.g. 'Fact shape'; that heading with all its subheadings comes back. Ignored without `doc`.",
+			"description": "With `doc`: heading text or anchor of one section, e.g. 'Fact shape', or 'Parent > Heading' for a repeated name; that heading with all its subheadings comes back. Ignored without `doc`.",
 			"x-source": "derived"
 		},
 		"outline": {
@@ -25,7 +25,7 @@
 		},
 		"full": {
 			"type": "boolean",
-			"description": "With `doc`: the whole body even when it is over 8,000 characters; `outline` wins over it.",
+			"description": "With `doc`: the whole doc or `section`, whatever its size; `outline` wins over it unless `section` is set.",
 			"x-source": "derived"
 		},
 		"doc_paths": {

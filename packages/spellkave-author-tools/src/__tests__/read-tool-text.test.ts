@@ -482,6 +482,22 @@ describe("spellkave_docs answers as its text states", () => {
 		expect(section.body).not.toContain("## `spellkave_eval`");
 	});
 
+	it("outlines a section over 20,000 characters unless full is set, which outline does not override with a section", async () => {
+		const s = setup();
+		const title = "Tool reference — AUTHOR surface";
+		const outlined = (await s.call("spellkave_docs", { doc: "tool-reference", section: title })).doc as { outline?: boolean; body: string };
+		expect(outlined.outline).toBe(true);
+		const whole = (await s.call("spellkave_docs", { doc: "tool-reference", section: title, full: true, outline: true })).doc as { outline?: boolean; body: string };
+		expect(whole.outline).toBeUndefined();
+		expect(whole.body.length).toBeGreaterThan(20_000);
+	});
+
+	it("takes 'Parent > Heading' for a repeated name", async () => {
+		const answer = (await setup().call("spellkave_docs", { doc: "tool-reference", section: "spellkave_define_behavior > Example 2" })).doc as { section: string; body: string };
+		expect(answer.section).toBe("Example 2");
+		expect(answer.body).toContain("aoe_blast");
+	});
+
 	it("answers ok false for an unknown or ambiguous section", async () => {
 		const s = setup();
 		for (const section of ["no-such-heading-zz", "Example 1"]) {

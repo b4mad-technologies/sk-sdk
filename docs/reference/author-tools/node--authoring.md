@@ -121,6 +121,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`ResolvedLocalAuthorTarget`](#export-resolvedlocalauthortarget)
 - [`RestorePreview`](#export-restorepreview)
 - [`ReviewedScenePlan`](#export-reviewedsceneplan)
+- [`SECTION_OUTLINE_CHARS`](#export-section_outline_chars)
 - [`SET_METADATA_TOOL`](#export-set_metadata_tool)
 - [`SET_MOVEMENT_DEFAULT_TOOL`](#export-set_movement_default_tool)
 - [`STOW_ITEM_TOOL`](#export-stow_item_tool)
@@ -1063,7 +1064,7 @@ const DIFF_MANIFEST_TOOL = "spellkave_diff";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
 
 ```ts
 const DOCS_TOOL = "spellkave_docs";
@@ -2170,6 +2171,20 @@ interface ReviewedScenePlan extends ScenePlan {
     dependency_payloads: string[];
     source_review?: SceneSourceSnapshot;
 }
+```
+
+<a id="export-section_outline_chars"></a>
+
+### `SECTION_OUTLINE_CHARS`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
+
+A `section` answer over this size becomes the section's own text plus a list of its
+subsections unless `full` is set. The largest tool entry in `tool-reference` is about
+18,000 characters and must still come back whole.
+
+```ts
+const SECTION_OUTLINE_CHARS = 20000;
 ```
 
 <a id="export-set_metadata_tool"></a>

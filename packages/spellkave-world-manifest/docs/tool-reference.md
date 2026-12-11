@@ -81,17 +81,17 @@ a different audience, not served through `spellkave_docs` — see
 
 **Modding Docs** — execution mode `parallel`.
 
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `doc` | no | string |  | Exact doc id: the `rel` of an index entry or a hit. |
 | `doc_paths` | no | array<string> |  | With `query`: search only docs whose id equals or contains one of these strings, e.g. ['patterns/']. |
-| `full` | no | boolean |  | With `doc`: the whole body even when it is over 8,000 characters; `outline` wins over it. |
+| `full` | no | boolean |  | With `doc`: the whole doc or `section`, whatever its size; `outline` wins over it unless `section` is set. |
 | `limit` | no | number |  | With `query`: most hits returned, default 3. |
 | `outline` | no | boolean |  | With `doc`: the body becomes title, summary and the list of headings, with the doc's worked example kept; `section` wins over it. |
 | `query` | no | string |  | Search text, e.g. 'reaction window'; docs that contain more of its words rank higher. Ignored when `doc` is set. |
-| `section` | no | string |  | With `doc`: heading text or anchor of one section, e.g. 'Fact shape'; that heading with all its subheadings comes back. Ignored without `doc`. |
+| `section` | no | string |  | With `doc`: heading text or anchor of one section, e.g. 'Fact shape', or 'Parent > Heading' for a repeated name; that heading with all its subheadings comes back. Ignored without `doc`. |
 
 ### Example
 
@@ -232,7 +232,7 @@ Result:
       "summary": "Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI.",
 ```
 
-Result shortened: the first 3,993 of 83,192 characters are shown.
+Result shortened: the first 3,992 of 83,192 characters are shown.
 
 ## `spellkave_query`
 

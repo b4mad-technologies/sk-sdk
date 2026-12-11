@@ -16,7 +16,9 @@ import {
 	queryDocs,
 	renderManifestIncludeRoot,
 	resolveDocsResult,
+	SECTION_OUTLINE_CHARS,
 } from "../authoring";
+import { extractAuthoringDocSection, listAuthoringDocs, listAuthoringDocSections } from "@spellkave/world-manifest/tooling";
 
 describe("AUTH-56-01 portable docs provenance", () => {
 	it("AUTH-56-02 retains planned hand-over while documenting implemented scene setup", () => {
@@ -428,6 +430,69 @@ describe("fetchDoc section selector", () => {
 			"`spellkave_define_behavior` > Example 1",
 			"`spellkave_define_action_verb` > Example 1",
 		]);
+	});
+
+	it("accepts every listed match back as section, through the docs tool", async () => {
+		const tool = createDocsTool();
+		const refusal = await tool.execute("id", { doc: "tool-reference", section: "Example 1" });
+		if (refusal.details.shape !== "doc" || !("matches" in refusal.details)) throw new Error("expected matches");
+		const bodies = new Set<string>();
+		for (const match of refusal.details.matches ?? []) {
+			const result = await tool.execute("id", { doc: "tool-reference", section: match });
+			if (result.details.shape !== "doc" || result.details.doc === null) throw new Error(`no section for ${match}`);
+			expect(result.details.doc.section).toBe("Example 1");
+			bodies.add(result.details.doc.body);
+		}
+		expect(bodies.size).toBe(3);
+		const place = await tool.execute("id", { doc: "tool-reference", section: "spellkave_place>example 2" });
+		if (place.details.shape !== "doc" || place.details.doc === null) throw new Error("expected the example");
+		expect(place.details.doc.body).toContain('"entity_key": "aoe_blast/lever"');
+	});
+
+	it("bounds every section answer in the corpus unless full is set", () => {
+		// A section larger than the limit answers with its own text and its subsections.
+		const allowance = 2_000;
+		const over: string[] = [];
+		let largest = 0;
+		for (const doc of listAuthoringDocs()) {
+			for (const heading of new Set(listAuthoringDocSections(doc.body).map((s) => s.heading))) {
+				if (heading === "") continue;
+				const answer = fetchDoc(doc.id, { section: heading });
+				if (!answer) throw new Error(doc.id);
+				if ("error" in answer) {
+					for (const match of answer.matches ?? []) {
+						const hit = fetchDoc(doc.id, { section: match });
+						if (!hit || "error" in hit) throw new Error(`${doc.id}: ${match} does not resolve`);
+						largest = Math.max(largest, hit.body.length);
+						if (hit.body.length > SECTION_OUTLINE_CHARS + allowance) over.push(`${doc.id} > ${match}`);
+					}
+					continue;
+				}
+				largest = Math.max(largest, answer.body.length);
+				if (answer.body.length > SECTION_OUTLINE_CHARS + allowance) over.push(`${doc.id} > ${heading}`);
+			}
+		}
+		expect(over).toEqual([]);
+		expect(largest).toBeGreaterThan(15_000);
+	});
+
+	it("answers a large section with its own text and subsections, and full with all of it", () => {
+		const outline = fetchDoc("tool-reference", { section: "Tool reference — AUTHOR surface" });
+		if (!outline || "error" in outline) throw new Error("expected the title section");
+		expect(outline.outline).toBe(true);
+		expect(outline.body.length).toBeLessThan(SECTION_OUTLINE_CHARS);
+		expect(outline.body).toContain("- `spellkave_define_behavior`");
+		expect(outline.body).not.toContain("| Field |");
+		const doc = listAuthoringDocs().find((entry) => entry.id === "tool-reference");
+		if (!doc) throw new Error("expected tool-reference");
+		const full = fetchDoc("tool-reference", { section: "Tool reference — AUTHOR surface", full: true });
+		if (!full || "error" in full) throw new Error("expected the whole section");
+		expect(full.body).toBe(extractAuthoringDocSection(doc.body, "Tool reference — AUTHOR surface")?.body);
+		expect(full.outline).toBeUndefined();
+		const rows = fetchDoc("manifest-format", { section: "Rows" });
+		if (!rows || "error" in rows) throw new Error("expected Rows");
+		expect(rows.outline).toBe(true);
+		expect(rows.body.length).toBeLessThan(SECTION_OUTLINE_CHARS);
 	});
 
 	it("prefers an exact heading over an earlier heading that only contains the text", () => {

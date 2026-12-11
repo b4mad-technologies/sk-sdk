@@ -194,20 +194,37 @@ export type ToolExampleRender =
  */
 export const EXAMPLE_RESULT_MAX_CHARS = 4_000;
 
-/** The result's JSON lines, cut at a line boundary to {@link EXAMPLE_RESULT_MAX_CHARS}. */
-function exampleResultLines(result: unknown): { lines: string[]; shortened?: string } {
+/**
+ * The result's JSON lines, cut at a line boundary to `max` characters. A first line that
+ * alone is over the limit is cut inside, never splitting a surrogate pair, and ends in
+ * `…`, so a cut result never renders as an empty block.
+ */
+export function exampleResultLines(
+	result: unknown,
+	max = EXAMPLE_RESULT_MAX_CHARS,
+): { lines: string[]; shortened?: string } {
 	const json = JSON.stringify(result, null, 2);
-	if (json.length <= EXAMPLE_RESULT_MAX_CHARS) return { lines: [json] };
+	if (json.length <= max) return { lines: [json] };
+	const all = json.split("\n");
 	const kept: string[] = [];
-	let length = 0;
-	for (const line of json.split("\n")) {
-		if (length + line.length + 1 > EXAMPLE_RESULT_MAX_CHARS) break;
+	let shown = 0;
+	for (const line of all) {
+		const next = kept.length === 0 ? line.length : shown + 1 + line.length;
+		if (next > max) break;
 		kept.push(line);
-		length += line.length + 1;
+		shown = next;
+	}
+	if (kept.length === 0) {
+		const first = all[0] ?? "";
+		let cut = max - 1;
+		const last = first.charCodeAt(cut - 1);
+		if (last >= 0xd800 && last <= 0xdbff) cut -= 1;
+		kept.push(`${first.slice(0, cut)}…`);
+		shown = cut;
 	}
 	return {
 		lines: kept,
-		shortened: `Result shortened: the first ${length.toLocaleString("en-US")} of ${json.length.toLocaleString("en-US")} characters are shown.`,
+		shortened: `Result shortened: the first ${shown.toLocaleString("en-US")} of ${json.length.toLocaleString("en-US")} characters are shown.`,
 	};
 }
 
