@@ -1412,7 +1412,7 @@ function outboundRefsExcluding(row: Record<string, unknown>, excludeFields: read
 
 [Source](../../../packages/spellkave-world-manifest/src/diff-manifest-core.ts)
 
-Parse one `--map-key from=to` token. First `=` splits; both sides required.
+Parse one `map_key` entry, `from=to`. First `=` splits; both sides required.
 
 ```ts
 function parseMapKey(token: string): KeyMap;

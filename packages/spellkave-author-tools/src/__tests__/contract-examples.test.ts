@@ -194,6 +194,20 @@ async function runEvalExample(example: ToolExample, index: number) {
 	expect(example.description).toContain("value: true");
 }
 
+/** Runs a write_rows example in an empty workspace: the row is saved with the bundle filled in. */
+async function runWriteRowsExample(example: ToolExample, index: number) {
+	const workspace = memoryWorkspace();
+	const tools = createAuthorFacingBoundTools({ workspace }, invocation());
+	const result = await tools.find((tool) => tool.name === "spellkave_write_rows")!.execute(`example-${index}`, example.args as never);
+	const bundle = example.args.bundle as string;
+	expect(result.details, JSON.stringify(result.details)).toMatchObject({ ok: true, kind: example.args.kind, bundle });
+	const rows = (inspectManifest(workspace.readToml() ?? "").manifest as Record<string, unknown>)[example.args.kind as string] as Record<string, unknown>[];
+	const ids = [...example.description.matchAll(/'([^']+\/[^']+)'/g)].map(([, id]) => id);
+	expect(ids.length).toBeGreaterThan(0);
+	for (const id of ids) expect(rows.find((row) => row.id === id)).toMatchObject({ bundle_id: bundle });
+	expect(example.description).toContain(`'${bundle}'`);
+}
+
 /**
  * One runner per tool that declares examples: it calls the real tool offline and checks what
  * the example's description says. A declared example without a runner fails below, so no
@@ -207,6 +221,7 @@ const RUNNERS: Record<string, (example: ToolExample, index: number) => Promise<v
 	spellkave_define_action_verb: runActionVerbExample,
 	spellkave_query: runQueryExample,
 	spellkave_eval: runEvalExample,
+	spellkave_write_rows: runWriteRowsExample,
 	spellkave_explain: async (example, index) => {
 		const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace(), target: vocabularyTarget() }, invocation());
 		const result = await tools.find((tool) => tool.name === "spellkave_explain")!.execute(`example-${index}`, example.args as never);

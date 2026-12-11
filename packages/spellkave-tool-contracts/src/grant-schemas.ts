@@ -6,17 +6,36 @@ export const GRANT_ROLE_TOOL = "spellkave_grant_role";
 export const REVOKE_ROLE_TOOL = "spellkave_revoke_role";
 export const LIST_GRANTS_TOOL = "spellkave_list_grants";
 export const EXPORT_GRANTS_TOOL = "spellkave_export_grants";
+// What the texts below state is checked offline in
+// packages/spellkave-author-tools/src/__tests__/grant-tools.test.ts,
+// hand-over-tools.test.ts and write-and-grant-text.test.ts.
+
+/** The tools that need the world's caller grant protocol: what a host without it answers. */
+const GRANT_PROTOCOL_TEXT = "Without a live connection offering the caller grant protocol it throws.";
+/** A field copied from the spellkave_prepare_hand_over answer. */
+const COPIED_PRECONDITION_TEXT = "From the spellkave_prepare_hand_over answer.";
+/** The new holder of a binding, as hand-over preparation and commit read it. */
+const NEW_HOLDER_TEXT =
+	"New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '$sender' for you.";
+
 export const GRANT_ROLE_PARAMS = Type.Object({
-	role: Type.String(),
-	subject: Type.String(),
-	extent_kind: Type.String({ default: "place_graph" }),
-	extent: Type.String(),
-	expires_at_tick: Type.Optional(Type.String({ pattern: DECIMAL_ID_PATTERN })),
-	description: Type.Optional(Type.String()),
+	role: Type.String({ description: "Role id, e.g. 'dm'." }),
+	subject: Type.String({
+		description: "A 64-hex identity, an NPC key, or '$sender' for you (live only).",
+	}),
+	extent_kind: Type.String({ default: "place_graph", description: "Extent kind, e.g. 'place_graph' or 'bundle'." }),
+	extent: Type.String({
+		description:
+			"Extent id, e.g. 'kavemouth/inn'. Live only: '*' binds each extent your grant inventory lists for the role now, and needs a complete inventory.",
+	}),
+	expires_at_tick: Type.Optional(
+		Type.String({ pattern: DECIMAL_ID_PATTERN, description: "Expiry tick stored on the binding, e.g. '1200'." }),
+	),
+	description: Type.Optional(Type.String({ description: "Free text stored on the binding." })),
 	bundle: Type.Optional(
 		Type.String({
 			description:
-				"Bundle that owns the role binding row a scratch or local-target grant writes; a live grant ignores it. " +
+				"Owner of a scratch or local-target binding; a live grant ignores it. " +
 				WRITE_BUNDLE_DEFAULT_TEXT,
 		}),
 	),
@@ -25,7 +44,11 @@ export const GRANT_ROLE_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_grant_role",
 	label: "Grant role",
-	description: "Delegate a role through a binding-only manifest delta as the caller. Exact covering frontier.bind.<role> OR all nonempty merged role ids admit the request; no apply or prune privilege is required. Whole-world extent * requires complete inventory and never covers later roots or bundles.",
+	description:
+		"Bind `subject` to role `role` over one extent; calling again with the same arguments rewrites the same binding. " +
+		"With the caller grant protocol the binding is sent to the connected world at once, as you: it throws before sending when your grant inventory denies it, else answers binding_ids, coverage and preview, ok false carrying the world's refusal. " +
+		"Without the protocol it writes the local folder target's files or else the scratch workspace, throwing on a fatal validation finding; a live connection without it throws. " +
+		"Bind a character's identity with spellkave_bind_actor; spellkave_docs doc=grants covers bind authority and expiry.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	cli: {
@@ -47,12 +70,19 @@ declareTool({
 	parameters: GRANT_ROLE_PARAMS,
 });
 
-export const REVOKE_ROLE_PARAMS = Type.Object({ binding_id: Type.String() }, { additionalProperties: false });
+export const REVOKE_ROLE_PARAMS = Type.Object({
+	binding_id: Type.String({
+		description: "Binding id, from spellkave_list_grants or spellkave_grant_role.",
+	}),
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_revoke_role",
 	label: "Revoke role",
-	description: "Retract a manageable binding through the same D-6-checked apply lane as the caller. No apply or prune privilege is required.",
+	description:
+		"Remove one role binding from the connected world at once, as you; it throws when the binding is not visible to you or your grant inventory cannot manage it. " +
+		"It then reads the bindings again: ok only when the binding is confirmed gone, else ok false with detail 'revocation not confirmed: …', and the binding may still hold; check spellkave_list_grants. " +
+		GRANT_PROTOCOL_TEXT,
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	cli: {
@@ -75,15 +105,17 @@ declareTool({
 });
 
 export const LIST_GRANTS_PARAMS = Type.Object({
-	subject: Type.Optional(Type.String()),
-	role: Type.Optional(Type.String()),
-	extent: Type.Optional(Type.String()),
+	subject: Type.Optional(Type.String({ description: "Exact subject to keep." })),
+	role: Type.Optional(Type.String({ description: "Exact role id to keep, e.g. 'dm'." })),
+	extent: Type.Optional(Type.String({ description: "Exact extent id to keep, any extent kind." })),
 }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_list_grants",
 	label: "List grants",
-	description: "List only subject-owned or D-6-manageable bindings; filters narrow the authorized set.",
+	description:
+		"List the role bindings the connected world shows you, read only: ok, bindings (role binding rows) and coverage, 'complete' for a publisher, else 'scoped'. " +
+		GRANT_PROTOCOL_TEXT,
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	cli: {
@@ -105,12 +137,24 @@ declareTool({
 	parameters: LIST_GRANTS_PARAMS,
 });
 
-export const EXPORT_GRANTS_PARAMS = Type.Object({ out: Type.Optional(Type.String()) }, { additionalProperties: false });
+export const EXPORT_GRANTS_PARAMS = Type.Object({
+	out: Type.Optional(
+		Type.String({
+			description:
+				"Also write the artifact as JSON to this file path, overwriting it; a host that cannot write files throws.",
+		}),
+	),
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_export_grants",
 	label: "Export grants",
-	description: "Return an artifact of authorized world-owned runtime bindings with source world instance, tick, endpoint, original expiry, digest and complete or scoped coverage. Only a complete publisher export is a reset backup. Optional out uses a host filesystem; hosted delivery returns the artifact.",
+	description:
+		"Return the role bindings no bundle owns that the connected world shows you, as artifact 'spellkave-grants/v1': a manifest plus a receipt with endpoint, world instance, tick, original expiries, coverage and digests. " +
+		"Coverage is 'complete' for a publisher, else 'scoped' and missing others' grants. " +
+		"It changes no world and throws on a binding without a concrete subject. " +
+		GRANT_PROTOCOL_TEXT + " " +
+		"spellkave_docs doc=grants section='Restore after reset' explains restoring.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	cli: {
@@ -135,14 +179,18 @@ declareTool({
 export const PREPARE_HAND_OVER_TOOL = "spellkave_prepare_hand_over";
 export const HAND_OVER_ROLE_TOOL = "spellkave_hand_over_role";
 export const PREPARE_HAND_OVER_PARAMS = Type.Object({
-	binding_id: Type.String(),
-	subject: Type.String(),
+	binding_id: Type.String({ description: "Binding id, from spellkave_list_grants." }),
+	subject: Type.String({ description: NEW_HOLDER_TEXT }),
 }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_prepare_hand_over",
 	label: "Prepare role handover",
-	description: "Review one live binding and bounded authorized context as the caller. The preview is not a frozen snapshot; copy every returned precondition into the explicit commit. Shared notes are text, never authority.",
+	description:
+		"Show what handing one role binding to a new holder involves, changing nothing: the binding, the expected_* values spellkave_hand_over_role needs, the normalised subject, and pending requests, scheduled jobs and held blockers with their coverage. " +
+		"The values are preconditions, not a frozen snapshot. " +
+		"It throws when the binding is not available to you, the subject already holds it, or the connection lacks the caller hand-over protocol. " +
+		"spellkave_docs doc=grants section='Hand over one binding' lists what moves.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	authority: { kind: "role-binding", readSubject: true },
@@ -165,20 +213,31 @@ declareTool({
 });
 
 export const HAND_OVER_ROLE_PARAMS = Type.Object({
-	binding_id: Type.String(),
-	subject: Type.String(),
-	expected_digest: Type.String({ pattern: "^[a-f0-9]{64}$" }),
-	expected_merged_role_digest: Type.String({ pattern: "^[a-f0-9]{64}$" }),
-	expected_incarnation: Type.String({ minLength: 1, maxLength: 256 }),
-	expected_revision: Type.String({ pattern: DECIMAL_ID_PATTERN }),
-	request_id: Type.String({ format: "uuid" }),
-	reason: Type.String({ minLength: 1, maxLength: 1024 }),
+	binding_id: Type.String({ description: "Binding id, as prepared." }),
+	subject: Type.String({ description: NEW_HOLDER_TEXT }),
+	expected_digest: Type.String({ pattern: "^[a-f0-9]{64}$", description: COPIED_PRECONDITION_TEXT }),
+	expected_merged_role_digest: Type.String({ pattern: "^[a-f0-9]{64}$", description: COPIED_PRECONDITION_TEXT }),
+	expected_incarnation: Type.String({ minLength: 1, maxLength: 256, description: COPIED_PRECONDITION_TEXT }),
+	expected_revision: Type.String({ pattern: DECIMAL_ID_PATTERN, description: COPIED_PRECONDITION_TEXT }),
+	request_id: Type.String({
+		format: "uuid",
+		description: "A new UUID, reused on every retry of this hand-over.",
+	}),
+	reason: Type.String({
+		minLength: 1,
+		maxLength: 1024,
+		description: "Why it moves, stored on the receipt.",
+	}),
 }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_hand_over_role",
 	label: "Hand over role",
-	description: "Commit one reviewed subject replacement through guarded apply as the caller. Preserve binding, presence, extent and expiry. Personal consent and NPC holds never transfer. Completion requires a server receipt; reuse the same request UUID to reconcile a lost response.",
+	description:
+		"Give one role binding a new holder in the connected world at once, as you; role, extent and expiry stay. " +
+		"Copy the expected_* values from spellkave_prepare_hand_over. " +
+		"It succeeds only with the world's transfer receipt (ok, receipt, reconciled); without one it throws: call again with the same request_id and arguments, which returns the earlier receipt rather than sending twice; other arguments under it throw. " +
+		"It throws without a connection offering the caller hand-over protocol.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	authority: { kind: "role-binding", readSubject: true },

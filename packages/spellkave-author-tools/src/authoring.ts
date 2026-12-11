@@ -1146,9 +1146,8 @@ const applyManifestDeltaToolDef = defineTool<
 		}
 		if (context.applyDelta === undefined) {
 			throw new Error(
-				`${APPLY_MANIFEST_DELTA_TOOL}: not connected — offline authoring has no live port/target. Wire ` +
-					"context.target (#1968 connection-level target) or context.applyDelta (the legacy live-only " +
-					`port) or use a write verb (e.g. ${PLACE_TOOL}, ${AUTHOR_PLACE_TOOL}, ${WRITE_ROWS_TOOL}) to author into the scratch bundle instead.`,
+				`${APPLY_MANIFEST_DELTA_TOOL}: not connected — this session has no live world or local target to send to. ` +
+					`Connect to a world or select a local target, or keep authoring into the scratch workspace with a write tool such as ${PLACE_TOOL}, ${AUTHOR_PLACE_TOOL} or ${WRITE_ROWS_TOOL}.`,
 			);
 		}
 		if (context.applyset?.readsAsPublisher?.() === false) {
@@ -1316,7 +1315,7 @@ const diffManifestToolDef = defineTool<
 	) => {
 		const filesystem = capabilities?.node?.filesystem;
 		if (filesystem === undefined)
-			throw new Error("spellkave_diff_manifest requires Node filesystem capability.");
+			throw new Error(`${DIFF_MANIFEST_TOOL} requires Node filesystem capability.`);
 		const left = loadSchemaManifest(filesystem, params.left, "left");
 		const right = loadSchemaManifest(filesystem, params.right, "right");
 		const extraFields = splitCsv(params.ignore_fields);

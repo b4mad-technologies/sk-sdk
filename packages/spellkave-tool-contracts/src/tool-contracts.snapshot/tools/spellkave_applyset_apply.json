@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_applyset_apply",
 	"label": "Apply Applyset",
-	"description": "Compare an applyset root, a manifest that declares `applyset = \"<name>\"` with the files it includes, against the world's record of what this applyset applied before, then send only what differs in one call and wait for the world's verdict. Pass dry_run=true first to see the difference without sending anything: the answer lists each row that would change with its class (create, adopt, configure, move or prune), each row the world changed since the last apply (live 'drift', class 'unchanged' when the files leave it alone), the counts, diagnostics, conflicts and the rows it could not check. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, when conflicts or seal_drift_not_checked is not empty and force is not set, or when a caller without publisher access has rows other than role bindings whose world state it could not compare. If no verdict arrives in time the answer is ok false with sent true: run dry_run again before retrying. It needs a live connection; to write rows staged in the scratch workspace, use spellkave_apply_manifest_delta instead.",
+	"description": "Compare an applyset root, a manifest declaring `applyset = \"<name>\"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, when conflicts or seal_drift_not_checked is not empty and force is not set, or when a caller without publisher access has rows other than role bindings whose world state it could not compare. ok false with sent true means the world refused the call or no verdict arrived in time: run dry_run again before retrying. Without a connection that reads applyset records it throws; the scratch workspace is spellkave_apply_manifest_delta's.",
 	"parameters": {
 		"type": "object",
 		"properties": {
@@ -64,7 +64,7 @@
 			},
 			"dry_run": {
 				"type": "boolean",
-				"description": "Report the difference and send nothing. The answer can be ok true when an apply would be refused: ok is false only for diagnostics or, with prune, an entity it cannot inspect. Review conflicts, not_checked, seal_drift_not_checked, refused_by_extent and prune_candidates."
+				"description": "Report and send nothing. ok true does not mean an apply would pass; review conflicts, not_checked, seal_drift_not_checked, refused_by_extent and prune_candidates."
 			},
 			"force": {
 				"type": "boolean",
@@ -75,10 +75,6 @@
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Send only the difference between an applyset root and the world; dry_run previews it",
-	"promptGuidelines": [
-		"spellkave_applyset_apply: run it with dry_run=true first and review conflicts, not_checked, seal_drift_not_checked and prune_candidates before sending.",
-		"spellkave_applyset_apply: a refusal with code MF-APPLY-030 means another apply landed first; run dry_run=true again, then apply."
-	],
 	"cli": {
 		"positionals": [
 			"dir"

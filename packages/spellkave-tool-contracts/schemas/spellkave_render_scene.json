@@ -13,25 +13,28 @@
 			"type": "object",
 			"patternProperties": {
 				"^.*$": {
+					"description": "A package field.",
 					"x-source": "derived"
 				}
 			},
-			"description": "Resolved spellkave-scene/v1 data package; no executable templates or filesystem paths.",
+			"description": "Exactly: format 'spellkave-scene/v1', id, version, bundle_id (owner of the run), blueprint_id, dependencies (bundle ids) and figures (key, entity_def_id, node_local_id, name, kind, default_count, max_count).",
 			"x-source": "derived"
 		},
 		"values": {
 			"type": "object",
 			"patternProperties": {
 				"^.*$": {
+					"description": "A value.",
 					"x-source": "derived"
 				}
 			},
-			"description": "Data values: anchor_id, optional bearing_deg and counts.",
+			"description": "anchor_id (a dependency place node), optional bearing_deg and counts per figure key, e.g. {\"anchor_id\": \"catalog/room/entry\", \"counts\": {\"targets\": 2}}.",
 			"x-source": "derived"
 		},
 		"setup_name": {
 			"type": "string",
 			"pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+			"description": "Name of this run, e.g. 'trial-b'; a name already used in the dependencies is refused.",
 			"x-source": "derived"
 		},
 		"dependencies": {
@@ -41,7 +44,7 @@
 				"x-source": "derived"
 			},
 			"maxItems": 32,
-			"description": "Resolved dependency TOML payloads for offline validation.",
+			"description": "TOML text of each bundle in package.dependencies, at most 1 MiB each, holding the blueprint, anchor and entity definitions.",
 			"x-source": "derived"
 		}
 	},

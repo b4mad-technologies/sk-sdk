@@ -9,12 +9,12 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "Bundle written on rows that leave out their bundle_id column; unless kind is 'bundles', its header is added when the scratch workspace has none. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
+			"description": "Bundle filled into rows without bundle_id, required anyway; its header is added if missing, except for kind 'bundles'. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.",
 			"x-source": "derived"
 		},
 		"kind": {
 			"type": "string",
-			"description": "The exact Manifest row-kind name — a `[[kind]]` TOML table, e.g. 'extent_kind_definitions' or 'roll_table_entries'. The generic escape hatch for any row kind the other verbs (author_place/spawn/define_resource/define_behavior) don't cover — validated at call time against the live manifest schema, never a fixed list here; an unsupported kind fails loudly naming the current valid set. See spellkave_docs (manifest-format) for the full row/field reference.",
+			"description": "Row kind, a top-level manifest table; spellkave_query with schema true lists its key and fields.",
 			"x-source": "derived"
 		},
 		"rows": {
@@ -23,12 +23,13 @@
 				"type": "object",
 				"patternProperties": {
 					"^.*$": {
+						"description": "A column value.",
 						"x-source": "derived"
 					}
 				},
 				"x-source": "derived"
 			},
-			"description": "One or more row objects in this kind's own field shape (see the manifest-format reference doc). Each row is merged as-is into the scratch bundle and re-validated with everything else already authored — nothing is persisted unless the WHOLE merged manifest is clean.",
+			"description": "Rows as column objects; an unknown column throws.",
 			"x-source": "derived"
 		}
 	},

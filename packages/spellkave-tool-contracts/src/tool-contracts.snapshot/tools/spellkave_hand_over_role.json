@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_hand_over_role",
 	"label": "Hand over role",
-	"description": "Commit one reviewed subject replacement through guarded apply as the caller. Preserve binding, presence, extent and expiry. Personal consent and NPC holds never transfer. Completion requires a server receipt; reuse the same request UUID to reconcile a lost response.",
+	"description": "Give one role binding a new holder in the connected world at once, as you; role, extent and expiry stay. Copy the expected_* values from spellkave_prepare_hand_over. It succeeds only with the world's transfer receipt (ok, receipt, reconciled); without one it throws: call again with the same request_id and arguments, which returns the earlier receipt rather than sending twice; other arguments under it throw. It throws without a connection offering the caller hand-over protocol.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -16,36 +16,44 @@
 		],
 		"properties": {
 			"binding_id": {
-				"type": "string"
+				"type": "string",
+				"description": "Binding id, as prepared."
 			},
 			"subject": {
-				"type": "string"
+				"type": "string",
+				"description": "New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '$sender' for you."
 			},
 			"expected_digest": {
 				"type": "string",
-				"pattern": "^[a-f0-9]{64}$"
+				"pattern": "^[a-f0-9]{64}$",
+				"description": "From the spellkave_prepare_hand_over answer."
 			},
 			"expected_merged_role_digest": {
 				"type": "string",
-				"pattern": "^[a-f0-9]{64}$"
+				"pattern": "^[a-f0-9]{64}$",
+				"description": "From the spellkave_prepare_hand_over answer."
 			},
 			"expected_incarnation": {
 				"type": "string",
 				"minLength": 1,
-				"maxLength": 256
+				"maxLength": 256,
+				"description": "From the spellkave_prepare_hand_over answer."
 			},
 			"expected_revision": {
 				"type": "string",
-				"pattern": "^(0|[1-9][0-9]{0,19})$"
+				"pattern": "^(0|[1-9][0-9]{0,19})$",
+				"description": "From the spellkave_prepare_hand_over answer."
 			},
 			"request_id": {
 				"type": "string",
-				"format": "uuid"
+				"format": "uuid",
+				"description": "A new UUID, reused on every retry of this hand-over."
 			},
 			"reason": {
 				"type": "string",
 				"minLength": 1,
-				"maxLength": 1024
+				"maxLength": 1024,
+				"description": "Why it moves, stored on the receipt."
 			}
 		},
 		"additionalProperties": false

@@ -8,6 +8,7 @@
 	"properties": {
 		"binding_id": {
 			"type": "string",
+			"description": "Binding id, from spellkave_list_grants or spellkave_grant_role.",
 			"x-source": "derived"
 		}
 	},

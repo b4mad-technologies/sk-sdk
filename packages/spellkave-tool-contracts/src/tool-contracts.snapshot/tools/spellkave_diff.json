@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_diff",
 	"label": "Diff Manifests",
-	"description": "Compare two manifest TOML files semantically: rows matched by natural/composite identity, line order ignored. only-left = gaps (in the reference, missing from the export); only-right = snapshot/play; changed = same key, field-level diffs. Offline. Default ignore list drops snapshot/enrichment noise (elevation_class, visibility, expires_at_tick, place_node_id on entities/locations, object_state.bundle_id, value_bool beside value_int/value_text). Repeatable --map-key from=to rewrites entity/actor key prefixes (and fields that carry them) before compare.",
+	"description": "Compare two manifest TOML files row by row identity, ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. Use it to check a world export against a reference; it needs a host that reads local files. Fields an export does not return, such as expires_at_tick, are ignored by default; kinds without row identity are listed in unkeyed_kinds. The answer has ok, counts only_left, only_right and changed, per-kind counts in kinds, and the three lists; differences are not a failure. An unreadable file throws.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -11,19 +11,19 @@
 		"properties": {
 			"left": {
 				"type": "string",
-				"description": "Reference manifest TOML (only-left rows are gaps)."
+				"description": "Path of the reference manifest TOML file."
 			},
 			"right": {
 				"type": "string",
-				"description": "Compared manifest TOML (only-right rows are snapshot/play)."
+				"description": "Path of the compared manifest TOML file, such as an export."
 			},
 			"ignore_fields": {
 				"type": "string",
-				"description": "Comma-separated extra field names to ignore on every kind (merged with the default snapshot/enrichment list)."
+				"description": "Comma-separated field names to ignore on every kind as well, e.g. 'name,description'."
 			},
 			"kinds": {
 				"type": "string",
-				"description": "Comma-separated row kinds to compare (default: every array-valued kind)."
+				"description": "Comma-separated row kinds to compare, e.g. 'entities,actors'; default every kind."
 			},
 			"only": {
 				"anyOf": [
@@ -40,25 +40,20 @@
 						"const": "changed"
 					}
 				],
-				"description": "Restrict the report: gaps = only-left, snapshot = only-right, changed = same key with field diffs."
+				"description": "Keep only this list; the others come back empty."
 			},
 			"map_key": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "Repeatable from=to key-prefix maps (sk-0m4.54). Rewrites entity/actor keys and every string field that is or embeds that key before compare, so an export keyed candidate_1 can match a reference keyed hero_1."
+				"description": "Key rewrites 'from=to', e.g. 'kave/candidate_1=kave/hero_1', applied on both sides to strings equal to from, starting 'from/' or containing ':from'."
 			}
 		},
 		"additionalProperties": false
 	},
 	"executionMode": "parallel",
-	"promptSnippet": "Diff two manifest TOML files by row identity (order-insensitive)",
-	"promptGuidelines": [
-		"spellkave_diff: pass two TOML paths; left is the reference (gaps), right is the export (snapshot/play).",
-		"spellkave_diff: a non-empty report is information, not failure — do not retry or treat it as invalid.",
-		"spellkave_diff: --map-key from=to (repeatable) rewrites entity/actor keys and reference fields before compare."
-	],
+	"promptSnippet": "Diff two manifest TOML files by row identity",
 	"cli": {
 		"positionals": [
 			"left",

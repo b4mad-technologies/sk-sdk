@@ -5,6 +5,7 @@
 	"properties": {
 		"out": {
 			"type": "string",
+			"description": "Also write the artifact as JSON to this file path, overwriting it; a host that cannot write files throws.",
 			"x-source": "derived"
 		}
 	},

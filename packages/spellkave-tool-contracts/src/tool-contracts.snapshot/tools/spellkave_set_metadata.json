@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_set_metadata",
 	"label": "Set Metadata",
-	"description": "Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.",
+	"description": "Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added (an added header included), rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.",
 	"parameters": {
 		"type": "object",
 		"properties": {
@@ -28,7 +28,7 @@
 						"properties": {
 							"kind": {
 								"type": "string",
-								"description": "Kind of the annotated target, e.g. 'place_node', 'place_edge' or 'place_graph'; the shared validator refuses a kind it does not admit."
+								"description": "Target kind, e.g. 'place_node', 'place_edge' or 'place_graph'."
 							},
 							"ref": {
 								"type": "string",
@@ -53,7 +53,7 @@
 			},
 			"audience": {
 				"type": "string",
-				"description": "Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience. In updates[], pass it on one update per namespace: a second is refused."
+				"description": "Registers the namespace if needed, e.g. 'public'; a registered one must be this bundle's with this audience. In updates[], once per namespace."
 			},
 			"description": {
 				"type": "string",
@@ -143,7 +143,7 @@
 									"properties": {
 										"kind": {
 											"type": "string",
-											"description": "Kind of the annotated target, e.g. 'place_node', 'place_edge' or 'place_graph'; the shared validator refuses a kind it does not admit."
+											"description": "Target kind, e.g. 'place_node', 'place_edge' or 'place_graph'."
 										},
 										"ref": {
 											"type": "string",
@@ -172,7 +172,7 @@
 								},
 								"audience": {
 									"type": "string",
-									"description": "Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience. In updates[], pass it on one update per namespace: a second is refused."
+									"description": "Registers the namespace if needed, e.g. 'public'; a registered one must be this bundle's with this audience. In updates[], once per namespace."
 								},
 								"description": {
 									"type": "string",
@@ -184,7 +184,7 @@
 					]
 				},
 				"minItems": 1,
-				"description": "Several updates, each shaped like one target/key/value update; nothing is saved unless every update is valid. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation. Top-level source, audience and description are ignored here; put them on the update."
+				"description": "Several updates, each shaped like one target/key/value update with its own source, audience and description. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation."
 			}
 		},
 		"additionalProperties": false

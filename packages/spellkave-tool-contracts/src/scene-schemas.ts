@@ -2,19 +2,27 @@ import { Type } from "typebox";
 import { declareTool } from "./declare-tool";
 export const RENDER_SCENE_TOOL = "spellkave_render_scene";
 export const STAGE_SCENE_TOOL = "spellkave_stage_scene";
+// What the texts below state is checked offline in
+// packages/spellkave-author-tools/src/__tests__/scene-render.test.ts,
+// scene-tools.test.ts and write-and-grant-text.test.ts.
 export const RENDER_SCENE_PARAMS = Type.Object(
 	{
-		package: Type.Record(Type.String(), Type.Unknown(), {
+		package: Type.Record(Type.String(), Type.Unknown({ description: "A package field." }), {
 			description:
-				"Resolved spellkave-scene/v1 data package; no executable templates or filesystem paths.",
+				"Exactly: format 'spellkave-scene/v1', id, version, bundle_id (owner of the run), blueprint_id, dependencies (bundle ids) and figures (key, entity_def_id, node_local_id, name, kind, default_count, max_count).",
 		}),
-		values: Type.Record(Type.String(), Type.Unknown(), {
-			description: "Data values: anchor_id, optional bearing_deg and counts.",
+		values: Type.Record(Type.String(), Type.Unknown({ description: "A value." }), {
+			description:
+				"anchor_id (a dependency place node), optional bearing_deg and counts per figure key, e.g. {\"anchor_id\": \"catalog/room/entry\", \"counts\": {\"targets\": 2}}.",
 		}),
-		setup_name: Type.String({ pattern: "^[a-z0-9][a-z0-9._-]{0,63}$" }),
+		setup_name: Type.String({
+			pattern: "^[a-z0-9][a-z0-9._-]{0,63}$",
+			description: "Name of this run, e.g. 'trial-b'; a name already used in the dependencies is refused.",
+		}),
 		dependencies: Type.Array(Type.String(), {
 			maxItems: 32,
-			description: "Resolved dependency TOML payloads for offline validation.",
+			description:
+				"TOML text of each bundle in package.dependencies, at most 1 MiB each, holding the blueprint, anchor and entity definitions.",
 		}),
 	},
 	{ additionalProperties: false },
@@ -23,7 +31,12 @@ export const RENDER_SCENE_PARAMS = Type.Object(
 declareTool({
 	name: "spellkave_render_scene",
 	label: "Render scene",
-	description: "Render a spellkave-scene/v1 data package, values and dependency TOML payloads into validated ordinary manifests and deterministic setup keys. Offline render never mutates or proves live admission. On a caller connection, preview pins a complete empty blueprint and the selected caller/world. Hosted calls accept payloads, never filesystem paths or executable packages.",
+	description:
+		"Turn a scene package (an empty blueprint place graph plus figure groups) into a plan for one run: a copy of the blueprint at an anchor node, then figures, keyed under '<bundle_id>/<setup_name>'. " +
+		"It validates both phases offline against the dependency TOML and writes nothing; an invalid field throws, naming it. " +
+		"On a live caller connection serving scene sources it also checks the world's blueprint is complete and empty and pins caller and world in plan.source_review; only such a plan can be staged. " +
+		"The answer is ok with plan. " +
+		"spellkave_docs doc=parameterized-scenes shows a package and the workflow.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -35,10 +48,13 @@ declareTool({
 
 export const STAGE_SCENE_PARAMS = Type.Object(
 	{
-		plan: Type.Record(Type.String(), Type.Unknown(), {
-			description: "Unmodified plan from a connected render_scene preview.",
+		plan: Type.Record(Type.String(), Type.Unknown({ description: "A plan field." }), {
+			description: "plan from spellkave_render_scene, unmodified.",
 		}),
-		expected_world_instance_id: Type.String({ minLength: 1 }),
+		expected_world_instance_id: Type.String({
+			minLength: 1,
+			description: "plan.source_review.world_instance_id.",
+		}),
 	},
 	{ additionalProperties: false },
 );
@@ -46,7 +62,11 @@ export const STAGE_SCENE_PARAMS = Type.Object(
 declareTool({
 	name: "spellkave_stage_scene",
 	label: "Stage scene",
-	description: "Explicitly stage an unmodified connected scene preview as the same caller in the expected world instance. Existing apply admission guards graph expansion and population; each phase reports committed, refused or unknown. Never retries an unknown result, resets a reused name or grants controller/deletion authority. Inspect the world before recovery; graph Despawn ejects occupants and leaves cleanup residuals.",
+	description:
+		"Create a rendered scene in the connected world at once, as you, in two applies, graph then population; a later failure does not undo the first. " +
+		"Pass a plan rendered on this connection, unmodified; an offline or changed plan or another world instance throws before sending, as does a connection without scene sources. " +
+		"The answer is a receipt: each phase 'committed', 'refused' or 'unknown', figures with entity ids when readable, cleanup guidance; ok only when both committed. " +
+		"Nothing is retried: after 'unknown' or a refusal inspect the world with spellkave_get, and render again under a new setup_name.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
