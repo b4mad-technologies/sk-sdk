@@ -79,8 +79,8 @@ the default.
   home and its re-export shim were retired with the `spellkave-srd` package).
   Queries, inspection, validation, and **mechanical one-row edits** belong to
   the `sk` CLI (`sk patch` ops). The CLI never grows behavior-chain
-  composition, and a new `author-*.ts` driver file must cite the surface-ownership decision
-  (a review rule, not a CI gate) — add data entries to an existing driver, or
+  composition, and a new `author-*.ts` driver file must justify why it is neither a data entry
+  nor a composition-layer shape (a review rule, not a CI gate) — add data entries to an existing driver, or
   a new shape to the composition layer, instead.
 
 ## Sources of truth — READ, never rely on memory
@@ -149,14 +149,10 @@ the default.
 - Live proof, never forgeable, oracle = deterministic non-recurrence.
 - Branch + PR; **never push main, never auto-merge**. English only (even if
   the operator writes German).
-- **Use the current repository contracts.** Track scope and handoffs in
-  Beads. In a repository checkout, read `docs/beads.md`,
-  `docs/development.md`, and `docs/testing.md`; kernel/K-rule changes also
-  follow `server/CLAUDE.md`, the governing ADRs, and the canon-warden gate.
-  When design artifacts are required, follow `openspec/README.md` in that
-  checkout. These are repository files, not addresses in the packaged docs
-  corpus. Operator approval remains required wherever the governing contract
-  or the current task requires it.
+- **Use the current repository contracts.** In a repository checkout, follow
+  that repository's own development and testing contracts; kernel/K-rule
+  changes also pass the canon-warden gate. Operator approval remains required
+  wherever the governing contract or the current task requires it.
 
 ## Prepare a named scene
 

@@ -71,8 +71,8 @@ pins.
 
 The world answers a caller whose bound actor holds `frontier.apply_manifest`.
 A caller without it gets no verdict. The genesis grant is one grant, not
-a seat class. The shipped PLAYER tools, DM
-tools, and `DmSeatPort` do not call the probe.
+a seat class. An elevated NPC seat kind grants nothing. The shipped PLAYER
+tools, DM tools, and `DmSeatPort` do not call the probe.
 
 ## Closed door
 

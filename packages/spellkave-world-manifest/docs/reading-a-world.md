@@ -66,8 +66,8 @@ The server checks generation and current extent admission at commit. Runtime
 changes can still race an optimistic comparison.
 
 Local installed CLI and migration evidence: the role-scoped proof (internal record, not in this repository).
-Hosted MCP transport and the complete exploration journey are proved
-separately. The publisher loft-chest example remains in
+Hosted MCP transport and the complete exploration journey are not covered by
+this evidence. The publisher loft-chest example remains in
 `sandbox/apply-loop/README.md`; its full dependency closure is broader than a
 regional read.
 

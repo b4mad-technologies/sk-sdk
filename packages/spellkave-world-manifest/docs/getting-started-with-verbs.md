@@ -644,7 +644,7 @@ the live stamp. It still needs placement admission. Claiming memory, changing
 the stamp or retracting that satellite additionally requires all target owners
 inside the writer's Bundle extents, with at least one owner (`042`). Listed
 state rows retain ordinary ownership checks. Do not restamp runtime state to
-make a scoped request pass; ownership comes from its actual cause.
+make a scoped request pass; separate runtime work assigns ownership at its actual cause.
 
 Aldwin has a publisher-authored Bundle binding over `kavemouth`. Its regional
 binding admits placed edits and its Bundle binding admits own-adventure

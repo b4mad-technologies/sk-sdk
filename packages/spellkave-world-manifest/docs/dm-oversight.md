@@ -82,7 +82,7 @@ natural key is `binding_id`. Binding explanation reports scope, merged
 capabilities, expiry and derived elevation. An ordinary connected caller sees
 its own identity mirrors; foreign identities are redacted. The publisher uses a detached HTTP SQL snapshot of raw tables for fuller
 identity inspection; ordinary views remain caller-scoped. This is explicit
-binding inspection; owned-actor selection is not built yet.
+binding inspection; hosted owned-actor selection remains transitional.
 
 ## Invariants worth knowing
 

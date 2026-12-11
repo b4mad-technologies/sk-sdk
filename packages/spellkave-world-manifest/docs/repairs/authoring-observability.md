@@ -62,7 +62,7 @@ hero. The island-suite test harness (`apps/world-walkthrough`'s
 `packages/world-explorer/src/endurance/manifest.ts`'s `partyObjectState(...)`
 calls — a second, hand-maintained list of hero-tracked state ids. A resource
 missing from that list reads as `UnknownField` for the party hero (an
-unknown read as predicate-false, never a default), so any affordance gated on
+unknown read evaluates to false in a predicate, never a default), so any affordance gated on
 `actor.stat("your/new_pool") < 1` never materializes for island-driven beats
 even though the canonical hero and `just validate` both look fine. Add the new
 `state_id` to both `manifest.ts`'s hero `partyObjectState` chain and its

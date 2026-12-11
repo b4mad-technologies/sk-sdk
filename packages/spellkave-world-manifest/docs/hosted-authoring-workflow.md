@@ -56,9 +56,9 @@ ordinary observation, attempt and refusal recovery.
 ## Evidence and limits
 
 The authority transport proof (internal record, not in this repository)
-records the transport cases on a disposable node with real caller HTTP and local stdio
+records presence-only HTTP and local stdio cases on a disposable node with real caller
 MCP, portable inputs and independent state assertions. Its named historical
-captures predate private baselines. The current transport cases
+captures predate private baselines. The current presence-only HTTP and local stdio cases
 require typed baseline refusal and unchanged publisher reconciliation and role
 inventories. The paused-revoke case owns its retained viewer binding through
 publisher setup, preserving its revocation assertions independently of payload

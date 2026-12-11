@@ -245,7 +245,7 @@ resource = "mech_burning_room/hp"
 [[autonomy_jobs]]
 anchor_place_node_id = "mech_burning_room/room"
 bundle_id = "mech_burning_room"
-description = "Burning room hazard pulse : damages every occupant of the room every 6s for 3 pulses, attributed to the fire entity, no cast involved."
+description = "Burning room hazard pulse: damages every occupant of the room every 6s for 3 pulses, attributed to the fire entity, no cast involved."
 dsl_function = "mech_burning_room/pulse"
 enabled = true
 fire_at_boundary = ""
@@ -273,7 +273,7 @@ for a legible demo, not a substrate limitation.
 `anchor_place_node_id` — the SAME mechanism the cast-based Cloudkill uses —
 so the pulse stays fixed on the room regardless of whether the (stationary)
 fire entity ever moves. `repeats_remaining = 3` is a fixture-authoring choice
-(small, for a short live demo); any finite value satisfies the bound.
+(small, for a short live demo); any finite value satisfies the bounded-repeats rule.
 
 ## Current authoring gaps
 

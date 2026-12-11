@@ -6,7 +6,7 @@ supported discovery while the hand-over story remains unexecuted. Public docs an
 caller-owned presence/payload tools are described in the supported
 [hosted workflow](./hosted-authoring-workflow.md).
 
-## Goal and remaining owners
+## Goal and remaining stories
 
 Named scene setup is implemented. The [scene guide](./parameterized-scenes.md) describes its
 preview, separate graph/population commits, partial receipts and cleanup limits.
@@ -15,7 +15,7 @@ verify installed CLI and real caller HTTP MCP on a disposable local node, includ
 source guards and reset. They do not certify a persistent hosted deployment,
 external client or unaided discovery.
 
-Atomic transfer of DM responsibility is not built yet. This reference supplies no successful captured interaction for that story.
+The hosted workflow for atomic transfer of DM responsibility has no successful capture yet; this reference supplies none.
 
 ## Available reference
 

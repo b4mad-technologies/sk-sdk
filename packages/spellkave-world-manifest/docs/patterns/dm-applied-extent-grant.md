@@ -4,7 +4,7 @@
 
 `dm-applied-extent-grant` — retained lookup name for the retired runtime delta
 pattern. Authored condition activation replaces that workaround
-(the no-grant-leaf decision stands).
+(no grant-specific consequence leaf is added).
 
 ## Problem
 

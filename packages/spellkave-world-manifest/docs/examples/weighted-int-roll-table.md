@@ -5,8 +5,8 @@ this shape for weighted draws (encounter severity, loot tiers, omen tables).
 
 **Do not** author a die as an identity-mapped uniform 1..N weight-1 int
 table — that is MF-VAL-317 Fatal. Author dice as DSL
-expressions (`1d8`, `d20`, `2d6 + 3`) or an
-`entity_definition_item_dsl_source` slot (`.source`).
+expressions (`1d8`, `d20`, `2d6 + 3`) or the `source` field of an
+`entity_definition_item_dsl_source` row.
 
 The complete manifest form is
 [`weighted-int-roll-table.toml`](./weighted-int-roll-table.toml).

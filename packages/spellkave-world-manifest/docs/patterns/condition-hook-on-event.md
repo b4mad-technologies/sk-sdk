@@ -92,7 +92,7 @@ damage.
 
 ## Proof
 
-- Kernel demos: other-caused HP loss removes the holder's condition via the template's
+- Kernel demos (not in this repository): other-caused HP loss removes the holder's condition via the template's
   `RemoveCondition`, a self-caused spend does not fire, a second
   concentrating creature is untouched; an authored A↔B hook cycle stops at depth 3 with the reducer still `ok`.
 - Authoring reference: `interaction-dsl-and-world-authoring.md` §"Reacting to

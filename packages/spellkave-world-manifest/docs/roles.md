@@ -199,7 +199,7 @@ authority is separate from the scripted runtime: Aldwin opens shared authored
 menus through its admitted DM presence, and the occurrence retains the
 directed trace that supplies its question and labels. Runtime creation and
 advancement perform finite acts; the interim prompt applyset route is retired.
-Runtime condition/actor ownership is supplied, and world-owned vessels
+Runtime condition/actor ownership is separate runtime work; world-owned vessels
 retain that state when their adventure bundle is reapplied.
 
 ## Explain the authored vocabulary
@@ -233,7 +233,7 @@ descriptions are omitted. Empty subjects fail `MF-VAL-370` and the commit path
 independently forbids empty stored subjects (the world API).
 Read elevation and transient NPC claims alone disclose no binding row
 (live regression: `role-bindings-and-presence.live.test.ts`). Explicit binding
-inspection is supported; owned-actor selection is not built yet.
+inspection is transitional; hosted owned-actor selection remains transitional.
 Capability answers list the roles containing it and the authored templates
 and actions requiring it. Extent-kind answers retain the authored resolution
 shape. Unknown ids exit `2` and offer the nearest authored IDs by prefix.
@@ -291,7 +291,7 @@ Rollout uses two publishes: first publish this schema-compatible module with
 the binding table and defaulted runtime hints while the publisher/genesis grant
 lane remains open. Apply core roles and migrated binding bundles as publisher
 on every catalog world. The second publish, after hosted migration, closes
-the bare-grant lane after that migration. Publishing alone does not backfill
+the bare-grant lane. Publishing alone does not backfill
 bindings. Preserve authored configuration and realised authority on rollback;
 an older module needs an explicit compatible migration. Legacy queued applies
 without a recorded sender/verdict fail closed and need resubmission; authors
