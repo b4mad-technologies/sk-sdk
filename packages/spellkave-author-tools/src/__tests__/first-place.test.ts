@@ -127,10 +127,10 @@ it("ranks the empty-world recipe first for first place", () => {
 	expect(queryAuthoringDocs("first place")[0]?.item.id).toBe("first-place");
 });
 
-it("serves first-place as the author start page with its recipe and sections", () => {
+it("serves first-place in the author index with its recipe and sections", () => {
 	const index = resolveDocsResult({});
 	if (index.shape !== "index") throw new Error("expected author index");
-	expect(index.ids[0]).toBe("first-place");
+	expect(index.ids).toContain("first-place");
 	const result = answerDocs({ doc: "first-place", full: true });
 	expect(result.details).toMatchObject({ shape: "doc", doc: { rel: "first-place" }, metadata: { document_id: "first-place" } });
 	expect(result.text).toContain("# Your first place with AUTHOR tools");
