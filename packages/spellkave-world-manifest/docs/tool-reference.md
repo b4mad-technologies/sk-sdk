@@ -232,7 +232,7 @@ Result:
       "summary": "Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI.",
 ```
 
-Result shortened: the first 3,992 of 83,192 characters are shown.
+Result shortened: the first 3,992 of 83,127 characters are shown.
 
 ## `spellkave_query`
 

@@ -118,7 +118,7 @@ part of this corpus — see
 | [`fixture-correctness`](./fixture-correctness.md) | The single source of truth for authoring a world-fixtures bundle correctly — every enforcer points here. |
 | [`interaction-dsl-and-world-authoring`](./interaction-dsl-and-world-authoring.md) | The broader interaction model: entities, containment, affordances, niches, outcomes, conditions, target refs. |
 | [`manifest-format`](./manifest-format.md) | Generated TOML row/field reference for every manifest row kind, derived from the Rust schema crate. |
-| [`osm-mapping`](./osm-mapping.md) | What to author (origin cell, sheet positions, portal edges, floors, extents, map layers) for a place to appear on the OSM-native world map, and the tags external OSM tools see (ADR-0123). |
+| [`osm-mapping`](./osm-mapping.md) | What to author (origin cell, sheet positions, portal edges, floors, extents, map layers) for a place to appear on the OSM-native world map, and the tags external OSM tools see. |
 | [`privileges`](./privileges.md) | Every authority gate compiled into the server: named capabilities, operator identity, and elevation grants. |
 
 ### Troubleshooting
@@ -137,7 +137,7 @@ part of this corpus — see
 | [`empty-predicate-source`](./repairs/empty-predicate-source.md) | **Gotcha — predicate_bool is not a decorative default; it is the literal |
 | [`equip-item-target-ref`](./repairs/equip-item-target-ref.md) | **Gotcha — entity:<id> vs item:<id> target refs resolve through DIFFERENT |
 | [`grid-anchor-forfeits-kill-zone`](./repairs/grid-anchor-forfeits-kill-zone.md) | An actor's combat_grid_blueprint seat is normally snapped from its authored |
-| [`has-item-dead-in-manipulate`](./repairs/has-item-dead-in-manipulate.md) | **This gotcha no longer applies.** Since bead sk-vjh.7, |
+| [`has-item-dead-in-manipulate`](./repairs/has-item-dead-in-manipulate.md) | **This gotcha no longer applies.** |
 | [`hosted-world-observability`](./repairs/hosted-world-observability.md) | A hosted world's NPC cycles and tool outcomes are visible to the world |
 | [`join-session-global-scope`](./repairs/join-session-global-scope.md) | A JoinSession { participant_ref: "Actor" } frame-write (mid-combat |
 | [`leave-session-relocates`](./repairs/leave-session-relocates.md) | Skip a body without removing it via turn_eligibility_pred; LeaveSession relocates the leaver |

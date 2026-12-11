@@ -394,4 +394,29 @@ describe("authoring corpus single-source guards", () => {
 			.map((doc) => doc.id);
 		expect(bad, `private source paths in: ${bad.join(", ")}`).toEqual([]);
 	});
+
+	it("packaged docs name no tracker or design-history reference", () => {
+		// Readers cannot open the tracker, the decision records or the design ledger.
+		const forbidden = [
+			/\bADR-\d+/, // decision-record id
+			/\bsk-(?!sdk(?![\w-]))[a-z0-9]{3,4}(?:\.\d+)*(?![\w-])/, // work-item id
+			/(?:^|[\s(\[,;])#\d{2,5}(?![\w-])/m, // issue or pull-request number
+			/ledger\/designs\//, // design-ledger path
+		];
+		// Synced byte for byte from the public language repository; edited there.
+		const synced = new Set(["dsl-grammar", "manifest-format"]);
+		const bad = listAuthoringDocs()
+			.filter((doc) => !synced.has(doc.id))
+			.filter((doc) => {
+				// Historical captures quote immutable responses; check their prose only.
+				const body =
+					doc.publication?.content_status === "historical"
+						? doc.body.replace(/```[^\n]*\n[\s\S]*?\n```/g, "")
+						: doc.body;
+				const texts = [doc.title, doc.summary, body, doc.walkthrough ?? "", doc.toml ?? ""];
+				return forbidden.some((re) => texts.some((text) => re.test(text)));
+			})
+			.map((doc) => doc.id);
+		expect(bad, `tracker references in: ${bad.join(", ")}`).toEqual([]);
+	});
 });
