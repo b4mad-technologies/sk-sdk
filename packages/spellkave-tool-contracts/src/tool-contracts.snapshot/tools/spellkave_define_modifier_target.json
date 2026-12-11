@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_modifier_target",
 	"label": "Define Modifier Target (verb)",
-	"description": "Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.",
+	"description": "Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -50,7 +50,7 @@
 						"const": "Actor"
 					}
 				],
-				"description": "Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate explains the choice."
+				"description": "Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate shows a 'Target' axis and a target without one; it has no 'Actor' example."
 			}
 		},
 		"additionalProperties": false

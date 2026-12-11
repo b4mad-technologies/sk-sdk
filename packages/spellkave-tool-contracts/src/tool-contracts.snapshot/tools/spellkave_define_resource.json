@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_resource",
 	"label": "Define Resource (verb PoC)",
-	"description": "Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.",
+	"description": "Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -32,7 +32,7 @@
 			},
 			"initial_value": {
 				"type": "integer",
-				"description": "Starting value stored on the definition, e.g. 30 for a pool that starts full; omit to store none."
+				"description": "Starting value stored on the definition, e.g. 30; omit to store none. It seeds no instance: spellkave_place `resources` or spellkave_define_entity_type `initial_states` sets one."
 			},
 			"recovery_rule": {
 				"anyOf": [
@@ -53,7 +53,7 @@
 						"const": "short_rest_partial_long_rest_full"
 					}
 				],
-				"description": "Recovery rule stored on the row, default 'none'. spellkave_docs doc=patterns/rest-boundary-resource-refill shows how a rest refills a pool."
+				"description": "Recovery rule stored on the row, default 'none'. spellkave_docs doc=patterns/rest-boundary-resource-refill says the rule refills nothing and shows how a rest does."
 			},
 			"value_kind": {
 				"type": "string",
@@ -68,7 +68,7 @@
 				"items": {
 					"type": "string"
 				},
-				"description": "One tag row per tag, e.g. 'aoe_blast.pool', namespaced by the bundle id. Without a target, a tag outside that namespace blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it has no '.'."
+				"description": "One tag row per tag, stored as given, e.g. 'aoe_blast.pool'. Without a target, a tag whose namespace the bundle header does not declare blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it has no '.'; headers these tools add declare the bundle id, spellkave_define_bundle's declare none."
 			}
 		},
 		"additionalProperties": false

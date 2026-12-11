@@ -52,7 +52,7 @@
 					"const": "Actor"
 				}
 			],
-			"description": "Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate explains the choice.",
+			"description": "Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate shows a 'Target' axis and a target without one; it has no 'Actor' example.",
 			"x-source": "derived"
 		}
 	},

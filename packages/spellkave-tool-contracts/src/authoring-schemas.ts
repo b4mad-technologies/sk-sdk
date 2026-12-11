@@ -1650,14 +1650,23 @@ declareTool({
 // packages/spellkave-author-tools/src/__tests__/action-chain-text.test.ts,
 // rule-definition-text.test.ts or the host's authoring-verbs tests.
 /** Last two sentences of a description whose tool saves despite warnings: where rows go, what a successful answer names. */
-const chainWriteTail = (ids: string): string =>
+const chainWriteTail = (ids: string, countNote = ""): string =>
 	"Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer " +
-	`names ${ids} and counts the rows in \`rows_added\` (\`rows_replaced\` when above zero). ` +
+	`names ${ids} and counts the rows in \`rows_added\` (\`rows_replaced\` when above zero)${countNote}. ` +
 	"`diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the " +
 	"save, and spellkave_apply_manifest_delta applies the rows.";
+/** Where the tag namespaces MF-VAL-298 checks come from. */
+const TAG_NAMESPACE_SOURCE_TEXT =
+	"headers these tools add declare the bundle id, spellkave_define_bundle's declare none";
 const CHAIN_TAGS_TEXT =
-	"One tag row per tag, stored as given, e.g. 'aoe_blast.trap' with the bundle id as namespace; a tag " +
-	"without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.";
+	"One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header " +
+	"does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; " +
+	`${TAG_NAMESPACE_SOURCE_TEXT}.`;
+/** chainWriteTail's count note for the rule-definition tools: the header a first write adds. */
+const RULE_COUNT_NOTE = ", a header it adds for a new bundle included (spellkave_define_bundle)";
+/** A reference validation looks up in the scratch workspace only, even with an active target. */
+const scratchOnlyRefText = (row: string, code: string): string =>
+	`Validation looks for the ${row} in the scratch workspace only, not in the active target (${code}).`;
 const CHAIN_ROW_DESCRIPTION_TEXT = "Free-text description stored on the row.";
 /** `id` of a rule-definition tool that writes '<bundle>/<id>'. */
 const localIdText = (what: string, id: string): string =>
@@ -1683,7 +1692,9 @@ export const DEFINE_RESOURCE_PARAMS = Type.Object({
 	}),
 	initial_value: Type.Optional(
 		Type.Integer({
-			description: "Starting value stored on the definition, e.g. 30 for a pool that starts full; omit to store none.",
+			description:
+				"Starting value stored on the definition, e.g. 30; omit to store none. It seeds no instance: " +
+				"spellkave_place `resources` or spellkave_define_entity_type `initial_states` sets one.",
 		}),
 	),
 	recovery_rule: Type.Optional(
@@ -1697,7 +1708,7 @@ export const DEFINE_RESOURCE_PARAMS = Type.Object({
 			{
 				description:
 					"Recovery rule stored on the row, default 'none'. spellkave_docs " +
-					"doc=patterns/rest-boundary-resource-refill shows how a rest refills a pool.",
+					"doc=patterns/rest-boundary-resource-refill says the rule refills nothing and shows how a rest does.",
 			},
 		),
 	),
@@ -1708,8 +1719,9 @@ export const DEFINE_RESOURCE_PARAMS = Type.Object({
 	tags: Type.Optional(
 		Type.Array(Type.String(), {
 			description:
-				"One tag row per tag, e.g. 'aoe_blast.pool', namespaced by the bundle id. Without a target, a tag " +
-				"outside that namespace blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it has no '.'.",
+				"One tag row per tag, stored as given, e.g. 'aoe_blast.pool'. Without a target, a tag whose namespace " +
+				"the bundle header does not declare blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it " +
+				`has no '.'; ${TAG_NAMESPACE_SOURCE_TEXT}.`,
 		}),
 	),
 }, { additionalProperties: false });
@@ -1722,8 +1734,9 @@ declareTool({
 		"points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or " +
 		"spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is " +
 		"created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the " +
-		"row and all its tags. Rows go to the scratch workspace; a successful answer names " +
-		"`resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Without " +
+		"row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a " +
+		"successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` " +
+		`when above zero)${RULE_COUNT_NOTE}. Without ` +
 		"a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; " +
 		"spellkave_apply_manifest_delta applies the rows.",
 	executionMode: "sequential",
@@ -1742,7 +1755,7 @@ export const COST_PARAMS = Type.Object({
 	pool: Type.String({
 		description:
 			"Resource spent, e.g. a spell-slot pool. If it does not exist yet, the call creates it in the scratch " +
-			"workspace as an integer resource from 0 to 100, starting at 100, recovered on a long rest.",
+			"workspace as an integer resource from 0 to 100 with initial_value 100 and recovery_rule 'long_rest'.",
 	}),
 	amount: Type.Integer({ minimum: 1, description: "Amount spent per use." }),
 }, {
@@ -2281,7 +2294,7 @@ export const INITIAL_EQUIPMENT_PARAMS = Type.Object({
 	equipped_entity_def_id: Type.String({
 		description:
 			"Entity definition of the equipped item, e.g. 'aoe_blast/item/sword'; validation refuses one it cannot " +
-			"find (MF-VAL-359). Its `slot_compatibility_predicate` must admit `slot_id`.",
+			"find (MF-VAL-359). Its `slot_compatibility_predicate` must admit `slot_id` (MF-VAL-315).",
 	}),
 	slot_id: Type.String({
 		description:
@@ -2377,7 +2390,7 @@ declareTool({
 		"spellkave_place places instances of the type, and spellkave_define_behavior's Spawn effect needs it to " +
 		"exist. Calling again with the same `bundle` and `id` replaces the row, its tags and all its starting " +
 		"rows. " +
-		chainWriteTail("`entity_def_id`"),
+		chainWriteTail("`entity_def_id`", RULE_COUNT_NOTE),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2410,8 +2423,10 @@ export const DEFINE_ROLL_TABLE_PARAMS = Type.Object({
 	),
 	result_kind: Type.String({
 		description:
-			"Kind of every `result_ref`, e.g. 'int'. Validation refuses an 'int' entry that is not a whole number " +
-			"and an 'outcome_graph' entry that names no outcome template (MF-VAL-210); other kinds are not checked.",
+			"Kind of every `result_ref`, stored on the table, e.g. 'int'. Validation refuses an 'int' entry that is " +
+			"not a whole number and an 'outcome_graph' entry that names no outcome template (MF-VAL-210); 'text' is " +
+			"not checked. The DSL's roll_table('<id>') draws only from an 'int' table. " +
+			scratchOnlyRefText("outcome template", "MF-VAL-210"),
 	}),
 	description: Type.Optional(Type.String({ description: CHAIN_ROW_DESCRIPTION_TEXT })),
 	tags: Type.Optional(Type.Array(Type.String(), { description: CHAIN_TAGS_TEXT })),
@@ -2427,10 +2442,11 @@ declareTool({
 	label: "Define Roll Table (verb)",
 	description:
 		"Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each " +
-		"entry; spellkave_docs doc=patterns/loot-table-drop shows a table in use. An empty `entries` is refused " +
-		"before anything is written. Calling again with the same `bundle` and `id` replaces the table, all its " +
-		"entries and all their tags. " +
-		chainWriteTail("`roll_table_id`"),
+		"entry; it draws nothing. spellkave_docs doc=weighted-int-roll-table shows a weighted 'int' " +
+		"table and its DSL draw; doc=patterns/loot-table-drop maps drawn numbers to items in the host, which " +
+		"it says is not wired yet. An empty `entries` is refused before anything is written. Calling again with " +
+		"the same `bundle` and `id` replaces the table, all its entries and all their tags. " +
+		chainWriteTail("`roll_table_id`", RULE_COUNT_NOTE),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2479,7 +2495,7 @@ export const REMOVE_POLICY_PARAMS = Type.Object({
 	additionalProperties: false,
 	description:
 		"Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that " +
-		"leaves it out keeps the row in the scratch workspace.",
+		"leaves it out keeps the row but resets `remove_time_policy` to its default, so pass it on every call.",
 });
 
 export const STACKING_PARAMS = Type.Object({
@@ -2499,7 +2515,7 @@ export const STACKING_PARAMS = Type.Object({
 	additionalProperties: false,
 	description:
 		"Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that " +
-		"leaves it out keeps the row in the scratch workspace.",
+		"leaves it out keeps the row but resets `stacking_rule` to its default, so pass it on every call.",
 });
 
 export const DEFINE_MODIFIER_TARGET_PARAMS = Type.Object({
@@ -2522,7 +2538,7 @@ export const DEFINE_MODIFIER_TARGET_PARAMS = Type.Object({
 		Type.Union([Type.Literal("Target"), Type.Literal("Actor")], {
 			description:
 				"Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate " +
-				"explains the choice.",
+				"shows a 'Target' axis and a target without one; it has no 'Actor' example.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -2537,7 +2553,7 @@ declareTool({
 		"workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its " +
 		"target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a " +
 		"`roll_axis` left out is removed. " +
-		chainWriteTail("`target_id`"),
+		chainWriteTail("`target_id`", RULE_COUNT_NOTE),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2552,7 +2568,9 @@ declareTool({
 
 export const MODIFIER_PARAMS = Type.Object({
 	id: Type.String({
-		description: "Local part of the template id: the call writes '<bundle>/<id>', e.g. 'blinded/attack_penalty'.",
+		description:
+			"Local part of the template id: the call writes '<bundle>/<id>', e.g. 'blinded/attack_penalty'. The id " +
+			"is per bundle, not per condition: another condition's modifier with the same id replaces this one.",
 	}),
 	display_name: Type.Optional(
 		Type.String({ description: titleCaseNameText("template", "blinded/attack_penalty", "Blinded Attack Penalty") }),
@@ -2670,7 +2688,7 @@ export const DEFINE_CONDITION_PARAMS = Type.Object({
 			description:
 				"Modifier template the condition names, default ''. Omit it with exactly one `modifiers` entry, which " +
 				"it then names; with several, set it or the call is refused. Validation refuses an id it cannot find " +
-				"(MF-VAL-101).",
+				"(MF-VAL-101) and looks for it in the scratch workspace only, not in the active target.",
 		}),
 	),
 	modifiers: Type.Optional(
@@ -2685,12 +2703,12 @@ declareTool({
 	label: "Define Condition (verb)",
 	description:
 		"Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier " +
-		"templates, remove policy and stacking rule it uses. Write it before spellkave_define_behavior's " +
-		"ApplyStatus or RemoveCondition effect or an entity type's `initial_conditions` names it, and write a " +
+		"templates, remove policy and stacking rule it uses. Write it before anything names it, such as " +
+		"spellkave_define_behavior's ApplyStatus effect or an entity type's `initial_conditions`, and write a " +
 		"modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same " +
 		"`bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule " +
 		"are replaced by their own ids, and those a call leaves out stay in the scratch workspace. " +
-		chainWriteTail("`condition_definition_id`"),
+		chainWriteTail("`condition_definition_id`", RULE_COUNT_NOTE),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2785,9 +2803,9 @@ declareTool({
 		"Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place " +
 		"nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose " +
 		"id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with " +
-		"spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and all " +
-		"its attachments. " +
-		chainWriteTail("`niche_id`"),
+		"spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every " +
+		"attachment with this niche id, those written with spellkave_write_rows included. " +
+		chainWriteTail("`niche_id`", RULE_COUNT_NOTE),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -3222,8 +3240,8 @@ export const DEFINE_SESSION_PARAMS = Type.Object({
 		Type.Integer({
 			minimum: 0,
 			description:
-				"Round duration in milliseconds, e.g. 6000; default 0. spellkave_docs doc=long-running-actions shows " +
-				"a timed session.",
+				"Round duration in milliseconds stored on the row, e.g. 6000; default 0. spellkave_docs " +
+				"doc=running-an-authored-act says combat turns advance by an end-of-turn call, not by this value.",
 		}),
 	),
 	termination_pred: Type.Optional(
@@ -3255,8 +3273,10 @@ export const DEFINE_SESSION_PARAMS = Type.Object({
 	turn_scheduler_id: Type.Optional(
 		Type.String({
 			description:
-				"Turn scheduler id, e.g. 'aoe_blast/initiative'; default '' for none. Validation refuses an id with no " +
-				"turn_scheduler row (MF-VAL-241); write one with spellkave_write_rows, kind 'turn_scheduler'.",
+				"Turn scheduler id, e.g. 'aoe_blast/initiative'; default '' for none, which spellkave_docs " +
+				"doc=long-running-actions keeps for clock-only sessions, not combat. Validation refuses an id with no " +
+				"turn_scheduler row (MF-VAL-241); write one with spellkave_write_rows, kind 'turn_scheduler'. " +
+				scratchOnlyRefText("turn_scheduler row", "MF-VAL-241"),
 		}),
 	),
 	auto_join_on_targeting: Type.Optional(
@@ -3284,13 +3304,14 @@ declareTool({
 	name: "spellkave_define_session",
 	label: "Define Session (verb)",
 	description:
-		"Write one session definition '<bundle>/<id>', the `session_def_id` that spellkave_define_action and " +
-		"spellkave_define_action_verb require for an action whose `cost_time_ms` is above 5000 (MF-VAL-395). " +
-		"spellkave_docs doc=long-running-actions explains how its predicates and round duration shape such a " +
-		"session. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred`; the " +
-		"other fields are stored as given. Calling again with the same `bundle` and `id` replaces the row, so a " +
-		"field left out returns to its default. " +
-		chainWriteTail("`session_def_id`"),
+		"Write one session definition '<bundle>/<id>'. An action whose `cost_time_ms` is above 5000 needs one " +
+		"as its `session_def_id` in spellkave_define_action or spellkave_define_action_verb (MF-VAL-395); " +
+		"spellkave_docs doc=long-running-actions explains that session and its busy policy. A session such as a " +
+		"combat encounter with rounds is opened on its own: the DM tool spellkave_session_open opens one by " +
+		"`session_def_id`, and doc=running-an-authored-act shows one opened with participants. Validation checks " +
+		"`turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred` and no other field. Calling again " +
+		"with the same `bundle` and `id` replaces the row, so a field left out returns to its default. " +
+		chainWriteTail("`session_def_id`", RULE_COUNT_NOTE),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -3604,7 +3625,7 @@ export const WRITE_ROWS_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_write_rows",
 	label: "Write Rows (generic escape hatch)",
-	description: "The generic long-tail authoring verb (#1968): write one or more rows of ANY Manifest row kind not covered by the narrower verbs — kernel/substrate content (extent kinds, conditions, modifiers, niches, roll tables, action-economy scheduling, metadata namespaces, ...) has no narrative-authoring shape a spell/place/spawn verb was ever meant to fit. `kind` is validated against the ACTUAL schema surface at call time (never a hand-maintained list) — an unsupported kind fails loudly naming the valid set. Rows are merged into the scratch bundle and re-validated whole (merge → validate → persist-only-if-clean, the SAME safety net every other write verb uses) — never a partial/poisoned write. #1968 workspace idempotency: when `kind` has its OWN single-column natural key (`ROW_KIND_NATURAL_KEY` — the same table `commit.rs`'s ADR-0085 upsert/collision discipline is keyed against, e.g. entity_def_id/action_id/capability_id/roll_table_id/...), a row whose key already exists in the workspace REPLACES it instead of duplicating (closing MF-VAL-272 on a re-run). ADR-0146 (sk-jay0.7.174.30) extended the same upsert discipline to kinds with a WIDER ordered composite identity (`ROW_KIND_STORAGE_KEY` — junction/satellite rows such as `*_tag`, `entity_definition_initial_*`, `roll_table_entry_tag`, `spatial_niche_attachments`, `actor_capabilities`, `object_state`, `entity_containment`, `metadata_attachments`, and more): a row whose FULL key tuple already matches an existing row REPLACES it; a row that omits any of that kind's key fields can only ever append, never accidentally collide with an unrelated row that also omits the same field. The one kind absent from BOTH key tables is `consequence_frame_writes` — a Class-β 'set-level' kind (design.md D3) whose identity is the WHOLE ordered list per `template_id`, not a per-row key — so it stays APPEND-ONLY through THIS verb; author it via spellkave_define_behavior/spellkave_define_action_verb's own consequence-authoring path instead, which replaces the set wholesale. For a WHOLESALE reseed of a satellite set (not just avoiding a duplicate), the parent folding verb remains the better tool even though the composite-key upsert now prevents duplicates here too: DEFINITION-level `*_tag` (e.g. entity_definition_tag, resource_definition_tag, condition_definition_tag) via spellkave_define_entity_type/_resource/_condition/_niche/_capability's own `tags` param; INSTANCE-level entity_tag AND object_state via spellkave_place's own `tags`/`resources` params (sk-9ll.7 — the parent verb here IS the placement verb, not a `define_*` verb). `turn_scheduler` and `combat_grid_blueprints` are DOCUMENTED-INTENTIONAL raw kinds (sk-9ll.4): each is a narrow one-off definition row with its own natural key (upserted here like any other kind), and spellkave_define_session's own FK columns (`turn_scheduler_id`, `combat_grid_blueprint_id`) deliberately never create or ref-check them — that verb's cross-row validation happens at validate/apply, not at authoring time — so this escape hatch is the sole author-facing path for either row kind today; no narrower verb is planned.",
+	description: "The generic long-tail authoring verb (#1968): write one or more rows of ANY Manifest row kind not covered by the narrower verbs — kernel/substrate content (extent kinds, action-economy scheduling, metadata namespaces, ...; conditions with their modifiers, niches and roll tables have spellkave_define_condition, _niche and _roll_table) has no narrative-authoring shape a spell/place/spawn verb was ever meant to fit. `kind` is validated against the ACTUAL schema surface at call time (never a hand-maintained list) — an unsupported kind fails loudly naming the valid set. Rows are merged into the scratch bundle and re-validated whole (merge → validate → persist-only-if-clean, the SAME safety net every other write verb uses) — never a partial/poisoned write. #1968 workspace idempotency: when `kind` has its OWN single-column natural key (`ROW_KIND_NATURAL_KEY` — the same table `commit.rs`'s ADR-0085 upsert/collision discipline is keyed against, e.g. entity_def_id/action_id/capability_id/roll_table_id/...), a row whose key already exists in the workspace REPLACES it instead of duplicating (closing MF-VAL-272 on a re-run). ADR-0146 (sk-jay0.7.174.30) extended the same upsert discipline to kinds with a WIDER ordered composite identity (`ROW_KIND_STORAGE_KEY` — junction/satellite rows such as `*_tag`, `entity_definition_initial_*`, `roll_table_entry_tag`, `spatial_niche_attachments`, `actor_capabilities`, `object_state`, `entity_containment`, `metadata_attachments`, and more): a row whose FULL key tuple already matches an existing row REPLACES it; a row that omits any of that kind's key fields can only ever append, never accidentally collide with an unrelated row that also omits the same field. The one kind absent from BOTH key tables is `consequence_frame_writes` — a Class-β 'set-level' kind (design.md D3) whose identity is the WHOLE ordered list per `template_id`, not a per-row key — so it stays APPEND-ONLY through THIS verb; author it via spellkave_define_behavior/spellkave_define_action_verb's own consequence-authoring path instead, which replaces the set wholesale. For a WHOLESALE reseed of a satellite set (not just avoiding a duplicate), the parent folding verb remains the better tool even though the composite-key upsert now prevents duplicates here too: DEFINITION-level `*_tag` (e.g. entity_definition_tag, resource_definition_tag, condition_definition_tag) via spellkave_define_entity_type/_resource/_condition/_niche/_capability's own `tags` param; INSTANCE-level entity_tag AND object_state via spellkave_place's own `tags`/`resources` params (sk-9ll.7 — the parent verb here IS the placement verb, not a `define_*` verb). `turn_scheduler` and `combat_grid_blueprints` are DOCUMENTED-INTENTIONAL raw kinds (sk-9ll.4): each is a narrow one-off definition row with its own natural key (upserted here like any other kind), and spellkave_define_session's own FK columns (`turn_scheduler_id`, `combat_grid_blueprint_id`) deliberately never create or ref-check them — that verb's cross-row validation happens at validate/apply, not at authoring time — so this escape hatch is the sole author-facing path for either row kind today; no narrower verb is planned.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -3833,7 +3854,9 @@ export const DEFINE_TRACE_KIND_PLACE_PARAMS = Type.Object({
 	node: Type.String({
 		description:
 			"Place node id, e.g. 'aoe_blast/arena/center'; validation refuses one it cannot find (MF-VAL-101), so " +
-			"write the node first with spellkave_author_place.",
+			"write the node first with spellkave_author_place. It looks in the scratch workspace and, with a local " +
+			"target, at that target's nodes of the bundles the scratch workspace holds; a node only in a live " +
+			"target is refused.",
 	}),
 }, { additionalProperties: false });
 
@@ -3860,7 +3883,8 @@ export const DEFINE_TRACE_KIND_PARAMS = Type.Object({
 			minimum: 0,
 			description:
 				"Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs " +
-				"doc=patterns/trace-perceptibility-window explains what omitted, 0 and larger values mean.",
+				"doc=patterns/trace-perceptibility-window says omitted makes a standing mark later arrivals find, 0 " +
+				"an event and a larger value a fading trace.",
 		}),
 	),
 	places: Type.Optional(
@@ -3879,7 +3903,7 @@ declareTool({
 		"one to record where traces of the kind may attach, their payload schema and how long they can be " +
 		"perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces " +
 		"row of that kind. " +
-		chainWriteTail("`kind_id`"),
+		chainWriteTail("`kind_id`", RULE_COUNT_NOTE),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {

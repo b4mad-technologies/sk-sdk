@@ -24,7 +24,7 @@
 		"round_duration_ms": {
 			"type": "integer",
 			"minimum": 0,
-			"description": "Round duration in milliseconds, e.g. 6000; default 0. spellkave_docs doc=long-running-actions shows a timed session.",
+			"description": "Round duration in milliseconds stored on the row, e.g. 6000; default 0. spellkave_docs doc=running-an-authored-act says combat turns advance by an end-of-turn call, not by this value.",
 			"x-source": "derived"
 		},
 		"termination_pred": {
@@ -79,7 +79,7 @@
 		},
 		"turn_scheduler_id": {
 			"type": "string",
-			"description": "Turn scheduler id, e.g. 'aoe_blast/initiative'; default '' for none. Validation refuses an id with no turn_scheduler row (MF-VAL-241); write one with spellkave_write_rows, kind 'turn_scheduler'.",
+			"description": "Turn scheduler id, e.g. 'aoe_blast/initiative'; default '' for none, which spellkave_docs doc=long-running-actions keeps for clock-only sessions, not combat. Validation refuses an id with no turn_scheduler row (MF-VAL-241); write one with spellkave_write_rows, kind 'turn_scheduler'. Validation looks for the turn_scheduler row in the scratch workspace only, not in the active target (MF-VAL-241).",
 			"x-source": "derived"
 		},
 		"auto_join_on_targeting": {

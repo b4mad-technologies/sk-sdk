@@ -34,7 +34,7 @@
 		"perceptible_for_ticks": {
 			"type": "integer",
 			"minimum": 0,
-			"description": "Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window explains what omitted, 0 and larger values mean.",
+			"description": "Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window says omitted makes a standing mark later arrivals find, 0 an event and a larger value a fading trace.",
 			"x-source": "derived"
 		},
 		"places": {
@@ -47,7 +47,7 @@
 				"properties": {
 					"node": {
 						"type": "string",
-						"description": "Place node id, e.g. 'aoe_blast/arena/center'; validation refuses one it cannot find (MF-VAL-101), so write the node first with spellkave_author_place.",
+						"description": "Place node id, e.g. 'aoe_blast/arena/center'; validation refuses one it cannot find (MF-VAL-101), so write the node first with spellkave_author_place. It looks in the scratch workspace and, with a local target, at that target's nodes of the bundles the scratch workspace holds; a node only in a live target is refused.",
 						"x-source": "derived"
 					}
 				},
