@@ -6,6 +6,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
 import { checkServedPage, type DocsPageRecord, parseDocsPage } from "../src/docs-front-matter.ts";
+import { maintainerRecordPages } from "../../../scripts/lib/docs-maintainer-records.ts";
 import { TEST_BACKED_DOCS } from "../src/docs-verification.ts";
 
 export {
@@ -26,10 +27,9 @@ const SDK_EXTRA_PAGES: ReadonlyMap<string, string> = new Map([
 	["docs/guides/run-and-test/cli-workflows.md", "cli/workflows"],
 	["docs/guides/player-and-npc/persona-routes.md", "personas/access"],
 	["docs/guides/player-and-npc/player-loop.md", "player/workflows"],
-	["docs/maintainers/installed-cli-evidence.md", "evidence/auth-56-installed-cli"],
 ]);
 /** Files in the page folders that are not index pages. */
-const NOT_PAGES = new Set([`${SDK_DOCS_DIR}/authority-surface-matrix.md`]);
+const NOT_PAGES = new Set([`${SDK_DOCS_DIR}/authority-surface-matrix.md`, ...maintainerRecordPages]);
 
 /**
  * A page's id: its path under the page folder without `.md`, except that

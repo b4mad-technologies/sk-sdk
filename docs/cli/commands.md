@@ -30,7 +30,6 @@ help supplies product knowledge and does not confer world authority.
 - [Choose output and read exit codes](output.md)
 - [Command and flag reference](../reference/cli/commands.md) is generated from current help.
 - [Installed CLI workflows](../guides/run-and-test/cli-workflows.md) shows the authoring loop.
-- [Installed-candidate evidence](../maintainers/installed-cli-evidence.md) records a historical tested artifact.
 
 ## What `sk` is for
 

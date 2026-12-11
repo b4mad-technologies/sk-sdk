@@ -19,7 +19,6 @@ For contributors who build, test, package, and review the Spellkave SDK workspac
 - [Writing tool descriptions](tool-descriptions.md)
 - [Author reference audit](author-validation-references.md)
 - [Contract compatibility](contract-compatibility.md)
-- [Installed CLI evidence](installed-cli-evidence.md)
 - [CLI session ownership](cli-session-ownership.md)
 - [Session map export](session-map-export.md)
 - [Player-scoped map design](player-scoped-map-view.md)

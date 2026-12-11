@@ -43,8 +43,6 @@ describe("unverified corpus publication", () => {
 	});
 	it.each([
 		["hosted-authoring-guidance", "planned"],
-		["evidence/auth-56-hosted-mcp", "historical"],
-		["evidence/auth-56-hosted-mcp-transcript", "historical"],
 	])("preserves %s publication facts without an unverified note", (id, status) => {
 		for (const options of [{ full: true }, { outline: true }]) {
 			const result = fetchDoc(id!, options);

@@ -30,6 +30,7 @@ function createFixture(): string {
 		"scripts/generate-authoring-corpus.ts",
 		"scripts/lib/empty-world-reference.ts",
 		"scripts/lib/docs-bindings-links.ts",
+		"scripts/lib/docs-maintainer-records.ts",
 		"docs/guides",
 		"docs/maintainers",
 		"packages/spellkave-world-manifest/docs",
