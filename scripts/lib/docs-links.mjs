@@ -1,10 +1,7 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join, posix } from "node:path";
 
-import { maintainerRecordPages } from "./docs-maintainer-records.ts";
-
-export const excludedPages = ["**/allure-results/**", "**/allure-report/**", ...maintainerRecordPages];
+import { publishedMarkdown } from "./docs-site-inventory.mjs";
 
 /**
  * Server docs from the pinned bindings package, written here at prepare and
@@ -13,14 +10,7 @@ export const excludedPages = ["**/allure-results/**", "**/allure-report/**", ...
 export const serverDocsPrefix = "docs/server/";
 
 export function markdownPages(root) {
-  const listed = (...args) => execFileSync("git", ["ls-files", "-z", ...args], { cwd: root, encoding: "utf8" })
-    .split("\0").filter(Boolean);
-  const files = [
-    ...listed("--cached", "--others", "--exclude-standard", "--", "*.md"),
-    ...(existsSync(join(root, serverDocsPrefix))
-      ? listed("--others", "--ignored", "--exclude-standard", "--", `${serverDocsPrefix}*.md`) : []),
-  ];
-  return new Set([...new Set(files)].sort().filter((file) => !maintainerRecordPages.includes(file)).filter((file) => statSync(join(root, file), { throwIfNoEntry: false })?.isFile()));
+  return publishedMarkdown(root);
 }
 
 export function githubSlug(heading) {

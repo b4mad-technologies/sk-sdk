@@ -66,6 +66,9 @@ for the node's HTTP ping, which alone does not mean the world is published.
 Publish reports `Built ... module` and `Published ... module; SQL ready (HTTP 200)`
 for the modules. Continue after publish succeeds and status reports
 `state: ready` and `ready: true` (shown as State and Ready in text output).
+If publish immediately after start fails with a connection error, wait until
+`sk world status <world-name>` reports ready, then retry
+`sk world publish <world-name>`.
 Use the AUTHOR profile reported by publish as `<author-profile>` below.
 
 Hosted profile (replace the URL, database and credential path):
@@ -121,13 +124,20 @@ Give the DM this entire request:
 > Its predicate should require the body's walk capability. Add the bundle's
 > movement_defaults row pointing to `workshop/step` with
 > spellkave_set_movement_default, attach the niche to the edges as in first-place,
-> and grant `workshop/walk` to the body with spellkave_bind_actor. Keep both exits
+> and grant `workshop/walk` with spellkave_write_rows: bundle “workshop”, kind
+> “actor_capabilities”, rows [{"actor_entity_key":"workshop/hero",
+> "capability_id":"workshop/walk","source":"workshop"}]. Keep both exits
 > inheriting that movement default. Put srd.player_character on the offered body.
 >
 > Apply everything to the live world. Read back the body's start location, claim
 > tag and walk capability, the exits, their niche attachments and the movement
 > default's affordance/outcome chain. Fix missing pieces before reporting success.
 > Tell me the body key and which exit the player should walk.
+
+`spellkave_write_rows` supports the ordinary `actor_capabilities` grant without
+binding a login. `spellkave_bind_actor` also supports capability grants, but
+always writes an identity binding (default `$sender`); leave player binding to
+step 5 when preparing this offered body.
 
 The tag srd.player_character is the server's claim tag. A drawn exit without
 an applicable movement affordance is refused with “missing_traversal_affordance”.
@@ -216,7 +226,10 @@ sk agent player <player-profile> --model provider/model
 The same interactive input/readiness guidance from step 3 applies here.
 Ask the player: “Look around and describe your surroundings, then walk the exit
 from workshop/start to workshop/path. Report whether the move was accepted and
-your resulting location.” [Play through a CLI session](https://sdk-docs.spellkave.com/docs/cli/play) explains the
+your resulting location.” Compare the scene's `node_id` and exits' `to_node_id`
+with the DM's live place readbacks (for example, `workshop/start` →
+`workshop/path`), and use those returned IDs in follow-up calls.
+[Play through a CLI session](https://sdk-docs.spellkave.com/docs/cli/play) explains the
 player loop and session management.
 
 For headless play, save that player request in `player-brief.md` and run this

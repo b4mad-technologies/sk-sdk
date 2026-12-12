@@ -6,6 +6,15 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Add `@spellkave/docs-theme` with shared VitePress chrome, build-time revision
+  and UTC date, a Status frame, and public `/corpus.json` and `/raw/` artifacts.
+  The corpus describes all tracked Markdown and pinned-package pages; undeclared
+  metadata is labeled at build time. npm publishing is waiting for owner go.
+  The SDK publishes tracked and pinned-package pages only, groups repository
+  records in the sidebar, and uses deployment URL overrides until the contract
+  hostnames are available. Status data is attached only to its own page, and
+  check results from other revisions are labeled stale.
+
 - Docs serve all front-mattered client guides, references, changelog and topics
   from the pinned bindings package, with searchable path ids and resolved page links.
 
@@ -15,6 +24,13 @@ are recorded by `check-compat` (see
   by directory and quality; existing `doc_paths` lists group members. Planned
   and historical pages remain direct-fetch only. Unverified coverage uses a
   shrink-only count ratchet.
+
+- Shared operation HTTP failures now identify the method, host and port, and
+  available transport codes (or timeout), omitting credentials, paths and queries.
+  CLI infrastructure connection errors add a text retry hint for unreachable or
+  starting servers, with a status command for local worlds. JSON error fields
+  and exit codes are unchanged; the public `message` text is more specific
+  across CLI, MCP and Pi when using the shared HTTP host.
 
 ## 0.3.1 — 2026-12-12
 
