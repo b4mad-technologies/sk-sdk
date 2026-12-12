@@ -1,6 +1,6 @@
 import { Type, type Static, type TSchema } from "typebox";
 import { Check } from "typebox/value";
-import { defineOperation, OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
+import { isOperationError, defineOperation, OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
 
 export const sites = [
 	{ id: "sdk", public: true }, { id: "content", public: true },
@@ -111,7 +111,7 @@ export function createPagesOperations(io: PagesIO) {
 			corpus = data;
 		} catch (error) {
 			if (ctx.signal.aborted) throw new OperationError("aborted", "Pages request aborted.");
-			if (error instanceof OperationError) throw error;
+			if (isOperationError(error)) throw error;
 			return fail("invalid_corpus", `Pages site ${id}: invalid corpus JSON.`);
 		}
 		const paths = new Set<string>();
@@ -162,7 +162,7 @@ export function createPagesOperations(io: PagesIO) {
 		}, { additionalProperties: false }), async (params, ctx) => {
 			const colon = params.page.indexOf(":"), id = params.page.slice(0, colon), path = params.page.slice(colon + 1);
 			if (colon < 1 || !path) fail("missing", "Read needs site:path from pages list.");
-			const { corpus, body } = await open(id, params.checkout, ctx), page = corpus.pages.find(p => p.path === path);
+			const { corpus, body } = await open(id, params.checkout, ctx), page = corpus.pages.find(p => p.path === path) ?? corpus.pages.find(p => p.path === `/${path}`);
 			if (!page) fail("missing", `Pages site ${id}: page not found.`);
 			return { page: row(id, page), revision: corpus.revision, sha256: page.sha256, markdown: (await body(page)).markdown };
 		}),

@@ -692,12 +692,14 @@ interface ToolArgumentIssue {
 
 [Source](../../../packages/spellkave-tool-contracts/src/operation-errors.ts)
 
-Raised before an execution body receives invalid TypeBox arguments.
+Raised before an execution body receives invalid TypeBox arguments. Test with isToolArgumentValidationError.
 
 ```ts
 class ToolArgumentValidationError extends Error {
     readonly toolName: string;
     readonly issues: readonly ToolArgumentIssue[];
+    /** The base class recognizes package copies; subclasses retain prototype semantics. */
+    static [Symbol.hasInstance](value: unknown): boolean;
     constructor(toolName: string, issues: readonly ToolArgumentIssue[]);
 }
 ```

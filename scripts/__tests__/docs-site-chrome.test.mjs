@@ -128,12 +128,28 @@ test("built pages and 404 put the site bar before the nav, preserving title and 
   assert.equal(worked.quality, listAuthoringDocs().find((doc) => doc.id === "aoe-damage-spell").quality);
   for (const page of corpus.pages) {
     const raw = readFileSync(join(output, page.raw.slice(1)));
-    assert.deepEqual(raw, readFileSync(join(sdkRoot, page.source)));
+    if (page.source !== "status.md") assert.deepEqual(raw, readFileSync(join(sdkRoot, page.source)));
     assert.equal(page.sha256, createHash("sha256").update(raw).digest("hex"));
   }
   const status = readFileSync(join(output, "status.html"), "utf8");
   for (const section of ["Build", "Release", "Units", "Tests", "Pages", "Checks"]) assert.ok(status.includes(`>${section}</h2>`));
   assert.match(status, /Cannot fill:/);
+  const markdown = readFileSync(join(output, "raw/status.md"), "utf8");
+  assert.match(markdown, /^# Documentation status/);
+  const { runCli } = await import("../../packages/spellkave-cli/src/cli.ts");
+  const { createPagesPlugin } = await import("../../packages/spellkave-cli/src/pages/plugin.ts");
+  const { createMemoryOperationHost } = await import("../../packages/spellkave-tool-contracts/src/operation-testing.ts");
+  const plugin = createPagesPlugin();
+  const stdout = [], stderr = [];
+  const code = await runCli(["pages", "read", "sdk:status", "--checkout", output, "--format", "json"],
+    { out: (text) => stdout.push(text), err: (text) => stderr.push(text) }, undefined, undefined,
+    { host: createMemoryOperationHost({ cwd: root, env: { SPELLKAVE_HOME: join(root, "home") } }),
+      plugins: { entries: [{ package: plugin.package, group: "pages" }], load: async () => ({ default: plugin }) } });
+  assert.equal(code, 0, [...stderr, ...stdout].join("\n"));
+  const result = JSON.parse(stdout.join(""));
+  assert.equal(result.markdown, markdown);
+  assert.equal(result.sha256, corpus.pages.find((page) => page.source === "status.md").sha256);
+
 });
 
 test("build metadata prefers Workers, falls back to Git, and tolerates missing revisions", () => {

@@ -1,5 +1,5 @@
 import { Type, type Static, type TSchema } from "typebox";
-import { defineOperation, OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError,
+import { isOperationError, isToolArgumentValidationError, defineOperation, OperationError, ToolCapabilityUnavailableError,
 	type Operation, type OperationContext, type OperationOutcome } from "@spellkave/tool-contracts/operation";
 import type { ValidateResult, LintResult, WriteTomlResult } from "./bundle.ts";
 import type { inspectDelta } from "./delta-inspect.ts";
@@ -38,7 +38,7 @@ function fileOperation<P extends TSchema, V, Code extends string>(definition: {
 		}
 		catch (error) {
 			if (context.signal.aborted) throw new OperationError("aborted", "Operation cancelled.", { cause: error });
-			if (error instanceof OperationError || error instanceof ToolArgumentValidationError || error instanceof ToolCapabilityUnavailableError) throw error;
+			if (isOperationError(error) || isToolArgumentValidationError(error) || error instanceof ToolCapabilityUnavailableError) throw error;
 			throw new OperationError("filesystem", error instanceof Error ? error.message : String(error), { cause: error });
 		}
 	} }) as FileOperation<P, V, Code>;

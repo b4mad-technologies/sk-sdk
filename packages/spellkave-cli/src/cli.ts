@@ -203,7 +203,7 @@ import {
 } from "@spellkave/author-tools/node/authoring";
 import type { WorldEvent, RosterOperationOutcome } from "@spellkave/tool-contracts/runtime";
 import { ToolArgumentValidationError, isRosterToolResult, toolArgumentIssues } from "@spellkave/tool-contracts/runtime";
-import { OperationError, type OperationHost, type OperationOutcome, ToolCapabilityUnavailableError } from "@spellkave/tool-contracts/operation";
+import { isOperationError, isToolArgumentValidationError, OperationError, type OperationHost, type OperationOutcome, ToolCapabilityUnavailableError } from "@spellkave/tool-contracts/operation";
 import {
 	createOwnerInstanceRead,
 	readPublisherSnapshot,
@@ -2452,7 +2452,7 @@ const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOpe
 				render(outcome, { out }) { if (outcome.kind === "ok") { const { diagnostics: _diagnostics, ...record } = outcome.value; out.record(record); } },
 				renderError(error, { out }) {
 					const cause = error.cause;
-					if (error instanceof OperationError && error.reason === "process" && typeof cause === "object" && cause !== null && "kind" in cause && cause.kind === "authoring_step") {
+					if (isOperationError(error) && error.reason === "process" && typeof cause === "object" && cause !== null && "kind" in cause && cause.kind === "authoring_step") {
 						const { diagnostics: _diagnostics, ...record } = cause as AuthoringPreparationResult; out.record(record);
 					} else out.record({ kind: "error", scope: "infra", message: error.message });
 				},
@@ -2491,8 +2491,8 @@ const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOpe
 			};
 			const renderError = (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, { out }: SkContext) => {
 				// Cancellation may arrive after domain cleanup but before the generic runner settles.
-				if (acquired && error instanceof OperationError && error.reason === "aborted") error = seedInvocationError(error, acquired.client, acquired.signal);
-				out.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", message: error.message });
+				if (acquired && isOperationError(error) && error.reason === "aborted") error = seedInvocationError(error, acquired.client, acquired.signal);
+				out.record({ kind: "error", scope: isOperationError(error) && error.reason === "configuration" ? "usage" : "infra", message: error.message });
 			};
 			if (args.dryRun) return { params, verb: operationVerb(operations.dryRun, { render, renderError }) };
 			return { params, verb: operationVerb(operations.seed, { render, renderError,
@@ -2540,12 +2540,12 @@ function unknownToolMessage(name: string): string {
 }
 /** Preserve the CLI's existing argument and infrastructure diagnostic records. */
 function renderAuthorError(io: RecordIo, error: Error) {
-	if (error instanceof ToolArgumentValidationError) {
+	if (isToolArgumentValidationError(error)) {
 		io.record({ kind: "error", scope: "usage", tool: error.toolName,
 			message: `invalid parameters: ${error.issues.map(issue => `${issue.path || "/"} ${issue.message}`).join("; ")}` });
 		return;
 	}
-	io.record({ kind: "error", scope: error instanceof OperationError && error.cause instanceof UsageError ? "usage" : "infra", message: error.message });
+	io.record({ kind: "error", scope: isOperationError(error) && error.cause instanceof UsageError ? "usage" : "infra", message: error.message });
 }
 
 async function runTool(
@@ -2698,8 +2698,8 @@ async function runPlayerTool(io: RecordIo, options: GlobalOptions, def: PlayerFa
 		},
 		renderError(error) {
 			notices();
-			if (error instanceof ToolArgumentValidationError) renderAuthorError(io, error);
-			else io.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", tool: def.name, message: error.message });
+			if (isToolArgumentValidationError(error)) renderAuthorError(io, error);
+			else io.record({ kind: "error", scope: isOperationError(error) && error.reason === "configuration" ? "usage" : "infra", tool: def.name, message: error.message });
 			const response = invocation?.response;
 			if (response?.ok && isRosterToolResult(response.result)) emitConsequences(io, response.result.details);
 			emitPushes(io, response?.pushes);
@@ -2799,7 +2799,7 @@ async function runEventsCommand(io: RecordIo, options: GlobalOptions, argv: stri
 			return { world: { kind: "session", connection: { url: binding.url, db: binding.db, profile: profile?.name }, client: attachment.client }, close: () => attachment.close() };
 		},
 		render(outcome) { if (outcome.kind === "ok") emitPushes(io, outcome.value.pushes); },
-		renderError(error) { io.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", message: error.message }); },
+		renderError(error) { io.record({ kind: "error", scope: isOperationError(error) && error.reason === "configuration" ? "usage" : "infra", message: error.message }); },
 	});
 }
 
@@ -3166,7 +3166,7 @@ async function runMetadataCommand(output: RecordIo, options: GlobalOptions, extr
 		config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
 	return runOperationCli(operation, command === "help" ? { path: [...path] } : {}, context, {
 		render(outcome) { if (outcome.kind === "ok") renderMetadata(outcome.value, output, line); },
-		renderError(error) { output.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", message: error.message }); },
+		renderError(error) { output.record({ kind: "error", scope: isOperationError(error) && error.reason === "configuration" ? "usage" : "infra", message: error.message }); },
 	});
 }
 
@@ -3575,8 +3575,8 @@ async function runCliDispatch(
 			const prepared = prepareConfigCommand(rest.slice(1), createConfigOperations(services));
 			return await runOperationCli(prepared.verb.operation, prepared.params, context, { ...prepared.verb,
 				renderError(error) {
-					if (error instanceof ToolArgumentValidationError) renderAuthorError(output, error);
-					else output.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", message: error.message });
+					if (isToolArgumentValidationError(error)) renderAuthorError(output, error);
+					else output.record({ kind: "error", scope: isOperationError(error) && error.reason === "configuration" ? "usage" : "infra", message: error.message });
 				},
 			});
 		}

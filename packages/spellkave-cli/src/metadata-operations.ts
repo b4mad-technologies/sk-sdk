@@ -1,5 +1,5 @@
 import { Type, type Static, type TSchema } from "typebox";
-import { defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
+import { isOperationError, defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
 import { UsageError } from "./args.ts";
 
 /** Read-only metadata discovery over the invocation's resolved registry/configuration. */
@@ -20,7 +20,7 @@ function metadataOperation<P extends TSchema>(name: string, parameters: P, read:
 		async run(params, { signal }) {
 			try { return { kind: "ok", value: await read(params, signal) }; }
 			catch (error) {
-				if (error instanceof OperationError) throw error;
+				if (isOperationError(error)) throw error;
 				throw new OperationError(signal.aborted ? "aborted" : error instanceof UsageError ? "configuration" : "filesystem", error instanceof Error ? error.message : String(error), { cause: error });
 			}
 		} });

@@ -35,18 +35,26 @@ export interface Corpus {
   built: string;
   pages: CorpusPage[];
 }
+/** A generated Markdown source supplied as bytes instead of a repository file. */
+export interface ExtraPage {
+  source: string;
+  content: string | Uint8Array;
+  path?: string;
+  metadata?: Partial<PageMetadata>;
+}
 export interface CorpusOptions {
   root: string;
   site: string;
   repository: string;
   build?: BuildInfo;
   additional?: string[];
+  extraPages?: ExtraPage[];
   metadata?: Record<string, Partial<PageMetadata>>;
   route?: (source: string) => string;
 }
 export declare function trackedPages(root: string, additional?: string[]): string[];
 export declare function createCorpus(options: CorpusOptions): Corpus;
-export declare function writeCorpus(options: { root: string; outDir: string; corpus: Corpus }): void;
+export declare function writeCorpus(options: { root: string; outDir: string; corpus: Corpus; extraPages?: ExtraPage[] }): void;
 export interface PageCounts {
   "By group": Record<string, number>;
   "By quality": Partial<Record<Quality, number>>;
@@ -74,6 +82,8 @@ export interface StatusOptions {
   isPublic?: boolean;
 }
 export declare function renderStatus(options: StatusOptions): string;
+/** Render the same Status facts as the HTML view using plain Markdown. */
+export declare function renderStatusMarkdown(options: StatusOptions): string;
 export declare function transformHtml(html: string, id: string, context: { page: string; content: string }): string | undefined;
 export interface DocsOptions {
   root: string;
@@ -87,6 +97,8 @@ export interface DocsOptions {
   sidebar?: DefaultTheme.Sidebar;
 }
 export interface DocsConfig {
+  corpus: Corpus;
+  buildEnd(context: { outDir: string }): void;
   title: string;
   transformHtml: typeof transformHtml;
   transformPageData(page: { relativePath: string; filePath?: string; frontmatter: Record<string, unknown> }): void;

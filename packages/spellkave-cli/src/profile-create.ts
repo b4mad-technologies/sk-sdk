@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { Type } from "typebox";
 import { Check } from "typebox/value";
 import { operationVerb, type SkNode, type SkContext } from "@spellkave/cli-plugin";
-import { OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError, type OperationHost, type OperationOutcome } from "@spellkave/tool-contracts/operation";
+import { isOperationError, isToolArgumentValidationError, OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError, type OperationHost, type OperationOutcome } from "@spellkave/tool-contracts/operation";
 import type { Static } from "typebox";
 import {
 	createAuthorProfile, createPlayerProfile, openPlayerProvisioning, playerProfileCollision, playerOperatorContext, playerOperatorProfile,
@@ -45,17 +45,17 @@ function profileErrorRenderer(name: string) {
 	return (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, { out }: SkContext) => {
 		if (error instanceof ProfilePortError) { out.record({ kind: "error", scope: "infra", message: error.message }); return; }
 		// Preserve the existing profile-operation diagnostic presentation.
-		const issues = error instanceof ToolArgumentValidationError ? error.issues : undefined;
-		const usage = error instanceof ToolArgumentValidationError || (error instanceof OperationError && error.reason === "configuration");
+		const issues = isToolArgumentValidationError(error) ? error.issues : undefined;
+		const usage = isToolArgumentValidationError(error) || (isOperationError(error) && error.reason === "configuration");
 		const message = issues?.length ? `${error.message} ${issues.map(issue => `${issue.path || "/"} ${issue.message}`).join("; ")}` : error.message;
 		out.record({ kind: "error", scope: usage ? "usage" : "infra", command: name, message,
-			...(issues === undefined ? {} : { issues }), ...(error instanceof OperationError ? { reason: error.reason } : {}),
+			...(issues === undefined ? {} : { issues }), ...(isOperationError(error) ? { reason: error.reason } : {}),
 			...(error instanceof ToolCapabilityUnavailableError ? { code: error.code, capability: error.capability } : {}),
 		});
 	};
 }
 function provisioningFailure(stage: string, error: unknown, trusted: boolean): never {
-	if (trusted && error instanceof OperationError) throw error;
+	if (trusted && isOperationError(error)) throw error;
 	throw new ProfilePortError(stage, error);
 }
 async function guardedProvisioning(open: (options: PlayerProvisioningOptions) => Promise<PlayerProvisioning>, options: PlayerProvisioningOptions): Promise<PlayerProvisioning> {

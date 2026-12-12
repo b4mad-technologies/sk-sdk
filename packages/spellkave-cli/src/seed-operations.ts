@@ -1,5 +1,5 @@
 import { Type, type Static } from "typebox";
-import { defineOperation, OperationError, type Operation, type OperationContext } from "@spellkave/tool-contracts/operation";
+import { isOperationError, defineOperation, OperationError, type Operation, type OperationContext } from "@spellkave/tool-contracts/operation";
 import type { FlattenedSeedRoot, SeedRootRecord, SeedRunResult, SeedTarget, applySeedRoots } from "./seed.ts";
 import type { FileOperationOutcome } from "./file-operations.ts";
 import { UsageError } from "./args.ts";
@@ -37,7 +37,7 @@ export async function prepareSeedRoots(services: SeedServices, roots: readonly s
 		if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
 		return prepared;
 	} catch (error) {
-		if (error instanceof OperationError) throw error;
+		if (isOperationError(error)) throw error;
 		throw new OperationError(error instanceof UsageError ? "configuration" : "filesystem", error instanceof Error ? error.message : String(error), { cause: error });
 	}
 }
