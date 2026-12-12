@@ -31,13 +31,14 @@ describe("docs audience", () => {
 		if (index.shape !== "index") throw new Error("expected the index");
 		expect(index.ids).toHaveLength(32);
 		expect(index.ids.slice(0, 6)).toEqual([
-			"first-place",
 			"first-world",
+			"first-place",
 			"topics/first-place",
 			"behavior-composition",
 			"damage-type-routing",
 			"dm-oversight",
 		]);
+		expect(docIndex().filter((entry) => entry.topic === "Start here").map((entry) => entry.rel)).toEqual(["first-world"]);
 		expect(index.metadata?.document_id).toBe("index");
 		const top = (query: string) => {
 			const hits = resolveDocsResult({ query, limit: 3 });

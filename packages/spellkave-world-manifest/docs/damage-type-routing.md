@@ -8,6 +8,8 @@ audience: author
 
 # Damage-Type Routing Pattern
 
+For a compact composition and its worked manifest, see [the damage-type routing pattern](patterns/damage-type-routing.md). This guide explains the routing helpers and defense-tag conventions.
+
 Damage-type routing is an authoring pattern, not a kernel damage subsystem. A
 damage spell still writes HP through `ModifyResource`; the amount is a
 DSL-valued `delta_source` that reads target defense tags.

@@ -41,7 +41,7 @@
 	"executionMode": "parallel",
 	"promptSnippet": "Query the packaged Spellkave authoring corpus or list its bounded index",
 	"promptGuidelines": [
-		"Read relevant docs with spellkave_docs before authoring; doc 'first-place' starts an empty world, and doc 'tool-reference' lists AUTHOR tools. Use a tool name as `section` for parameters and examples."
+		"Read spellkave_docs before authoring: start with doc 'first-world'; 'first-place' builds with AUTHOR tools. For parameters and examples, open 'tool-reference' with a tool name as `section`."
 	],
 	"cli": {
 		"positionals": [
@@ -50,7 +50,7 @@
 		],
 		"examples": [
 			{
-				"command": "sk docs first-place",
+				"command": "sk docs first-world",
 				"description": "open the start-here guide"
 			},
 			{

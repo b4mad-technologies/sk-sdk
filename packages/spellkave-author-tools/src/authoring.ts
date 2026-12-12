@@ -407,7 +407,7 @@ const DOC_TOPIC_ORDER = [
 ] as const;
 
 function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
-	if (doc.id === "first-place") return "Start here";
+	if (doc.id === "first-place" || doc.id === "topics/first-place") return "Recipes";
 	switch (doc.kind) {
 		case "overview":
 		case "tutorial":

@@ -126,8 +126,8 @@ Result:
     "compatibility": "unknown"
   },
   "ids": [
-    "first-place",
     "first-world",
+    "first-place",
     "topics/first-place",
     "behavior-composition",
     "damage-type-routing",

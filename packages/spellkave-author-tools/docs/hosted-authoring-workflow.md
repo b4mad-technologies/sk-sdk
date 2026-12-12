@@ -9,6 +9,8 @@ supported_surfaces: [cli, local-mcp, hosted-mcp, web]
 
 # Author or run a session through hosted tools
 
+Use this page for the supported public-help and caller-owned tool workflow. For compound scene setup evidence and the planned atomic DM hand-over, see [hosted compound workflows](../../spellkave-world-manifest/docs/hosted-authoring-guidance.md).
+
 Public help uses `spellkave_docs` without a character or author grant. It reads
 curated package content; it never selects a role, opens a file or executes an
 example. The connector still requires its normal authentication. Start with

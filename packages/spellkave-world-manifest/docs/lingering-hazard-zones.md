@@ -8,6 +8,8 @@ audience: author
 
 # Lingering hazard zones (caster-attributed pulses)
 
+For the compact composition and its prerequisites, see [the lingering hazard zone pattern](patterns/lingering-hazard-zone.md). This guide explains pulse scheduling, attribution and lifecycle choices.
+
 Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 How to author a hazard zone — *Cloudkill*, *Stinking Cloud*, *Web*, *Spike

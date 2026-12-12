@@ -9,7 +9,7 @@ describe("readPublicDocs", () => {
 		const whole = details(answer);
 		expect(whole.ids).toHaveLength(32);
 		// References share one compact group; the structure holds every listed id.
-		expect((answer.content[0] as { text: string }).text).toMatch(/^32 docs\. .*\nid \| title \| kind \| summary\nfirst-place \| /);
+		expect((answer.content[0] as { text: string }).text).toMatch(/^32 docs\. .*\nid \| title \| kind \| summary\nfirst-world \| /);
 		expect(readPublicDocs({}, undefined, "author")).toEqual(answer);
 
 		const player = details(readPublicDocs({}, undefined, "player"));
