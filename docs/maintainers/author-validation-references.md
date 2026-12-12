@@ -13,19 +13,36 @@ Wasm SHA-256. A changed binary, including a new reference using an existing code
 requires a fresh audit. A code set cannot classify new checks automatically.
 The binary guard deliberately also requires review for non-reference changes.
 
-vocabulary: existing shared catalog borrowing (local and live when served).
+vocabulary: shared catalog references (local and live when served).
 closure: named definitions and their transitive references, local and live
 when served. local: an intentional existing local-only policy, **not** live
 coverage. context: the existing Rust existence/ownership context.
 admission: **not** borrowed; depends on runtime identity/authority/spatial facts.
 mixed and owners describe combined policies. Unavailable optional live
 accessors omit only that kind. Borrowed rows never enter scratch output.
-Executable row kinds made entirely of borrowed rows supply existence facts: their
-own DSL and secondary references are trusted as already admitted. If scratch
-contains that kind, diagnostics remain conservative and are all retained. This
-prevents a session referencing an admitted grid from revalidating its live step
-against an unavailable channel/boundary catalog. It does not suppress the
-session's own missing-grid finding.
+Vocabulary and executable rows use one indexed closure, starting from scratch
+rows. Direct fields, CSV lists, DSL literals and frame selections can select a
+row; only selected rows contribute further references. Each target kind is read
+at most once per validation call. Dependency bundle headers remain present even
+when no reference row is selected: the validator uses the complete header
+closure to reject missing references rather than trusting unresolved dependencies.
+
+The pinned validator has no general reference-only context. The selected rows
+still enter one combined validation call; unrelated target rows are neither
+rendered nor parsed by that validator call. Executable row kinds made entirely
+of borrowed rows supply existence facts: their own diagnostics are suppressed as
+already admitted. If scratch contains that kind, diagnostics remain conservative
+and are all retained. This prevents a session referencing an admitted grid from
+rejecting its live step against an unavailable channel/boundary catalog, while
+preserving the session's own missing-grid finding. Containment has a dedicated
+reference-only context and does not reconstruct dependency DSL.
+
+`validation-reference-size.test.ts` asserts the number of rows sent to validation
+and the per-kind lookup count on a large synthetic target, including freshness
+between calls. For a server-free timing/profile comparison, run
+`node --import tsx --cpu-prof --cpu-prof-dir=/tmp scripts/bench-author-target.ts 10000`.
+The script creates a temporary local target with 60,000 rows, measures loading
+separately, and measures a single resource-definition verb against that snapshot.
 
 | Check | Referenced table(s) | Covered by borrowing | Detail |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 /** Internal validation policy shared with the reference audit guard.
- * Catalogs are safe to borrow whole. Executable rows are selected by authored
- * references and closed transitively, so unrelated target content stays out.
+ * Catalog and executable rows are selected by scratch references and closed
+ * transitively, so unrelated target content stays out.
  * The pinned validator has no exported reference-kind catalog; its binary and
  * diagnostic-code audit guards changes to this inventory.
  */

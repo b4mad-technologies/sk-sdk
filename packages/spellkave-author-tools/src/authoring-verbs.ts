@@ -693,21 +693,11 @@ const OPTIONAL_AUGMENT_KINDS: ReadonlySet<string> = new Set([
 	"economy_channel_definitions",
 ]);
 
-/** Additional reference targets audited against the pinned validator. Unlike the
- * small vocabulary catalogs, executable definitions are borrowed only when named
- * by the validation view. Iterate to a fixed point: a session needs a grid, its
- * step template, the step's outcome, and that outcome's consequence.
- *
- * The validator exports no reference-kind catalog. The audit and diagnostic-code
- * drift guard live in validation-reference-audit.test.ts.
- */
-
-
+/** Collect direct, CSV, DSL-literal and frame-selection references without
+ * repeatedly walking rows already visited by the closure. */
 function referenceTokens(value: unknown, tokens = new Set<string>()): Set<string> {
 	if (typeof value === "string") {
 		tokens.add(value);
-		// CSV references and DSL string literals use the same authored IDs as
-		// direct fields and selection.allowed_ids. Keep punctuation inside IDs.
 		for (const token of value.split(/[\s,'"()]+/)) if (token) tokens.add(token);
 	} else if (Array.isArray(value)) {
 		for (const item of value) referenceTokens(item, tokens);
@@ -717,44 +707,81 @@ function referenceTokens(value: unknown, tokens = new Set<string>()): Set<string
 	return tokens;
 }
 
+/** Index each catalog once, then walk outward from scratch references. A target
+ * row contributes references only after it is selected; unrelated catalog rows
+ * cannot pull their own dependency trees into validation. Scratch keys win.
+ */
 function augmentReferenceClosure(
 	augmented: Record<string, unknown>, target: AuthorTarget, authored: Record<string, unknown>,
+	kinds: readonly string[],
 ): void {
-	// A consequence body is replaced as one ordered list. Borrowing an old
-	// trailing ordinal would validate a write that this delta removes.
 	const authoredConsequences = new Set([
 		...stringRows(authored, "consequence_templates"), ...stringRows(authored, "consequence_frame_writes"),
 	].map(row => row.template_id));
-	const candidates = new Map<string, Record<string, unknown>[]>();
-	for (const kind of VALIDATION_REFERENCE_KINDS) candidates.set(kind, lookupForAugment(target, kind));
-	let changed = true;
-	while (changed) {
-		changed = false;
-		const tokens = referenceTokens(augmented);
-		for (const [kind, rows] of candidates) {
-			const key = ROW_KIND_NATURAL_KEY[kind];
-			const fields = key ? [key] : kind === "consequence_frame_writes" ? ["template_id", "ordinal"] : ROW_KIND_STORAGE_KEY[kind];
-			if (!fields) throw new Error(`Reference kind ${kind} has no authored key`);
-			const parent = kind === "outcome_graph_nodes" ? "outcome_graph_id"
-				: kind === "roll_table_entries" ? "roll_table_id"
-				: kind === "consequence_frame_writes" ? "template_id"
-				: kind === "entity_port_definitions" ? "entity_def_id" : undefined;
-			const selected = rows.filter(row => (key === undefined || typeof row[key] === "string")
-				&& fields.every(field => row[field] !== undefined)
-				&& (kind !== "consequence_frame_writes" || !authoredConsequences.has(row.template_id))
-				&& ((key !== undefined && typeof row[key] === "string" && tokens.has(row[key] as string))
-				|| (parent !== undefined && typeof row[parent] === "string" && tokens.has(row[parent] as string))));
-			const existing = stringRows(augmented, kind);
-			const existingKeys = new Set(existing.map(row => JSON.stringify(fields.map(field => row[field]))));
-			const extra: Record<string, unknown>[] = key ? JSON.parse(extra_rows_by_natural_key_json(
-				kind, JSON.stringify(existing), JSON.stringify(selected),
-			)) : selected.filter(row => !existingKeys.has(JSON.stringify(fields.map(field => row[field]))));
-			if (extra.length > 0) {
-				augmented[kind] = [...existing, ...extra];
-				changed = true;
+	const ownBundles = new Set(stringRows(authored, "bundles").map(row => row.bundle_id));
+	const tags = referencedTagValues(authored);
+	type Catalog = { kind: string; fields: readonly string[]; existingKeys: Set<string> };
+	type Candidate = { catalog: Catalog; row: Record<string, unknown> };
+	const byReference = new Map<string, Candidate[]>();
+	for (const kind of kinds) {
+		const key = ROW_KIND_NATURAL_KEY[kind];
+		const fields = key ? [key] : kind === "consequence_frame_writes" ? ["template_id", "ordinal"] : ROW_KIND_STORAGE_KEY[kind];
+		if (!fields) throw new Error(`Reference kind ${kind} has no authored key`);
+		const identity = (row: Record<string, unknown>) => JSON.stringify(fields.map(field => row[field]));
+		const catalog: Catalog = { kind, fields, existingKeys: new Set(stringRows(augmented, kind).map(identity)) };
+		const parent = kind === "outcome_graph_nodes" ? "outcome_graph_id"
+			: kind === "roll_table_entries" ? "roll_table_id"
+			: kind === "consequence_frame_writes" ? "template_id"
+			: kind === "entity_port_definitions" ? "entity_def_id"
+			: kind === "place_nodes" ? "place_graph_id" : undefined;
+		const referenceFields = [...new Set([key, parent])].filter((field): field is string => field !== undefined);
+		for (const row of lookupForAugment(target, kind)) {
+			if (!fields.every(field => row[field] !== undefined)) continue;
+			if (kind === "consequence_frame_writes" && authoredConsequences.has(row.template_id)) continue;
+			if ((PLACE_AUGMENT_KINDS_LOCAL_ONLY as readonly string[]).includes(kind) && !ownBundles.has(row.bundle_id)) continue;
+			const candidate = { catalog, row };
+			for (const field of referenceFields) {
+				if (typeof row[field] !== "string") continue;
+				const id = row[field] as string;
+				const matches = byReference.get(id);
+				if (matches) matches.push(candidate);
+				else byReference.set(id, [candidate]);
 			}
 		}
 	}
+	const pending = [...referenceTokens(augmented)];
+	const visited = new Set<string>();
+	const additions = new Map<string, Record<string, unknown>[]>();
+	const selectedTagDeclarations = new Set<string>();
+	while (pending.length > 0) {
+		const id = pending.pop()!;
+		if (visited.has(id)) continue;
+		visited.add(id);
+		for (const { catalog, row } of byReference.get(id) ?? []) {
+			const { kind, fields, existingKeys } = catalog;
+			if (kind === "tag_value_definitions" && !tags.has(String(row.tag))) continue;
+			const identity = JSON.stringify(fields.map(field => row[field]));
+			if (existingKeys.has(identity)) continue;
+			// Preserve different declarations of a selected tag for duplicate-key
+			// admission. All other catalogs retain the natural-key upsert policy.
+			if (kind === "tag_value_definitions") {
+				const declaration = JSON.stringify(row);
+				if (selectedTagDeclarations.has(declaration)) continue;
+				selectedTagDeclarations.add(declaration);
+			} else existingKeys.add(identity);
+			const rows = additions.get(kind) ?? [];
+			rows.push(row);
+			additions.set(kind, rows);
+			pending.push(...referenceTokens(row));
+			for (const tag of referencedTagValues({ [kind]: [row] })) {
+				if (tags.has(tag)) continue;
+				tags.add(tag);
+				visited.delete(tag);
+				pending.push(tag);
+			}
+		}
+	}
+	for (const [kind, rows] of additions) augmented[kind] = [...stringRows(augmented, kind), ...rows];
 }
 
 function lookupForAugment(target: AuthorTarget, kind: string): Record<string, unknown>[] {
@@ -777,123 +804,6 @@ const PLACE_AUGMENT_KINDS_LOCAL_ONLY = ["place_graphs", "place_nodes"] as const;
 // boundary_definitions: borrowing live channels would fail unrelated writes.
 const ECONOMY_AUGMENT_KINDS_LOCAL_ONLY = ["economy_channel_definitions"] as const;
 
-/**
- * Build a VALIDATION-ONLY view of `manifest`: the workspace's own rows plus
- * whatever `target` already carries for the four lossless definition kinds
- * above (any target kind) — and, for a `local` target ONLY, `place_graphs`/
- * `place_nodes` too (see `PLACE_AUGMENT_KINDS_LOCAL_ONLY`'s own doc comment
- * for the live/local safety split) — merged by natural key (a workspace row
- * ALWAYS wins over a same-key target row — re-authoring a row the target
- * already has is intentional shadowing, not a collision). Returns a shallow
- * clone; `manifest` itself (the object that gets persisted) is never mutated.
- * Mirrors the server's `augment_for_validation` — validate against
- * (target ∪ workspace), the way world-aware admission validates
- * against (live world ∪ delta), so a legitimate ref to a row that lives in
- * the target (a `depends_on` bundle on disk, or the live world) resolves
- * in-validator instead of false-failing Fatal.
- *
- * #1968 R7 slice 5.2 (ADR-0087): the natural-key merge-by-target "HOW" —
- * which of `target.lookup(kind)`'s rows are genuinely new by
- * `ROW_KIND_NATURAL_KEY` — is Rust-owned
- * (`spellkave-authoring`'s `augment` module, wasm-exported as
- * `extra_rows_by_natural_key_json`). This loop keeps only the WHICH-kinds/
- * WHEN/same-bundle POLICY (`VALIDATION_AUGMENT_KINDS`/
- * `PLACE_AUGMENT_KINDS_LOCAL_ONLY`/`ENTITY_INSTANCE_AUGMENT_KINDS_LOCAL_ONLY`,
- * `target.kind` gating, `ownBundleIds` filtering) — the crate has no access to
- * `target.lookup` (I/O: a `local` target reads sibling TOML off disk, a `live`
- * target queries the connected world).
- *
- * perf(world-author, sk-jay0.7.23.35): `entity_definitions` — by far the
- * largest of these kinds (2375 committed rows in the srd-cc fixture tree
- * vs. 14-234 for every other augmented kind) — is narrowed to the
- * REFERENCE CLOSURE (`referencedEntityDefIds` below) instead of pulled
- * whole like the rest of this list. `renderSchemaManifest`+
- * `validateManifestToml` over the augmented manifest dominate a
- * `commitOrReport` call's cost (profiled: ~65%/~18%; the natural-key diff
- * itself is only ~10%) and both scale with augmented SIZE, not with how
- * the row set was selected — so narrowing WHICH rows get pulled in is the
- * lever with headroom, unlike a faster/cached diff.
- *
- * Audited `crates/spellkave-validate` (refs.rs, dsl_macros.rs,
- * stratification.rs, tag_grammar.rs, locality.rs) before narrowing this
- * kind, specifically for the failure mode a closure can't self-detect:
- * a rule that aggregates over the WHOLE kind rather than resolving one
- * row's own reference. Findings for `entity_definitions` specifically:
- *   - No self-reference: `EntityDefinitionRow` (`crates/spellkave-schema`)
- *     has no field pointing at another `entity_definitions` row, so the
- *     closure needs no fixed-point iteration among entity_definitions
- *     rows themselves — one pass over the rest of the manifest suffices.
- *   - `validate_duplicate_row_ids`/`scan_duplicate_ids` (refs.rs) scans
- *     `manifest.entity_definitions` for same-kind id collisions — but
- *     `augmentForValidation` ALREADY drops any target row sharing a
- *     workspace row's natural key before this ever runs ("a workspace
- *     row always wins" above), and target's own committed content was
- *     already duplicate-free when it was committed, so this check can
- *     only ever fire on a collision BETWEEN TWO WORKSPACE ROWS — narrowing
- *     which target rows get pulled in never changes what it sees.
- *   - `validate_definition_seed_containment_cycle` (refs.rs) walks
- *     `entity_definition_initial_containment`/`_equipment` — DIFFERENT row
- *     kinds, not in `VALIDATION_AUGMENT_KINDS` at all, so they were
- *     already workspace-only before this change; narrowing
- *     `entity_definitions` doesn't touch what this check sees either.
- *   - `validate_dsl_string_refs_in_manifest`/`walk_expr_refs` (refs.rs)
- *     statically resolves DSL-embedded refs, but only for specific AST
- *     node shapes (`RollTable`, `ImpliedByCount.condition_definition_id`,
- *     an event `template_id` `Compare` literal) — none of them resolve an
- *     `entity_def_id`. `HasTag`/`HasCapability` (where an entity/tag id
- *     could otherwise hide inside DSL text) are UNCHECKED statically —
- *     runtime-only per `spellkave-dsl`'s own "opaque, authored" framing —
- *     so no entity_definitions reference lives inside DSL predicate text
- *     for this checker to miss.
- *   - Definition refs include plain string fields and ADR-0155 frame-write
- *     `selection.allowed_ids` arrays. `referencedEntityDefIds` collects both;
- *     `dm-selection-target.test.ts` pins the selected item case. Other row
- *     kinds remain whole: their CSV references need separate closure analysis,
- *     and locality analysis requires whole place graphs.
- *
- * Never under-include: the closure scans the WORKSPACE's own manifest
- * (every kind, not just the augmented ones — any workspace row anywhere
- * could carry an `entity_def_id`-valued field) UNION every OTHER kind's
- * fully-augmented rows (this loop runs first, so `entities`/
- * `resource_definitions`/etc. already carry their own target-pulled extras
- * by the time the closure scan runs) — never just the kinds this file
- * happens to also augment, and never just entity_definitions' own rows.
- *
- * ACCEPTED LIMIT (operator decision pending — see docs/testing.md's
- * render-cost paragraph): "never under-include" above is about the
- * WORKSPACE's own references never false-failing — it does NOT mean this
- * call surfaces every diagnostic the OLD whole-pull behavior would have.
- * `commitOrReport` validates the FULL augmented manifest, so a diagnostic
- * about an AUGMENTED (target-pulled) row's own fields — not just the
- * workspace's rows — is real and reachable today (verified: a committed
- * `entity_definitions` row with a broken `on_equip_consequence_id` trips
- * MF-VAL-311 under the old whole-pull behavior even when the calling
- * workspace row never references that entity_definitions row at all).
- * Narrowing means a committed row's own pre-existing defect stops
- * surfacing on calls that don't reference it — it was previously
- * (accidentally) re-validated on every unrelated call against this
- * target. In the happy path this is a no-op (committed content is
- * already clean when committed); the only behavior change is for
- * ALREADY-CORRUPTED committed content, where old behavior re-surfaced
- * the defect as noise on every unrelated call (and could BLOCK an
- * unrelated legitimate write, since a target-active call blocks on any
- * Fatal regardless of which row it's about) and narrowed behavior does
- * not. Not fixed here — flagging for an explicit call on which behavior
- * is wanted.
- */
-const REFERENCE_CLOSURE_NARROWED_KIND = "entity_definitions";
-
-/**
- * Every string value, across every row of every kind in `scanTargets`, that
- * looks like a reference by field name (`outboundRefsExcluding`'s own
- * `*_id`/`*_key`/`*_ref`/bare-`id` heuristic — the SAME one `spellkave_query`'s
- * ref-chasing and the dangling-ref-tag lint already use). No exclusion list:
- * a row's own identity field (e.g. `entities.entity_key`) gets swept in too,
- * but that only ever causes harmless OVER-inclusion (an identity value never
- * collides with a DIFFERENT kind's natural key), never under-inclusion —
- * the one direction that matters for `augmentForValidation`'s "never false-
- * fail a real ref" contract.
- */
 function frameSelectionIds(value: unknown): Set<string> {
 	const ids = new Set<string>();
 	// Selection lists carry references in frame-write JSON, outside the
@@ -942,22 +852,6 @@ function referencedTagValues(manifest: Record<string, unknown>): Set<string> {
 	return tags;
 }
 
-function referencedEntityDefIds(...scanTargets: readonly Record<string, unknown>[]): Set<string> {
-	const ids = new Set<string>();
-	for (const manifestLike of scanTargets) {
-		for (const id of frameSelectionIds(manifestLike.consequence_frame_writes)) ids.add(id);
-		for (const rows of Object.values(manifestLike)) {
-			if (!Array.isArray(rows)) continue;
-			for (const row of rows) {
-				if (typeof row !== "object" || row === null || Array.isArray(row)) continue;
-				for (const ref of outboundRefsExcluding(row as Record<string, unknown>, []))
-					ids.add(ref.value);
-			}
-		}
-	}
-	return ids;
-}
-
 /**
  * World epoch 3 (MF-VAL-101) requires each definition's bundle to be
  * registered in the validated manifest. Rows borrowed from the target bring
@@ -978,9 +872,9 @@ function withBorrowedOwnerBundles(
 				owners.add(owner);
 		}
 	}
-	// A workspace target can also be reached through a target-only intermediate
-	// header. Preserve that chain even when no definition row was borrowed.
-	if (owners.size === 0 && stringRows(manifest, "modifier_templates").length === 0) return;
+	// Preserve dependency headers even when no definition row was selected.
+	// Rust uses a complete header closure to reject missing references rather
+	// than trusting them as unresolved dependencies in a per-file check.
 	let defined: Record<string, unknown>[];
 	try {
 		defined = target.lookup("bundles");
@@ -1028,8 +922,7 @@ function augmentForValidation(
 	const incomingBundles = withTargetBundleRows(stringRows(manifest, "bundles"), target);
 	if (incomingBundles.length > 0) augmented.bundles = incomingBundles;
 	const localAugmentActive = target.kind === "local";
-	// Same-bundle filter for the place kinds only (see PLACE_AUGMENT_KINDS_LOCAL_ONLY's
-	// own doc comment) — the workspace's own [[bundles]] rows name the bundle(s) this
+	// Same-bundle filter for the place kinds only — the workspace's own [[bundles]] rows name the bundle(s) this
 	// call is authoring; `local`'s `depends_on`-closure lookup otherwise also returns
 	// core's/srd's OWN place_graphs, which is out of scope (and unsafe, MF-VAL-101).
 	// `entities` (ENTITY_INSTANCE_AUGMENT_KINDS_LOCAL_ONLY) does NOT need this filter —
@@ -1037,9 +930,6 @@ function augmentForValidation(
 	// `manifest.bundles` (verified: no such check in `crates/spellkave-validate`), so
 	// admitting a dependency's own entity instances carries none of the "references
 	// unknown bundle" MF-VAL-101 hazard the place-kind filter exists to avoid.
-	const ownBundleIds = localAugmentActive
-		? new Set(stringRows(manifest, "bundles").map((b) => b.bundle_id))
-		: undefined;
 	const kinds: readonly string[] = localAugmentActive
 		? [
 				...VALIDATION_AUGMENT_KINDS,
@@ -1048,50 +938,7 @@ function augmentForValidation(
 				...ECONOMY_AUGMENT_KINDS_LOCAL_ONLY,
 			]
 		: VALIDATION_AUGMENT_KINDS;
-	// `entity_definitions` is narrowed to the reference closure (below,
-	// AFTER this loop) instead of pulled whole like every other kind here —
-	// see that block's own doc comment for why it alone is safe to narrow.
-	for (const kind of kinds) {
-		if (kind === REFERENCE_CLOSURE_NARROWED_KIND) continue;
-		const existing = stringRows(manifest, kind);
-		const sameBundleOnly =
-			ownBundleIds !== undefined &&
-			(PLACE_AUGMENT_KINDS_LOCAL_ONLY as readonly string[]).includes(kind);
-		const selectedIds =
-			kind === "tag_value_definitions"
-				? referencedTagValues(manifest)
-				: undefined;
-		// The validator warns about every role definition it sees, so borrow only
-		// the roles this delta names.
-		const namedRoleIds =
-			kind === "role_definitions"
-				? new Set(
-						[
-							...stringRows(manifest, "role_bindings"),
-							...stringRows(manifest, "role_aggregations"),
-						].map((row) => row.role_id),
-					)
-				: undefined;
-		// A local target can contain identical declarations from overlapping
-		// fixture fragments. Collapse only identical selected tag rows: different
-		// declarations for the same tag must still reach duplicate-key admission.
-		const selectedTagRows = new Set<string>();
-		const candidates = lookupForAugment(target, kind)
-			.filter((row) => selectedIds === undefined || selectedIds.has(String(row.tag)))
-			.filter((row) => namedRoleIds === undefined || namedRoleIds.has(row.role_id))
-			.filter((row) => !sameBundleOnly || ownBundleIds?.has(row.bundle_id))
-			.filter((row) => {
-				if (selectedIds === undefined) return true;
-				const declaration = JSON.stringify(row);
-				if (selectedTagRows.has(declaration)) return false;
-				selectedTagRows.add(declaration);
-				return true;
-			});
-		const extra: Record<string, unknown>[] = JSON.parse(
-			extra_rows_by_natural_key_json(kind, JSON.stringify(existing), JSON.stringify(candidates)),
-		);
-		if (extra.length > 0) augmented[kind] = [...existing, ...extra];
-	}
+	augmentReferenceClosure(augmented, target, manifest, [...kinds, ...VALIDATION_REFERENCE_KINDS]);
 	// Match server tag-vocabulary augmentation: only dependency-reachable
 	// owners of selected borrowed tag definitions enter validation input.
 	// These headers never enter the persisted workspace or widen owner admission.
@@ -1124,46 +971,8 @@ function augmentForValidation(
 				selectedTagOwners.has(row.bundle_id),
 		);
 		if (borrowedOwners.length > 0) augmented.bundles = [...incomingBundles, ...borrowedOwners];
-		// Owner prefixes activate grammar checks for sibling references too, so
-		// include that owner's exact-value vocabulary, as server admission does.
-		const borrowedOwnerIds = new Set(borrowedOwners.map((row) => row.bundle_id));
-		const declarations = new Set<string>();
-		const vocabulary = target.lookup("tag_value_definitions").filter((row) => {
-			if (!borrowedOwnerIds.has(row.bundle_id)) return false;
-			const declaration = JSON.stringify(row);
-			if (declarations.has(declaration)) return false;
-			declarations.add(declaration);
-			return true;
-		});
-		const existingVocabulary = stringRows(augmented, "tag_value_definitions");
-		const extraVocabulary: Record<string, unknown>[] = JSON.parse(
-			extra_rows_by_natural_key_json(
-				"tag_value_definitions",
-				JSON.stringify(existingVocabulary),
-				JSON.stringify(vocabulary),
-			),
-		);
-		if (extraVocabulary.length > 0)
-			augmented.tag_value_definitions = [...existingVocabulary, ...extraVocabulary];
 	}
-	augmentReferenceClosure(augmented, target, manifest);
-	if (kinds.includes(REFERENCE_CLOSURE_NARROWED_KIND)) {
-		const existing = stringRows(manifest, REFERENCE_CLOSURE_NARROWED_KIND);
-		const referencedIds = referencedEntityDefIds(manifest, augmented);
-		const candidates = target
-			.lookup(REFERENCE_CLOSURE_NARROWED_KIND)
-			.filter(
-				(row) => typeof row.entity_def_id === "string" && referencedIds.has(row.entity_def_id),
-			);
-		const extra: Record<string, unknown>[] = JSON.parse(
-			extra_rows_by_natural_key_json(
-				REFERENCE_CLOSURE_NARROWED_KIND,
-				JSON.stringify(existing),
-				JSON.stringify(candidates),
-			),
-		);
-		if (extra.length > 0) augmented[REFERENCE_CLOSURE_NARROWED_KIND] = [...existing, ...extra];
-	}
+
 	// Namespace definitions round-trip losslessly. Only bring the namespaces
 	// named by this delta's attachments into diagnostics, never into its payload.
 	const referencedNamespaces = new Set(
@@ -1181,7 +990,6 @@ function augmentForValidation(
 		const extra = candidates.filter((row) => !authoredNamespaces.has(row.namespace));
 		if (extra.length > 0) augmented.metadata_namespaces = [...existing, ...extra];
 	}
-	augmentReferenceClosure(augmented, target, manifest);
 	withBorrowedOwnerBundles(augmented, manifest, target);
 	return augmented;
 }
@@ -1208,26 +1016,27 @@ function dropTargetDeferredDiagnostics(
 	const incomingMacroIds = new Set(
 		stringRows(manifest, "dsl_macro_definitions").map((row) => row.macro_id),
 	);
-	const augmentedTargetMacroIds = target
-		.lookup("dsl_macro_definitions")
-		.map((row) => row.macro_id)
-		.filter((macroId) => !incomingMacroIds.has(macroId));
+	const augmentedTargetMacroIds = new Set(
+		target.lookup("dsl_macro_definitions")
+			.map((row) => row.macro_id)
+			.filter((macroId) => !incomingMacroIds.has(macroId)),
+	);
 	// MF-VAL-351: the consequence that fires a boundary may live in the target.
 	// It may not be named by this delta's selected reference closure.
 	const targetFired = diagnostics.some((d) => d.code === "MF-VAL-351")
-		? [...firedBoundaryIds(lookupForAugment(target, "consequence_frame_writes"))]
-		: [];
+		? firedBoundaryIds(lookupForAugment(target, "consequence_frame_writes"))
+		: new Set<string>();
 	return diagnostics.filter(
 		(d) =>
 			!(d.code === "MF-VAL-101" && d.path === "bundles.depends_on") &&
 			!(
 				d.code === "MF-VAL-304" &&
 				d.path === "dsl_macro_definitions.bundle_id" &&
-				augmentedTargetMacroIds.some((macroId) => d.message.includes(`'${macroId}'`))
+				[...d.message.matchAll(/'([^']*)'/g)].some(match => augmentedTargetMacroIds.has(match[1]))
 			) &&
 			!(
 				d.code === "MF-VAL-351" &&
-				targetFired.some((id) => d.message.startsWith(`boundary '${id}' `))
+				targetFired.has(d.message.match(/^boundary '([^']+)' /)?.[1] ?? "")
 			) &&
 			d.code !== "MF-VAL-226" &&
 			d.code !== "MF-VAL-255",
@@ -1353,6 +1162,21 @@ export function validateScratchAgainstTarget(
 	target: AuthorTarget | undefined,
 	toml: string = renderSchemaManifest(manifest),
 ): Diagnostic[] {
+	if (target !== undefined) {
+		const source = target;
+		const rows = new Map<string, Record<string, unknown>[]>();
+		target = {
+			...source,
+			lookup(kind, filter) {
+				let found = rows.get(kind);
+				if (found === undefined) {
+					found = source.lookup(kind);
+					rows.set(kind, found);
+				}
+				return filter?.bundle === undefined ? found : found.filter(row => row.bundle_id === filter.bundle);
+			},
+		};
+	}
 	let validationToml = toml;
 	let referenceView = manifest;
 	if (target !== undefined) {
