@@ -69,7 +69,7 @@ test("both Workers are assets-only with separate outputs and safe exposure setti
     assert.equal(config.assets.html_handling, "auto-trailing-slash");
     assert.equal(config.assets.not_found_handling, "404-page");
     assert.equal(config.build.command, "pnpm docs:index");
-    if (variant === "all") assert.equal(Object.hasOwn(config, "routes"), false);
+    if (variant === "all") assert.deepEqual(config.routes, [{ pattern: "all.docs.spellkave.com", custom_domain: true }]);
     else assert.deepEqual(config.routes, [{ pattern: "docs.spellkave.com", custom_domain: true }]);
   }
 });

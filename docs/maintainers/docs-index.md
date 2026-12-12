@@ -37,7 +37,6 @@ URLs, and contain no Worker script. Each serves only its own output directory.
 Workers Builds supplies `WORKERS_CI_COMMIT_SHA` for the revision footer; local
 builds use Git. The build timestamp is UTC.
 
-The route <https://all.docs.spellkave.com/> is added in a separate PR only after the
-Access entry for that host is applied. The protected Worker has no routes in
-this change. Operations manages Cloudflare Access; connecting the Worker does
-not itself create the Access entry.
+The protected Worker serves <https://all.docs.spellkave.com/>, which is protected
+by Cloudflare Access managed by operations. Connecting the Worker does not itself
+create the Access entry; that entry must exist before the route goes live.

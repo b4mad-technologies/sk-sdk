@@ -10,5 +10,11 @@
     "directory": "./.index/all",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
-  }
+  },
+  "routes": [
+    {
+      "pattern": "all.docs.spellkave.com",
+      "custom_domain": true
+    }
+  ]
 }
