@@ -79,3 +79,8 @@ docs/maintainers/README.md:seated_player # Check name in the sk tutorial check r
 docs/maintainers/README.md:accepted_move # Check name in the sk tutorial check record.
 docs/maintainers/README.md:raw_actor_identity # Server table read through publisher SQL by sk tutorial check.
 docs/maintainers/README.md:raw_evaluation_provenance # Server table read through publisher SQL by sk tutorial check.
+
+# OIDC profile state and CLI result fields emitted by host/node/login-profile.ts
+docs/cli/configure.md:signed_in # Stored-token state in login/logout results and config view.
+docs/cli/configure.md:expired # Config-view flag for a stored OIDC access token past its deadline.
+docs/cli/configure.md:identity_source # Login result identifies the later world handshake as the hex-identity source.
