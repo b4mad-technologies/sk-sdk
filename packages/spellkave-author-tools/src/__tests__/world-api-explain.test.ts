@@ -376,7 +376,7 @@ describe("world API discovery and text", () => {
 			expect(list.list_form).not.toBe("count");
 			if (list.list_form === "groups") {
 				expect(list.groups!.reduce((sum, group) => sum + group.count, list.entries.length)).toBe(list.total);
-				expect(text).toContain(`explain ${kind} --prefix`);
+				expect(text).toContain(`spellkave_explain kind:"${kind}" prefix:`);
 				for (const group of list.groups!) {
 					expect(group.count).toBeLessThan(list.total);
 					expect(await visit(group.prefix)).toBe(group.count);
@@ -435,12 +435,12 @@ describe("world API discovery and text", () => {
 describe("docs to explain hints", () => {
 	it.each(["entity", "place_node", "r_manipulate"])("points an exact name %s to all its catalogue kinds", (id) => {
 		const answer = answerDocs({ query: id });
-		for (const kind of ["table", "view", "reducer"] as const) if (Object.hasOwn(docs[`${kind}s`], id)) expect(answer.text).toContain(`explain ${kind} ${id}`);
+		for (const kind of ["table", "view", "reducer"] as const) if (Object.hasOwn(docs[`${kind}s`], id)) expect(answer.text).toContain(`spellkave_explain kind:"${kind}" id:"${id}"`);
 		expect(answer.details.shape).toBe("hits");
 	});
 	it("points an unknown doc to list calls without changing its structured fields", () => {
 		const answer = answerDocs({ doc: "no-such-doc" });
-		expect(answer.text).toContain("explain table, explain view, or explain reducer");
+		expect(answer.text).toContain('spellkave_explain kind:"table", spellkave_explain kind:"view", spellkave_explain kind:"reducer"');
 		expect(answer.details).toMatchObject({ shape: "doc", ok: false, error: "unknown_doc", doc: null });
 		expect(docsEnvelopeChars(answer)).toBeLessThanOrEqual(DOCS_LIST_ENVELOPE_CHARS);
 	});

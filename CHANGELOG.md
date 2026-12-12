@@ -4,6 +4,11 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Docs and explain follow-up hints use the host's call syntax; `sk docs` help
+  names the CLI command. Page content and structured results are unchanged.
+
 ## 0.3.0 — 2026-12-12
 
 ### Breaking: sk prints text by default

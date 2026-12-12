@@ -1,3 +1,4 @@
+import { explainCall, type CallStyle } from "./call-style.ts";
 import { worldDocsCatalogue, type WorldDocEntry } from "./bindings-data.ts";
 import { cutLine, DOCS_LIST_ENVELOPE_CHARS, docsEnvelopeChars, type DocsAnswer } from "./docs-answer.ts";
 import type { WorldApiKind } from "./world-api-explain.ts";
@@ -18,11 +19,12 @@ export function worldApiListAnswer(
 	kind: WorldApiKind,
 	prefix = "",
 	catalogue: Readonly<Record<string, WorldDocEntry>> = worldDocsCatalogue[`${kind}s`],
+	callStyle: CallStyle = "tool-call",
 ): DocsAnswer<WorldApiList> {
 	const names = Object.keys(catalogue).filter((id) => id.startsWith(prefix)).sort();
 	const total = names.length;
 	const base = { ok: true as const, shape: "list" as const, kind, ...(prefix ? { prefix } : {}), total };
-	const head = `${total} ${kind}s${prefix ? ` with prefix "${prefix}"` : ""}. Explain one with explain ${kind} <id>.`;
+	const head = `${total} ${kind}s${prefix ? ` with prefix "${prefix}"` : ""}. Explain one with ${explainCall(callStyle, kind, "<id>")}.`;
 	const fits = (answer: DocsAnswer<WorldApiList>) => docsEnvelopeChars(answer) <= DOCS_LIST_ENVELOPE_CHARS;
 	// Keep a summary on every name line; group instead of dropping summaries.
 	for (const chars of [90, 60, 30, 20]) {
@@ -53,7 +55,7 @@ export function worldApiListAnswer(
 		if (selectors.some((selector, i) => i > 0 && selector.startsWith(selectors[i - 1]!))) continue;
 		const answer: DocsAnswer<WorldApiList> = {
 			text: [
-				`${head} Too many to list; narrow with prefix, e.g. explain ${kind} --prefix ${groups[0]?.prefix ?? prefix}.`,
+				`${head} Too many to list; narrow with prefix, e.g. ${explainCall(callStyle, kind, undefined, groups[0]?.prefix ?? prefix)}.`,
 				...(entries.length ? ["name | summary", ...entries.map(({ id, summary }) => `${id} | ${summary}`)] : []),
 				"prefix | count",
 				...groups.map(({ prefix, count }) => `${prefix} | ${count}`),
@@ -63,18 +65,18 @@ export function worldApiListAnswer(
 		if (groups.length + entries.length > 1 && fits(answer)) return answer;
 	}
 	return {
-		text: `${head} Too many to list or group; narrow with prefix (explain ${kind} --prefix <name-prefix>).`,
+		text: `${head} Too many to list or group; narrow with prefix (${explainCall(callStyle, kind, undefined, "<name-prefix>")}).`,
 		details: { ...base, list_form: "count", entries: [] },
 	};
 }
 
-/** One host-neutral line; exact matches are case-sensitive catalogue names. */
-export function worldApiExplainHint(id?: string): string {
+/** One host-specific hint line; exact matches are case-sensitive catalogue names. */
+export function worldApiExplainHint(id?: string, callStyle: CallStyle = "tool-call"): string {
 	const kinds = ["table", "view", "reducer"] as const;
 	const matches = id === undefined ? [] : kinds.filter((kind) => Object.hasOwn(worldDocsCatalogue[`${kind}s`], id));
 	return matches.length
-		? `World API name: use ${matches.map((kind) => `explain ${kind} ${id}`).join(" or ")}.`
-		: "For world API names, use explain table, explain view, or explain reducer; add an id to explain one.";
+		? `World API name: use ${matches.map((kind) => explainCall(callStyle, kind, id)).join(" or ")}.`
+		: `For world API names, use ${kinds.map((kind) => explainCall(callStyle, kind)).join(", ")}; add an id to explain one.`;
 }
 
 /** Whether a query is exactly a public catalogue name. */
