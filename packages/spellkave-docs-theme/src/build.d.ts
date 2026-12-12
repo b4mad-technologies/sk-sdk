@@ -1,0 +1,92 @@
+export interface BuildInfo {
+  revision: string;
+  dateTime: string;
+  dateLabel: string;
+}
+export type GitReader = (root: string, args: string[]) => string;
+export declare function readGit(root: string, args: string[]): string;
+export declare function buildInfo(root: string, env?: Record<string, string | undefined>, now?: Date, git?: GitReader): BuildInfo;
+
+export type Quality = "tested" | "origin" | "unverified" | "historical" | "planned" | "undeclared";
+export interface PageMetadata {
+  group: string;
+  title: string;
+  summary: string;
+  kind: string;
+  audience: string[];
+  quality: Exclude<Quality, "undeclared">;
+  tags: string[];
+  generated: boolean;
+  updated: string | null;
+}
+export interface CorpusPage extends Omit<PageMetadata, "quality"> {
+  path: string;
+  source: string;
+  raw: string;
+  quality: Quality;
+  sha256: string;
+}
+export interface Corpus {
+  site: string;
+  repository: string;
+  revision: string;
+  built: string;
+  pages: CorpusPage[];
+}
+export interface CorpusOptions {
+  root: string;
+  site: string;
+  repository: string;
+  build?: BuildInfo;
+  additional?: string[];
+  metadata?: Record<string, Partial<PageMetadata>>;
+  route?: (source: string) => string;
+}
+export declare function trackedPages(root: string, additional?: string[]): string[];
+export declare function createCorpus(options: CorpusOptions): Corpus;
+export declare function writeCorpus(options: { root: string; outDir: string; corpus: Corpus }): void;
+export interface PageCounts {
+  "By group": Record<string, number>;
+  "By quality": Partial<Record<Quality, number>>;
+  "Hand-written": number;
+  Generated: number;
+  Undeclared: string[];
+}
+export declare function pageCounts(pages: CorpusPage[]): PageCounts;
+
+export type StatusData = string | Record<string, unknown>;
+export interface StatusOptions {
+  build: BuildInfo;
+  corpus?: Corpus;
+  branch?: string;
+  release?: StatusData;
+  units?: StatusData;
+  tests?: StatusData;
+  checks?: StatusData;
+  beads?: StatusData;
+  isPublic?: boolean;
+}
+export declare function renderStatus(options: StatusOptions): string;
+export declare function transformHtml(html: string, id: string, context: { page: string; content: string }): string | undefined;
+export interface DocsOptions {
+  root: string;
+  site: string;
+  name: string;
+  isPublic: boolean;
+  repository: string;
+  build?: BuildInfo;
+  status?: Omit<StatusOptions, "build" | "isPublic">;
+}
+export interface DocsConfig {
+  title: string;
+  transformHtml: typeof transformHtml;
+  vite: { ssr: { noExternal: string[] } };
+  themeConfig: {
+    docsSites: { currentId: string; sites: import("./sites.js").DocsSite[] };
+    docsRepository: string;
+    buildInfo: BuildInfo;
+    docsStatus: string;
+    nav: { text: string; link: string }[];
+  };
+}
+export declare function docsConfig(options: DocsOptions): DocsConfig;
