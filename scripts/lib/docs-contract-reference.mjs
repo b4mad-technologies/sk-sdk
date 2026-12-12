@@ -162,9 +162,6 @@ function migrationPage(schemas) {
           : `Use ${code(to)} for ${code(path.slice(0, -5))}`);
       } else if (field.endsWith(".type") && unionPaths.has(field.slice(0, -5))) {
         // The replacement union is documented in its own acknowledgement.
-      } else if (field === "parameters.anyOf") {
-        // A root constraint refines allowed calls, rather than a named field's value.
-        actions.add(publicDescription(reason).replace(/\.$/, ""));
       } else if (field.endsWith(".anyOf") && labels(to, toDigest)) {
         const name = code(path.slice(0, -6));
         const before = labels(from, fromDigest);

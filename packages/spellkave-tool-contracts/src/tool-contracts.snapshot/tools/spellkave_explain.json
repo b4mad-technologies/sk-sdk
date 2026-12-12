@@ -81,26 +81,7 @@
 				"description": "table, view, reducer: the whole answer, not cut to 3,000 characters."
 			}
 		},
-		"additionalProperties": false,
-		"anyOf": [
-			{
-				"properties": {
-					"kind": {
-						"enum": [
-							"table",
-							"view",
-							"reducer"
-						],
-						"description": "World API lists may omit id."
-					}
-				}
-			},
-			{
-				"required": [
-					"id"
-				]
-			}
-		]
+		"additionalProperties": false
 	},
 	"executionMode": "parallel",
 	"promptSnippet": "Explain a role, capability, tool or world table or reducer",
