@@ -21,12 +21,14 @@ export async function renderAuthorResult(result: AuthorToolResult<unknown>, reje
 	readonly projectRecord?: AuthorRecordProjection;
 }) {
 	const { definition: def, io, resultKind } = options;
+	const text = resultText(result);
+	const dumpsDetails = isDetailsJson(text, result.details);
 	const emitNext = () => {
 		if (options.emitHints && !rejected && def.cli?.examples !== undefined) io.hint(["Next:", ...def.cli.examples.map(example => `  ${example.command} — ${example.description}`)].join("\n"));
 	};
 	// Keep real tool prose; JSON dumps of details use the existing readable projection.
-	if (io.format === "human" && !options.renderToolRecords && !isDetailsJson(resultText(result), result.details)) {
-		io.rawHuman(resultText(result).trimEnd());
+	if (io.format === "human" && !options.renderToolRecords && !dumpsDetails) {
+		io.rawHuman(text.trimEnd());
 		emitNext();
 		return;
 	}
@@ -38,7 +40,7 @@ export async function renderAuthorResult(result: AuthorToolResult<unknown>, reje
 	const details = io.format === "human" && typeof result.details === "object" && result.details !== null && !Array.isArray(result.details)
 		? Object.fromEntries(Object.entries(result.details as Record<string, unknown>).filter(([key]) => key !== "svg")) : result.details;
 	const record: Record<string, unknown> = projectedDetails === undefined
-		? { kind: "tool_result", tool: def.name, ok: !rejected, text: resultText(result), details, ...options.publisher }
+		? { kind: "tool_result", tool: def.name, ok: !rejected, ...(dumpsDetails ? {} : { text }), details, ...options.publisher }
 		: { kind: resultKind, ok: !rejected, ...(projectedKind === undefined ? {} : { rowKind: projectedKind }), ...projectedBody, ...options.publisher };
 	io.record(options.projectRecord && projectedDetails !== undefined ? options.projectRecord(record, io.format, options.binding) : record);
 	emitNext();

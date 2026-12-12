@@ -40,6 +40,11 @@ are recorded by `check-compat` (see
   text line pointing to explain. Docs structured fields and exit codes are
   unchanged across CLI, MCP and Pi.
 
+- Breaking: `sk explore summary` now requires `--tag <tag>` and has no default
+  tag. Add one or more `--tag` flags to existing summary calls.
+- Breaking: served examples are self-contained. Consume the returned complete
+  manifests and dependencies instead of assuming pre-seeded external definitions.
+
 ## 0.2.1 — 2026-12-12
 
 ### Faster author queries and validation

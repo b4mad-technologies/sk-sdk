@@ -260,7 +260,7 @@ function graphicsSkipReason(): string {
 		return "tmux/screen is active — try --images quarter (timg unicode blocks work over remote)";
 	}
 	if (!stdoutIsTerminal()) {
-		return "stdout is not a TTY; try --images quarter or --images kitty";
+		return "stdout is not a TTY; use sk map-render --out map.svg to save the map";
 	}
 	return (
 		"no native Kitty/iTerm2 capability; try --images quarter (timg) or --images kitty " +

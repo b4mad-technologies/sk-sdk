@@ -29,7 +29,8 @@ prose lives in the CLI-owned guide, projected through the same docs contract as
 other public guides. Hosted users use their connector's available tools and have
 no shell prerequisite; this CLI discovery skill does not certify hosted support.
 
-Every `sk` command defaults to text, on terminals and pipes. Tool verbs print real `content` prose; JSON dumps of details use the readable
+Every `sk` command defaults to text, on terminals and pipes.
+Tool verbs print real `content` prose; JSON dumps of details use the readable
 projection instead. MCP and Pi content stays unchanged. When parsing output, add `--format json` (`jsonl`
 alias); `--format toon` selects compact structure. The flag works before or after
 the verb. `output.format` config accepts the same values; `human` aliases `text`.

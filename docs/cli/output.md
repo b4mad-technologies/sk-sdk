@@ -1,6 +1,7 @@
 # Read CLI output and exit codes
 
-Every `sk` command defaults to text on terminals and pipes alike. Tool verbs keep real prose from their `content` text, such as docs and explain.
+Every `sk` command defaults to text on terminals and pipes alike. Tool verbs keep
+real prose from their `content` text, such as docs and explain.
 When content is a JSON dump of details, the CLI uses its readable Markdown/table
 projection instead. Explore retains copyable next-step commands and global flags.
 Non-tool commands, including inspect, apply-set verbs and grants, keep their
@@ -15,7 +16,7 @@ Set `output.format` to `text`, `json`, `jsonl` or `toon` for a persistent defaul
 sk list
 sk list --format json | jq '.tools[] | .name'
 sk --format json list
-sk explore summary --tag demo --format toon
+sk explore summary --tag garden.creature --format toon
 ```
 
 Records carry a `kind`, such as `tool_result`, `tool_list`, `error` or `session`.

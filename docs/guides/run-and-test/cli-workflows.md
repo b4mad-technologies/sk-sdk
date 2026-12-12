@@ -18,7 +18,8 @@ for the machine-readable registry, `sk help` for a human summary of every
 group described below, and `sk help <tool>` for one tool's schema-derived
 flags.
 
-Every command defaults to text on terminals and pipes. Tool verbs print real `content` prose; JSON dumps of details use the readable
+Every command defaults to text on terminals and pipes.
+Tool verbs print real `content` prose; JSON dumps of details use the readable
 projection instead. MCP and Pi content stays unchanged. Pass `--format json` (`jsonl` alias) or `--format toon`
 before or after the verb for structure. `--format text` (`human` alias) selects
 the default explicitly; `output.format` config accepts the same values.

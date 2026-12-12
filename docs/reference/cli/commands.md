@@ -47,7 +47,6 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 Global options (--format also works after the verb):
   --version              print CLI and loaded plugin package versions
   --format <mode>         text, json (jsonl alias), or toon  [default: text]
-                          `sk explore` and `sk spire` prefer toon when the mode is auto
   --workspace <dir>       scratch bundle dir      [$SPELLKAVE_AUTHOR_WORKSPACE, default .local/sk-author-scratch]
   --target <dir>          local bundle to resolve refs against and flush into
                                                   [$SPELLKAVE_AUTHOR_LOCAL_TARGET]
@@ -891,7 +890,7 @@ sk map-inspect [<manifest.toml>] [--bundle] [--dep <manifest>]... [--graph <id>]
 Without a path, inspects author.target (a manifest file or directory) and its include closure.
 Counts graphs, places, routes, and actor clusters, and names every node NOT reachable
 from the graph's anchor — an unreachable place is authored but unwalkable.
-Human mode draws the map inline. --images half|quarter uses timg unicode blocks
+Text mode on a TTY draws the map inline. --images half|quarter uses timg unicode blocks
 (best over herdr --remote); kitty|iterm2 use graphics protocols; auto tries kitty
 then falls back to quarter when timg is installed.
 
@@ -907,7 +906,7 @@ sk map-render [<manifest.toml>] [--out <file>] [--bundle] [--dep <manifest>]...
                 [--graph <id>] [--file-format html|svg] [--asset-root <path-or-url>]
                 [--images auto|kitty|iterm2|half|quarter|sixel|timg|off]
 
-With --out, writes SVG/HTML to that path. Without --out, human mode paints the map
+With --out, writes SVG/HTML to that path. Without --out, text mode on a TTY paints the map
 inline. --images quarter|half shells out to timg (unicode blocks — best for
 herdr --remote); kitty|iterm2 use graphics protocols; auto tries kitty then
 quarter. Requires `timg` on PATH for half/quarter/sixel (brew install timg).

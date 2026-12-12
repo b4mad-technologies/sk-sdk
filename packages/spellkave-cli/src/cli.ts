@@ -2227,7 +2227,7 @@ const RENDERING_FILE_COMMANDS: Record<string, NativeFileCommand<ReturnType<typeo
 			"Without a path, inspects author.target (a manifest file or directory) and its include closure.\n" +
 			"Counts graphs, places, routes, and actor clusters, and names every node NOT reachable\n" +
 			"from the graph's anchor — an unreachable place is authored but unwalkable.\n" +
-			"Human mode draws the map inline. --images half|quarter uses timg unicode blocks\n" +
+			"Text mode on a TTY draws the map inline. --images half|quarter uses timg unicode blocks\n" +
 			"(best over herdr --remote); kitty|iterm2 use graphics protocols; auto tries kitty\n" +
 			"then falls back to quarter when timg is installed.\n\n" +
 			"Exit: 0.",
@@ -2312,7 +2312,7 @@ const RENDERING_FILE_COMMANDS: Record<string, NativeFileCommand<ReturnType<typeo
 			"sk map-render [<manifest.toml>] [--out <file>] [--bundle] [--dep <manifest>]...\n" +
 			"                [--graph <id>] [--file-format html|svg] [--asset-root <path-or-url>]\n" +
 			"                [--images auto|kitty|iterm2|half|quarter|sixel|timg|off]\n\n" +
-			"With --out, writes SVG/HTML to that path. Without --out, human mode paints the map\n" +
+			"With --out, writes SVG/HTML to that path. Without --out, text mode on a TTY paints the map\n" +
 			"inline. --images quarter|half shells out to timg (unicode blocks — best for\n" +
 			"herdr --remote); kitty|iterm2 use graphics protocols; auto tries kitty then\n" +
 			"quarter. Requires `timg` on PATH for half/quarter/sixel (brew install timg).\n" +

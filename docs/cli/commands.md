@@ -43,7 +43,8 @@ Two audiences, two registries, one CLI:
 Run `sk list` for the registry, `sk help` for a summary of both halves, and
 `sk help <tool>` for one tool's schema-derived flags. Plugin command groups
 (see [Plugins](configure.md#plugins)) appear in the same listing with their full path.
-`sk tool <registry-name>` is the explicit form of any registry tool. Every command defaults to text, on terminals and pipes. Tool verbs print real `content` prose; JSON dumps of details use the readable
+`sk tool <registry-name>` is the explicit form of any registry tool. Every command defaults to text, on terminals and pipes.
+Tool verbs print real `content` prose; JSON dumps of details use the readable
 projection. MCP and Pi content stays unchanged. Use `--format json` (`jsonl` alias) or
 `--format toon` before or after the verb for structure (see [Output](output.md)).
 

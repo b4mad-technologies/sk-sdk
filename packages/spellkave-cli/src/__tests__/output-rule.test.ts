@@ -8,6 +8,8 @@ import { authorFacingToolDefinitions } from "@spellkave/author-tools";
 import { playerFacingToolDefinitions } from "@spellkave/host/player-tools";
 import { extractOutputFormat, runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
+import { createRecordIo } from "../output.ts";
+import { renderAuthorResult } from "../author-operation-render.ts";
 
 let home: string;
 beforeEach(() => {
@@ -135,4 +137,22 @@ it("projects JSON-dump player content with the same rule as author tools", async
 	expect(result.code).toBe(0);
 	expect(result.text.trimStart()).not.toMatch(/^(?:\{|\[)/);
 	expect(result.text).toContain("fixture");
+});
+
+it.each(authorFacingToolDefinitions.map(definition => ({ definition, name: definition.name })))("never prints JSON-dump content verbatim for $name in text mode", async ({ definition }) => {
+	const captured = collect({ stdoutIsTTY: false });
+	const details = { ok: true, count: 3 };
+	await renderAuthorResult({ content: [{ type: "text", text: JSON.stringify(details, null, 2) }], details }, false, { definition, io: createRecordIo(captured.io, "text"), publisher: {}, emitHints: false });
+	expect(captured.out.join("\n").trimStart()).not.toMatch(/^(?:\{|\[)/);
+	expect(captured.out.join("\n")).toContain("Count");
+});
+
+it("projects SVG tool results to inventory on a pipe without dumping the SVG text", async () => {
+	const captured = collect({ stdoutIsTTY: false });
+	const definition = authorFacingToolDefinitions.find(def => def.name === "spellkave_query")!;
+	const details = { svg: '<svg xmlns="http://www.w3.org/2000/svg"/>', inventory: "Graph inventory" };
+	await renderAuthorResult({ content: [{ type: "text", text: JSON.stringify(details) }], details }, false, { definition, io: createRecordIo(captured.io, "text"), publisher: {}, emitHints: false });
+	expect(captured.out.join("\n")).toContain("Graph inventory");
+	expect(captured.out.join("\n")).not.toContain("<svg");
+	expect(captured.out.join("\n")).not.toContain("\u001b");
 });
