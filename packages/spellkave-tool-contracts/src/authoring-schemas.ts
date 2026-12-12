@@ -4061,13 +4061,7 @@ export const EXPLAIN_PARAMS = Type.Object({
 	full: Type.Optional(
 		Type.Boolean({ description: "table, view, reducer: the whole answer, not cut to 3,000 characters." }),
 	),
-}, {
-	additionalProperties: false,
-	anyOf: [
-		{ properties: { kind: { enum: ["table", "view", "reducer"], description: "World API lists may omit id." } } },
-		{ required: ["id"] },
-	],
-});
+}, { additionalProperties: false });
 
 // Since world epoch 3 the kernel bootstrap seeds no roles or capabilities, so
 // a files answer finds them only where an authored bundle (such as the core

@@ -68,7 +68,8 @@ describe("tool examples", () => {
 		const explain = TOOL_CONTRACTS.find(({ name }) => name === "spellkave_explain")!;
 		expect(strictErrors(explain, { kind: "role", id: "dm" })).toEqual([]);
 		expect(strictErrors(explain, { kind: "role", id: "dm", extra: 1 })).not.toEqual([]);
-		expect(strictErrors(explain, { kind: "role" })).not.toEqual([]);
+		expect(strictErrors(explain, { id: "dm" })).not.toEqual([]);
+		expect(strictErrors(explain, { kind: "table" })).toEqual([]);
 		const place = TOOL_CONTRACTS.find(({ name }) => name === "spellkave_place")!;
 		expect(strictErrors(place, { as: "entity", kind: "item", at: "a/b" })).toEqual([]);
 		expect(strictErrors(place, { as: "entity", kind: "item", at: "a/b", placements: [] })).not.toEqual([]);

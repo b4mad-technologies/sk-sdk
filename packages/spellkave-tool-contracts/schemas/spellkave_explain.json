@@ -85,25 +85,5 @@
 		}
 	},
 	"additionalProperties": false,
-	"anyOf": [
-		{
-			"properties": {
-				"kind": {
-					"enum": [
-						"table",
-						"view",
-						"reducer"
-					],
-					"description": "World API lists may omit id.",
-					"x-source": "derived"
-				}
-			}
-		},
-		{
-			"required": [
-				"id"
-			]
-		}
-	],
 	"x-source": "derived"
 }
