@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import type { ReaderManifest, RequiredTables, TableName } from "../connection";
 import {
 	buildSubscribeSet,
+	subscribeSetForSurface,
 	CACHE_APPLIED_MARKER,
 	CONNECTION_BASELINE,
 	defaultReaderManifest,
@@ -404,6 +405,12 @@ describe("ReaderManifest registry", () => {
 });
 
 describe("buildSubscribeSet", () => {
+	it("does not add publisher-only hosted identity views when the server advertises them", () => {
+		const publisherViews = ["hosted_service_identity", "identity_role_rule", "identity_role_connection"];
+		const set = subscribeSetForSurface({ tables: [...SUBSCRIBED_TABLES, ...publisherViews, "world_identity_policy"] });
+		for (const view of publisherViews) expect(set).not.toContain(view);
+	});
+
 	it("always includes every CONNECTION_BASELINE entry", () => {
 		const set = buildSubscribeSet();
 		for (const t of CONNECTION_BASELINE) {
