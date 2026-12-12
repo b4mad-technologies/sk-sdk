@@ -12,8 +12,8 @@ export const LANGUAGE_VIEWER_DIR = "docs/server/validate-wasm";
 
 /** Page kinds a server client page may declare. */
 export const SERVER_PAGE_KINDS = ["overview", "recipe", "pattern", "repair", "guide", "reference", "changelog"] as const;
-/** SDK pages may also be tutorials or examples (reference search uses metadata only). */
-export const SDK_PAGE_KINDS = [...SERVER_PAGE_KINDS, "tutorial", "example"] as const;
+/** SDK pages may also be tutorials (reference search uses metadata only). */
+export const SDK_PAGE_KINDS = [...SERVER_PAGE_KINDS, "tutorial"] as const;
 export type DocsPageKind = (typeof SDK_PAGE_KINDS)[number];
 /** Every kind a served page can have, including the worked-example pages. */
 export const SERVED_PAGE_KINDS: readonly string[] = SDK_PAGE_KINDS;

@@ -64,6 +64,11 @@ describe("docs front matter", () => {
 		expect(() => parseDocsPage(text, "p.md", "server")).toThrow(message);
 	});
 
+	it.each(["sdk", "server"] as const)("refuses the retired example kind in %s pages", (source) => {
+		const lines = [...SERVER.filter((line) => !line.startsWith("kind:")), "kind: example"];
+		expect(() => parseDocsPage(page(lines), "example.md", source)).toThrow('kind "example" is not one of');
+	});
+
 	it("keeps SDK-only kinds out of server pages", () => {
 		for (const line of ["kind: tutorial"]) {
 			const key = line.split(":")[0] as string;

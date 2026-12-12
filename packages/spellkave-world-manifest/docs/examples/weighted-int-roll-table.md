@@ -1,8 +1,8 @@
 ---
 title: "Weighted int roll table"
 summary: "Add a weighted non-identity int roll_table for non-die DSL draws (not a smuggled dN)."
-kind: example
-tags: [roll_table, dsl, weighted]
+kind: recipe
+tags: [example, examples, roll_table, dsl, weighted]
 audience: author
 example: weighted-int-roll-table.toml
 ---

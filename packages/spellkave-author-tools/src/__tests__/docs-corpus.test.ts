@@ -310,6 +310,21 @@ describe("authoring corpus single-source guards", () => {
 		}
 	});
 
+	it("serves recipe walkthroughs and keeps example searches discoverable", async () => {
+		const { queryDocs } = await import("../authoring");
+		expect(listAuthoringDocs().map((doc) => doc.kind)).not.toContain("example");
+		const pages = readdirSync(EXAMPLES_DIR).filter((file) => file.endsWith(".md"));
+		expect(pages).toHaveLength(9);
+		for (const file of pages) {
+			const fields = splitFrontMatter(readFileSync(join(EXAMPLES_DIR, file), "utf8"), file)?.fields;
+			expect(fields?.get("kind"), file).toBe("recipe");
+			const id = file.slice(0, -3);
+			for (const query of ["example", "examples"]) {
+				expect(queryDocs(query, { limit: 50 }).map((hit) => hit.rel), `${query}: ${id}`).toContain(id);
+			}
+		}
+	});
+
 	it("merges a worked example into the concept page with its id", () => {
 		const doc = getAuthoringDoc("dm-oversight");
 		const read = (path: string) => splitFrontMatter(readFileSync(join(MODDING_DIR, path), "utf8"), path)?.body;
@@ -327,7 +342,6 @@ describe("authoring corpus single-source guards", () => {
 	// standing in for it, would fail this immediately).
 	it("every guide/reference doc body is byte-equal to its packaged .md source (full prose, not a summary)", () => {
 		for (const doc of listAuthoringDocs()) {
-			if (doc.kind === "example") continue; // covered by the TOML/walkthrough guards above
 			// Server pages come from the bindings package; their viewer copy is written at prepare.
 			if (doc.source_path?.startsWith("docs/server/")) continue;
 			const sourcePath = doc.source_path ?? "";
@@ -383,7 +397,6 @@ describe("authoring corpus single-source guards", () => {
 		const bad: string[] = [];
 		const re = /\]\(\s*(\.\.\/)+(openspec|crates|server|apps|specifications|packages)\//;
 		for (const doc of listAuthoringDocs()) {
-			if (doc.kind === "example") continue;
 			// Historical captures quote the old artifact's responses, including
 			// Markdown link strings inside JSON. Those immutable quoted bytes are
 			// evidence, not current guide instructions; check their surrounding prose.
@@ -519,7 +532,7 @@ describe("page origin and verification", () => {
 	});
 
 	it.each(["planned", "historical"] as const)("keeps every %s page out of the index and search, whatever its kind", (status) => {
-		for (const kind of ["guide", "concept", "reference", "repair", "pattern", "example"]) {
+		for (const kind of ["guide", "concept", "reference", "repair", "pattern", "recipe"]) {
 			const doc = servedDoc(record(`${kind}-probe`, kind, { content_status: status }) as Parameters<typeof servedDoc>[0], new Set());
 			expect(doc.publication?.content_status, kind).toBe(status);
 			expect(isIndexedAuthoringDoc(doc), kind).toBe(false);

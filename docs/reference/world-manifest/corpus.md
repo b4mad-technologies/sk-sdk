@@ -87,7 +87,7 @@ Page kinds include server guides, references, topics and changelog, plus
 SDK tutorials and worked manifest examples.
 
 ```ts
-type AuthoringDocKind = "overview" | "recipe" | "pattern" | "repair" | "guide" | "tutorial" | "reference" | "example" | "changelog";
+type AuthoringDocKind = "overview" | "recipe" | "pattern" | "repair" | "guide" | "tutorial" | "reference" | "changelog";
 ```
 
 <a id="export-authoringdocsection"></a>

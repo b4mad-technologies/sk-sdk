@@ -1,8 +1,8 @@
 ---
 title: "Author a dark cave passage"
 summary: "Seed ambient spatial state from TOML and make authored traversal and manipulation predicates read it."
-kind: example
-tags: [spatial, environment-state, movement, manipulation, predicate, cave]
+kind: recipe
+tags: [example, examples, spatial, environment-state, movement, manipulation, predicate, cave]
 audience: author
 example: authored-dark-cave.toml
 ---

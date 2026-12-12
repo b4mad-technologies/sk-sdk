@@ -1,8 +1,8 @@
 ---
 title: "Statblock stats & innate capability on a definition"
 summary: "Give a creature definition its own HP and innate Multiattack so every spawned instance inherits them; also covers the definition-level containment/equipment seeds that spawn a fresh carried/equipped child instance."
-kind: example
-tags: [entity-definition, object_state, capability, statblock, seed, containment, equipment]
+kind: recipe
+tags: [example, examples, entity-definition, object_state, capability, statblock, seed, containment, equipment]
 audience: author
 example: definition-seed-statblock.toml
 ---

@@ -6,6 +6,11 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Retype the nine worked manifest example pages as `recipe` and refuse `example`
+  as a page kind. Kind values exposed by docs metadata, search and the site corpus
+  follow the recipe classification; `example` and `examples` searches still find
+  the walkthroughs through their tags. Existing ids and quality evidence stay intact.
+
 - `@spellkave/docs-theme` ships one-line sidebar entries with ellipsis and full
   titles on hover. Pass the sidebar to `docsConfig`; labels are escaped as plain
   text, including quotes, angle brackets and ampersands.

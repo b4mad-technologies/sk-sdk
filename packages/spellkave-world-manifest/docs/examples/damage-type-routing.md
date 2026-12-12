@@ -1,8 +1,8 @@
 ---
 title: "Damage-type routing"
 summary: "Route a fire spell's HP loss through target immune/resistant/vulnerable defense tags using a DSL delta_source."
-kind: example
-tags: [damage, spell, routing, has-tag, modify-resource, delta-source]
+kind: recipe
+tags: [example, examples, damage, spell, routing, has-tag, modify-resource, delta-source]
 audience: author
 example: damage-type-routing.toml
 ---
