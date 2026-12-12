@@ -1,11 +1,19 @@
 # `sk` — the registry-driven Spellkave CLI
 
-The CLI is part of the public npm release set. After its first registry release:
+The CLI is part of the public npm release set. Install a project copy:
 
 ```sh
-npm install @spellkave/cli
+npm install --save-exact @spellkave/cli
 npm exec -- sk --help
 ```
+
+Commit the lockfile and use a dependency bot to propose updates. For host use,
+keep a global `sk` current through a tool manager, or run
+`npx @spellkave/cli@latest`. Checkout launchers are for SDK development only.
+Installed text-mode runs check for updates daily in the background and can
+notify on stderr on a later run. Set `SPELLKAVE_NO_UPDATE_CHECK=1` to opt out;
+CI, structured output, non-TTY stderr and checkouts disable checks and notices.
+See [installation and cache details](../../docs/cli/configure.md#install-sk).
 
 For an unreleased revision, use the [packed program install guide](../../docs/maintainers/packed-cli.md).
 

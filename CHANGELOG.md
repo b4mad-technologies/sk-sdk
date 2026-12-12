@@ -4,6 +4,14 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Installed `sk` checks for CLI updates in the background at most daily and
+  uses cached results to notify on a later text-mode run, on TTY stderr only.
+  Set `SPELLKAVE_NO_UPDATE_CHECK=1` to opt out; CI, structured output and SDK
+  checkouts stay quiet. Installation guidance covers lockfile pins with a
+  dependency bot and tool-managed globals or `npx @spellkave/cli@latest`.
+
 ## 0.3.0 — 2026-12-12
 
 ### Breaking: sk prints text by default
