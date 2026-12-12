@@ -57,7 +57,7 @@ briefings retain separate coverage and redact opaque payloads. See
 [reading a world](../../spellkave-author-tools/docs/reading-a-world.md) for the supported reader contract.
 
 The ordinary extent-bearing grant in
-[`examples/dm-oversight.toml`](./examples/dm-oversight.toml) remains a valid
+[`examples/dm-oversight.toml`](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/dm-oversight.toml) remains a valid
 worked example of the visibility substrate. It explicitly grants
 `dm_oversight/oversee` with `elevation_class = "internal"` to an ordinary
 actor body. It does not demonstrate role-binding admission. Gameplay grants
@@ -233,7 +233,7 @@ A fixed illustrative identity hex is not evidence of a real occupant.
 - [Roles and bindings](./roles.md) — authored fields, D6 admission and rollout.
 - [Privileges](./privileges.md) — current gates and temporary bare-grant lane.
 - Manifest format (`manifest-format`, shipped as `@spellkave/validate-wasm/docs/manifest-format.md`) — role-binding and ordinary grant rows.
-- [Ordinary extent example](./examples/dm-oversight.toml) — the visibility substrate.
+- [Ordinary extent example](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/dm-oversight.toml) — the visibility substrate.
 
 ## Working around prepared places
 

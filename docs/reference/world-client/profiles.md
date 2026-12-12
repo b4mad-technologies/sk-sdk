@@ -255,7 +255,7 @@ interface IdentityConfig {
 
 [Source](../../../packages/spellkave-world-client/src/core/paths.ts)
 
-One remembered profile per git worktree root — matches `client/src/state.rs`.
+One remembered profile per git worktree root, shared with the Rust CLI.
 
 ```ts
 const LAST_USED_PROFILES_DIR = "last_used_profiles/by_worktree";
@@ -724,7 +724,7 @@ function validateProfileName(name: string): void;
 
 [Source](../../../packages/spellkave-world-client/src/core/paths.ts)
 
-FNV-1a 64-bit, matching `client/src/state.rs` `stable_scope_key` so the
+FNV-1a 64-bit with the same scope-key algorithm as the Rust CLI, so the
 TypeScript hosts and the Rust CLI remember the same per-worktree pointer.
 
 ```ts

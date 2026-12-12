@@ -29,6 +29,7 @@ function createFixture(): string {
 	for (const path of [
 		"scripts/generate-authoring-corpus.ts",
 		"scripts/lib/empty-world-reference.ts",
+		"scripts/lib/docs-bindings-links.ts",
 		"docs/guides",
 		"docs/maintainers",
 		"packages/spellkave-world-manifest/docs",

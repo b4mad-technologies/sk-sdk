@@ -46,8 +46,7 @@ Split the verb into three stages:
    defense, with an explicit `on_failure` consequence for the miss. srd-cc
    also sets `accepts_global_storm = true` on the attack affordances; the
    resolution die does not require it, because the validator's locality
-   pass reads only `affordance_templates.predicate_source`
-   (`crates/spellkave-validate/src/lib.rs:554-600`).
+   pass reads only `affordance_templates.predicate_source`.
 3. **Consequence** — the hit's `ModifyResource` damage write.
    `delta_source` is macro-aware at act time — inline the formula
    for a genuinely one-off number, or call a macro when the same formula
@@ -76,7 +75,7 @@ spends_channel = "srd/economy_channel/primary"
 
 `srd/attack_roll_hits` takes four arguments (roll, total, AC, crit
 threshold; `fixtures/base/playing-the-game/macros.toml`); the DSL rejects a wrong
-argument count (`crates/spellkave-dsl/src/lib.rs:1785`).
+argument count.
 
 The matching affordance's `predicate_source` checks only the wielded item's
 range identity and distance — never AC.

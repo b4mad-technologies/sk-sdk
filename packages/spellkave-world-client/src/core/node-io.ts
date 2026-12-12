@@ -77,8 +77,8 @@ export function nodeHomedir(): string {
 }
 
 /**
- * Walk `cwd` (default: process.cwd) for a `.git` file or directory, matching
- * `client/src/state.rs` `worktree_root_from_dir`. Canonicalizes when possible
+ * Walk `cwd` (default: process.cwd) for a `.git` file or directory, using the
+ * same root-discovery rules as the Rust CLI. Canonicalizes when possible
  * so the TypeScript last-used hash matches the Rust CLI.
  */
 export function currentWorktreeRoot(cwd = process.cwd()): string | undefined {

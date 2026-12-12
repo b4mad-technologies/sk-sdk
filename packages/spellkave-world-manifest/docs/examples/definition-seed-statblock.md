@@ -16,7 +16,7 @@ Teaching: `sk get object_state <entity_key>::srd/hp` reads the *placed* seed cop
 How to give a reusable creature **definition** its own numbers — so every
 placed instance is born with them, and you author a creature *library* once
 instead of attaching stats per instance. The complete manifest form is
-[`definition-seed-statblock.toml`](./definition-seed-statblock.toml).
+[`definition-seed-statblock.toml`](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/definition-seed-statblock.toml).
 
 This closes the gap where a definition-bulk authoring slice (a creature library:
 `entity_definitions` + taxonomy, no placement) structurally could not carry HP,
@@ -160,7 +160,7 @@ or its seed rows.
 ## End-to-end proof
 
 Use a disposable world with your authored dependencies and
-[`definition-seed-statblock.toml`](./definition-seed-statblock.toml) loaded.
+[`definition-seed-statblock.toml`](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/definition-seed-statblock.toml) loaded.
 Configure its connection through a standard named profile; see
 [connection resolution](../../../../docs/guides/run-and-test/cli-workflows.md#connection-resolution).
 The inspection commands below assume your SQL tool is configured for that same

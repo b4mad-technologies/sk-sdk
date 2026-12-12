@@ -18,9 +18,9 @@ with your operator/author profile name in the commands below.
 
 ## 1. Install sk
 
-Follow [Install sk from a checkout](../../cli/configure.md#install-sk-from-a-checkout);
+Follow [Install sk from a checkout](https://sdk-docs.spellkave.com/docs/cli/configure#install-sk-from-a-checkout);
 the npm package comes with the first release. Install pi and configure model
-authentication as described in [Start a player or DM in pi](pi-roles.md).
+authentication as described in [Start a player or DM in pi](https://sdk-docs.spellkave.com/docs/guides/run-and-test/pi-roles).
 Replace `provider/model` below with your configured model.
 
 ## 2. Get a world and an operator/author profile
@@ -52,7 +52,7 @@ sk config create-author <author-profile> \
 author presence. For the normal DM path, the operator must also provision a
 caller-owned author presence, its live grants and the profile's `in_world_self`;
 there is no presence-bootstrap option on `create-author` today. See
-[Configuration](../../cli/configure.md) and [Create a player persona](../../cli/create-persona.md).
+[Configuration](https://sdk-docs.spellkave.com/docs/cli/configure) and [Create a player persona](https://sdk-docs.spellkave.com/docs/cli/create-persona).
 
 ## 3. Start the DM agent
 
@@ -74,7 +74,7 @@ Tell the DM: “Create a small playable starting place and an actor body with
 key `workshop/hero` in bundle “workshop”. If the world is empty, define the
 bundle and required spatial vocabulary first. Apply the content to the live
 world, check the result, and tell me the body key.” See
-[Author content](../../cli/author.md) for the authoring workflow.
+[Author content](https://sdk-docs.spellkave.com/docs/cli/author) for the authoring workflow.
 
 In another terminal, inspect the applied content using the same profile:
 
@@ -94,7 +94,7 @@ sk player create workshop-player --body workshop/hero --operator-profile <author
 
 The operator profile supplies the connection and authority to bind the body;
 the command writes a separate player credential and profile. See
-[Create a player persona](../../cli/create-persona.md) for requirements and recovery.
+[Create a player persona](https://sdk-docs.spellkave.com/docs/cli/create-persona) for requirements and recovery.
 
 ## 6. Start the player agent
 
@@ -104,7 +104,7 @@ sk agent player workshop-player --model provider/model
 ```
 
 Ask the player to look around and describe its surroundings, then choose an
-available action. [Play through a CLI session](../../cli/play.md) explains the
+available action. [Play through a CLI session](https://sdk-docs.spellkave.com/docs/cli/play) explains the
 player loop and session management.
 
 ## 7. Save the content and stop

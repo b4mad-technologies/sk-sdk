@@ -14,8 +14,7 @@ Examples name authored content. A fresh world has none: start with [your first p
 bundle *correctly*".** Every enforcer points here and nothing restates these
 rules:
 
-- the deterministic validator codes (`MF-VAL-*` / `MF-APPLY-*`) in
-  `crates/spellkave-validate` and
+- the deterministic validator codes (`MF-VAL-*` / `MF-APPLY-*`) in the offline validator and
   the world API,
 - the `srd-fixture-hygiene` grep lint (retired 2026-08-11 when
   `world-fixtures/` was archived),
@@ -59,7 +58,7 @@ candidate (only-at-seed, partial, or grep-only — wants an `MF-VAL` promotion) 
 
 | Surface | Codes / checks | When |
 |---|---|---|
-| **Static validate** | the `MF-VAL-*` family (static, 40+ codes) — `crates/spellkave-validate/src/refs.rs` | `spellkave validate` — *before* any node. Out-of-file frame-write refs hint; `spellkave validate FILE --against <bundle>` or `--against live` resolves them against that existence-only index. (`just check-manifest-refs`, the every-bundle CI gate over the central fixture pile, was retired 2026-08-11 when `world-fixtures/` was archived.) |
+| **Static validate** | the `MF-VAL-*` family (static, 40+ codes) | `spellkave validate` — *before* any node. Out-of-file frame-write refs hint; `spellkave validate FILE --against <bundle>` or `--against live` resolves them against that existence-only index. (`just check-manifest-refs`, the every-bundle CI gate over the central fixture pile, was retired 2026-08-11 when `world-fixtures/` was archived.) |
 | **Grep lint** | `srd-fixture-hygiene` instance-row prohibition | `just srd-fixture-hygiene` — pre-seed, bash regex |
 | **Seed / apply** | the `MF-APPLY-*` family — the world API | `just seed` — DB constraint at commit (too late, fail-open until then) |
 | **Live-prove** | server-observed non-recurrence (the RED→fix→RED-absent loop) | the TS runners / `companion-twins` — proves a predicate *evaluates*, not just *parses* |
@@ -135,7 +134,7 @@ lint protects. Do not fold `srd/` into a content bundle.
 | **S1** | A predicate / DSL string **parses** but does not **evaluate** as intended (e.g. reads the wrong `target.state(...)`, integer-division edge). Example: `niche_definitions.predicate_source` using `target.has_tag('…')` — niche admission has no tag facts, only niche facts, so the predicate is always false; write `target.has_niche('…')` instead. | `MF-VAL-256/257/261` prove *parse + value-type* only | 📖 + **live-prove** (the only oracle: server-observed RED→fix→RED-absent). |
 | **S2** | Wrong difficulty modelling — a per-skill DC (`persuasion-dc`, `deception-dc`, …) instead of one intrinsic actor trait; a fixed DC where a contested check is the emergent shape. | none (parses fine) | 📖 prose-only: model ONE intrinsic actor trait and let contested checks emerge (the srd bundle's "modeling per-NPC social difficulty" coverage note retired with that bundle, 2026-08-14 — this row now carries the guidance). |
 | **S3** | A **generic** mechanic is authored into a **content** bundle (`phandelver/`) instead of `srd/` — the layering-invariant violation. A 5e-named stat column / statblock table / bespoke schema shape (anti-fossil). The mechanizable subset — ANY bundle defining an id outside its own namespace, not just `srd/`-shaped ones — is `MF-VAL-291` (static, **Warning**). The remaining 5e-named-column / bespoke-schema-shape judgment call is not mechanizable. | `MF-VAL-291` (static, Warning) for the id-namespace subset; prose-only (4 agent files) for the schema-shape subset | ✅ (namespace subset) / ⚠️ (schema-shape subset stays canon-warden + guidance). |
-| **S4** | Two (or more) `affordance_template` rows resolve the SAME `manipulation_action_id` — possibly at DIFFERENT niches — and EACH carries an independently stochastic predicate (a `d20`/dice/roll_table draw). An earlier decision retired the `priority` knob and promised a validation-time ambiguity diagnostic; `MF-VAL-341` (`affordance_selection.rs`) only covers the same-*niche* case. The act-time fan-out (`select_turn_aware`, the world API) evaluates every candidate across niches with its own fresh draw, first pass wins — a cross-niche overlap silently samples N independent rolls per act instead of the one each predicate individually implies. | `MF-VAL-273` (static, **Warning**) | ✅ — corpus swept clean for the known offenders: `phandelver/hero/reactive_strike` was split away from `srd/attack/melee`, and `phandelver/persuade` was split away from `srd/persuade`. |
+| **S4** | Two (or more) `affordance_template` rows resolve the SAME `manipulation_action_id` — possibly at DIFFERENT niches — and EACH carries an independently stochastic predicate (a `d20`/dice/roll_table draw). An earlier decision retired the `priority` knob and promised a validation-time ambiguity diagnostic; `MF-VAL-341` only covers the same-*niche* case. The act-time fan-out (`select_turn_aware`, the world API) evaluates every candidate across niches with its own fresh draw, first pass wins — a cross-niche overlap silently samples N independent rolls per act instead of the one each predicate individually implies. | `MF-VAL-273` (static, **Warning**) | ✅ — corpus swept clean for the known offenders: `phandelver/hero/reactive_strike` was split away from `srd/attack/melee`, and `phandelver/persuade` was split away from `srd/persuade`. |
 | **S5** | Two (or more) `affordance_template` rows share the SAME `niche_id` AND `outcome_template_id` with identical eligibility (`predicate_source` + `predicate_bool`) — leftover copies that differ only in `template_id` / `range_m`. Runtime then silently picks one via the `template_id` tie-break (crypt-fight deadlock: a range-0 twin of `srd/attack/melee/affordance`). `MF-VAL-341` groups by resolved action and skips move/sense, so this identical-offer shape was invisible there. Distinct predicates on the same niche+outcome (an authored traversal-gate catalog) are alternative gates and stay quiet. | `MF-VAL-327` (static, **Warning**) | ✅ — Validator regression fixture for duplicate niche/outcome pairs. |
 
 ### SOURCING
@@ -147,25 +146,11 @@ lint protects. Do not fold `srd/` into a content bundle.
 
 ## Checking native fixture regressions
 
-Run `cargo test --manifest-path crates/Cargo.toml` from the checkout under
-review. Cargo supplies the runtime package directory that the native tests use
-to locate their fixtures, including the
-validator conformance fixtures.
-A shared build cache can reuse the executable while it checks this checkout's
-files. See the shared Cargo cache guidance
-for isolated reproductions and recovery from older compiled fixture paths.
-
-When changing validator regression fixtures, also check every native test target
-with the pinned Clippy toolchain:
-
-```bash
-cargo clippy --manifest-path crates/Cargo.toml -p spellkave-validate -p spellkave-validate-wasm --all-targets -- -D warnings
-```
-
-The Rust crates CI lane
-runs this command alongside the native tests. Construct default-based fixtures
-with struct initializers for their authored fields; this keeps fixture setup
-lint-clean without suppressing warnings.
+SDK authors validate fixtures with `sk validate` and the pinned
+`@spellkave/validate-wasm` package. Validator maintainers run native conformance
+and regression tests, plus lint checks, in the validator's own development
+checkout before publishing a package update. Those native sources and build
+commands are not part of this SDK checkout.
 
 ## Lint-promotion backlog (STRUCTURAL + CONVENTION gaps → `MF-VAL` family)
 
@@ -184,7 +169,7 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   "Static validate" in the table above) — `spellkave
   validate` / `sk validate --bundle --dep` remain the live per-invocation check.
 - ✅ **C6 → `MF-VAL-269`** (seed `value_int` vs. `resource_definition` bounds,
-  Warning). RED tests in `refs.rs`. Sweep: 0 current offenders.
+  Warning). Validator regression coverage. Sweep: 0 current offenders.
 - ✅ **R6 → `MF-VAL-270`** (no duplicate `(entity, state)` seed, Warning). RED
   tests. Sweep: 0 current offenders. Ratchet to Fatal once the corpus stays clean.
 - ✅ **C2 → `MF-VAL-271`** (`bundle_id` snake_case, Warning; `/` allowed as a
@@ -211,7 +196,7 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   (stacking_discipline_definitions) and `policy_id`
   (condition_remove_policy_definitions). Fatal, static, fires under
   `--bundle --dep` exactly where R3's "only-at-seed `MF-APPLY-020`" symptom used
-  to hide. RED tests in `refs.rs`. Sweep found and fixed two real offenders: a
+  to hide. Validator regression coverage. Sweep found and fixed two real offenders: a
   duplicate `srd/ac` object_state_definition (`base/monsters.toml` — the
   generator, which needs the row for its own standalone self-validation gate —
   vs. `base/armor.toml`, which now defers to it, the acid_splash pattern applied
@@ -232,7 +217,7 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   `state_id`, `slot_id`, `template_id`, `discipline_id`, `policy_id`) plus
   `capability_definitions.capability_id` and the two instance-row id classes
   the sibling stacking-collision work targets, `entities.entity_key` and
-  `place_graphs.place_graph_id`. RED tests in `refs.rs`. **Warning, not
+  `place_graphs.place_graph_id`. Validator regression coverage. **Warning, not
   Fatal** — a new Fatal lint landing mid-loop must never redden the running
   Phandelver night-loop's PRs, the same MF-VAL-270/271/272 posture. **Corpus
   sweep is NOT clean** (unlike the 0-offender starts of C2/R6/C6) — 96 distinct
@@ -259,8 +244,7 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   group to carry an independently stochastic predicate
   (`spellkave_dsl::count_static_draws(predicate) > 0`) — a deterministic or
   single-stochastic-candidate group is not flagged, since only the
-  all-stochastic case silently changes the act's effective pass rate. RED
-  tests in `affordance_selection.rs` (4 cases: cross-niche same-action
+  all-stochastic case silently changes the act's effective pass rate. Validator regression coverage (4 cases: cross-niche same-action
   both-stochastic warns; same-action one-static-one-stochastic is quiet;
   same-stochastic-different-action is quiet; single-candidate is quiet).
   **Warning, not Fatal** — same posture as MF-VAL-341/270/271/272/291 (a new
@@ -284,7 +268,7 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   `(template_id, ordinal)` and the server replaces a template's
   whole ordered write list on every apply, so a duplicate ordinal would abort
   the apply on a primary-key collision halfway through instead of failing
-  cleanly at authoring time. RED tests in `crates/spellkave-validate/tests/cross_row_refs.rs`.
+  cleanly at authoring time. Validator regression coverage.
 - ✅ **Unknown visibility token → `MF-VAL-337`, unknown `elevation_class` → `MF-VAL-338`**
   — every authored visibility field
   (`object_state_definitions.default_visibility`,
@@ -295,8 +279,7 @@ before the rule exists** (a fixture that fails *without* the rule and passes
   `actor_capabilities.elevation_class` MUST be empty, `hidden`, `internal` or
   `full`. **Fatal**. Before this rule, a typo such as `visibility = "private"`
   passed validation, failed only inside the scheduled drain, and the author saw
-  the generic `MF-APPLY-029` about 90 s later. Tests in
-  `crates/spellkave-validate/src/visibility.rs`; the server pins both token
+  the generic `MF-APPLY-029` about 90 s later. Validator regression coverage checks visibility; the server pins both token
   lists to its parsers (`parse_authored_matches_offline_validator_tokens`,
   `elevation_ceiling_matches_offline_validator_tokens`).
 
@@ -321,8 +304,7 @@ before the rule exists** (a fixture that fails *without* the rule and passes
 ## <a id="why-one-place"></a>Why one place
 
 Before this file, the same rules lived in ~6 places — `SRD-MAP.md` pitfalls,
-`world-fixtures/CLAUDE.md`, `check-srd-fixture-hygiene.sh`, the `MF-VAL` comments
-in `refs.rs`, the layering invariant repeated across four agent files, and
+`world-fixtures/CLAUDE.md`, `check-srd-fixture-hygiene.sh`, the validator comments, the layering invariant repeated across four agent files, and
 `coverage/social.md`. Nine duplicate groups. A rule in six places drifts; a rule
 the authoring agent never loads prevents nothing. Consolidating to one catalog,
 with enforcers pointing here, is the DRY lever: the knowledge has one home, and

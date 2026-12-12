@@ -146,13 +146,12 @@ export function localBoundsCenter(nodes: readonly Point2D[]): Point2D {
 export interface AnchorComposeParams {
 	/** Child graph-local units -> world METRES. For a session grid this is
 	 * `place_graph_definition.metres_per_unit`, which the SERVER sets to
-	 * `extent.cell_size` (r_session_open.rs:387) — and `cell_size` IS
+	 * `extent.cell_size` — and `cell_size` IS
 	 * already metres: fixtures author it as `1.5240000486373901`, exactly
 	 * `ft(5)` via the `feet * 0.3048` helper in
 	 * `packages/spellkave-srd-cc/src/chapters/spells/spell-behaviors.ts`.
-	 * Metres is the world unit throughout (cf. `area_shape.rs`'s `radius_m` /
-	 * `range_m` / `extent_m` and `place_graph.rs:34-36`'s own doc comment on
-	 * `metres_per_unit`); feet appear in exactly one place in the whole
+	 * Metres is the world unit for area radii, ranges, extents and
+	 * `metres_per_unit`; feet appear in exactly one place in the whole
 	 * spatial model, `map_layer.grid_distance_m` — the ARTWORK's own grid
 	 * convention, not the world's. */
 	childMetresPerUnit: number;
@@ -163,7 +162,7 @@ export interface AnchorComposeParams {
 	 * `place_graph_definition.metres_per_unit`. */
 	parentMetresPerUnit: number;
 	/** Clockwise degrees (ADR-0029 convention). Session grids hardcode
-	 * 0.0 today (r_session_open.rs:386) — identity rotation — but this
+	 * 0.0 today — identity rotation — but this
 	 * function does not special-case that away. */
 	bearingDeg: number;
 	/** Anchor node's RAW (pre-layout-offset) position in the parent's own

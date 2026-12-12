@@ -26,7 +26,7 @@ I have many enemies in many encounters and need each to fight sensibly (archers 
 - Speech / parley lines are adventure content, not part of the brain.
 - Tag families should be declared as tag prefixes (an undeclared prefix is
   warning `MF-VAL-298`; a `tag_value_definitions` row whose bundle does not
-  own the prefix is fatal `MF-VAL-306`, `crates/spellkave-validate/src/tag_grammar.rs:76-79,127-129`)
+  own the prefix is fatal `MF-VAL-306`)
   and every tag needs a reader.
 
 ## Solution

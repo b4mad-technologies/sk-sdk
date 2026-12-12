@@ -44,7 +44,7 @@ pick count and an optional recommended default:
 | `choose_n` | yes | how many members to pick |
 | `recommended` | no | member `target_ref` the source names as default |
 | `rechoose` | no | `"none"` (default) or a documented re-pick policy |
-| `grants_ref` | no (srd-cc always emits it) | the real entity the option grants when `target_ref` is an option wrapper (`srd-cc/src/chapters/classes/advancement-metadata-units.ts:518`). The DM duty document copies it per member as `memberGrantRefs`, checked against this row at publish (`crates/spellkave-validate/src/dm_reference_metadata.rs` `choice_groups_for`); the DM host sends it as the answer's reference so a client can show the granted feat, weapon or order. It is presentation only: no runtime reader grants from it |
+| `grants_ref` | no (srd-cc always emits it) | the real entity the option grants when `target_ref` is an option wrapper (`srd-cc/src/chapters/classes/advancement-metadata-units.ts:518`). The DM duty document copies it per member as `memberGrantRefs`, checked against this row at publish by reference-metadata validation; the DM host sends it as the answer's reference so a client can show the granted feat, weapon or order. It is presentation only: no runtime reader grants from it |
 
 A sibling **grant** namespace (`(class, level) → one entity id`) carries the
 unconditional grants. A reader regroups choice rows by `choice_group`; the

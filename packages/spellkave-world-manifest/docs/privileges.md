@@ -239,7 +239,7 @@ Shipped grants:
 
 | Capability id | `elevation_class` | Extent | Holder | Fixture |
 |---|---|---|---|---|
-| `dm_oversight/oversee` | `internal` | `place_graph` `dm_oversight/region` | `dm_oversight/dm` | [`examples/dm-oversight.toml`](./examples/dm-oversight.toml) |
+| `dm_oversight/oversee` | `internal` | `place_graph` `dm_oversight/region` | `dm_oversight/dm` | [`examples/dm-oversight.toml`](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/dm-oversight.toml) |
 | `kavemouth/dm/watch` | `full` | `place_graph` `kavemouth/region` | Aldwin | `packages/spellkave-adventure-kavemouth/fixtures/adventure/cast/npcs/aldwin.toml` |
 | `kavemouth/dm/seat` | `full` | none | Aldwin | same file; an empty `extent_ref` widens nothing, so this grant is a marker checked by an affordance's `gate_predicate` |
 

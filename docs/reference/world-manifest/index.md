@@ -696,12 +696,12 @@ interface CorpusQueryResult<T> {
 Junction / satellite kinds with no entry in ROW_KIND_NATURAL_KEY or
 ROW_KIND_COMPOSITE_KEY. Cited against the server upsert, not invented.
 
-- actor_capabilities: commit.rs ADR-0085 D-1 upsert on (entity_id, capability_id)
-- object_state: entity_authoring.rs matches (target_id, state_id)
+- actor_capabilities: upsert on (entity_id, capability_id)
+- object_state: upsert matches (target_id, state_id)
 - entity_containment: brief asks container+entity (export identity); the
   live upsert is entity_id PK (one container per contained entity)
-- actor_equipment_slots: commit.rs ADR-0085 G-1 (entity_id, slot_id)
-- actor_spatial_locations: commit.rs keyed on entity_id
+- actor_equipment_slots: upsert on (entity_id, slot_id)
+- actor_spatial_locations: keyed on entity_id
 
 ```ts
 const DIFF_JUNCTION_IDENTITY: Readonly<Record<string, readonly string[]>>;
@@ -1742,15 +1742,9 @@ const PRESENT_GROUPS = "participant_tag_group_count(\"faction:\")";
 
 [Source](../../../packages/spellkave-world-manifest/src/row-kinds.ts)
 
-Manifest row-kind -> ordered composite-key fields (srd-cc battle-test
-ledger finding #9, 2026-07-26): the `*_tag` satellite kinds, each
-`{<parent_field>, "tag"}` — absent from `ROW_KIND_NATURAL_KEY` above
-because a bare tag value is not a row's identity (many tag rows share the
-same parent). Same Rust-owned single-source-of-truth discipline as
-`ROW_KIND_NATURAL_KEY` — see `crates/spellkave-authoring/src/row_kinds.rs`'s
-`ROW_KIND_COMPOSITE_KEY` doc comment for the full provenance note and why
-only the uniform `*_tag` kinds are covered here (other satellite/junction
-kinds are non-uniform and deliberately left out).
+Manifest row-kind -> ordered composite-key fields for uniform `*_tag`
+satellite rows: parent identity plus tag. Loaded from the validator's
+canonical metadata. Non-uniform junction rows use storage keys instead.
 
 ```ts
 const ROW_KIND_COMPOSITE_KEY: Readonly<Record<string, readonly string[]>>;
@@ -1772,20 +1766,11 @@ const ROW_KIND_NATURAL_KEY: Readonly<Record<string, string>>;
 
 [Source](../../../packages/spellkave-world-manifest/src/row-kinds.ts)
 
-Manifest row-kind -> ordered storage-key fields (ADR-0146,
-an earlier change): the wider set of kinds whose server-side identity/
-upsert key is more than the `*_tag` uniform pair — junction/satellite rows
-(`entity_definition_initial_*`, `actor_capabilities`, `object_state`, the
-twelve `*_tag` kinds plus `entity_tag`, …) each verified field-by-field
-against their own manifest row struct and server upsert. Same Rust-owned
-single-source-of-truth discipline as `ROW_KIND_NATURAL_KEY`/
-`ROW_KIND_COMPOSITE_KEY` above — see
-`crates/spellkave-schema/src/row_identity.rs`'s `ROW_KIND_STORAGE_KEY` doc
-comment for the full per-kind provenance. A kind present here and in
-`ROW_KIND_COMPOSITE_KEY` (the `*_tag` kinds) carries the WIDER key here —
-`ROW_KIND_COMPOSITE_KEY` stays the narrower `(parent, "tag")` shape only
-`diff-manifest-core.ts` still reads (see `row_identity.rs`'s own doc
-comment for why that consumer keeps the narrower shape).
+Manifest row-kind -> ordered storage-key fields, loaded from the validator's
+canonical metadata. Includes junction and satellite rows whose upsert key
+is wider than a uniform parent/tag pair. For kinds in both maps, this map
+carries the wider storage identity; composite keys retain the narrower
+identity used by manifest diffing.
 
 ```ts
 const ROW_KIND_STORAGE_KEY: Readonly<Record<string, readonly string[]>>;

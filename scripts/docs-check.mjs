@@ -15,6 +15,7 @@ import { checkHandwritten } from "./lib/docs-handwritten.mjs";
 import { bindingsPage, packagesPage, referencePages } from "./lib/docs-reference.mjs";
 import { checkTutorials } from "./lib/docs-tutorials.mjs";
 import { TUTORIAL_IDS } from "../packages/spellkave-cli/src/tutorial-operations.ts";
+import { DOCS_PAGES } from "../packages/spellkave-author-tools/src/docs-pages.generated.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
@@ -84,7 +85,13 @@ const markdown = await createMarkdownRenderer(root, {
   anchor: { slugify: githubSlug },
   highlight: () => "",
 });
-problems.push(...checkLinks(root, pages, markdown, kindListedPages(pages)));
+const served = new Set(DOCS_PAGES.map((page) => page.source_path));
+// Worked-example walkthroughs merge into concept pages in the corpus, but their
+// links are still SDK-owned served prose and need the same check.
+const owned = new Set([...pages].filter((file) =>
+  served.has(file) ||
+  file.startsWith("packages/spellkave-world-manifest/docs/examples/")));
+problems.push(...checkLinks(root, pages, markdown, kindListedPages(pages), served, owned));
 problems.push(...checkTutorials(root, pages, TUTORIAL_IDS));
 if (!update) problems.push(...checkHandwritten(root, pages, markdown));
 

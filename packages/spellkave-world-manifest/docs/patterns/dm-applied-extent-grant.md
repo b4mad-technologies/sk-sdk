@@ -79,7 +79,7 @@ condition_definition_id = "demo/bond-active"
 
 - the world API: raw gates, suppression,
   independent sources, exclusive expiry and fail-closed behavior.
-- `crates/spellkave-validate/src/refs/condition_extents/tests.rs`: references,
+- Validator coverage for condition extents: references,
   dependency closure, owner locking and reserved-capability refusal.
 - Kavemouth's unchanged Chapter 1 story assertions protect prebond fog.
 - `author/dm-acts.ts` and `dm/watches/companion-bond-watch.ts` author and

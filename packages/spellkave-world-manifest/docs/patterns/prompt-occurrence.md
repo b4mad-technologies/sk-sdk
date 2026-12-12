@@ -132,7 +132,7 @@ manifest writer.
 
 ## Proof
 
-- `crates/spellkave-validate/src/lib.rs`'s `prompt_definition_*` tests
+- Validator regression coverage for prompt definitions
   (locality/stratification, audience/response-action FK resolution).
 - the world API's `target_kinds_match_offline_validator_allowlist`
   (a `dialogue.prompt` label attaches to a `prompt_definition` row directly).

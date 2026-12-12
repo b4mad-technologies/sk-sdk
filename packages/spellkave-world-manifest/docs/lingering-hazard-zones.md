@@ -64,8 +64,7 @@ The same `success` consequence ALSO inscribes the lingering marker
 (`Inscribe { kind = "spatial_environment_state" }`) — the marker write must stay
 on the cast, because the autonomy fire-time fence admits only
 `ForEachActorInRadius` / `ModifyResource` / `ApplyStatus` frame writes on the
-clock (no `Inscribe`; `AUTONOMY_ELIGIBLE_FRAME_WRITES`,
-`crates/spellkave-validate/src/autonomy_jobs.rs`).
+clock (no `Inscribe`; the validator enforces the eligible write kinds).
 
 ```toml
 [[consequence_templates]]
@@ -141,8 +140,7 @@ so do their Monster Death / PC Unconscious carriers. A template may carry
 several such carriers. Where the check runs depends on who scheduled the job:
 
 - A manifest-authored `[[autonomy_jobs]]` row is checked **at authoring
-  time** by the validator (`validate_autonomy_jobs`,
-  `crates/spellkave-validate/src/autonomy_jobs.rs`), and again at fire time.
+  time** by the validator, and again at fire time.
 - A pulse scheduled by a cast (`ScheduleAutonomyJob`) is **not** checked
   against this list when you author it or when the cast schedules it (the
   schedule-time `validate_autonomy_job` checks only ids, source, and firing
@@ -290,9 +288,7 @@ example folds a CON save-for-half into `delta_source`). Condition/status
 payloads (poisoned, restrained) **are now also expressible**: `ApplyStatus` is
 admitted into the subject-bound frame-write allowlist alongside
 `ForEachActorInRadius` and `ModifyResource`
-(`spellkave_validate::autonomy_jobs::AUTONOMY_ELIGIBLE_FRAME_WRITES`,
-`crates/spellkave-validate/src/autonomy_jobs.rs`, enforced identically at the
-kernel fire-time guard, the world API).
+(the validator and world API enforce the same allowlist at fire time).
 A `ForEachActorInRadius` → `ApplyStatus` pulse (a zone that poisons its
 occupants each round rather than damaging them) is the condition-hazard
 sibling of the `ModifyResource` shapes above (both the cast-based Cloudkill

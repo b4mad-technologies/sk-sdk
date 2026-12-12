@@ -13,7 +13,7 @@ Examples name authored content. A fresh world has none: start with [your first p
 
 How to seed ambient state on a passage from TOML and make traversal and
 manipulation read it through authored predicates. The complete manifest form is
-[`authored-dark-cave.toml`](./authored-dark-cave.toml).
+[`authored-dark-cave.toml`](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/authored-dark-cave.toml).
 
 The manifest declares `depends_on = []` and contains its own spatial and
 behavior vocabulary. Validate it without any preloaded bundle:

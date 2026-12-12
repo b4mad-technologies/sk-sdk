@@ -11,7 +11,7 @@ audience: author
 **The rule, as it stands today.** `self_eligible = true` has two independent
 meanings on an `[[action_definitions]]` row (see `running-an-authored-act.md`'s
 "Self-targeting" section for the targeting half). MF-VAL-263
-(`validate_self_reaction_resource_refs`, `crates/spellkave-validate/src/refs.rs`)
+(the self-reaction resource check)
 only cares about the OTHER half: whether this action is also wired into the
 §20 reaction producer, i.e. `reaction_eligibility` and/or `reaction_trigger` is
 set (the acting entity admitted as
@@ -41,8 +41,7 @@ authored cost rather than a free outcome flip. The commit-driven path does
 not use `REACTION_MAX_DEPTH` to meter later self-triggering acts,
 so budget a self reaction with `spends_channel` or a `ModifyResource` write
 reachable from `on_success`, as `srd/heroic_inspiration/reroll` does. The
-validator's `validate_self_reaction_resource_refs` and MF-VAL-263 tests in
-`crates/spellkave-validate/src/refs.rs` anchor this requirement.
+validator checks this requirement as MF-VAL-263.
 
 **What changed 2026-08-01.** Before this date the same budget requirement fired on EVERY
 `self_eligible` action, including ones with no reaction wiring at all — a

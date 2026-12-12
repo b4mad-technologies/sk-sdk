@@ -101,9 +101,8 @@ delta_source = "cond(actor.equipped_item('srd/slot/main-hand').has_tag('srd.dama
 
 - `packages/spellkave-srd-cc/src/test/offline/weapon-attack-units.test.ts`
   (finesse branch, item identity gate)
-- Fail-closed on a missing slot: `MissingItemDslSource` in
-  `crates/spellkave-dsl/src/eval.rs:1454` (unit tests at `:3419-3460`); the
-  validator warns at authoring time (`crates/spellkave-validate/src/refs.rs:694`)
+- A missing slot fails closed with `MissingItemDslSource`; the validator
+  warns at authoring time.
 - `packages/spellkave-srd-cc/src/test/offline/weapon-units.test.ts`
 - `packages/spellkave-srd-cc/src/test/offline/damage-units.test.ts`
 - `packages/spellkave-srd-cc/src/test/live-self-seeding/monsters/starter-arena.test.ts`

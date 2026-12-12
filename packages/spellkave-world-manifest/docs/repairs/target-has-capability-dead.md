@@ -12,8 +12,7 @@ audience: author
 
 **Gotcha — `target.has_capability(...)` parses and seeds cleanly, then never
 derives an affordance.** `has_capability` is a subject-generic DSL primitive
-(`crates/spellkave-dsl/src/lib.rs`'s `parse_method_bool` admits any subject
-for it), so `target.has_capability("my/thing")` is syntactically valid — but
+(the parser admits any subject for it), so `target.has_capability("my/thing")` is syntactically valid — but
 the world API's
 `manipulation_facts` (the function that builds the DSL evaluation context for
 every candidate target) only ever inserts `DslSubjectRef::Actor` facts into

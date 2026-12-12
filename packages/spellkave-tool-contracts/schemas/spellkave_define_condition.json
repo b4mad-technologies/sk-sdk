@@ -104,7 +104,7 @@
 		},
 		"remove_time_policy": {
 			"type": "string",
-			"description": "Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime', built into every world; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused.",
+			"description": "Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime', a legacy id that no bundle preloads; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused.",
 			"x-source": "derived"
 		},
 		"remove_policy": {
@@ -136,7 +136,7 @@
 		},
 		"stacking_rule": {
 			"type": "string",
-			"description": "Stacking rule id stored on the condition, default 'core/stacking/single', built into every world; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused.",
+			"description": "Stacking rule id stored on the condition, default 'core/stacking/single', a legacy id that no bundle preloads; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused.",
 			"x-source": "derived"
 		},
 		"stacking": {

@@ -9,7 +9,7 @@ example: spatial-minimal-cell.toml
 
 # Example — minimal spatial cell
 
-The [complete manifest](spatial-minimal-cell.toml) defines its own coordinate
+The [complete manifest](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/spatial-minimal-cell.toml) defines its own coordinate
 kind, outdoor substrate, elevation pose component, cube and sphere shapes,
 bundle extent, graph and two disconnected nodes. It has `depends_on = []`.
 No content is loaded by publishing a world.

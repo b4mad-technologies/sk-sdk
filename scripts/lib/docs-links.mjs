@@ -49,8 +49,9 @@ export function localLink(root, pages, from, href) {
  * Broken links and anchors, and pages no link path reaches from docs/README.md.
  * `listed` names pages another index places, such as the sidebar built from
  * front matter; the walk starts from them too.
+ * Owned served pages must link within the served corpus or use public URLs.
  */
-export function checkLinks(root, pages, markdown, listed = []) {
+export function checkLinks(root, pages, markdown, listed = [], served = new Set(), owned = served) {
   const documents = new Map([...pages].map((file) => {
     const text = readFileSync(join(root, file), "utf8");
     const tokens = markdown.parse(text, { relativePath: file, path: join(root, file) });
@@ -78,6 +79,9 @@ export function checkLinks(root, pages, markdown, listed = []) {
       const target = localLink(root, pages, file, href);
       if (!target) continue;
       if (target.page) linkedPages.get(file).add(target.page);
+      if (owned.has(file) && (target.page || target.file) && target.page !== file && !served.has(target.page)) {
+        problems.push(`${file}:${line}: unserved link target ${href}; link a served page or a public URL`);
+      }
       const where = `${file}:${line}`;
       if (!target.page && !target.file) {
         problems.push(`${where}: missing link target ${href}`);

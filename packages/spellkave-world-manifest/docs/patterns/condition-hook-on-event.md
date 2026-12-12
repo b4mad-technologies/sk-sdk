@@ -71,8 +71,7 @@ expression_source = "invoke_outcome_graph('srd/concentration/check')"
 ```
 
 The hook row accepts exactly `event_kind`, `detail_filter_source` and
-`expression_source` (unknown keys are rejected;
-`crates/spellkave-schema/src/lib.rs:2425-2440`). Field semantics:
+`expression_source` (unknown keys are rejected). Field semantics:
 [`interaction-dsl-and-world-authoring.md`](../interaction-dsl-and-world-authoring.md)
 §"Reacting to events with condition hooks".
 

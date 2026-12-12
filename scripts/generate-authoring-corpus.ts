@@ -19,6 +19,7 @@ import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validate_manifest_toml } from "@spellkave/validate-wasm";
+import { publicBindingsLinks } from "./lib/docs-bindings-links.ts";
 import { emptyWorldReference } from "./lib/empty-world-reference.ts";
 import { bindingsVersion, listBindingsDocs } from "../packages/spellkave-author-tools/src/node/bindings-docs.ts";
 import {
@@ -92,7 +93,7 @@ async function bindingsClientDocs(): Promise<{ version: string; files: BindingsD
 		path: file.path.slice("client/".length),
 		text: file.text,
 	}));
-	return { version: bindingsVersion(), files };
+	return { version: bindingsVersion(), files: publicBindingsLinks(files) };
 }
 
 /**
@@ -124,6 +125,7 @@ function renderPages(pages: DocsPageRecord[]): string {
 			sources: [
 				"scripts/generate-authoring-corpus.ts",
 				"scripts/lib/empty-world-reference.ts",
+				"scripts/lib/docs-bindings-links.ts",
 				"packages/spellkave-author-tools/scripts/docs-pages.ts",
 				"packages/spellkave-author-tools/src/docs-front-matter.ts",
 				"packages/spellkave-author-tools/src/docs-verification.ts",
@@ -152,7 +154,7 @@ ${EMITTED_RAW_SQL_ALLOW_END}
 /**
  * The viewer shows the package's docs/client tree and the language reference
  * pages from an ignored folder. Each page names the package and version it
- * comes from; the text is otherwise unchanged.
+ * comes from; links outside the topic corpus point at the public docs site.
  */
 function writeServerViewerPages(version: string, client: BindingsDocsFile[]): void {
 	rmSync(LANGUAGE_VIEWER_DIR, { recursive: true, force: true });

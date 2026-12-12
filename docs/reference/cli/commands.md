@@ -925,7 +925,7 @@ sk patch <manifest.toml> --op <op> --json '<payload>' --output <file> [--no-vali
 
 The op name is pass-through to the Rust wasm dispatcher, so this gains every op the
 crate gains with no change here. An unknown --op fails with `unknown patch op: <op>`;
-the accepted names are the arms of `dispatch` in spellkave-authoring's src/patch/mod.rs.
+the authoring engine determines the accepted operation names.
 
 Distinct from the registry write verbs (place, define_*, write_rows), and both are
 worth having: the verbs author into a workspace and flush to a bundle's ROOT manifest,
@@ -1519,12 +1519,12 @@ Flags:
       Event hooks of the condition; spellkave_docs doc=patterns/condition-hook-on-event shows one.
       Structured — pass JSON, or supply the whole payload with --json.
   --remove-time-policy <string>
-      Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime', built into every world; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused.
+      Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime', a legacy id that no bundle preloads; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused.
   --remove-policy <json>
       Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row but resets `remove_time_policy` to its default, so pass it on every call.
       Structured — pass JSON, or supply the whole payload with --json.
   --stacking-rule <string>
-      Stacking rule id stored on the condition, default 'core/stacking/single', built into every world; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused.
+      Stacking rule id stored on the condition, default 'core/stacking/single', a legacy id that no bundle preloads; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused.
   --stacking <json>
       Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row but resets `stacking_rule` to its default, so pass it on every call.
       Structured — pass JSON, or supply the whole payload with --json.

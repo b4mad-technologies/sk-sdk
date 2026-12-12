@@ -2041,7 +2041,7 @@ const VALIDATION_FILE_COMMANDS: Record<string, NativeFileCommand<ReturnType<type
 			"sk patch <manifest.toml> --op <op> --json '<payload>' --output <file> [--no-validate]\n\n" +
 			"The op name is pass-through to the Rust wasm dispatcher, so this gains every op the\n" +
 			"crate gains with no change here. An unknown --op fails with `unknown patch op: <op>`;\n" +
-			"the accepted names are the arms of `dispatch` in spellkave-authoring's src/patch/mod.rs.\n\n" +
+			"the authoring engine determines the accepted operation names.\n\n" +
 			"Distinct from the registry write verbs (place, define_*, write_rows), and both are\n" +
 			"worth having: the verbs author into a workspace and flush to a bundle's ROOT manifest,\n" +
 			"while this writes whichever FILE you name — which is how a row lands in a specific\n" +

@@ -40,7 +40,7 @@ The remove policy and stacking discipline used below are authored rows in this
 bundle. `spellkave_define_condition` still defaults `stacking_rule` to
 `core/stacking/single` and `remove_time_policy` to
 `core/remove_policy/independent_lifetime` when neither an explicit id nor the
-matching inline definition is supplied. Those ids are not preloaded. A world
+matching inline definition is supplied. These are legacy ids that no bundle preloads. A world
 without those rows needs explicit ids for its own definitions, as below, or
 rows defined with exactly the default ids.
 

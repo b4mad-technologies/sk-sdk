@@ -104,3 +104,28 @@ test("contract descriptions follow schema identity and Static<typeof schema>, no
     && node.type.typeName.getText() === "Static"));
   assert(aliases.some((symbol) => contractDescription(symbol, checker)), "a Static<typeof schema> alias inherits its contract");
 });
+
+test("served pages reject existing unserved files and accept served pages and public URLs", async (t) => {
+  const { root, write } = fixture(t);
+  const pages = new Set(["docs/README.md", "docs/served.md", "docs/checkout.md"]);
+  const served = new Set(["docs/README.md", "docs/served.md"]);
+  write("docs/README.md", "# Docs\n\n[Checkout](checkout.md)\n\n[File](notes.txt)\n");
+  write("docs/served.md", "# Served\n");
+  write("docs/checkout.md", "# Checkout\n");
+  write("docs/notes.txt", "Exists only in the checkout");
+  const markdown = await createMarkdownRenderer(root, { anchor: { slugify: githubSlug }, highlight: () => "" });
+  assert.deepEqual(checkLinks(root, pages, markdown, ["docs/served.md"], served), [
+    "docs/README.md:3: unserved link target checkout.md; link a served page or a public URL",
+    "docs/README.md:5: unserved link target notes.txt; link a served page or a public URL",
+  ]);
+  write("docs/README.md", "# Docs\n\n[Served](served.md#served)\n\n[Public](https://sdk-docs.spellkave.com/docs/checkout)\n");
+  assert.deepEqual(checkLinks(root, pages, markdown, ["docs/checkout.md"], served), []);
+  write("docs/README.md", "# Docs\n\n[Missing](served.md#missing)\n");
+  assert.match(checkLinks(root, pages, markdown, ["docs/checkout.md"], served)[0], /missing anchor/);
+  // Merged walkthroughs can link to their own headings even though only the
+  // concept page has a distinct corpus route.
+  write("docs/checkout.md", "# Checkout\n\n[Local](#checkout)\n");
+  write("docs/README.md", "# Docs\n");
+  assert.deepEqual(checkLinks(root, pages, markdown, ["docs/checkout.md", "docs/served.md"], served,
+    new Set([...served, "docs/checkout.md"])), []);
+});

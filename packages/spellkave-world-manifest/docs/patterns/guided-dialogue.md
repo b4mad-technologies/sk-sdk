@@ -131,7 +131,7 @@ steps of the DM's creation guide:
   `native_creation_drops_dependent_answers_by_the_guide`,
   `native_creation_machine_side_lists_the_draft_and_the_way_ahead`,
   `native_creation_refuses_a_duty_document_without_a_guide`.
-- `crates/spellkave-validate/src/guide.rs` (inline tests): every shape rule
+- Validator coverage for guide shapes: every shape rule
   refuses, `show_when` cannot nest.
 - the world API,
   `k5_dispatch_context_is_carried_only_when_opted_in`: the context reaches the

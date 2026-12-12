@@ -29,12 +29,12 @@ import {
  * Junction / satellite kinds with no entry in ROW_KIND_NATURAL_KEY or
  * ROW_KIND_COMPOSITE_KEY. Cited against the server upsert, not invented.
  *
- * - actor_capabilities: commit.rs ADR-0085 D-1 upsert on (entity_id, capability_id)
- * - object_state: entity_authoring.rs matches (target_id, state_id)
+ * - actor_capabilities: upsert on (entity_id, capability_id)
+ * - object_state: upsert matches (target_id, state_id)
  * - entity_containment: brief asks container+entity (export identity); the
  *   live upsert is entity_id PK (one container per contained entity)
- * - actor_equipment_slots: commit.rs ADR-0085 G-1 (entity_id, slot_id)
- * - actor_spatial_locations: commit.rs keyed on entity_id
+ * - actor_equipment_slots: upsert on (entity_id, slot_id)
+ * - actor_spatial_locations: keyed on entity_id
  */
 export const DIFF_JUNCTION_IDENTITY: Readonly<Record<string, readonly string[]>> = Object.freeze({
 	actor_capabilities: Object.freeze(["actor_entity_key", "capability_id"]),
