@@ -5103,10 +5103,10 @@ function enqueueManifestApplyObserved(args: ManifestApplyObserveArgs): ManifestA
 
 [Source](../../../packages/spellkave-world-client/src/core/binding_drift.ts)
 
-The served module definition and its name surface, from one request.
+The served definition and name surface, with opt-in skipped-section diagnostics.
 
 ```ts
-function fetchServerSchema(serverUrl: string, dbName: string): Promise<{
+function fetchServerSchema(serverUrl: string, dbName: string, onSkippedSection?: (kind: string) => void): Promise<{
     readonly url: string;
     readonly schema: unknown;
     readonly surface: SchemaSurface;
@@ -5125,7 +5125,7 @@ argument shapes (`compareServedShape`); this name-only helper stays for
 callers that need just the inventory.
 
 ```ts
-function fetchServerSurface(serverUrl: string, dbName: string): Promise<SchemaSurface>;
+function fetchServerSurface(serverUrl: string, dbName: string, onSkippedSection?: (kind: string) => void): Promise<SchemaSurface>;
 ```
 
 <a id="export-fieldof"></a>
@@ -5579,10 +5579,12 @@ function parseReducerRefusal(error: unknown): ReducerRefusal | undefined;
 [Source](../../../packages/spellkave-world-client/src/core/binding_drift.ts)
 
 Parse a RawModuleDefV10 JSON body into the name surface. Rejects missing,
-duplicate, or malformed section/entry structure instead of skipping it.
+duplicate, or malformed known section/entry structure. Unknown single-key
+sections are skipped without inspecting their payloads. onSkippedSection is an
+opt-in diagnostic hook receiving section names only, never environment values.
 
 ```ts
-function parseServerSurface(schema: unknown, url: string): SchemaSurface;
+function parseServerSurface(schema: unknown, url: string, onSkippedSection?: (kind: string) => void): SchemaSurface;
 ```
 
 <a id="export-pauseworldticks"></a>

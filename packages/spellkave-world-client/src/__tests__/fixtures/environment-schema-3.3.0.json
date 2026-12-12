@@ -1,0 +1,39 @@
+{
+  "sections": [
+    {
+      "CaseConversionPolicy": {
+        "None": []
+      }
+    },
+    {
+      "Typespace": {
+        "types": []
+      }
+    },
+    {
+      "Tables": [
+        {
+          "source_name": "config"
+        }
+      ]
+    },
+    {
+      "Reducers": [
+        {
+          "source_name": "r_move"
+        }
+      ]
+    },
+    {
+      "Environment": [
+        {
+          "name": "SPELLKAVE_IDENTITY_MODE",
+          "ty": {
+            "String": []
+          },
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

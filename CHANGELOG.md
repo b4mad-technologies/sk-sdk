@@ -83,6 +83,10 @@ are recorded by `check-compat` (see
   credentials without a browser. Successful import reports `seed_consumed: true`
   in JSON and explains consumption in text; the input seed is kept unchanged.
 
+### Fixes
+
+- Reading worlds that run server 3.3.0 no longer fails on the new Environment schema section.
+
 ## 0.3.1 — 2026-12-12
 
 - `spellkave_docs` adds the optional public tool parameter `meta` (`sk docs <id>
