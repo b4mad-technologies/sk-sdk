@@ -643,6 +643,12 @@ the adapter; local targets may also support entity removal.
 ```ts
 interface AuthorTarget {
     readonly kind: "live" | "local";
+    /**
+     * Capture a read view for one synchronous operation. Its lookup and resolveRef reuse
+     * that view; mutations still use the original target's freshness checks.
+     * Local snapshots observe external edits within two seconds; pass true to refresh now.
+     */
+    readSnapshot?(refresh?: boolean): AuthorTarget;
     resolveRef(rowKind: string, id: string): boolean;
     lookup(rowKind: string, filter?: AuthorTargetLookupFilter): ManifestRow[];
     applyBatch(toml: string): Promise<AuthorTargetApplyResult>;
