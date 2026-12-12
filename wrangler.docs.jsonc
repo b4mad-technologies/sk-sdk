@@ -4,6 +4,7 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [
+    { "pattern": "sdk.docs.spellkave.com", "custom_domain": true },
     { "pattern": "sdk-docs.spellkave.com", "custom_domain": true }
   ],
   "assets": {

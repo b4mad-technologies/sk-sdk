@@ -322,7 +322,7 @@ what order, smart defaults, stage-then-commit), see
 underlying TOML row shapes these verbs write, see
 \`manifest-format\` (shipped as \`@spellkave/validate-wasm/docs/manifest-format.md\`). For the PLAYER/DM tool surface —
 a different audience, not served through \`spellkave_docs\` — see
-[the player and DM tool reference](https://sdk-docs.spellkave.com/docs/reference/player-tools).
+[the player and DM tool reference](https://sdk.docs.spellkave.com/docs/reference/player-tools).
 
 ## Tools, in registration order
 
