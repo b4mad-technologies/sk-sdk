@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMarkdownRenderer } from "vitepress";
+import { beginDocsCheck } from "./lib/docs-check-evidence.mjs";
 import { readGit } from "@spellkave/docs-theme/build";
 import { documentationSidebars, kindListedPages } from "./lib/docs-sidebar.mjs";
 import { checkLinks, githubSlug, markdownPages } from "./lib/docs-links.mjs";
@@ -20,6 +21,8 @@ import { TUTORIAL_IDS } from "../packages/spellkave-cli/src/tutorial-operations.
 import { DOCS_PAGES } from "../packages/spellkave-author-tools/src/docs-pages.generated.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+// Invalidate evidence before any check can fail, including generator failures.
+beginDocsCheck(root);
 const args = process.argv.slice(2);
 const update = args.length === 1 && args[0] === "--update";
 if (!update && args.length) throw new Error("Usage: node scripts/docs-check.mjs [--update]");

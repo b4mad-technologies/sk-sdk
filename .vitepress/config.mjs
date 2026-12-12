@@ -8,6 +8,7 @@ import { createProvenanceNote } from "../scripts/lib/docs-provenance.mjs";
 import { documentationSidebars } from "../scripts/lib/docs-sidebar.mjs";
 import { githubSlug, localLink, markdownPages, serverDocsPrefix } from "../scripts/lib/docs-links.mjs";
 
+import { pinnedMarkdown, unpublishedMarkdown, assertPublishedPage } from "../scripts/lib/docs-site-inventory.mjs";
 import { publicationBanners } from "../scripts/lib/docs-publication.mjs";
 import { buildInfo, readGit, createCorpus, writeCorpus, docsConfig } from "@spellkave/docs-theme/build";
 
@@ -121,7 +122,7 @@ function hoverTitles(items) {
 for (const key of Object.keys(sidebars)) sidebars[key] = hoverTitles(sidebars[key]);
 
 const corpus = createCorpus({
-  root, site: "sdk", repository, build, additional: [...pages],
+  root, site: "sdk", repository, build, additional: pinnedMarkdown(root),
   metadata: Object.fromEntries(authoringDocs.map((doc) => [doc.source_path, {
     ...doc, group: doc.source_path.split("/").slice(0, -1).join("/"),
   }])),
@@ -136,6 +137,11 @@ const checksPath = join(root, ".vitepress/cache/docs-check.json");
 const checks = existsSync(checksPath) ? JSON.parse(readFileSync(checksPath, "utf8")) : undefined;
 const shared = docsConfig({
   root, site: "sdk", name: "SDK", isPublic: true, repository, build,
+  // Temporary deployment overrides; package defaults remain the contract URLs.
+  sites: [
+    { id: "sdk", label: "SDK", url: "https://sdk-docs.spellkave.com/", public: true },
+    { id: "server", label: "Server", url: "https://server-docs.spellkave.com/", public: false },
+  ],
   status: {
     corpus, branch: readGit(root, ["branch", "--show-current"]) || undefined,
     release: lastTag ? {
@@ -149,6 +155,11 @@ const shared = docsConfig({
 const config = withMermaid({
   title: shared.title,
   rewrites: readmeRoute,
+  srcExclude: unpublishedMarkdown(root, pages),
+  transformPageData(page) {
+    assertPublishedPage(page.filePath ?? page.relativePath, pages);
+    shared.transformPageData(page);
+  },
   vite: {
     ...shared.vite,
     server: { host: "127.0.0.1" },

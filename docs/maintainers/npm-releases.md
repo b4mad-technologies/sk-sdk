@@ -146,7 +146,9 @@ pins and latest. Verify all packages again; a partial release is not complete.
 `@spellkave/docs-theme` is prepared for consumers, but its first npm publish is
 **waiting for owner go**. `docsThemePublishEnabled = false` in the
 [pack-set definition](../../scripts/lib/sdk-npm-packages.mjs) keeps it out of release
-packing and publishing. Do not enable the switch until the owner authorizes the
+packing and publishing. The packer preserves this package's Vue/CSS, ESM and
+declaration sources without TypeScript emit; a forced-switch test verifies the
+release-stamped tarball while the production switch stays disabled. Do not enable the switch until the owner authorizes the
 first publish and reviews the release integration and npm setup.
 
 Consumers can use a reviewed local tarball while publishing remains disabled:

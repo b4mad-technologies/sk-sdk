@@ -5,11 +5,15 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildInfo, trackedPages } from "@spellkave/docs-theme/build";
-import { visibleSites } from "@spellkave/docs-theme/sites";
+import { publishedMarkdown, pinnedMarkdown, unpublishedMarkdown } from "../lib/docs-site-inventory.mjs";
 import { createHash } from "node:crypto";
+import { packSdkNpm } from "../pack-sdk-npm.mjs";
+import { sdkNpmPackages } from "../lib/sdk-npm-packages.mjs";
 
 test("documentation sites have exactly the shared shape and include the configured current site", async () => {
-  const sites = visibleSites(true);
+  const { default: config } = await import("../../.vitepress/config.mjs");
+  const sites = config.themeConfig.docsSites.sites;
+  assert.deepEqual(sites.map(({ id, url }) => [id, url]), [["sdk", "https://sdk-docs.spellkave.com/"]]);
   assert.ok(Array.isArray(sites) && sites.length > 0);
   for (const site of sites) {
     assert.deepEqual(Object.keys(site).sort(), ["id", "label", "public", "url"]);
@@ -17,7 +21,6 @@ test("documentation sites have exactly the shared shape and include the configur
     assert.equal(new URL(site.url).protocol, "https:");
   }
   assert.equal(new Set(sites.map(({ id }) => id)).size, sites.length);
-  const { default: config } = await import("../../.vitepress/config.mjs");
   assert.ok(sites.some(({ id }) => id === config.themeConfig.docsSites.currentId));
   assert.deepEqual(config.themeConfig.docsSites.sites, sites);
 });
@@ -29,19 +32,34 @@ test("built pages and 404 put the site bar before the nav, preserving title and 
   const root = mkdtempSync(new URL("../../node_modules/.docs-chrome-test-", import.meta.url));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, ".vitepress/theme"), { recursive: true });
-  writeFileSync(join(root, "index.md"), "# Chrome test\n");
+  writeFileSync(join(root, "README.md"), "# Chrome test\n");
+  for (const local of ["untracked.md", ".notes/local.md", "allure-results/local.md", "allure-report/local.md"]) {
+    mkdirSync(join(root, local, ".."), { recursive: true });
+    writeFileSync(join(root, local), "# Must never publish\n");
+  }
+  writeFileSync(join(root, ".gitignore"), "allure-results/\nallure-report/\n");
+  execFileSync("git", ["init", "-q", root]);
   writeFileSync(join(root, "status.md"), "# Documentation status\n\n<DocsStatus />\n");
+  execFileSync("git", ["-C", root, "add", "README.md", "status.md", ".gitignore"]);
   // Exercise an installed tarball, where Vue SFCs need explicit SSR bundling.
   const installed = join(root, "node_modules/@spellkave/docs-theme");
   mkdirSync(installed, { recursive: true });
-  execFileSync("pnpm", ["--dir", fileURLToPath(new URL("../../packages/spellkave-docs-theme", import.meta.url)), "pack", "--pack-destination", root], { stdio: "pipe" });
+  await packSdkNpm({
+    root: fileURLToPath(new URL("../../", import.meta.url)), version: "0.0.0-ci", destination: root,
+    packages: sdkNpmPackages(true).filter((name) => name === "docs-theme"),
+  });
   const tarball = readdirSync(root).find((file) => file.endsWith(".tgz"));
   assert.ok(tarball, "theme tarball created");
   execFileSync("tar", ["-xzf", join(root, tarball), "--strip-components=1", "-C", installed]);
   writeFileSync(join(root, ".vitepress/theme/index.mjs"), `export { default } from "@spellkave/docs-theme";\n`);
   writeFileSync(join(root, ".vitepress/config.mjs"), `
     import config from ${JSON.stringify(fileURLToPath(new URL("../../.vitepress/config.mjs", import.meta.url)))};
+    import { unpublishedMarkdown, publishedMarkdown, assertPublishedPage } from ${JSON.stringify(fileURLToPath(new URL("../lib/docs-site-inventory.mjs", import.meta.url)))};
+    const allowed = publishedMarkdown(${JSON.stringify(root)});
     export default {
+      rewrites: { "README.md": "index.md" },
+      srcExclude: unpublishedMarkdown(${JSON.stringify(root)}, allowed),
+      transformPageData(page) { assertPublishedPage(page.filePath ?? page.relativePath, allowed); if (page.relativePath === "status.md") config.transformPageData(page); },
       title: config.title,
       vite: config.vite,
       themeConfig: { ...config.themeConfig, sidebar: [] },
@@ -78,6 +96,14 @@ test("built pages and 404 put the site bar before the nav, preserving title and 
   const output = join(root, ".vitepress/dist");
   const corpus = JSON.parse(readFileSync(join(output, "corpus.json"), "utf8"));
   const sdkRoot = fileURLToPath(new URL("../../", import.meta.url));
+  assert.deepEqual(corpus.pages.map((page) => page.source), [...publishedMarkdown(sdkRoot)].sort());
+  for (const local of ["untracked", ".notes/local", "allure-results/local", "allure-report/local"]) {
+    assert.ok(!readdirSync(output, { recursive: true }).includes(`${local}.html`));
+    assert.ok(!corpus.pages.some((page) => page.source === `${local}.md`));
+  }
+  const home = readFileSync(join(output, "index.html"), "utf8");
+  assert.doesNotMatch(home, /docsStatus|Last recorded command|id=\\"checks\\"/);
+  assert.ok(!Object.hasOwn(config.themeConfig, "docsStatus"));
   for (const source of trackedPages(sdkRoot)) assert.ok(corpus.pages.some((page) => page.source === source), source);
   const prepared = execFileSync("git", ["ls-files", "--others", "--ignored", "--exclude-standard", "--", "docs/server/*.md"], { cwd: sdkRoot, encoding: "utf8" }).trim().split("\n").filter(Boolean);
   for (const source of prepared) assert.ok(corpus.pages.some((page) => page.source === source), source);

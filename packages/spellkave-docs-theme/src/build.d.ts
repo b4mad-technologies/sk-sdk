@@ -55,6 +55,11 @@ export interface PageCounts {
 export declare function pageCounts(pages: CorpusPage[]): PageCounts;
 
 export type StatusData = string | Record<string, unknown>;
+export interface CheckResult {
+  Revision: string;
+  Result: string;
+  [detail: string]: unknown;
+}
 export interface StatusOptions {
   build: BuildInfo;
   corpus?: Corpus;
@@ -62,7 +67,7 @@ export interface StatusOptions {
   release?: StatusData;
   units?: StatusData;
   tests?: StatusData;
-  checks?: StatusData;
+  checks?: CheckResult | string;
   beads?: StatusData;
   isPublic?: boolean;
 }
@@ -76,16 +81,17 @@ export interface DocsOptions {
   repository: string;
   build?: BuildInfo;
   status?: Omit<StatusOptions, "build" | "isPublic">;
+  sites?: import("./sites.js").DocsSite[];
 }
 export interface DocsConfig {
   title: string;
   transformHtml: typeof transformHtml;
+  transformPageData(page: { relativePath: string; filePath?: string; frontmatter: Record<string, unknown> }): void;
   vite: { ssr: { noExternal: string[] } };
   themeConfig: {
     docsSites: { currentId: string; sites: import("./sites.js").DocsSite[] };
     docsRepository: string;
     buildInfo: BuildInfo;
-    docsStatus: string;
     nav: { text: string; link: string }[];
   };
 }

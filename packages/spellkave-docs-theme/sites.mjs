@@ -49,6 +49,6 @@ export const sites = [
   }
 ];
 
-export function visibleSites(isPublic) {
-  return sites.filter((site) => !isPublic || site.public);
+export function visibleSites(isPublic, inventory = sites) {
+  return inventory.filter((site) => !isPublic || site.public);
 }

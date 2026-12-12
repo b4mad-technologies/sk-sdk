@@ -70,3 +70,34 @@ test("Status retains unavailable sections and exposes the optional section only 
   assert.match(renderStatus({ build, release: { tag: "<script>" } }), /&lt;script&gt;/);
   assert.equal(transformHtml('<div id="app"></div>', "404.html", { page: "404.md", content: "chrome" }), '<div id="app">chrome</div>');
 });
+
+
+test("site overrides retain filtering, and Status data belongs only to its page", () => {
+  const inventory = [
+    { id: "sdk", label: "SDK", url: "https://example.com/sdk/", public: true },
+    { id: "server", label: "Server", url: "https://example.com/server/", public: false },
+  ];
+  const config = docsConfig({ root: ".", site: "sdk", name: "SDK", isPublic: true, repository: "https://example.com", build, sites: inventory });
+  assert.deepEqual(config.themeConfig.docsSites.sites, [inventory[0]]);
+  assert.deepEqual(visibleSites(false, inventory), inventory);
+  assert.ok(!Object.hasOwn(config.themeConfig, "docsStatus"));
+  const home = { relativePath: "index.md", frontmatter: {} };
+  const status = { relativePath: "status.md", frontmatter: {} };
+  config.transformPageData(home);
+  config.transformPageData(status);
+  assert.deepEqual(home.frontmatter, {});
+  assert.match(status.frontmatter.docsStatus, />Build<\/h2>/);
+  const rewritten = { relativePath: "status/index.md", filePath: "status.md", frontmatter: {} };
+  config.transformPageData(rewritten);
+  assert.match(rewritten.frontmatter.docsStatus, />Build<\/h2>/);
+});
+
+test("check results from a different revision are explicitly stale", () => {
+  const checks = { Revision: "b".repeat(40), Result: "passed" };
+  const stale = renderStatus({ build, checks });
+  assert.match(stale, /<dt>Result<\/dt><dd>stale<\/dd>/);
+  assert.match(stale, /<dt>Recorded result<\/dt><dd>passed<\/dd>/);
+  const current = renderStatus({ build, checks: { ...checks, Revision: build.revision } });
+  assert.match(current, /<dt>Result<\/dt><dd>passed<\/dd>/);
+  assert.doesNotMatch(current, /<dd>stale<\/dd>/);
+});

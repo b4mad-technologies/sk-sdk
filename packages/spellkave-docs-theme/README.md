@@ -57,7 +57,9 @@ Preserve `shared.vite.ssr.noExternal` when composing Vite settings: it compiles
 the installed package's Vue components during server rendering.
 
 `docsConfig` supplies the title, filtered site bar, build footer, Status nav item
-and Status frame. The consuming site retains its nav, search and sidebar. The
+and Status frame. Its page transform attaches the frame only to the Status page's
+front matter; keep that transform when composing config hooks. The frame is not
+stored in the global theme configuration. The consuming site retains its nav, search and sidebar. The
 package's site inventory is exported from `@spellkave/docs-theme/sites`.
 
 `buildInfo` prefers a valid `WORKERS_CI_COMMIT_SHA`, then `git rev-parse HEAD`.
@@ -87,3 +89,7 @@ A missing section or value explicitly says “Cannot fill”. Pages groups count
 group and quality, counts generated and hand-written pages, and lists undeclared
 sources. The optional `beads` data hook is rendered only when `isPublic` is false.
 The repository supplies facts and decides which checks have actually run.
+
+Check data with a `Revision` different from the build revision is labeled stale,
+with the recorded result shown separately. Invalidate previous check evidence when
+a check starts so a failed or interrupted run cannot retain a passing report.

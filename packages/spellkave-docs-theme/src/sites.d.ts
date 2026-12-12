@@ -5,4 +5,4 @@ export interface DocsSite {
   public: boolean;
 }
 export declare const sites: DocsSite[];
-export declare function visibleSites(isPublic: boolean): DocsSite[];
+export declare function visibleSites(isPublic: boolean, inventory?: DocsSite[]): DocsSite[];

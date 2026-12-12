@@ -1,6 +1,6 @@
 <script setup>
 import { useData } from "vitepress";
-const { theme } = useData();
+const { frontmatter } = useData();
 </script>
 
-<template><div class="docs-status" v-html="theme.docsStatus" /></template>
+<template><div class="docs-status" v-html="frontmatter.docsStatus" /></template>

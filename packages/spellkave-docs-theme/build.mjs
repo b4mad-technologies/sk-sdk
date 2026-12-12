@@ -69,7 +69,9 @@ export function pageCounts(pages) {
 export function renderStatus({ build, corpus, branch, release, units, tests, checks, beads, isPublic = true }) {
   const sections = {
     Build: { Revision: build.revision || null, "Build date (UTC)": build.dateTime, Branch: branch ?? null },
-    Release: release, Units: units, Tests: tests, Pages: corpus ? pageCounts(corpus.pages) : undefined, Checks: checks,
+    Release: release, Units: units, Tests: tests, Pages: corpus ? pageCounts(corpus.pages) : undefined,
+    Checks: checks && typeof checks === "object" && checks.Revision !== build.revision
+      ? { ...checks, Result: "stale", "Recorded result": checks.Result ?? null } : checks,
     ...(!isPublic ? { Beads: beads } : {}),
   };
   return Object.entries(sections).map(([title, data]) => `<section><h2 id="${title.toLowerCase()}">${title}</h2>${rows(data)}</section>`).join("\n");
@@ -80,15 +82,17 @@ export function transformHtml(html, _id, { page, content }) {
   if (page === "404.md") return html.replace('<div id="app"></div>', () => `<div id="app">${content}</div>`);
 }
 
-export function docsConfig({ root, site, name, isPublic, repository, build = buildInfo(root), status = {} }) {
-  const sites = visibleSites(isPublic);
+export function docsConfig({ root, site, name, isPublic, repository, build = buildInfo(root), status = {}, sites: inventory }) {
+  const sites = visibleSites(isPublic, inventory);
   if (typeof isPublic !== "boolean" || !sites.some(({ id }) => id === site)) throw new Error("Declare a visible current site and isPublic boolean");
   return {
     title: `Spellkave ${name}`, transformHtml,
+    transformPageData(page) {
+      if ((page.filePath ?? page.relativePath) === "status.md") page.frontmatter.docsStatus = renderStatus({ ...status, build, isPublic });
+    },
     vite: { ssr: { noExternal: ["@spellkave/docs-theme"] } },
     themeConfig: {
       docsSites: { currentId: site, sites }, docsRepository: repository.replace(/\/$/, ""), buildInfo: build,
-      docsStatus: renderStatus({ ...status, build, isPublic }),
       nav: [{ text: "Status", link: "/status" }],
     },
   };
