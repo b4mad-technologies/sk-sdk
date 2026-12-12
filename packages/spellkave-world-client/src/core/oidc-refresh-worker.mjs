@@ -7,5 +7,5 @@ registerHooks({ load(url, context, next) {
 	if (url.startsWith(root) && url.endsWith(".ts")) return { format: "module", source: stripTypeScriptTypes(readFileSync(new URL(url), "utf8")), shortCircuit: true };
 	return next(url, context);
 } });
-try { const { refreshOidcCredential } = await import("./oidc.ts"); await refreshOidcCredential(process.argv[2]); }
+try { await import("./oidc-refresh-worker.ts"); }
 catch { process.exitCode = 1; }

@@ -1,15 +1,15 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { createServer } from "node:http";
 import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { authorizeOidc, readOidcCredential, refreshOidcCredential, withOidcLock, writeOidcCredential, type OidcCredential } from "../core/oidc.ts";
-import { resolveCredentialAsync } from "../core/node-io.ts";
+import { authorizeOidc, readOidcCredential, refreshOidcCredential, persistOidcResponse, oidcPendingFile, withOidcLock, writeOidcCredential, type OidcCredential } from "../core/oidc.ts";
+import { resolveCredential, resolveCredentialAsync } from "../core/node-io.ts";
 
 const cleanup: (() => unknown | Promise<unknown>)[] = [];
-afterEach(async () => { for (const work of cleanup.splice(0).reverse()) await work(); });
+afterEach(async () => { for (const work of cleanup.splice(0).reverse()) await work(); vi.restoreAllMocks(); });
 function scratch() { const root = mkdtempSync(join(tmpdir(), "oidc-security-")); cleanup.push(() => rmSync(root, { recursive: true, force: true })); return join(root, "oidc.json"); }
 function deadPid() { return spawnSync(process.execPath, ["-e", ""], { stdio: "ignore" }).pid; }
 async function provider(options: { invalidAudience?: boolean; invalidGrant?: boolean; hangGrant?: boolean; loopback?: boolean } = {}) {
@@ -57,7 +57,8 @@ it("aborts and closes the loopback callback server", async () => {
 it("retains the newest successful response before audience validation fails", async () => {
 	const p = await provider({ invalidAudience: true }), path = scratch(); writeOidcCredential(path, p.record());
 	await expect(refreshOidcCredential(path)).rejects.toThrow("newest refresh token retained");
-	const stored = readOidcCredential(path); expect(stored.refresh_token).toBe("rotated-private-refresh"); expect(stored.pending_response?.access_token).toBe(p.token("foreign"));
+	expect(readOidcCredential(path).refresh_token).toBe("original-private-refresh");
+	const stored = readOidcCredential(oidcPendingFile(path)); expect(stored.refresh_token).toBe("rotated-private-refresh"); expect(stored.pending_response?.access_token).toBe(p.token("foreign"));
 	await expect(resolveCredentialAsync({ kind: "file", path })).rejects.toThrow("newest refresh token retained");
 	expect(p.grants()).toBe(1); expect(existsSync(`${path}.lock`)).toBe(false);
 });
@@ -89,14 +90,14 @@ it("a timed-out writer retains a received rotation, which the next resolver vali
 	const exited = new Promise(resolve => child.once("exit", resolve));
 	cleanup.push(() => child.kill("SIGKILL"));
 	await new Promise<void>(resolve => child.stdout.once("data", () => { setTimeout(() => child.kill("SIGTERM"), 20); resolve(); })); await exited;
-	expect(readOidcCredential(path).refresh_token).toBe("newest-private-refresh"); expect(existsSync(`${path}.lock`)).toBe(false);
-	expect(await resolveCredentialAsync({ kind: "file", path })).toBe(original.access_token); expect(readOidcCredential(path).pending_response).toBeUndefined(); expect(p.grants()).toBe(0);
+	expect(readOidcCredential(oidcPendingFile(path)).refresh_token).toBe("newest-private-refresh"); expect(existsSync(`${path}.lock`)).toBe(true);
+	expect(await resolveCredentialAsync({ kind: "file", path })).toBe(original.access_token); expect(existsSync(oidcPendingFile(path))).toBe(false); expect(existsSync(`${path}.lock`)).toBe(false); expect(p.grants()).toBe(0);
 }, 15_000);
 
 it("runs the source compatibility worker under node_modules without a third-party TS loader", async () => {
 	const p = await provider(), path = scratch(); writeOidcCredential(path, p.record());
 	const directory = join(path + ".installation", "node_modules/@spellkave/world-client/src/core"); mkdirSync(directory, { recursive: true });
-	for (const name of ["oidc-refresh-worker.mjs", "oidc.ts", "private-file.ts", "world-identity.ts"]) copyFileSync(fileURLToPath(new URL(`../core/${name}`, import.meta.url)), join(directory, name));
+	for (const name of ["oidc-refresh-worker.mjs", "oidc-refresh-worker.ts", "oidc.ts", "private-file.ts", "world-identity.ts"]) copyFileSync(fileURLToPath(new URL(`../core/${name}`, import.meta.url)), join(directory, name));
 	const child = spawn(process.execPath, [join(directory, "oidc-refresh-worker.mjs"), path], { env: { ...process.env, NODE_OPTIONS: "", NODE_PATH: "" }, stdio: ["ignore", "pipe", "pipe"] });
 	let stderr = ""; child.stderr.on("data", data => { stderr += data; });
 	const code = await new Promise(resolve => child.once("exit", resolve)); expect(code, stderr).toBe(0); expect(readOidcCredential(path).refresh_token).toBe("rotated-private-refresh");
@@ -106,12 +107,57 @@ it("an actual refresh worker budget expiring after persistence keeps the rotated
 	const hook = path + ".timeout-hook.mjs";
 	writeFileSync(hook, `import fs from 'node:fs'; import {syncBuiltinESMExports} from 'node:module';
 const deadline=new AbortController(), timeout=AbortSignal.timeout.bind(AbortSignal), rename=fs.renameSync;
-AbortSignal.timeout=ms=>ms===40000?deadline.signal:timeout(ms);
-fs.renameSync=(from,to)=>{rename(from,to);if(to===process.argv[2]&&JSON.parse(fs.readFileSync(to,'utf8')).pending_response)deadline.abort(new DOMException('Worker budget expired','TimeoutError'));};
+AbortSignal.timeout=ms=>ms===30000?deadline.signal:timeout(ms);
+fs.renameSync=(from,to)=>{rename(from,to);if(to===process.argv[2].slice(0,-5)+'.pending.json'&&JSON.parse(fs.readFileSync(to,'utf8')).pending_response)deadline.abort(new DOMException('Worker budget expired','TimeoutError'));};
 syncBuiltinESMExports();`, { mode: 0o600 });
 	const worker = fileURLToPath(new URL("../core/oidc-refresh-worker.mjs", import.meta.url));
 	const child = spawn(process.execPath, ["--import", hook, worker, path], { stdio: ["ignore", "pipe", "pipe"] });
 	const code = await new Promise(resolve => child.once("exit", resolve)); expect(code).toBe(1);
-	const saved = readOidcCredential(path); expect(saved.refresh_token).toBe("rotated-private-refresh"); expect(saved.pending_response).toBeDefined(); expect(existsSync(`${path}.lock`)).toBe(false);
+	expect(readOidcCredential(path).refresh_token).toBe("original-private-refresh");
+	const saved = readOidcCredential(oidcPendingFile(path)); expect(saved.refresh_token).toBe("rotated-private-refresh"); expect(saved.pending_response).toBeDefined(); expect(existsSync(`${path}.lock`)).toBe(false);
 	expect(await resolveCredentialAsync({ kind: "file", path })).toBe(saved.pending_response!.access_token); expect(p.grants()).toBe(1);
+}, 15_000);
+
+it("uses a valid credential without taking a busy profile lock", async () => {
+	const p = await provider(), path = scratch(), record = { ...p.record(), expires_at: Date.now() + 600_000 };
+	writeOidcCredential(path, record);
+	await withOidcLock(path, async () => {
+		const held = readFileSync(`${path}.lock`, "utf8");
+		expect(await resolveCredentialAsync({ kind: "file", path })).toBe(record.access_token);
+		await refreshOidcCredential(path);
+		expect(readFileSync(`${path}.lock`, "utf8")).toBe(held);
+	});
+	expect(p.grants()).toBe(0);
+});
+it("waits beyond the old ten-second cutoff and re-reads another holder's fresh credential", async () => {
+	const p = await provider(), path = scratch(); writeOidcCredential(path, p.record());
+	let now = Date.now(); vi.spyOn(Date, "now").mockImplementation(() => now);
+	let waiting!: Promise<Error | null>;
+	await withOidcLock(path, async () => {
+		waiting = refreshOidcCredential(path).then(() => null, error => error);
+		now += 12_000;
+		await new Promise(resolve => setTimeout(resolve, 80));
+		writeOidcCredential(path, { ...p.record(), expires_at: now + 600_000 });
+	});
+	expect(await waiting).toBeNull(); expect(p.grants()).toBe(0);
+});
+it("does not install a process SIGTERM handler in in-process lock holders", async () => {
+	const path = scratch(), before = process.listeners("SIGTERM");
+	await withOidcLock(path, async () => { expect(process.listeners("SIGTERM")).toEqual(before); });
+	expect(process.listeners("SIGTERM")).toEqual(before);
+});
+it("expires the local device-code deadline without a provider expired_token response", async () => {
+	const p = await provider(); let now = 0;
+	await expect(authorizeOidc(p.settings, { notice() {}, now: () => now, wait: async () => { now += 301_000; } })).rejects.toThrow("expired_token");
+	expect(p.grants()).toBe(0);
+});
+
+it("recovers pending-only credentials through both Node resolver paths without another grant", async () => {
+	const p = await provider(), asyncPath = scratch(), syncPath = scratch();
+	const data = { access_token: p.token(), refresh_token: "private-pending-only" };
+	persistOidcResponse(asyncPath, p.settings, data); expect(existsSync(asyncPath)).toBe(false);
+	expect(await resolveCredentialAsync({ kind: "file", path: asyncPath })).toBe(data.access_token);
+	persistOidcResponse(syncPath, p.settings, data); expect(existsSync(syncPath)).toBe(false);
+	expect(resolveCredential({ kind: "file", path: syncPath })).toBe(data.access_token);
+	expect(existsSync(oidcPendingFile(asyncPath))).toBe(false); expect(existsSync(oidcPendingFile(syncPath))).toBe(false); expect(p.grants()).toBe(0);
 }, 15_000);

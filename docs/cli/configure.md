@@ -173,20 +173,26 @@ path = "/absolute/private/state/personas/hosted/oidc.json"
 The profile is `config/profiles/<name>.toml` under `SPELLKAVE_HOME` (or the
 XDG Spellkave configuration directory). Tokens are in the managed private
 `state/personas/<name>/oidc.json` under `SPELLKAVE_HOME` (or the XDG Spellkave
-state directory). The JSON credential contains `format: "spellkave-oidc-v1"`,
-`issuer`, `client_id`, `resource`, `access_token`, `refresh_token` and
-`expires_at` (Unix milliseconds). The managed format is identified by its
-leading format field; it is not a bare bearer-token file. Keep its serialization
-managed by sk. Tokens never go into the profile TOML or command output.
+state directory). The validated JSON credential contains
+`format: "spellkave-oidc-v1"`, `issuer`, `client_id`, `resource`, `access_token`,
+`refresh_token` and `expires_at` (Unix milliseconds). The managed format is
+identified by its leading format field; it is not a bare bearer-token file.
+Keep its serialization managed by sk. Tokens never go into the profile TOML
+or command output.
 
 Private files use mode 0600 and new directories 0700. Every successful token
-response is immediately saved privately, before checking expiry, audience or
-identity. The private record temporarily includes `pending_response`; its access
-token cannot be used until validation succeeds. A validation failure retains the
-newest refresh token and reports a clear error. A later resolver can finish a
-valid response interrupted after persistence without consuming another refresh
-token. A network failure before the successful response is received can still
-require sign-in again.
+response is immediately saved to a separate private `oidc.pending.json` journal,
+before checking expiry, audience or identity. Only successful validation
+replaces `oidc.json`; a failed re-login leaves its working credential intact.
+The journal includes `pending_response` and is removed after installation.
+Pending-only credentials are signed out with no expiry; an existing working
+credential keeps its actual signed-in state and expiry.
+
+A later resolver can finish a valid response interrupted after persistence
+without consuming another refresh token. A deterministically failing pending
+grant requires `sk login` again when recovery is needed. A valid working token
+remains usable while a failed re-login journal exists. A network failure before
+the successful response is received can still require sign-in again.
 
 Writes use exclusive temporary files, flush the file, rename it and flush the
 parent directory where supported. The next write removes temporary files of
@@ -195,20 +201,24 @@ Login holds no lock while waiting for browser authorization;
 it locks only the final private write and profile update. Logout and refresh
 use the same lock. Locks record PID, hostname, creation time and a random owner
 token; unlock checks ownership. Dead local writers and locks older than 30
-minutes can be recovered automatically. Waiters give up after 10 seconds;
-manual lock deletion is not required. Refresh workers release their own locks
-on SIGTERM.
+minutes can be recovered automatically. Waiters allow 35 seconds, longer than the 30-second refresh-holder budget;
+manual lock deletion is not required. Only the refresh worker installs SIGTERM cleanup to release its own lock.
+In-process holders leave host shutdown handling unchanged and rely on stale-PID
+recovery if the host exits.
 
-CLI, MCP and Pi Node hosts refresh when at most 60 seconds remain. MCP startup
-and reconnect and Pi launch use asynchronous refresh. The synchronous
-compatibility resolver blocks its host event loop during refresh. Its worker
-has a 40-second total budget (10-second lock wait, 10-second discovery timeout,
-15-second token timeout), below the 75-second subprocess fail-safe. No tokens
+CLI, MCP and Pi Node hosts refresh when at most 60 seconds remain. Valid tokens
+use a lock-free fast path; refresh re-reads the credential after taking the lock
+so another process's successful rotation is reused. MCP startup/reconnect, Pi
+launch and Node connection controllers use asynchronous refresh. The
+synchronous compatibility resolver blocks its host event loop during refresh.
+Its worker allows up to 35 seconds waiting for the lock and 30 seconds holding
+it (10-second discovery and 15-second token-request timeouts), within a
+65-second total budget below the 75-second subprocess fail-safe. No tokens
 cross worker output streams. Packed SDKs ship a JavaScript worker in dist;
 the bundled CLI ships its JavaScript worker beside sk.cjs. The source
 compatibility worker uses Node's own type stripper without a new dependency.
 
-Logout removes only the managed OIDC tokens and keeps the profile, connection,
+Logout removes the managed `oidc.json` and `oidc.pending.json` token files and keeps the profile, connection,
 labels and public client settings. It is local logout; it does not revoke the
 provider's browser session. `sk --profile hosted config view` includes
 `login.signed_in`, `login.expires_at`, and, for stored tokens, `login.expired`,

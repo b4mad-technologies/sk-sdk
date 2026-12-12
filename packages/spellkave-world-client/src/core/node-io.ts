@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { readOidcCredential, refreshOidcCredential } from "./oidc.ts";
+import { readOidcCredential, refreshOidcCredential, oidcPendingFile } from "./oidc.ts";
 // Node-only I/O bindings for the host-neutral SDK core modules.
 //
 // This Node-only entry binds filesystem defaults and managed OIDC refresh.
@@ -106,17 +106,20 @@ export function resolveCliPaths(opts: CliPathsEnv = {}): CliPaths {
 	return resolveCliPathsPure({ ...opts, home: opts.home ?? nodeHomedir() });
 }
 
+function resolveManagedCredential(path: string): string {
+	let record = existsSync(path) ? readOidcCredential(path) : undefined;
+	if (!record || record.pending_response || record.expires_at <= Date.now() + 60_000) {
+		const worker = fileURLToPath(new URL(import.meta.url.endsWith(".js") ? "./oidc-refresh-worker.js" : "./oidc-refresh-worker.mjs", import.meta.url));
+		const result = spawnSync(process.execPath, [worker, path], { stdio: "ignore", timeout: 75_000 });
+		if (result.status !== 0) throw new Error("OIDC credential refresh failed; latest private token response retained. Retry or run sk login.");
+		record = readOidcCredential(path);
+	}
+	return record.access_token;
+}
 export function resolveCredential(ref: CredentialRef, opts: CredentialResolveEnv = {}): string {
-	return resolveCredentialPure(ref, { ...opts, readFile: opts.readFile ?? nodeReadFileUtf8, resolveManagedFile: opts.resolveManagedFile ?? ((path) => {
-		let record = readOidcCredential(path);
-		if (record.expires_at <= Date.now() + 60_000) {
-			const worker = fileURLToPath(new URL(import.meta.url.endsWith(".cjs") ? "./oidc-refresh-worker.mjs" : import.meta.url.endsWith(".js") ? "./oidc-refresh-worker.js" : "./oidc-refresh-worker.mjs", import.meta.url));
-			const result = spawnSync(process.execPath, [worker, path], { stdio: "ignore", timeout: 75_000 });
-			if (result.status !== 0) throw new Error("OIDC credential refresh failed; latest private token response retained. Retry or run sk login.");
-			record = readOidcCredential(path);
-		}
-		return record.access_token;
-	}) });
+	const managed = opts.resolveManagedFile ?? resolveManagedCredential;
+	if (ref.kind === "file" && !existsSync(ref.path) && existsSync(oidcPendingFile(ref.path))) return managed(ref.path);
+	return resolveCredentialPure(ref, { ...opts, readFile: opts.readFile ?? nodeReadFileUtf8, resolveManagedFile: managed });
 }
 
 export function resolveSpacetimeLoginToken(opts: CredentialResolveEnv = {}): string {
@@ -224,8 +227,12 @@ export { persistPrivateFile, writePrivateFileAtomically } from "./private-file.t
 /** Nonblocking managed refresh for asynchronous Node hosts; ordinary credential kinds retain their behavior. */
 export async function resolveCredentialAsync(ref: CredentialRef, opts: CredentialResolveEnv = {}): Promise<string> {
 	if (ref.kind !== "file") return resolveCredential(ref, opts);
-	const raw = (opts.readFile ?? nodeReadFileUtf8)(ref.path);
-	if (!raw.startsWith('{"format":"spellkave-oidc-v1",')) return resolveCredential(ref, opts);
+	if (existsSync(ref.path) || !existsSync(oidcPendingFile(ref.path))) {
+		const raw = (opts.readFile ?? nodeReadFileUtf8)(ref.path);
+		if (!raw.startsWith('{"format":"spellkave-oidc-v1",')) return resolveCredential(ref, opts);
+		const record = readOidcCredential(ref.path);
+		if (!record.pending_response && record.expires_at > Date.now() + 60_000) return record.access_token;
+	}
 	await refreshOidcCredential(ref.path);
 	return readOidcCredential(ref.path).access_token;
 }

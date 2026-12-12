@@ -6,19 +6,19 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, st
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { authorizeOidc, readOidcCredential, writeOidcCredential, type OidcSettings } from "@spellkave/world-client/oidc";
+import { authorizeOidc, readOidcCredential, writeOidcCredential, persistOidcResponse, oidcPendingFile, type OidcSettings } from "@spellkave/world-client/oidc";
 import { serializePersonaProfile } from "@spellkave/world-client";
-import { loadProfileFromDisk } from "@spellkave/world-client/node";
+import { resolveCredentialAsync, loadProfileFromDisk } from "@spellkave/world-client/node";
 import { runCli } from "../cli.ts";
 
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
-async function provider(options: { loopback?: boolean; errors?: string[]; rejectResource?: boolean; pending?: boolean } = {}) {
+async function provider(options: { loopback?: boolean; errors?: string[]; rejectResource?: boolean; pending?: boolean; audience?: () => string } = {}) {
 	let issuer = "", rotated = 0, polls = 0, pkce = false;
 	let challenge = "";
 	let pollStarted!: () => void; const polled = new Promise<void>(resolve => { pollStarted = resolve; });
 	const forms: URLSearchParams[] = [];
-	const token = (expiry = Math.floor(Date.now()/1000) + 600, sub = "person") => `e30.${Buffer.from(JSON.stringify({ iss: issuer, sub, aud: "https://world.example", exp: expiry })).toString("base64url")}.signature`;
+	const token = (expiry = Math.floor(Date.now()/1000) + 600, sub = "person") => `e30.${Buffer.from(JSON.stringify({ iss: issuer, sub, aud: options.audience?.() ?? "https://world.example", exp: expiry })).toString("base64url")}.signature`;
 	const server = createServer(async (req,res) => {
 		res.setHeader("content-type", "application/json");
 		const u = new URL(req.url!, issuer);
@@ -121,6 +121,24 @@ describe("OIDC login",()=>{
 		const before=readFileSync(profileFile,"utf8");
 		const result=await cli(root,["login","--profile","seat","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);
 		expect(result.code).toBe(1);expect(result.out+result.err).toContain("another --profile");expect(readFileSync(profileFile,"utf8")).toBe(before);expect(p.forms).toHaveLength(0);
+	});
+	it("keeps a working login intact when re-login returns an invalid audience",async()=>{
+		let invalid=false;const p=await provider({audience:()=>invalid?"foreign":"https://world.example"}),root=scratch();
+		const first=await cli(root,["login","--profile","keep","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);expect(first.code).toBe(0);
+		const path=join(root,"state/personas/keep/oidc.json"),before=readFileSync(path,"utf8"),token=readOidcCredential(path).access_token;
+		invalid=true;const failed=await cli(root,["login","--profile","keep","--no-browser"]);expect(failed.code).toBe(1);
+		expect(readFileSync(path,"utf8")).toBe(before);expect(await resolveCredentialAsync({kind:"file",path})).toBe(token);
+		expect(readOidcCredential(oidcPendingFile(path)).pending_response).toBeDefined();expect(statSync(oidcPendingFile(path)).mode & 0o777).toBe(0o600);
+		const view=await cli(root,["--profile","keep","config","view","--format","json"]);expect(JSON.parse(view.out).login).toMatchObject({signed_in:true,expires_at:expect.any(String)});
+		expect((await cli(root,["logout","--profile","keep"])).code).toBe(0);expect(existsSync(path)).toBe(false);expect(existsSync(oidcPendingFile(path))).toBe(false);
+	});
+	it("reports pending-only and legacy embedded-pending credentials as signed out without expiry",async()=>{
+		const p=await provider(),root=scratch(),path=join(root,"state/personas/pending/oidc.json"),profileFile=join(root,"config/profiles/pending.toml");
+		mkdirSync(join(root,"config/profiles"),{recursive:true});
+		writeFileSync(profileFile,serializePersonaProfile({connection:{url:"",db:""},identity:{credential:{kind:"file",path}},defaults:{},login:{issuer:p.settings.issuer,client_id:p.settings.client_id,audience:p.settings.resource}}));
+		const pending=persistOidcResponse(path,p.settings,{access_token:p.token(),refresh_token:"private-pending"});
+		let view=await cli(root,["--profile","pending","config","view","--format","json"]);expect(JSON.parse(view.out).login).toMatchObject({signed_in:false,expires_at:null});
+		writeOidcCredential(path,pending);view=await cli(root,["--profile","pending","config","view","--format","json"]);expect(JSON.parse(view.out).login).toMatchObject({signed_in:false,expires_at:null});
 	});
 	it("honors authorization_pending, slows by five seconds, and terminates expired_token",async()=>{
 		const p=await provider({errors:["authorization_pending","slow_down"]});let time=0;const waits:number[]=[];

@@ -1,11 +1,11 @@
 /** Node-only public-client OIDC transport and managed credential storage. */
 import { createHash, randomBytes } from "node:crypto";
-import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { createServer } from "node:http";
-import { privateWriterDead, writePrivateFileAtomically } from "./private-file.ts";
+import { privateWriterDead, syncPrivateDirectory, writePrivateFileAtomically } from "./private-file.ts";
 import { worldIdentityFromAccessToken } from "./world-identity.ts";
 
 /** Managed credential discriminator; ordinary bearer files remain unchanged. */
@@ -95,19 +95,30 @@ export function readOidcCredential(path: string): OidcCredential {
 export function writeOidcCredential(path: string, record: OidcCredential): void {
 	writePrivateFileAtomically(path, JSON.stringify(record) + "\n");
 }
-/** Save a successful response before inspecting its claims or required token fields. */
+/** Private journal path, kept separate from the last validated credential. */
+export function oidcPendingFile(path: string): string {
+	return `${path.endsWith(".json") ? path.slice(0, -5) : path}.pending.json`;
+}
+/** Remove the private journal only after its response is installed or on explicit logout. */
+export function discardOidcPending(path: string): void {
+	const pending = oidcPendingFile(path);
+	try { unlinkSync(pending); syncPrivateDirectory(pending); }
+	catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+}
+/** Under the profile lock, journal a successful response before inspecting claims or replacing credentials. */
 export function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential): OidcCredential {
 	const pending: OidcCredential = { format: "spellkave-oidc-v1", issuer: settings.issuer, client_id: settings.client_id, resource: settings.resource,
 		access_token: previous?.access_token ?? "", refresh_token: typeof response.refresh_token === "string" ? response.refresh_token : previous?.refresh_token ?? "",
 		expires_at: 0, pending_response: response };
-	writeOidcCredential(path, pending);
+	writeOidcCredential(oidcPendingFile(path), pending);
 	return pending;
 }
-/** Validate only after persistence. Invalid grants keep the newest private response for recovery. */
+/** Under the profile lock, install only a validated response; invalid grants remain in the private journal. */
 export function validateOidcResponse(path: string, pending: OidcCredential, previous?: OidcCredential): OidcCredential {
 	try {
 		const validated = credentialFromTokens(pending, pending.pending_response!, previous);
 		writeOidcCredential(path, validated);
+		discardOidcPending(path);
 		return validated;
 	} catch { throw new Error("OIDC response validation failed; newest refresh token retained privately. Run sk login to recover."); }
 }
@@ -122,7 +133,7 @@ function removeOwnedLock(path: string, owner: string) {
 /** Short write/refresh lock, bounded wait, owner-checked unlock and stale-writer recovery. */
 export async function withOidcLock<T>(path: string, work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
 	mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-	const lock = `${path}.lock`, deadline = Date.now() + 10_000;
+	const lock = `${path}.lock`, deadline = Date.now() + 35_000;
 	const owner: LockOwner = { pid: process.pid, host: hostname(), owner: randomBytes(24).toString("hex"), created_at: Date.now() };
 	for (;;) {
 		signal?.throwIfAborted();
@@ -152,25 +163,33 @@ export async function withOidcLock<T>(path: string, work: () => Promise<T>, sign
 			await sleep(50, undefined, signal ? { signal } : undefined);
 		}
 	}
-	const release = () => removeOwnedLock(lock, owner.owner);
-	const terminate = () => { release(); process.exit(143); };
-	process.once("SIGTERM", terminate);
 	try { return await work(); }
-	finally { process.removeListener("SIGTERM", terminate); release(); }
+	finally { removeOwnedLock(lock, owner.owner); }
 }
-/** Re-read under lock; preserve rotation before validation, within a 40-second total budget. */
+/** Fast-path valid credentials; re-read under lock and recover pending grants before refreshing. */
 export async function refreshOidcCredential(path: string, signal?: AbortSignal): Promise<void> {
-	const budget = signal ? AbortSignal.any([signal, AbortSignal.timeout(40_000)]) : AbortSignal.timeout(40_000);
+	const current = existsSync(path) ? readOidcCredential(path) : undefined;
+	if (current && !current.pending_response && current.expires_at > Date.now() + 60_000) return;
+	// Waiting and held-lock budgets are separate: every waiter can outlast a normal holder.
+	const total = signal ? AbortSignal.any([signal, AbortSignal.timeout(65_000)]) : AbortSignal.timeout(65_000);
 	await withOidcLock(path, async () => {
-		const record = readOidcCredential(path);
-		if (record.pending_response) { validateOidcResponse(path, record, record.access_token ? record : undefined); return; }
-		if (record.expires_at > Date.now() + 60_000) return;
+		const budget = AbortSignal.any([total, AbortSignal.timeout(30_000)]);
+		const record = existsSync(path) ? readOidcCredential(path) : undefined;
+		if (record && !record.pending_response && record.expires_at > Date.now() + 60_000) return;
+		const pendingPath = oidcPendingFile(path);
+		const pending = existsSync(pendingPath) ? readOidcCredential(pendingPath) : record?.pending_response ? record : undefined;
+		if (pending) {
+			// A crash after primary rename but before journal deletion must not replay an old grant.
+			if (record && !record.pending_response && pending.refresh_token === record.refresh_token && pending.pending_response?.access_token === record.access_token) discardOidcPending(path);
+			else { validateOidcResponse(path, pending, pending.access_token ? pending : undefined); return; }
+		}
+		if (!record) throw new Error("Managed OIDC credential is missing; run sk login.");
 		const metadata = await discoverOidc(record.issuer, budget);
 		const data = await requestJson(metadata.token_endpoint, new URLSearchParams({ grant_type: "refresh_token", refresh_token: record.refresh_token, client_id: record.client_id, resource: record.resource }), budget, 15_000);
-		const pending = persistOidcResponse(path, record, data, record);
+		const saved = persistOidcResponse(path, record, data, record);
 		budget.throwIfAborted();
-		validateOidcResponse(path, pending, record);
-	}, budget);
+		validateOidcResponse(path, saved, record);
+	}, total);
 }
 /** Browser and progress ports supplied only by an interactive CLI host. */
 export interface OidcLoginPorts {

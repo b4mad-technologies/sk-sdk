@@ -4,7 +4,7 @@ import { Type } from "typebox";
 import { defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
 import { checkedPersonaStateDir, checkedProfileFile, serializePersonaProfile, worldIdentityFromAccessToken, type PersonaProfile } from "@spellkave/world-client";
 import { loadProfileFromDisk, resolveCliPaths, writePrivateFileAtomically } from "@spellkave/world-client/node";
-import { authorizeOidc, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, type OidcLoginPorts } from "@spellkave/world-client/oidc";
+import { authorizeOidc, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, type OidcLoginPorts } from "@spellkave/world-client/oidc";
 
 /** Stable destinations shared by login, logout, status and credential refresh. */
 export function loginProfilePaths(name: string, env: NodeJS.ProcessEnv) {
@@ -23,6 +23,7 @@ export function loginProfileStatus(name: string, env: NodeJS.ProcessEnv) {
 		return { profile: name, signed_in: false, expires_at: null };
 	if (!existsSync(paths.credential)) return { profile: name, signed_in: false, expires_at: null };
 	const record = readOidcCredential(paths.credential);
+	if (record.pending_response) return { profile: name, signed_in: false, expires_at: null };
 	return { profile: name, signed_in: true, expires_at: new Date(record.expires_at).toISOString(), expired: record.expires_at <= Date.now() };
 }
 /** Build login/logout operations with explicit interactive browser and progress ports. */
@@ -79,7 +80,7 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 			async run({ profile }, { host }) {
 				try {
 					const paths = loginProfilePaths(profile, host.env);
-					await withOidcLock(paths.credential, async () => { if (existsSync(paths.credential)) unlinkSync(paths.credential); });
+					await withOidcLock(paths.credential, async () => { if (existsSync(paths.credential)) unlinkSync(paths.credential); discardOidcPending(paths.credential); });
 					return { kind: "ok" as const, value: { profile, signed_in: false, expires_at: null } };
 				} catch { throw new OperationError("filesystem", "Cannot delete private login tokens; profile kept."); }
 			},

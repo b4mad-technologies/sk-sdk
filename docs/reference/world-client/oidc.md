@@ -16,7 +16,9 @@ Entry point: `packages/spellkave-world-client/src/core/oidc.ts`
 - [`OidcSettings`](#export-oidcsettings)
 - [`authorizeOidc`](#export-authorizeoidc)
 - [`credentialFromTokens`](#export-credentialfromtokens)
+- [`discardOidcPending`](#export-discardoidcpending)
 - [`discoverOidc`](#export-discoveroidc)
+- [`oidcPendingFile`](#export-oidcpendingfile)
 - [`oidcUrl`](#export-oidcurl)
 - [`persistOidcResponse`](#export-persistoidcresponse)
 - [`readOidcCredential`](#export-readoidccredential)
@@ -154,6 +156,18 @@ Validate a saved grant before its access token can be returned to a caller.
 function credentialFromTokens(settings: OidcSettings, data: Record<string, unknown>, previous?: OidcCredential): OidcCredential;
 ```
 
+<a id="export-discardoidcpending"></a>
+
+### `discardOidcPending`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Remove the private journal only after its response is installed or on explicit logout.
+
+```ts
+function discardOidcPending(path: string): void;
+```
+
 <a id="export-discoveroidc"></a>
 
 ### `discoverOidc`
@@ -164,6 +178,18 @@ Fetch discovery without redirects and require an exact issuer match.
 
 ```ts
 function discoverOidc(issuer: string, signal?: AbortSignal): Promise<Discovery>;
+```
+
+<a id="export-oidcpendingfile"></a>
+
+### `oidcPendingFile`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Private journal path, kept separate from the last validated credential.
+
+```ts
+function oidcPendingFile(path: string): string;
 ```
 
 <a id="export-oidcurl"></a>
@@ -184,7 +210,7 @@ function oidcUrl(value: string): string;
 
 [Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
 
-Save a successful response before inspecting its claims or required token fields.
+Under the profile lock, journal a successful response before inspecting claims or replacing credentials.
 
 ```ts
 function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential): OidcCredential;
@@ -208,7 +234,7 @@ function readOidcCredential(path: string): OidcCredential;
 
 [Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
 
-Re-read under lock; preserve rotation before validation, within a 40-second total budget.
+Fast-path valid credentials; re-read under lock and recover pending grants before refreshing.
 
 ```ts
 function refreshOidcCredential(path: string, signal?: AbortSignal): Promise<void>;
@@ -220,7 +246,7 @@ function refreshOidcCredential(path: string, signal?: AbortSignal): Promise<void
 
 [Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
 
-Validate only after persistence. Invalid grants keep the newest private response for recovery.
+Under the profile lock, install only a validated response; invalid grants remain in the private journal.
 
 ```ts
 function validateOidcResponse(path: string, pending: OidcCredential, previous?: OidcCredential): OidcCredential;

@@ -6,6 +6,12 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Keep working OIDC credentials intact on failed re-login by journaling grants
+  separately. Valid-token resolution avoids the lock; refresh waiters outlast
+  the bounded holder and re-read credentials. SIGTERM cleanup is worker-only.
+  Pending-only state reports signed out without an expiry; deterministic
+  pending validation failures require login again.
+
 - Harden OIDC login storage: authorization is cancellable and holds no lock;
   successful grants are saved before claim validation, stale locks recover
   automatically, and existing non-OIDC credentials are refused. Re-login keeps
