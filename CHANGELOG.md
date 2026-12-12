@@ -6,6 +6,15 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Add `@spellkave/docs-theme` with shared VitePress chrome, build-time revision
+  and UTC date, a Status frame, and public `/corpus.json` and `/raw/` artifacts.
+  The corpus describes all tracked Markdown and pinned-package pages; undeclared
+  metadata is labeled at build time. npm publishing is waiting for owner go.
+  The SDK publishes tracked and pinned-package pages only, groups repository
+  records in the sidebar, and uses deployment URL overrides until the contract
+  hostnames are available. Status data is attached only to its own page, and
+  check results from other revisions are labeled stale.
+
 - Docs serve all front-mattered client guides, references, changelog and topics
   from the pinned bindings package, with searchable path ids and resolved page links.
 
