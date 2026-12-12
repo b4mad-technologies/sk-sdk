@@ -1,6 +1,7 @@
 // The explicit TOON projection keeps rows compact and next steps copyable.
 // The CLI default is the shared tool content text. Pure; no server.
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 import { decode } from "@toon-format/toon";
 import { describe, expect, it } from "vitest";
 import { runCli } from "../cli";
@@ -345,7 +346,7 @@ describe("sk explore output format", () => {
 			],
 			io.io,
 		);
-		return { code, text: io.out.join("\n") };
+		return { code, text: stripVTControlCharacters(io.out.join("\n")) };
 	};
 
 	it("prints readable text by default, on a pipe and on a TTY", async () => {
