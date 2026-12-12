@@ -1,0 +1,102 @@
+// Offline host parity: real CLI dispatch, MCP public docs port, and Pi registration.
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createAuthorFacingBoundTools } from "@spellkave/author-tools";
+import { readPublicDocs } from "@spellkave/host/public-docs";
+import { registerCallerPiTools, type PiToolDefinition, type CallerPiBinding } from "@spellkave/host/pi-tools";
+import { getToolContract } from "@spellkave/tool-contracts";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
+import { afterEach, expect, it, vi } from "vitest";
+import { runCli } from "../cli.ts";
+import { collect } from "./helpers.ts";
+
+afterEach(() => vi.unstubAllEnvs());
+
+// Only these generated hints may differ. Everything else must match byte for byte.
+function toolSyntax(text: string): string {
+	return text.split("\n").map(line => {
+		if (!/^(?:\d+ docs\.|\d+ hits for |Reference \(|Sections \(|--full gives |Run sk docs |For world API names,|World API name:|No hits for |\d+ tools by group\.|_Part )/.test(line)) return line;
+		return line
+			.replaceAll('sk docs <id>', 'doc "<id>"')
+			.replaceAll('--query <text>', 'query')
+			.replaceAll('--section', 'section')
+			.replaceAll('--full', 'full:true')
+			.replaceAll('--doc-paths reference', 'doc_paths ["reference"]')
+			.replaceAll('Run sk docs to list docs, or sk docs query to search.', 'Call without doc or query to list docs, or pass query to search.')
+			.replaceAll('Run sk docs for the index.', 'Call without query for the index.')
+			.replace(/sk explain (table|view|reducer)(?: (entity|r_manipulate))?/g,
+				(_match, kind, id) => `spellkave_explain kind:"${kind}"${id ? ` id:"${id}"` : ""}`);
+	}).join("\n");
+}
+
+it("serves identical docs content and structure through CLI, MCP and Pi with host-specific hints", async () => {
+	const home = mkdtempSync(join(tmpdir(), "sk-docs-parity-"));
+	vi.stubEnv("SPELLKAVE_HOME", home);
+	const tools = createAuthorFacingBoundTools({ workspace: { readToml: () => null, writeToml: () => "<memory>" } },
+		{ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
+	const registered = new Map<string, PiToolDefinition>();
+	const pi = registerCallerPiTools({ registerTool: tool => { registered.set(tool.name, tool); }, setActiveTools: () => {} },
+		{ tools: () => tools as ReturnType<CallerPiBinding["tools"]>, close: () => {} }, { role: "AUTHOR" });
+	pi.refresh();
+	const cases = [
+		{ params: {}, args: [], hints: ['Open one with doc "<id>"; search with query.', 'Reference (doc_paths ["reference"])'] },
+		{ params: { query: "dm oversight" }, args: ["--query", "dm oversight"], hints: ['Open one with doc "<id>".'] },
+		{ params: { doc: "dm-oversight" }, args: ["dm-oversight"], hints: ['Sections (pass one as section):', 'full:true gives the whole page'] },
+		{ params: { doc: "dm-oversight", section: "Worked example" }, args: ["dm-oversight", "--section", "Worked example"], hints: ['next: section "Worked example (part 2)"', 'full:true gives all of it'] },
+		{ params: { doc: "dm-oversight", full: true }, args: ["dm-oversight", "--full"], hints: [] },
+		{ params: { doc: "no-such-doc" }, args: ["no-such-doc"], hints: ['Call without doc or query to list docs, or pass query to search.', 'spellkave_explain kind:"table"'] },
+		{ params: { doc: "tool-reference" }, args: ["tool-reference"], hints: ['section "spellkave_define_session"; full:true'] },
+		{ params: { query: "r_manipulate" }, args: ["--query", "r_manipulate"], hints: ['spellkave_explain kind:"reducer" id:"r_manipulate"'] },
+		{ params: { query: "zzzz-no-hits-zzzz" }, args: ["--query", "zzzz-no-hits-zzzz"], hints: ['Call without query for the index.'] },
+	];
+	try {
+		for (const { params, args, hints } of cases) {
+			const mcp = readPublicDocs(params);
+			const result = await registered.get("spellkave_docs")!.execute("docs-parity", params);
+			expect(result.content).toEqual(mcp.content);
+			expect(result.details).toEqual(mcp.structuredContent);
+			const text = mcp.content.map(block => block.type === "text" ? block.text : "").join("\n");
+			const cli = collect();
+			expect(await runCli(["--no-target", "docs", ...args], cli.io)).toBe(mcp.isError ? 2 : 0);
+			let cliText = cli.out.join("\n");
+			// The CLI renderer decorates refusals before printing canonical tool content.
+			if (mcp.isError) {
+				const summary = "Refused: rejected: unknown_doc";
+				expect(cli.err).toContain(summary);
+				expect(cliText.startsWith(`${summary}\n\n`)).toBe(true);
+				cliText = cliText.slice(summary.length + 2);
+			}
+			// Successful CLI calls already append the contract's copyable examples.
+			if (!mcp.isError) {
+				const examples = getToolContract("spellkave_docs").cli!.examples!;
+				const suffix = "\n\nNext:\n" + examples.map(example => `  ${example.command} — ${example.description}`).join("\n");
+				expect(cliText.endsWith(suffix)).toBe(true);
+				cliText = cliText.slice(0, -suffix.length);
+			}
+			expect(toolSyntax(cliText)).toBe(text);
+			for (const hint of hints) expect(text).toContain(hint);
+			// Check actual host syntax as well as equality after normalization.
+			if (hints.some(hint => hint.includes('doc "<id>"'))) expect(cliText).toContain('sk docs <id>');
+			if (hints.some(hint => hint.includes('full:true'))) expect(cliText).toContain('--full');
+			if (hints.some(hint => hint.includes('section'))) expect(cliText).toContain('--section');
+			if (hints.some(hint => hint.includes('spellkave_explain'))) expect(cliText).toContain('sk explain');
+			const json = collect();
+			await runCli(["--format", "json", "--no-target", "docs", ...args], json.io);
+			expect(JSON.parse(json.out[0]!).details).toEqual(mcp.structuredContent);
+		}
+		const help = collect();
+		expect(await runCli(["help", "docs"], help.io)).toBe(0);
+		expect(help.out.join("\n").split("\n")[0]).toBe("sk docs — Modding Docs");
+		// Explain discovery uses the same host-selected style.
+		const cli = collect();
+		expect(await runCli(["--no-target", "explain", "table", "--prefix", "entity"], cli.io)).toBe(0);
+		const result = await registered.get("spellkave_explain")!.execute("explain-parity", { kind: "table", prefix: "entity" });
+		const text = result.content.map(block => block.type === "text" ? block.text : "").join("\n");
+		expect(cli.out.join("\n")).toContain("sk explain table <id>");
+		expect(text).toContain('spellkave_explain kind:"table" id:"<id>"');
+	} finally {
+		pi.close();
+		rmSync(home, { recursive: true, force: true });
+	}
+});

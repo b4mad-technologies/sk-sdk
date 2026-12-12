@@ -18,7 +18,7 @@ with your operator/author profile name in the commands below.
 
 ## 1. Install sk
 
-Follow [Install sk from a checkout](https://sdk-docs.spellkave.com/docs/cli/configure#install-sk-from-a-checkout);
+Follow [Install sk](https://sdk-docs.spellkave.com/docs/cli/configure#install-sk);
 the npm package comes with the first release. Install pi and configure model
 authentication as described in [Start a player or DM in pi](https://sdk-docs.spellkave.com/docs/guides/run-and-test/pi-roles).
 Replace `provider/model` below with your configured model.

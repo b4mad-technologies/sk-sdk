@@ -275,6 +275,8 @@ import {
 import { createFileAuthorWorkspace, SK_SCRATCH_DIR } from "./workspace.ts";
 import { CLI_DEFAULT_DATABASE, cliEnvironment } from "./program-config.ts";
 
+import { showUpdateNotice } from "./update-notice.ts";
+
 export { EXIT_IN_WORLD, EXIT_LINT, EXIT_OK, EXIT_USAGE };
 
 /** Injectable streams so tests can drive `runCli` without touching process state. */
@@ -285,6 +287,7 @@ export interface CliIo {
 	writeBytes?(data: Uint8Array): void;
 	/** Terminal capabilities used for width-aware text and optional graphics. */
 	stdoutIsTTY?: boolean;
+	stderrIsTTY?: boolean;
 	stdoutColumns?: number;
 }
 
@@ -339,6 +342,7 @@ export function createProcessIo(
 
 	return {
 		stdoutIsTTY: terminal.isTTY === true,
+		stderrIsTTY: (stderr as NodeJS.WriteStream).isTTY === true,
 		...(typeof terminal.columns === "number" ? { stdoutColumns: terminal.columns } : {}),
 		out: (line) => {
 			if (stdoutBroken) return;
@@ -1270,6 +1274,7 @@ function buildContext(
 		}
 	}
 	return {
+		callStyle: "cli",
 		workspace,
 		...(grants === undefined ? {} : { grants }),
 		// Each source only when this call can read it; an unserved one says how to get it.
@@ -1631,7 +1636,7 @@ function renderHelp(
 		toolName === "grants" && registryName !== "list_grants"
 			? `${toolName} ${subcommand}`
 			: toolName;
-	io.err(`${registryName === toolName ? def.name : `sk ${nativePath}`} — ${def.label}`);
+	io.err(`sk ${nativePath} — ${def.label}`);
 	const authorDefinition = authorFacingToolDefinitions.some(
 		(candidate) => candidate.name === def.name,
 	);
@@ -3459,6 +3464,7 @@ async function runCliDispatch(
 				? parsedRest
 				: ["help", ...parsedRest.slice(0, helpFlag)];
 		output = createRecordIo(io, options.format);
+		showUpdateNotice({ format: options.format, stderrIsTTY: io.stderrIsTTY, err: io.err });
 		const pluginEntry = (name: string | undefined): PluginEntry | undefined =>
 			plugins.entries.find((entry) => entry.group === name);
 		const command = rest[0];

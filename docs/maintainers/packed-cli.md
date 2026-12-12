@@ -1,18 +1,32 @@
 # Consume packed CLI and player MCP programs
 
 The public release set includes `@spellkave/cli` and `@spellkave/player-mcp`.
-After their first registry release, install them with:
+Install released packages with:
 
 ```sh
-npm install @spellkave/cli @spellkave/player-mcp
+npm install --save-exact @spellkave/cli @spellkave/player-mcp
 npm exec -- sk --help
 npm exec -- spellkave-player-mcp --help
 ```
 
-Run `sk --version` (or `sk version`) to identify the installed CLI. The default
-JSON includes `cli.version`, `cli.commit` (the packed source revision),
-`docs.revision` (the served corpus identity), the pinned `bindings.version`,
-and loaded `plugins`. Use `sk --format human version` for a text summary.
+For regular use, choose either a project installation with `@spellkave/cli`
+pinned in its lockfile and a dependency bot proposing updates, or a global `sk`
+managed and updated by a tool manager. `npx @spellkave/cli@latest` is also
+supported for running the latest release. Launchers pointing at an SDK checkout
+are for SDK development only; they do not follow npm releases.
+
+Installed text-mode CLI runs check for updates at most once per 24 hours without
+waiting for a registry result. A later run may print a one-line notice on stderr,
+also at most once per 24 hours. Checks and notices require a TTY on stderr and
+are disabled in CI, for JSON/JSONL/TOON output and development checkouts.
+Set `SPELLKAVE_NO_UPDATE_CHECK=1` to disable them. The cache respects
+`SPELLKAVE_HOME` and XDG state overrides; see [Install sk](../cli/configure.md#install-sk)
+for paths and registry selection.
+
+Run `sk --version` (or `sk version`) to identify the installed CLI. It prints
+text by default. `sk version --format json` includes `cli.version`,
+`cli.commit` (the packed source revision), `docs.revision` (the served corpus
+identity), the pinned `bindings.version`, and loaded `plugins`.
 Packed manifests carry their build revision in the gitHead manifest field; checkout runs use Git
 metadata when no packed revision is present.
 

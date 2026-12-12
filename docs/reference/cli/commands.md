@@ -12,6 +12,7 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 
 | Variable | Purpose |
 | --- | --- |
+| `SPELLKAVE_NO_UPDATE_CHECK` | Set to exactly `1` to disable the daily installed-CLI update check and notice. Also disabled in CI, structured output, non-TTY stderr and development checkouts. |
 | `SK_PI_BINARY` | Executable for `sk agent dm\|player`. Unset/empty spawns `pi` by name using OS executable resolution. Set to a single executable path/name, without arguments; authentication stays in pi's credential store or environment. |
 | `SPELLKAVE_URL` | World URL. An explicit `--profile` wins; on the AUTHOR path this overrides the current context with a warning. PLAYER can use the plain URL/actor chain without profile reads. |
 | `SPELLKAVE_DB` | Database for the environment connection. Defaults to `spellkave-dev`; a selected profile supplies its own database. |

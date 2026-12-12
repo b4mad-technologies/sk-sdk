@@ -53,6 +53,8 @@ export interface OutputSink {
 	record(value: OutputRecord): void;
 	err(line: string): void;
 	hint(line: string): void;
+	/** Human-only rejection summary, emitted before a custom projection can hide the outcome. */
+	rejected?(code: string, message: string): void;
 	readonly format: "human" | "jsonl" | "toon";
 }
 

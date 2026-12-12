@@ -1,6 +1,42 @@
 # Configure the CLI and select a world
 
+## Install sk
+
+Use Node.js 24.22.1 or later in the Node 24 series. Two supported installation
+patterns keep CLI hosts current:
+
+- **Project installation:** pin `@spellkave/cli` in the project's lockfile and
+  configure a dependency bot such as Dependabot or Renovate to propose updates.
+  Commit the manifest and lockfile, review the bot's updates, and invoke the
+  project's CLI with `npm exec -- sk`.
+- **Host installation:** manage a global `sk` with a tool manager and keep its
+  selected version current, or use `npx @spellkave/cli@latest` for the latest
+  release. For example, `npx @spellkave/cli@latest --help`.
+
+```sh
+npm install --save-exact @spellkave/cli
+npm exec -- sk --help
+```
+
+Installed packages check for updates at most once per 24 hours in the background,
+with a short timeout. A later invocation can print a one-line notice on stderr,
+at most once per 24 hours. Checks and notices require stderr to be a TTY and text
+output; stdout TTY status does not matter. They are disabled for
+`--format json|jsonl|toon` (including configured output formats), whenever `CI`
+is set, and for development checkouts. Set `SPELLKAVE_NO_UPDATE_CHECK=1` to
+opt out entirely. Network errors are silent and commands never wait for the
+registry result.
+
+The single `cli-update.json` file lives under the existing Spellkave state root:
+`$SPELLKAVE_HOME/state` when overridden, otherwise
+`${XDG_STATE_HOME:-$HOME/.local/state}/spellkave` on all supported platforms.
+The check uses `npm_config_registry` or `NPM_CONFIG_REGISTRY` when present,
+otherwise `https://registry.npmjs.org`; it does not invoke npm or read `.npmrc`.
+
 ## Install sk from a checkout
+
+Checkout launchers are for SDK development only. Use an installed release for
+regular host and project use so dependency updates can keep it current.
 
 Use Node.js 24.22.1 or later in the Node 24 series and pnpm 11.13.1
 (the versions required by the checkout):
@@ -22,7 +58,7 @@ exec /absolute/path/to/node /absolute/path/to/sk-sdk/packages/spellkave-cli/bin/
 
 Make your file executable with `chmod +x /absolute/path/to/sk`, then run
 `sk help`. You choose where to put it; no installer changes PATH or shell profiles.
-The npm package `@spellkave/cli` comes with the first release.
+For released packages, use one of the installation patterns above.
 
 Inspect the effective configuration before changing files or connecting:
 

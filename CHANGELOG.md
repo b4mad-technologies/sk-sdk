@@ -16,6 +16,17 @@ are recorded by `check-compat` (see
   login reports issuer/subject and `identity_source: "world_handshake"`.
   Profile `config view` adds `login` state/expiry fields. Existing profiles and
   credential kinds remain supported. Text remains the CLI default.
+- Installed `sk` checks for CLI updates in the background at most daily and
+  uses cached results to notify on a later text-mode run, on TTY stderr only.
+  Set `SPELLKAVE_NO_UPDATE_CHECK=1` to opt out; CI, structured output and SDK
+  checkouts stay quiet. Installation guidance covers lockfile pins with a
+  dependency bot and tool-managed globals or `npx @spellkave/cli@latest`.
+- Text output leads with a one-line refusal or error before tables and details,
+  and repeats it on stderr. JSON, JSONL, TOON and exit codes are unchanged
+  (existing profiles still exit 2).
+- Docs and explain follow-up hints use the host's call syntax; `sk docs` help
+  names the CLI command. Page content and structured results are unchanged.
+
 
 ## 0.3.0 — 2026-12-12
 

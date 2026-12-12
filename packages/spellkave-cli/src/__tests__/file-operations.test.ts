@@ -141,6 +141,11 @@ it.each(["human", "jsonl", "toon"] as const)("preserves all completed records, h
 	];
 	for (const test of cases) {
 		const actual = collect(), expected = collect(), sink = createRecordIo(expected.io, format);
+		if (test.code === 2) {
+			if (test.argv[0] === "validate") sink.rejected?.("fatal_diagnostics", "Manifest has fatal diagnostics.");
+			else if (test.argv[0] === "patch") sink.rejected?.("validation_refused", "Patched manifest failed validation; nothing was written.");
+			else sink.rejected?.("invalid_context", "Delta context has fatal diagnostics or missing includes.");
+		}
 		sink.record(test.record); if (test.hint) sink.hint(test.hint);
 		expect(await runCli(["--format", format, ...test.argv], actual.io, undefined, undefined, { fileServices: test.source })).toBe(test.code);
 		expect(actual.out).toEqual(expected.out); expect(actual.err).toEqual(expected.err);

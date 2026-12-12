@@ -3,6 +3,7 @@
 // corpus grows, cutting a long section into parts, and a page outline. Pure
 // functions over plain data, so tests can feed them synthetic corpora.
 
+import { docsCallSyntax, type CallStyle } from "./call-style.ts";
 import type { DocsMetadata } from "@spellkave/world-model/docs-metadata";
 
 /** Characters an index, hit list or unknown-id answer may take, as a host sends it. */
@@ -266,6 +267,7 @@ function refineGroups(groups: DocsGroup[], most: number): DocsGroup[] {
 export function docsIndexAnswer<E extends object = Record<never, never>>(
 	pages: readonly DocsIndexPage[],
 	options: {
+		callStyle?: CallStyle;
 		/** Words before the head line, e.g. `Unknown doc "x".` */
 		lead?: string;
 		/** A line above everything, e.g. the version-mismatch line; counted in the size. */
@@ -276,6 +278,7 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 		base?: string;
 	} = {},
 ): DocsAnswer<E & DocsIndexDetails> {
+	const syntax = docsCallSyntax(options.callStyle);
 	const total = pages.length;
 	const answer = (
 		form: DocsIndexForm,
@@ -296,11 +299,11 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 	});
 	const fits = (candidate: DocsAnswer<unknown>) => docsEnvelopeChars(candidate) <= DOCS_LIST_ENVELOPE_CHARS;
 	const ids = pages.map((page) => page.id);
-	const open = `${total} docs. Open one with doc "<id>"; search with query.`;
+	const open = `${total} docs. Open one with ${syntax.open}; search with ${syntax.query}.`;
 	const references = pages.some((page) => page.kind !== "reference") ? pages.filter((page) => page.kind === "reference") : [];
 	const regular = references.length ? pages.filter((page) => page.kind !== "reference") : pages;
 	const referenceLine = references.length
-		? [`Reference (doc_paths ["reference"]): ${references.map((page) => page.id).join(", ")}`] : [];
+		? [`Reference (${syntax.reference}): ${references.map((page) => page.id).join(", ")}`] : [];
 	const lined = (form: DocsIndexForm, summaryChars: number) =>
 		answer(form, open, ["id | title | kind | summary",
 			...regular.map((page) => docsLine(page, summaryChars)),
@@ -330,7 +333,7 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 	// room permitting, one or two example titles.
 	const groupsAnswer = (groups: readonly DocsGroup[], examples: number) => {
 		const example = groups[0]?.selector ?? "";
-		const head = `${total} docs, too many to list. List a group with doc_paths, e.g. doc_paths ["${example}"]; or search with query.`;
+		const head = `${total} docs, too many to list. List a group with ${syntax.paths}, e.g. ${syntax.group(example)}; or search with ${syntax.query}.`;
 		const rows = groups.map(({ selector, pages: members }) => {
 			const titles = members.slice(0, examples).map((page) => cutLine(page.title, GROUP_EXAMPLE_CHARS));
 			return `${selector} | ${members.length}${titles.length ? ` | e.g. ${titles.join("; ")}` : ""}`;
@@ -355,7 +358,7 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 		// split goes by character, which yields at most one group per character.
 	}
 	// The last guard: never over the ceiling, whatever the pages look like.
-	return answer("count", `${total} docs, too many to list or group. Search with query.`, [], []);
+	return answer("count", `${total} docs, too many to list or group. Search with ${syntax.query}.`, [], []);
 }
 
 /** One cut of a section: its text and how much of the source it consumed. */
