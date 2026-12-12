@@ -10,6 +10,10 @@
 	"main": "./src/index.ts",
 	"types": "./src/index.ts",
 	"exports": {
+		"./pages": {
+			"types": "./src/pages/plugin.ts",
+			"default": "./src/pages/plugin.ts"
+		},
 		".": {
 			"types": "./src/index.ts",
 			"default": "./src/index.ts"

@@ -4,6 +4,17 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Add the opt-in `@spellkave/cli/pages` plugin: `sk pages list`, `search`,
+  `read` and `status` read current repository docs over HTTPS or from built
+  checkouts. Raw reads verify SHA-256; search is bounded. Private remote sites
+  require a private service-token file. New machine records are `pages_list`,
+  `pages_search`, `pages_read` and `pages_status`; typed failures use exit 1.
+  Status and cross-site search report per-site failures inside successful results.
+  Plugin `OutputSink` adds optional `rawHuman(text)` for verbatim text output.
+  `sk docs` help distinguishes the installed corpus from current repository pages.
+
 ## 0.3.1 — 2026-12-12
 
 - `spellkave_docs` adds the optional public tool parameter `meta` (`sk docs <id>

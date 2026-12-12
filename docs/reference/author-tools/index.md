@@ -1315,7 +1315,7 @@ const DOCS_TITLE_CHARS = 120;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index: one 'id | title | kind | summary' line per page, or shorter forms (shape 'index'); `query` returns up to 10 ranked hits the same way (shape 'hits'). `doc` returns a short page whole, else an outline naming its sections; `section` opens one, past 8,000 characters in parts ('Heading (part 2)') unless `full` is set. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
+Read the packaged corpus of the installed version, for authors and players; no connection or world is needed. sk pages reads the state of main of each repository, for agents working on it. Without `query` or `doc`: index lines 'id | title | kind | summary', or shorter forms (shape 'index'). `query`: up to 10 ranked hits likewise (shape 'hits'). `doc`: short page whole, else section outline; `section` opens one, split past 8,000 characters ('Heading (part 2)') unless `full` is set. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
 
 ```ts
 const DOCS_TOOL = "spellkave_docs";

@@ -6,6 +6,7 @@ For contributors who build, test, package, and review the Spellkave SDK workspac
 
 - [Repository README](../../README.md) shows how to build and test the SDK.
 - [Pre-release CLI tarballs](packed-cli.md) documents packing and sibling `file:` installs.
+- [Current repository pages](pages-plugin.md) covers the opt-in `sk pages` plugin.
 - [npm releases](npm-releases.md) covers packaging and publishing.
 - [Decision records](../../adr/README.md) explain past design choices.
 - [Repository provenance](../../PROVENANCE.md) records where the code came from.
