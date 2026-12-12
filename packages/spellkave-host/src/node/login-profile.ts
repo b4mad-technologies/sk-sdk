@@ -5,7 +5,7 @@ import { Type } from "typebox";
 import { defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
 import { checkedPersonaStateDir, checkedProfileFile, serializePersonaProfile, worldIdentityFromAccessToken, type PersonaProfile } from "@spellkave/world-client";
 import { loadProfileFromDisk, resolveCliPaths, writePrivateFileAtomically } from "@spellkave/world-client/node";
-import { authorizeOidc, requestOidcRefresh, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, oidcPendingFile, type OidcLoginPorts } from "@spellkave/world-client/oidc";
+import { authorizeOidc, OidcError, recoverOidcPending, credentialFromTokens, requestOidcRefresh, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, oidcPendingFile, type OidcLoginPorts } from "@spellkave/world-client/oidc";
 
 // Default the public hosted client and resource only for this exact issuer.
 const DEFAULT_LOGIN = {
@@ -38,8 +38,9 @@ export function loginProfileStatus(name: string, env: NodeJS.ProcessEnv) {
 export function createLoginOperations(ports: OidcLoginPorts) {
 	return {
 		login: defineOperation({ name: "login", description: "Sign in to a profile with a public OIDC client", world: "none",
-			parameters: Type.Object({ profile: Type.String({ minLength: 1 }), issuer: Type.Optional(Type.String({ minLength: 1 })), client_id: Type.Optional(Type.String({ minLength: 1 })), audience: Type.Optional(Type.String({ minLength: 1 })), no_browser: Type.Optional(Type.Boolean()), seed_file: Type.Optional(Type.String({ minLength: 1, description: "Private refresh seed JSON file, or - for stdin; consumes one grant without a browser" })) }, { additionalProperties: false }),
+			parameters: Type.Object({ profile: Type.String({ minLength: 1 }), issuer: Type.Optional(Type.String({ minLength: 1 })), client_id: Type.Optional(Type.String({ minLength: 1 })), audience: Type.Optional(Type.String({ minLength: 1 })), no_browser: Type.Optional(Type.Boolean()), force: Type.Optional(Type.Boolean({ description: "Allow replacing an existing signed-in identity; reports the previous issuer and subject" })), seed_file: Type.Optional(Type.String({ minLength: 1, description: "Private refresh seed JSON file, or - for stdin; consumes one grant without a browser" })) }, { additionalProperties: false }),
 			async run(params, { host, signal }) {
+				let seedRequestSent = false, seedConsumed = false;
 				try {
 					const paths = loginProfilePaths(params.profile, host.env);
 					const readProfile = () => {
@@ -71,13 +72,27 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 							throw new OperationError("configuration", "Seed settings conflict with login flags or the profile's issuer, client ID or audience. Choose another --profile or a matching seed.");
 					};
 					checkSeedSettings(existing);
+					let replacedIdentity: { issuer: string; subject: string } | undefined;
 					const install = (data: Record<string, unknown>, current: PersonaProfile | undefined) => {
-						const pending = persistOidcResponse(paths.credential, { issuer, client_id, resource }, data);
+						recoverOidcPending(paths.credential, true);
+						const previous = existsSync(paths.credential) ? readOidcCredential(paths.credential) : undefined;
+						const pending = persistOidcResponse(paths.credential, { issuer, client_id, resource }, data, previous, params.force);
 						signal.throwIfAborted();
 						let validated;
-						try { validated = validateOidcResponse(paths.credential, pending); }
-						catch {
+						try {
+							const candidate = credentialFromTokens({ issuer, client_id, resource }, data);
+							if (previous) {
+								const old = worldIdentityFromAccessToken(previous.access_token), next = worldIdentityFromAccessToken(candidate.access_token);
+								if (old.key !== next.key) {
+									if (!params.force) throw new OperationError("configuration", `Login would replace issuer ${old.iss}, subject ${old.sub}. Use another --profile or --force to approve replacing that identity.` + (seed ? " This seed grant was consumed; approve a new grant before retrying." : ""));
+									replacedIdentity = { issuer: old.iss, subject: old.sub };
+								}
+							}
+							validated = validateOidcResponse(paths.credential, pending);
+						}
+						catch (error) {
 							discardOidcPending(paths.credential);
+							if (error instanceof OperationError) throw error;
 							throw new OperationError("configuration", "OIDC login response validation failed; previous login kept. Retry sk login." + (seed ? " The seed grant was consumed; obtain a new grant before retrying." : ""));
 						}
 						const profile: PersonaProfile = { connection: current?.connection ?? { url: "", db: "" }, identity: { ...current?.identity, credential: { kind: "file", path: paths.credential } }, defaults: current?.defaults ?? {}, login: { issuer, client_id, audience: resource } };
@@ -87,7 +102,9 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 					};
 					const record = seed ? await withOidcLock(paths.credential, async () => {
 						const current = readProfile(); refuseNonOidc(current); checkDestination(); checkSeedSettings(current);
-						const data = await requestOidcRefresh({ issuer, client_id, resource }, seed.refresh_token, signal);
+						recoverOidcPending(paths.credential, true);
+						const data = await requestOidcRefresh({ issuer, client_id, resource }, seed.refresh_token, signal, () => { seedRequestSent = true; });
+						seedConsumed = true;
 						return install(data, current);
 					}, signal) : await authorizeOidc({ issuer, client_id, resource }, { ...ports, signal,
 						...(params.no_browser ? { openBrowser: undefined } : {}),
@@ -97,8 +114,11 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 						}, signal),
 					});
 					const identity = worldIdentityFromAccessToken(record.access_token);
-					return { kind: "ok" as const, value: { profile: params.profile, signed_in: true, expires_at: new Date(record.expires_at).toISOString(), issuer: identity.iss, subject: identity.sub, identity_source: "world_handshake", ...(seed ? { seed_consumed: true } : {}) } };
+					return { kind: "ok" as const, value: { profile: params.profile, signed_in: true, expires_at: new Date(record.expires_at).toISOString(), issuer: identity.iss, subject: identity.sub, identity_source: "world_handshake", ...(seed ? { seed_consumed: true } : {}), ...(replacedIdentity ? { replaced_identity: replacedIdentity } : {}) } };
 				} catch (error) {
+					if (seedRequestSent && (signal.aborted || (!seedConsumed && !(error instanceof OidcError)))) {
+						throw new OperationError("configuration", "Seed request interrupted; the seed may be spent. Resolve any saved private pending grant before retrying; otherwise approve a new grant.");
+					}
 					if (error instanceof OperationError) throw error;
 					// Network errors are already redacted; filesystem errors never leave this boundary.
 					const message = error instanceof Error && !('code' in error && typeof error.code === "string" && error.code.startsWith("E")) ? error.message : "Cannot update the private login profile.";

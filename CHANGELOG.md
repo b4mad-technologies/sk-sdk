@@ -6,6 +6,16 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Preserve unrecovered OIDC rotations before login writes; interrupted seed
+  requests warn the grant may be spent. Seed stdin is bounded to 30 seconds and
+  non-regular files are refused without blocking. Identity changes require
+  `--force` and report `replaced_identity` in JSON plus a text notice.
+
+- Import machine-persona OIDC refresh seeds with `sk login --seed-file <path|->`.
+  Private file/stdin input, settings conflict checks and locked rotation persist
+  credentials without a browser. Successful import reports `seed_consumed: true`
+  in JSON and explains consumption in text; the input seed is kept unchanged.
+
 - Retype the nine worked manifest example pages as `recipe` and refuse `example`
   as a page kind. Kind values exposed by docs metadata, search and the site corpus
   follow the recipe classification; `example` and `examples` searches still find
@@ -46,10 +56,6 @@ are recorded by `check-compat` (see
   and exit codes are unchanged; the public `message` text is more specific
   across CLI, MCP and Pi when using the shared HTTP host.
 
-- Import machine-persona OIDC refresh seeds with `sk login --seed-file <path|->`.
-  Private file/stdin input, settings conflict checks and locked rotation persist
-  credentials without a browser. Successful import reports `seed_consumed: true`
-  in JSON and explains consumption in text; the input seed is kept unchanged.
 
 ## 0.3.1 — 2026-12-12
 

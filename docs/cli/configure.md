@@ -204,13 +204,18 @@ Seed JSON contains `issuer`, `client_id`, `refresh_token` and optional `resource
 (the audience). Keep the seed file private (`chmod 600`); group/other-readable
 files are refused on POSIX. Pass only the file path in arguments. Token values
 are never accepted as flags or environment variables. Seed input errors are
-redacted. No browser, device flow or interactive prompt runs during import.
+redacted. No browser, device flow or interactive prompt runs during import. Stdin must
+finish within 30 seconds; FIFOs and devices are refused without blocking.
 
 The seed supplies missing profile settings. An omitted resource must come from
 the profile's audience or `--audience`. Conflicts with existing issuer, client
 ID or audience settings, or explicit flags, are refused before spending the
-seed. Discovery checks the exact issuer, and one refresh grant runs under the
-profile lock. The rotated credential uses the same private journal and mode
+seed. A change of signed-in issuer/subject is refused unless `--force` is
+supplied. Forced replacement reports the old issuer and subject in text and
+JSON `replaced_identity`. Discovery checks the exact issuer, and one refresh grant runs under the
+profile lock. Both browser and seed login first recover an existing matching
+pending grant under that lock; an unrecovered grant is retained and login
+refuses to overwrite it. The rotated credential uses the same private journal and mode
 0600 as browser login. Existing non-OIDC credentials are still refused.
 
 A successful import consumes the seed's refresh token. Text output says so;
@@ -218,7 +223,10 @@ JSON login output additionally contains `seed_consumed: true`. sk never edits
 or deletes the input file. Use one seed per persona home; to re-seed, approve a
 new grant. If a grant was consumed but credential validation or profile writing
 fails, the error says a new grant is needed. Provider `invalid_grant` leaves an
-existing working credential untouched.
+existing working credential untouched. Cancellation or timeout after sending
+the token request reports that the seed may be spent in text and the JSON
+error message. A received, journaled response remains recoverable by the normal
+credential resolver; resolve it before retrying or approve a new grant.
 
 Never share one persona home between parallel processes representing different
 personas. Hosted access tokens may last only five minutes; the shared host
