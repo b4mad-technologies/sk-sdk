@@ -130,3 +130,22 @@ The repository supplies facts and decides which checks have actually run.
 Check data with a `Revision` different from the build revision is labeled stale,
 with the recorded result shown separately. Invalidate previous check evidence when
 a check starts so a failed or interrupted run cannot retain a passing report.
+
+## Static site indexes
+
+`@spellkave/docs-theme/index-page` works without VitePress or Vue at runtime:
+
+```js
+import { sites } from '@spellkave/docs-theme/sites';
+import { writeIndexPage, checkPublicIndex } from '@spellkave/docs-theme/index-page';
+
+writeIndexPage(outDir, { sites, variant: 'public', build });
+checkPublicIndex(outDir, sites);
+```
+
+Use a clean dedicated output directory. `variant: 'public'` filters to public
+sites; `variant: 'all'` includes the full inventory. `renderIndexPage` returns
+an asset map instead of writing it. Both variants include static HTML, a 404
+page, minimal CSS, and the same revision and UTC build date footer. The public
+scan rejects private identifiers, labels, and hostnames in every file and path.
+See [index Workers setup](../../docs/maintainers/docs-index.md).

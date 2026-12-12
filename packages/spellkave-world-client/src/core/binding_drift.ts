@@ -56,6 +56,8 @@ const ALLOWED_SECTIONS = [
 	// Array section. A module that defines a procedure publishes it.
 	// Absent on every module that defines none; required sections stay the four above.
 	"Procedures",
+	// Declaration metadata only; not part of the consumed table/reducer surface.
+	"Environment",
 ] as const;
 type SectionKind = (typeof ALLOWED_SECTIONS)[number];
 
@@ -145,9 +147,15 @@ function validateViewPrimaryKeys(entries: unknown[], views: unknown[], url: stri
 
 /**
  * Parse a RawModuleDefV10 JSON body into the name surface. Rejects missing,
- * duplicate, or malformed section/entry structure instead of skipping it.
+ * duplicate, or malformed known section/entry structure. Unknown single-key
+ * sections are skipped without inspecting their payloads. onSkippedSection is an
+ * opt-in diagnostic hook receiving section names only, never environment values.
  */
-export function parseServerSurface(schema: unknown, url: string): SchemaSurface {
+export function parseServerSurface(
+	schema: unknown,
+	url: string,
+	onSkippedSection?: (kind: string) => void,
+): SchemaSurface {
 	if (typeof schema !== "object" || schema === null || Array.isArray(schema)) {
 		throw new SchemaInventoryError(`Schema inventory is not an object: ${url}`);
 	}
@@ -156,7 +164,7 @@ export function parseServerSurface(schema: unknown, url: string): SchemaSurface 
 		throw new SchemaInventoryError(`Schema inventory missing sections: ${url}`);
 	}
 
-	const seen = new Set<SectionKind>();
+	const seen = new Set<string>();
 	let tables: unknown[] | undefined;
 	let views: unknown[] | undefined;
 	let viewPrimaryKeys: unknown[] | undefined;
@@ -171,13 +179,17 @@ export function parseServerSurface(schema: unknown, url: string): SchemaSurface 
 			throw new SchemaInventoryError(`Schema inventory malformed section: ${url}`);
 		}
 		const kind = keys[0];
-		if (kind === undefined || !isSectionKind(kind)) {
-			throw new SchemaInventoryError(`Schema inventory unknown section '${kind}': ${url}`);
+		if (kind === undefined) {
+			throw new SchemaInventoryError(`Schema inventory malformed section: ${url}`);
 		}
 		if (seen.has(kind)) {
 			throw new SchemaInventoryError(`Schema inventory duplicate ${kind} section: ${url}`);
 		}
 		seen.add(kind);
+		if (!isSectionKind(kind)) {
+			onSkippedSection?.(kind);
+			continue;
+		}
 		const value = (section as Record<string, unknown>)[kind];
 		if (kind === "CaseConversionPolicy") {
 			if (
@@ -312,16 +324,17 @@ export function compareServedShape(served: unknown, contract: SchemaSnapshot): S
 	};
 }
 
-/** The served module definition and its name surface, from one request. */
+/** The served definition and name surface, with opt-in skipped-section diagnostics. */
 export async function fetchServerSchema(
 	serverUrl: string,
 	dbName: string,
+	onSkippedSection?: (kind: string) => void,
 ): Promise<{ readonly url: string; readonly schema: unknown; readonly surface: SchemaSurface }> {
 	const url = `${serverUrl}/v1/database/${dbName}/schema?version=10`;
 	const res = await fetch(url);
 	if (!res.ok) throw new Error(`Schema fetch failed: ${res.status} ${res.statusText}`);
 	const schema: unknown = await res.json();
-	return { url, schema, surface: parseServerSurface(schema, url) };
+	return { url, schema, surface: parseServerSurface(schema, url, onSkippedSection) };
 }
 
 /**
@@ -333,6 +346,7 @@ export async function fetchServerSchema(
 export async function fetchServerSurface(
 	serverUrl: string,
 	dbName: string,
+	onSkippedSection?: (kind: string) => void,
 ): Promise<SchemaSurface> {
-	return (await fetchServerSchema(serverUrl, dbName)).surface;
+	return (await fetchServerSchema(serverUrl, dbName, onSkippedSection)).surface;
 }

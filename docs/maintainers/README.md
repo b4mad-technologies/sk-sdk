@@ -30,6 +30,8 @@ For contributors who build, test, package, and review the Spellkave SDK workspac
 
 ## Documentation publishing
 
+- [Documentation indexes](docs-index.md) covers the public and protected index Workers.
+
 Cloudflare Workers Builds builds the public SDK docs on pushes to main with
 `pnpm docs:build`, using the `.vitepress/dist` output configured in
 [`wrangler.docs.jsonc`](../../wrangler.docs.jsonc). No deploy secrets live in GitHub;

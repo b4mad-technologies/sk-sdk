@@ -10,3 +10,4 @@ packages/spellkave-cli/runtime/
 packages/spellkave-author-tools/src/docs-pages.generated.ts
 # Server docs shown by the viewer, written from the pinned bindings package at prepare.
 docs/server/
+.index/
