@@ -6,7 +6,7 @@ import { checkedPersonaStateDir, checkedProfileFile, serializePersonaProfile, wo
 import { loadProfileFromDisk, resolveCliPaths, writePrivateFileAtomically } from "@spellkave/world-client/node";
 import { authorizeOidc, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, type OidcLoginPorts } from "@spellkave/world-client/oidc";
 
-// Public hosted-service settings; explicit operation parameters and profile settings win.
+// Default the public hosted client and resource only for this exact issuer.
 const DEFAULT_LOGIN = {
 	issuer: "https://faithful-century-17.authkit.app",
 	client_id: "client_01M9NBEWJH5S2K199EMY2NFKMP",
@@ -58,8 +58,10 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 					};
 					const existing = readProfile(); refuseNonOidc(existing); checkDestination();
 					const issuer = params.issuer ?? existing?.login?.issuer ?? DEFAULT_LOGIN.issuer;
-					const client_id = params.client_id ?? existing?.login?.client_id ?? DEFAULT_LOGIN.client_id;
-					const resource = params.audience ?? existing?.login?.audience ?? DEFAULT_LOGIN.resource;
+					const hosted = issuer === DEFAULT_LOGIN.issuer ? DEFAULT_LOGIN : undefined;
+					const client_id = params.client_id ?? existing?.login?.client_id ?? hosted?.client_id;
+					const resource = params.audience ?? existing?.login?.audience ?? hosted?.resource;
+					if (!client_id || !resource) throw new OperationError("configuration", "A custom issuer requires --client-id and --audience (or the profile's [login] client_id and audience).");
 					const record = await authorizeOidc({ issuer, client_id, resource }, { ...ports, signal,
 						...(params.no_browser ? { openBrowser: undefined } : {}),
 						persistResponse: data => withOidcLock(paths.credential, async () => {

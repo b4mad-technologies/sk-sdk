@@ -133,7 +133,10 @@ sk logout --profile hosted
 The defaults are issuer `https://faithful-century-17.authkit.app`, public client
 ID "client_01M9NBEWJH5S2K199EMY2NFKMP" and audience
 `https://world.spellkave.com`. Each explicit flag overrides the corresponding
-profile `[login]` setting, which overrides the hosted default. To use another
+profile `[login]` setting. Hosted defaults apply only when the effective issuer
+exactly matches the hosted issuer (including when no issuer is supplied). For
+another issuer, both client ID and audience must come from flags or `[login]`;
+sk refuses incomplete settings before contacting the provider. To use another
 issuer, pass its public client and resource explicitly:
 
 ```sh

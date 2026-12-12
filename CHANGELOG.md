@@ -7,8 +7,9 @@ are recorded by `check-compat` (see
 ## Unreleased
 
 - `sk login` works without flags against the hosted service. Explicit flags and
-  profile `[login]` settings override the hosted defaults. Browser PKCE callbacks
-  use the loopback root `/`; other paths return 404 without ending sign-in.
+  profile `[login]` settings override the hosted defaults. Other issuers require
+  their own client ID and audience in flags or profile settings. Browser PKCE
+  callbacks use the loopback root `/`; other paths return 404 without ending sign-in.
 
 - Add `@spellkave/docs-theme` with shared VitePress chrome, build-time revision
   and UTC date, a Status frame, and public `/corpus.json` and `/raw/` artifacts.

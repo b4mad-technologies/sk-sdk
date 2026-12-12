@@ -82,13 +82,13 @@ function child(script: string, args: string[]) {
 }
 
 describe("OIDC login",()=>{
-	it.each(["defaults", "issuer flag", "profile", "flags override profile"])("resolves %s without contacting an identity provider", async mode => {
+	it.each(["defaults", "hosted issuer flag", "profile", "issuer flag over profile", "flags override profile"])("resolves %s without contacting an identity provider", async mode => {
 		const hosted = { issuer: "https://faithful-century-17.authkit.app", client_id: "client_01M9NBEWJH5S2K199EMY2NFKMP", resource: "https://world.spellkave.com" };
 		const configured = { issuer: "https://identity.example.com", client_id: "configured-client", resource: "https://world.example.com" };
 		const explicit = { issuer: "https://override.example.com", client_id: "override-client", resource: "https://override-world.example.com" };
-		const expected = mode === "defaults" ? hosted : mode === "issuer flag" ? { ...hosted, issuer: explicit.issuer } : mode === "profile" ? configured : explicit;
+		const expected = mode === "defaults" ? hosted : mode === "hosted issuer flag" ? hosted : mode === "profile" ? configured : mode === "issuer flag over profile" ? { ...configured, issuer: explicit.issuer } : explicit;
 		const root = scratch();
-		if (mode === "profile" || mode === "flags override profile") {
+		if (mode === "profile" || mode === "issuer flag over profile" || mode === "flags override profile") {
 			mkdirSync(join(root, "config/profiles"), { recursive: true });
 			writeFileSync(join(root, "config/profiles/default.toml"), serializePersonaProfile({ connection: { url: "", db: "" }, identity: {}, defaults: {}, login: { issuer: configured.issuer, client_id: configured.client_id, audience: configured.resource } }));
 		}
@@ -102,7 +102,7 @@ describe("OIDC login",()=>{
 			if (url === `${expected.issuer}/token`) return Response.json({ access_token: `e30.${Buffer.from(JSON.stringify({ iss: expected.issuer, sub: "person", aud: expected.resource, exp: Math.floor(Date.now()/1000) + 600 })).toString("base64url")}.signature`, refresh_token: "private-refresh" });
 			throw new Error("Unexpected request in offline login test");
 		});
-		const flags = mode === "issuer flag" ? ["--issuer", explicit.issuer] : mode === "flags override profile" ? ["--issuer", explicit.issuer, "--client-id", explicit.client_id, "--audience", explicit.resource] : [];
+		const flags = mode === "hosted issuer flag" ? ["--issuer", hosted.issuer] : mode === "issuer flag over profile" ? ["--issuer", explicit.issuer] : mode === "flags override profile" ? ["--issuer", explicit.issuer, "--client-id", explicit.client_id, "--audience", explicit.resource] : [];
 		const result = await cli(root, ["login", "--no-browser", "--format", "json", ...flags]);
 		expect(result.code, result.out + result.err).toBe(0);
 		expect(requests.map(r => r.url)).toEqual([`${expected.issuer}/.well-known/openid-configuration`, `${expected.issuer}/device`, `${expected.issuer}/token`]);
@@ -112,6 +112,24 @@ describe("OIDC login",()=>{
 		}
 		expect(requests[1]!.form.get("scope")).toBe("openid profile email offline_access");
 		expect(loadProfileFromDisk(join(root, "config/profiles/default.toml")).login).toEqual({ issuer: expected.issuer, client_id: expected.client_id, audience: expected.resource });
+	});
+
+	it.each([
+		["https://identity.example.com", []],
+		["https://identity.example.com", ["--client-id", "custom-client"]],
+		["https://identity.example.com", ["--audience", "https://world.example.com"]],
+		["https://faithful-century-17.authkit.app/", []],
+	] as const)("refuses incomplete settings for %s with flags %j before any request", async (issuer, flags) => {
+		const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Unexpected network request"));
+		const root = scratch();
+		const result = await cli(root, ["login", "--issuer", issuer, ...flags, "--no-browser", "--format", "json"]);
+		expect(result.code).toBe(1);
+		expect(JSON.parse(result.out)).toMatchObject({ scope: "usage", reason: "configuration" });
+		expect(result.out + result.err).toContain("--client-id");
+		expect(result.out + result.err).toContain("--audience");
+		expect(fetch).not.toHaveBeenCalled();
+		expect(existsSync(join(root, "config/profiles/default.toml"))).toBe(false);
+		expect(existsSync(join(root, "state/personas/default/oidc.json"))).toBe(false);
 	});
 
 	it("device login writes only private tokens, exposes safe JSON, preserves a roleless profile and logs out",async()=>{
