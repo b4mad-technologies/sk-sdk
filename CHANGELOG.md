@@ -18,6 +18,13 @@ are recorded by `check-compat` (see
 - Docs serve all front-mattered client guides, references, changelog and topics
   from the pinned bindings package, with searchable path ids and resolved page links.
 
+- Shared operation HTTP failures now identify the method, host and port, and
+  available transport codes (or timeout), omitting credentials, paths and queries.
+  CLI infrastructure connection errors add a text retry hint for unreachable or
+  starting servers, with a status command for local worlds. JSON error fields
+  and exit codes are unchanged; the public `message` text is more specific
+  across CLI, MCP and Pi when using the shared HTTP host.
+
 ## 0.3.1 — 2026-12-12
 
 - `spellkave_docs` adds the optional public tool parameter `meta` (`sk docs <id>
