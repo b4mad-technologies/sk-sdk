@@ -4,6 +4,27 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+### Breaking: explain defaults to text and supports world API discovery
+
+- `sk explain` now prints readable text by default on terminals and pipes.
+  Scripts parsing its previous default JSON must request `--format json`
+  (or `--format jsonl`). Existing single-entry JSON fields, exit codes and
+  MCP `structuredContent` stay unchanged. MCP and Pi receive readable text
+  in `content` beside the same structured details.
+- Omit the id for `explain table`, `explain view` or `explain reducer` to list
+  public names and one-line summaries from the pinned bindings. Lists fit
+  the same 6,000-character transport envelope as the docs index. Large lists
+  group names by prefix with counts; pass `--prefix <name-prefix>` to narrow.
+  The new list details have `ok`, `shape: "list"`, `kind`, optional `prefix`,
+  `total`, `list_form` (`names`, `groups`, or `count`), `entries` (`id` and
+  `summary`), and optional `groups` (`prefix` and `count`). Calls without an id now succeed
+  for these three kinds; other kinds still require an id.
+- Unknown docs and queries exactly matching a public world API name add a
+  text line pointing to explain. Docs structured fields and exit codes are
+  unchanged across CLI, MCP and Pi.
+
 ## 0.2.0 — 2026-12-11
 
 ### Breaking: `spellkave_docs` answers are text plus ids

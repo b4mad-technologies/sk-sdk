@@ -1300,6 +1300,7 @@
 | --- | --- |
 | `kind` | `derived` |
 | `id` | `derived` |
+| `prefix` | `derived` |
 | `source` | `derived` |
 | `full` | `derived` |
 

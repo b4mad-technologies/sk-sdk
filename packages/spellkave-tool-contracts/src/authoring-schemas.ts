@@ -4044,24 +4044,30 @@ export const EXPLAIN_PARAMS = Type.Object({
 				"table, view, reducer: description, columns or params, and a reducer's authority and errors.",
 		},
 	),
-	id: Type.String({
-		description:
-			"Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), " +
-			"'place_graph' (extent-kind), a place graph or node id (place), a tool name with or without " +
-			"'spellkave_' (verb), a persona name such as 'Dungeon Master' (any case; '_' or ' ' for '-'), " +
-			"or 'entity' (table), 'place_node' (view), 'r_manipulate' (reducer).",
-	}),
+	id: Type.Optional(Type.String({
+		description: "Name to explain; required except for table, view and reducer lists. Verb names may omit spellkave_; persona names ignore case and accept spaces or underscores for hyphens.",
+	})),
+	prefix: Type.Optional(Type.String({
+		maxLength: 80,
+		pattern: "^[a-zA-Z0-9_]*$",
+		description: "table, view, reducer lists only: narrow names by this literal prefix. Omit id to list.",
+	})),
 	source: Type.Optional(
 		Type.Union([Type.Literal("files"), Type.Literal("live")], {
 			description:
-				"Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; " +
-				"'live' reads the connected world and needs an active live target. Ignored for verb, persona, table, view and reducer.",
+				"files (default): bootstrap, local folder and scratch workspace. live: connected public vocabulary (requires a live target). Ignored for verb, persona, table, view and reducer.",
 		}),
 	),
 	full: Type.Optional(
 		Type.Boolean({ description: "table, view, reducer: the whole answer, not cut to 3,000 characters." }),
 	),
-}, { additionalProperties: false });
+}, {
+	additionalProperties: false,
+	anyOf: [
+		{ properties: { kind: { enum: ["table", "view", "reducer"], description: "World API lists may omit id." } } },
+		{ required: ["id"] },
+	],
+});
 
 // Since world epoch 3 the kernel bootstrap seeds no roles or capabilities, so
 // a files answer finds them only where an authored bundle (such as the core
@@ -4072,7 +4078,7 @@ declareTool({
 	promptSnippet: "Explain a role, capability, tool or world table or reducer",
 	group: "core",
 	label: "Spellkave Explain",
-	description: "Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: \"live\"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.",
+	description: "Explain authored vocabulary, tools (verb), personas, or a public world table, view or reducer. For world API discovery, omit id; prefix narrows lists. An unknown id returns ok false with up to five nearest ids (place: graph ids only); verb requires an existing tool name. Files combine bootstrap, local and scratch rows; source live reads the connected world. The answer grants no authority; live answers redact others' identities unless your connection may see them. Query authored rows with spellkave_query. More in spellkave_docs doc=roles.",
 	executionMode: "parallel",
 	roles: ["AUTHOR"],
 	cli: { positionals: ["kind", "id"] },

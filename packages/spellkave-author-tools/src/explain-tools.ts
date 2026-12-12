@@ -1,4 +1,5 @@
 import { explainPersona, getToolContract } from "@spellkave/tool-contracts";
+import { ToolArgumentValidationError } from "@spellkave/tool-contracts/runtime";
 import { EXPLAIN_PARAMS, EXPLAIN_TOOL } from "@spellkave/tool-contracts/schemas";
 import {
 	bootstrapVocabularyRows,
@@ -11,6 +12,8 @@ import {
 import { resolveAuthorTarget } from "./author-target";
 import type { AuthorToolContext } from "./authoring";
 import { defineTool } from "./tool-registry";
+import { explainText } from "./explain-answer.ts";
+import { worldApiListAnswer, type WorldApiList } from "./world-api-list.ts";
 import { explainWorldApi, type WorldApiAnswer } from "./world-api-explain.ts";
 
 /** Public catalogs and the redacting binding view; no owner-table subscription. */
@@ -31,16 +34,29 @@ export const EXPLAIN_VOCABULARY_TABLES = [
 export const explainToolDef = defineTool<
 	AuthorToolContext,
 	typeof EXPLAIN_PARAMS,
-	ExplainAnswer | WorldApiAnswer | Record<string, unknown>,
+	ExplainAnswer | WorldApiAnswer | WorldApiList | Record<string, unknown>,
 	never
 >({
 	contract: EXPLAIN_TOOL,
 	schema: EXPLAIN_PARAMS,
 	run: async (context, params) => {
 		if (params.kind === "table" || params.kind === "view" || params.kind === "reducer") {
+			if (params.id === undefined) {
+				const { text, details } = worldApiListAnswer(params.kind, params.prefix);
+				return { content: [{ type: "text", text }], details };
+			}
+			if (params.prefix !== undefined) {
+				throw new ToolArgumentValidationError(EXPLAIN_TOOL, [{ path: "/prefix", message: "omit id when listing with prefix" }]);
+			}
 			// From the pinned bindings package alone: `source` does not apply.
 			const details = await explainWorldApi(params.kind, params.id, { full: params.full === true });
-			return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+			return { content: [{ type: "text", text: explainText(details as unknown as Record<string, unknown>) }], details };
+		}
+		if (params.id === undefined) {
+			throw new ToolArgumentValidationError(EXPLAIN_TOOL, [{ path: "/id", message: "required for this kind" }]);
+		}
+		if (params.prefix !== undefined) {
+			throw new ToolArgumentValidationError(EXPLAIN_TOOL, [{ path: "/prefix", message: "only supported for table, view and reducer lists" }]);
 		}
 		if (params.kind === "verb" || params.kind === "persona") {
 			const details =
@@ -59,7 +75,7 @@ export const explainToolDef = defineTool<
 								server_decides: true,
 							};
 						})();
-			return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+			return { content: [{ type: "text", text: explainText(details as unknown as Record<string, unknown>) }], details };
 		}
 		const source = params.source ?? "files";
 		const target = resolveAuthorTarget(context.target);
@@ -95,6 +111,6 @@ export const explainToolDef = defineTool<
 			lookup,
 			context.explainDisclosure,
 		);
-		return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+		return { content: [{ type: "text", text: explainText(details as unknown as Record<string, unknown>) }], details };
 	},
 });

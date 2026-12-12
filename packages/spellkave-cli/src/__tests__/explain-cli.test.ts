@@ -19,7 +19,7 @@ describe("sk explain", () => {
 		// World epoch 3: the kernel bootstrap defines no roles, so with no files
 		// both surfaces answer the same honest "not found".
 		const { io, out } = collect();
-		expect(await runCli(["--no-target", "explain", "role", "dm"], io)).toBe(2);
+		expect(await runCli(["--format", "json", "--no-target", "explain", "role", "dm"], io)).toBe(2);
 		const tools = createAuthorFacingBoundTools({
 			workspace: { readToml: () => null, writeToml: () => "" },
 		}, authorInvocation());
@@ -51,7 +51,7 @@ capability_ids = []
 `,
 			);
 			const { io, out } = collect();
-			expect(await runCli(["--target", dir, "explain", "role", "dmm"], io)).toBe(2);
+			expect(await runCli(["--format", "json", "--target", dir, "explain", "role", "dmm"], io)).toBe(2);
 			expect(out.join("\n")).toContain('"nearest_ids":["dm"');
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
@@ -59,7 +59,7 @@ capability_ids = []
 	});
 	it("offers no nearest ids when no file authors a role", async () => {
 		const { io, out } = collect();
-		expect(await runCli(["--no-target", "explain", "role", "dmm"], io)).toBe(2);
+		expect(await runCli(["--format", "json", "--no-target", "explain", "role", "dmm"], io)).toBe(2);
 		expect(out.join("\n")).toContain('"nearest_ids":[]');
 	});
 	it("source live connects once with ordinary credentials and never uses an owner read", async () => {
@@ -83,7 +83,7 @@ capability_ids = []
 			}),
 		);
 		const { io, out } = collect();
-		expect(await runCli(["explain", "role", "dm", "--source", "live"], io, connect)).toBe(2);
+		expect(await runCli(["--format", "json", "explain", "role", "dm", "--source", "live"], io, connect)).toBe(2);
 		expect(connect).toHaveBeenCalledTimes(1);
 		expect(close).toHaveBeenCalledTimes(1);
 		expect(lookup).toHaveBeenCalledWith("role_definitions");
@@ -132,7 +132,7 @@ capability_ids = []
 		);
 		const { io, out } = collect();
 		expect(
-			await runCli(["explain", "binding", "house/chosen", "--source", "live"], io, connect),
+			await runCli(["--format", "json", "explain", "binding", "house/chosen", "--source", "live"], io, connect),
 		).toBe(0);
 		expect(
 			JSON.parse(out.find((line) => JSON.parse(line).kind === "explain_result")!),
@@ -159,7 +159,7 @@ describe("sk explain table, view and reducer", () => {
 		["reducer", "manipulate", 2],
 	] as const)("sk explain %s %s gives the tool's answer", async (kind, id, exit) => {
 		const { io, out } = collect();
-		expect(await runCli(["--no-target", "explain", kind, id], io)).toBe(exit);
+		expect(await runCli(["--format", "json", "--no-target", "explain", kind, id], io)).toBe(exit);
 		const result = out.map((line) => JSON.parse(line)).find((row) => row.kind === "explain_result");
 		const { kind: _kind, rowKind, ...details } = result;
 		const answer = await tool("spellkave_explain").execute("t", { kind, id });
@@ -167,21 +167,21 @@ describe("sk explain table, view and reducer", () => {
 	});
 	it("sk query --schema answers several kinds as the tool does", async () => {
 		const { io, out } = collect();
-		expect(await runCli(["--no-target", "query", "--schema", "--kind", "entities,actors"], io)).toBe(0);
+		expect(await runCli(["--format", "json", "--no-target", "query", "--schema", "--kind", "entities,actors"], io)).toBe(0);
 		const result = out.map((line) => JSON.parse(line)).find((row) => row.kind === "tool_result");
 		const answer = await tool("spellkave_query").execute("t", { schema: true, kind: "entities,actors" });
 		expect(result.details).toEqual((answer as { details: unknown }).details);
 	});
 	it("sk query --schema fails when one of several kinds is unknown, as the tool does", async () => {
 		const { io, out } = collect();
-		expect(await runCli(["--no-target", "query", "--schema", "--kind", "entities,entitis"], io)).toBe(2);
+		expect(await runCli(["--format", "json", "--no-target", "query", "--schema", "--kind", "entities,entitis"], io)).toBe(2);
 		const answer = await tool("spellkave_query").execute("t", { schema: true, kind: "entities,entitis" });
 		expect((answer as { details: { ok: boolean } }).details.ok).toBe(false);
 		expect(out.join("\n")).toContain("entitis");
 	});
 	it("sk explain reducer --full gives the tool's uncut answer", async () => {
 		const { io, out } = collect();
-		expect(await runCli(["--no-target", "explain", "reducer", "r_manipulate", "--full"], io)).toBe(0);
+		expect(await runCli(["--format", "json", "--no-target", "explain", "reducer", "r_manipulate", "--full"], io)).toBe(0);
 		const result = out.map((line) => JSON.parse(line)).find((row) => row.kind === "explain_result");
 		const { kind: _kind, rowKind, ...details } = result;
 		const answer = await tool("spellkave_explain").execute("t", { kind: "reducer", id: "r_manipulate", full: true });
@@ -193,9 +193,42 @@ describe("sk explain table, view and reducer", () => {
 			throw new Error("must not connect");
 		});
 		const { io } = collect();
-		expect(await runCli(["explain", "table", "entity", "--source", "live"], io, connect)).toBe(0);
+		expect(await runCli(["--format", "json", "explain", "table", "entity", "--source", "live"], io, connect)).toBe(0);
 		expect(connect).not.toHaveBeenCalled();
 	});
 });
 
 function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }
+
+describe("sk explain text default and discovery", () => {
+	it.each([{ format: [], tty: false }, { format: [], tty: true }, { format: ["--format", "human"], tty: false }])("prints tool text with %j", async ({ format, tty }) => {
+		const { io, out } = collect({ stdoutIsTTY: tty });
+		expect(await runCli([...format, "--no-target", "explain", "table", "entity"], io)).toBe(0);
+		expect(out.join("\n")).toContain("table entity\nsummary:");
+		expect(out.join("\n")).not.toContain('"explain_result"');
+	});
+	it.each(["table", "view", "reducer"])("lists %s without an id and without a connection", async (kind) => {
+		const connect = vi.fn<ConnectLive>(async () => { throw new Error("must not connect"); });
+		const { io, out } = collect();
+		expect(await runCli(["explain", kind, "--source", "live"], io, connect)).toBe(0);
+		expect(out.join("\n")).toContain(`explain ${kind}`);
+		expect(connect).not.toHaveBeenCalled();
+	});
+	it("narrows names by prefix and keeps JSON opt-in", async () => {
+		const { io, out } = collect();
+		expect(await runCli(["--format", "json", "--no-target", "explain", "table", "--prefix", "entity"], io)).toBe(0);
+		const list = JSON.parse(out[0]!);
+		expect(list).toMatchObject({ kind: "explain_result", rowKind: "table", shape: "list", prefix: "entity", ok: true });
+		expect(list.entries.length).toBeGreaterThan(0);
+		expect(list.entries.every((entry: { id: string }) => entry.id.startsWith("entity"))).toBe(true);
+	});
+	it("keeps missing non-world ids a usage error", async () => {
+		const { io } = collect();
+		expect(await runCli(["--no-target", "explain", "role"], io)).toBe(1);
+	});
+	it.each([["--doc", "entity"], ["--query", "r_manipulate"], ["--doc", "no-such-doc"]])("points docs %j to explain", async (...args) => {
+		const { io, out } = collect();
+		await runCli(["--no-target", "docs", ...args], io);
+		expect(out.join("\n")).toContain("explain");
+	});
+});

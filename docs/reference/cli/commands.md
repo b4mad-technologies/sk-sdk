@@ -460,18 +460,20 @@ Does not call r_export_manifest; authored_entities_only remains a reader limit.
 ### `sk explain`
 
 ```text
-Add --human to show human output. Use --source live to resolve against the connected world.
-Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Text by default; --format json keeps structured output. Omit the id for table, view or reducer to list names; --prefix narrows a list. Use --source live for connected vocabulary.
+Explain authored vocabulary, tools (verb), personas, or a public world table, view or reducer. For world API discovery, omit id; prefix narrows lists. An unknown id returns ok false with up to five nearest ids (place: graph ids only); verb requires an existing tool name. Files combine bootstrap, local and scratch rows; source live reads the connected world. The answer grants no authority; live answers redact others' identities unless your connection may see them. Query authored rows with spellkave_query. More in spellkave_docs doc=roles.
 
 Positional parameters: kind, id
 
 Flags:
   --kind <verb|persona|role|binding|capability|extent-kind|place|table|view|reducer>  (required)
       What `id` names. role: merged capability_ids, capabilities, contributing bundles, bound_to bindings. binding: state (planned in files, inert or realised live), capability_ids, derived_elevation_class. capability: roles, affordance_templates, action_definitions using it. place: seal_state. verb: a tool's description and admission; persona: its documented roles. table, view, reducer: description, columns or params, and a reducer's authority and errors.
-  --id <string>  (required)
-      Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), a tool name with or without 'spellkave_' (verb), a persona name such as 'Dungeon Master' (any case; '_' or ' ' for '-'), or 'entity' (table), 'place_node' (view), 'r_manipulate' (reducer).
+  --id <string>
+      Name to explain; required except for table, view and reducer lists. Verb names may omit spellkave_; persona names ignore case and accept spaces or underscores for hyphens.
+  --prefix <string>
+      table, view, reducer lists only: narrow names by this literal prefix. Omit id to list.
   --source <files|live>
-      Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb, persona, table, view and reducer.
+      files (default): bootstrap, local folder and scratch workspace. live: connected public vocabulary (requires a live target). Ignored for verb, persona, table, view and reducer.
   --full
       table, view, reducer: the whole answer, not cut to 3,000 characters.
 
@@ -1909,17 +1911,19 @@ Rolls 12; 12 + 3 >= 15, so value is {type: 'Bool', value: true} with one draw.
 ### `sk spellkave_explain`
 
 ```text
-Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Explain authored vocabulary, tools (verb), personas, or a public world table, view or reducer. For world API discovery, omit id; prefix narrows lists. An unknown id returns ok false with up to five nearest ids (place: graph ids only); verb requires an existing tool name. Files combine bootstrap, local and scratch rows; source live reads the connected world. The answer grants no authority; live answers redact others' identities unless your connection may see them. Query authored rows with spellkave_query. More in spellkave_docs doc=roles.
 
 Positional parameters: kind, id
 
 Flags:
   --kind <verb|persona|role|binding|capability|extent-kind|place|table|view|reducer>  (required)
       What `id` names. role: merged capability_ids, capabilities, contributing bundles, bound_to bindings. binding: state (planned in files, inert or realised live), capability_ids, derived_elevation_class. capability: roles, affordance_templates, action_definitions using it. place: seal_state. verb: a tool's description and admission; persona: its documented roles. table, view, reducer: description, columns or params, and a reducer's authority and errors.
-  --id <string>  (required)
-      Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), a tool name with or without 'spellkave_' (verb), a persona name such as 'Dungeon Master' (any case; '_' or ' ' for '-'), or 'entity' (table), 'place_node' (view), 'r_manipulate' (reducer).
+  --id <string>
+      Name to explain; required except for table, view and reducer lists. Verb names may omit spellkave_; persona names ignore case and accept spaces or underscores for hyphens.
+  --prefix <string>
+      table, view, reducer lists only: narrow names by this literal prefix. Omit id to list.
   --source <files|live>
-      Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb, persona, table, view and reducer.
+      files (default): bootstrap, local folder and scratch workspace. live: connected public vocabulary (requires a live target). Ignored for verb, persona, table, view and reducer.
   --full
       table, view, reducer: the whole answer, not cut to 3,000 characters.
 

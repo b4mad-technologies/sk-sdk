@@ -84,7 +84,7 @@
 | `spellkave_applyset_diff` | Stop calling this removed tool. |
 | `spellkave_applyset_apply` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_can_i` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
-| `spellkave_explain` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Remove `target`. |
+| `spellkave_explain` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. World API kinds may omit id for bounded discovery lists; other kinds still require it. Existing single-entry arguments and structured results remain valid. Remove `target`. |
 | `spellkave_revoke_role` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_list_grants` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_export_grants` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
@@ -3577,5 +3577,37 @@ Read tools name their read source 'source': spellkave_query, spellkave_map_graph
 **After** 9-item array, 4136 bytes, acknowledged by digest. Variants: `primitive: "ModifyResource"` or `primitive: "Spawn"` or `primitive: "Inscribe"` or `primitive: "ApplyStatus"` or `primitive: "RemoveCondition"` or `primitive: "EnvState"` or `primitive: "OutcomeGraph"` or `primitive: "ScheduledZone"` or `primitive: "Clock"`.
 
 Accept bundle-owned area shape IDs instead of a fixed core content enumeration; callers must supply an authored NodeBall or Sphere definition. The radius field and existing IDs remain valid when their definitions are present.
+
+</details>
+
+<details>
+<summary><code>spellkave_explain</code> · <code>parameters.anyOf</code></summary>
+
+**Before** Absent.
+
+**After**
+
+```json
+[
+  {
+    "properties": {
+      "kind": {
+        "enum": [
+          "table",
+          "view",
+          "reducer"
+        ]
+      }
+    }
+  },
+  {
+    "required": [
+      "id"
+    ]
+  }
+]
+```
+
+World API kinds may omit id for bounded discovery lists; other kinds still require it. Existing single-entry arguments and structured results remain valid.
 
 </details>

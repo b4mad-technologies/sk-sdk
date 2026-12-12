@@ -3021,7 +3021,7 @@ const CORE_REFERENCE_USAGE: Readonly<Record<string, string>> = {
 	plugin: PLUGIN_LIST_USAGE,
 	tool: EXPLICIT_TOOL_USAGE,
 	apply: APPLYSET_APPLY_USAGE,
-	explain: "Add --human to show human output. Use --source live to resolve against the connected world.",
+	explain: "Text by default; --format json keeps structured output. Omit the id for table, view or reducer to list names; --prefix narrows a list. Use --source live for connected vocabulary.",
 };
 
 /** Static command reference from current help and registries; reads no user config or plugins. */

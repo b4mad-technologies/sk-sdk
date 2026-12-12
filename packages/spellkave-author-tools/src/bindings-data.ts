@@ -4,12 +4,13 @@
  * Only data files of the package are read here, never its generated code:
  * `world.docs.json` and `world.schema.json`, as JSON module imports, so every
  * host that loads author-tools reads them, browsers included: a bundler
- * inlines or splits the two files. Files under `docs/` are read by the
- * Node-only `node/bindings-docs.ts`. The bindings seam guard
+ * inlines or splits the two files. The docs catalogue is also available
+ * synchronously for docs-to-explain hints; the schema loads on first use.
+ * Files under `docs/` are read by the Node-only `node/bindings-docs.ts`. The bindings seam guard
  * (`scripts/check-bindings-seam.ts`) allows these two modules and refuses
- * every other import of the package from author-tools. The files are loaded
- * on first use, so a host that never asks pays nothing at startup.
+ * every other import of the package from author-tools.
  */
+import worldDocs from "@spellkave/bindings/world.docs.json" with { type: "json" };
 
 /** One documented public table, view, reducer or procedure in `world.docs.json`. */
 export interface WorldDocEntry {
@@ -34,15 +35,14 @@ export interface WorldSchema {
 	readonly reducers: Readonly<Record<string, { readonly visibility?: string; readonly params?: readonly string[] }>>;
 }
 
-let docs: Promise<WorldDocs> | undefined;
 let schema: Promise<WorldSchema> | undefined;
+
+/** Pinned public catalogue, also used by synchronous docs answers. */
+export const worldDocsCatalogue = worldDocs as unknown as WorldDocs;
 
 /** Descriptions of the public world API of the pinned bindings version. */
 export function loadWorldDocs(): Promise<WorldDocs> {
-	docs ??= import("@spellkave/bindings/world.docs.json", { with: { type: "json" } }).then(
-		(module) => module.default as unknown as WorldDocs,
-	);
-	return docs;
+	return Promise.resolve(worldDocsCatalogue);
 }
 
 /** The schema contract of the pinned bindings version. */
