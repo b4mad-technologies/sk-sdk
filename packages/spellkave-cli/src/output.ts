@@ -654,7 +654,9 @@ export function renderHumanRecord(
 	const summary = options.failureReported ? undefined : failureSummary(record);
 	// Standard error records need only the summary, never a second wrapped copy.
 	const body = record.kind === "error" ? [] : rendered;
-	return [...(summary ? [summary, ...(body.length ? [""] : [])] : []), ...body, ...commands.flatMap(([key, values]) => ["", `${humanizeKey(key)}:`, ...(values as string[])])];
+	const retry = record.kind === "error" && record.scope === "infra" && record.reason === "connection"
+		? ["The node may still be starting; retry, or check `sk world status <name>`."] : [];
+	return [...(summary ? [summary, ...(body.length ? [""] : [])] : []), ...body, ...retry, ...commands.flatMap(([key, values]) => ["", `${humanizeKey(key)}:`, ...(values as string[])])];
 }
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: matches terminal SGR escapes by design.

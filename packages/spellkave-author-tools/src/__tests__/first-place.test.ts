@@ -55,7 +55,8 @@ it("runs every first-place recipe call from an empty workspace and applies local
 	const manifest = inspectManifest(toml).manifest as Record<string, unknown>;
 	expect(manifest.bundles).toMatchObject([{ bundle_id: "garden", depends_on: [] }]);
 	expect(manifest.movement_defaults).toMatchObject([{ bundle_id: "garden", affordance_template_id: "garden/step" }]);
-	expect(manifest.actor_capabilities).toMatchObject([{ capability_id: "garden/walk" }]);
+	expect(manifest.actor_capabilities).toMatchObject([{ actor_entity_key: "garden/hero_1", capability_id: "garden/walk", source: "garden" }]);
+	expect(manifest.actor_identities ?? []).toEqual([]);
 	// Geometry alone is not playable: pin the complete default traversal chain.
 	expect(manifest.affordance_templates).toEqual(expect.arrayContaining([expect.objectContaining({
 		template_id: "garden/step", capability_id: "garden/walk", niche_id: "garden/path",
@@ -131,7 +132,8 @@ it("replays every first-place authoring call against earlier calls as live vocab
 		scratch = null;
 	}
 	expect(installed.action_definitions).toMatchObject([{ action_id: "garden/mark" }]);
-	expect(installed.actor_capabilities).toMatchObject([{ capability_id: "garden/walk" }]);
+	expect(installed.actor_capabilities).toMatchObject([{ actor_entity_key: "garden/hero_1", capability_id: "garden/walk", source: "garden" }]);
+	expect(installed.actor_identities ?? []).toEqual([]);
 });
 
 it("ranks the empty-world recipe first for first place", () => {
