@@ -1,0 +1,20 @@
+{
+  "name": "sk-docs-index-all",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": false,
+  "preview_urls": false,
+  "build": {
+    "command": "pnpm docs:index"
+  },
+  "assets": {
+    "directory": "./.index/all",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    {
+      "pattern": "all.docs.spellkave.com",
+      "custom_domain": true
+    }
+  ]
+}

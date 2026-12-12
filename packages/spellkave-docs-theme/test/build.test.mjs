@@ -1,10 +1,11 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "vitest";
-import { buildInfo, createCorpus, docsConfig, pageCounts, renderStatus, trackedPages, transformHtml, writeCorpus } from "../build.mjs";
+import { buildInfo, createCorpus, docsConfig, pageCounts, renderStatus, renderStatusMarkdown, trackedPages, transformHtml, writeCorpus } from "../build.mjs";
 import { sites, visibleSites } from "../sites.mjs";
 
 const build = { revision: "a".repeat(40), dateTime: "2026-12-12T10:20:30.000Z", dateLabel: "2026-12-12 10:20 UTC" };
@@ -120,4 +121,64 @@ test("sidebar labels get escaped hover titles without changing navigation or the
   assert.equal(item.text, text);
   assert.equal(item.items[0].text, "Child");
   assert.equal(docsConfig(options).themeConfig.sidebar, undefined);
+});
+
+
+test("generated pages preserve bytes without a root file and refuse collisions", () => {
+  const root = mkdtempSync(join(tmpdir(), "docs-extra-"));
+  try {
+    execFileSync("git", ["init", "-q", root]);
+    writeFileSync(join(root, "local.md"), "not tracked");
+    const extraPages = [{ source: "generated.md", content: "# Café\r\n" }];
+    const corpus = createCorpus({ root, build, extraPages });
+    assert.deepEqual(corpus.pages.map((page) => page.source), ["generated.md"]);
+    const outDir = join(root, "out");
+    writeCorpus({ root, outDir, corpus, extraPages });
+    const raw = readFileSync(join(outDir, "raw/generated.md"));
+    assert.equal(raw.toString(), extraPages[0].content);
+    assert.equal(corpus.pages[0].sha256, createHash("sha256").update(raw).digest("hex"));
+    assert.throws(() => createCorpus({ root, build, extraPages: [...extraPages, ...extraPages] }), /Duplicate/);
+    writeFileSync(join(root, "tracked.md"), "tracked");
+    execFileSync("git", ["-C", root, "add", "tracked.md"]);
+    assert.throws(() => createCorpus({ root, build, extraPages: [{ source: "tracked.md", content: "override" }] }), /Duplicate/);
+    extraPages[0].content += "changed";
+    assert.throws(() => writeCorpus({ root, outDir, corpus, extraPages }), /changed during build/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("Status reserves its source, replaces the exact component frame, and shares data across formats", () => {
+  const root = mkdtempSync(join(tmpdir(), "docs-status-"));
+  try {
+    execFileSync("git", ["init", "-q", root]);
+    const options = { root, site: "sdk", name: "SDK", repository: "https://example.com", build, isPublic: false,
+      status: { release: { Tag: "v1" }, units: { Packages: 3 }, tests: { Passed: 12 }, checks: { Revision: "b".repeat(40), Result: "passed" }, beads: { Open: 2 } } };
+    writeFileSync(join(root, "status.md"), "# Custom page\n");
+    assert.throws(() => docsConfig(options), /status.md is reserved/);
+    execFileSync("git", ["-C", root, "add", "status.md"]);
+    assert.throws(() => createCorpus({ root, build }), /status.md is reserved/);
+    writeFileSync(join(root, "status.md"), "# Documentation status\n\n<DocsStatus />\n");
+    const config = docsConfig(options);
+    const outDir = join(root, "out");
+    config.buildEnd({ outDir });
+    const corpus = JSON.parse(readFileSync(join(outDir, "corpus.json")));
+    const page = corpus.pages[0];
+    assert.deepEqual(page, { path: "/status", source: "status.md", raw: "/raw/status.md", group: "Status", title: "Documentation status",
+      summary: "Build, release and documentation evidence.", kind: "status", audience: ["developer", "agent"], quality: "unverified", tags: ["status"], generated: true, updated: null, sha256: page.sha256 });
+    const raw = readFileSync(join(outDir, "raw/status.md"));
+    assert.equal(page.sha256, createHash("sha256").update(raw).digest("hex"));
+    const rendered = { relativePath: "status.md", frontmatter: {} };
+    config.transformPageData(rendered);
+    const data = { ...options.status, build, corpus, isPublic: false };
+    assert.equal(rendered.frontmatter.docsStatus, renderStatus(data));
+    assert.equal(raw.toString(), renderStatusMarkdown(data));
+    for (const section of ["Build", "Release", "Units", "Tests", "Pages", "Checks", "Beads"]) {
+      assert.ok(raw.toString().includes(`## ${section}\n`));
+      assert.ok(rendered.frontmatter.docsStatus.includes(`>${section}</h2>`));
+    }
+    for (const value of ["v1", "Packages: 3", "Passed: 12", "Result: stale", "Recorded result: passed", "Open: 2", "Generated: 1", "Cannot fill:"]) assert.ok(raw.toString().includes(value), value);
+    assert.doesNotMatch(raw.toString(), /<DocsStatus|<section|<dl>/);
+    assert.doesNotMatch(renderStatusMarkdown({ ...data, isPublic: true }), /## Beads/);
+    for (const section of ["Release", "Units", "Tests", "Pages", "Checks"]) assert.ok(renderStatusMarkdown({ build }).includes(`## ${section}\n\nCannot fill:`));
+    assert.ok(readFileSync(join(root, "status.md"), "utf8").includes("<DocsStatus />"));
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

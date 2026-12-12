@@ -96,6 +96,15 @@ describe.each(["local", "https"] as const)("pages %s transport", transport => {
 	});
 });
 
+it("accepts a site route without its leading slash and retains the corpus path in results", async () => {
+	const f = setup("local");
+	f.corpus.pages[0]!.path = "/guide-0";
+	writeFileSync(join(f.root, "corpus.json"), JSON.stringify(f.corpus));
+	for (const page of ["sdk:guide-0", "sdk:/guide-0"]) {
+		expect(await f.operations.read.run({ page }, f.ctx)).toMatchObject({ kind: "ok", value: { page: { id: "sdk:/guide-0", path: "/guide-0" }, markdown: raw } });
+	}
+});
+
 it("uses checkout flag before configured checkout and HTTPS URL; refuses symlink escapes", async () => {
 	const f = setup("https");
 	expect(await f.operations.read.run({ page: "sdk:guide-0", checkout: f.root }, f.ctx)).toMatchObject({ kind: "ok" });

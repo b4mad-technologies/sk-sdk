@@ -16,6 +16,10 @@
     "./sites": {
       "types": "./src/sites.d.ts",
       "default": "./sites.mjs"
+    },
+    "./index-page": {
+      "types": "./src/index-page.d.ts",
+      "default": "./index-page.mjs"
     }
   },
   "files": [
@@ -23,7 +27,8 @@
     "build.mjs",
     "build-info.mjs",
     "sites.mjs",
-    "src"
+    "src",
+    "index-page.mjs"
   ],
   "peerDependencies": {
     "vitepress": "^1.6.4",
