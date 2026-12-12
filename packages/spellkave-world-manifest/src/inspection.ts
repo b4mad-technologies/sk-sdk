@@ -104,7 +104,7 @@ export function outboundRefsExcluding(
  * srd-cc/ledger/designs/finding-02-typed-tag-refs.md`): `outboundRefsExcluding`'s
  * `isRefField` heuristic never recognizes `tag` as a ref field — it's a bare
  * field name, not `*_id`/`*_key`/`*_ref` — even when its STRING VALUE encodes
- * a pointer (e.g. `srd.ability.wis`) at a prefix in the CALLER-SUPPLIED
+ * a pointer (e.g. `garden.ability.wis`) at a prefix in the CALLER-SUPPLIED
  * `refTagFamilies` list. This resolves that value against the family's
  * `targetKind` and, if it resolves, reports the RESOLVED FULL ROW ID (e.g.
  * `srd/wis`), not the bare tag value `wis` — so a caller can immediately

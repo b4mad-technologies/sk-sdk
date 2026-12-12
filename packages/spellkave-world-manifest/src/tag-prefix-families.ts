@@ -43,8 +43,8 @@ function nonEmptyString(row: Record<string, unknown>, key: string): string | und
  *
  * **Sorted longest-`prefix`-first** (design.md Decision 2/3's "the longest
  * matching declared prefix wins" specificity rule, restated for this TS
- * mechanism): a bundle declaring BOTH a `"srd"` and a `"srd.ability"` ref-
- * typed prefix puts the `"srd.ability."` family ahead of `"srd."` in the
+ * mechanism): a bundle declaring BOTH a `"garden"` and a `"garden.ability"` ref-
+ * typed prefix puts the `"garden.ability."` family ahead of `"garden."` in the
  * returned array, so {@link resolveTagPrefixFamily} below — which takes the
  * FIRST matching entry — prefers the more specific declaration for any tag
  * that could match both.

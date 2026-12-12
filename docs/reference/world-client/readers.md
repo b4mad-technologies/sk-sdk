@@ -2228,10 +2228,10 @@ interface SeatRow {
 
 ```ts
 interface SelfIdentityFacet {
-    /** The authored dotted tag verbatim (e.g. `"srd.species.human"`, or a
+    /** The authored dotted tag verbatim (e.g. `"garden.species.human"`, or a
      * bare tag like `"creature"`). */
     tag: string;
-    /** The tag's declared facet prefix (e.g. `"srd.species"`), present only
+    /** The tag's declared facet prefix (e.g. `"garden.species"`), present only
      * when a `tag_value_definition` row exists for this exact tag. */
     prefix?: string;
     /** Source-derived discovery prose for this exact tag value, present only
@@ -3379,7 +3379,7 @@ const requiredTables: RequiredTables<[
 
 [Source](../../../packages/spellkave-world-client/src/core/readers/tag_reads.ts)
 
-The first `srd.faction.<name>` or legacy `faction:<name>` tag on an entity, or null if it has no faction.
+The first SRD faction tag (the dotted `srd` / `faction` / name family) or legacy `faction:<name>` tag on an entity, or null if it has no faction.
 The "<name>" suffix is returned (e.g. "monsters", "cragmaw"), not the full tag.
 
 ```ts

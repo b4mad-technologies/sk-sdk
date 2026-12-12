@@ -907,7 +907,7 @@ type AuthoringFacetStep = (typeof AUTHORING_FACET_STEPS)[number];
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer players a seat, use the server claim tag srd.player_character (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const BIND_ACTOR_TOOL = "spellkave_bind_actor";
@@ -2481,7 +2481,7 @@ interface QuerySummaryResult {
 
 ```ts
 interface RefTagFamily {
-    /** e.g. "srd.ability." or "ability=" — the tag value's leading key, INCLUDING the trailing delimiter. */
+    /** e.g. "garden.ability." or "ability=" — the tag value's leading key, INCLUDING the trailing delimiter. */
     readonly prefix: string;
     /** The row kind the value after the prefix should resolve against. */
     readonly targetKind: string;
@@ -5599,7 +5599,7 @@ srd-cc battle-test ledger, 2026-07-27; design draft `packages/spellkave-
 srd-cc/ledger/designs/finding-02-typed-tag-refs.md`): `outboundRefsExcluding`'s
 `isRefField` heuristic never recognizes `tag` as a ref field — it's a bare
 field name, not `*_id`/`*_key`/`*_ref` — even when its STRING VALUE encodes
-a pointer (e.g. `srd.ability.wis`) at a prefix in the CALLER-SUPPLIED
+a pointer (e.g. `garden.ability.wis`) at a prefix in the CALLER-SUPPLIED
 `refTagFamilies` list. This resolves that value against the family's
 `targetKind` and, if it resolves, reports the RESOLVED FULL ROW ID (e.g.
 `srd/wis`), not the bare tag value `wis` — so a caller can immediately

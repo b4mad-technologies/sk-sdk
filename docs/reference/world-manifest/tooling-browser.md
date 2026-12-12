@@ -769,7 +769,7 @@ const ROW_KIND_STORAGE_KEY: Record<string, readonly string[]>;
 
 ```ts
 interface RefTagFamily {
-    /** e.g. "srd.ability." or "ability=" — the tag value's leading key, INCLUDING the trailing delimiter. */
+    /** e.g. "garden.ability." or "ability=" — the tag value's leading key, INCLUDING the trailing delimiter. */
     readonly prefix: string;
     /** The row kind the value after the prefix should resolve against. */
     readonly targetKind: string;
@@ -1393,8 +1393,8 @@ passes no families at all, not a regression (`./lint.ts`'s own
 
 **Sorted longest-`prefix`-first** (design.md Decision 2/3's "the longest
 matching declared prefix wins" specificity rule, restated for this TS
-mechanism): a bundle declaring BOTH a `"srd"` and a `"srd.ability"` ref-
-typed prefix puts the `"srd.ability."` family ahead of `"srd."` in the
+mechanism): a bundle declaring BOTH a `"garden"` and a `"garden.ability"` ref-
+typed prefix puts the `"garden.ability."` family ahead of `"garden."` in the
 returned array, so `resolveTagPrefixFamily` below — which takes the
 FIRST matching entry — prefers the more specific declaration for any tag
 that could match both.
@@ -1478,7 +1478,7 @@ srd-cc battle-test ledger, 2026-07-27; design draft `packages/spellkave-
 srd-cc/ledger/designs/finding-02-typed-tag-refs.md`): `outboundRefsExcluding`'s
 `isRefField` heuristic never recognizes `tag` as a ref field — it's a bare
 field name, not `*_id`/`*_key`/`*_ref` — even when its STRING VALUE encodes
-a pointer (e.g. `srd.ability.wis`) at a prefix in the CALLER-SUPPLIED
+a pointer (e.g. `garden.ability.wis`) at a prefix in the CALLER-SUPPLIED
 `refTagFamilies` list. This resolves that value against the family's
 `targetKind` and, if it resolves, reports the RESOLVED FULL ROW ID (e.g.
 `srd/wis`), not the bare tag value `wis` — so a caller can immediately

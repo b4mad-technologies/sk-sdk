@@ -240,6 +240,8 @@ flat action, keep `cost_time_ms` at flat-action scale (hundreds to low
 thousands of ms) and narrate the longer duration in
 `display_name`/description text instead.
 
+`srd.player_character` is the server's claim tag, not example vocabulary.
+
 **Playable seats come from the authored tag `srd.player_character`, not from
 a kind or a Rust enum.** The public `seat` table
 lists every actor whose current body carries that tag (on the entity or its

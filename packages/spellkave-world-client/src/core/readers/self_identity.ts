@@ -36,10 +36,10 @@ export const requiredTables: RequiredTables<
 registerReaderManifest({ requiredTables });
 
 export interface SelfIdentityFacet {
-	/** The authored dotted tag verbatim (e.g. `"srd.species.human"`, or a
+	/** The authored dotted tag verbatim (e.g. `"garden.species.human"`, or a
 	 * bare tag like `"creature"`). */
 	tag: string;
-	/** The tag's declared facet prefix (e.g. `"srd.species"`), present only
+	/** The tag's declared facet prefix (e.g. `"garden.species"`), present only
 	 * when a `tag_value_definition` row exists for this exact tag. */
 	prefix?: string;
 	/** Source-derived discovery prose for this exact tag value, present only

@@ -5947,7 +5947,7 @@ function readEntityContainment(db: SnapshotDb, containerEntityId: EntityRef): En
 
 [Source](../../../packages/spellkave-world-client/src/core/readers/tag_reads.ts)
 
-The first `srd.faction.<name>` or legacy `faction:<name>` tag on an entity, or null if it has no faction.
+The first SRD faction tag (the dotted `srd` / `faction` / name family) or legacy `faction:<name>` tag on an entity, or null if it has no faction.
 The "<name>" suffix is returned (e.g. "monsters", "cragmaw"), not the full tag.
 
 ```ts

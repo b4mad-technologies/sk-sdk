@@ -73,14 +73,16 @@ paths, queries or fragments; it refuses hosted servers.
 Tell the DM: “Create a small playable starting place and an actor body with
 key `workshop/hero` in bundle “workshop”. If the world is empty, define the
 bundle and required spatial vocabulary first. Apply the content to the live
-world, check the result, and tell me the body key.” See
+world, check the result, and tell me the body key.”
+The tag srd.player_character is the server's claim tag, not example vocabulary;
+ask the DM to put it on the body when offering that actor to players. See
 [Author content](https://sdk-docs.spellkave.com/docs/cli/author) for the authoring workflow.
 
 In another terminal, inspect the applied content using the same profile:
 
 ```sh
 sk --profile <author-profile> get entities --bundle workshop
-sk --profile <author-profile> explore summary --source live
+sk --profile <author-profile> explore summary --tag srd.player_character --source live
 ```
 
 Use the returned keys and exploration commands to inspect the body; an empty

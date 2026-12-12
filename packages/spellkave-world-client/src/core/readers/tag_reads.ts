@@ -35,7 +35,7 @@ export function readEntityTags(db: SnapshotDb, entityId: string | bigint): strin
 		.map((row) => (row as unknown as { tag: string }).tag);
 }
 
-/** The first `srd.faction.<name>` or legacy `faction:<name>` tag on an entity, or null if it has no faction.
+/** The first SRD faction tag (the dotted `srd` / `faction` / name family) or legacy `faction:<name>` tag on an entity, or null if it has no faction.
  * The "<name>" suffix is returned (e.g. "monsters", "cragmaw"), not the full tag. */
 export function readEntityFaction(db: SnapshotDb, entityId: string | bigint): string | null {
 	const tags = readEntityTags(db, entityId);

@@ -8,142 +8,135 @@ audience: author
 
 # Multiattack as baked ordinals
 
-Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
-
-## Name
-
-`multiattack-ordinals` — Multiattack as N independent rolled ordinals in one consequence
-
 ## Problem
 
 I need a creature to make several attacks in one action (Multiattack), or an action whose numbers the shared attack archetype cannot host (flat damage, ability math that does not match the creature's facts).
 
-## Forces
-
-- There is no kernel multiattack primitive and none is needed: a
-  consequence already holds an ordered list of frame writes.
-- Each attack must roll its own d20 and its own damage.
-- Later ordinals must observe earlier ordinals' committed state (lethal
-  cascade, temp-HP lose-first).
-- A bespoke creature verb must not leak into other actors' palettes.
-- **What a baked ordinal gives up.** The generated ordinal compares
-  `roll + to-hit >= AC` directly and subtracts raw damage. It does not call
-  `macro('srd/attack_roll_hits', …)`, so it has no natural-20/natural-1 or
-  critical-hit handling, and it has no damage-type ladder, so resistance,
-  immunity and vulnerability are ignored (srd-cc
-  `src/chapters/monsters/starter-behaviors.ts:224-233`; the breath/area route
-  does route, `:340-346`). Add the ladder from
-  [`damage-type-routing`](./damage-type-routing.md) by hand if a stat block
-  needs it.
-
 ## Solution
 
-Emit ONE action whose success consequence carries N `ModifyResource`
-ordinals, each self-contained:
-`let atkN_roll = d20; cond(atkN_roll + <to-hit> >= target.effective('<ac>'), 0 - (max(0, <damage>)), 0)`,
-followed by the consequence-side idioms:
+One action can carry several ordered writes, each with its own attack and damage draw. The bear alone receives this example's multiattack capability from its definition. Both ordinals target the same actor; ordinal k+1 observes the result of ordinal k.
 
-- **Lethality guard** as a trailing `ForEachActorInRadius` with
-  `ball_radius 0` at `TargetSpatialRef`, predicate
-  `actor.has_tag('<member>') && actor.stat('<hp>') <= 0` (membership before
-  measurement — a co-located HP-less dummy raises `UnknownField` on the
-  `stat` read; the kernel skips that occupant with a `write_failure`
-  provenance row rather than aborting the batch, but the `has_tag` conjunct
-  still belongs first). Inside that body the selected entity is `actor`, not
-  `target`.
-- **Sequential ordinals chain**: two writes in one consequence may depend
-  on each other; ordinal k+1 sees ordinal k's result.
-
-Gate a bespoke creature action with TWO capabilities with different jobs:
-the affordance template's `capability_id` is per-creature (granted only by
-that creature's definition — keeps "Black Bear — Multiattack" out of the
-hero's palette), while the action's `required_capability` stays the shared
-hostile-action discriminator the initiative watch keys on.
-
-Check the arithmetic first: if the shared archetype plus an equipped item
-already reproduces the stat block ([`item-sourced-damage`](./item-sourced-damage.md)),
-prefer it — baked ordinals are the second route, not the default.
+These baked rolls compare totals directly. They do not implement critical hits, natural-1 misses, resistance, immunity or vulnerability. Author those branches if required. If a trailing radius loop checks lethality, define its area and condition, test membership before reading HP, and remember that the loop's selected subject is Actor. Prefer a shared item-sourced attack when it already reproduces the intended numbers.
 
 ## TOML example
 
-Copied from `packages/spellkave-srd-cc/fixtures/base/monsters/starter-behaviors.toml`
-(Black Bear Multiattack, two attacks + lethality guard; other rows of the
-same action omitted):
+This example defines its own vocabulary and has no content-bundle dependencies.
 
 ```toml
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
+schema_version = "1.0.0"
+
+[[bundles]]
+bundle_id = "turns"
+display_name = "Turns"
+author = "Spellkave docs"
+description = "Self-contained example."
+version = "1.0.0"
+depends_on = []
+tag_prefixes = [{ prefix = "turns" }]
+
+[[resource_definitions]]
+bundle_id = "turns"
+resource_definition_id = "turns/defense"
+display_name = "Defense"
+value_kind = "int"
+min_value = 0
+max_value = 100
+initial_value = 12
+recovery_rule = ""
+
+[[resource_definitions]]
+bundle_id = "turns"
+resource_definition_id = "turns/hp"
+display_name = "Hp"
+value_kind = "int"
+min_value = 0
+max_value = 100
+initial_value = 20
+recovery_rule = ""
+
+[[entity_definitions]]
+bundle_id = "turns"
+entity_def_id = "turns/bear"
+display_name = "Bear"
+
+[[entity_definition_initial_state]]
+bundle_id = "turns"
+entity_def_id = "turns/bear"
+state_id = "turns/defense"
+value_int = 12
+value_bool = true
+
+[[entity_definition_initial_state]]
+bundle_id = "turns"
+entity_def_id = "turns/bear"
+state_id = "turns/hp"
+value_int = 20
+value_bool = true
+
+[[capability_definitions]]
+bundle_id = "turns"
+capability_id = "turns/multiattack"
+display_name = "Multiattack"
+actor_kind = "entity"
+default_visibility = "Public"
+description = "Example capability."
+
+[[entity_definition_initial_capability]]
+bundle_id = "turns"
+entity_def_id = "turns/bear"
+capability_id = "turns/multiattack"
+
+[[action_definitions]]
+bundle_id = "turns"
+action_id = "turns/multiattack"
+display_name = "Multiattack"
+required_capability = "turns/multiattack"
+on_success = "turns/hit"
+self_eligible = false
+self_only = false
+resolution_mode = "Deterministic"
+
+[[niche_definitions]]
+bundle_id = "turns"
+niche_id = "turns/multiattack/niche"
+display_name = "Multiattack"
+provider = "entity"
+predicate_source = ""
+description = "Example targets."
+
+[[outcome_templates]]
+bundle_id = "turns"
+outcome_template_id = "turns/multiattack/outcome"
+manipulation_action_id = "turns/multiattack"
+display_name = "Multiattack"
+
 [[affordance_templates]]
-accepts_global_storm = true
-bundle_id = "srd"
-capability_id = "srd/creature/black-bear/action"      # per-creature gate
-niche_id = "srd/niche/attack-verb"
-outcome_template_id = "srd/creature/black-bear/action/multiattack/outcome"
-spends_channel = "srd/economy_channel/primary"
-template_id = "srd/creature/black-bear/action/multiattack/affordance"
+bundle_id = "turns"
+template_id = "turns/multiattack/offer"
+display_name = "Multiattack"
+capability_id = "turns/multiattack"
+niche_id = "turns/multiattack/niche"
+outcome_template_id = "turns/multiattack/outcome"
+predicate_source = "actor.has_capability('turns/multiattack')"
+
+[[consequence_templates]]
+bundle_id = "turns"
+template_id = "turns/hit"
 
 [[consequence_frame_writes]]
+template_id = "turns/hit"
 ordinal = 0
-template_id = "srd/creature/black-bear/action/multiattack/success"
-
-[consequence_frame_writes.frame_write.ModifyResource]
-actor = "TargetActor"
-delta_source = "let atk0_roll = d20; cond(atk0_roll + 4 >= target.effective('srd/ac'), 0 - (max(0, 1d6 + (2))), 0)"
-resource = "srd/hp"
+frame_write = { ModifyResource = { actor = "TargetActor", resource = "turns/hp", delta_source = "let roll = d20; cond(roll + 4 >= target.effective('turns/defense'), 0 - max(0, 1d6 + 2), 0)" } }
 
 [[consequence_frame_writes]]
+template_id = "turns/hit"
 ordinal = 1
-template_id = "srd/creature/black-bear/action/multiattack/success"
-
-[consequence_frame_writes.frame_write.ModifyResource]
-actor = "TargetActor"
-delta_source = "let atk1_roll = d20; cond(atk1_roll + 4 >= target.effective('srd/ac'), 0 - (max(0, 1d6 + (2))), 0)"
-resource = "srd/hp"
-
-[[consequence_frame_writes]]
-ordinal = 2
-template_id = "srd/creature/black-bear/action/multiattack/success"
-
-[consequence_frame_writes.frame_write.ForEachActorInRadius]
-center_ref = "TargetSpatialRef"
-predicate_source = "actor.has_tag('srd.monster') && actor.stat('srd/hp') <= 0"
-shape_id = "garden/area/node_ball"
-shape_params_json = '{"ball_radius": 0}'
-
-[[consequence_frame_writes.frame_write.ForEachActorInRadius.body]]
-
-[consequence_frame_writes.frame_write.ForEachActorInRadius.body.ApplyStatus]
-condition_definition_id = "srd/condition/dead"
-target_kind = "entity"
-target_ref = "Actor"
+frame_write = { ModifyResource = { actor = "TargetActor", resource = "turns/hp", delta_source = "let roll = d20; cond(roll + 4 >= target.effective('turns/defense'), 0 - max(0, 1d6 + 2), 0)" } }
 ```
 
-## Proof
-
-- `packages/spellkave-srd-cc/src/test/offline/bestiary-cr0-4-coverage.test.ts`
-- `packages/spellkave-srd-cc/src/test/offline/creature-units.test.ts`
-- `packages/spellkave-srd-cc/src/test/live-self-seeding/monsters/starter-arena.test.ts`
+The docs checks validate this complete manifest with the pinned validator.
 
 ## Related
 
-[`offer-vs-resolution-roll`](./offer-vs-resolution-roll.md),
-[`item-sourced-damage`](./item-sourced-damage.md),
-[`ordered-resource-grants`](../repairs/ordered-resource-grants.md)
-(ordinal ordering semantics),
-[`definition-seed-statblock`](../examples/definition-seed-statblock.md).
-
-## Known misuse / anti-pattern
-
-- Filing "no multiattack primitive" as a kernel gap.
-- Gating the bespoke action on the shared attack capability only (it then
-  appears for every creature).
-- Writing `target.stat(...)` inside a `ForEachActorInRadius` body (the
-  loop rebinds the selected entity to `actor`).
-- Reaching for baked ordinals when an equipped item would reproduce the
-  numbers.
-- Assuming a baked ordinal respects resistance or crits (see Forces).
-
-## SRD features that use this
-
-- CR 0–4 bestiary Multiattack (Black/Brown Bear and the rest), flat-1
-  damage actions, ability-mismatch stat blocks. Route selection and the
-  n/a list (breath/AoE, condition riders):
-  `attack-and-damage.md` (`@spellkave/srd-cc` docs, not in this repository).
+[item-sourced-damage](./item-sourced-damage.md), [offer-vs-resolution-roll](./offer-vs-resolution-roll.md).

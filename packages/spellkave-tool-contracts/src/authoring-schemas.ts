@@ -1506,7 +1506,7 @@ declareTool({
 		"These checks read scratch rows only; '$sender' matches a hex login only on " +
 		"a live connection naming it. Grants it does not repeat stay. To grant without binding use " +
 		"spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to " +
-		"offer the actor to players, tag it srd.player_character instead (spellkave_docs " +
+		"offer players a seat, use the server claim tag srd.player_character (spellkave_docs " +
 		"doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. " +
 		PLACE_SAVE_TEXT,
 	executionMode: "sequential",
