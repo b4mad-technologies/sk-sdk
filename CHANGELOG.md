@@ -9,13 +9,18 @@ are recorded by `check-compat` (see
 - Add the opt-in `@spellkave/cli/pages` plugin: `sk pages list`, `search`,
   `read` and `status` read current repository docs over HTTPS or from built
   checkouts. Raw reads verify SHA-256; search is bounded. Private remote sites
-  require a private service-token file. New machine records are `pages_list`,
+  require operator-provided `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`
+  environment variables. New machine records are `pages_list`,
   `pages_search`, `pages_read` and `pages_status`; typed failures use exit 1.
   Status and cross-site search retain per-site failures, returning exit 1 when
-  no site succeeds and exit 0 for partial success. Search adds `skipped` page
-  records and continues while its body budget remains. Private URL and token-file
-  settings require global user config; project overrides are refused before any
-  credential read. Text output strips terminal controls; structured strings stay
+  no site succeeds and exit 0 for partial success. All-failed results use the
+  canonical error record with per-site results under `details`. Shared error
+  renderers receive the canonical record after classification; typed usage and
+  infrastructure errors retain exit 1 and their distinct scopes. Existing
+  two-argument renderers remain compatible. Search adds `skipped` page
+  records and continues while its body budget remains. Private URLs require global user config or the built-in
+  default; project overrides are refused before any authenticated request.
+  Credential file configuration is not supported. Text output strips terminal controls; structured strings stay
   raw. Configured checkout paths are relative to the config file, and opened
   checkout files are rechecked for path and file identity changes.
   Plugin `OutputSink` adds optional `rawHuman(text)` for verbatim text output.

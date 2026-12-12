@@ -25,8 +25,8 @@ const CorpusSchema = Type.Object({ site: Type.String(), repository: Type.String(
 type Page = Static<typeof PageSchema>;
 type Corpus = Static<typeof CorpusSchema>;
 export class PagesError extends OperationError {
-	constructor(readonly code: "refused" | "unreachable" | "invalid_corpus" | "integrity" | "limit" | "missing", message: string, readonly details: { bytesRead?: number; record?: Record<string, unknown> } = {}) {
-		super(code === "refused" ? "configuration" : "connection", message);
+	constructor(readonly code: "refused" | "unreachable" | "invalid_corpus" | "integrity" | "limit" | "missing", message: string, readonly details: { bytesRead?: number; result?: Record<string, unknown> } = {}) {
+		super(code === "refused" || code === "missing" ? "configuration" : "connection", message);
 	}
 }
 /** Byte-preserving transport ports. Adapters must bound reads before buffering them. */
@@ -36,7 +36,6 @@ export interface PagesIO {
 	fetch(url: string, headers: Readonly<Record<string, string>>, limit: number, signal: AbortSignal): Promise<{
 		status: number; contentType: string; bytes: Uint8Array;
 	}>;
-	token(file: string): Promise<{ client_id: string; client_secret: string }>;
 	sha256(bytes: Uint8Array): string;
 }
 const common = {
@@ -73,19 +72,16 @@ export function createPagesOperations(io: PagesIO) {
 		};
 		const root = checkout === undefined ? path("checkout") : io.configuredPath(checkout, "flag", ctx.host);
 		if (!root && !site.public) {
-			for (const suffix of ["url", "access-token-file"]) {
-				const entry = ctx.config[`${key}.${suffix}`];
-				if (entry?.value !== undefined && entry.source !== "global") fail("refused", `Private pages site ${id} refused: ${key}.${suffix} must come from global user config; project overrides are refused.`);
-			}
+			const entry = ctx.config[`${key}.url`];
+			if (entry?.value !== undefined && entry.source !== "global") fail("refused", `Private pages site ${id} refused: ${key}.url must come from global user config; project overrides are refused.`);
 		}
 		const url = root ? undefined : siteUrl(config("url") ?? `https://${id}.docs.spellkave.com/`);
 		const headers: Record<string, string> = {};
 		if (!root && !site.public) {
-			const file = path("access-token-file");
-			if (!file) fail("refused", `Private pages site ${id} refused: configure ${key}.access-token-file to a private service-token file.`);
-			const token = await io.token(file);
-			headers["CF-Access-Client-Id"] = token.client_id;
-			headers["CF-Access-Client-Secret"] = token.client_secret;
+			const clientId = ctx.host.env.CF_ACCESS_CLIENT_ID, clientSecret = ctx.host.env.CF_ACCESS_CLIENT_SECRET;
+			if (!clientId || !clientSecret || /[\r\n]/.test(clientId + clientSecret)) fail("refused", `Private pages site ${id} refused: CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET must both be set to valid header values by the operator.`);
+			headers["CF-Access-Client-Id"] = clientId;
+			headers["CF-Access-Client-Secret"] = clientSecret;
 		}
 		async function load(path: string, limit: number): Promise<Uint8Array> {
 			safePath(path);
@@ -100,7 +96,7 @@ export function createPagesOperations(io: PagesIO) {
 				}
 				// Never follow a redirect with Access headers, including hostname migrations.
 				if ((response.status >= 300 && response.status < 400) || response.status === 401 || response.status === 403 || /text\/html/i.test(response.contentType) || (path === "corpus.json" && /^\s*(?:<!doctype\s+html|<html\b)/i.test(new TextDecoder().decode(response.bytes.subarray(0, 512))))) {
-					fail("refused", `Pages site ${id} refused: Access redirect, login HTML or authorization failure; check its configured URL and service-token file.`);
+					fail("refused", `Pages site ${id} refused: Access redirect, login HTML or authorization failure; check its configured URL and operator credentials.`);
 				}
 				if (response.status !== 200) fail("unreachable", `Pages site ${id}: HTTP ${response.status}.`);
 				bytes = response.bytes;
@@ -212,7 +208,7 @@ export function createPagesOperations(io: PagesIO) {
 			const qualityRank = (quality: string) => quality === "verified" ? 2 : quality === "tested" || quality === "origin" ? 1 : 0;
 			hits.sort((a, b) => b.score - a.score || qualityRank(b.quality) - qualityRank(a.quality) || a.id.localeCompare(b.id));
 			const value = { hits, errors, skipped, bytes: budget.bytes, truncated };
-			if (!succeeded) fail("unreachable", "No pages site succeeded.", { record: { kind: "pages_search", ok: false, ...value } });
+			if (!succeeded) fail(errors.every(error => error.code === "refused" || error.code === "missing") ? "refused" : "unreachable", "No pages site succeeded.", { result: value });
 			return value;
 		}),
 		status: operation("status", "Show revision, build time, quality counts and reachability (corpus only).", Type.Object(common, { additionalProperties: false }), async (params, ctx) => {
@@ -228,7 +224,7 @@ export function createPagesOperations(io: PagesIO) {
 					results.push({ site: site.id, reachability: error.code === "refused" ? "refused" : "unreachable", code: error.code, message: error.message });
 				}
 			}
-			if (!results.some(site => site.reachability === "reachable")) fail("unreachable", "No pages site succeeded.", { record: { kind: "pages_status", ok: false, sites: results } });
+			if (!results.some(site => site.reachability === "reachable")) fail(results.every(site => "code" in site && (site.code === "refused" || site.code === "missing")) ? "refused" : "unreachable", "No pages site succeeded.", { result: { sites: results } });
 			return { sites: results };
 		}),
 	};

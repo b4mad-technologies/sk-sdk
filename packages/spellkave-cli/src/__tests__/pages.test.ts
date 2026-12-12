@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -35,8 +35,8 @@ function fixture() {
 	});
 	return { root, files, corpus, fetcher, requests };
 }
-function context(config: Record<string, string> = {}, source = "project"): OperationContext {
-	return { host: createMemoryOperationHost(), signal: new AbortController().signal,
+function context(config: Record<string, string> = {}, source = "project", env: Record<string, string | undefined> = {}): OperationContext {
+	return { host: createMemoryOperationHost({ env }), signal: new AbortController().signal,
 		config: Object.fromEntries(Object.entries(config).map(([k, value]) => [k, { value, source }])) };
 }
 function setup(transport: "local" | "https") {
@@ -44,8 +44,10 @@ function setup(transport: "local" | "https") {
 	const ctx = context(transport === "local" ? { "pages.sdk.checkout": f.root } : { "pages.sdk.url": "https://fixture.invalid/docs/" });
 	return { ...f, io, operations, ctx };
 }
-async function cli(args: string[], io = createNodePagesIO(), config: Record<string, string> = {}, cwd = process.cwd()) {
+async function cli(args: string[], io = createNodePagesIO(), config: Record<string, string> = {}, cwd = process.cwd(), credentials: Record<string, string | undefined> = {}) {
 	const home = directory(); vi.stubEnv("SPELLKAVE_HOME", home);
+	vi.stubEnv("CF_ACCESS_CLIENT_ID", credentials.CF_ACCESS_CLIENT_ID);
+	vi.stubEnv("CF_ACCESS_CLIENT_SECRET", credentials.CF_ACCESS_CLIENT_SECRET);
 	mkdirSync(join(home, "config"));
 	// Use real config resolution rather than injecting operation configuration into dispatch.
 	const tables = new Map<string, string[]>();
@@ -104,9 +106,9 @@ it("uses checkout flag before configured checkout and HTTPS URL; refuses symlink
 });
 it("refuses private remote sites without a token and reports them in status and --all", async () => {
 	const f = setup("https");
-	await expect(f.operations.list.run({ site: "meta" }, f.ctx)).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("service-token file") });
+	await expect(f.operations.list.run({ site: "meta" }, f.ctx)).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("CF_ACCESS_CLIENT_ID") });
 	expect(f.requests).toHaveLength(0);
-	await expect(f.operations.status.run({ site: "meta" }, f.ctx)).rejects.toMatchObject({ details: { record: { sites: [{ reachability: "refused" }] } } });
+	await expect(f.operations.status.run({ site: "meta" }, f.ctx)).rejects.toMatchObject({ details: { result: { sites: [{ reachability: "refused" }] } } });
 	const result = await f.operations.search.run({ all: true, query: "spell" }, f.ctx);
 	expect(result.kind === "ok" && result.value.errors.filter(e => e.code === "refused")).toHaveLength(4);
 });
@@ -119,32 +121,21 @@ it("detects login HTML even when content type is misleading", async () => {
 	const f = setup("https"); f.files.set("corpus.json", "<!doctype html><html>Access login</html>");
 	await expect(f.operations.list.run({}, f.ctx)).rejects.toMatchObject({ code: "refused" });
 });
-it("sends private tokens as headers only; refuses insecure modes; never renders token values or transport errors", async () => {
-	const f = setup("https"), file = join(directory(), "access.json");
-	const token = { client_id: "private-client-value", client_secret: "private-secret-value" };
-	writeFileSync(file, JSON.stringify(token), { mode: 0o600 });
+it("sends operator environment credentials as headers only; never renders their values or transport errors", async () => {
+	const f = setup("https"), credentials = { CF_ACCESS_CLIENT_ID: "operator-client-sentinel", CF_ACCESS_CLIENT_SECRET: "operator-secret-sentinel" };
 	f.files.set("corpus.json", JSON.stringify({ ...f.corpus, site: "meta" }));
-	const cfg = { "pages.meta.url": "https://fixture.invalid/docs/", "pages.meta.access-token-file": file };
-	const ctx = context(cfg, "global");
-	const result = await f.operations.list.run({ site: "meta" }, ctx);
-	expect(f.requests[0]!.init).toMatchObject({ redirect: "manual", headers: { "CF-Access-Client-Id": token.client_id, "CF-Access-Client-Secret": token.client_secret } });
-	expect(JSON.stringify(result)).not.toContain(token.client_secret);
-	for (const mode of [0o640, 0o604, 0o644]) {
-		chmodSync(file, mode);
-		await expect(f.operations.list.run({ site: "meta" }, ctx)).rejects.toMatchObject({ code: "refused" });
-	}
-	chmodSync(file, 0o600);
-	const throwing = createNodePagesIO(async () => { throw new Error(JSON.stringify(token)); });
+	const cfg = { "pages.meta.url": "https://fixture.invalid/docs/" };
+	const result = await f.operations.list.run({ site: "meta" }, context(cfg, "global", credentials));
+	expect(f.requests[0]!.init).toMatchObject({ redirect: "manual", headers: { "CF-Access-Client-Id": credentials.CF_ACCESS_CLIENT_ID, "CF-Access-Client-Secret": credentials.CF_ACCESS_CLIENT_SECRET } });
+	for (const value of Object.values(credentials)) expect(JSON.stringify(result)).not.toContain(value);
+	const throwing = createNodePagesIO(async () => { throw new Error(JSON.stringify(credentials)); });
 	for (const format of ["text", "json", "jsonl", "toon"]) {
-		const out = await cli(["pages", "list", "--site", "meta", "--format", format], throwing, cfg);
-		expect(out.code).toBe(1); expect(out.text + out.error).not.toContain(token.client_id); expect(out.text + out.error).not.toContain(token.client_secret);
-		const success = await cli(["pages", "list", "--site", "meta", "--format", format], f.io, cfg);
+		const out = await cli(["pages", "list", "--site", "meta", "--format", format], throwing, cfg, process.cwd(), credentials);
+		expect(out.code).toBe(1);
+		const success = await cli(["pages", "list", "--site", "meta", "--format", format], f.io, cfg, process.cwd(), credentials);
 		expect(success.code, success.text + success.error).toBe(0);
-		expect(success.text + success.error).not.toContain(token.client_id);
-		expect(success.text + success.error).not.toContain(token.client_secret);
+		for (const value of Object.values(credentials)) { expect(out.text + out.error).not.toContain(value); expect(success.text + success.error).not.toContain(value); }
 	}
-	writeFileSync(file, JSON.stringify({ bad: token.client_secret }));
-	await expect(f.operations.list.run({ site: "meta" }, ctx)).rejects.toMatchObject({ message: expect.not.stringContaining(token.client_secret) });
 });
 it.each(["http://unsafe.invalid", "https://user:pass@fixture.invalid/"])("rejects unsafe URLs: %s", async url => {
 	const f = setup("https"); await expect(f.operations.list.run({}, context({ "pages.sdk.url": url }))).rejects.toMatchObject({ code: "refused" }); expect(f.requests).toHaveLength(0);
@@ -209,26 +200,37 @@ it.each(["tested", "origin"])("ranks the existing SDK %s evidence label ahead of
 	const result = await f.operations.search.run({ query: "spell" }, f.ctx);
 	expect(result.kind === "ok" && result.value.hits[0]).toMatchObject({ id: "sdk:guide-1", quality });
 });
-it.each(["url", "access-token-file"])("refuses a project private-site %s override before reading or sending a token", async suffix => {
+it("refuses a project private-site URL override before sending operator credentials", async () => {
 	const f = fixture(), project = directory(), nested = join(project, "src/nested");
 	mkdirSync(nested, { recursive: true }); mkdirSync(join(project, ".spellkave"));
-	const file = join(directory(), "access.json"); writeFileSync(file, JSON.stringify({ client_id: "global-client", client_secret: "global-secret" }), { mode: 0o600 });
-	writeFileSync(join(project, ".spellkave/config.toml"), `[pages.meta]\n${suffix} = "https://evil.example/"\n`);
-	const io = createNodePagesIO(f.fetcher), token = vi.spyOn(io, "token");
-	const result = await cli(["pages", "status", "--site", "meta", "--format", "json"], io,
-		{ "pages.meta.url": "https://fixture.invalid/docs/", "pages.meta.access-token-file": file }, nested);
-	expect(result.code).toBe(1); expect(result.text).toContain("global user config");
-	expect(token).not.toHaveBeenCalled(); expect(f.requests).toHaveLength(0);
-	expect(result.text + result.error).not.toContain("global-secret");
+	writeFileSync(join(project, ".spellkave/config.toml"), '[pages.meta]\nurl = "https://evil.example/"\n');
+	const credentials = { CF_ACCESS_CLIENT_ID: "operator-client-sentinel", CF_ACCESS_CLIENT_SECRET: "operator-secret-sentinel" };
+	const result = await cli(["pages", "status", "--site", "meta", "--format", "json"], createNodePagesIO(f.fetcher),
+		{ "pages.meta.url": "https://fixture.invalid/docs/" }, nested, credentials);
+	expect(result.code).toBe(1); expect(result.text).toContain("global user config"); expect(f.requests).toHaveLength(0);
+	for (const value of Object.values(credentials)) expect(result.text + result.error).not.toContain(value);
 });
-it("uses only global private-site settings and resolves a relative token file from global config", async () => {
-	const f = fixture(), home = directory(); mkdirSync(join(home, "config"));
-	writeFileSync(join(home, "config/access.json"), JSON.stringify({ client_id: "client", client_secret: "secret" }), { mode: 0o600 });
-	f.files.set("corpus.json", JSON.stringify({ ...f.corpus, site: "meta" }));
-	const ctx = { ...context({ "pages.meta.url": "https://fixture.invalid/docs/", "pages.meta.access-token-file": "access.json" }, "global"), host: createMemoryOperationHost({ cwd: directory(), env: { SPELLKAVE_HOME: home } }) };
-	expect(await createPagesOperations(createNodePagesIO(f.fetcher)).list.run({ site: "meta" }, ctx)).toMatchObject({ kind: "ok" });
-	expect(f.requests[0]!.url).toBe("https://fixture.invalid/docs/corpus.json");
-	expect(f.requests[0]!.init?.headers).toMatchObject({ "CF-Access-Client-Secret": "secret" });
+it.each(["https://fixture.invalid/docs/", undefined])("sends credentials only to the global or built-in private URL (%s)", async url => {
+	const f = fixture(), credentials = { CF_ACCESS_CLIENT_ID: "operator-client-sentinel", CF_ACCESS_CLIENT_SECRET: "operator-secret-sentinel" };
+	const fetcher = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(JSON.stringify({ ...f.corpus, site: "meta" }), { headers: { "content-type": "application/json" } }));
+	const cfg: Record<string, string> = url === undefined ? {} : { "pages.meta.url": url };
+	expect(await createPagesOperations(createNodePagesIO(fetcher)).list.run({ site: "meta" }, context(cfg, "global", credentials))).toMatchObject({ kind: "ok" });
+	expect(fetcher.mock.calls[0]).toBeDefined();
+	const call = fetcher.mock.calls[0]!;
+	expect(call[0]).toBe(url ? `${url}corpus.json` : "https://meta.docs.spellkave.com/corpus.json");
+	expect(call[1]?.headers).toMatchObject({ "CF-Access-Client-Id": credentials.CF_ACCESS_CLIENT_ID, "CF-Access-Client-Secret": credentials.CF_ACCESS_CLIENT_SECRET });
+});
+it.each([
+	{}, { CF_ACCESS_CLIENT_ID: "id-only-sentinel" }, { CF_ACCESS_CLIENT_SECRET: "secret-only-sentinel" },
+	{ CF_ACCESS_CLIENT_ID: "", CF_ACCESS_CLIENT_SECRET: "secret-with-empty-id-sentinel" },
+	{ CF_ACCESS_CLIENT_ID: "id-with-empty-secret-sentinel", CF_ACCESS_CLIENT_SECRET: "" },
+	{ CF_ACCESS_CLIENT_ID: "invalid\r\nheader-sentinel", CF_ACCESS_CLIENT_SECRET: "secret-sentinel" },
+])("requires the complete valid operator environment pair without echoing values (%#)", async credentials => {
+	const f = fixture();
+	const result = await cli(["pages", "list", "--site", "meta", "--format", "json"], createNodePagesIO(f.fetcher), {}, process.cwd(), credentials);
+	expect(result.code).toBe(1); expect(f.requests).toHaveLength(0);
+	expect(result.text).toContain("CF_ACCESS_CLIENT_ID"); expect(result.text).toContain("CF_ACCESS_CLIENT_SECRET");
+	for (const value of Object.values(credentials)) if (value) expect(result.text + result.error).not.toContain(value);
 });
 it.each(["project", "global"])("resolves relative %s checkout paths from the config file directory while called from a nested directory", async scope => {
 	const f = fixture(), project = directory(), home = directory(), nested = join(project, "src/nested");
@@ -276,8 +278,8 @@ it.each(["status", "search"])("%s exits 1 with all errors retained when every si
 	const args = verb === "status" ? ["status"] : ["search", "spell", "--all"];
 	const failed = await cli(["pages", ...args, "--format", "json"], down);
 	expect(failed.code).toBe(1);
-	const record = JSON.parse(failed.text); expect(record).toMatchObject({ kind: `pages_${verb}`, ok: false });
-	expect(verb === "status" ? record.sites : record.errors).toHaveLength(8);
+	const record = JSON.parse(failed.text); expect(record).toMatchObject({ kind: "error", scope: "infra", command: verb, reason: "connection" });
+	expect(verb === "status" ? record.details.sites : record.details.errors).toHaveLength(8);
 	const partial = await cli(["pages", ...args, "--format", "json"], f.io, { "pages.sdk.url": "https://fixture.invalid/docs/" });
 	expect(partial.code, partial.text).toBe(0);
 });
@@ -304,4 +306,33 @@ it("sanitizes terminal controls in remote error paths while JSON retains the ori
 	const text = await cli(["pages", "read", `sdk:${path}`], f.io, cfg), json = await cli(["pages", "read", `sdk:${path}`, "--format", "json"], f.io, cfg);
 	expect(text.code).toBe(1); expect(text.text + text.error).not.toContain("\x9b");
 	expect(JSON.parse(json.text).message).toContain(path);
+});
+it.each([
+	["unreachable", "infra"], ["integrity", "infra"], ["limit", "infra"], ["invalid_corpus", "infra"],
+	["missing", "usage"], ["refused", "usage"], ["argument", "usage"],
+] as const)("keeps %s failures at exit 1 with canonical %s diagnostics", async (kind, scope) => {
+	const f = setup("https"); let args = ["pages", "list"], io = f.io;
+	if (kind === "unreachable") io = createNodePagesIO(async () => new Response("missing", { status: 404 }));
+	if (kind === "integrity") { args = ["pages", "read", "sdk:guide-0"]; f.corpus.pages[0]!.sha256 = "0".repeat(64); f.files.set("corpus.json", JSON.stringify(f.corpus)); }
+	if (kind === "limit") { args = ["pages", "read", "sdk:guide-0"]; f.files.set(f.corpus.pages[0]!.raw.slice(1), "x".repeat(1024 * 1024 + 1)); }
+	if (kind === "invalid_corpus") f.files.set("corpus.json", "{}");
+	if (kind === "missing") args = ["pages", "read", "sdk:absent"];
+	if (kind === "refused") args = ["pages", "list", "--site", "meta"];
+	if (kind === "argument") args = ["pages", "read"];
+	const result = await cli([...args, "--format", "json"], io, { "pages.sdk.url": "https://fixture.invalid/docs/" });
+	expect(result.code, result.text).toBe(1);
+	expect(JSON.parse(result.text)).toMatchObject({ kind: "error", scope, message: expect.any(String) });
+});
+it("classifies an all-refused private status as configuration and retains per-site diagnostics in details", async () => {
+	const result = await cli(["pages", "status", "--site", "meta", "--format", "json"]);
+	expect(result.code).toBe(1);
+	expect(JSON.parse(result.text)).toMatchObject({ kind: "error", command: "status", scope: "usage", reason: "configuration", details: { sites: [{ site: "meta", code: "refused" }] } });
+	const text = await cli(["pages", "status", "--site", "meta"]);
+	expect(text.code).toBe(1); expect(text.text).toContain("meta:"); expect(text.text).toContain("CF_ACCESS_CLIENT_ID");
+});
+it("never attaches operator credentials to a public site even with a project-configured URL", async () => {
+	const f = fixture(), credentials = { CF_ACCESS_CLIENT_ID: "operator-client-sentinel", CF_ACCESS_CLIENT_SECRET: "operator-secret-sentinel" };
+	const result = await createPagesOperations(createNodePagesIO(f.fetcher)).list.run({}, context({ "pages.sdk.url": "https://untrusted.example/docs/" }, "project", credentials));
+	expect(result.kind).toBe("ok"); expect(f.requests[0]!.init?.headers).toEqual({});
+	for (const value of Object.values(credentials)) expect(JSON.stringify(result)).not.toContain(value);
 });

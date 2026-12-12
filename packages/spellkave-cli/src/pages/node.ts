@@ -72,19 +72,7 @@ export function createNodePagesIO(fetcher: typeof fetch = globalThis.fetch): Pag
 			} finally { await reader?.cancel(); }
 			return { status: response.status, contentType, bytes: Buffer.concat(chunks, size) };
 		},
-		async token(file) {
-			try {
-				// Check permissions on the opened descriptor; never follow a token symlink.
-				const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
-				try {
-					const stat = await handle.stat();
-					if (!stat.isFile() || (stat.mode & 0o077) !== 0 || stat.size > 16_384 || (process.getuid && stat.uid !== process.getuid())) throw new Error("private file required");
-					const data: unknown = JSON.parse(new TextDecoder().decode(await readOpened(handle, 16_384)));
-					if (!data || typeof data !== "object" || !("client_id" in data) || !("client_secret" in data) || typeof data.client_id !== "string" || typeof data.client_secret !== "string" || !data.client_id || !data.client_secret || /[\r\n]/.test(data.client_id + data.client_secret)) throw new Error("invalid token");
-					return { client_id: data.client_id, client_secret: data.client_secret };
-				} finally { await handle.close(); }
-			} catch { throw new PagesError("refused", "Access service token refused: use an owner-readable private JSON file (0600), owned by the current user, with client_id and client_secret."); }
-		},
+
 		sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
 	};
 }

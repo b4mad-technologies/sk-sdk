@@ -8,7 +8,7 @@ it does not query GitHub or prove that a deployment has caught up with main.
 ## Installation and configuration
 
 The plugin ships inside `@spellkave/cli`, without a new dependency. It is opt-in:
-network docs discovery and local service-token access are agent workspace choices,
+network docs discovery and operator credentials are agent workspace choices,
 while the default CLI remains usable offline with its packaged docs. Following
 [the packed CLI guide](packed-cli.md), add this entry to your installation's
 manifest (preserve its existing entries):
@@ -61,26 +61,25 @@ No build is started by the plugin.
 
 ## Private remote sites
 
-The owner chooses where to keep service tokens. The reversible implementation
-accepts a per-site `pages.<site>.access-token-file` path; the plugin neither creates
-nor relocates credentials. Prefer a file under the private directory shown by
-`sk config path`. Its JSON shape is:
+The owner-approved credential source is the process environment supplied by an
+operator tool: `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`. Both must be
+present and nonempty together; otherwise the private site is refused with a
+message naming the variables, never their values. They are sent only as
+`CF-Access-Client-Id` and `CF-Access-Client-Secret` headers. Credential values are
+never logged or printed and are not accepted in argv or config. There is no
+credential-file option or fallback.
 
-```json
-{ "client_id": "<service client id>", "client_secret": "<service client secret>" }
-```
+Private-site URLs must come from global user config or the built-in default.
+Any project URL override refuses that site's remote access before a request,
+including when a global value exists. `SPELLKAVE_HOME` and `XDG_CONFIG_HOME`
+select where the global config lives. A repository-provided environment, such as
+an `.envrc` changing these variables, also changes which file is trusted for the
+private-site URL and therefore where operator credentials can be sent. Do not
+run `sk pages` for private sites under an untrusted repository environment; use a
+trusted environment and config location.
 
-Create it privately (mode `0600`) and configure only its path in global user
-config. Both private-site URL and token-file settings must come from global
-config. Any project override of either setting refuses that site's remote access
-before reading or sending a token, including when a global value exists. Relative
-token-file paths resolve from the global config file directory.
-Never put token values in config, argv, manifests or version control. The plugin
-refuses symlinks, non-regular files, files owned by another user, group/other access,
-and oversized or malformed tokens. Headers are `CF-Access-Client-Id` and
-`CF-Access-Client-Secret`. Missing tokens refuse private remote access before any
-request. HTTPS only; redirects, authorization failures and login HTML are refused,
-with no forwarded credentials or response body in errors. Hostname changes require
+HTTPS only; redirects, authorization failures and login HTML are refused, with
+no forwarded credentials or response body in errors. Hostname changes require
 updating the configured URL, including redirects on public sites. Raw Markdown
 may begin with HTML syntax; raw responses are classified as login HTML by their
 Content-Type, rather than the Markdown body prefix. Corpus JSON additionally
@@ -124,8 +123,12 @@ status adds `reachability` (`refused` or `unreachable`). Error codes are `refuse
 Single-site failures use the existing typed operation error projection and exit 1;
 no raw body is returned on integrity failure. Status and `search --all` return
 exit 0 for partial success, retaining per-site failures. If no site succeeds,
-they return exit 1 with all errors retained, plus `ok: false` and a message in
-the same record shape. Callers must inspect those fields.
+they return the usual `kind: error` record with exit 1, retaining per-site results
+under `details` (the site rows for status, or hits/errors/skipped/bytes/truncated
+for search). Usage and configuration failures carry usage scope; transport,
+integrity, limits and malformed remote data carry infra scope. Both scopes use
+exit 1 in the shared CLI ladder. Error rendering cannot change classification or
+status. Callers must inspect the diagnostics.
 Argument errors retain the shared CLI exit behavior. Existing outputs and exits
 are unchanged; `spellkave_docs` help metadata changes across CLI, MCP and Pi.
 
