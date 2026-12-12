@@ -6,6 +6,10 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- `@spellkave/docs-theme` ships one-line sidebar entries with ellipsis and full
+  titles on hover. Pass the sidebar to `docsConfig`; labels are escaped as plain
+  text, including quotes, angle brackets and ampersands.
+
 - Add `@spellkave/docs-theme` with shared VitePress chrome, build-time revision
   and UTC date, a Status frame, and public `/corpus.json` and `/raw/` artifacts.
   The corpus describes all tracked Markdown and pinned-package pages; undeclared

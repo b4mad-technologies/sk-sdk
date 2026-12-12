@@ -82,7 +82,20 @@ export function transformHtml(html, _id, { page, content }) {
   if (page === "404.md") return html.replace('<div id="app"></div>', () => `<div id="app">${content}</div>`);
 }
 
-export function docsConfig({ root, site, name, isPublic, repository, build = buildInfo(root), status = {}, sites: inventory }) {
+// Sidebar labels are plain text; VitePress renders item.text as HTML.
+function hoverTitles(sidebar) {
+  if (Array.isArray(sidebar)) return sidebar.map((item) => ({
+    ...item,
+    ...(item.text !== undefined && { text: `<span title="${escape(item.text)}">${escape(item.text)}</span>` }),
+    ...(item.items && { items: hoverTitles(item.items) }),
+  }));
+  if (!sidebar || typeof sidebar !== "object") return sidebar;
+  return Object.fromEntries(Object.entries(sidebar).map(([path, value]) => [path,
+    Array.isArray(value) ? hoverTitles(value) : { ...value, items: hoverTitles(value.items) },
+  ]));
+}
+
+export function docsConfig({ root, site, name, isPublic, repository, build = buildInfo(root), status = {}, sites: inventory, sidebar }) {
   const sites = visibleSites(isPublic, inventory);
   if (typeof isPublic !== "boolean" || !sites.some(({ id }) => id === site)) throw new Error("Declare a visible current site and isPublic boolean");
   return {
@@ -94,6 +107,7 @@ export function docsConfig({ root, site, name, isPublic, repository, build = bui
     themeConfig: {
       docsSites: { currentId: site, sites }, docsRepository: repository.replace(/\/$/, ""), buildInfo: build,
       nav: [{ text: "Status", link: "/status" }],
+      ...(sidebar !== undefined && { sidebar: hoverTitles(sidebar) }),
     },
   };
 }
