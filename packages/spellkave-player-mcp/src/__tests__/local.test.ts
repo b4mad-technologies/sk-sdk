@@ -18,6 +18,7 @@ import {
 	LATEST_PROTOCOL_VERSION,
 	type McpServer,
 } from "@modelcontextprotocol/server";
+import { readPublicDocs } from "@spellkave/host/public-docs";
 import {
 	AUTHOR_TOOL_CONTRACTS,
 	type DocsAudience,
@@ -244,7 +245,7 @@ describe("createLocalPlayerMcp", () => {
 		}
 
 		const authorIndex = await docs(author, {});
-		expect(authorIndex.details.ids).toHaveLength(32);
+		expect(authorIndex.details.ids).toEqual(readPublicDocs({}).structuredContent.ids);
 		expect((await docs(author, { doc: "tool-reference", section: "spellkave_docs" })).details.doc.section).toBe(
 			"`spellkave_docs`",
 		);
