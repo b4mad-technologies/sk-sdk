@@ -57,8 +57,8 @@ export function resolvePiProfile(role: PiRole, name: string | undefined, env = p
 		({ url, db } = profile.connection);
 		actorId = profile.identity.in_world_self;
 	}
+	if (!url || !db.trim()) throw new PiProfileError(selected, "missing connection.url or connection.db");
 	if (role === "PLAYER" && (!url || !actorId || actorId === "0")) throw new SeatUnavailable(selected);
-	if (!url || !db.trim()) throw new PiProfileError(selected, "no world connection configured");
 	let target: URL;
 	try { target = new URL(url); }
 	catch { throw new PiProfileError(selected, "invalid world URL"); }

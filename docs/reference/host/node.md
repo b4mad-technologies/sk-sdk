@@ -103,6 +103,7 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`createAuthorFindingRecorder`](#export-createauthorfindingrecorder)
 - [`createAuthorProfile`](#export-createauthorprofile)
 - [`createConnectionController`](#export-createconnectioncontroller)
+- [`createLoginOperations`](#export-createloginoperations)
 - [`createPlayerProfile`](#export-createplayerprofile)
 - [`createPlayerRunObserver`](#export-createplayerrunobserver)
 - [`createSdkConnectionController`](#export-createsdkconnectioncontroller)
@@ -119,6 +120,7 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`isResponse`](#export-isresponse)
 - [`localCredentialLeaseDeadline`](#export-localcredentialleasedeadline)
 - [`logPath`](#export-logpath)
+- [`loginProfileStatus`](#export-loginprofilestatus)
 - [`openPlayerProvisioning`](#export-openplayerprovisioning)
 - [`openPublisherInspection`](#export-openpublisherinspection)
 - [`otlpLogsHeadersFromEnv`](#export-otlplogsheadersfromenv)
@@ -1861,6 +1863,40 @@ retires superseded attempts and exposes only the active connection.
 function createConnectionController(deps: ConnectionControllerDeps): ConnectionController;
 ```
 
+<a id="export-createloginoperations"></a>
+
+### `createLoginOperations`
+
+[Source](../../../packages/spellkave-host/src/node/login-profile.ts)
+
+Build login/logout operations with explicit interactive browser and progress ports.
+
+```ts
+function createLoginOperations(ports: OidcLoginPorts): {
+    login: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
+        profile: Type.TString;
+        issuer: Type.TOptional<Type.TString>;
+        client_id: Type.TOptional<Type.TString>;
+        audience: Type.TOptional<Type.TString>;
+        no_browser: Type.TOptional<Type.TBoolean>;
+    }>, {
+        profile: string;
+        signed_in: boolean;
+        expires_at: string;
+        issuer: string;
+        subject: string;
+        identity_source: string;
+    }, "none", unknown, never>;
+    logout: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
+        profile: Type.TString;
+    }>, {
+        profile: string;
+        signed_in: boolean;
+        expires_at: null;
+    }, "none", unknown, never>;
+};
+```
+
 <a id="export-createplayerprofile"></a>
 
 ### `createPlayerProfile`
@@ -2081,6 +2117,28 @@ Where `spawn.ts` redirects a spawned daemon's stdio (herdr's `*-server.log` conv
 
 ```ts
 function logPath(binding: SessionBinding, env?: NodeJS.ProcessEnv): string;
+```
+
+<a id="export-loginprofilestatus"></a>
+
+### `loginProfileStatus`
+
+[Source](../../../packages/spellkave-host/src/node/login-profile.ts)
+
+Local state only; this read never refreshes or contacts the provider.
+
+```ts
+function loginProfileStatus(name: string, env: NodeJS.ProcessEnv): {
+    profile: string;
+    signed_in: boolean;
+    expires_at: null;
+    expired?: undefined;
+} | {
+    profile: string;
+    signed_in: boolean;
+    expires_at: string;
+    expired: boolean;
+};
 ```
 
 <a id="export-openplayerprovisioning"></a>

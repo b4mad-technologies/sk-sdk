@@ -95,6 +95,8 @@ export function resolveConnection(
 			}
 		}
 	}
+	if (profile?.login && ((!overrides.url && !profile.connection.url) || (!overrides.db && !profile.connection.db)))
+		throw new Error(`Profile '${selected.name}' needs connection.url and connection.db before using a world; configure those settings in its profile TOML.`);
 	const [url, urlSource] = pickField(overrides.url, profile?.connection.url, inputs.built_in_url);
 	const [db, dbSource] = pickField(overrides.db, profile?.connection.db, inputs.built_in_db);
 	return {

@@ -1,6 +1,9 @@
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { readOidcCredential } from "./oidc.ts";
 // Node-only I/O bindings for the host-neutral SDK core modules.
 //
-// This is the SINGLE SDK file that imports Node builtins (`node:fs`/`node:os`).
+// This Node-only entry binds filesystem defaults and managed OIDC refresh.
 // The browser-reachable core modules (`credential`, `paths`, `profile`,
 // `resolve`) are pure: they take injected readers and a `home` string, with no
 // top-level `node:*` import. Pulling them through the `@spellkave/world-client` barrel
@@ -104,7 +107,16 @@ export function resolveCliPaths(opts: CliPathsEnv = {}): CliPaths {
 }
 
 export function resolveCredential(ref: CredentialRef, opts: CredentialResolveEnv = {}): string {
-	return resolveCredentialPure(ref, { ...opts, readFile: opts.readFile ?? nodeReadFileUtf8 });
+	return resolveCredentialPure(ref, { ...opts, readFile: opts.readFile ?? nodeReadFileUtf8, resolveManagedFile: opts.resolveManagedFile ?? ((path) => {
+		let record = readOidcCredential(path);
+		if (record.expires_at <= Date.now() + 60_000) {
+			const worker = fileURLToPath(new URL(import.meta.url.endsWith(".js") ? "./oidc-refresh-worker.js" : "./oidc-refresh-worker.ts", import.meta.url));
+			const result = spawnSync(process.execPath, [worker, path], { stdio: "ignore", timeout: 75_000 });
+			if (result.status !== 0) throw new Error("OIDC credential refresh failed; retry or run sk login. A stale credential .lock file may need inspection after a crash.");
+			record = readOidcCredential(path);
+		}
+		return record.access_token;
+	}) });
 }
 
 export function resolveSpacetimeLoginToken(opts: CredentialResolveEnv = {}): string {
@@ -206,3 +218,5 @@ export function writeCurrentContext(paths: CliPaths, name: string, cwd?: string)
 export function listProfileNames(paths: CliPaths): string[] {
 	return listProfileNamesPure(paths, { readdirSync: nodeReaddirSync });
 }
+
+export { persistPrivateFile, writePrivateFileAtomically } from "./private-file.ts";

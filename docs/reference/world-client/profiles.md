@@ -27,6 +27,8 @@ Entry point: `packages/spellkave-world-client/src/core/profiles.ts`
 - [`ProfileIo`](#export-profileio)
 - [`SPACETIME_CONFIG_PATH_ENV`](#export-spacetime_config_path_env)
 - [`SpacetimeConfigTokenResolveEnv`](#export-spacetimeconfigtokenresolveenv)
+- [`WorldIdentity`](#export-worldidentity)
+- [`WorldIdentityError`](#export-worldidentityerror)
 - [`appConfigFile`](#export-appconfigfile)
 - [`checkedPersonaStateDir`](#export-checkedpersonastatedir)
 - [`checkedProfileFile`](#export-checkedprofilefile)
@@ -48,6 +50,7 @@ Entry point: `packages/spellkave-world-client/src/core/profiles.ts`
 - [`resolveSpacetimeClientCredentialToken`](#export-resolvespacetimeclientcredentialtoken)
 - [`resolveSpacetimeConfigPathToken`](#export-resolvespacetimeconfigpathtoken)
 - [`resolveSpacetimeLoginToken`](#export-resolvespacetimelogintoken)
+- [`sameWorldIdentity`](#export-sameworldidentity)
 - [`scopedCurrentContextFile`](#export-scopedcurrentcontextfile)
 - [`scopedLastUsedProfileFile`](#export-scopedlastusedprofilefile)
 - [`serializePersonaProfile`](#export-serializepersonaprofile)
@@ -56,6 +59,7 @@ Entry point: `packages/spellkave-world-client/src/core/profiles.ts`
 - [`validatePersonaContract`](#export-validatepersonacontract)
 - [`validateProfileName`](#export-validateprofilename)
 - [`worktreeScopeKey`](#export-worktreescopekey)
+- [`worldIdentityFromAccessToken`](#export-worldidentityfromaccesstoken)
 
 ## Export declarations
 
@@ -199,6 +203,8 @@ interface CredentialResolveEnv {
     readSpacetimeToken?: () => string | undefined;
     /** Optional home dir override for the default token reader. */
     home?: string;
+    /** Node managed-file resolver; never available implicitly in browser hosts. */
+    resolveManagedFile?: (path: string) => string;
 }
 ```
 
@@ -243,8 +249,8 @@ values do not establish handshake authority.
 
 ```ts
 interface IdentityConfig {
-    role: string;
-    in_world_self: string;
+    role?: string;
+    in_world_self?: string;
     credential?: CredentialRef;
 }
 ```
@@ -300,6 +306,12 @@ interface PersonaProfile {
     connection: ConnectionConfig;
     identity: IdentityConfig;
     defaults: PersonaDefaults;
+    /** Public OIDC client settings, without tokens. */
+    login?: {
+        issuer: string;
+        client_id: string;
+        audience: string;
+    };
 }
 ```
 
@@ -348,6 +360,37 @@ interface SpacetimeConfigTokenResolveEnv {
     readFileBytes?: (path: string) => Uint8Array;
     /** Optional home dir override for the Rust SDK credential-file reader. */
     home?: string;
+}
+```
+
+<a id="export-worldidentity"></a>
+
+### `WorldIdentity`
+
+[Source](../../../packages/spellkave-world-client/src/core/world-identity.ts)
+
+Issuer, subject and the exact preimage hashed by the world.
+
+```ts
+interface WorldIdentity {
+    iss: string;
+    sub: string;
+    /** `${iss}|${sub}` — the BLAKE3 preimage, not the hash. */
+    key: string;
+}
+```
+
+<a id="export-worldidentityerror"></a>
+
+### `WorldIdentityError`
+
+[Source](../../../packages/spellkave-world-client/src/core/world-identity.ts)
+
+A token cannot supply an OIDC world identity preimage.
+
+```ts
+class WorldIdentityError extends Error {
+    constructor(message: string);
 }
 ```
 
@@ -626,6 +669,18 @@ same store written by `spacetime login`), then falls back to legacy bare
 function resolveSpacetimeLoginToken(opts?: CredentialResolveEnv): string;
 ```
 
+<a id="export-sameworldidentity"></a>
+
+### `sameWorldIdentity`
+
+[Source](../../../packages/spellkave-world-client/src/core/world-identity.ts)
+
+True when two tokens hash to the same SpacetimeDB Identity.
+
+```ts
+function sameWorldIdentity(left: string, right: string): boolean;
+```
+
 <a id="export-scopedcurrentcontextfile"></a>
 
 ### `scopedCurrentContextFile`
@@ -691,8 +746,8 @@ function validateCredentialRef(ref: CredentialRef): CredentialValidation;
 
 [Source](../../../packages/spellkave-world-client/src/core/profile.ts)
 
-Cross-field validity for a parsed profile. Mirrors Rust
-`validate_persona_contract`: connection/identity strings must not be empty.
+Cross-field validity for a parsed profile. Legacy personas retain required
+connection/identity fields; OIDC login profiles may be identity-only.
 
 ```ts
 function validatePersonaContract(profile: PersonaProfile): void;
@@ -729,4 +784,16 @@ TypeScript hosts and the Rust CLI remember the same per-worktree pointer.
 
 ```ts
 function worktreeScopeKey(worktreeRoot: string): string;
+```
+
+<a id="export-worldidentityfromaccesstoken"></a>
+
+### `worldIdentityFromAccessToken`
+
+[Source](../../../packages/spellkave-world-client/src/core/world-identity.ts)
+
+Decode identity labels without verifying the token; the world authenticates it.
+
+```ts
+function worldIdentityFromAccessToken(token: string): WorldIdentity;
 ```

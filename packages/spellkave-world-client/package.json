@@ -46,6 +46,10 @@
 		"./testing": {
 			"types": "./src/testing.ts",
 			"default": "./src/testing.ts"
+		},
+		"./oidc": {
+			"types": "./src/core/oidc.ts",
+			"default": "./src/core/oidc.ts"
 		}
 	},
 	"files": [

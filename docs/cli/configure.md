@@ -82,6 +82,101 @@ sk config set --project author.tool-loading on-demand
 
 For a new explicit persona, see [Create personas for an explicit world](create-persona.md).
 
+## Sign in with an OIDC provider
+
+Use a public OAuth client registered with your identity provider. No account API,
+client secret, token exchange or Spellkave login server is involved:
+
+```sh
+sk login --profile hosted --issuer https://your-tenant.authkit.app \
+  --client-id <public-client-id> --audience https://world.spellkave.com
+sk --profile hosted config view
+sk logout --profile hosted
+```
+
+Issuer, client ID and audience come from these flags or the profile's `[login]`
+settings. All three are required on first login; production values are **to be
+confirmed by the owner**, so the CLI supplies none. `https://world.spellkave.com`
+is the proposed world resource, not a verified production setting. The audience
+is sent as RFC 8707 `resource` on authorization, token and refresh requests.
+A rejection fails visibly; sk never retries without the resource. The SDK has
+no cheap world trust-metadata discovery endpoint, so it does not infer a trusted
+issuer or audience from a world.
+
+`--profile` defaults to `default` for login/logout. `--no-browser` prints the
+instructions without launching a browser. Discovery uses
+`<issuer>/.well-known/openid-configuration`. If metadata advertises a device
+endpoint, sk prints the verification URL and user code and polls according to
+RFC 8628. Otherwise it prints an authorization URL and listens on an ephemeral
+`127.0.0.1` port, using state and PKCE S256. Register a native loopback redirect
+with the provider if using that fallback. HTTP is accepted only for
+`127.0.0.1` development providers; other OIDC URLs require HTTPS.
+
+Login creates an identity-only profile with no role or body. On an existing
+profile it preserves the connection, role/body labels and defaults, and updates
+the credential reference and public login settings. A fresh profile has no world
+connection: add `[connection]` `url` and `db` to its TOML before running connected
+commands. Missing world settings produce an error naming `connection.url` and
+`connection.db`. Login itself does not grant authority or provision a seat; use
+the existing persona and world claim flows for those steps.
+
+```toml
+[login]
+issuer = "https://your-tenant.authkit.app"
+client_id = "<public-client-id>"
+audience = "https://world.spellkave.com"
+
+[identity.credential]
+kind = "file"
+path = "/absolute/private/state/personas/hosted/oidc.json"
+```
+
+The profile is `config/profiles/<name>.toml` under `SPELLKAVE_HOME` (or the
+XDG Spellkave configuration directory). Tokens are in the managed private
+`state/personas/<name>/oidc.json` under `SPELLKAVE_HOME` (or the XDG Spellkave
+state directory). The JSON credential contains `format: "spellkave-oidc-v1"`,
+`issuer`, `client_id`, `resource`, `access_token`, `refresh_token` and
+`expires_at` (Unix milliseconds). The managed format is identified by its
+leading format field; it is not a bare bearer-token file. Keep its serialization
+managed by sk. Tokens never go into the profile TOML or command output.
+
+Private files use mode 0600 and new directories 0700. Rotation writes an
+exclusive temporary file, flushes it, then renames it under a per-profile
+credential lock. Login and logout use that same lock. CLI, MCP and Pi Node hosts
+all refresh through the shared credential resolver when at most 60 seconds
+remain. The synchronous resolver uses a bounded private subprocess for network
+refresh; no tokens cross its output streams. A process crash can leave
+`oidc.json.lock`; after confirming no process is using that profile, remove
+that stale lock and retry. A crash after provider rotation but before the
+local write can require signing in again.
+
+Logout removes only the managed OIDC tokens and keeps the profile, connection,
+labels and public client settings. It is local logout; it does not revoke the
+provider's browser session. `sk --profile hosted config view` includes
+`login.signed_in`, `login.expires_at`, and, for stored tokens, `login.expired`,
+without secrets. `signed_in` means tokens are stored, not a world grant.
+
+Commands print text by default. `--format json` emits a result record with
+`kind`, `profile`, `signed_in` and `expires_at`; successful login also includes
+`issuer`, `subject` and `identity_source: "world_handshake"`. Browser instructions
+go to stderr. Issuer and subject are decoded identity labels, not locally
+verified JWT claims. They use the existing `iss|sub` identity helper. The world
+verifies the original access token and supplies the hex BLAKE3 identity during
+a later authenticated handshake.
+
+### WorkOS compatibility checked
+
+The [WorkOS CLI Auth guide](https://workos.com/docs/authkit/cli-auth) documents
+RFC 8628 device authorization for public Connect clients without a client
+secret, and refresh-token rotation. The
+[Connect device endpoint reference](https://workos.com/docs/reference/workos-connect/cli-auth/authorize-device)
+lists `client_id` and `scope`, but does **not** document `resource` there.
+[Connect token claims](https://workos.com/docs/authkit/connect/token-claims)
+describes resource-based audiences for user tokens, including device grants.
+Support for explicitly requesting `resource` on the device endpoint remains an
+assumption to verify with the configured provider. No production sign-in was
+performed; the tests use an offline local fake provider.
+
 ## Select an authenticated world
 
 Connected operations reach the world through `@spellkave/host` with an

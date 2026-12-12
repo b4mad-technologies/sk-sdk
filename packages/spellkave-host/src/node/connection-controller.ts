@@ -287,6 +287,7 @@ export function createConnectionController(deps: ConnectionControllerDeps): Conn
 		}
 		const selected = deps.loadProfile(resolved.profile);
 		const actor = input.actor ?? selected.identity.in_world_self;
+		if (!actor) throw new Error("Profile needs identity.in_world_self before using a player seat.");
 		const token =
 			input.credential === undefined
 				? selected.identity.credential === undefined

@@ -16,3 +16,4 @@
 - [`@spellkave/world-client/world-events`](world-client/world-events.md)
 - [`@spellkave/world-client/place-frame-geo`](world-client/place-frame-geo.md)
 - [`@spellkave/world-client/testing`](world-client/testing.md)
+- [`@spellkave/world-client/oidc`](world-client/oidc.md)

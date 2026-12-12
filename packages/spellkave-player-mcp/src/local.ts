@@ -151,6 +151,8 @@ export function resolveLocalPlayerBinding(
 	const profileName = pickProfileName(options.profileName, root, env);
 	const profilePath = profileFileFor(profileName, root, env);
 	const profile = loadProfileFromDisk(profilePath);
+	if (!profile.connection.url || !profile.connection.db) throw new LocalPlayerMcpUsageError("Profile needs connection.url and connection.db before using a world.");
+	if (!profile.identity.in_world_self) throw new LocalPlayerMcpUsageError("Profile needs identity.in_world_self before using a player seat.");
 	const token =
 		profile.identity.credential === undefined
 			? resolveSpacetimeLoginToken({ env })

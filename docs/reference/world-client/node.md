@@ -16,6 +16,7 @@ Entry point: `packages/spellkave-world-client/src/core/node-io.ts`
 - [`nodeReadFileBytes`](#export-nodereadfilebytes)
 - [`nodeReadFileUtf8`](#export-nodereadfileutf8)
 - [`nodeReaddirSync`](#export-nodereaddirsync)
+- [`persistPrivateFile`](#export-persistprivatefile)
 - [`readCurrentContext`](#export-readcurrentcontext)
 - [`readLastUsedProfile`](#export-readlastusedprofile)
 - [`resolveCliPaths`](#export-resolveclipaths)
@@ -26,6 +27,7 @@ Entry point: `packages/spellkave-world-client/src/core/node-io.ts`
 - [`resolveSpacetimeLoginToken`](#export-resolvespacetimelogintoken)
 - [`writeCurrentContext`](#export-writecurrentcontext)
 - [`writeLastUsedProfile`](#export-writelastusedprofile)
+- [`writePrivateFileAtomically`](#export-writeprivatefileatomically)
 
 ## Export declarations
 
@@ -111,6 +113,18 @@ function nodeReadFileUtf8(path: string): string;
 
 ```ts
 function nodeReaddirSync(path: string): string[];
+```
+
+<a id="export-persistprivatefile"></a>
+
+### `persistPrivateFile`
+
+[Source](../../../packages/spellkave-world-client/src/core/private-file.ts)
+
+Exclusive persistence; returned cleanup refuses to remove a replacement inode.
+
+```ts
+function persistPrivateFile(path: string, text: string): () => void;
 ```
 
 <a id="export-readcurrentcontext"></a>
@@ -222,4 +236,16 @@ which cannot scope a last-used pointer without a worktree root.
 
 ```ts
 function writeLastUsedProfile(paths: CliPaths, name: string): string | undefined;
+```
+
+<a id="export-writeprivatefileatomically"></a>
+
+### `writePrivateFileAtomically`
+
+[Source](../../../packages/spellkave-world-client/src/core/private-file.ts)
+
+Caller serializes writers; the temp is exclusive, private and flushed before rename.
+
+```ts
+function writePrivateFileAtomically(path: string, text: string): void;
 ```

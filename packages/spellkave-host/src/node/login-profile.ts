@@ -1,0 +1,67 @@
+/** Shared Node profile operations. Interactive authorization is supplied by the CLI host. */
+import { existsSync, unlinkSync } from "node:fs";
+import { Type } from "typebox";
+import { defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
+import { checkedPersonaStateDir, checkedProfileFile, serializePersonaProfile, worldIdentityFromAccessToken, type PersonaProfile } from "@spellkave/world-client";
+import { loadProfileFromDisk, resolveCliPaths, writePrivateFileAtomically } from "@spellkave/world-client/node";
+import { authorizeOidc, readOidcCredential, withOidcLock, writeOidcCredential, type OidcLoginPorts } from "@spellkave/world-client/oidc";
+
+/** Stable destinations shared by login, logout, status and credential refresh. */
+export function loginProfilePaths(name: string, env: NodeJS.ProcessEnv) {
+	const paths = resolveCliPaths({ env });
+	return { profile: checkedProfileFile(paths, name), credential: `${checkedPersonaStateDir(paths, name)}/oidc.json` };
+}
+function writeProfile(path: string, profile: PersonaProfile) {
+	writePrivateFileAtomically(path, serializePersonaProfile(profile));
+}
+/** Local state only; this read never refreshes or contacts the provider. */
+export function loginProfileStatus(name: string, env: NodeJS.ProcessEnv) {
+	const paths = loginProfilePaths(name, env);
+	if (!existsSync(paths.profile)) return { profile: name, signed_in: false, expires_at: null };
+	const profile = loadProfileFromDisk(paths.profile);
+	if (!profile.login || profile.identity.credential?.kind !== "file" || profile.identity.credential.path !== paths.credential)
+		return { profile: name, signed_in: false, expires_at: null };
+	if (!existsSync(paths.credential)) return { profile: name, signed_in: false, expires_at: null };
+	const record = readOidcCredential(paths.credential);
+	return { profile: name, signed_in: true, expires_at: new Date(record.expires_at).toISOString(), expired: record.expires_at <= Date.now() };
+}
+/** Build login/logout operations with explicit interactive browser and progress ports. */
+export function createLoginOperations(ports: OidcLoginPorts) {
+	return {
+		login: defineOperation({ name: "login", description: "Sign in to a profile with a public OIDC client", world: "none",
+			parameters: Type.Object({ profile: Type.String({ minLength: 1 }), issuer: Type.Optional(Type.String({ minLength: 1 })), client_id: Type.Optional(Type.String({ minLength: 1 })), audience: Type.Optional(Type.String({ minLength: 1 })), no_browser: Type.Optional(Type.Boolean()) }, { additionalProperties: false }),
+			async run(params, { host }) {
+				try {
+					const paths = loginProfilePaths(params.profile, host.env);
+					return await withOidcLock(paths.credential, async () => {
+						const existing = existsSync(paths.profile) ? loadProfileFromDisk(paths.profile) : undefined;
+						const issuer = params.issuer ?? existing?.login?.issuer, client_id = params.client_id ?? existing?.login?.client_id, resource = params.audience ?? existing?.login?.audience;
+						if (!issuer || !client_id || !resource) throw new OperationError("configuration", "sk login requires --issuer, --client-id and --audience (or the profile's [login] issuer, client_id and audience). Production values await owner confirmation.");
+						const record = await authorizeOidc({ issuer, client_id, resource }, { ...ports, ...(params.no_browser ? { openBrowser: undefined } : {}) });
+						writeOidcCredential(paths.credential, record);
+						const profile: PersonaProfile = { connection: existing?.connection ?? { url: "", db: "" }, identity: { ...existing?.identity, credential: { kind: "file", path: paths.credential } }, defaults: existing?.defaults ?? {}, login: { issuer, client_id, audience: resource } };
+						try { writeProfile(paths.profile, profile); }
+						catch { throw new OperationError("filesystem", "Tokens saved privately, but profile writing failed. Retry sk login to finish configuration."); }
+						const identity = worldIdentityFromAccessToken(record.access_token);
+						return { kind: "ok" as const, value: { profile: params.profile, signed_in: true, expires_at: new Date(record.expires_at).toISOString(), issuer: identity.iss, subject: identity.sub, identity_source: "world_handshake" } };
+					});
+				} catch (error) {
+					if (error instanceof OperationError) throw error;
+					// Network errors are already redacted; filesystem errors never leave this boundary.
+					const message = error instanceof Error && !('code' in error && typeof error.code === "string" && error.code.startsWith("E")) ? error.message : "Cannot update the private login profile.";
+					throw new OperationError("configuration", message);
+				}
+			},
+		}),
+		logout: defineOperation({ name: "logout", description: "Delete a profile's stored OIDC tokens", world: "none",
+			parameters: Type.Object({ profile: Type.String({ minLength: 1 }) }, { additionalProperties: false }),
+			async run({ profile }, { host }) {
+				try {
+					const paths = loginProfilePaths(profile, host.env);
+					await withOidcLock(paths.credential, async () => { if (existsSync(paths.credential)) unlinkSync(paths.credential); });
+					return { kind: "ok" as const, value: { profile, signed_in: false, expires_at: null } };
+				} catch { throw new OperationError("filesystem", "Cannot delete private login tokens; profile kept."); }
+			},
+		}),
+	};
+}

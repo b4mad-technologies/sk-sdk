@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { checkedProfileFile, loadProfileFromDisk, readCurrentContext, resolveCredential, resolveSpacetimeLoginToken, type CredentialRef } from "@spellkave/world-client";
-import { currentWorktreeRoot, resolveCliPaths } from "@spellkave/world-client/node";
+import { checkedProfileFile, loadProfileFromDisk, readCurrentContext, resolveSpacetimeLoginToken, type CredentialRef } from "@spellkave/world-client";
+import { currentWorktreeRoot, resolveCliPaths, resolveCredential } from "@spellkave/world-client/node";
 import { OperationError, type OperationHost } from "@spellkave/tool-contracts/operation";
 
 /** A source-category diagnostic constructed without credential values or raw reader errors. */
@@ -48,6 +48,7 @@ export function playerOperatorProfile(name: string, host: OperationHost, require
 			: readFailure === "unreadable" ? "profile file unreadable" : "invalid profile file";
 		throw new OperationError("configuration", `Cannot load operator profile '${name}': ${reason}.`);
 	}
+	if (!profile.connection.url || !profile.connection.db) throw new OperationError("configuration", "Profile needs connection.url and connection.db before using a world.");
 	if (requireAuthor && profile.identity.role !== "author")
 		throw new OperationError("configuration", "Selected context must be an AUTHOR profile; pass --operator-profile to choose another.");
 	return { url: profile.connection.url, db: profile.connection.db, resolveOperatorCredential: () => {

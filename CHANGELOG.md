@@ -4,6 +4,19 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Add CLI `sk login` / `sk logout` for public OIDC clients, preferring device
+  authorization with a loopback PKCE fallback. Profiles may contain identity
+  without a role, body or world connection; connected commands require explicit
+  world settings. Issuer, client ID and audience require flags/profile settings.
+- Store login tokens privately and refresh through the shared Node credential
+  resolver used by CLI, MCP and Pi, with serialized refresh-token rotation.
+- New login/logout JSON records expose signed-in state and expiry, never tokens;
+  login reports issuer/subject and `identity_source: "world_handshake"`.
+  Profile `config view` adds `login` state/expiry fields. Existing profiles and
+  credential kinds remain supported. Text remains the CLI default.
+
 ## 0.3.0 — 2026-12-12
 
 ### Breaking: sk prints text by default
