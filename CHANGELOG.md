@@ -4,6 +4,12 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Text output leads with a one-line refusal or error before tables and details,
+  and repeats it on stderr. Long tables use compact overviews; JSON, JSONL,
+  TOON and exit codes are unchanged (existing profiles still exit 2).
+
 ## 0.3.0 — 2026-12-12
 
 ### Breaking: sk prints text by default

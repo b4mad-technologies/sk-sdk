@@ -77,6 +77,7 @@ export async function projectOperationCli<V, Code extends string, Context extend
 	try {
 		const outcome = await result;
 		if (!outcome || typeof outcome !== "object" || !(outcome.kind === "ok" || outcome.kind === "rejected")) throw new OperationError("configuration", `Operation '${operation.name}' must return an ok or rejected outcome, not a status code.`);
+		if (outcome.kind === "rejected") ctx.out.rejected?.(outcome.code, outcome.message);
 		if (options.render) await options.render(outcome, ctx);
 		else ctx.out.record({ kind: "operation_result", operation: operation.name, outcome });
 		if (outcome.kind === "rejected") return EXIT_IN_WORLD;

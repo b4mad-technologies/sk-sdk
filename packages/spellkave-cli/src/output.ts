@@ -151,11 +151,13 @@ function escapeTableCell(value: unknown): string {
 }
 
 function table(headers: string[], rows: unknown[][]): string {
-	return [
+	const lines = [
 		`| ${headers.map(escapeTableCell).join(" | ")} |`,
 		`| ${headers.map(() => "---").join(" | ")} |`,
-		...rows.map((row) => `| ${row.map(escapeTableCell).join(" | ")} |`),
-	].join("\n");
+		...rows.slice(0, 20).map((row) => `| ${row.map(escapeTableCell).join(" | ")} |`),
+	];
+	if (rows.length > 20) lines.push("", `_Overview shortened; ${rows.length - 20} more rows. Use \`--format json\` for the complete record._`);
+	return lines.join("\n");
 }
 
 function heading(level: number, label: string): string {
@@ -615,9 +617,21 @@ export function withoutDuplicateText(record: StructuredRecord): StructuredRecord
 	return copy;
 }
 
+/** Summaries are plain, complete lines: no Markdown, terminal wrapping or embedded newlines. */
+function failureSummary(record: StructuredRecord): string | undefined {
+	const outcome = isObject(record.outcome) ? record.outcome : record;
+	const details = isObject(outcome.details) ? outcome.details : outcome;
+	const failed = outcome.kind === "error" || outcome.kind === "rejected" || outcome.ok === false || details.ok === false;
+	if (!failed) return undefined;
+	const error = isObject(details.error) ? details.error : details;
+	const code = error.code ?? outcome.code;
+	const message = error.message ?? error.reason ?? error.detail ?? outcome.message ?? (typeof details.error === "string" ? details.error : undefined) ?? record.text ?? "The request failed.";
+	return `${outcome.kind === "error" ? "Error" : "Refused"}: ${typeof code === "string" ? `${code}: ` : ""}${String(message)}`.replace(/[\r\n\t]+/g, " ");
+}
+
 export function renderHumanRecord(
 	record: StructuredRecord,
-	options: { width: number; color?: boolean },
+	options: { width: number; color?: boolean; failureReported?: boolean },
 ): string[] {
 	// Keep shell follow-ups on complete lines, even in narrow terminals and pipes.
 	const commands = Object.entries(record).filter(([key, value]) =>
@@ -639,7 +653,10 @@ export function renderHumanRecord(
 	// pi-tui >= 1.x closes wrapped table cells with an SGR reset even for a
 	// plain theme; colourless output must stay free of escape sequences.
 	const rendered = color ? lines : lines.map((line) => line.replace(SGR_SEQUENCE, ""));
-	return [...rendered, ...commands.flatMap(([key, values]) => ["", `${humanizeKey(key)}:`, ...(values as string[])])];
+	const summary = options.failureReported ? undefined : failureSummary(record);
+	// Standard error records need only the summary, never a second wrapped copy.
+	const body = record.kind === "error" ? [] : rendered;
+	return [...(summary ? [summary, ...(body.length ? [""] : [])] : []), ...body, ...commands.flatMap(([key, values]) => ["", `${humanizeKey(key)}:`, ...(values as string[])])];
 }
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: matches terminal SGR escapes by design.
@@ -683,12 +700,22 @@ export function createRecordIo(
 ): RecordIo {
 	const format = resolveOutputFormat(requested, io.stdoutIsTTY === true);
 	let wroteHumanRecord = false;
+	let failureReported = false;
 	let wroteToonRecord = false;
 	return {
 		format,
 		stdoutIsTTY: io.stdoutIsTTY === true,
 		withFormat: (newFormat: OutputFormat) => createRecordIo(io, newFormat),
 		err: (line) => io.err(line),
+		rejected: (code, message) => {
+			if (format !== "human") return;
+			const summary = failureSummary({ kind: "rejected", code, message })!;
+			if (wroteHumanRecord) io.out("");
+			io.out(summary);
+			io.err(summary);
+			failureReported = true;
+			wroteHumanRecord = true;
+		},
 		hint: (line) => {
 			if (format !== "human") return;
 			if (wroteHumanRecord) io.out("");
@@ -727,7 +754,11 @@ export function createRecordIo(
 				return;
 			}
 			if (wroteHumanRecord) io.out("");
+			const suppressSummary = failureReported && value.kind !== "error";
+			const summary = suppressSummary ? undefined : failureSummary(value);
+			if (summary) io.err(summary);
 			const lines = renderHumanRecord(value, {
+				failureReported: suppressSummary,
 				width: io.stdoutColumns ?? 100,
 				color: io.stdoutIsTTY === true && process.env[cliEnvironment.noColor.name] === undefined,
 			});
