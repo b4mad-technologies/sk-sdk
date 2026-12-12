@@ -1,5 +1,5 @@
 import { projectOperationCli } from "@spellkave/cli-plugin";
-import { OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError } from "@spellkave/tool-contracts/operation";
+import { isOperationError, isToolArgumentValidationError, OperationError, ToolCapabilityUnavailableError } from "@spellkave/tool-contracts/operation";
 import { UsageError } from "./args.ts";
 import type { RecordIo } from "./output.ts";
 
@@ -9,17 +9,17 @@ export class CliUsageError extends UsageError {
 }
 /** Normalize dispatch/parsing faults into the same typed boundary used by native operations. */
 export function projectCliFailure(out: RecordIo, error: unknown) {
-	const typed = error instanceof OperationError || error instanceof ToolArgumentValidationError || error instanceof ToolCapabilityUnavailableError
+	const typed = isOperationError(error) || isToolArgumentValidationError(error) || error instanceof ToolCapabilityUnavailableError
 		? error : new OperationError(error instanceof UsageError ? "configuration" : "connection", error instanceof Error ? error.message : String(error), { cause: error });
 	return projectOperationCli({ name: "cli" }, { out }, Promise.reject(typed), {
 		renderError(error) {
-			if (error instanceof ToolArgumentValidationError) {
+			if (isToolArgumentValidationError(error)) {
 				out.record({ kind: "error", scope: "usage", tool: error.toolName, message: `invalid parameters: ${error.issues.map(issue => `${issue.path || "/"} ${issue.message}`).join("; ")}` });
 				return;
 			}
-			const usage = error instanceof OperationError && error.reason === "configuration";
+			const usage = isOperationError(error) && error.reason === "configuration";
 			out.record({ kind: "error", scope: usage ? "usage" : "infra",
-				...(error instanceof OperationError && error.cause instanceof CliUsageError && error.cause.toolName ? { tool: error.cause.toolName } : {}), message: error.message });
+				...(isOperationError(error) && error.cause instanceof CliUsageError && error.cause.toolName ? { tool: error.cause.toolName } : {}), message: error.message });
 		},
 	});
 }

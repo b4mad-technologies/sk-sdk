@@ -3,7 +3,7 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { previewRestore, restoreGrants, type AuthorToolContext, type GrantArtifact } from "@spellkave/author-tools";
 import type { Response } from "@spellkave/host/node";
 import { HOST_CODES, type HostCode } from "@spellkave/world-model";
-import { defineOperation, OperationError, type Operation, type OperationContext, type OperationOutcome } from "@spellkave/tool-contracts/operation";
+import { isOperationError, defineOperation, OperationError, type Operation, type OperationContext, type OperationOutcome } from "@spellkave/tool-contracts/operation";
 import { isRosterToolResult, projectRosterResponse, type RosterOperationCode } from "@spellkave/tool-contracts/runtime";
 
 type Result = AgentToolResult<unknown>;
@@ -22,7 +22,7 @@ export function playerRequestOperation(definition: { name: string; description: 
 			const invocation = world.client;
 			let response: Response<Result>;
 			try { response = invocation.response = await invocation.attachment.invoke(definition.name, params, signal); }
-			catch (error) { throw error instanceof OperationError ? error : new OperationError("connection", error instanceof Error ? error.message : String(error), { cause: error }); }
+			catch (error) { throw isOperationError(error) ? error : new OperationError("connection", error instanceof Error ? error.message : String(error), { cause: error }); }
 			if (response.ok && !isRosterToolResult(response.result)) throw new OperationError("connection", "The PLAYER session daemon returned a malformed tool result.");
 			return projectRosterResponse(response);
 		},

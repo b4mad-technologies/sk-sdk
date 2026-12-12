@@ -1,6 +1,6 @@
 import { Type, type Static, type TSchema } from "typebox";
 import { Check } from "typebox/value";
-import { defineOperation, OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
+import { isOperationError, defineOperation, OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
 
 export const sites = [
 	{ id: "sdk", public: true }, { id: "content", public: true },
@@ -111,7 +111,7 @@ export function createPagesOperations(io: PagesIO) {
 			corpus = data;
 		} catch (error) {
 			if (ctx.signal.aborted) throw new OperationError("aborted", "Pages request aborted.");
-			if (error instanceof OperationError) throw error;
+			if (isOperationError(error)) throw error;
 			return fail("invalid_corpus", `Pages site ${id}: invalid corpus JSON.`);
 		}
 		const paths = new Set<string>();

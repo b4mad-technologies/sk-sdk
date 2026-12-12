@@ -1,7 +1,7 @@
 import type { Static, TSchema } from "typebox";
 import { Check } from "typebox/value";
 import {
-	OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError, toolArgumentIssues,
+	isOperationError, isToolArgumentValidationError, OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError, toolArgumentIssues,
 	type Operation, type OperationContext, type OperationOutcome, type OperationWorld, type OperationWorldNeed,
 } from "@spellkave/tool-contracts/operation";
 import {
@@ -84,18 +84,18 @@ export async function projectOperationCli<V, Code extends string, Context extend
 		if (outcome.kind === "rejected") return EXIT_IN_WORLD;
 		return options.failOnFindings && outcome.findings?.length ? EXIT_LINT : EXIT_OK;
 	} catch (error) {
-		if (!(error instanceof ToolArgumentValidationError || error instanceof ToolCapabilityUnavailableError || error instanceof OperationError)) throw error;
-		const usage = error instanceof ToolArgumentValidationError ||
-			(error instanceof OperationError && error.reason === "configuration");
+		if (!(isToolArgumentValidationError(error) || error instanceof ToolCapabilityUnavailableError || isOperationError(error))) throw error;
+		const usage = isToolArgumentValidationError(error) ||
+			(isOperationError(error) && error.reason === "configuration");
 		const scope: "usage" | "infra" = usage ? "usage" : "infra";
-		const issues = error instanceof ToolArgumentValidationError ? error.issues : undefined;
+		const issues = isToolArgumentValidationError(error) ? error.issues : undefined;
 		const message = issues?.length
 			? `${error.message} ${issues.map(issue => `${issue.path || "/"} ${issue.message}`).join("; ")}`
 			: error.message;
 		const record = {
 			kind: "error", scope, command: operation.name, message,
 			...(issues === undefined ? {} : { issues }),
-			...(error instanceof OperationError ? { reason: error.reason } : {}),
+			...(isOperationError(error) ? { reason: error.reason } : {}),
 			...(error instanceof ToolCapabilityUnavailableError ? { code: error.code, capability: error.capability } : {}),
 		};
 		// Usage and infrastructure exceptions share exit 1 in the existing ladder.

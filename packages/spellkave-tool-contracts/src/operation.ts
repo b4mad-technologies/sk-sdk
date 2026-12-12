@@ -2,7 +2,7 @@ import type { Static, TSchema } from "typebox";
 import { Check } from "typebox/value";
 import { OperationError, ToolArgumentValidationError, toolArgumentIssues } from "./operation-errors.ts";
 
-export { OperationError, ToolArgumentValidationError, toolArgumentIssues } from "./operation-errors.ts";
+export { isOperationError, isToolArgumentValidationError, OperationError, ToolArgumentValidationError, toolArgumentIssues } from "./operation-errors.ts";
 import { ToolCapabilityUnavailableError } from "./capability-error.ts";
 export { ToolCapabilityUnavailableError } from "./capability-error.ts";
 

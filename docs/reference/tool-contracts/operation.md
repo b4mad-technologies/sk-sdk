@@ -25,6 +25,8 @@ Entry point: `packages/spellkave-tool-contracts/src/operation.ts`
 - [`ToolArgumentValidationError`](#export-toolargumentvalidationerror)
 - [`ToolCapabilityUnavailableError`](#export-toolcapabilityunavailableerror)
 - [`defineOperation`](#export-defineoperation)
+- [`isOperationError`](#export-isoperationerror)
+- [`isToolArgumentValidationError`](#export-istoolargumentvalidationerror)
 - [`requireInteractive`](#export-requireinteractive)
 - [`toolArgumentIssues`](#export-toolargumentissues)
 
@@ -136,12 +138,14 @@ interface OperationContextBase {
 
 [Source](../../../packages/spellkave-tool-contracts/src/operation-errors.ts)
 
-Infrastructure/configuration failures are thrown, never world rejections.
+Infrastructure/configuration failures are thrown, never world rejections. Test with isOperationError.
 
 ```ts
 class OperationError extends Error {
     readonly name = "OperationError";
     readonly reason: "configuration" | "connection" | "filesystem" | "process" | "aborted";
+    /** The base class recognizes package copies; subclasses retain prototype semantics. */
+    static [Symbol.hasInstance](value: unknown): boolean;
     constructor(reason: OperationError["reason"], message: string, options?: ErrorOptions);
 }
 ```
@@ -318,12 +322,14 @@ type OperationWorldNeed = "none" | "per-call" | "session";
 
 [Source](../../../packages/spellkave-tool-contracts/src/operation-errors.ts)
 
-Raised before an execution body receives invalid TypeBox arguments.
+Raised before an execution body receives invalid TypeBox arguments. Test with isToolArgumentValidationError.
 
 ```ts
 class ToolArgumentValidationError extends Error {
     readonly toolName: string;
     readonly issues: readonly ToolArgumentIssue[];
+    /** The base class recognizes package copies; subclasses retain prototype semantics. */
+    static [Symbol.hasInstance](value: unknown): boolean;
     constructor(toolName: string, issues: readonly ToolArgumentIssue[]);
 }
 ```
@@ -358,6 +364,32 @@ Infer parameters/rejections; validate arguments, cancellation, world grants and 
 function defineOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown, const Code extends string = never>(operation: Omit<Operation<P, V, W, Client, NoInfer<Code>>, "rejections"> & {
     readonly rejections?: readonly Code[];
 }): Operation<P, V, W, Client, Code>;
+```
+
+<a id="export-isoperationerror"></a>
+
+### `isOperationError`
+
+[Source](../../../packages/spellkave-tool-contracts/src/operation-errors.ts)
+
+The plugin guard for operation failures, including errors from another package copy.
+Requires the global brand and the Error fields and closed reason promised by OperationError.
+Brands identify SDK errors; they are not a trust or serialization boundary.
+
+```ts
+function isOperationError(value: unknown): value is OperationError;
+```
+
+<a id="export-istoolargumentvalidationerror"></a>
+
+### `isToolArgumentValidationError`
+
+[Source](../../../packages/spellkave-tool-contracts/src/operation-errors.ts)
+
+The plugin guard for branded argument failures across package copies, including issue fields.
+
+```ts
+function isToolArgumentValidationError(value: unknown): value is ToolArgumentValidationError;
 ```
 
 <a id="export-requireinteractive"></a>

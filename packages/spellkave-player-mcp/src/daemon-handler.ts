@@ -1,5 +1,5 @@
 import { isRosterToolResult, projectRosterResult, type RosterToolResult } from "@spellkave/tool-contracts/runtime";
-import { OperationError } from "@spellkave/tool-contracts/operation";
+import { isOperationError } from "@spellkave/tool-contracts/operation";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { WorldActorCausalContext } from "@spellkave/agent-observability";
 import type { Response, SessionDaemonStatus, SessionNotice } from "@spellkave/host/node";
@@ -324,7 +324,7 @@ export function createSessionToolHandler(
 		let rejected: boolean;
 		try { rejected = projectRosterResult(response.result).kind === "rejected"; }
 		catch (error) {
-			if (!(error instanceof OperationError)) throw error;
+			if (!isOperationError(error)) throw error;
 			// Typed native usage failures remain errors while retaining the complete result.
 			rejected = true;
 		}
