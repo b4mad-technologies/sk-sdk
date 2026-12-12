@@ -246,7 +246,8 @@ async function loopback(settings: OidcSettings, metadata: Discovery, ports: Oidc
 	const server = createServer((req, res) => {
 		const u = new URL(req.url ?? "/", "http://127.0.0.1");
 		res.setHeader("Content-Type", "text/plain"); res.setHeader("Cache-Control", "no-store");
-		if (req.method !== "GET" || u.pathname !== "/callback" || u.searchParams.get("state") !== state) { res.writeHead(400).end("Invalid callback."); return; }
+		if (u.pathname !== "/") { res.writeHead(404).end("Not found."); return; }
+		if (req.method !== "GET" || u.searchParams.get("state") !== state) { res.writeHead(400).end("Invalid callback."); return; }
 		if (u.searchParams.has("error")) { res.end("Sign-in refused. Return to the terminal."); fail(new Error("Browser authorization refused.")); return; }
 		const code = u.searchParams.get("code");
 		if (!code) { res.writeHead(400).end("Missing authorization code."); return; }
@@ -260,7 +261,7 @@ async function loopback(settings: OidcSettings, metadata: Discovery, ports: Oidc
 	try {
 		const address = server.address();
 		if (!address || typeof address === "string") throw new Error("Cannot open loopback callback.");
-		const redirect_uri = `http://127.0.0.1:${address.port}/callback`, url = new URL(metadata.authorization_endpoint!);
+		const redirect_uri = `http://127.0.0.1:${address.port}/`, url = new URL(metadata.authorization_endpoint!);
 		for (const [k,v] of Object.entries({ response_type: "code", client_id: settings.client_id, redirect_uri, scope: "openid profile email offline_access", resource: settings.resource, state, code_challenge_method: "S256", code_challenge: createHash("sha256").update(verifier).digest("base64url") })) url.searchParams.set(k,v);
 		ports.notice({ verification_uri: url.href }); ports.openBrowser?.(url.href);
 		const code = await callback;

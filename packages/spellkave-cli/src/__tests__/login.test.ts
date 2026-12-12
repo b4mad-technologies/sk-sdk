@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -12,10 +12,10 @@ import { resolveCredentialAsync, loadProfileFromDisk } from "@spellkave/world-cl
 import { runCli } from "../cli.ts";
 
 const cleanups: (() => void | Promise<void>)[] = [];
-afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
+afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); vi.restoreAllMocks(); });
 async function provider(options: { loopback?: boolean; errors?: string[]; rejectResource?: boolean; pending?: boolean; audience?: () => string } = {}) {
 	let issuer = "", rotated = 0, polls = 0, pkce = false;
-	let challenge = "";
+	let challenge = "", redirectUri = "";
 	let pollStarted!: () => void; const polled = new Promise<void>(resolve => { pollStarted = resolve; });
 	const forms: URLSearchParams[] = [];
 	const token = (expiry = Math.floor(Date.now()/1000) + 600, sub = "person") => `e30.${Buffer.from(JSON.stringify({ iss: issuer, sub, aud: options.audience?.() ?? "https://world.example", exp: expiry })).toString("base64url")}.signature`;
@@ -26,13 +26,23 @@ async function provider(options: { loopback?: boolean; errors?: string[]; reject
 		if (u.pathname === "/authorize") {
 			challenge = u.searchParams.get("code_challenge")!;
 			expect(u.searchParams.get("resource")).toBe("https://world.example");
-			const redirect = new URL(u.searchParams.get("redirect_uri")!);
-			expect(redirect.hostname).toBe("127.0.0.1");
+			redirectUri = u.searchParams.get("redirect_uri")!;
+			expect(redirectUri).toMatch(/^http:\/\/127\.0\.0\.1:[1-9]\d*\/$/);
+			expect(u.searchParams.get("scope")).toBe("openid profile email offline_access");
+			expect(u.searchParams.get("code_challenge_method")).toBe("S256");
+			const redirect = new URL(redirectUri);
+			// Non-callback paths, even with valid state and code, must leave login pending.
+			for (const path of ["/callback", "/favicon.ico", "/other"]) {
+				const stray = new URL(redirect); stray.pathname = path;
+				stray.searchParams.set("state", u.searchParams.get("state")!); stray.searchParams.set("code", "stray-code");
+				expect((await fetch(stray)).status).toBe(404);
+			}
 			// A stray request must not consume the callback.
 			const bad = new URL(redirect); bad.searchParams.set("state", "wrong");
 			expect((await fetch(bad)).status).toBe(400);
 			redirect.searchParams.set("code", "private-code"); redirect.searchParams.set("state", u.searchParams.get("state")!);
-			await fetch(redirect); return void res.end('{}');
+			expect((await fetch(redirect, { method: "POST" })).status).toBe(400);
+			expect((await fetch(redirect)).status).toBe(200); return void res.end('{}');
 		}
 		let raw = ""; for await (const chunk of req) raw += chunk;
 		const form = new URLSearchParams(raw); forms.push(form);
@@ -42,6 +52,8 @@ async function provider(options: { loopback?: boolean; errors?: string[]; reject
 			if (form.get("refresh_token") !== `private-refresh-${rotated}`) { res.statusCode=400; return void res.end('{"error":"invalid_grant"}'); }
 			await new Promise(r=>setTimeout(r,100)); rotated++;
 		} else if (form.get("grant_type") === "authorization_code") {
+			expect(form.get("redirect_uri")).toBe(redirectUri);
+			expect(form.get("code")).toBe("private-code");
 			pkce = createHash("sha256").update(form.get("code_verifier")!).digest("base64url") === challenge;
 			if (!pkce) { res.statusCode=400; return void res.end('{"error":"invalid_grant"}'); }
 		} else {
@@ -70,6 +82,56 @@ function child(script: string, args: string[]) {
 }
 
 describe("OIDC login",()=>{
+	it.each(["defaults", "hosted issuer flag", "profile", "issuer flag over profile", "flags override profile"])("resolves %s without contacting an identity provider", async mode => {
+		const hosted = { issuer: "https://faithful-century-17.authkit.app", client_id: "client_01M9NBEWJH5S2K199EMY2NFKMP", resource: "https://world.spellkave.com" };
+		const configured = { issuer: "https://identity.example.com", client_id: "configured-client", resource: "https://world.example.com" };
+		const explicit = { issuer: "https://override.example.com", client_id: "override-client", resource: "https://override-world.example.com" };
+		const expected = mode === "defaults" ? hosted : mode === "hosted issuer flag" ? hosted : mode === "profile" ? configured : mode === "issuer flag over profile" ? { ...configured, issuer: explicit.issuer } : explicit;
+		const root = scratch();
+		if (mode === "profile" || mode === "issuer flag over profile" || mode === "flags override profile") {
+			mkdirSync(join(root, "config/profiles"), { recursive: true });
+			writeFileSync(join(root, "config/profiles/default.toml"), serializePersonaProfile({ connection: { url: "", db: "" }, identity: {}, defaults: {}, login: { issuer: configured.issuer, client_id: configured.client_id, audience: configured.resource } }));
+		}
+		// Replace every fetch: no request can reach the hosted service or another external host.
+		const requests: { url: string; form: URLSearchParams }[] = [];
+		vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+			const url = String(input), form = new URLSearchParams(String(init?.body ?? ""));
+			requests.push({ url, form });
+			if (url === `${expected.issuer}/.well-known/openid-configuration`) return Response.json({ issuer: expected.issuer, token_endpoint: `${expected.issuer}/token`, device_authorization_endpoint: `${expected.issuer}/device` });
+			if (url === `${expected.issuer}/device`) return Response.json({ device_code: "private-device", user_code: "CODE", verification_uri: `${expected.issuer}/verify`, expires_in: 300, interval: 0.001 });
+			if (url === `${expected.issuer}/token`) return Response.json({ access_token: `e30.${Buffer.from(JSON.stringify({ iss: expected.issuer, sub: "person", aud: expected.resource, exp: Math.floor(Date.now()/1000) + 600 })).toString("base64url")}.signature`, refresh_token: "private-refresh" });
+			throw new Error("Unexpected request in offline login test");
+		});
+		const flags = mode === "hosted issuer flag" ? ["--issuer", hosted.issuer] : mode === "issuer flag over profile" ? ["--issuer", explicit.issuer] : mode === "flags override profile" ? ["--issuer", explicit.issuer, "--client-id", explicit.client_id, "--audience", explicit.resource] : [];
+		const result = await cli(root, ["login", "--no-browser", "--format", "json", ...flags]);
+		expect(result.code, result.out + result.err).toBe(0);
+		expect(requests.map(r => r.url)).toEqual([`${expected.issuer}/.well-known/openid-configuration`, `${expected.issuer}/device`, `${expected.issuer}/token`]);
+		for (const { form } of requests.slice(1)) {
+			expect(form.get("client_id")).toBe(expected.client_id);
+			expect(form.get("resource")).toBe(expected.resource);
+		}
+		expect(requests[1]!.form.get("scope")).toBe("openid profile email offline_access");
+		expect(loadProfileFromDisk(join(root, "config/profiles/default.toml")).login).toEqual({ issuer: expected.issuer, client_id: expected.client_id, audience: expected.resource });
+	});
+
+	it.each([
+		["https://identity.example.com", []],
+		["https://identity.example.com", ["--client-id", "custom-client"]],
+		["https://identity.example.com", ["--audience", "https://world.example.com"]],
+		["https://faithful-century-17.authkit.app/", []],
+	] as const)("refuses incomplete settings for %s with flags %j before any request", async (issuer, flags) => {
+		const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Unexpected network request"));
+		const root = scratch();
+		const result = await cli(root, ["login", "--issuer", issuer, ...flags, "--no-browser", "--format", "json"]);
+		expect(result.code).toBe(1);
+		expect(JSON.parse(result.out)).toMatchObject({ scope: "usage", reason: "configuration" });
+		expect(result.out + result.err).toContain("--client-id");
+		expect(result.out + result.err).toContain("--audience");
+		expect(fetch).not.toHaveBeenCalled();
+		expect(existsSync(join(root, "config/profiles/default.toml"))).toBe(false);
+		expect(existsSync(join(root, "state/personas/default/oidc.json"))).toBe(false);
+	});
+
 	it("device login writes only private tokens, exposes safe JSON, preserves a roleless profile and logs out",async()=>{
 		const p=await provider(),root=scratch();
 		const result=await cli(root,["login","--profile","new","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser","--format","json"]);
@@ -170,8 +232,7 @@ describe("OIDC login",()=>{
 		for(const r of results){expect(r.code,r.err).toBe(0);expect(r.out).toBe("resolved\n");expect(r.err).not.toContain("private-refresh");}
 		expect(p.rotations()).toBe(1);expect(readOidcCredential(path).refresh_token).toBe("private-refresh-1");expect(statSync(path).mode&0o777).toBe(0o600);
 	});
-	it("requires explicit provider settings and prints text by default",async()=>{
-		const missing=await cli(scratch(),["login","--no-browser"]);expect(missing.code).not.toBe(0);expect(missing.out+missing.err).toContain("--client-id");
+	it("prints text by default",async()=>{
 		const p=await provider();const result=await cli(scratch(),["login","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);
 		expect(result.code).toBe(0);expect(()=>JSON.parse(result.out)).toThrow();expect(result.out).toContain("person");
 	});

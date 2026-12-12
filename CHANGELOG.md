@@ -6,6 +6,11 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- `sk login` works without flags against the hosted service. Explicit flags and
+  profile `[login]` settings override the hosted defaults. Other issuers require
+  their own client ID and audience in flags or profile settings. Browser PKCE
+  callbacks use the loopback root `/`; other paths return 404 without ending sign-in.
+
 - `@spellkave/docs-theme` ships one-line sidebar entries with ellipsis and full
   titles on hover. Pass the sidebar to `docsConfig`; labels are escaped as plain
   text, including quotes, angle brackets and ampersands.
