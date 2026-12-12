@@ -117,12 +117,19 @@ describe("spellkave_docs — dual-shape doc orientation, bound through the AUTHO
 		const result = await tool.execute("id", {});
 
 		expect((result.details as { shape: string }).shape).toBe("index");
-		const ids = (result.details as { ids: string[] }).ids;
-		expect(ids.length).toBeGreaterThan(0);
+		const details = result.details as { ids: string[]; index_form: string; groups?: string[] };
 		const text = textOf(result);
-		const references = text.split("\n").find((line) => line.startsWith("Reference (doc_paths"))?.split(": ")[1]?.split(", ").map(entry => entry.split(" | ")[0]) ?? [];
-		expect(ids.every((id) => text.includes(`\n${id} | `) || references.includes(id))).toBe(true);
-		expect(text).toContain("privileges | unverified");
+		expect(["full", "short", "titles", "ids", "groups", "count"]).toContain(details.index_form);
+		if (details.index_form === "groups" || details.index_form === "count") {
+			expect(details.ids).toEqual([]);
+			for (const group of details.groups ?? []) expect(text).toContain(group);
+		} else {
+			expect(details.ids.length).toBeGreaterThan(0);
+			for (const id of details.ids) expect(text).toContain(id);
+		}
+		// Check the quality word in a bounded selection, independent of the full index form.
+		const labelled = await tool.execute("quality", { doc_paths: ["privileges"] });
+		expect(textOf(labelled)).toContain(" | unverified");
 	});
 
 	it("with a query, returns ranked hit lines with the page summary (shape: 'hits')", async () => {

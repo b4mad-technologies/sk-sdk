@@ -4,6 +4,11 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Docs serve all front-mattered client guides, references, changelog and topics
+  from the pinned bindings package, with searchable path ids and resolved page links.
+
 ## 0.3.1 — 2026-12-12
 
 - `spellkave_docs` adds the optional public tool parameter `meta` (`sk docs <id>

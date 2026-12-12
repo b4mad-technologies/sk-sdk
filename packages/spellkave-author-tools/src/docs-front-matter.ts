@@ -10,9 +10,9 @@ export const SERVER_VIEWER_DIR = "docs/server/client";
 /** The viewer shows the language reference pages of @spellkave/validate-wasm here. */
 export const LANGUAGE_VIEWER_DIR = "docs/server/validate-wasm";
 
-/** Page kinds a server topic page may declare. */
+/** Page kinds a server client page may declare. */
 export const SERVER_PAGE_KINDS = ["overview", "recipe", "pattern", "repair", "guide", "reference", "changelog"] as const;
-/** SDK pages may also be tutorials or reference pages (reference search uses metadata only). */
+/** SDK pages may also be tutorials or examples (reference search uses metadata only). */
 export const SDK_PAGE_KINDS = [...SERVER_PAGE_KINDS, "tutorial", "example"] as const;
 export type DocsPageKind = (typeof SDK_PAGE_KINDS)[number];
 /** Every kind a served page can have, including the worked-example pages. */
@@ -219,22 +219,37 @@ export interface BindingsDocsFile {
 	text: string;
 }
 
+/** Whether a client file declares page metadata; malformed metadata fails when parsed. */
+export function isServerPage(file: BindingsDocsFile): boolean {
+	return file.path.endsWith(".md") && /^(?:\uFEFF)?---\r?\n/.test(file.text);
+}
+
 /**
- * The server's topic pages from the package's docs/client tree. Ids are the
- * page path under docs/client without `.md`, e.g. `topics/first-place`.
+ * Keep established topic ids; namespace other client paths so SDK ids and
+ * selectors such as the `changelog` kind cannot collide with package pages.
+ */
+export function serverPageId(path: string): string {
+	const stem = path.slice(0, -".md".length);
+	return path.startsWith("topics/") ? stem : `client/${stem}`;
+}
+
+/**
+ * The front-mattered Markdown pages from the package's docs/client tree. Ids are the
+ * package path without `.md`, e.g. `client/manifests`; established topic
+ * ids keep their `topics/` prefix, e.g. `topics/first-place`.
  */
 export function readServerPages(client: readonly BindingsDocsFile[], version = "unknown"): DocsPageRecord[] {
 	const byPath = new Map(client.map((file) => [file.path, file.text]));
 	return client
-		.filter((file) => file.path.startsWith("topics/") && file.path.endsWith(".md") && !file.path.startsWith("topics/examples/"))
+		.filter(isServerPage)
 		.sort((a, b) => a.path.localeCompare(b.path))
 		.map((file) => {
 			// A broken page names its path and the bindings version that shipped it.
 			const where = `server page docs/client/${file.path} (bindings package ${version})`;
 			const { meta, body } = parseDocsPage(file.text, where, "server");
-			checkServedPage(file.path.slice(0, -".md".length), meta.title, where);
+			checkServedPage(serverPageId(file.path), meta.title, where);
 			const record: DocsPageRecord = {
-				id: file.path.slice(0, -".md".length),
+				id: serverPageId(file.path),
 				source: "server",
 				source_path: `${SERVER_VIEWER_DIR}/${file.path}`,
 				provenance: { package: "@spellkave/bindings", version, path: `docs/client/${file.path}` },

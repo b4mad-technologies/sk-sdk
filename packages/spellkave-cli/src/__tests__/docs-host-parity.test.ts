@@ -41,7 +41,9 @@ it("serves identical docs content and structure through CLI, MCP and Pi with hos
 		{ tools: () => tools as ReturnType<CallerPiBinding["tools"]>, close: () => {} }, { role: "AUTHOR" });
 	pi.refresh();
 	const cases = [
-		{ params: {}, args: [], hints: ['Open one with doc "<id>"; search with query.', 'Reference (doc_paths ["reference"])'] },
+		{ params: {}, args: [], hints: ['Open one with doc "<id>"; search with query.'] },
+		{ params: { doc: "client/manifests", meta: true }, args: ["client/manifests", "--meta"], hints: ["Quality:", "Updated:", "Provenance:"] },
+		{ params: { doc: "client/changelog", meta: true }, args: ["client/changelog", "--meta"], hints: ["Quality:", "Updated:", "Provenance:", "Unverified:"] },
 		{ params: { query: "dm oversight" }, args: ["--query", "dm oversight"], hints: ['Open one with doc "<id>".'] },
 		{ params: { doc: "dm-oversight" }, args: ["dm-oversight"], hints: ['Sections (pass one as section):', 'full:true gives the whole page'] },
 		{ params: { doc: "dm-oversight", section: "Worked example" }, args: ["dm-oversight", "--section", "Worked example"], hints: ['next: section "Worked example (part 2)"', 'full:true gives all of it'] },
@@ -91,6 +93,11 @@ it("serves identical docs content and structure through CLI, MCP and Pi with hos
 			}
 			expect(toolSyntax(cliText)).toBe(text);
 			for (const hint of hints) expect(text).toContain(hint);
+			const indexForm = (mcp.structuredContent as { index_form?: string }).index_form;
+			if (indexForm === "full" || indexForm === "short") {
+				expect(text).toContain('Reference (doc_paths ["reference"])');
+				expect(cliText).toContain('Reference (--doc-paths reference)');
+			}
 			// Check actual host syntax as well as equality after normalization.
 			if (hints.some(hint => hint.includes('doc "<id>"'))) expect(cliText).toContain('sk docs <id>');
 			if (hints.some(hint => hint.includes('full:true'))) expect(cliText).toContain('--full');

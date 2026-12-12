@@ -5396,7 +5396,7 @@ function insertAfter(text: string, part: string, extra: string): string;
 
 [Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
 
-Supported pages plus the privileges catalog metadata; its body keeps its warning.
+Current client pages remain discoverable with their quality labels; SDK verification policy is unchanged.
 
 ```ts
 function isIndexedAuthoringDoc(doc: AuthoringDoc): boolean;
