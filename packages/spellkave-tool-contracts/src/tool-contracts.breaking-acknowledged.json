@@ -2367,6 +2367,30 @@
 			},
 			"reason": "Accept bundle-owned area shape IDs instead of a fixed core content enumeration; callers must supply an authored NodeBall or Sphere definition. The radius field and existing IDs remain valid when their definitions are present.",
 			"acknowledgedAt": "2026-12-11T12:31:46.119Z"
+		},
+		{
+			"tool": "spellkave_explain",
+			"field": "parameters.anyOf",
+			"to": [
+				{
+					"properties": {
+						"kind": {
+							"enum": [
+								"table",
+								"view",
+								"reducer"
+							]
+						}
+					}
+				},
+				{
+					"required": [
+						"id"
+					]
+				}
+			],
+			"reason": "World API kinds may omit id for bounded discovery lists; other kinds still require it. Existing single-entry arguments and structured results remain valid.",
+			"acknowledgedAt": "2026-12-12T00:20:25.382Z"
 		}
 	]
 }

@@ -1,3 +1,6 @@
+import { answerDocs } from "../authoring.ts";
+import { DOCS_LIST_ENVELOPE_CHARS, docsEnvelopeChars } from "../docs-answer.ts";
+import { worldApiListAnswer } from "../world-api-list.ts";
 // An author asks what a world table, view or reducer means, and what a row
 // kind needs. The answers come from the pinned @spellkave/bindings package in
 // node_modules (world.docs.json, world.schema.json) and the manifest schema:
@@ -358,5 +361,91 @@ describe("nearestNames", () => {
 			"entities",
 			"entity_tag",
 		]);
+	});
+});
+
+describe("world API discovery and text", () => {
+	it.each(["table", "view", "reducer"] as const)("lists every public %s through bounded prefix browsing", async (kind) => {
+		const found: string[] = [];
+		const visit = async (prefix?: string) => {
+			const result = await explain.execute("t", { kind, ...(prefix ? { prefix } : {}) });
+			const list = result.details as import("../world-api-list.ts").WorldApiList;
+			expect(list).toMatchObject({ ok: true, shape: "list", kind });
+			const text = (result.content[0] as { text: string }).text;
+			expect(docsEnvelopeChars({ text, details: list })).toBeLessThanOrEqual(DOCS_LIST_ENVELOPE_CHARS);
+			expect(list.list_form).not.toBe("count");
+			if (list.list_form === "groups") {
+				expect(list.groups!.reduce((sum, group) => sum + group.count, list.entries.length)).toBe(list.total);
+				expect(text).toContain(`explain ${kind} --prefix`);
+				for (const group of list.groups!) {
+					expect(group.count).toBeLessThan(list.total);
+					expect(await visit(group.prefix)).toBe(group.count);
+				}
+			}
+			for (const entry of list.entries) {
+				expect(entry.summary).not.toMatch(/[\n\r|]/);
+				expect(entry.summary.length).toBeGreaterThan(0);
+				expect(text).toContain(`${entry.id} | ${entry.summary}`);
+				found.push(entry.id);
+			}
+			return list.total;
+		};
+		await visit();
+		expect(found.sort()).toEqual(Object.keys(docs[`${kind}s`]).sort());
+	});
+
+	it("renders readable text while preserving the existing single-entry details", async () => {
+		const result = await explain.execute("t", { kind: "table", id: "entity" });
+		expect((result.content[0] as { text: string }).text).toContain("table entity\nsummary:");
+		expect(() => JSON.parse((result.content[0] as { text: string }).text)).toThrow();
+		expect(result.details).not.toHaveProperty("shape");
+	});
+
+	it("requires ids outside the world API and rejects a prefix with an id", async () => {
+		await expect(explain.execute("t", { kind: "role" })).rejects.toMatchObject({ name: "ToolArgumentValidationError" });
+		await expect(explain.execute("t", { kind: "table", id: "entity", prefix: "e" })).rejects.toMatchObject({ issues: [{ path: "/prefix" }] });
+	});
+
+	it("answers an unmatched prefix as an empty successful list", async () => {
+		expect(await call(explain, { kind: "table", prefix: "zzzz" })).toMatchObject({ ok: true, total: 0, entries: [], list_form: "names" });
+	});
+
+	it("keeps growing catalogues within the envelope, with summaries after narrowing", () => {
+		const catalogue = Object.fromEntries([
+			["r_action_", { summary: "A name that is also a prefix." }],
+			...Array.from({ length: 5000 }, (_, i) => [`r_action_${String(i).padStart(4, "0")}`, { summary: 'A line\nwith | separators and "quotes". '.repeat(5) }]),
+		]);
+		const found: string[] = [];
+		const visit = (prefix = "") => {
+			const answer = worldApiListAnswer("reducer", prefix, catalogue);
+			expect(docsEnvelopeChars(answer)).toBeLessThanOrEqual(DOCS_LIST_ENVELOPE_CHARS);
+			found.push(...answer.details.entries.map((entry) => entry.id));
+			if (answer.details.list_form === "groups") for (const group of answer.details.groups!) {
+				expect(group.count).toBeLessThan(answer.details.total);
+				visit(group.prefix);
+			} else {
+				expect(answer.details.list_form).toBe("names");
+			}
+		};
+		visit();
+		expect(found.sort()).toEqual(Object.keys(catalogue).sort());
+	});
+});
+
+describe("docs to explain hints", () => {
+	it.each(["entity", "place_node", "r_manipulate"])("points an exact name %s to all its catalogue kinds", (id) => {
+		const answer = answerDocs({ query: id });
+		for (const kind of ["table", "view", "reducer"] as const) if (Object.hasOwn(docs[`${kind}s`], id)) expect(answer.text).toContain(`explain ${kind} ${id}`);
+		expect(answer.details.shape).toBe("hits");
+	});
+	it("points an unknown doc to list calls without changing its structured fields", () => {
+		const answer = answerDocs({ doc: "no-such-doc" });
+		expect(answer.text).toContain("explain table, explain view, or explain reducer");
+		expect(answer.details).toMatchObject({ shape: "doc", ok: false, error: "unknown_doc", doc: null });
+		expect(docsEnvelopeChars(answer)).toBeLessThanOrEqual(DOCS_LIST_ENVELOPE_CHARS);
+	});
+	it("adds no API hint for a non-exact query or a known doc", () => {
+		expect(answerDocs({ query: "what is entity" }).text).not.toContain("World API name:");
+		expect(answerDocs({ doc: "first-place" }).text).not.toContain("World API name:");
 	});
 });

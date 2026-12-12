@@ -28,3 +28,13 @@ describe("readPublicDocs", () => {
 		expect(readPublicDocs({ doc: "onramp" }).isError).toBe(false);
 	});
 });
+
+// Public MCP docs use this port directly, without opening a world session.
+it("points world API names and unknown docs to explain in text only", () => {
+	for (const args of [{ query: "r_manipulate" }, { doc: "entity" }, { doc: "no-such-doc" }]) {
+		const answer = readPublicDocs(args);
+		expect((answer.content[0] as { text: string }).text).toContain("explain");
+		expect(details(answer)).not.toHaveProperty("explain");
+		expect(answer.isError).toBe("doc" in args);
+	}
+});

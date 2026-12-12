@@ -1,3 +1,4 @@
+import { isWorldApiName, worldApiExplainHint } from "./world-api-list.ts";
 // embedded-manifest: {"category": "production_empty_manifest", "rationale": "the public authoring runtime deliberately constructs the canonical empty manifest baseline"}
 import {
 	exportGrantsToolDef,
@@ -911,6 +912,7 @@ export function answerDocs(
 					...(preface ? [preface] : []),
 					`Unknown doc "${echo(params.doc)}". Nearest: ${ids.join(", ")}.`,
 					"Call without doc or query to list docs, or pass query to search.",
+					worldApiExplainHint(params.doc),
 				].join("\n"),
 				details: { shape: "doc", ok: false, doc: null, error: "unknown_doc", metadata: collection,
 					ids, index_form: "ids", total: ids.length },
@@ -985,9 +987,11 @@ export function answerDocs(
 	const limit = Math.min(params.limit && params.limit > 0 ? Math.trunc(params.limit) : DEFAULT_QUERY_LIMIT, DOCS_QUERY_LIMIT_MAX);
 	const hits = queryDocs(params.query, { docPaths: params.doc_paths, limit, audience });
 	const query = echo(params.query);
+	const explainHint = isWorldApiName(params.query) ? worldApiExplainHint(params.query) : undefined;
 	return {
 		text: [
 			...(preface ? [preface] : []),
+			...(explainHint ? [explainHint] : []),
 			...(hits.length
 				? [
 						`${hits.length} hits for "${query}". Open one with doc "<id>".`,

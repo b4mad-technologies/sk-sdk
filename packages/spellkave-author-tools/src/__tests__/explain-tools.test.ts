@@ -145,7 +145,8 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 			],
 		});
 		if (answer.content[0]?.type !== "text") throw new Error("missing explanation text");
-		expect(JSON.parse(answer.content[0].text!)).toEqual(answer.details);
+		expect(answer.content[0].text).toContain("role dm");
+		expect(answer.content[0].text).toContain("Our weather contribution.");
 	});
 	it("finds no role in files that author none (the bootstrap carries no roles)", async () => {
 		const answer = await tool().execute("t", { kind: "role", id: "dm" });

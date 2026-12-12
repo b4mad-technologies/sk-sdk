@@ -270,6 +270,8 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 		lead?: string;
 		/** A line above everything, e.g. the version-mismatch line; counted in the size. */
 		preface?: string;
+		/** Optional next-step line, included in the envelope budget. */
+		afterHead?: string;
 		metadata?: DocsMetadata;
 		extra?: E;
 		/** Prefix every page id shares, e.g. the folder `doc_paths` selected. */
@@ -284,7 +286,7 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 		ids: string[],
 		groups?: string[],
 	): DocsAnswer<E & DocsIndexDetails> => ({
-		text: [...(options.preface ? [options.preface] : []), options.lead ? `${options.lead} ${head}` : head, ...lines].join("\n"),
+		text: [...(options.preface ? [options.preface] : []), options.lead ? `${options.lead} ${head}` : head, ...(options.afterHead ? [options.afterHead] : []), ...lines].join("\n"),
 		details: {
 			...((options.extra ?? {}) as E),
 			...(options.metadata === undefined ? {} : { metadata: options.metadata }),

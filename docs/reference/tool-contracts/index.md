@@ -1940,12 +1940,13 @@ const EVENTS_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Explain authored vocabulary, tools (verb), personas, or a public world table, view or reducer. For world API discovery, omit id; prefix narrows lists. An unknown id returns ok false with up to five nearest ids (place: graph ids only); verb requires an existing tool name. Files combine bootstrap, local and scratch rows; source live reads the connected world. The answer grants no authority; live answers redact others' identities unless your connection may see them. Query authored rows with spellkave_query. More in spellkave_docs doc=roles.
 
 ```ts
 const EXPLAIN_PARAMS: Type.TObject<{
     kind: Type.TUnion<[Type.TLiteral<"verb">, Type.TLiteral<"persona">, Type.TLiteral<"role">, Type.TLiteral<"binding">, Type.TLiteral<"capability">, Type.TLiteral<"extent-kind">, Type.TLiteral<"place">, Type.TLiteral<"table">, Type.TLiteral<"view">, Type.TLiteral<"reducer">]>;
-    id: Type.TString;
+    id: Type.TOptional<Type.TString>;
+    prefix: Type.TOptional<Type.TString>;
     source: Type.TOptional<Type.TUnion<[Type.TLiteral<"files">, Type.TLiteral<"live">]>>;
     full: Type.TOptional<Type.TBoolean>;
 }>;
@@ -1957,7 +1958,7 @@ const EXPLAIN_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Explain authored vocabulary, tools (verb), personas, or a public world table, view or reducer. For world API discovery, omit id; prefix narrows lists. An unknown id returns ok false with up to five nearest ids (place: graph ids only); verb requires an existing tool name. Files combine bootstrap, local and scratch rows; source live reads the connected world. The answer grants no authority; live answers redact others' identities unless your connection may see them. Query authored rows with spellkave_query. More in spellkave_docs doc=roles.
 
 ```ts
 const EXPLAIN_TOOL = "spellkave_explain";

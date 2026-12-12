@@ -1,6 +1,6 @@
 import type { AuthorToolResult } from "@spellkave/author-tools";
 import type { ToolContract } from "@spellkave/tool-contracts";
-import { DOCS_TOOL } from "@spellkave/tool-contracts/schemas";
+import { DOCS_TOOL, EXPLAIN_TOOL } from "@spellkave/tool-contracts/schemas";
 import type { ExploreLiveTarget } from "./explore-verbs.ts";
 import type { RecordIo } from "./output.ts";
 import { maybeEmitSvgDetailsOnTerminal } from "./spatial-graph-terminal.ts";
@@ -25,8 +25,8 @@ export async function renderAuthorResult(result: AuthorToolResult<unknown>, reje
 	const emitNext = () => {
 		if (options.emitHints && !rejected && def.cli?.examples !== undefined) io.hint(["Next:", ...def.cli.examples.map(example => `  ${example.command} — ${example.description}`)].join("\n"));
 	};
-	// Docs answers carry their text in content; a person reads it as is.
-	if (def.name === DOCS_TOOL && options.humanDocs && io.withFormat) {
+	// Docs and explain carry their shared text in content; print it as is.
+	if ((def.name === DOCS_TOOL || def.name === EXPLAIN_TOOL) && options.humanDocs && io.withFormat) {
 		io.withFormat("human").rawHuman(resultText(result).trimEnd());
 		emitNext();
 		return;
