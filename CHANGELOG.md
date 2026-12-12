@@ -13,6 +13,32 @@ are recorded by `check-compat` (see
   provenance are omitted when unavailable. Lists label only pages whose quality
   is unverified, planned or historical.
 
+- Discard failed login journals and ignore stale journals during refresh so a
+  working login remains refreshable after a rejected re-login.
+
+- Keep working OIDC credentials intact on failed re-login by journaling grants
+  separately. Valid-token resolution avoids the lock; refresh waiters outlast
+  the bounded holder and re-read credentials. SIGTERM cleanup is worker-only.
+  Pending-only state reports signed out without an expiry; deterministic
+  pending validation failures require login again.
+
+- Harden OIDC login storage: authorization is cancellable and holds no lock;
+  successful grants are saved before claim validation, stale locks recover
+  automatically, and existing non-OIDC credentials are refused. Re-login keeps
+  the profile mode while rewriting TOML without comments. MCP and Pi use
+  asynchronous refresh; synchronous compatibility refresh has bounded budgets.
+  Packed-consumer checks now exercise emitted and bundled refresh workers.
+
+- Add CLI `sk login` / `sk logout` for public OIDC clients, preferring device
+  authorization with a loopback PKCE fallback. Profiles may contain identity
+  without a role, body or world connection; connected commands require explicit
+  world settings. Issuer, client ID and audience require flags/profile settings.
+- Store login tokens privately and refresh through the shared Node credential
+  resolver used by CLI, MCP and Pi, with serialized refresh-token rotation.
+- New login/logout JSON records expose signed-in state and expiry, never tokens;
+  login reports issuer/subject and `identity_source: "world_handshake"`.
+  Profile `config view` adds `login` state/expiry fields. Existing profiles and
+  credential kinds remain supported. Text remains the CLI default.
 - Installed `sk` checks for CLI updates in the background at most daily and
   uses cached results to notify on a later text-mode run, on TTY stderr only.
   Set `SPELLKAVE_NO_UPDATE_CHECK=1` to opt out; CI, structured output and SDK
@@ -28,6 +54,7 @@ are recorded by `check-compat` (see
 - The first-world tutorial clarifies local world setup and readiness, complete
   walking prerequisites and verification, headless DM/player runs, and cleanup
   scoped to the run's world and player profile.
+
 
 ## 0.3.0 — 2026-12-12
 

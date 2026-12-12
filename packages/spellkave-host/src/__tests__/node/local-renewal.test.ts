@@ -67,3 +67,30 @@ describe("local credential deadlines", () => {
 		expect(await controller.ensureActive()).toBeUndefined();
 	});
 });
+
+function controllerWithAsyncCredential() {
+	let finish!: (token: string) => void;
+	const credential = new Promise<string>(resolve => { finish = resolve; });
+	const synchronous = vi.fn(() => { throw new Error("must use async credential port"); });
+	const asynchronous = vi.fn(() => credential);
+	const open = vi.fn<ConnectionControllerDeps["openConnection"]>(async () => ({
+		session: { conn: {}, ready: Promise.resolve(), disconnect() {} }, actorId: "hero", actorClient: {} as ActorClient,
+	}));
+	const controller = createConnectionController({
+		resolveSharedConnection: () => ({ url: binding.url, db: binding.db, profile: "chosen" }),
+		loadProfile: () => ({ connection: { url: binding.url, db: binding.db }, identity: { role: "player", in_world_self: "hero", credential: { kind: "file", path: "managed.json" } }, defaults: {} }),
+		resolveCredential: synchronous, resolveCredentialAsync: asynchronous,
+		resolveHostLogin: () => { throw new Error("profile only"); }, openConnection: open, rememberProfile() {},
+	});
+	return { controller, finish, synchronous, asynchronous, open };
+}
+it("awaits the async profile credential port without using its synchronous fallback", async () => {
+	const f = controllerWithAsyncCredential(), connecting = f.controller.connect({ profile: "chosen" });
+	expect(f.asynchronous).toHaveBeenCalledWith({ kind: "file", path: "managed.json" }); expect(f.open).not.toHaveBeenCalled();
+	f.finish("fresh-private-token"); expect(await connecting).toMatchObject({ ok: true }); expect(f.synchronous).not.toHaveBeenCalled(); expect(f.open.mock.calls[0]?.[0].token).toBe("fresh-private-token");
+	await f.controller.disconnect();
+});
+it("does not open a world after cancellation during async credential resolution", async () => {
+	const f = controllerWithAsyncCredential(), connecting = f.controller.connect({ profile: "chosen" });
+	await f.controller.disconnect(); f.finish("fresh-private-token"); expect(await connecting).toMatchObject({ ok: false }); expect(f.open).not.toHaveBeenCalled();
+});

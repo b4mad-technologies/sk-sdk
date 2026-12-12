@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { checkedProfileFile, type PersonaProfile } from "@spellkave/world-client";
 import {
 	loadProfileFromDisk, readCurrentContext, readLastUsedProfile, resolveCliPaths,
-	resolveConnection, resolveCredential, resolveSpacetimeLoginToken,
+	resolveConnection, resolveCredential, resolveCredentialAsync, resolveSpacetimeLoginToken,
 	resolveSpacetimeClientCredentialToken, resolveSpacetimeConfigPathToken,
 } from "@spellkave/world-client/node";
 
@@ -28,7 +28,7 @@ export interface PiProfile {
 }
 
 /** Host-only result: never pass this object to Pi messages, tools or logs. */
-export function resolvePiProfile(role: PiRole, name: string | undefined, env = process.env): PiProfile {
+function preparePiProfile(role: PiRole, name: string | undefined, env = process.env) {
 	const paths = resolveCliPaths({ env });
 	let selected = name;
 	let profile: PersonaProfile | undefined;
@@ -57,21 +57,36 @@ export function resolvePiProfile(role: PiRole, name: string | undefined, env = p
 		({ url, db } = profile.connection);
 		actorId = profile.identity.in_world_self;
 	}
+	if (!url || !db.trim()) throw new PiProfileError(selected, "missing connection.url or connection.db");
 	if (role === "PLAYER" && (!url || !actorId || actorId === "0")) throw new SeatUnavailable(selected);
-	if (!url || !db.trim()) throw new PiProfileError(selected, "no world connection configured");
 	let target: URL;
 	try { target = new URL(url); }
 	catch { throw new PiProfileError(selected, "invalid world URL"); }
 	if (!["http:", "https:", "ws:", "wss:"].includes(target.protocol) || target.username || target.password || target.search || target.hash)
 		throw new PiProfileError(selected, "invalid world URL");
-	let token: string | undefined;
-	try {
-		token = profile
-			? profile.identity.credential === undefined ? resolveSpacetimeLoginToken({ env }) : resolveCredential(profile.identity.credential, { env })
-			: env.SPELLKAVE_CONNECT_TOKEN || resolveSpacetimeClientCredentialToken(url, db, { env, home: env.HOME }) || resolveSpacetimeConfigPathToken({ env });
-	} catch { throw new PiProfileError(selected, "no readable credentials"); }
-	if (!token) throw new PiProfileError(selected, "no credentials available");
-	return { ...(selected === undefined ? {} : { profileName: selected }), url, db, actorId, token };
+	return { selected, profile, env, url, db, actorId };
+}
+type PreparedPiProfile = ReturnType<typeof preparePiProfile>;
+function piToken<T>(p: PreparedPiProfile, resolve: (ref: NonNullable<PersonaProfile["identity"]["credential"]>, opts: { env: NodeJS.ProcessEnv }) => T): T | string | undefined {
+	return p.profile
+		? p.profile.identity.credential === undefined ? resolveSpacetimeLoginToken({ env: p.env }) : resolve(p.profile.identity.credential, { env: p.env })
+		: p.env.SPELLKAVE_CONNECT_TOKEN || resolveSpacetimeClientCredentialToken(p.url, p.db, { env: p.env, home: p.env.HOME }) || resolveSpacetimeConfigPathToken({ env: p.env });
+}
+function completedPiProfile(p: PreparedPiProfile, token: string | undefined): PiProfile {
+	if (!token) throw new PiProfileError(p.selected, "no credentials available");
+	return { ...(p.selected === undefined ? {} : { profileName: p.selected }), url: p.url, db: p.db, actorId: p.actorId, token };
+}
+/** Synchronous compatibility path; asynchronous hosts use resolvePiProfileAsync. */
+export function resolvePiProfile(role: PiRole, name: string | undefined, env = process.env): PiProfile {
+	const p = preparePiProfile(role, name, env);
+	try { return completedPiProfile(p, piToken(p, resolveCredential)); }
+	catch { throw new PiProfileError(p.selected, "no readable credentials"); }
+}
+/** Resolve the same profile with nonblocking refresh for Pi's async launch path. */
+export async function resolvePiProfileAsync(role: PiRole, name: string | undefined, env = process.env): Promise<PiProfile> {
+	const p = preparePiProfile(role, name, env);
+	try { return completedPiProfile(p, await piToken(p, resolveCredentialAsync)); }
+	catch { throw new PiProfileError(p.selected, "no readable credentials"); }
 }
 
 /** Fail before opening a connection, as well as inside the publisher adapter. */

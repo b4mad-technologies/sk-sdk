@@ -1,3 +1,4 @@
+import { readOidcCredential } from "@spellkave/world-client/oidc";
 // In-process connection lifecycle consumed by the frozen Coven PLAYER runtime.
 import { localCredentialLeaseDeadline } from "./local-credential";
 import {
@@ -12,7 +13,7 @@ import {
 	readLastUsedProfile,
 	resolveCliPaths,
 	resolveConnection,
-	resolveCredential,
+	resolveCredential, resolveCredentialAsync,
 	resolveSpacetimeLoginToken,
 	writeLastUsedProfile,
 } from "@spellkave/world-client/node";
@@ -176,6 +177,8 @@ export interface ConnectionControllerDeps {
 			| { kind: "file"; path: string }
 			| { kind: "inline"; value: string },
 	): string;
+	/** Nonblocking credential port used by Node hosts; synchronous injected ports remain supported. */
+	resolveCredentialAsync?: (ref: Parameters<ConnectionControllerDeps["resolveCredential"]>[0]) => Promise<string>;
 	resolveHostLogin(): string;
 	openConnection(
 		input: { url: string; db: string; actor: string; token?: string },
@@ -262,19 +265,17 @@ export function createConnectionController(deps: ConnectionControllerDeps): Conn
 		if (owned) notifyDisconnected();
 	}
 
-	function resolveEffective(input: ConnectToolInput): EffectiveConnection {
+	function resolvedCredential(base: Omit<EffectiveConnection, "token">, token: string | Promise<string>): EffectiveConnection | Promise<EffectiveConnection> {
+		return typeof token === "string" ? { ...base, token } : token.then(value => ({ ...base, token: value }));
+	}
+	function resolveEffective(input: ConnectToolInput): EffectiveConnection | Promise<EffectiveConnection> {
 		const directOnly =
 			input.url !== undefined &&
 			input.db !== undefined &&
 			input.actor !== undefined &&
 			input.profile === undefined;
 		if (directOnly) {
-			return {
-				url: input.url!,
-				db: input.db!,
-				actor: input.actor!,
-				token: resolveInputCredential(input, deps),
-			};
+			return resolvedCredential({ url: input.url!, db: input.db!, actor: input.actor! }, resolveInputCredential(input, deps));
 		}
 
 		const resolved = deps.resolveSharedConnection({
@@ -287,19 +288,14 @@ export function createConnectionController(deps: ConnectionControllerDeps): Conn
 		}
 		const selected = deps.loadProfile(resolved.profile);
 		const actor = input.actor ?? selected.identity.in_world_self;
+		if (!actor) throw new Error("Profile needs identity.in_world_self before using a player seat.");
 		const token =
 			input.credential === undefined
 				? selected.identity.credential === undefined
 					? deps.resolveHostLogin()
-					: deps.resolveCredential(selected.identity.credential)
+					: deps.resolveCredentialAsync ? deps.resolveCredentialAsync(selected.identity.credential) : deps.resolveCredential(selected.identity.credential)
 				: resolveInputCredential(input, deps);
-		return {
-			url: resolved.url,
-			db: resolved.db,
-			actor,
-			token,
-			profile: resolved.profile,
-		};
+		return resolvedCredential({ url: resolved.url, db: resolved.db, actor, profile: resolved.profile }, token);
 	}
 
 	const controller: ConnectionController = {
@@ -315,7 +311,9 @@ export function createConnectionController(deps: ConnectionControllerDeps): Conn
 			pendingAttempt = attempt;
 			let effective: EffectiveConnection;
 			try {
-				effective = resolveEffective(input);
+				const resolution = resolveEffective(input);
+				effective = "then" in resolution ? await resolution : resolution;
+				if (pendingAttempt !== attempt) return { ok: false, error: CONNECT_ERROR };
 			} catch (error) {
 				if (pendingAttempt === attempt) pendingAttempt = undefined;
 				const message = error instanceof Error ? error.message : String(error);
@@ -449,22 +447,22 @@ export function createConnectionController(deps: ConnectionControllerDeps): Conn
 	return controller;
 }
 
-function resolveInputCredential(input: ConnectToolInput, deps: ConnectionControllerDeps): string {
+function resolveInputCredential(input: ConnectToolInput, deps: ConnectionControllerDeps): string | Promise<string> {
 	const ref = input.credential;
 	if (ref === undefined || ref.source === "spacetime_login") {
 		return deps.resolveHostLogin();
 	}
 	if (ref.source === "env_var") {
-		return deps.resolveCredential({ kind: "env_var", name: ref.name });
+		return deps.resolveCredentialAsync ? deps.resolveCredentialAsync({ kind: "env_var", name: ref.name }) : deps.resolveCredential({ kind: "env_var", name: ref.name });
 	}
-	return deps.resolveCredential({ kind: "file", path: ref.path });
+	return deps.resolveCredentialAsync ? deps.resolveCredentialAsync({ kind: "file", path: ref.path }) : deps.resolveCredential({ kind: "file", path: ref.path });
 }
 
 function lastUsedProfileIsUsable(name: string, paths: ReturnType<typeof resolveCliPaths>): boolean {
 	try {
 		const selected = loadProfileFromDisk(checkedProfileFile(paths, name));
 		if (selected.identity.credential !== undefined) {
-			resolveCredential(selected.identity.credential);
+			resolveCredential(selected.identity.credential, { resolveManagedFile(path) { readOidcCredential(path); return "managed"; } });
 		}
 		return true;
 	} catch {
@@ -502,7 +500,7 @@ export function createSdkConnectionController(
 		loadProfile(name) {
 			return loadProfileFromDisk(checkedProfileFile(paths, name));
 		},
-		resolveCredential,
+		resolveCredential, resolveCredentialAsync,
 		resolveHostLogin: resolveSpacetimeLoginToken,
 		async openConnection(input, callbacks) {
 			// Credential/profile resolution happened above this seam (resolveEffective,

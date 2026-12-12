@@ -7,3 +7,5 @@ export * from "./credential";
 export * from "./paths";
 export * from "./profile";
 export { readCurrentContext, readLastUsedProfile } from "./resolve";
+
+export * from "./world-identity.ts";

@@ -50,3 +50,6 @@ await build({
 		},
 	}],
 });
+
+// The synchronous shared credential resolver runs refresh in a private subprocess.
+await build({ entryPoints: [resolve(root, "packages/spellkave-world-client/src/core/oidc-refresh-worker.ts")], bundle: true, platform: "node", format: "esm", target: "node24", outfile: resolve(output, "oidc-refresh-worker.mjs") });

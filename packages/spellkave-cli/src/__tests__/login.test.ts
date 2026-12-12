@@ -1,0 +1,178 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { createServer } from "node:http";
+import { createHash } from "node:crypto";
+import { spawn } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { authorizeOidc, readOidcCredential, writeOidcCredential, persistOidcResponse, oidcPendingFile, type OidcSettings } from "@spellkave/world-client/oidc";
+import { serializePersonaProfile } from "@spellkave/world-client";
+import { resolveCredentialAsync, loadProfileFromDisk } from "@spellkave/world-client/node";
+import { runCli } from "../cli.ts";
+
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
+async function provider(options: { loopback?: boolean; errors?: string[]; rejectResource?: boolean; pending?: boolean; audience?: () => string } = {}) {
+	let issuer = "", rotated = 0, polls = 0, pkce = false;
+	let challenge = "";
+	let pollStarted!: () => void; const polled = new Promise<void>(resolve => { pollStarted = resolve; });
+	const forms: URLSearchParams[] = [];
+	const token = (expiry = Math.floor(Date.now()/1000) + 600, sub = "person") => `e30.${Buffer.from(JSON.stringify({ iss: issuer, sub, aud: options.audience?.() ?? "https://world.example", exp: expiry })).toString("base64url")}.signature`;
+	const server = createServer(async (req,res) => {
+		res.setHeader("content-type", "application/json");
+		const u = new URL(req.url!, issuer);
+		if (u.pathname === "/.well-known/openid-configuration") return void res.end(JSON.stringify({ issuer, token_endpoint: `${issuer}/token`, authorization_endpoint: `${issuer}/authorize`, ...(!options.loopback ? { device_authorization_endpoint: `${issuer}/device` } : {}) }));
+		if (u.pathname === "/authorize") {
+			challenge = u.searchParams.get("code_challenge")!;
+			expect(u.searchParams.get("resource")).toBe("https://world.example");
+			const redirect = new URL(u.searchParams.get("redirect_uri")!);
+			expect(redirect.hostname).toBe("127.0.0.1");
+			// A stray request must not consume the callback.
+			const bad = new URL(redirect); bad.searchParams.set("state", "wrong");
+			expect((await fetch(bad)).status).toBe(400);
+			redirect.searchParams.set("code", "private-code"); redirect.searchParams.set("state", u.searchParams.get("state")!);
+			await fetch(redirect); return void res.end('{}');
+		}
+		let raw = ""; for await (const chunk of req) raw += chunk;
+		const form = new URLSearchParams(raw); forms.push(form);
+		if (form.get("resource") !== "https://world.example" || options.rejectResource) { res.statusCode = 400; return void res.end(JSON.stringify({ error: "invalid_target", error_description: "private-token-secret" })); }
+		if (u.pathname === "/device") return void res.end(JSON.stringify({ device_code: "private-device-secret", user_code: "ABCD-EFGH", verification_uri: `${issuer}/verify`, expires_in: 300, interval: 0.001 }));
+		if (form.get("grant_type") === "refresh_token") {
+			if (form.get("refresh_token") !== `private-refresh-${rotated}`) { res.statusCode=400; return void res.end('{"error":"invalid_grant"}'); }
+			await new Promise(r=>setTimeout(r,100)); rotated++;
+		} else if (form.get("grant_type") === "authorization_code") {
+			pkce = createHash("sha256").update(form.get("code_verifier")!).digest("base64url") === challenge;
+			if (!pkce) { res.statusCode=400; return void res.end('{"error":"invalid_grant"}'); }
+		} else {
+			pollStarted(); const error = options.pending ? "authorization_pending" : options.errors?.[polls++];
+			if (error) { res.statusCode=400; return void res.end(JSON.stringify({ error })); }
+		}
+		res.end(JSON.stringify({ access_token: token(), refresh_token: `private-refresh-${rotated}`, token_type: "Bearer" }));
+	});
+	await new Promise<void>(r=>server.listen(0,"127.0.0.1",r));
+	const address=server.address(); if(!address || typeof address==='string') throw new Error(); issuer=`http://127.0.0.1:${address.port}`;
+	cleanups.push(async()=>{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));});
+	return { polled, settings: { issuer, client_id: "public-cli", resource: "https://world.example" } satisfies OidcSettings, token, forms, rotations:()=>rotated, pkce:()=>pkce };
+}
+function scratch() { const root=mkdtempSync(join(tmpdir(),"sk-login-")); cleanups.push(()=>rmSync(root,{recursive:true,force:true})); return root; }
+async function cli(root: string, args: string[], signal?: AbortSignal, onErr?: (line: string) => void) {
+	const previous=process.env.SPELLKAVE_HOME; process.env.SPELLKAVE_HOME=root;
+	const out: string[]=[], err: string[]=[];
+	try { const code=await runCli(args,{out:s=>out.push(s),err:s=>{err.push(s);onErr?.(s);}},undefined,undefined,{invocation:signal?{signal}:{},plugins:{entries:[],load:async()=>{throw new Error();}}}); return {code,out:out.join('\n'),err:err.join('\n')}; }
+	finally { if(previous===undefined) delete process.env.SPELLKAVE_HOME; else process.env.SPELLKAVE_HOME=previous; }
+}
+function child(script: string, args: string[]) {
+	return new Promise<{code:number|null;out:string;err:string}>((resolve,reject)=>{
+		const p=spawn(process.execPath,["--import","tsx","--input-type=module","-e",script,...args],{stdio:["ignore","pipe","pipe"]});
+		let out='',err='';p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>err+=d);p.on('error',reject);p.on('exit',code=>resolve({code,out,err}));
+	});
+}
+
+describe("OIDC login",()=>{
+	it("device login writes only private tokens, exposes safe JSON, preserves a roleless profile and logs out",async()=>{
+		const p=await provider(),root=scratch();
+		const result=await cli(root,["login","--profile","new","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser","--format","json"]);
+		expect(result.code).toBe(0);
+		expect(JSON.parse(result.out)).toMatchObject({kind:"login",profile:"new",signed_in:true,issuer:p.settings.issuer,subject:"person",identity_source:"world_handshake"});
+		expect(result.err).toContain("ABCD-EFGH");
+		const path=join(root,"state/personas/new/oidc.json"),toml=readFileSync(join(root,"config/profiles/new.toml"),"utf8");
+		expect(statSync(path).mode & 0o777).toBe(0o600);
+		expect(toml).not.toContain("role"); expect(toml).not.toContain("in_world_self");
+		const record=readOidcCredential(path);
+		for(const secret of [record.access_token,record.refresh_token,"private-device-secret"]) expect(result.out+result.err+toml).not.toContain(secret);
+		expect(loadProfileFromDisk(join(root,"config/profiles/new.toml")).login?.client_id).toBe("public-cli");
+		const view=await cli(root,["--profile","new","config","view","--format","json"]);
+		expect(JSON.parse(view.out)).toMatchObject({login:{signed_in:true,expires_at:expect.any(String)}});
+		expect(view.out).toContain("connection.url");
+		const logout=await cli(root,["logout","--profile","new","--format","json"]);
+		expect(logout.code).toBe(0);expect(JSON.parse(logout.out)).toEqual({kind:"logout",profile:"new",signed_in:false,expires_at:null});
+		expect(()=>readOidcCredential(path)).toThrow();expect(readFileSync(join(root,"config/profiles/new.toml"),"utf8")).toBe(toml);
+	});
+	it("preserves existing connection and persona labels and reuses public client configuration",async()=>{
+		const p=await provider(),root=scratch(),profileFile=join(root,"config/profiles/existing.toml");
+		mkdirSync(join(root,"config/profiles"),{recursive:true});
+		writeFileSync(profileFile,serializePersonaProfile({connection:{url:"https://world.example",db:"world"},identity:{role:"author",in_world_self:"0"},defaults:{mode:"passive"},login:{issuer:p.settings.issuer,client_id:p.settings.client_id,audience:p.settings.resource}}));
+		const first=await cli(root,["login","--profile","existing","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);
+		expect(first.code).toBe(0);
+		const profile=loadProfileFromDisk(profileFile);
+		expect(profile).toMatchObject({connection:{url:"https://world.example",db:"world"},identity:{role:"author",in_world_self:"0",credential:{kind:"file"}},defaults:{mode:"passive"}});
+		chmodSync(profileFile,0o640);
+		const again=await cli(root,["login","--profile","existing","--no-browser"]);expect(again.code).toBe(0);expect(statSync(profileFile).mode & 0o777).toBe(0o640);
+	});
+	it("cancels interactive login without holding or leaving a profile lock",async()=>{
+		const p=await provider({pending:true}),root=scratch(),controller=new AbortController();let sawInstructions=false,held=false;
+		const running=cli(root,["login","--profile","cancelled","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"],controller.signal,line=>{
+			if(line.includes("enter code")){sawInstructions=true;held=existsSync(join(root,"state/personas/cancelled/oidc.json.lock"));}
+		});
+		await p.polled;const heldDuringPoll=existsSync(join(root,"state/personas/cancelled/oidc.json.lock"));controller.abort();const result=await running;
+		expect(heldDuringPoll).toBe(false);expect(sawInstructions).toBe(true);expect(held).toBe(false);expect(result.code).not.toBe(0);expect(existsSync(join(root,"state/personas/cancelled/oidc.json.lock"))).toBe(false);
+	});
+	it("redacts malformed existing profile contents before authorization",async()=>{
+		const root=scratch(),profileFile=join(root,"config/profiles/broken.toml");mkdirSync(join(root,"config/profiles"),{recursive:true});
+		writeFileSync(profileFile,'[identity.credential]\nkind="inline"\nvalue="private-profile-secret\n');
+		const result=await cli(root,["login","--profile","broken","--no-browser"]);expect(result.code).toBe(1);expect(result.out+result.err).toContain("Repair its TOML");expect(result.out+result.err).not.toContain("private-profile-secret");
+	});
+	it.each(["env_var","file","inline","implicit"])("refuses login over an existing %s credential before authorization",async kind=>{
+		const p=await provider(),root=scratch(),profileFile=join(root,"config/profiles/seat.toml");
+		mkdirSync(join(root,"config/profiles"),{recursive:true});
+		const credential=kind==="env_var"?{kind:"env_var" as const,name:"SEAT_TOKEN"}:kind==="file"?{kind:"file" as const,path:"/private/seat.token"}:kind==="inline"?{kind:"inline" as const,value:"private-seat-token"}:undefined;
+		writeFileSync(profileFile,serializePersonaProfile({connection:{url:"https://world.example",db:"world"},identity:{role:"player",in_world_self:"hero",...(credential?{credential}:{})},defaults:{}}));
+		const before=readFileSync(profileFile,"utf8");
+		const result=await cli(root,["login","--profile","seat","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);
+		expect(result.code).toBe(1);expect(result.out+result.err).toContain("another --profile");expect(readFileSync(profileFile,"utf8")).toBe(before);expect(p.forms).toHaveLength(0);
+	});
+	it("keeps a working login refreshable after re-login returns an invalid audience",async()=>{
+		let invalid=false;const p=await provider({audience:()=>invalid?"foreign":"https://world.example"}),root=scratch();
+		const first=await cli(root,["login","--profile","keep","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);expect(first.code).toBe(0);
+		const path=join(root,"state/personas/keep/oidc.json"),before=readFileSync(path,"utf8"),token=readOidcCredential(path).access_token;
+		invalid=true;const failed=await cli(root,["login","--profile","keep","--no-browser"]);expect(failed.code).toBe(1);
+		expect(readFileSync(path,"utf8")).toBe(before);expect(await resolveCredentialAsync({kind:"file",path})).toBe(token);
+		expect(existsSync(oidcPendingFile(path))).toBe(false);expect(failed.out+failed.err).toContain("previous login kept");
+		invalid=false;writeOidcCredential(path,{...readOidcCredential(path),expires_at:Date.now()-1});
+		expect(await resolveCredentialAsync({kind:"file",path})).toBe(readOidcCredential(path).access_token);expect(p.rotations()).toBe(1);
+		expect(p.forms.find(form=>form.get("grant_type")==="refresh_token")?.get("refresh_token")).toBe("private-refresh-0");
+		const view=await cli(root,["--profile","keep","config","view","--format","json"]);expect(JSON.parse(view.out).login).toMatchObject({signed_in:true,expires_at:expect.any(String)});
+		expect((await cli(root,["logout","--profile","keep"])).code).toBe(0);expect(existsSync(path)).toBe(false);expect(existsSync(oidcPendingFile(path))).toBe(false);
+	});
+	it("reports pending-only and legacy embedded-pending credentials as signed out without expiry",async()=>{
+		const p=await provider(),root=scratch(),path=join(root,"state/personas/pending/oidc.json"),profileFile=join(root,"config/profiles/pending.toml");
+		mkdirSync(join(root,"config/profiles"),{recursive:true});
+		writeFileSync(profileFile,serializePersonaProfile({connection:{url:"",db:""},identity:{credential:{kind:"file",path}},defaults:{},login:{issuer:p.settings.issuer,client_id:p.settings.client_id,audience:p.settings.resource}}));
+		const pending=persistOidcResponse(path,p.settings,{access_token:p.token(),refresh_token:"private-pending"});
+		let view=await cli(root,["--profile","pending","config","view","--format","json"]);expect(JSON.parse(view.out).login).toMatchObject({signed_in:false,expires_at:null});
+		writeOidcCredential(path,pending);view=await cli(root,["--profile","pending","config","view","--format","json"]);expect(JSON.parse(view.out).login).toMatchObject({signed_in:false,expires_at:null});
+	});
+	it("honors authorization_pending, slows by five seconds, and terminates expired_token",async()=>{
+		const p=await provider({errors:["authorization_pending","slow_down"]});let time=0;const waits:number[]=[];
+		await authorizeOidc(p.settings,{notice:()=>{},now:()=>time,wait:async ms=>{waits.push(ms);time+=ms;}});
+		expect(waits).toEqual([1,1,5001]);
+		const expired=await provider({errors:["expired_token"]});
+		await expect(authorizeOidc(expired.settings,{notice:()=>{},wait:async()=>{}})).rejects.toThrow("expired_token");
+	});
+	it("fails resource rejection without exposing provider descriptions or retrying",async()=>{
+		const p=await provider({rejectResource:true});
+		await expect(authorizeOidc(p.settings,{notice:()=>{}})).rejects.toThrow("invalid_target");expect(p.forms).toHaveLength(1);
+		const result=await cli(scratch(),["login","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);
+		expect(result.code).toBe(1);expect(result.out+result.err).toContain("invalid_target");expect(result.out+result.err).not.toContain("private-token-secret");
+	});
+	it("completes loopback PKCE when device metadata is absent",async()=>{
+		const p=await provider({loopback:true});
+		const record=await authorizeOidc(p.settings,{notice:({verification_uri})=>{void fetch(verification_uri);}});
+		expect(record.refresh_token).toBe("private-refresh-0");expect(p.pkce()).toBe(true);
+	});
+	it("serializes two independent resolvers around refresh rotation",async()=>{
+		const p=await provider(),root=scratch(),path=join(root,"credential.json");
+		writeOidcCredential(path,{format:"spellkave-oidc-v1",...p.settings,access_token:p.token(Math.floor(Date.now()/1000)+10),refresh_token:"private-refresh-0",expires_at:Date.now()+10_000});
+		const module=fileURLToPath(new URL("../../../spellkave-world-client/src/core/node-io.ts",import.meta.url));
+		const script=`const {resolveCredential}=await import(process.argv[1]); const token=resolveCredential({kind:'file',path:process.argv[2]}); if(!token.includes('.signature'))process.exit(2); console.log('resolved');`;
+		const results=await Promise.all([child(script,[module,path]),child(script,[module,path])]);
+		for(const r of results){expect(r.code,r.err).toBe(0);expect(r.out).toBe("resolved\n");expect(r.err).not.toContain("private-refresh");}
+		expect(p.rotations()).toBe(1);expect(readOidcCredential(path).refresh_token).toBe("private-refresh-1");expect(statSync(path).mode&0o777).toBe(0o600);
+	});
+	it("requires explicit provider settings and prints text by default",async()=>{
+		const missing=await cli(scratch(),["login","--no-browser"]);expect(missing.code).not.toBe(0);expect(missing.out+missing.err).toContain("--client-id");
+		const p=await provider();const result=await cli(scratch(),["login","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);
+		expect(result.code).toBe(0);expect(()=>JSON.parse(result.out)).toThrow();expect(result.out).toContain("person");
+	});
+});

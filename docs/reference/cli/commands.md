@@ -241,6 +241,26 @@ Versions come from each package.json at runtime; unavailable versions are null.
 JSON includes cli.commit when available, docs.revision and the pinned bindings.version. Use --format json for structured output.
 ```
 
+### `sk login`
+
+```text
+sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser]
+sk logout [--profile <name>]
+Profile defaults to 'default'. Issuer, client ID and audience are required on first login.
+Tokens stay in a private file. Login grants no role or seat. The hex world identity comes from a later world handshake.
+--format json emits a safe result record; browser instructions go to stderr.
+```
+
+### `sk logout`
+
+```text
+sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser]
+sk logout [--profile <name>]
+Profile defaults to 'default'. Issuer, client ID and audience are required on first login.
+Tokens stay in a private file. Login grants no role or seat. The hex world identity comes from a later world handshake.
+--format json emits a safe result record; browser instructions go to stderr.
+```
+
 ### `sk list`
 
 ```text

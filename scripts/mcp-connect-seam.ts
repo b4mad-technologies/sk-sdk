@@ -8,11 +8,15 @@ export const PROGRAM_SDK_IMPORTS = {
 		"isLocalNodeProfile", "localNodeProfileName", "PersonaProfile", "ProfileSource",
 		"ResolvedConnection", "SPACETIME_CONFIG_PATH_ENV",
 	],
+	// Pure credential identity labels; no connection, reader or reducer capability.
+	"@spellkave/world-client/profiles": [
+		"WorldIdentity", "WorldIdentityError", "worldIdentityFromAccessToken", "sameWorldIdentity",
+	],
 	"@spellkave/world-client/node": [
 		"currentWorktreeRoot", "listProfileNames", "loadProfileFromDisk", "readCurrentContext",
 		"readLastUsedProfile", "resolveCliPaths", "resolveConnection", "resolveCredential",
 		"resolveSpacetimeClientCredentialToken", "resolveSpacetimeConfigPathToken",
-		"resolveSpacetimeLoginToken", "writeCurrentContext", "writeLastUsedProfile",
+		"resolveCredentialAsync", "resolveSpacetimeLoginToken", "writeCurrentContext", "writeLastUsedProfile",
 	],
 } as const;
 const allowedNames = new Set<string>(Object.values(PROGRAM_SDK_IMPORTS).flat());

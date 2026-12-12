@@ -16,16 +16,19 @@ Entry point: `packages/spellkave-world-client/src/core/node-io.ts`
 - [`nodeReadFileBytes`](#export-nodereadfilebytes)
 - [`nodeReadFileUtf8`](#export-nodereadfileutf8)
 - [`nodeReaddirSync`](#export-nodereaddirsync)
+- [`persistPrivateFile`](#export-persistprivatefile)
 - [`readCurrentContext`](#export-readcurrentcontext)
 - [`readLastUsedProfile`](#export-readlastusedprofile)
 - [`resolveCliPaths`](#export-resolveclipaths)
 - [`resolveConnection`](#export-resolveconnection)
 - [`resolveCredential`](#export-resolvecredential)
+- [`resolveCredentialAsync`](#export-resolvecredentialasync)
 - [`resolveSpacetimeClientCredentialToken`](#export-resolvespacetimeclientcredentialtoken)
 - [`resolveSpacetimeConfigPathToken`](#export-resolvespacetimeconfigpathtoken)
 - [`resolveSpacetimeLoginToken`](#export-resolvespacetimelogintoken)
 - [`writeCurrentContext`](#export-writecurrentcontext)
 - [`writeLastUsedProfile`](#export-writelastusedprofile)
+- [`writePrivateFileAtomically`](#export-writeprivatefileatomically)
 
 ## Export declarations
 
@@ -113,6 +116,18 @@ function nodeReadFileUtf8(path: string): string;
 function nodeReaddirSync(path: string): string[];
 ```
 
+<a id="export-persistprivatefile"></a>
+
+### `persistPrivateFile`
+
+[Source](../../../packages/spellkave-world-client/src/core/private-file.ts)
+
+Exclusive persistence; returned cleanup refuses to remove a replacement inode.
+
+```ts
+function persistPrivateFile(path: string, text: string, mode?: number): () => void;
+```
+
 <a id="export-readcurrentcontext"></a>
 
 ### `readCurrentContext`
@@ -164,6 +179,18 @@ function resolveConnection(overrides: CliOverrides, inputs: ResolutionInputs): R
 
 ```ts
 function resolveCredential(ref: CredentialRef, opts?: CredentialResolveEnv): string;
+```
+
+<a id="export-resolvecredentialasync"></a>
+
+### `resolveCredentialAsync`
+
+[Source](../../../packages/spellkave-world-client/src/core/node-io.ts)
+
+Nonblocking managed refresh for asynchronous Node hosts; ordinary credential kinds retain their behavior.
+
+```ts
+function resolveCredentialAsync(ref: CredentialRef, opts?: CredentialResolveEnv): Promise<string>;
 ```
 
 <a id="export-resolvespacetimeclientcredentialtoken"></a>
@@ -222,4 +249,16 @@ which cannot scope a last-used pointer without a worktree root.
 
 ```ts
 function writeLastUsedProfile(paths: CliPaths, name: string): string | undefined;
+```
+
+<a id="export-writeprivatefileatomically"></a>
+
+### `writePrivateFileAtomically`
+
+[Source](../../../packages/spellkave-world-client/src/core/private-file.ts)
+
+Caller serializes writers; dead local writers' exclusive temporary files are removed.
+
+```ts
+function writePrivateFileAtomically(path: string, text: string, mode?: number): void;
 ```

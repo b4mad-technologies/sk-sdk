@@ -118,6 +118,135 @@ sk config set --project author.tool-loading on-demand
 
 For a new explicit persona, see [Create personas for an explicit world](create-persona.md).
 
+## Sign in with an OIDC provider
+
+Use a public OAuth client registered with your identity provider. No account API,
+client secret, token exchange or Spellkave login server is involved:
+
+```sh
+sk login --profile hosted --issuer https://your-tenant.authkit.app \
+  --client-id <public-client-id> --audience https://world.spellkave.com
+sk --profile hosted config view
+sk logout --profile hosted
+```
+
+Issuer, client ID and audience come from these flags or the profile's `[login]`
+settings. All three are required on first login; production values are **to be
+confirmed by the owner**, so the CLI supplies none. `https://world.spellkave.com`
+is the proposed world resource, not a verified production setting. The audience
+is sent as RFC 8707 `resource` on authorization, token and refresh requests.
+A rejection fails visibly; sk never retries without the resource. The SDK has
+no cheap world trust-metadata discovery endpoint, so it does not infer a trusted
+issuer or audience from a world.
+
+`--profile` defaults to `default` for login/logout. `--no-browser` prints the
+instructions without launching a browser. Discovery uses
+`<issuer>/.well-known/openid-configuration`. If metadata advertises a device
+endpoint, sk prints the verification URL and user code and polls according to
+RFC 8628. Otherwise it prints an authorization URL and listens on an ephemeral
+`127.0.0.1` port, using state and PKCE S256. Register a native loopback redirect
+with the provider if using that fallback. HTTP is accepted only for
+`127.0.0.1` development providers; other OIDC URLs require HTTPS.
+
+Login creates an identity-only profile with no role or body. On an existing
+OIDC profile it preserves the connection, role/body labels, defaults and TOML
+file mode. Comments are not preserved. Login refuses an existing non-OIDC
+credential (including environment, file and inline references); choose another
+`--profile` instead. Profiles explicitly configured for OIDC may receive their
+first managed credential. Implicit SpacetimeDB-login profiles are refused too. A fresh profile has no world
+connection: add `[connection]` `url` and `db` to its TOML before running connected
+commands. Missing world settings produce an error naming `connection.url` and
+`connection.db`. Login itself does not grant authority or provision a seat; use
+the existing persona and world claim flows for those steps.
+
+```toml
+[login]
+issuer = "https://your-tenant.authkit.app"
+client_id = "<public-client-id>"
+audience = "https://world.spellkave.com"
+
+[identity.credential]
+kind = "file"
+path = "/absolute/private/state/personas/hosted/oidc.json"
+```
+
+The profile is `config/profiles/<name>.toml` under `SPELLKAVE_HOME` (or the
+XDG Spellkave configuration directory). Tokens are in the managed private
+`state/personas/<name>/oidc.json` under `SPELLKAVE_HOME` (or the XDG Spellkave
+state directory). The validated JSON credential contains
+`format: "spellkave-oidc-v1"`, `issuer`, `client_id`, `resource`, `access_token`,
+`refresh_token` and `expires_at` (Unix milliseconds). The managed format is
+identified by its leading format field; it is not a bare bearer-token file.
+Keep its serialization managed by sk. Tokens never go into the profile TOML
+or command output.
+
+Private files use mode 0600 and new directories 0700. Every successful token
+response is immediately saved to a separate private `oidc.pending.json` journal,
+before checking expiry, audience or identity. Only successful validation
+replaces `oidc.json`; a failed re-login leaves its working credential intact.
+The journal includes `pending_response` and, for refresh, the previous credential
+it replaces. It is removed after installation or failed login validation.
+Pending-only credentials are signed out with no expiry; an existing working
+credential keeps its actual signed-in state and expiry.
+
+A later resolver can finish a valid response interrupted after persistence
+without consuming another refresh token. A deterministically failing pending
+refresh grant requires `sk login` again when recovery is needed. Recovery checks
+that the journal belongs to the current credential; stale journals from another
+login or rotation are discarded so normal refresh can proceed. A network failure before
+the successful response is received can still require sign-in again.
+
+Writes use exclusive temporary files, flush the file, rename it and flush the
+parent directory where supported. The next write removes temporary files of
+dead local writers, plus unidentified temporary files older than 30 minutes.
+Login holds no lock while waiting for browser authorization;
+it locks only the final private write and profile update. Logout and refresh
+use the same lock. Locks record PID, hostname, creation time and a random owner
+token; unlock checks ownership. Dead local writers and locks older than 30
+minutes can be recovered automatically. Waiters allow 35 seconds, longer than the 30-second refresh-holder budget;
+manual lock deletion is not required. Only the refresh worker installs SIGTERM cleanup to release its own lock.
+In-process holders leave host shutdown handling unchanged and rely on stale-PID
+recovery if the host exits.
+
+CLI, MCP and Pi Node hosts refresh when at most 60 seconds remain. Valid tokens
+use a lock-free fast path; refresh re-reads the credential after taking the lock
+so another process's successful rotation is reused. MCP startup/reconnect, Pi
+launch and Node connection controllers use asynchronous refresh. The
+synchronous compatibility resolver blocks its host event loop during refresh.
+Its worker allows up to 35 seconds waiting for the lock and 30 seconds holding
+it (10-second discovery and 15-second token-request timeouts), within a
+65-second total budget below the 75-second subprocess fail-safe. No tokens
+cross worker output streams. Packed SDKs ship a JavaScript worker in dist;
+the bundled CLI ships its JavaScript worker beside sk.cjs. The source
+compatibility worker uses Node's own type stripper without a new dependency.
+
+Logout removes the managed `oidc.json` and `oidc.pending.json` token files and keeps the profile, connection,
+labels and public client settings. It is local logout; it does not revoke the
+provider's browser session. `sk --profile hosted config view` includes
+`login.signed_in`, `login.expires_at`, and, for stored tokens, `login.expired`,
+without secrets. `signed_in` means tokens are stored, not a world grant.
+
+Commands print text by default. `--format json` emits a result record with
+`kind`, `profile`, `signed_in` and `expires_at`; successful login also includes
+`issuer`, `subject` and `identity_source: "world_handshake"`. Browser instructions
+go to stderr. Issuer and subject are decoded identity labels, not locally
+verified JWT claims. They use the existing `iss|sub` identity helper. The world
+verifies the original access token and supplies the hex BLAKE3 identity during
+a later authenticated handshake.
+
+### WorkOS compatibility checked
+
+The [WorkOS CLI Auth guide](https://workos.com/docs/authkit/cli-auth) documents
+RFC 8628 device authorization for public Connect clients without a client
+secret, and refresh-token rotation. The
+[Connect device endpoint reference](https://workos.com/docs/reference/workos-connect/cli-auth/authorize-device)
+lists `client_id` and `scope`, but does **not** document `resource` there.
+[Connect token claims](https://workos.com/docs/authkit/connect/token-claims)
+describes resource-based audiences for user tokens, including device grants.
+Support for explicitly requesting `resource` on the device endpoint remains an
+assumption to verify with the configured provider. No production sign-in was
+performed; the tests use an offline local fake provider.
+
 ## Select an authenticated world
 
 Connected operations reach the world through `@spellkave/host` with an
