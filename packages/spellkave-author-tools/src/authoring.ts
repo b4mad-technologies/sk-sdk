@@ -1,4 +1,5 @@
 // embedded-manifest: {"category": "production_empty_manifest", "rationale": "the public authoring runtime deliberately constructs the canonical empty manifest baseline"}
+import { docsCallSyntax, type CallStyle } from "./call-style.ts";
 import { isWorldApiName, worldApiExplainHint } from "./world-api-list.ts";
 import {
 	exportGrantsToolDef,
@@ -533,13 +534,14 @@ function groupToolCatalog(tools: ReadonlyArray<{ name: string; label: string; su
 		.map(({ tool }) => tool);
 }
 
-function renderToolReferenceIndex(tools: readonly ToolCatalogEntry[]): string {
+function renderToolReferenceIndex(tools: readonly ToolCatalogEntry[], callStyle?: CallStyle): string {
+	const syntax = docsCallSyntax(callStyle);
 	const names = (group: string | undefined) => tools.filter((tool) => tool.group === group).map((tool) => tool.name);
 	const ungrouped = names(undefined);
 	return [
 		"# Tool reference — AUTHOR verbs",
 		"",
-		`${tools.length} tools by group. Open one tool's whole entry (description, parameters, examples) with its name as section, e.g. section "spellkave_define_session"; full:true gives the whole reference.`,
+		`${tools.length} tools by group. Open one tool's whole entry (description, parameters, examples) with its name as ${syntax.section}, e.g. ${syntax.section} "spellkave_define_session"; ${syntax.full} gives the whole reference.`,
 		"",
 		...TOOL_GROUPS.flatMap(({ id, purpose }) => {
 			const group = names(id);
@@ -661,6 +663,7 @@ const PART_SUBSECTIONS_CHARS = 300;
 export function fetchDoc(
 	id: string,
 	opts: {
+		callStyle?: CallStyle;
 		section?: string;
 		outline?: boolean;
 		full?: boolean;
@@ -670,6 +673,7 @@ export function fetchDoc(
 	} = {},
 ): DocsAnswer<DocFetchDetails> | undefined | UnknownSection {
 	const audience = opts.audience ?? "author";
+	const syntax = docsCallSyntax(opts.callStyle);
 	const doc = listAuthoringDocs().find(
 		(candidate) => candidate.id === id && isAuthoringDocForAudience(candidate, audience),
 	);
@@ -756,8 +760,8 @@ export function fetchDoc(
 		const more = subsections.length - listed.length;
 		const note = [
 			`_Part ${asked.part} of ${piece.parts} of section "${name}" (${whole} chars)`,
-			piece.last ? "" : `; next: section "${name} (part ${asked.part + 1})"`,
-			"; full:true gives all of it",
+			piece.last ? "" : `; next: ${syntax.section} "${name} (part ${asked.part + 1})"`,
+			`; ${syntax.full} gives all of it`,
 			listed.length ? `; or open a subsection: ${listed.join(", ")}${more ? ` and ${more} more` : ""}` : "",
 			"._",
 		].join("");
@@ -793,7 +797,7 @@ export function fetchDoc(
 	// tool-reference: the verb catalog by group, not its nested headings.
 	if (doc.id === "tool-reference") {
 		return {
-			text: noted(renderToolReferenceIndex(groupToolCatalog(parseToolReferenceCatalog(doc.body)))),
+			text: noted(renderToolReferenceIndex(groupToolCatalog(parseToolReferenceCatalog(doc.body)), opts.callStyle)),
 			details: details({ outline: true }),
 		};
 	}
@@ -804,11 +808,11 @@ export function fetchDoc(
 				"",
 				doc.summary,
 				"",
-				"Sections (pass one as section):",
+				`Sections (pass one as ${syntax.section}):`,
 				...outlineSectionLines(sectionNames()),
 				"",
-				`full:true gives the whole page, ${doc.body.length} chars` +
-					(example === undefined ? "." : `, with the worked example (${example.length} chars, also section "${WORKED_EXAMPLE_SECTION}").`),
+				`${syntax.full} gives the whole page, ${doc.body.length} chars` +
+					(example === undefined ? "." : `, with the worked example (${example.length} chars, also ${syntax.section} "${WORKED_EXAMPLE_SECTION}").`),
 			].join("\n"),
 		),
 		details: details({ outline: true }),
@@ -889,13 +893,16 @@ export function answerDocs(
 	versionEvidence?: Readonly<DocsVersionEvidence>,
 	/** Fixed by the host from the role it serves; never a model argument. */
 	audience: DocsAudience = "author",
+	callStyle: CallStyle = "tool-call",
 ): DocsAnswer<DocsResult> {
+	const syntax = docsCallSyntax(callStyle);
 	const collection = withDocsVersionEvidence(authoringCollectionMetadata(audience), versionEvidence);
 	const preface = mismatchLine(collection);
 	const indexPages = (): DocsIndexPage[] =>
 		docIndex(undefined, audience).map(({ rel, title, kind, summary }) => ({ id: rel, title, kind, summary }));
 	if (params.doc !== undefined) {
 		const doc = fetchDoc(params.doc, {
+			callStyle,
 			section: params.section,
 			outline: params.outline,
 			full: params.full,
@@ -911,8 +918,8 @@ export function answerDocs(
 				text: [
 					...(preface ? [preface] : []),
 					`Unknown doc "${echo(params.doc)}". Nearest: ${ids.join(", ")}.`,
-					"Call without doc or query to list docs, or pass query to search.",
-					worldApiExplainHint(params.doc),
+					syntax.index,
+					worldApiExplainHint(params.doc, callStyle),
 				].join("\n"),
 				details: { shape: "doc", ok: false, doc: null, error: "unknown_doc", metadata: collection,
 					ids, index_form: "ids", total: ids.length },
@@ -929,14 +936,14 @@ export function answerDocs(
 				return {
 					text: [
 						...(mismatch ? [mismatch] : []),
-						`Section "${name}" has ${doc.parts} part${doc.parts === 1 ? "" : "s"}: pass "${name} (part 1)" to "${name} (part ${doc.parts})", or full:true.`,
+						`Section "${name}" has ${doc.parts} part${doc.parts === 1 ? "" : "s"}: pass ${callStyle === "cli" ? "--section " : ""}"${name} (part 1)" to "${name} (part ${doc.parts})", or ${syntax.full}.`,
 					].join("\n"),
 					details: { shape: "doc", metadata, ok: false, doc: null, error: "unknown_section" },
 				};
 			}
 			const head = doc.matches
-				? `Section "${echo(doc.section)}" matches several headings in ${doc.id}; pass one of:`
-				: `No section "${echo(doc.section)}" in ${doc.id}; pass one of:`;
+				? `Section "${echo(doc.section)}" matches several headings in ${doc.id}; pass ${callStyle === "cli" ? "--section with " : ""}one of:`
+				: `No section "${echo(doc.section)}" in ${doc.id}; pass ${callStyle === "cli" ? "--section with " : ""}one of:`;
 			const metadata = withDocsVersionEvidence(authoringDocMetadata(params.doc, "", audience), versionEvidence);
 			const mismatch = mismatchLine(metadata);
 			return {
@@ -956,6 +963,7 @@ export function answerDocs(
 	if (params.query === undefined) {
 		if (!params.doc_paths?.length) {
 			return docsIndexAnswer(indexPages(), {
+				callStyle,
 				...(preface ? { preface } : {}),
 				metadata: collection,
 				extra: { shape: "index" as const },
@@ -976,6 +984,7 @@ export function answerDocs(
 			};
 		}
 		return docsIndexAnswer(pages, {
+			callStyle,
 			lead: `Docs in ${paths}:`,
 			...(preface ? { preface } : {}),
 			metadata: collection,
@@ -987,18 +996,18 @@ export function answerDocs(
 	const limit = Math.min(params.limit && params.limit > 0 ? Math.trunc(params.limit) : DEFAULT_QUERY_LIMIT, DOCS_QUERY_LIMIT_MAX);
 	const hits = queryDocs(params.query, { docPaths: params.doc_paths, limit, audience });
 	const query = echo(params.query);
-	const explainHint = isWorldApiName(params.query) ? worldApiExplainHint(params.query) : undefined;
+	const explainHint = isWorldApiName(params.query) ? worldApiExplainHint(params.query, callStyle) : undefined;
 	return {
 		text: [
 			...(preface ? [preface] : []),
 			...(explainHint ? [explainHint] : []),
 			...(hits.length
 				? [
-						`${hits.length} hits for "${query}". Open one with doc "<id>".`,
+						`${hits.length} hits for "${query}". Open one with ${syntax.open}.`,
 						"id | title | kind | summary",
 						...hits.map((hit) => docsLine({ id: hit.rel, title: hit.title, kind: hit.kind, summary: hit.summary })),
 					]
-				: [`No hits for "${query}". Call without query for the index.`]),
+				: [`No hits for "${query}". ${callStyle === "cli" ? "Run sk docs for the index." : "Call without query for the index."}`]),
 		].join("\n"),
 		details: { shape: "hits", metadata: collection, ids: hits.map((hit) => hit.rel) },
 	};
@@ -1021,8 +1030,9 @@ export function docsToolResult(
 	params: Static<typeof DOCS_PARAMS>,
 	versionEvidence?: Readonly<DocsVersionEvidence>,
 	audience: DocsAudience = "author",
+	callStyle: CallStyle = "tool-call",
 ): AuthorToolResult<DocsResult> {
-	const { text, details } = answerDocs(params, versionEvidence, audience);
+	const { text, details } = answerDocs(params, versionEvidence, audience, callStyle);
 	return { content: [{ type: "text", text }], details };
 }
 
@@ -1235,6 +1245,8 @@ function findingToolResult(context: AuthorToolContext, raw: AuthorFinding) {
  * connection.
  */
 export interface AuthorToolContext {
+	/** Host-selected follow-up syntax, shared by docs and explain. */
+	callStyle?: CallStyle;
 	scenes?: ScenesPort;
 	grants?: GrantsPort;
 	/** Admitted exploration snapshots only; never raw live database fallback. */
@@ -1339,8 +1351,8 @@ const authorDocsToolDef = defineTool({
 	contract: DOCS_TOOL,
 	schema: DOCS_PARAMS,
 	exampleParams: docsToolDef.exampleParams,
-	run: async (_context: AuthorToolContext, params: Static<typeof DOCS_PARAMS>) =>
-		docsToolResult(params),
+	run: async (context: AuthorToolContext, params: Static<typeof DOCS_PARAMS>) =>
+		docsToolResult(params, undefined, "author", context.callStyle),
 });
 
 const declareInexpressibleToolDef = defineTool({

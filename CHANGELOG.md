@@ -9,6 +9,8 @@ are recorded by `check-compat` (see
 - Text output leads with a one-line refusal or error before tables and details,
   and repeats it on stderr. JSON, JSONL, TOON and exit codes are unchanged
   (existing profiles still exit 2).
+- Docs and explain follow-up hints use the host's call syntax; `sk docs` help
+  names the CLI command. Page content and structured results are unchanged.
 
 ## 0.3.0 — 2026-12-12
 
