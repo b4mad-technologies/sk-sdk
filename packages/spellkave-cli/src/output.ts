@@ -151,13 +151,11 @@ function escapeTableCell(value: unknown): string {
 }
 
 function table(headers: string[], rows: unknown[][]): string {
-	const lines = [
+	return [
 		`| ${headers.map(escapeTableCell).join(" | ")} |`,
 		`| ${headers.map(() => "---").join(" | ")} |`,
-		...rows.slice(0, 20).map((row) => `| ${row.map(escapeTableCell).join(" | ")} |`),
-	];
-	if (rows.length > 20) lines.push("", `_Overview shortened; ${rows.length - 20} more rows. Use \`--format json\` for the complete record._`);
-	return lines.join("\n");
+		...rows.map((row) => `| ${row.map(escapeTableCell).join(" | ")} |`),
+	].join("\n");
 }
 
 function heading(level: number, label: string): string {

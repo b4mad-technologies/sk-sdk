@@ -7,8 +7,8 @@ are recorded by `check-compat` (see
 ## Unreleased
 
 - Text output leads with a one-line refusal or error before tables and details,
-  and repeats it on stderr. Long tables use compact overviews; JSON, JSONL,
-  TOON and exit codes are unchanged (existing profiles still exit 2).
+  and repeats it on stderr. JSON, JSONL, TOON and exit codes are unchanged
+  (existing profiles still exit 2).
 
 ## 0.3.0 — 2026-12-12
 

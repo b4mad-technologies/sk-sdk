@@ -83,14 +83,6 @@ it.each([
 	expect(renderHumanRecord(record, { width: 40 })[0]).toBe(capture.out[0]);
 });
 
-it("keeps long table overviews compact and points to complete records", () => {
-	const capture = collect();
-	createRecordIo(capture.io, "text").record({ rows: Array.from({ length: 60 }, (_, i) => ({ id: i, description: "A short description" })) });
-	expect(capture.out.join("\n")).toContain("40 more rows");
-	expect(capture.out.join("\n")).toContain("--format json");
-	expect(capture.out.join("\n").length).toBeLessThan(8000);
-});
-
 it.each(["json", "jsonl", "toon"] as const)("keeps failed tool and error records unchanged in %s", format => {
 	for (const record of [
 		{ kind: "tool_result", ok: false, details: { code: "denied", message: "No access" } },
