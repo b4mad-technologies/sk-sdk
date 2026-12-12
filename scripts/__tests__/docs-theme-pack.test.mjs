@@ -6,11 +6,14 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { packSdkNpm } from "../pack-sdk-npm.mjs";
-import { sdkNpmPublishPackages, docsThemePublishEnabled } from "../lib/sdk-npm-packages.mjs";
+import { sdkNpmPackages, sdkNpmPublishPackages, docsThemePublishEnabled } from "../lib/sdk-npm-packages.mjs";
 
 test("the release set packs a release-stamped source theme tarball without TS emit", async (t) => {
   assert.equal(docsThemePublishEnabled, true);
-  assert.ok(sdkNpmPublishPackages.includes("docs-theme"));
+  assert.equal(sdkNpmPublishPackages[0], "docs-theme");
+  assert.deepEqual(sdkNpmPackages(), sdkNpmPublishPackages);
+  assert.deepEqual(sdkNpmPackages(true), sdkNpmPublishPackages);
+  assert.deepEqual(sdkNpmPackages(false), sdkNpmPublishPackages.filter((name) => name !== "docs-theme"));
   const output = mkdtempSync(join(tmpdir(), "docs-theme-release-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   const tarballs = await packSdkNpm({
