@@ -4,6 +4,24 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## 0.2.1 — 2026-12-12
+
+### Faster author queries and validation
+
+- Author validation borrows only the target rows referenced by the scratch
+  workspace, reducing work on large targets while preserving validation of
+  incoming bundle tags.
+- Author queries and validation reuse a local read snapshot, greatly reducing
+  repeated file reads. Edits by other processes to a local target become visible
+  within about two seconds; the target's own writes are visible at once.
+  `AuthorTarget.readSnapshot(refresh?)` captures a read view for one synchronous
+  operation; pass `true` to refresh it immediately.
+
+### Server package versions
+
+- Server packages are pinned to 3.1.1. Consumers that pin
+  `@spellkave/validate-wasm` must update that pin to 3.1.1 too.
+
 ## 0.2.0 — 2026-12-11
 
 ### Breaking: `spellkave_docs` answers are text plus ids

@@ -1,6 +1,6 @@
 {
 	"name": "@spellkave/play-tools",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"private": true,
 	"description": "Browser-safe PLAYER and DM tool execution with portable observation, query, delta and world-event projections.",
 	"type": "module",
