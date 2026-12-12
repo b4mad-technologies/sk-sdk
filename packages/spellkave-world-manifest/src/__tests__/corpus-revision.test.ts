@@ -40,6 +40,7 @@ function createFixture(): string {
 		"packages/spellkave-author-tools/scripts/docs-pages.ts",
 		"packages/spellkave-author-tools/src/docs-front-matter.ts",
 		"packages/spellkave-author-tools/src/docs-answer.ts",
+		"packages/spellkave-author-tools/src/call-style.ts",
 		"packages/spellkave-author-tools/src/docs-verification.ts",
 		"packages/spellkave-author-tools/src/docs-corpus.ts",
 		"packages/spellkave-author-tools/src/docs-served.ts",
