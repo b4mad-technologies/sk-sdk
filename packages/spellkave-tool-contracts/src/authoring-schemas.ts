@@ -18,9 +18,9 @@ export const TAGS_PARAM = Type.Array(Type.String(), {
 
 /** How `spellkave_docs` answers, shared by the author and player descriptions. */
 export const DOCS_MODES_TEXT =
-	"No `query` or `doc`: verified pages and directory/quality counts (shape 'index'); `doc_paths` lists members. " +
-	"`query`: up to 10 ranked hits (shape 'hits'): id | title | kind | summary. Covers your audience; verified wins ties, others show quality. Planned/historical: direct fetch only. " +
-	"`doc`: page or outline; `section` opens a heading, past 8,000 characters in parts ('Heading (part 2)') unless `full` is set.";
+	"No `query`/`doc`: verified pages + directory/quality counts (index); `doc_paths`: members. " +
+	"`query`: ≤10 audience hits (hits): id | title | kind | summary; verified first, others labeled. Planned/historical: direct fetch only. " +
+	"`doc`: page/outline; `section`: heading, in 8,000-character parts ('Heading (part 2)'); `full`: whole.";
 /** Where a page's worked example comes from; the author view only (player pages have none). */
 const DOCS_EXAMPLE_TEXT = "Section 'Worked example' opens a page's TOML; `full` gives the whole page with it.";
 /** How `spellkave_docs` answers a miss, shared by the author and player descriptions. */
@@ -76,7 +76,7 @@ declareTool({
 	group: "core",
 	label: "Modding Docs",
 	description:
-		`Read the packaged Spellkave docs; no connection or world is needed. ${DOCS_MODES_TEXT} ${DOCS_EXAMPLE_TEXT} ${DOCS_UNKNOWN_TEXT}`,
+		`Read packaged corpus of the installed version, for authors and players. sk pages: state of main of each repository, for agents working on it. No world needed. ${DOCS_MODES_TEXT} ${DOCS_EXAMPLE_TEXT} ${DOCS_UNKNOWN_TEXT}`,
 	executionMode: "parallel",
 	promptSnippet: "Query the packaged Spellkave authoring corpus or list its bounded index",
 	promptGuidelines: [

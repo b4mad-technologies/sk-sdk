@@ -87,7 +87,8 @@ CLI-only result/error projection. Operations receive no output or exit channel.
 interface CliRenderOptions<V, Code extends string, Context extends Pick<SkContext, "out"> = SkContext> {
     readonly failOnFindings?: boolean;
     readonly render?: (outcome: OperationOutcome<V, Code>, ctx: Context) => void | Promise<void>;
-    readonly renderError?: (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, ctx: Context) => void | Promise<void>;
+    /** Presentation only: classification and exit status belong to the shared boundary. */
+    readonly renderError?: (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, ctx: Context, record: Readonly<Record<string, unknown>>) => void | Promise<void>;
 }
 ```
 
@@ -227,6 +228,8 @@ interface OutputSink {
     record(value: OutputRecord): void;
     err(line: string): void;
     hint(line: string): void;
+    /** Human-only verbatim text, without Markdown rendering or line wrapping. */
+    rawHuman?(text: string): void;
     /** Human-only rejection summary, emitted before a custom projection can hide the outcome. */
     rejected?(code: string, message: string): void;
     readonly format: "human" | "jsonl" | "toon";
