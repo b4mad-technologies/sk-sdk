@@ -74,6 +74,8 @@ interface OidcCredential extends OidcSettings {
     expires_at: number;
     /** Successful grant saved before validation; never use its access token yet. */
     pending_response?: Record<string, unknown>;
+    /** Refresh credential replaced by this journal; private rotation recovery anchor. */
+    previous_refresh_token?: string;
 }
 ```
 
@@ -162,7 +164,7 @@ function credentialFromTokens(settings: OidcSettings, data: Record<string, unkno
 
 [Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
 
-Remove the private journal only after its response is installed or on explicit logout.
+Remove an installed, rejected login or stale private journal, or clear it on logout.
 
 ```ts
 function discardOidcPending(path: string): void;

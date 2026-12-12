@@ -58,7 +58,12 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 							const current = readProfile(); refuseNonOidc(current); checkDestination();
 							const pending = persistOidcResponse(paths.credential, { issuer, client_id, resource }, data);
 							signal.throwIfAborted();
-							const validated = validateOidcResponse(paths.credential, pending);
+							let validated;
+							try { validated = validateOidcResponse(paths.credential, pending); }
+							catch {
+								discardOidcPending(paths.credential);
+								throw new OperationError("configuration", "OIDC login response validation failed; previous login kept. Retry sk login.");
+							}
 							const profile: PersonaProfile = { connection: current?.connection ?? { url: "", db: "" }, identity: { ...current?.identity, credential: { kind: "file", path: paths.credential } }, defaults: current?.defaults ?? {}, login: { issuer, client_id, audience: resource } };
 							try { writeProfile(paths.profile, profile); }
 							catch { throw new OperationError("filesystem", "Tokens saved privately, but profile writing failed. Retry sk login to finish configuration."); }

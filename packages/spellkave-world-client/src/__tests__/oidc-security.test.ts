@@ -161,3 +161,11 @@ it("recovers pending-only credentials through both Node resolver paths without a
 	expect(resolveCredential({ kind: "file", path: syncPath })).toBe(data.access_token);
 	expect(existsSync(oidcPendingFile(asyncPath))).toBe(false); expect(existsSync(oidcPendingFile(syncPath))).toBe(false); expect(p.grants()).toBe(0);
 }, 15_000);
+
+it.each(["failed-login", "different-refresh"])("discards a stale %s journal and refreshes the working credential", async kind => {
+	const p = await provider(), path = scratch(), record = p.record(); writeOidcCredential(path, record);
+	persistOidcResponse(path, p.settings, { access_token: p.token("foreign"), refresh_token: "stale-private-refresh" }, kind === "different-refresh" ? { ...record, refresh_token: "unrelated-private-refresh" } : undefined);
+	expect(await resolveCredentialAsync({ kind: "file", path })).toBe(readOidcCredential(path).access_token);
+	expect(readOidcCredential(path).refresh_token).toBe("rotated-private-refresh");
+	expect(p.grants()).toBe(1); expect(existsSync(oidcPendingFile(path))).toBe(false);
+});

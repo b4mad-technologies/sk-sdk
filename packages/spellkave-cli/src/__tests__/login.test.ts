@@ -122,13 +122,16 @@ describe("OIDC login",()=>{
 		const result=await cli(root,["login","--profile","seat","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);
 		expect(result.code).toBe(1);expect(result.out+result.err).toContain("another --profile");expect(readFileSync(profileFile,"utf8")).toBe(before);expect(p.forms).toHaveLength(0);
 	});
-	it("keeps a working login intact when re-login returns an invalid audience",async()=>{
+	it("keeps a working login refreshable after re-login returns an invalid audience",async()=>{
 		let invalid=false;const p=await provider({audience:()=>invalid?"foreign":"https://world.example"}),root=scratch();
 		const first=await cli(root,["login","--profile","keep","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);expect(first.code).toBe(0);
 		const path=join(root,"state/personas/keep/oidc.json"),before=readFileSync(path,"utf8"),token=readOidcCredential(path).access_token;
 		invalid=true;const failed=await cli(root,["login","--profile","keep","--no-browser"]);expect(failed.code).toBe(1);
 		expect(readFileSync(path,"utf8")).toBe(before);expect(await resolveCredentialAsync({kind:"file",path})).toBe(token);
-		expect(readOidcCredential(oidcPendingFile(path)).pending_response).toBeDefined();expect(statSync(oidcPendingFile(path)).mode & 0o777).toBe(0o600);
+		expect(existsSync(oidcPendingFile(path))).toBe(false);expect(failed.out+failed.err).toContain("previous login kept");
+		invalid=false;writeOidcCredential(path,{...readOidcCredential(path),expires_at:Date.now()-1});
+		expect(await resolveCredentialAsync({kind:"file",path})).toBe(readOidcCredential(path).access_token);expect(p.rotations()).toBe(1);
+		expect(p.forms.find(form=>form.get("grant_type")==="refresh_token")?.get("refresh_token")).toBe("private-refresh-0");
 		const view=await cli(root,["--profile","keep","config","view","--format","json"]);expect(JSON.parse(view.out).login).toMatchObject({signed_in:true,expires_at:expect.any(String)});
 		expect((await cli(root,["logout","--profile","keep"])).code).toBe(0);expect(existsSync(path)).toBe(false);expect(existsSync(oidcPendingFile(path))).toBe(false);
 	});

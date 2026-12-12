@@ -17,6 +17,8 @@ export interface OidcCredential extends OidcSettings {
 	format: "spellkave-oidc-v1"; access_token: string; refresh_token: string; expires_at: number;
 	/** Successful grant saved before validation; never use its access token yet. */
 	pending_response?: Record<string, unknown>;
+	/** Refresh credential replaced by this journal; private rotation recovery anchor. */
+	previous_refresh_token?: string;
 }
 /** Provider endpoints read from issuer-checked OIDC discovery. */
 export interface Discovery { issuer: string; token_endpoint: string; authorization_endpoint?: string; device_authorization_endpoint?: string }
@@ -99,7 +101,7 @@ export function writeOidcCredential(path: string, record: OidcCredential): void 
 export function oidcPendingFile(path: string): string {
 	return `${path.endsWith(".json") ? path.slice(0, -5) : path}.pending.json`;
 }
-/** Remove the private journal only after its response is installed or on explicit logout. */
+/** Remove an installed, rejected login or stale private journal, or clear it on logout. */
 export function discardOidcPending(path: string): void {
 	const pending = oidcPendingFile(path);
 	try { unlinkSync(pending); syncPrivateDirectory(pending); }
@@ -109,7 +111,7 @@ export function discardOidcPending(path: string): void {
 export function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential): OidcCredential {
 	const pending: OidcCredential = { format: "spellkave-oidc-v1", issuer: settings.issuer, client_id: settings.client_id, resource: settings.resource,
 		access_token: previous?.access_token ?? "", refresh_token: typeof response.refresh_token === "string" ? response.refresh_token : previous?.refresh_token ?? "",
-		expires_at: 0, pending_response: response };
+		expires_at: 0, pending_response: response, ...(previous ? { previous_refresh_token: previous.refresh_token } : {}) };
 	writeOidcCredential(oidcPendingFile(path), pending);
 	return pending;
 }
@@ -181,7 +183,11 @@ export async function refreshOidcCredential(path: string, signal?: AbortSignal):
 		if (pending) {
 			// A crash after primary rename but before journal deletion must not replay an old grant.
 			if (record && !record.pending_response && pending.refresh_token === record.refresh_token && pending.pending_response?.access_token === record.access_token) discardOidcPending(path);
-			else { validateOidcResponse(path, pending, pending.access_token ? pending : undefined); return; }
+			else if (!record || pending === record || (pending.access_token !== "" && pending.access_token === record.access_token
+				&& pending.issuer === record.issuer && pending.client_id === record.client_id && pending.resource === record.resource
+				&& (pending.previous_refresh_token === undefined || pending.previous_refresh_token === record.refresh_token))) {
+				validateOidcResponse(path, pending, pending.access_token ? pending : undefined); return;
+			} else discardOidcPending(path);
 		}
 		if (!record) throw new Error("Managed OIDC credential is missing; run sk login.");
 		const metadata = await discoverOidc(record.issuer, budget);

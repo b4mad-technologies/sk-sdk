@@ -184,14 +184,16 @@ Private files use mode 0600 and new directories 0700. Every successful token
 response is immediately saved to a separate private `oidc.pending.json` journal,
 before checking expiry, audience or identity. Only successful validation
 replaces `oidc.json`; a failed re-login leaves its working credential intact.
-The journal includes `pending_response` and is removed after installation.
+The journal includes `pending_response` and, for refresh, the previous credential
+it replaces. It is removed after installation or failed login validation.
 Pending-only credentials are signed out with no expiry; an existing working
 credential keeps its actual signed-in state and expiry.
 
 A later resolver can finish a valid response interrupted after persistence
 without consuming another refresh token. A deterministically failing pending
-grant requires `sk login` again when recovery is needed. A valid working token
-remains usable while a failed re-login journal exists. A network failure before
+refresh grant requires `sk login` again when recovery is needed. Recovery checks
+that the journal belongs to the current credential; stale journals from another
+login or rotation are discarded so normal refresh can proceed. A network failure before
 the successful response is received can still require sign-in again.
 
 Writes use exclusive temporary files, flush the file, rename it and flush the

@@ -6,6 +6,9 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Discard failed login journals and ignore stale journals during refresh so a
+  working login remains refreshable after a rejected re-login.
+
 - Keep working OIDC credentials intact on failed re-login by journaling grants
   separately. Valid-token resolution avoids the lock; refresh waiters outlast
   the bounded holder and re-read credentials. SIGTERM cleanup is worker-only.
