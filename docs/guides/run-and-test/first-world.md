@@ -14,13 +14,18 @@ tutorial_check: sk tutorial check first-world <author-profile>
 Use a local or hosted world; the same profiles and agent commands work with
 both. This walkthrough uses “workshop” for the content bundle and
 `workshop/hero` for the player's authored body. Replace `<author-profile>`
-with your operator/author profile name in the commands below.
+with your operator/author profile name in the commands below. Choose a unique
+`<world-name>` and `<player-profile>` for this run; keep using those same names
+through cleanup. Existing profile names are refused, so do not reuse a previous
+run's player profile.
 
 ## 1. Install sk
 
-Follow [Install sk](https://sdk-docs.spellkave.com/docs/cli/configure#install-sk);
-the npm package comes with the first release. Install pi and configure model
-authentication as described in [Start a player or DM in pi](https://sdk-docs.spellkave.com/docs/guides/run-and-test/pi-roles).
+Follow [Install sk](https://sdk-docs.spellkave.com/docs/cli/configure#install-sk)
+for a project dependency or a host installation kept current by a tool manager
+or `npx @spellkave/cli@latest`. With a project dependency, replace `sk` below
+with `npm exec -- sk`. Install pi and configure model authentication as described
+in [Start a player or DM in pi](https://sdk-docs.spellkave.com/docs/guides/run-and-test/pi-roles).
 Replace `provider/model` below with your configured model.
 
 ## 2. Get a world and an operator/author profile
@@ -29,16 +34,39 @@ Choose one backend:
 
 | Local world | Hosted world |
 | --- | --- |
-| Register your world plugin using the commands below, then follow **your world plugin's documentation** to start and publish an empty world. Publishing creates an AUTHOR profile; use the name reported by your world plugin. List profiles with `sk config get-contexts`. | Ask the operator for the server URL, database name and an operator credential in a private file, then record them with `create-author` below. No local world plugin is required. |
+| Register @spellkave/world-node using the commands below, then start and publish an empty world. Publishing creates an AUTHOR profile; use the name reported by your world plugin. List profiles with `sk config get-contexts`. | Ask the operator for the server URL, database name and an operator credential in a private file, then record them with `create-author` below. No local world plugin is required. |
 
-Local plugin registration (replace the manifest path and `<group>` with your
-plugin's documented values):
+Local plugin registration: use a manifest that registers the installed
+@spellkave/world-node plugin under the `world` group. The CLI does not bundle
+this external plugin. Obtain its manifest and prerequisites from your world
+plugin's installation instructions; see also
+[Register a sibling plugin](https://sdk-docs.spellkave.com/docs/maintainers/packed-cli#register-a-sibling-plugin).
+Replace the manifest path below. From the project directory you will use for
+this walkthrough, register it for **this project** first:
 
 ```sh
-sk config set --global plugins.manifest /absolute/path/to/package.json
+sk config set --project plugins.manifest /absolute/path/to/package.json
 sk plugin list
-sk help <group>
+sk help world
+sk world start <world-name>
+sk world publish <world-name>
+sk world status <world-name>
 ```
+
+Run later commands from the same project directory. For an intentional
+installation-wide default instead, use
+`sk config set --global plugins.manifest /absolute/path/to/package.json`.
+An explicit `SPELLKAVE_PLUGIN_MANIFEST` environment override takes precedence;
+check `sk plugin list` to confirm the loaded manifest.
+
+Let start and publish finish before continuing: the first run waits for node
+readiness and an initial module build. Budget a few minutes on a cold machine
+(longer if dependencies must download); cached builds are faster. Start waits
+for the node's HTTP ping, which alone does not mean the world is published.
+Publish reports `Built ... module` and `Published ... module; SQL ready (HTTP 200)`
+for the modules. Continue after publish succeeds and status reports
+`state: ready` and `ready: true` (shown as State and Ready in text output).
+Use the AUTHOR profile reported by publish as `<author-profile>` below.
 
 Hosted profile (replace the URL, database and credential path):
 
@@ -56,7 +84,9 @@ there is no presence-bootstrap option on `create-author` today. See
 
 ## 3. Start the DM agent
 
-Preview the command, then start pi with your prepared author profile:
+For an interactive run, preview the command, then start pi with your prepared
+author profile. Automated readers should skip these launches and use the
+headless DM command with the brief in step 4:
 
 ```sh
 sk agent dm <author-profile> --model provider/model --print-command
@@ -65,7 +95,8 @@ sk agent dm <author-profile> --model provider/model
 
 For an **empty local world**, use its publisher profile and add
 `--local-publisher` to both lines; this bootstraps authoring without an existing
-author presence. This mode accepts only loopback HTTP URLs without credentials,
+author presence. Also add it to the headless DM command below. This mode accepts
+only loopback HTTP URLs without credentials,
 paths, queries or fragments; it refuses hosted servers.
 
 ## 4. Ask the DM to author a body
@@ -73,25 +104,53 @@ paths, queries or fragments; it refuses hosted servers.
 Tell the DM: “Create a small playable starting place and an actor body with
 key `workshop/hero` in bundle “workshop”. If the world is empty, define the
 bundle and required spatial vocabulary first. Apply the content to the live
-world, check the result, and tell me the body key.”
+world, tag the offered body srd.player_character, check the result, and tell
+me the body key.”
 The tag srd.player_character is the server's claim tag, not example vocabulary;
 ask the DM to put it on the body when offering that actor to players. See
 [Author content](https://sdk-docs.spellkave.com/docs/cli/author) for the authoring workflow.
 
-In another terminal, inspect the applied content using the same profile:
+For an automated reader, put the entire DM request above in a UTF-8 file named
+`dm-brief.md`, then run this **instead of** the interactive DM in step 3:
 
 ```sh
-sk --profile <author-profile> get entities --bundle workshop
+sk agent dm <author-profile> --model provider/model --headless --brief dm-brief.md --transcript dm-run.jsonl
+```
+
+For an empty local world, add `--local-publisher`. These are `sk agent` flags,
+so keep them before any `--` separator. The brief must be non-empty and the
+transcript must be a new file in an existing directory; choose new filenames
+on a repeat run. The command returns after one pi run. Check the transcript
+and resulting world state: pi can return exit 0 even after a failed model call.
+See [Headless run](https://sdk-docs.spellkave.com/docs/guides/run-and-test/pi-roles#headless-run).
+
+After the DM finishes, verify the authored offer with this command using the
+same profile:
+
+```sh
 sk --profile <author-profile> explore summary --tag srd.player_character --source live
 ```
 
-Use the returned keys and exploration commands to inspect the body; an empty
-or incomplete result is not confirmation that the live apply succeeded.
+In the **Summary → instances → Tag counts** section, expect a row with
+Tag srd.player_character and Count `1` for the one offered body. This confirms
+an authored offer, not an already seated player. The same verification in JSON:
+
+```sh
+sk --profile <author-profile> --format json explore summary --tag srd.player_character --source live
+```
+
+In `summary`, find the entry whose `collection` is `"instances"`; its
+`tag_counts` should include `{"tag":"srd.player_character","count":1}`.
+A summary can show empty `items` (“Items: None”) and incomplete coverage with
+reason `authored_entities_only` even when this count is 1. That is not a failure:
+the summary reports counts for the admitted authored content, not an item list
+or complete live seat state. A missing tag or count 0 means the DM must check
+its live apply and the body's claim tag before continuing.
 
 ## 5. Create the player
 
 ```sh
-sk player create workshop-player --body workshop/hero --operator-profile <author-profile>
+sk player create <player-profile> --body workshop/hero --operator-profile <author-profile>
 ```
 
 The operator profile supplies the connection and authority to bind the body;
@@ -101,13 +160,24 @@ the command writes a separate player credential and profile. See
 ## 6. Start the player agent
 
 ```sh
-sk agent player workshop-player --model provider/model --print-command
-sk agent player workshop-player --model provider/model
+sk agent player <player-profile> --model provider/model --print-command
+sk agent player <player-profile> --model provider/model
 ```
 
-Ask the player to look around and describe its surroundings, then choose an
-available action. [Play through a CLI session](https://sdk-docs.spellkave.com/docs/cli/play) explains the
+Ask the player: “Look around and describe your surroundings, then choose and
+perform an available action. Report whether it was accepted.” [Play through a CLI session](https://sdk-docs.spellkave.com/docs/cli/play) explains the
 player loop and session management.
+
+For headless play, save that player request in `player-brief.md` and run this
+instead of the interactive player:
+
+```sh
+sk agent player <player-profile> --model provider/model --headless --brief player-brief.md --transcript player-run.jsonl
+```
+
+Use a new transcript filename on each run. Wait for the process to exit and
+check its transcript for the surroundings and an accepted action; a model error
+or a refused action is not successful play even if pi exits 0.
 
 ## 7. Save the content and stop
 
@@ -122,11 +192,25 @@ profile is not the publisher, ask the operator to export the bundle; ordinary
 author grants do not enable this command. This is a live snapshot, which can
 include play-time state, rather than a copy of the DM's in-memory scratch.
 
-Exit both pi agents to close their connections, then stop any CLI player daemon:
+Exit both interactive pi agents to close their connections, or wait for both
+headless commands to return. Pi owns these connections directly; it does not
+require a CLI player daemon. If you also used the CLI player loop, stop only
+this run's selected player session:
 
 ```sh
-sk --profile workshop-player session stop
+sk --profile <player-profile> session stop
 ```
 
-Finally, stop a local world using your world plugin's documentation. For a hosted
-world, follow the operator's shutdown policy.
+`Status | stopped` means a running CLI daemon was stopped. `Status | stale`
+means nothing was running at that session socket to stop; this is fine after
+headless play, and can also occur after interactive pi exits. Do not use
+`session stop --all` or select another run's profile.
+
+Finally, stop only the local world you created in step 2, using the same project
+configuration and world root:
+
+```sh
+sk world stop <world-name>
+```
+
+For a hosted world, follow the operator's shutdown policy.
