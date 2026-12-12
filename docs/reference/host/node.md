@@ -407,6 +407,8 @@ interface ConnectionControllerDeps {
         kind: "inline";
         value: string;
     }): string;
+    /** Nonblocking credential port used by Node hosts; synchronous injected ports remain supported. */
+    resolveCredentialAsync?: (ref: Parameters<ConnectionControllerDeps["resolveCredential"]>[0]) => Promise<string>;
     resolveHostLogin(): string;
     openConnection(input: {
         url: string;

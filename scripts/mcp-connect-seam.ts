@@ -16,7 +16,7 @@ export const PROGRAM_SDK_IMPORTS = {
 		"currentWorktreeRoot", "listProfileNames", "loadProfileFromDisk", "readCurrentContext",
 		"readLastUsedProfile", "resolveCliPaths", "resolveConnection", "resolveCredential",
 		"resolveSpacetimeClientCredentialToken", "resolveSpacetimeConfigPathToken",
-		"resolveSpacetimeLoginToken", "writeCurrentContext", "writeLastUsedProfile",
+		"resolveCredentialAsync", "resolveSpacetimeLoginToken", "writeCurrentContext", "writeLastUsedProfile",
 	],
 } as const;
 const allowedNames = new Set<string>(Object.values(PROGRAM_SDK_IMPORTS).flat());

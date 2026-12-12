@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { readOidcCredential } from "./oidc.ts";
+import { readOidcCredential, refreshOidcCredential } from "./oidc.ts";
 // Node-only I/O bindings for the host-neutral SDK core modules.
 //
 // This Node-only entry binds filesystem defaults and managed OIDC refresh.
@@ -110,9 +110,9 @@ export function resolveCredential(ref: CredentialRef, opts: CredentialResolveEnv
 	return resolveCredentialPure(ref, { ...opts, readFile: opts.readFile ?? nodeReadFileUtf8, resolveManagedFile: opts.resolveManagedFile ?? ((path) => {
 		let record = readOidcCredential(path);
 		if (record.expires_at <= Date.now() + 60_000) {
-			const worker = fileURLToPath(new URL(import.meta.url.endsWith(".js") ? "./oidc-refresh-worker.js" : "./oidc-refresh-worker.ts", import.meta.url));
+			const worker = fileURLToPath(new URL(import.meta.url.endsWith(".cjs") ? "./oidc-refresh-worker.mjs" : import.meta.url.endsWith(".js") ? "./oidc-refresh-worker.js" : "./oidc-refresh-worker.mjs", import.meta.url));
 			const result = spawnSync(process.execPath, [worker, path], { stdio: "ignore", timeout: 75_000 });
-			if (result.status !== 0) throw new Error("OIDC credential refresh failed; retry or run sk login. A stale credential .lock file may need inspection after a crash.");
+			if (result.status !== 0) throw new Error("OIDC credential refresh failed; latest private token response retained. Retry or run sk login.");
 			record = readOidcCredential(path);
 		}
 		return record.access_token;
@@ -220,3 +220,12 @@ export function listProfileNames(paths: CliPaths): string[] {
 }
 
 export { persistPrivateFile, writePrivateFileAtomically } from "./private-file.ts";
+
+/** Nonblocking managed refresh for asynchronous Node hosts; ordinary credential kinds retain their behavior. */
+export async function resolveCredentialAsync(ref: CredentialRef, opts: CredentialResolveEnv = {}): Promise<string> {
+	if (ref.kind !== "file") return resolveCredential(ref, opts);
+	const raw = (opts.readFile ?? nodeReadFileUtf8)(ref.path);
+	if (!raw.startsWith('{"format":"spellkave-oidc-v1",')) return resolveCredential(ref, opts);
+	await refreshOidcCredential(ref.path);
+	return readOidcCredential(ref.path).access_token;
+}

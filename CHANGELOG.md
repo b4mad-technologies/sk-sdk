@@ -6,6 +6,13 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Harden OIDC login storage: authorization is cancellable and holds no lock;
+  successful grants are saved before claim validation, stale locks recover
+  automatically, and existing non-OIDC credentials are refused. Re-login keeps
+  the profile mode while rewriting TOML without comments. MCP and Pi use
+  asynchronous refresh; synchronous compatibility refresh has bounded budgets.
+  Packed-consumer checks now exercise emitted and bundled refresh workers.
+
 - Add CLI `sk login` / `sk logout` for public OIDC clients, preferring device
   authorization with a loopback PKCE fallback. Profiles may contain identity
   without a role, body or world connection; connected commands require explicit

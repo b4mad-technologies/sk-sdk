@@ -1,10 +1,10 @@
 /** Shared Node profile operations. Interactive authorization is supplied by the CLI host. */
-import { existsSync, unlinkSync } from "node:fs";
+import { existsSync, statSync, unlinkSync } from "node:fs";
 import { Type } from "typebox";
 import { defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
 import { checkedPersonaStateDir, checkedProfileFile, serializePersonaProfile, worldIdentityFromAccessToken, type PersonaProfile } from "@spellkave/world-client";
 import { loadProfileFromDisk, resolveCliPaths, writePrivateFileAtomically } from "@spellkave/world-client/node";
-import { authorizeOidc, readOidcCredential, withOidcLock, writeOidcCredential, type OidcLoginPorts } from "@spellkave/world-client/oidc";
+import { authorizeOidc, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, type OidcLoginPorts } from "@spellkave/world-client/oidc";
 
 /** Stable destinations shared by login, logout, status and credential refresh. */
 export function loginProfilePaths(name: string, env: NodeJS.ProcessEnv) {
@@ -12,7 +12,7 @@ export function loginProfilePaths(name: string, env: NodeJS.ProcessEnv) {
 	return { profile: checkedProfileFile(paths, name), credential: `${checkedPersonaStateDir(paths, name)}/oidc.json` };
 }
 function writeProfile(path: string, profile: PersonaProfile) {
-	writePrivateFileAtomically(path, serializePersonaProfile(profile));
+	writePrivateFileAtomically(path, serializePersonaProfile(profile), existsSync(path) ? statSync(path).mode & 0o7777 : 0o600);
 }
 /** Local state only; this read never refreshes or contacts the provider. */
 export function loginProfileStatus(name: string, env: NodeJS.ProcessEnv) {
@@ -30,21 +30,42 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 	return {
 		login: defineOperation({ name: "login", description: "Sign in to a profile with a public OIDC client", world: "none",
 			parameters: Type.Object({ profile: Type.String({ minLength: 1 }), issuer: Type.Optional(Type.String({ minLength: 1 })), client_id: Type.Optional(Type.String({ minLength: 1 })), audience: Type.Optional(Type.String({ minLength: 1 })), no_browser: Type.Optional(Type.Boolean()) }, { additionalProperties: false }),
-			async run(params, { host }) {
+			async run(params, { host, signal }) {
 				try {
 					const paths = loginProfilePaths(params.profile, host.env);
-					return await withOidcLock(paths.credential, async () => {
-						const existing = existsSync(paths.profile) ? loadProfileFromDisk(paths.profile) : undefined;
-						const issuer = params.issuer ?? existing?.login?.issuer, client_id = params.client_id ?? existing?.login?.client_id, resource = params.audience ?? existing?.login?.audience;
-						if (!issuer || !client_id || !resource) throw new OperationError("configuration", "sk login requires --issuer, --client-id and --audience (or the profile's [login] issuer, client_id and audience). Production values await owner confirmation.");
-						const record = await authorizeOidc({ issuer, client_id, resource }, { ...ports, ...(params.no_browser ? { openBrowser: undefined } : {}) });
-						writeOidcCredential(paths.credential, record);
-						const profile: PersonaProfile = { connection: existing?.connection ?? { url: "", db: "" }, identity: { ...existing?.identity, credential: { kind: "file", path: paths.credential } }, defaults: existing?.defaults ?? {}, login: { issuer, client_id, audience: resource } };
-						try { writeProfile(paths.profile, profile); }
-						catch { throw new OperationError("filesystem", "Tokens saved privately, but profile writing failed. Retry sk login to finish configuration."); }
-						const identity = worldIdentityFromAccessToken(record.access_token);
-						return { kind: "ok" as const, value: { profile: params.profile, signed_in: true, expires_at: new Date(record.expires_at).toISOString(), issuer: identity.iss, subject: identity.sub, identity_source: "world_handshake" } };
+					const readProfile = () => {
+						try { return existsSync(paths.profile) ? loadProfileFromDisk(paths.profile) : undefined; }
+						catch { throw new OperationError("configuration", "Cannot read the selected profile. Repair its TOML or choose another --profile."); }
+					};
+					const refuseNonOidc = (profile: PersonaProfile | undefined) => {
+						const ref = profile?.identity.credential;
+						if (profile && !(profile.login && (!ref || (ref.kind === "file" && ref.path === paths.credential))))
+							throw new OperationError("configuration", "Profile already has a non-OIDC credential. Choose another --profile; existing credentials are never overwritten by login.");
+					};
+					const checkDestination = () => {
+						if (existsSync(paths.credential)) {
+							try { readOidcCredential(paths.credential); }
+							catch { throw new OperationError("configuration", "Private credential destination is not managed OIDC storage. Choose another --profile."); }
+						}
+					};
+					const existing = readProfile(); refuseNonOidc(existing); checkDestination();
+					const issuer = params.issuer ?? existing?.login?.issuer, client_id = params.client_id ?? existing?.login?.client_id, resource = params.audience ?? existing?.login?.audience;
+					if (!issuer || !client_id || !resource) throw new OperationError("configuration", "sk login requires --issuer, --client-id and --audience (or the profile's [login] issuer, client_id and audience). Production values await owner confirmation.");
+					const record = await authorizeOidc({ issuer, client_id, resource }, { ...ports, signal,
+						...(params.no_browser ? { openBrowser: undefined } : {}),
+						persistResponse: data => withOidcLock(paths.credential, async () => {
+							const current = readProfile(); refuseNonOidc(current); checkDestination();
+							const pending = persistOidcResponse(paths.credential, { issuer, client_id, resource }, data);
+							signal.throwIfAborted();
+							const validated = validateOidcResponse(paths.credential, pending);
+							const profile: PersonaProfile = { connection: current?.connection ?? { url: "", db: "" }, identity: { ...current?.identity, credential: { kind: "file", path: paths.credential } }, defaults: current?.defaults ?? {}, login: { issuer, client_id, audience: resource } };
+							try { writeProfile(paths.profile, profile); }
+							catch { throw new OperationError("filesystem", "Tokens saved privately, but profile writing failed. Retry sk login to finish configuration."); }
+							return validated;
+						}),
 					});
+					const identity = worldIdentityFromAccessToken(record.access_token);
+					return { kind: "ok" as const, value: { profile: params.profile, signed_in: true, expires_at: new Date(record.expires_at).toISOString(), issuer: identity.iss, subject: identity.sub, identity_source: "world_handshake" } };
 				} catch (error) {
 					if (error instanceof OperationError) throw error;
 					// Network errors are already redacted; filesystem errors never leave this boundary.

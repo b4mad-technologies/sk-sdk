@@ -1,3 +1,4 @@
+import { checkPackedOidc } from "./lib/check-packed-oidc.mjs";
 import assert from "node:assert/strict";
 import { checkInstalledOperations } from "./check-installed-operations.mjs";
 import { execFile, execFileSync, spawnSync } from "node:child_process";
@@ -57,6 +58,7 @@ try {
 			.filter(([, value]) => typeof value !== "string" || value.startsWith("./src/"))
 			.map(([entry]) => name + entry.slice(1));
 
+		if (target.mode === "packed" && ["@spellkave/world-client", "@spellkave/cli"].includes(name)) await checkPackedOidc(consumer, shortName);
 		if (name === "@spellkave/world-manifest") checkAuthoringDocs(consumer);
 		if (name === "@spellkave/host") checkMapWorker(consumer);
 		if (name === "@spellkave/author-tools") {

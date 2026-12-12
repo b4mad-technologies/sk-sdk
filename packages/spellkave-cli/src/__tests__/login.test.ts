@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,9 +13,10 @@ import { runCli } from "../cli.ts";
 
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
-async function provider(options: { loopback?: boolean; errors?: string[]; rejectResource?: boolean } = {}) {
+async function provider(options: { loopback?: boolean; errors?: string[]; rejectResource?: boolean; pending?: boolean } = {}) {
 	let issuer = "", rotated = 0, polls = 0, pkce = false;
 	let challenge = "";
+	let pollStarted!: () => void; const polled = new Promise<void>(resolve => { pollStarted = resolve; });
 	const forms: URLSearchParams[] = [];
 	const token = (expiry = Math.floor(Date.now()/1000) + 600, sub = "person") => `e30.${Buffer.from(JSON.stringify({ iss: issuer, sub, aud: "https://world.example", exp: expiry })).toString("base64url")}.signature`;
 	const server = createServer(async (req,res) => {
@@ -44,7 +45,7 @@ async function provider(options: { loopback?: boolean; errors?: string[]; reject
 			pkce = createHash("sha256").update(form.get("code_verifier")!).digest("base64url") === challenge;
 			if (!pkce) { res.statusCode=400; return void res.end('{"error":"invalid_grant"}'); }
 		} else {
-			const error = options.errors?.[polls++];
+			pollStarted(); const error = options.pending ? "authorization_pending" : options.errors?.[polls++];
 			if (error) { res.statusCode=400; return void res.end(JSON.stringify({ error })); }
 		}
 		res.end(JSON.stringify({ access_token: token(), refresh_token: `private-refresh-${rotated}`, token_type: "Bearer" }));
@@ -52,13 +53,13 @@ async function provider(options: { loopback?: boolean; errors?: string[]; reject
 	await new Promise<void>(r=>server.listen(0,"127.0.0.1",r));
 	const address=server.address(); if(!address || typeof address==='string') throw new Error(); issuer=`http://127.0.0.1:${address.port}`;
 	cleanups.push(async()=>{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));});
-	return { settings: { issuer, client_id: "public-cli", resource: "https://world.example" } satisfies OidcSettings, token, forms, rotations:()=>rotated, pkce:()=>pkce };
+	return { polled, settings: { issuer, client_id: "public-cli", resource: "https://world.example" } satisfies OidcSettings, token, forms, rotations:()=>rotated, pkce:()=>pkce };
 }
 function scratch() { const root=mkdtempSync(join(tmpdir(),"sk-login-")); cleanups.push(()=>rmSync(root,{recursive:true,force:true})); return root; }
-async function cli(root: string, args: string[]) {
+async function cli(root: string, args: string[], signal?: AbortSignal, onErr?: (line: string) => void) {
 	const previous=process.env.SPELLKAVE_HOME; process.env.SPELLKAVE_HOME=root;
 	const out: string[]=[], err: string[]=[];
-	try { const code=await runCli(args,{out:s=>out.push(s),err:s=>err.push(s)},undefined,undefined,{plugins:{entries:[],load:async()=>{throw new Error();}}}); return {code,out:out.join('\n'),err:err.join('\n')}; }
+	try { const code=await runCli(args,{out:s=>out.push(s),err:s=>{err.push(s);onErr?.(s);}},undefined,undefined,{invocation:signal?{signal}:{},plugins:{entries:[],load:async()=>{throw new Error();}}}); return {code,out:out.join('\n'),err:err.join('\n')}; }
 	finally { if(previous===undefined) delete process.env.SPELLKAVE_HOME; else process.env.SPELLKAVE_HOME=previous; }
 }
 function child(script: string, args: string[]) {
@@ -91,12 +92,35 @@ describe("OIDC login",()=>{
 	it("preserves existing connection and persona labels and reuses public client configuration",async()=>{
 		const p=await provider(),root=scratch(),profileFile=join(root,"config/profiles/existing.toml");
 		mkdirSync(join(root,"config/profiles"),{recursive:true});
-		writeFileSync(profileFile,serializePersonaProfile({connection:{url:"https://world.example",db:"world"},identity:{role:"author",in_world_self:"0",credential:{kind:"env_var",name:"OLD_TOKEN"}},defaults:{mode:"passive"}}));
+		writeFileSync(profileFile,serializePersonaProfile({connection:{url:"https://world.example",db:"world"},identity:{role:"author",in_world_self:"0"},defaults:{mode:"passive"},login:{issuer:p.settings.issuer,client_id:p.settings.client_id,audience:p.settings.resource}}));
 		const first=await cli(root,["login","--profile","existing","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);
 		expect(first.code).toBe(0);
 		const profile=loadProfileFromDisk(profileFile);
 		expect(profile).toMatchObject({connection:{url:"https://world.example",db:"world"},identity:{role:"author",in_world_self:"0",credential:{kind:"file"}},defaults:{mode:"passive"}});
-		const again=await cli(root,["login","--profile","existing","--no-browser"]);expect(again.code).toBe(0);
+		chmodSync(profileFile,0o640);
+		const again=await cli(root,["login","--profile","existing","--no-browser"]);expect(again.code).toBe(0);expect(statSync(profileFile).mode & 0o777).toBe(0o640);
+	});
+	it("cancels interactive login without holding or leaving a profile lock",async()=>{
+		const p=await provider({pending:true}),root=scratch(),controller=new AbortController();let sawInstructions=false,held=false;
+		const running=cli(root,["login","--profile","cancelled","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"],controller.signal,line=>{
+			if(line.includes("enter code")){sawInstructions=true;held=existsSync(join(root,"state/personas/cancelled/oidc.json.lock"));}
+		});
+		await p.polled;const heldDuringPoll=existsSync(join(root,"state/personas/cancelled/oidc.json.lock"));controller.abort();const result=await running;
+		expect(heldDuringPoll).toBe(false);expect(sawInstructions).toBe(true);expect(held).toBe(false);expect(result.code).not.toBe(0);expect(existsSync(join(root,"state/personas/cancelled/oidc.json.lock"))).toBe(false);
+	});
+	it("redacts malformed existing profile contents before authorization",async()=>{
+		const root=scratch(),profileFile=join(root,"config/profiles/broken.toml");mkdirSync(join(root,"config/profiles"),{recursive:true});
+		writeFileSync(profileFile,'[identity.credential]\nkind="inline"\nvalue="private-profile-secret\n');
+		const result=await cli(root,["login","--profile","broken","--no-browser"]);expect(result.code).toBe(1);expect(result.out+result.err).toContain("Repair its TOML");expect(result.out+result.err).not.toContain("private-profile-secret");
+	});
+	it.each(["env_var","file","inline","implicit"])("refuses login over an existing %s credential before authorization",async kind=>{
+		const p=await provider(),root=scratch(),profileFile=join(root,"config/profiles/seat.toml");
+		mkdirSync(join(root,"config/profiles"),{recursive:true});
+		const credential=kind==="env_var"?{kind:"env_var" as const,name:"SEAT_TOKEN"}:kind==="file"?{kind:"file" as const,path:"/private/seat.token"}:kind==="inline"?{kind:"inline" as const,value:"private-seat-token"}:undefined;
+		writeFileSync(profileFile,serializePersonaProfile({connection:{url:"https://world.example",db:"world"},identity:{role:"player",in_world_self:"hero",...(credential?{credential}:{})},defaults:{}}));
+		const before=readFileSync(profileFile,"utf8");
+		const result=await cli(root,["login","--profile","seat","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);
+		expect(result.code).toBe(1);expect(result.out+result.err).toContain("another --profile");expect(readFileSync(profileFile,"utf8")).toBe(before);expect(p.forms).toHaveLength(0);
 	});
 	it("honors authorization_pending, slows by five seconds, and terminates expired_token",async()=>{
 		const p=await provider({errors:["authorization_pending","slow_down"]});let time=0;const waits:number[]=[];
@@ -111,7 +135,7 @@ describe("OIDC login",()=>{
 		const result=await cli(scratch(),["login","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);
 		expect(result.code).toBe(1);expect(result.out+result.err).toContain("invalid_target");expect(result.out+result.err).not.toContain("private-token-secret");
 	});
-	it("falls back only when device metadata is absent and completes loopback PKCE",async()=>{
+	it("completes loopback PKCE when device metadata is absent",async()=>{
 		const p=await provider({loopback:true});
 		const record=await authorizeOidc(p.settings,{notice:({verification_uri})=>{void fetch(verification_uri);}});
 		expect(record.refresh_token).toBe("private-refresh-0");expect(p.pkce()).toBe(true);

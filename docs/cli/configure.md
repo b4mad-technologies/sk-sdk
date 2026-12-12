@@ -149,8 +149,11 @@ with the provider if using that fallback. HTTP is accepted only for
 `127.0.0.1` development providers; other OIDC URLs require HTTPS.
 
 Login creates an identity-only profile with no role or body. On an existing
-profile it preserves the connection, role/body labels and defaults, and updates
-the credential reference and public login settings. A fresh profile has no world
+OIDC profile it preserves the connection, role/body labels, defaults and TOML
+file mode. Comments are not preserved. Login refuses an existing non-OIDC
+credential (including environment, file and inline references); choose another
+`--profile` instead. Profiles explicitly configured for OIDC may receive their
+first managed credential. Implicit SpacetimeDB-login profiles are refused too. A fresh profile has no world
 connection: add `[connection]` `url` and `db` to its TOML before running connected
 commands. Missing world settings produce an error naming `connection.url` and
 `connection.db`. Login itself does not grant authority or provision a seat; use
@@ -176,15 +179,34 @@ state directory). The JSON credential contains `format: "spellkave-oidc-v1"`,
 leading format field; it is not a bare bearer-token file. Keep its serialization
 managed by sk. Tokens never go into the profile TOML or command output.
 
-Private files use mode 0600 and new directories 0700. Rotation writes an
-exclusive temporary file, flushes it, then renames it under a per-profile
-credential lock. Login and logout use that same lock. CLI, MCP and Pi Node hosts
-all refresh through the shared credential resolver when at most 60 seconds
-remain. The synchronous resolver uses a bounded private subprocess for network
-refresh; no tokens cross its output streams. A process crash can leave
-`oidc.json.lock`; after confirming no process is using that profile, remove
-that stale lock and retry. A crash after provider rotation but before the
-local write can require signing in again.
+Private files use mode 0600 and new directories 0700. Every successful token
+response is immediately saved privately, before checking expiry, audience or
+identity. The private record temporarily includes `pending_response`; its access
+token cannot be used until validation succeeds. A validation failure retains the
+newest refresh token and reports a clear error. A later resolver can finish a
+valid response interrupted after persistence without consuming another refresh
+token. A network failure before the successful response is received can still
+require sign-in again.
+
+Writes use exclusive temporary files, flush the file, rename it and flush the
+parent directory where supported. The next write removes temporary files of
+dead local writers, plus unidentified temporary files older than 30 minutes.
+Login holds no lock while waiting for browser authorization;
+it locks only the final private write and profile update. Logout and refresh
+use the same lock. Locks record PID, hostname, creation time and a random owner
+token; unlock checks ownership. Dead local writers and locks older than 30
+minutes can be recovered automatically. Waiters give up after 10 seconds;
+manual lock deletion is not required. Refresh workers release their own locks
+on SIGTERM.
+
+CLI, MCP and Pi Node hosts refresh when at most 60 seconds remain. MCP startup
+and reconnect and Pi launch use asynchronous refresh. The synchronous
+compatibility resolver blocks its host event loop during refresh. Its worker
+has a 40-second total budget (10-second lock wait, 10-second discovery timeout,
+15-second token timeout), below the 75-second subprocess fail-safe. No tokens
+cross worker output streams. Packed SDKs ship a JavaScript worker in dist;
+the bundled CLI ships its JavaScript worker beside sk.cjs. The source
+compatibility worker uses Node's own type stripper without a new dependency.
 
 Logout removes only the managed OIDC tokens and keeps the profile, connection,
 labels and public client settings. It is local logout; it does not revoke the

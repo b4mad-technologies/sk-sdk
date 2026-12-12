@@ -18,8 +18,10 @@ Entry point: `packages/spellkave-world-client/src/core/oidc.ts`
 - [`credentialFromTokens`](#export-credentialfromtokens)
 - [`discoverOidc`](#export-discoveroidc)
 - [`oidcUrl`](#export-oidcurl)
+- [`persistOidcResponse`](#export-persistoidcresponse)
 - [`readOidcCredential`](#export-readoidccredential)
 - [`refreshOidcCredential`](#export-refreshoidccredential)
+- [`validateOidcResponse`](#export-validateoidcresponse)
 - [`withOidcLock`](#export-withoidclock)
 - [`writeOidcCredential`](#export-writeoidccredential)
 
@@ -68,6 +70,8 @@ interface OidcCredential extends OidcSettings {
     access_token: string;
     refresh_token: string;
     expires_at: number;
+    /** Successful grant saved before validation; never use its access token yet. */
+    pending_response?: Record<string, unknown>;
 }
 ```
 
@@ -96,6 +100,9 @@ Browser and progress ports supplied only by an interactive CLI host.
 
 ```ts
 interface OidcLoginPorts {
+    signal?: AbortSignal;
+    /** Save each successful grant before token validation. */
+    persistResponse?(response: Record<string, unknown>): Promise<OidcCredential>;
     notice(message: {
         verification_uri: string;
         user_code?: string;
@@ -141,7 +148,7 @@ function authorizeOidc(settings: OidcSettings, ports: OidcLoginPorts): Promise<O
 
 [Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
 
-Check identity continuity, audience and expiry before persisting returned tokens.
+Validate a saved grant before its access token can be returned to a caller.
 
 ```ts
 function credentialFromTokens(settings: OidcSettings, data: Record<string, unknown>, previous?: OidcCredential): OidcCredential;
@@ -156,7 +163,7 @@ function credentialFromTokens(settings: OidcSettings, data: Record<string, unkno
 Fetch discovery without redirects and require an exact issuer match.
 
 ```ts
-function discoverOidc(issuer: string): Promise<Discovery>;
+function discoverOidc(issuer: string, signal?: AbortSignal): Promise<Discovery>;
 ```
 
 <a id="export-oidcurl"></a>
@@ -169,6 +176,18 @@ Require TLS except for explicitly selected loopback development providers.
 
 ```ts
 function oidcUrl(value: string): string;
+```
+
+<a id="export-persistoidcresponse"></a>
+
+### `persistOidcResponse`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Save a successful response before inspecting its claims or required token fields.
+
+```ts
+function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential): OidcCredential;
 ```
 
 <a id="export-readoidccredential"></a>
@@ -189,10 +208,22 @@ function readOidcCredential(path: string): OidcCredential;
 
 [Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
 
-Re-read under lock and atomically persist refresh rotation before releasing it.
+Re-read under lock; preserve rotation before validation, within a 40-second total budget.
 
 ```ts
-function refreshOidcCredential(path: string): Promise<void>;
+function refreshOidcCredential(path: string, signal?: AbortSignal): Promise<void>;
+```
+
+<a id="export-validateoidcresponse"></a>
+
+### `validateOidcResponse`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Validate only after persistence. Invalid grants keep the newest private response for recovery.
+
+```ts
+function validateOidcResponse(path: string, pending: OidcCredential, previous?: OidcCredential): OidcCredential;
 ```
 
 <a id="export-withoidclock"></a>
@@ -201,10 +232,10 @@ function refreshOidcCredential(path: string): Promise<void>;
 
 [Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
 
-Login, logout and rotation serialize on the same lock. Crash leftovers fail closed.
+Short write/refresh lock, bounded wait, owner-checked unlock and stale-writer recovery.
 
 ```ts
-function withOidcLock<T>(path: string, work: () => Promise<T>): Promise<T>;
+function withOidcLock<T>(path: string, work: () => Promise<T>, signal?: AbortSignal): Promise<T>;
 ```
 
 <a id="export-writeoidccredential"></a>

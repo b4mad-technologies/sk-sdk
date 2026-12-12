@@ -1,10 +1,11 @@
 /** Node-only public-client OIDC transport and managed credential storage. */
 import { createHash, randomBytes } from "node:crypto";
-import { closeSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { hostname } from "node:os";
 import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { createServer } from "node:http";
-import { writePrivateFileAtomically } from "./private-file.ts";
+import { privateWriterDead, writePrivateFileAtomically } from "./private-file.ts";
 import { worldIdentityFromAccessToken } from "./world-identity.ts";
 
 /** Managed credential discriminator; ordinary bearer files remain unchanged. */
@@ -14,6 +15,8 @@ export interface OidcSettings { issuer: string; client_id: string; resource: str
 /** Private token record; never render or put in profile TOML. */
 export interface OidcCredential extends OidcSettings {
 	format: "spellkave-oidc-v1"; access_token: string; refresh_token: string; expires_at: number;
+	/** Successful grant saved before validation; never use its access token yet. */
+	pending_response?: Record<string, unknown>;
 }
 /** Provider endpoints read from issuer-checked OIDC discovery. */
 export interface Discovery { issuer: string; token_endpoint: string; authorization_endpoint?: string; device_authorization_endpoint?: string }
@@ -25,9 +28,9 @@ export function oidcUrl(value: string): string {
 	return u.href;
 }
 /** Fetch discovery without redirects and require an exact issuer match. */
-export async function discoverOidc(issuer: string): Promise<Discovery> {
+export async function discoverOidc(issuer: string, signal?: AbortSignal): Promise<Discovery> {
 	oidcUrl(issuer);
-	const data = await requestJson(`${issuer.replace(/\/$/, "")}/.well-known/openid-configuration`);
+	const data = await requestJson(`${issuer.replace(/\/$/, "")}/.well-known/openid-configuration`, undefined, signal, 10_000);
 	if (data.issuer !== issuer) throw new Error("OIDC discovery issuer mismatch.");
 	const token_endpoint = oidcUrl(required(data, "token_endpoint"));
 	return { issuer, token_endpoint,
@@ -44,10 +47,10 @@ function required(data: Record<string, unknown>, key: string): string {
 	if (typeof value !== "string" || !value) throw new Error(`OIDC response missing ${key}.`);
 	return value;
 }
-async function requestJson(url: string, form?: URLSearchParams, signal?: AbortSignal): Promise<Record<string, unknown>> {
+async function requestJson(url: string, form?: URLSearchParams, signal?: AbortSignal, timeoutMs = 15_000): Promise<Record<string, unknown>> {
 	let response: Response;
 	try {
-		response = await fetch(oidcUrl(url), { redirect: "error", signal: signal ?? AbortSignal.timeout(20_000),
+		response = await fetch(oidcUrl(url), { redirect: "error", signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
 			...(form === undefined ? {} : { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form }) });
 	} catch { throw new Error("OIDC endpoint unreachable or request timed out."); }
 	let data: Record<string, unknown>;
@@ -60,7 +63,7 @@ async function requestJson(url: string, form?: URLSearchParams, signal?: AbortSi
 	}
 	return data;
 }
-/** Check identity continuity, audience and expiry before persisting returned tokens. */
+/** Validate a saved grant before its access token can be returned to a caller. */
 export function credentialFromTokens(settings: OidcSettings, data: Record<string, unknown>, previous?: OidcCredential): OidcCredential {
 	const access_token = required(data, "access_token");
 	const identity = worldIdentityFromAccessToken(access_token);
@@ -72,7 +75,7 @@ export function credentialFromTokens(settings: OidcSettings, data: Record<string
 	if (typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp * 1000 <= Date.now())
 		throw new Error("OIDC access token has no valid future expiry.");
 	const refresh_token = data.refresh_token === undefined && previous ? previous.refresh_token : required(data, "refresh_token");
-	return { format: "spellkave-oidc-v1", ...settings, access_token, refresh_token, expires_at: claims.exp * 1000 };
+	return { format: "spellkave-oidc-v1", issuer: settings.issuer, client_id: settings.client_id, resource: settings.resource, access_token, refresh_token, expires_at: claims.exp * 1000 };
 }
 /** Read a managed private record, reporting no file contents on failure. */
 export function readOidcCredential(path: string): OidcCredential {
@@ -80,7 +83,10 @@ export function readOidcCredential(path: string): OidcCredential {
 		const raw = readFileSync(path, "utf8");
 		if (!raw.startsWith(OIDC_FILE_PREFIX)) throw new Error();
 		const data = JSON.parse(raw);
-		for (const key of ["issuer", "client_id", "resource", "access_token", "refresh_token"]) required(data, key);
+		for (const key of ["issuer", "client_id", "resource"]) required(data, key);
+		if (data.pending_response) {
+			if (typeof data.access_token !== "string" || typeof data.refresh_token !== "string") throw new Error();
+		} else { required(data, "access_token"); required(data, "refresh_token"); }
 		if (typeof data.expires_at !== "number" || !Number.isFinite(data.expires_at)) throw new Error();
 		return data;
 	} catch { throw new Error("Managed OIDC credential is missing or invalid; run sk login."); }
@@ -89,34 +95,88 @@ export function readOidcCredential(path: string): OidcCredential {
 export function writeOidcCredential(path: string, record: OidcCredential): void {
 	writePrivateFileAtomically(path, JSON.stringify(record) + "\n");
 }
-/** Login, logout and rotation serialize on the same lock. Crash leftovers fail closed. */
-export async function withOidcLock<T>(path: string, work: () => Promise<T>): Promise<T> {
+/** Save a successful response before inspecting its claims or required token fields. */
+export function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential): OidcCredential {
+	const pending: OidcCredential = { format: "spellkave-oidc-v1", issuer: settings.issuer, client_id: settings.client_id, resource: settings.resource,
+		access_token: previous?.access_token ?? "", refresh_token: typeof response.refresh_token === "string" ? response.refresh_token : previous?.refresh_token ?? "",
+		expires_at: 0, pending_response: response };
+	writeOidcCredential(path, pending);
+	return pending;
+}
+/** Validate only after persistence. Invalid grants keep the newest private response for recovery. */
+export function validateOidcResponse(path: string, pending: OidcCredential, previous?: OidcCredential): OidcCredential {
+	try {
+		const validated = credentialFromTokens(pending, pending.pending_response!, previous);
+		writeOidcCredential(path, validated);
+		return validated;
+	} catch { throw new Error("OIDC response validation failed; newest refresh token retained privately. Run sk login to recover."); }
+}
+const LOCK_MAX_AGE_MS = 30 * 60_000;
+interface LockOwner { pid: number; host: string; owner: string; created_at: number }
+function lockOwner(path: string): LockOwner | undefined {
+	try { const data = JSON.parse(readFileSync(path, "utf8")); return data && typeof data.owner === "string" && typeof data.host === "string" && Number.isSafeInteger(data.pid) && data.pid > 0 && Number.isFinite(data.created_at) ? data : undefined; } catch { return undefined; }
+}
+function removeOwnedLock(path: string, owner: string) {
+	if (lockOwner(path)?.owner === owner) { try { unlinkSync(path); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; } }
+}
+/** Short write/refresh lock, bounded wait, owner-checked unlock and stale-writer recovery. */
+export async function withOidcLock<T>(path: string, work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
 	mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-	const lock = `${path}.lock`, deadline = Date.now() + 30_000;
-	let fd: number;
+	const lock = `${path}.lock`, deadline = Date.now() + 10_000;
+	const owner: LockOwner = { pid: process.pid, host: hostname(), owner: randomBytes(24).toString("hex"), created_at: Date.now() };
 	for (;;) {
-		try { fd = openSync(lock, "wx", 0o600); break; }
-		catch (error) {
+		signal?.throwIfAborted();
+		try {
+			const fd = openSync(lock, "wx", 0o600);
+			try { writeFileSync(fd, JSON.stringify(owner)); } finally { closeSync(fd); }
+			break;
+		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw new Error("Cannot acquire OIDC credential lock.");
-			if (Date.now() >= deadline) throw new Error("OIDC credential is locked; retry after the other process exits. A crash may require removing the stale .lock file.");
-			await sleep(50);
+			// Serialize stale-lock reapers so two waiters cannot evict each other's new lock.
+			const reaper = `${lock}.reap`;
+			try {
+				const fd = openSync(reaper, "wx", 0o600);
+				try {
+					writeFileSync(fd, JSON.stringify(owner));
+					const held = lockOwner(lock);
+					if (held && ((held.host === hostname() && Number.isSafeInteger(held.pid) && held.pid > 0 && privateWriterDead(held.pid)) || Date.now() - held.created_at > LOCK_MAX_AGE_MS)) removeOwnedLock(lock, held.owner);
+					else if (!held) { try { if (Date.now() - lstatSync(lock).mtimeMs > LOCK_MAX_AGE_MS) unlinkSync(lock); } catch {} }
+				} finally { closeSync(fd); removeOwnedLock(reaper, owner.owner); }
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+				const held = lockOwner(reaper);
+				if (held && ((held.host === hostname() && privateWriterDead(held.pid)) || Date.now() - held.created_at > LOCK_MAX_AGE_MS)) removeOwnedLock(reaper, held.owner);
+				else if (!held) { try { if (Date.now() - lstatSync(reaper).mtimeMs > LOCK_MAX_AGE_MS) unlinkSync(reaper); } catch {} }
+			}
+			if (Date.now() >= deadline) throw new Error("OIDC credential is in use; retry after the current refresh finishes.");
+			await sleep(50, undefined, signal ? { signal } : undefined);
 		}
 	}
-	try { writeFileSync(fd, String(process.pid)); return await work(); }
-	finally { closeSync(fd); unlinkSync(lock); }
+	const release = () => removeOwnedLock(lock, owner.owner);
+	const terminate = () => { release(); process.exit(143); };
+	process.once("SIGTERM", terminate);
+	try { return await work(); }
+	finally { process.removeListener("SIGTERM", terminate); release(); }
 }
-/** Re-read under lock and atomically persist refresh rotation before releasing it. */
-export async function refreshOidcCredential(path: string): Promise<void> {
+/** Re-read under lock; preserve rotation before validation, within a 40-second total budget. */
+export async function refreshOidcCredential(path: string, signal?: AbortSignal): Promise<void> {
+	const budget = signal ? AbortSignal.any([signal, AbortSignal.timeout(40_000)]) : AbortSignal.timeout(40_000);
 	await withOidcLock(path, async () => {
 		const record = readOidcCredential(path);
+		if (record.pending_response) { validateOidcResponse(path, record, record.access_token ? record : undefined); return; }
 		if (record.expires_at > Date.now() + 60_000) return;
-		const metadata = await discoverOidc(record.issuer);
-		const data = await requestJson(metadata.token_endpoint, new URLSearchParams({ grant_type: "refresh_token", refresh_token: record.refresh_token, client_id: record.client_id, resource: record.resource }));
-		writeOidcCredential(path, credentialFromTokens(record, data, record));
-	});
+		const metadata = await discoverOidc(record.issuer, budget);
+		const data = await requestJson(metadata.token_endpoint, new URLSearchParams({ grant_type: "refresh_token", refresh_token: record.refresh_token, client_id: record.client_id, resource: record.resource }), budget, 15_000);
+		const pending = persistOidcResponse(path, record, data, record);
+		budget.throwIfAborted();
+		validateOidcResponse(path, pending, record);
+	}, budget);
 }
 /** Browser and progress ports supplied only by an interactive CLI host. */
 export interface OidcLoginPorts {
+	signal?: AbortSignal;
+	/** Save each successful grant before token validation. */
+	persistResponse?(response: Record<string, unknown>): Promise<OidcCredential>;
 	notice(message: { verification_uri: string; user_code?: string }): void;
 	openBrowser?(url: string): void;
 	/** Injectable clock/wait for offline RFC 8628 polling tests. */
@@ -125,9 +185,10 @@ export interface OidcLoginPorts {
 }
 /** Prefer device authorization; fall back to loopback PKCE only when absent in discovery. */
 export async function authorizeOidc(settings: OidcSettings, ports: OidcLoginPorts): Promise<OidcCredential> {
-	const metadata = await discoverOidc(settings.issuer);
+	const metadata = await discoverOidc(settings.issuer, ports.signal);
+	const accept = async (data: Record<string, unknown>) => ports.persistResponse ? ports.persistResponse(data) : credentialFromTokens(settings, data);
 	if (metadata.device_authorization_endpoint) {
-		const data = await requestJson(metadata.device_authorization_endpoint, new URLSearchParams({ client_id: settings.client_id, resource: settings.resource, scope: "openid profile email offline_access" }));
+		const data = await requestJson(metadata.device_authorization_endpoint, new URLSearchParams({ client_id: settings.client_id, resource: settings.resource, scope: "openid profile email offline_access" }), ports.signal);
 		const device = required(data, "device_code"), user_code = required(data, "user_code"), verification_uri = oidcUrl(required(data, "verification_uri"));
 		const now = ports.now ?? Date.now, wait = ports.wait ?? sleep;
 		if (typeof data.expires_in !== "number" || data.expires_in <= 0) throw new Error("Invalid OIDC device expiry.");
@@ -136,10 +197,12 @@ export async function authorizeOidc(settings: OidcSettings, ports: OidcLoginPort
 		ports.notice({ verification_uri, user_code });
 		ports.openBrowser?.(data.verification_uri_complete ? oidcUrl(required(data, "verification_uri_complete")) : verification_uri);
 		while (now() < deadline) {
-			await wait(interval * 1000);
+			ports.signal?.throwIfAborted();
+			await (ports.wait ? wait(interval * 1000) : sleep(interval * 1000, undefined, ports.signal ? { signal: ports.signal } : undefined));
+			ports.signal?.throwIfAborted();
 			if (now() >= deadline) break;
 			try {
-				return credentialFromTokens(settings, await requestJson(metadata.token_endpoint, new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:device_code", device_code: device, client_id: settings.client_id, resource: settings.resource }), AbortSignal.timeout(Math.max(1, Math.min(20_000, deadline - now())))));
+				return await accept(await requestJson(metadata.token_endpoint, new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:device_code", device_code: device, client_id: settings.client_id, resource: settings.resource }), ports.signal ? AbortSignal.any([ports.signal, AbortSignal.timeout(Math.max(1, Math.min(15_000, deadline - now())))]) : AbortSignal.timeout(Math.max(1, Math.min(15_000, deadline - now())))));
 			} catch (error) {
 				if (error instanceof OidcError && error.code === "authorization_pending") continue;
 				if (error instanceof OidcError && error.code === "slow_down") { interval += 5; continue; }
@@ -166,6 +229,9 @@ async function loopback(settings: OidcSettings, metadata: Discovery, ports: Oidc
 	});
 	await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
 	const timer = setTimeout(() => fail(new Error("Browser sign-in timed out.")), 300_000);
+	const abort = () => fail(new Error("Browser sign-in cancelled."));
+	ports.signal?.addEventListener("abort", abort, { once: true });
+	if (ports.signal?.aborted) abort();
 	try {
 		const address = server.address();
 		if (!address || typeof address === "string") throw new Error("Cannot open loopback callback.");
@@ -173,6 +239,7 @@ async function loopback(settings: OidcSettings, metadata: Discovery, ports: Oidc
 		for (const [k,v] of Object.entries({ response_type: "code", client_id: settings.client_id, redirect_uri, scope: "openid profile email offline_access", resource: settings.resource, state, code_challenge_method: "S256", code_challenge: createHash("sha256").update(verifier).digest("base64url") })) url.searchParams.set(k,v);
 		ports.notice({ verification_uri: url.href }); ports.openBrowser?.(url.href);
 		const code = await callback;
-		return credentialFromTokens(settings, await requestJson(metadata.token_endpoint, new URLSearchParams({ grant_type: "authorization_code", client_id: settings.client_id, resource: settings.resource, code, redirect_uri, code_verifier: verifier })));
-	} finally { clearTimeout(timer); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); }
+		const data = await requestJson(metadata.token_endpoint, new URLSearchParams({ grant_type: "authorization_code", client_id: settings.client_id, resource: settings.resource, code, redirect_uri, code_verifier: verifier }), ports.signal);
+		return ports.persistResponse ? await ports.persistResponse(data) : credentialFromTokens(settings, data);
+	} finally { ports.signal?.removeEventListener("abort", abort); clearTimeout(timer); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); }
 }

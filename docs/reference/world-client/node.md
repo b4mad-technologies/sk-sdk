@@ -22,6 +22,7 @@ Entry point: `packages/spellkave-world-client/src/core/node-io.ts`
 - [`resolveCliPaths`](#export-resolveclipaths)
 - [`resolveConnection`](#export-resolveconnection)
 - [`resolveCredential`](#export-resolvecredential)
+- [`resolveCredentialAsync`](#export-resolvecredentialasync)
 - [`resolveSpacetimeClientCredentialToken`](#export-resolvespacetimeclientcredentialtoken)
 - [`resolveSpacetimeConfigPathToken`](#export-resolvespacetimeconfigpathtoken)
 - [`resolveSpacetimeLoginToken`](#export-resolvespacetimelogintoken)
@@ -124,7 +125,7 @@ function nodeReaddirSync(path: string): string[];
 Exclusive persistence; returned cleanup refuses to remove a replacement inode.
 
 ```ts
-function persistPrivateFile(path: string, text: string): () => void;
+function persistPrivateFile(path: string, text: string, mode?: number): () => void;
 ```
 
 <a id="export-readcurrentcontext"></a>
@@ -178,6 +179,18 @@ function resolveConnection(overrides: CliOverrides, inputs: ResolutionInputs): R
 
 ```ts
 function resolveCredential(ref: CredentialRef, opts?: CredentialResolveEnv): string;
+```
+
+<a id="export-resolvecredentialasync"></a>
+
+### `resolveCredentialAsync`
+
+[Source](../../../packages/spellkave-world-client/src/core/node-io.ts)
+
+Nonblocking managed refresh for asynchronous Node hosts; ordinary credential kinds retain their behavior.
+
+```ts
+function resolveCredentialAsync(ref: CredentialRef, opts?: CredentialResolveEnv): Promise<string>;
 ```
 
 <a id="export-resolvespacetimeclientcredentialtoken"></a>
@@ -244,8 +257,8 @@ function writeLastUsedProfile(paths: CliPaths, name: string): string | undefined
 
 [Source](../../../packages/spellkave-world-client/src/core/private-file.ts)
 
-Caller serializes writers; the temp is exclusive, private and flushed before rename.
+Caller serializes writers; dead local writers' exclusive temporary files are removed.
 
 ```ts
-function writePrivateFileAtomically(path: string, text: string): void;
+function writePrivateFileAtomically(path: string, text: string, mode?: number): void;
 ```
