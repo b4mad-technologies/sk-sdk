@@ -5,6 +5,30 @@ import { setTimeout as delay } from "node:timers/promises";
 import { spawn } from "node:child_process";
 import { OperationError, type OperationHost } from "./operation.ts";
 
+/** Only expose the origin and machine-readable codes, never full URLs or error prose. */
+function httpFailure(url: string, method: string, cause: unknown): string {
+	let endpoint = "[invalid URL]";
+	try {
+		const parsed = new URL(url);
+		if (parsed.protocol === "http:" || parsed.protocol === "https:")
+			endpoint = `${parsed.protocol}//${parsed.hostname}:${parsed.port || (parsed.protocol === "https:" ? "443" : "80")}`;
+	} catch { /* Invalid input can contain credentials too. */ }
+	const codes = new Set<string>(), seen = new Set<unknown>();
+	function visit(value: unknown) {
+		if (!value || typeof value !== "object" || seen.has(value) || seen.size >= 16) return;
+		seen.add(value);
+		const error = value as { code?: unknown; name?: unknown; cause?: unknown; errors?: unknown };
+		if (typeof error.code === "string" && /^[A-Z][A-Z0-9_]{0,63}$/.test(error.code)) codes.add(error.code);
+		if (error.name === "TimeoutError") codes.add("timeout");
+		if (error.name === "AbortError") codes.add("aborted");
+		visit(error.cause);
+		if (Array.isArray(error.errors)) error.errors.forEach(visit);
+	}
+	visit(cause);
+	const verb = /^[A-Za-z]+$/.test(method) ? method.toUpperCase() : "[invalid method]";
+	return `HTTP ${verb} ${endpoint} failed (${[...codes].join(", ") || "connection error"}).`;
+}
+
 /** Node filesystem/clock ports with asynchronous, cancellable process execution. */
 export function createNodeOperationHost(
 	env: Readonly<Record<string, string | undefined>>,
@@ -84,7 +108,7 @@ export function createNodeOperationHost(
 				});
 				return { status: response.status, body: await response.text() };
 			} catch (cause) {
-				throw new OperationError(options.signal.aborted ? "aborted" : "connection", "HTTP request failed.", { cause });
+				throw new OperationError(options.signal.aborted ? "aborted" : "connection", httpFailure(url, options.method ?? "GET", cause), { cause });
 			}
 		},
 		async spawnDetached(command, args, options) {

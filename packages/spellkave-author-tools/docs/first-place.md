@@ -80,7 +80,7 @@ Run the calls below in order from one directory (one scratch workspace). Pass ea
 ```
 
 ```json
-{"tool":"spellkave_bind_actor","params":{"bundle":"garden","entity_key":"garden/hero_1","capabilities":[{"capability_id":"garden/walk","source":"garden"}]}}
+{"tool":"spellkave_write_rows","params":{"bundle":"garden","kind":"actor_capabilities","rows":[{"actor_entity_key":"garden/hero_1","capability_id":"garden/walk","source":"garden"}]}}
 ```
 
 Apply, then follow [Play it](#play-it). Stop after one mark and the tutorial check; further authoring is optional.
@@ -142,7 +142,7 @@ A freshly published world has no content bundles or authored row kinds. The call
 
 The mark action can warn `MF-VAL-328` until the following attachment call supplies its niche. A node attachment enables manipulation; `place_edge_id: 0` attaches the niche to all edges for traversal. Geometry alone does not provide walking. Without `movement_defaults`, an edge without its own affordance fails with `missing_traversal_affordance`. Defaults apply to the owning bundle; dependencies do not inherit them.
 
-Binding `$sender` selects the applying identity; use the intended player identity for another person. Missing declared bundle dependencies are refused before dispatch.
+The `actor_capabilities` row grants walking without binding a login. `spellkave_bind_actor` can grant it too, but also binds an identity (default `$sender`); player creation handles that separately here. Missing declared bundle dependencies are refused before dispatch.
 
 For row-by-row explanation and the place as one manifest, see [the manifest recipe](../../../docs/server/client/topics/first-place.md) (`topics/first-place`). For optional timed travel, see [movement defaults](../../spellkave-world-manifest/docs/patterns/bundle-movement-default.md); query one row kind with `spellkave_query` and `schema: true` when extending the recipe.
 
