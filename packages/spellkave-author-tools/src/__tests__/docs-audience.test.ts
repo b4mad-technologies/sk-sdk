@@ -28,7 +28,7 @@ describe("docs audience", () => {
 	it("keeps the author index complete and known pages searchable as the corpus grows", () => {
 		const index = resolveDocsResult({});
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(new Set(index.ids)).toEqual(new Set(discoverDocs()));
+		expect(new Set(index.ids)).toEqual(new Set(listAuthoringDocs().filter((doc) => ["tested", "origin"].includes(doc.quality ?? "")).map((doc) => doc.id)));
 		expect(index.metadata?.document_id).toBe("index");
 		for (const [query, id] of [
 			["manifest format schema version", "manifest-format"],

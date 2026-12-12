@@ -319,7 +319,7 @@ export function repoRoot(_filesystem: FilesystemPort): string {
 
 /**
  * The indexed overview and topic pages as stable corpus ids, sorted for
- * determinism. Reference pages stay fetchable by id but are not listed.
+ * determinism. Includes unverified pages; planned/historical pages are direct-fetch only.
  */
 export function discoverDocs(_root?: string, audience: DocsAudience = "author"): string[] {
 	return listAuthoringDocs()
@@ -897,7 +897,7 @@ function nearestDocNames(wanted: string, names: readonly string[], count = 5): s
 /**
  * Answer one `spellkave_docs` call: `doc` => one page, else `query` => ranked
  * hits, else the index (or, with `doc_paths`, the docs it selects). Index and
- * hits are one `id | title | kind | summary` line per page in the text, with
+ * hits list every eligible quality; the index groups non-verified pages by directory and quality, with
  * only the ids in the details; a large index degrades (see {@link docsIndexAnswer}).
  */
 export function answerDocs(
@@ -1003,6 +1003,7 @@ export function answerDocs(
 			metadata: collection,
 			extra: { shape: "index" as const },
 			base: docsPathBase(params.doc_paths),
+			listMembers: true,
 		});
 	}
 	// Hits always keep their summaries: at most ten lines fit the list ceiling.

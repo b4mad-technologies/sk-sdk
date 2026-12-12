@@ -1329,7 +1329,7 @@ const DOCS_TITLE_CHARS = 120;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the packaged corpus of the installed version, for authors and players; no connection or world is needed. sk pages reads the state of main of each repository, for agents working on it. Without `query` or `doc`: index lines 'id | title | kind | summary', or shorter forms (shape 'index'). `query`: up to 10 ranked hits likewise (shape 'hits'). `doc`: short page whole, else section outline; `section` opens one, split past 8,000 characters ('Heading (part 2)') unless `full` is set. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
+Read packaged corpus of the installed version, for authors and players. sk pages: state of main of each repository, for agents working on it. No world needed. No `query`/`doc`: verified pages + directory/quality counts (index); `doc_paths`: members. `query`: ≤10 audience hits (hits): id | title | kind | summary; verified first, others labeled. Planned/historical: direct fetch only. `doc`: page/outline; `section`: heading, in 8,000-character parts ('Heading (part 2)'); `full`: whole. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
 
 ```ts
 const DOCS_TOOL = "spellkave_docs";
@@ -3064,7 +3064,7 @@ interface WriteRowsExtra {
 
 Answer one `spellkave_docs` call: `doc` => one page, else `query` => ranked
 hits, else the index (or, with `doc_paths`, the docs it selects). Index and
-hits are one `id | title | kind | summary` line per page in the text, with
+hits list every eligible quality; the index groups non-verified pages by directory and quality, with
 only the ids in the details; a large index degrades (see `docsIndexAnswer`).
 
 ```ts
@@ -4808,7 +4808,7 @@ const defineTraceKindToolDef: import("./tool-registry.ts").ToolDefinition<Author
 [Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 The indexed overview and topic pages as stable corpus ids, sorted for
-determinism. Reference pages stay fetchable by id but are not listed.
+determinism. Includes unverified pages; planned/historical pages are direct-fetch only.
 
 ```ts
 function discoverDocs(_root?: string, audience?: DocsAudience): string[];
@@ -4886,6 +4886,8 @@ function docsIndexAnswer<E extends object = Record<never, never>>(pages: readonl
     extra?: E;
     /** Prefix every page id shares, e.g. the folder `doc_paths` selected. */
     base?: string;
+    /** List selected group members individually instead of summarizing their quality. */
+    listMembers?: boolean;
 }): DocsAnswer<E & DocsIndexDetails>;
 ```
 
@@ -5345,7 +5347,7 @@ function insertAfter(text: string, part: string, extra: string): string;
 
 [Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
 
-Current client pages remain discoverable with their quality labels; SDK verification policy is unchanged.
+Searchable and browsable pages; planned and historical pages remain direct-fetch only.
 
 ```ts
 function isIndexedAuthoringDoc(doc: AuthoringDoc): boolean;
