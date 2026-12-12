@@ -190,7 +190,7 @@ function isIndexedAuthoringDoc(doc: AuthoringDoc): boolean;
 
 [Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
 
-True for a page the pinned bindings package ships: verified by origin.
+True for a page the pinned bindings package ships.
 
 ```ts
 function isServerAuthoringDoc(id: string): boolean;

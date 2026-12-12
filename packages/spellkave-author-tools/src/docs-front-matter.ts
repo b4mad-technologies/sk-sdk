@@ -2,7 +2,7 @@
 // server's topic pages: a strict YAML subset where every line is
 // `key: "text"`, `key: [a, b]` or `key: word`. Unknown keys are ignored;
 // SDK pages also project the SDK-only keys below.
-import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
+import type { DocsAudience, DocsMetadata, DocsQuality } from "@spellkave/world-model/docs-metadata";
 import { docsPageProblem } from "./docs-answer.ts";
 
 /** The viewer shows the bindings package's docs/client tree here; ignored, never committed. */
@@ -11,9 +11,9 @@ export const SERVER_VIEWER_DIR = "docs/server/client";
 export const LANGUAGE_VIEWER_DIR = "docs/server/validate-wasm";
 
 /** Page kinds a server topic page may declare. */
-export const SERVER_PAGE_KINDS = ["overview", "recipe", "pattern", "repair", "guide"] as const;
+export const SERVER_PAGE_KINDS = ["overview", "recipe", "pattern", "repair", "guide", "reference", "changelog"] as const;
 /** SDK pages may also be tutorials or reference pages (reference search uses metadata only). */
-export const SDK_PAGE_KINDS = [...SERVER_PAGE_KINDS, "tutorial", "reference", "example"] as const;
+export const SDK_PAGE_KINDS = [...SERVER_PAGE_KINDS, "tutorial", "example"] as const;
 export type DocsPageKind = (typeof SDK_PAGE_KINDS)[number];
 /** Every kind a served page can have, including the worked-example pages. */
 export const SERVED_PAGE_KINDS: readonly string[] = SDK_PAGE_KINDS;
@@ -31,7 +31,9 @@ export interface DocsFrontMatter {
 	summary: string;
 	kind: DocsPageKind;
 	tags: string[];
-	audience: DocsAudience[];
+	audience: (DocsAudience | "developer")[];
+	quality?: DocsQuality;
+	updated?: string;
 	/** Path of a `.toml` manifest relative to the page. */
 	example?: string;
 	/** SDK only: publication facts that differ from the defaults. */
@@ -50,6 +52,9 @@ export interface DocsPageRecord {
 	source: DocsPageSource | "validate-wasm";
 	/** Repository-relative path the viewer serves the page at. */
 	source_path: string;
+	/** Prepared package facts; no filesystem or git access at runtime. */
+	provenance?: DocsMetadata["provenance"];
+	updated?: string;
 	meta: DocsFrontMatter;
 	body: string;
 	/** Text of the page's `example` manifest, when it names one. */
@@ -62,10 +67,11 @@ export interface DocsPageRecord {
 	intent?: string;
 }
 
-const SERVER_KEYS = new Set(["title", "summary", "kind", "tags", "audience", "example"]);
-const SDK_KEYS = new Set([...SERVER_KEYS, "content_status", "supported_surfaces", "feature_prerequisites"]);
+const PAGE_KEYS = ["title", "summary", "kind", "tags", "audience", "example"];
+const SERVER_KEYS = new Set([...PAGE_KEYS, "quality", "updated"]);
+const SDK_KEYS = new Set([...PAGE_KEYS, "content_status", "supported_surfaces", "feature_prerequisites"]);
 const PREREQUISITE = /^([a-z0-9][a-z0-9-]*):(implemented|planned|historical):([A-Za-z0-9.-]+)$/;
-const AUDIENCES: readonly string[] = ["player", "author"];
+const AUDIENCES: readonly string[] = ["player", "author", "developer"];
 const CONTENT_STATUSES: readonly string[] = ["planned", "historical"];
 const WORD = /^[A-Za-z0-9][A-Za-z0-9_./-]*$/;
 
@@ -164,7 +170,7 @@ export function parseDocsPage(
 	}
 	const audience = list(fields, "audience", where);
 	if (audience.length === 0 || !audience.every((value) => AUDIENCES.includes(value))) {
-		throw new Error(`${where}: audience must name author and/or player`);
+		throw new Error(`${where}: audience must name author, player or developer`);
 	}
 	const example = fields.get("example");
 	if (example !== undefined && (typeof example !== "string" || !example.endsWith(".toml"))) {
@@ -173,6 +179,14 @@ export function parseDocsPage(
 	const status = fields.get("content_status");
 	if (status !== undefined && (typeof status !== "string" || !CONTENT_STATUSES.includes(status))) {
 		throw new Error(`${where}: content_status must be planned or historical`);
+	}
+	const quality = fields.get("quality");
+	if (quality !== undefined && (typeof quality !== "string" || !["tested", "origin", "unverified", "historical", "planned"].includes(quality))) {
+		throw new Error(`${where}: quality must be tested, origin, unverified, historical or planned`);
+	}
+	const updated = fields.get("updated");
+	if (updated !== undefined && (typeof updated !== "string" || !/^\d{4}-\d{2}-\d{2}(?:T[0-9:.+-]+Z?)?$/.test(updated) || !Number.isFinite(Date.parse(updated)))) {
+		throw new Error(`${where}: updated must be an ISO date or timestamp`);
 	}
 	const surfaces = list(fields, "supported_surfaces", where);
 	if (fields.has("tags") && !Array.isArray(fields.get("tags"))) throw new Error(`${where}: tags must be an inline list [a, b]`);
@@ -186,7 +200,9 @@ export function parseDocsPage(
 			summary: text(fields, "summary", where),
 			kind: kind as DocsPageKind,
 			tags: list(fields, "tags", where),
-			audience: [...new Set(audience)] as DocsAudience[],
+			audience: [...new Set(audience)] as DocsFrontMatter["audience"],
+			...(quality === undefined ? {} : { quality: quality as DocsQuality }),
+			...(updated === undefined ? {} : { updated: updated as string }),
 			...(typeof example === "string" ? { example } : {}),
 			...(typeof status === "string" ? { content_status: status as DocsFrontMatter["content_status"] } : {}),
 			...(surfaces.length ? { supported_surfaces: surfaces } : {}),
@@ -221,6 +237,7 @@ export function readServerPages(client: readonly BindingsDocsFile[], version = "
 				id: file.path.slice(0, -".md".length),
 				source: "server",
 				source_path: `${SERVER_VIEWER_DIR}/${file.path}`,
+				provenance: { package: "@spellkave/bindings", version, path: `docs/client/${file.path}` },
 				meta,
 				body,
 			};
@@ -264,11 +281,12 @@ export const LANGUAGE_REFERENCE_PAGES = [
 ] as const;
 
 /** Index records for the language reference pages, from their text in the package. */
-export function languageReferencePages(read: (id: string) => string): DocsPageRecord[] {
+export function languageReferencePages(read: (id: string) => string, version = "unknown"): DocsPageRecord[] {
 	return LANGUAGE_REFERENCE_PAGES.map((page) => ({
 		id: page.id,
 		source: "validate-wasm",
 		source_path: `${LANGUAGE_VIEWER_DIR}/${page.id}.md`,
+		provenance: { package: "@spellkave/validate-wasm", version, path: `docs/${page.id}.md` },
 		meta: {
 			title: page.title,
 			summary: page.summary,

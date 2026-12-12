@@ -1713,6 +1713,7 @@ Read the packaged Spellkave docs; no connection or world is needed. Without `que
 
 ```ts
 const DOCS_PARAMS: Type.TObject<{
+    meta: Type.TOptional<Type.TBoolean>;
     query: Type.TOptional<Type.TString>;
     doc: Type.TOptional<Type.TString>;
     section: Type.TOptional<Type.TString>;

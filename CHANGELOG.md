@@ -6,6 +6,13 @@ are recorded by `check-compat` (see
 
 ## 0.3.1 — 2026-12-12
 
+- `spellkave_docs` adds the optional public tool parameter `meta` (`sk docs <id>
+  --meta`) to show page quality, evidence, updated date and package provenance.
+  Opened-page `details.metadata` gains additive `quality`, `quality_evidence`,
+  `updated` and `provenance` fields across CLI, MCP and Pi. Source dates and
+  provenance are omitted when unavailable. Lists label only pages whose quality
+  is unverified, planned or historical.
+
 - Installed `sk` checks for CLI updates in the background at most daily and
   uses cached results to notify on a later text-mode run, on TTY stderr only.
   Set `SPELLKAVE_NO_UPDATE_CHECK=1` to opt out; CI, structured output and SDK

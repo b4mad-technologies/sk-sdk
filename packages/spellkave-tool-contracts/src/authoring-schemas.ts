@@ -28,6 +28,9 @@ export const DOCS_UNKNOWN_TEXT =
 	"An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.";
 
 export const DOCS_PARAMS = Type.Object({
+	meta: Type.Optional(Type.Boolean({
+		description: "With `doc`: include quality, its evidence, updated date and package provenance in text. Structured page metadata always carries these facts.",
+	})),
 	query: Type.Optional(
 		Type.String({
 			description:

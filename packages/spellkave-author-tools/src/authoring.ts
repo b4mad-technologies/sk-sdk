@@ -178,6 +178,7 @@ import {
 	docsEnvelopeChars,
 	docsIndexAnswer,
 	docsLine,
+	docsQualityLabel,
 	docsPathBase,
 	echo,
 	insertAfter,
@@ -424,6 +425,7 @@ function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
 			return "Troubleshooting";
 		case "example":
 			return "Worked examples";
+		case "changelog":
 		case "reference":
 			return "Reference";
 	}
@@ -667,6 +669,7 @@ export function fetchDoc(
 		section?: string;
 		outline?: boolean;
 		full?: boolean;
+		meta?: boolean;
 		versionEvidence?: Readonly<DocsVersionEvidence>;
 		/** Host-fixed reader view; a doc outside it answers like an unknown id. */
 		audience?: DocsAudience;
@@ -679,14 +682,21 @@ export function fetchDoc(
 	);
 	if (doc === undefined) return undefined;
 	const metadata = withDocsVersionEvidence(authoringDocMetadata(id, "", audience), opts.versionEvidence);
-	// What a reader must see first: the page is unverified, or the server differs.
+	// Keep existing warning and body contracts; requested facts precede the body.
 	const notes = [
 		...(doc.publication?.content_status === "unverified"
 			? ["Unverified: Not yet verified against the current world; may be wrong."]
 			: []),
 		...(mismatchLine(metadata) ? [mismatchLine(metadata) as string] : []),
 	];
-	const noted = (text: string) => (notes.length ? `${notes.join("\n")}\n\n${text}` : text);
+	const facts = opts.meta ? [
+		`Quality: ${doc.quality}`,
+		`Evidence: ${doc.quality_evidence?.join("; ") || "none"}`,
+		...(doc.updated ? [`Updated: ${doc.updated}`] : []),
+		...(doc.provenance ? [`Provenance: ${doc.provenance.package}@${doc.provenance.version} | ${doc.provenance.path}`] : []),
+	].join("\n") : !opts.full && !opts.section ? `Page metadata: ${syntax.meta}.` : "";
+	const noted = (text: string) =>
+		`${notes.length ? `${notes.join("\n")}\n\n` : ""}${facts ? `${facts}\n\n` : ""}${opts.meta || (!opts.full && !opts.section) ? text.trimEnd() : text}`;
 	const example = workedExampleText(doc);
 	// A page may have its own 'Worked example' heading; the example file then joins that section.
 	const ownExample = listAuthoringDocSections(doc.body).some((section) => isWorkedExample(section.heading));
@@ -822,7 +832,7 @@ export function fetchDoc(
 /** Render {@link docIndex} as a compact `- path — title` list for a prompt. */
 export function renderDocIndex(root?: string): string {
 	return docIndex(root)
-		.map((e) => `- ${e.rel} — ${e.title}`)
+		.map((e) => `- ${e.rel} — ${e.title}${docsQualityLabel({ quality: e.metadata?.quality })}`)
 		.join("\n");
 }
 
@@ -899,13 +909,14 @@ export function answerDocs(
 	const collection = withDocsVersionEvidence(authoringCollectionMetadata(audience), versionEvidence);
 	const preface = mismatchLine(collection);
 	const indexPages = (): DocsIndexPage[] =>
-		docIndex(undefined, audience).map(({ rel, title, kind, summary }) => ({ id: rel, title, kind, summary }));
+		docIndex(undefined, audience).map(({ rel, title, kind, summary, metadata }) => ({ id: rel, title, kind, summary, quality: metadata?.quality }));
 	if (params.doc !== undefined) {
 		const doc = fetchDoc(params.doc, {
 			callStyle,
 			section: params.section,
 			outline: params.outline,
 			full: params.full,
+			meta: params.meta,
 			versionEvidence,
 			audience,
 		});
@@ -1005,7 +1016,7 @@ export function answerDocs(
 				? [
 						`${hits.length} hits for "${query}". Open one with ${syntax.open}.`,
 						"id | title | kind | summary",
-						...hits.map((hit) => docsLine({ id: hit.rel, title: hit.title, kind: hit.kind, summary: hit.summary })),
+						...hits.map((hit) => docsLine({ id: hit.rel, title: hit.title, kind: hit.kind, summary: hit.summary, quality: hit.metadata?.quality })),
 					]
 				: [`No hits for "${query}". ${callStyle === "cli" ? "Run sk docs for the index." : "Call without query for the index."}`]),
 		].join("\n"),
