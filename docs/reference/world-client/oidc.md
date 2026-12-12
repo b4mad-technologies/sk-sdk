@@ -22,7 +22,9 @@ Entry point: `packages/spellkave-world-client/src/core/oidc.ts`
 - [`oidcUrl`](#export-oidcurl)
 - [`persistOidcResponse`](#export-persistoidcresponse)
 - [`readOidcCredential`](#export-readoidccredential)
+- [`recoverOidcPending`](#export-recoveroidcpending)
 - [`refreshOidcCredential`](#export-refreshoidccredential)
+- [`requestOidcRefresh`](#export-requestoidcrefresh)
 - [`validateOidcResponse`](#export-validateoidcresponse)
 - [`withOidcLock`](#export-withoidclock)
 - [`writeOidcCredential`](#export-writeoidccredential)
@@ -76,6 +78,8 @@ interface OidcCredential extends OidcSettings {
     pending_response?: Record<string, unknown>;
     /** Refresh credential replaced by this journal; private rotation recovery anchor. */
     previous_refresh_token?: string;
+    /** Only refresh journals may be recovered by background credential resolution. */
+    source?: "login" | "refresh";
 }
 ```
 
@@ -215,7 +219,7 @@ function oidcUrl(value: string): string;
 Under the profile lock, journal a successful response before inspecting claims or replacing credentials.
 
 ```ts
-function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential): OidcCredential;
+function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential, source?: "login" | "refresh"): OidcCredential;
 ```
 
 <a id="export-readoidccredential"></a>
@@ -230,6 +234,18 @@ Read a managed private record, reporting no file contents on failure.
 function readOidcCredential(path: string): OidcCredential;
 ```
 
+<a id="export-recoveroidcpending"></a>
+
+### `recoverOidcPending`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Under the profile lock, recover only a refresh rotation of the current credential. Login journals are ignored.
+
+```ts
+function recoverOidcPending(path: string, refuseStale?: boolean): OidcCredential | undefined;
+```
+
 <a id="export-refreshoidccredential"></a>
 
 ### `refreshOidcCredential`
@@ -240,6 +256,18 @@ Fast-path valid credentials; re-read under lock and recover pending grants befor
 
 ```ts
 function refreshOidcCredential(path: string, signal?: AbortSignal): Promise<void>;
+```
+
+<a id="export-requestoidcrefresh"></a>
+
+### `requestOidcRefresh`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Request one refresh grant; caller must immediately journal the private response before validation.
+
+```ts
+function requestOidcRefresh(settings: OidcSettings, refreshToken: string, signal?: AbortSignal, onRequest?: () => void): Promise<Record<string, unknown>>;
 ```
 
 <a id="export-validateoidcresponse"></a>

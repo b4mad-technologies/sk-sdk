@@ -186,6 +186,57 @@ kind = "file"
 path = "/absolute/private/state/personas/hosted/oidc.json"
 ```
 
+### Machine personas
+
+Machine personas use ordinary identity-provider users; creating or obtaining
+those users is an operator task. Give each persona its own private
+`SPELLKAVE_HOME`. Approve a grant once with `sk login --no-browser`, opening the
+device verification URL in a private browser window as that machine user, or
+import a refresh-token seed without a browser:
+
+```sh
+sk login --profile machine --seed-file /private/machine-seed.json
+# Or pipe the seed from a private file or secret store:
+sk login --profile machine --seed-file - < /private/machine-seed.json
+```
+
+Seed JSON contains `issuer`, `client_id`, `refresh_token` and optional `resource`
+(the audience). Keep the seed file private (`chmod 600`); group/other-readable
+files are refused on POSIX. Pass only the file path in arguments. Token values
+are never accepted as flags or environment variables. Seed input errors are
+redacted. No browser, device flow or interactive prompt runs during import. Stdin must
+finish within 30 seconds; FIFOs and devices are refused without blocking.
+
+The seed supplies missing profile settings. An omitted resource must come from
+the profile's audience or `--audience`. Conflicts with existing issuer, client
+ID or audience settings, or explicit flags, are refused before spending the
+seed. A change of signed-in issuer/subject is refused unless `--force` is
+supplied. Forced replacement reports the old issuer and subject in text and
+JSON `replaced_identity`. Discovery checks the exact issuer, and one refresh grant runs under the
+profile lock. Both browser and seed login first recover an existing matching
+refresh rotation under that lock; an unrecovered refresh is retained and login
+refuses to overwrite it. An unfinished login is instead discarded with a notice
+when the next explicit login starts. That command starts a new flow and requires
+fresh `--force` consent for any identity change. The rotated credential uses the same private journal and mode
+0600 as browser login. Existing non-OIDC credentials are still refused.
+
+A successful import consumes the seed's refresh token. Text output says so;
+JSON login output additionally contains `seed_consumed: true`. sk never edits
+or deletes the input file. Use one seed per persona home; to re-seed, approve a
+new grant. If a grant was consumed but credential validation or profile writing
+fails, the error says a new grant is needed. Provider `invalid_grant` leaves an
+existing working credential untouched. Cancellation or timeout after sending
+the token request reports that the seed may be spent in text and the JSON
+error message. Run `sk login` again with a fresh grant, or `sk logout` to discard
+stored tokens. A cancelled login is never completed by background refresh, and
+its force consent is never stored. Profile settings are written only after
+validation and credential installation succeed.
+
+Never share one persona home between parallel processes representing different
+personas. Hosted access tokens may last only five minutes; the shared host
+credential resolver silently refreshes and rotates them for CLI, MCP and Pi.
+Login alone grants no world role or seat.
+
 The profile is `config/profiles/<name>.toml` under `SPELLKAVE_HOME` (or the
 XDG Spellkave configuration directory). Tokens are in the managed private
 `state/personas/<name>/oidc.json` under `SPELLKAVE_HOME` (or the XDG Spellkave
@@ -200,23 +251,30 @@ Private files use mode 0600 and new directories 0700. Every successful token
 response is immediately saved to a separate private `oidc.pending.json` journal,
 before checking expiry, audience or identity. Only successful validation
 replaces `oidc.json`; a failed re-login leaves its working credential intact.
-The journal includes `pending_response` and, for refresh, the previous credential
-it replaces. It is removed after installation or failed login validation.
+The journal includes `pending_response` and a `source` of `login` or `refresh`.
+Only refresh journals include the previous credential they replace. Journals
+are removed after installation or failed login validation.
 Pending-only credentials are signed out with no expiry; an existing working
 credential keeps its actual signed-in state and expiry.
 
-A later resolver can finish a valid response interrupted after persistence
-without consuming another refresh token. A deterministically failing pending
-refresh grant requires `sk login` again when recovery is needed. Recovery checks
-that the journal belongs to the current credential; stale journals from another
-login or rotation are discarded so normal refresh can proceed. A network failure before
+A later resolver can finish only a matching `refresh` rotation interrupted
+after persistence, with the usual identity continuity check and without
+consuming another refresh token. It ignores `login` journals, keeps the current
+installed identity and refreshes that credential normally when necessary.
+A login-only journal cannot establish a profile through a credential resolver. A deterministically failing pending
+refresh grant blocks re-login on that profile too. Use another profile, or
+explicitly log out (deleting its stored tokens) before signing in again. Recovery checks
+that a refresh journal belongs to the current credential; stale refresh journals
+are discarded so normal refresh can proceed. Login journals (including older
+unmarked journals) are discarded with a notice by the next explicit login. A network failure before
 the successful response is received can still require sign-in again.
 
 Writes use exclusive temporary files, flush the file, rename it and flush the
 parent directory where supported. The next write removes temporary files of
 dead local writers, plus unidentified temporary files older than 30 minutes.
 Login holds no lock while waiting for browser authorization;
-it locks only the final private write and profile update. Logout and refresh
+it uses short locks to prepare the journal and perform the final private write
+and profile update. Logout and refresh
 use the same lock. Locks record PID, hostname, creation time and a random owner
 token; unlock checks ownership. Dead local writers and locks older than 30
 minutes can be recovered automatically. Waiters allow 35 seconds, longer than the 30-second refresh-holder budget;

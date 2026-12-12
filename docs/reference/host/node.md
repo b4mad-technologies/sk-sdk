@@ -1881,7 +1881,14 @@ function createLoginOperations(ports: OidcLoginPorts): {
         client_id: Type.TOptional<Type.TString>;
         audience: Type.TOptional<Type.TString>;
         no_browser: Type.TOptional<Type.TBoolean>;
+        force: Type.TOptional<Type.TBoolean>;
+        seed_file: Type.TOptional<Type.TString>;
     }>, {
+        replaced_identity?: {
+            issuer: string;
+            subject: string;
+        } | undefined;
+        seed_consumed?: boolean | undefined;
         profile: string;
         signed_in: boolean;
         expires_at: string;

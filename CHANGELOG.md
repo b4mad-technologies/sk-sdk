@@ -66,6 +66,21 @@ are recorded by `check-compat` (see
   and exit codes are unchanged; the public `message` text is more specific
   across CLI, MCP and Pi when using the shared HTTP host.
 
+- Separate pending login grants from refresh rotations. Background resolution
+  recovers only matching refresh rotations; explicit login discards an unfinished
+  login with a notice and requires fresh identity-change consent. Profile settings
+  are written only after credential installation.
+
+- Preserve unrecovered OIDC rotations before login writes; interrupted seed
+  requests warn the grant may be spent. Seed stdin is bounded to 30 seconds and
+  non-regular files are refused without blocking. Identity changes require
+  `--force` and report `replaced_identity` in JSON plus a text notice.
+
+- Import machine-persona OIDC refresh seeds with `sk login --seed-file <path|->`.
+  Private file/stdin input, settings conflict checks and locked rotation persist
+  credentials without a browser. Successful import reports `seed_consumed: true`
+  in JSON and explains consumption in text; the input seed is kept unchanged.
+
 ## 0.3.1 — 2026-12-12
 
 - `spellkave_docs` adds the optional public tool parameter `meta` (`sk docs <id>

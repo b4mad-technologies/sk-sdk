@@ -13,12 +13,12 @@ import { runCli } from "../cli.ts";
 
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); vi.restoreAllMocks(); });
-async function provider(options: { loopback?: boolean; errors?: string[]; rejectResource?: boolean; pending?: boolean; audience?: () => string } = {}) {
-	let issuer = "", rotated = 0, polls = 0, pkce = false;
+async function provider(options: { loopback?: boolean; errors?: string[]; rejectResource?: boolean; pending?: boolean; audience?: () => string; invalidGrant?: boolean; onRefresh?: (form: URLSearchParams) => void; subject?: () => string; hangRefresh?: boolean; independentSeed?: boolean } = {}) {
+	let issuer = "", rotated = 0, seedRotated = 0, polls = 0, pkce = false;
 	let challenge = "", redirectUri = "";
 	let pollStarted!: () => void; const polled = new Promise<void>(resolve => { pollStarted = resolve; });
 	const forms: URLSearchParams[] = [];
-	const token = (expiry = Math.floor(Date.now()/1000) + 600, sub = "person") => `e30.${Buffer.from(JSON.stringify({ iss: issuer, sub, aud: options.audience?.() ?? "https://world.example", exp: expiry })).toString("base64url")}.signature`;
+	const token = (expiry = Math.floor(Date.now()/1000) + 600, sub = "person") => `e30.${Buffer.from(JSON.stringify({ iss: issuer, sub: options.subject?.() ?? sub, aud: options.audience?.() ?? "https://world.example", exp: expiry })).toString("base64url")}.signature`;
 	const server = createServer(async (req,res) => {
 		res.setHeader("content-type", "application/json");
 		const u = new URL(req.url!, issuer);
@@ -49,6 +49,13 @@ async function provider(options: { loopback?: boolean; errors?: string[]; reject
 		if (form.get("resource") !== "https://world.example" || options.rejectResource) { res.statusCode = 400; return void res.end(JSON.stringify({ error: "invalid_target", error_description: "private-token-secret" })); }
 		if (u.pathname === "/device") return void res.end(JSON.stringify({ device_code: "private-device-secret", user_code: "ABCD-EFGH", verification_uri: `${issuer}/verify`, expires_in: 300, interval: 0.001 }));
 		if (form.get("grant_type") === "refresh_token") {
+			options.onRefresh?.(form);
+			if(options.hangRefresh) return;
+			if (options.invalidGrant) { res.statusCode=400; return void res.end('{"error":"invalid_grant"}'); }
+			if(options.independentSeed && form.get("refresh_token")?.startsWith("private-seed-")) {
+				if(form.get("refresh_token")!==`private-seed-${seedRotated}`){res.statusCode=400;return void res.end('{"error":"invalid_grant"}');}
+				seedRotated++;return void res.end(JSON.stringify({access_token:token(),refresh_token:`private-seed-${seedRotated}`}));
+			}
 			if (form.get("refresh_token") !== `private-refresh-${rotated}`) { res.statusCode=400; return void res.end('{"error":"invalid_grant"}'); }
 			await new Promise(r=>setTimeout(r,100)); rotated++;
 		} else if (form.get("grant_type") === "authorization_code") {
@@ -74,10 +81,11 @@ async function cli(root: string, args: string[], signal?: AbortSignal, onErr?: (
 	try { const code=await runCli(args,{out:s=>out.push(s),err:s=>{err.push(s);onErr?.(s);}},undefined,undefined,{invocation:signal?{signal}:{},plugins:{entries:[],load:async()=>{throw new Error();}}}); return {code,out:out.join('\n'),err:err.join('\n')}; }
 	finally { if(previous===undefined) delete process.env.SPELLKAVE_HOME; else process.env.SPELLKAVE_HOME=previous; }
 }
-function child(script: string, args: string[]) {
+function child(script: string, args: string[], input?: string) {
 	return new Promise<{code:number|null;out:string;err:string}>((resolve,reject)=>{
-		const p=spawn(process.execPath,["--import","tsx","--input-type=module","-e",script,...args],{stdio:["ignore","pipe","pipe"]});
-		let out='',err='';p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>err+=d);p.on('error',reject);p.on('exit',code=>resolve({code,out,err}));
+		const p=spawn(process.execPath,["--import","tsx","--input-type=module","-e",script,...args],{stdio:[input===undefined?"ignore":"pipe","pipe","pipe"]});
+		if(input!==undefined)p.stdin!.end(input);
+		let out='',err='';p.stdout!.on('data',d=>out+=d);p.stderr!.on('data',d=>err+=d);p.on('error',reject);p.on('exit',code=>resolve({code,out,err}));
 	});
 }
 
@@ -235,5 +243,128 @@ describe("OIDC login",()=>{
 	it("prints text by default",async()=>{
 		const p=await provider();const result=await cli(scratch(),["login","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);
 		expect(result.code).toBe(0);expect(()=>JSON.parse(result.out)).toThrow();expect(result.out).toContain("person");
+	});
+});
+
+function seedFile(root: string, settings: { issuer: string; client_id: string; resource: string }, refresh_token = "private-refresh-0") {
+	const path=join(root,"seed.json"),data=JSON.stringify({...settings,refresh_token});writeFileSync(path,data,{mode:0o600});return {path,data};
+}
+describe("OIDC seed import",()=>{
+	it("imports one refresh grant under lock, persists rotation and leaves the private seed untouched",async()=>{
+		const root=scratch(),path=join(root,"state/personas/machine/oidc.json");let locked=false;
+		const p=await provider({onRefresh:()=>{locked=existsSync(`${path}.lock`);}}),seed=seedFile(root,p.settings);
+		const result=await cli(root,["login","--profile","machine","--seed-file",seed.path,"--format","json"]);
+		expect(result.code,result.err).toBe(0);expect(JSON.parse(result.out)).toMatchObject({kind:"login",profile:"machine",signed_in:true,seed_consumed:true});
+		expect(locked).toBe(true);expect(p.forms).toHaveLength(1);expect(p.forms[0]?.get("grant_type")).toBe("refresh_token");expect(p.rotations()).toBe(1);
+		const record=readOidcCredential(path);expect(record.refresh_token).toBe("private-refresh-1");expect(statSync(path).mode & 0o777).toBe(0o600);expect(existsSync(oidcPendingFile(path))).toBe(false);
+		expect(readFileSync(seed.path,"utf8")).toBe(seed.data);expect(statSync(seed.path).mode & 0o777).toBe(0o600);
+		const toml=readFileSync(join(root,"config/profiles/machine.toml"),"utf8");expect(toml).not.toContain("role");
+		for(const secret of [record.access_token,record.refresh_token,"private-refresh-0"])expect(result.out+result.err+toml).not.toContain(secret);
+		expect(result.err).not.toContain("Open ");expect(loadProfileFromDisk(join(root,"config/profiles/machine.toml")).login).toEqual({issuer:p.settings.issuer,client_id:p.settings.client_id,audience:p.settings.resource});
+	});
+	it("reports consumption in text and takes an omitted resource from the audience flag",async()=>{
+		const p=await provider(),root=scratch(),seed=seedFile(root,p.settings);writeFileSync(seed.path,JSON.stringify({issuer:p.settings.issuer,client_id:p.settings.client_id,refresh_token:"private-refresh-0"}));
+		const result=await cli(root,["login","--seed-file",seed.path,"--audience",p.settings.resource]);expect(result.code,result.err).toBe(0);expect(result.out+result.err).toContain("Seed consumed");expect(readFileSync(seed.path,"utf8")).toContain("private-refresh-0");
+	});
+	it.skipIf(process.platform==="win32")("refuses group-readable seed files before contacting the issuer",async()=>{
+		const p=await provider(),root=scratch(),seed=seedFile(root,p.settings);chmodSync(seed.path,0o640);
+		const result=await cli(root,["login","--seed-file",seed.path]);expect(result.code).toBe(1);expect(result.out+result.err).toContain("chmod 600");expect(p.forms).toHaveLength(0);
+	});
+	it.each(["issuer","client_id","audience"])("refuses an existing profile %s conflict before spending a seed",async field=>{
+		const p=await provider(),root=scratch(),seed=seedFile(root,p.settings),profileFile=join(root,"config/profiles/machine.toml");mkdirSync(join(root,"config/profiles"),{recursive:true});
+		const login={issuer:p.settings.issuer,client_id:p.settings.client_id,audience:p.settings.resource,[field]:"https://conflict.example"};
+		writeFileSync(profileFile,serializePersonaProfile({connection:{url:"",db:""},identity:{},defaults:{},login}));const before=readFileSync(profileFile,"utf8");
+		const result=await cli(root,["login","--profile","machine","--seed-file",seed.path]);expect(result.code).toBe(1);expect(result.out+result.err).toContain("Seed settings conflict");expect(readFileSync(profileFile,"utf8")).toBe(before);expect(p.forms).toHaveLength(0);
+	});
+	it("keeps an existing working credential unchanged on invalid_grant",async()=>{
+		const p=await provider({invalidGrant:true}),root=scratch(),path=join(root,"state/personas/default/oidc.json"),profileFile=join(root,"config/profiles/default.toml"),seed=seedFile(root,p.settings);
+		writeOidcCredential(path,{format:"spellkave-oidc-v1",...p.settings,access_token:p.token(),refresh_token:"working-private-refresh",expires_at:Date.now()+600000});mkdirSync(join(root,"config/profiles"),{recursive:true});
+		writeFileSync(profileFile,serializePersonaProfile({connection:{url:"",db:""},identity:{credential:{kind:"file",path}},defaults:{},login:{issuer:p.settings.issuer,client_id:p.settings.client_id,audience:p.settings.resource}}));
+		const before=readFileSync(path,"utf8"),toml=readFileSync(profileFile,"utf8");const result=await cli(root,["login","--seed-file",seed.path]);
+		expect(result.code).toBe(1);expect(result.out+result.err).toContain("invalid_grant");expect(readFileSync(path,"utf8")).toBe(before);expect(readFileSync(profileFile,"utf8")).toBe(toml);expect(existsSync(`${path}.lock`)).toBe(false);expect(existsSync(oidcPendingFile(path))).toBe(false);expect(p.forms).toHaveLength(1);
+	});
+	it("accepts seed JSON only from stdin with the dash path",async()=>{
+		const p=await provider(),root=scratch(),module=fileURLToPath(new URL("../cli.ts",import.meta.url));
+		const script=`const {runCli}=await import(process.argv[1]);process.env.SPELLKAVE_HOME=process.argv[2];process.exitCode=await runCli(['login','--seed-file','-','--format','json'],{out:s=>process.stdout.write(s+"\\n"),err:s=>process.stderr.write(s+"\\n")},undefined,undefined,{plugins:{entries:[],load:async()=>{throw new Error();}}});`;
+		const result=await child(script,[module,root],JSON.stringify({...p.settings,refresh_token:"private-refresh-0"}));expect(result.code,result.err).toBe(0);expect(JSON.parse(result.out)).toMatchObject({seed_consumed:true,signed_in:true});expect(p.rotations()).toBe(1);expect(result.out+result.err).not.toContain("private-refresh");
+	}, 20_000);
+	it.each(["--refresh-token","--seed-token","--seed-env"])("does not accept bearer values through %s",async flag=>{
+		const result=await cli(scratch(),["login",flag,"private-refresh-secret"]);expect(result.code).not.toBe(0);expect(result.out+result.err).not.toContain("private-refresh-secret");
+	});
+	it("refuses a seed stored at the managed pending destination without changing it",async()=>{
+		const p=await provider(),root=scratch(),path=join(root,"state/personas/default/oidc.pending.json");mkdirSync(join(root,"state/personas/default"),{recursive:true});
+		const data=JSON.stringify({...p.settings,refresh_token:"private-refresh-0"});writeFileSync(path,data,{mode:0o600});
+		const result=await cli(root,["login","--seed-file",path]);expect(result.code).toBe(1);expect(result.out+result.err).toContain("Seed input must be separate");expect(readFileSync(path,"utf8")).toBe(data);expect(p.forms).toHaveLength(0);
+	});
+	it("redacts malformed seed JSON without contacting the issuer",async()=>{
+		const root=scratch(),path=join(root,"seed.json");writeFileSync(path,'{"refresh_token":"private-malformed-secret}',{mode:0o600});const result=await cli(root,["login","--seed-file",path]);expect(result.code).toBe(1);expect(result.out+result.err).not.toContain("private-malformed-secret");
+	});
+});
+
+function workingProfile(root: string, p: { settings: OidcSettings; token: () => string }) {
+	const path=join(root,"state/personas/default/oidc.json"),profileFile=join(root,"config/profiles/default.toml");
+	const record={format:"spellkave-oidc-v1" as const,...p.settings,access_token:p.token(),refresh_token:"private-refresh-0",expires_at:0};writeOidcCredential(path,record);
+	mkdirSync(join(root,"config/profiles"),{recursive:true});writeFileSync(profileFile,serializePersonaProfile({connection:{url:"",db:""},identity:{credential:{kind:"file",path}},defaults:{},login:{issuer:p.settings.issuer,client_id:p.settings.client_id,audience:p.settings.resource}}));
+	return {path,record};
+}
+describe("login seed security review",()=>{
+	it.each(["seed","browser"])("recovers a working rotation before a failing %s login can overwrite it",async mode=>{
+		let foreign=false;const p=await provider({audience:()=>foreign?"foreign":"https://world.example"}),root=scratch(),{path,record}=workingProfile(root,p),seed=seedFile(root,p.settings);
+		persistOidcResponse(path,p.settings,{access_token:p.token(),refresh_token:"private-recovered-rotation"},record,"refresh");foreign=true;
+		const result=await cli(root,["login",...(mode==="seed"?["--seed-file",seed.path]:["--no-browser"])]);
+		expect(result.code).toBe(1);expect(p.rotations()).toBe(mode==="seed"?1:0);expect(readOidcCredential(path).refresh_token).toBe("private-recovered-rotation");expect(existsSync(oidcPendingFile(path))).toBe(false);
+	});
+	it.each(["invalid","unmatched"])("refuses to overwrite an unrecovered %s journal",async kind=>{
+		const p=await provider(),root=scratch(),{path,record}=workingProfile(root,p),seed=seedFile(root,p.settings);
+		persistOidcResponse(path,p.settings,{access_token:p.token(undefined,kind==="invalid"?"changed":"person"),refresh_token:"private-only-rotation"},kind==="invalid"?record:undefined,"refresh");
+		const before=readFileSync(oidcPendingFile(path),"utf8"),result=await cli(root,["login","--seed-file",seed.path]);expect(result.code).toBe(1);expect(readFileSync(oidcPendingFile(path),"utf8")).toBe(before);expect(p.forms).toHaveLength(0);
+	});
+	it("reports a seed may be spent when cancellation follows the token request",async()=>{
+		const controller=new AbortController(),p=await provider({hangRefresh:true,onRefresh:()=>controller.abort()}),root=scratch(),seed=seedFile(root,p.settings);
+		const result=await cli(root,["login","--seed-file",seed.path,"--format","json"],controller.signal);expect(result.code).toBe(1);expect(JSON.parse(result.out).message).toContain("seed may be spent");expect(p.forms).toHaveLength(1);
+	});
+	it("reports a seed may be spent when the token request times out",async()=>{
+		const deadline=new AbortController(),timeout=AbortSignal.timeout.bind(AbortSignal);vi.spyOn(AbortSignal,"timeout").mockImplementation(ms=>ms===15000?deadline.signal:timeout(ms));
+		const p=await provider({hangRefresh:true,onRefresh:()=>deadline.abort(new DOMException("Token deadline expired","TimeoutError"))}),root=scratch(),seed=seedFile(root,p.settings);
+		const result=await cli(root,["login","--seed-file",seed.path]);expect(result.code).toBe(1);expect(result.out+result.err).toContain("seed may be spent");expect(p.forms).toHaveLength(1);
+	});
+	it.each([false,true])("does not apply or get stuck on a cancelled changed-identity login (force=%s)",async force=>{
+		let sub="person";const controller=new AbortController(),p=await provider({independentSeed:true,subject:()=>sub,onRefresh:form=>{sub=form.get("refresh_token")?.startsWith("private-seed-")?"other-person":"person";}}),root=scratch(),{path}=workingProfile(root,p),seed=seedFile(root,p.settings,"private-seed-0");
+		const profileFile=join(root,"config/profiles/default.toml"),before=readFileSync(profileFile,"utf8");
+		const guard=vi.spyOn(AbortSignal.prototype,"throwIfAborted").mockImplementation(()=>{if(existsSync(oidcPendingFile(path))){controller.abort();throw new DOMException("Cancelled","AbortError");}});
+		const result=await cli(root,["login","--seed-file",seed.path,...(force?["--force"]:[])],controller.signal);guard.mockRestore();
+		expect(result.code).toBe(1);expect(result.out+result.err).toContain("sk login again");expect(result.out+result.err).toContain("sk logout");
+		const pending=readOidcCredential(oidcPendingFile(path));expect(pending.source).toBe("login");expect(pending).not.toHaveProperty("identity_change_authorized");
+		await resolveCredentialAsync({kind:"file",path});
+		const installed=readOidcCredential(path);expect(JSON.parse(Buffer.from(installed.access_token.split(".")[1]!,"base64url").toString()).sub).toBe("person");expect(installed.refresh_token).toBe("private-refresh-1");expect(p.rotations()).toBe(1);expect(readFileSync(profileFile,"utf8")).toBe(before);
+	});
+	it.each(["seed","browser"])("discards unfinished login with a notice and requires fresh consent on the next %s login",async mode=>{
+		let sub="person";const p=await provider({subject:()=>sub}),root=scratch(),{path,record}=workingProfile(root,p),seed=seedFile(root,p.settings);sub="other-person";
+		persistOidcResponse(path,p.settings,{access_token:p.token(),refresh_token:"abandoned-login-refresh"},record,"login");
+		const result=await cli(root,["login",...(mode==="seed"?["--seed-file",seed.path]:["--no-browser"])]);
+		expect(result.code).toBe(1);expect(result.err).toContain("Discarded an unfinished login grant");expect(result.out+result.err).toContain("--force");expect(readOidcCredential(path)).toEqual(record);expect(existsSync(oidcPendingFile(path))).toBe(false);
+	});
+	it("leaves no fresh profile after cancellation and lets an explicit login discard the journal",async()=>{
+		const controller=new AbortController(),p=await provider(),root=scratch(),path=join(root,"state/personas/default/oidc.json"),seed=seedFile(root,p.settings),profileFile=join(root,"config/profiles/default.toml");
+		const guard=vi.spyOn(AbortSignal.prototype,"throwIfAborted").mockImplementation(()=>{if(existsSync(oidcPendingFile(path))){controller.abort();throw new DOMException("Cancelled","AbortError");}});
+		expect((await cli(root,["login","--seed-file",seed.path],controller.signal)).code).toBe(1);guard.mockRestore();
+		expect(existsSync(profileFile)).toBe(false);await expect(resolveCredentialAsync({kind:"file",path})).rejects.toThrow("No installed OIDC credential");
+		writeFileSync(seed.path,JSON.stringify({...p.settings,client_id:"new-client",refresh_token:"private-refresh-1"}));
+		const retry=await cli(root,["login","--seed-file",seed.path]);expect(retry.code,retry.err).toBe(0);expect(retry.err).toContain("Discarded an unfinished login grant");expect(loadProfileFromDisk(profileFile).login?.client_id).toBe("new-client");
+	});
+	it("does not write fresh settings on validation failure or block a retry with different settings",async()=>{
+		let invalid=true;const p=await provider({audience:()=>invalid?"foreign":"https://world.example"}),root=scratch(),seed=seedFile(root,p.settings),profileFile=join(root,"config/profiles/default.toml");
+		expect((await cli(root,["login","--seed-file",seed.path])).code).toBe(1);expect(existsSync(profileFile)).toBe(false);
+		invalid=false;writeFileSync(seed.path,JSON.stringify({...p.settings,client_id:"new-client",refresh_token:"private-refresh-1"}));
+		const retry=await cli(root,["login","--seed-file",seed.path]);expect(retry.code,retry.err).toBe(0);expect(loadProfileFromDisk(profileFile).login?.client_id).toBe("new-client");
+	});
+
+	it("refuses an identity swap unless forced, then reports the replaced identity in JSON and text",async()=>{
+		let sub="person";const p=await provider({subject:()=>sub}),root=scratch(),{path,record}=workingProfile(root,p),seed=seedFile(root,p.settings);
+		sub="other-person";const refused=await cli(root,["login","--seed-file",seed.path]);expect(refused.code).toBe(1);expect(refused.out+refused.err).toContain("--force");expect(refused.out+refused.err).toContain("subject person");expect(readOidcCredential(path)).toEqual(record);
+		writeFileSync(seed.path,JSON.stringify({...p.settings,refresh_token:"private-refresh-1"}));
+		const forced=await cli(root,["login","--seed-file",seed.path,"--force","--format","json"]);expect(forced.code,forced.err).toBe(0);expect(JSON.parse(forced.out).replaced_identity).toEqual({issuer:p.settings.issuer,subject:"person"});
+		sub="third-person";writeFileSync(seed.path,JSON.stringify({...p.settings,refresh_token:"private-refresh-2"}));
+		const text=await cli(root,["login","--seed-file",seed.path,"--force"]);expect(text.code,text.err).toBe(0);expect(text.out+text.err).toContain("Replaced identity:");expect(text.out+text.err).toContain("other-person");
 	});
 });
