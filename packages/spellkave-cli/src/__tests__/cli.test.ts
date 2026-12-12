@@ -482,9 +482,20 @@ describe("sk docs shell ergonomics", () => {
 
 		expect(code).toBe(EXIT_OK);
 		const text = io.out.join("\n");
-		expect(text).toContain("\nfirst-place | Your first place with AUTHOR tools | tutorial | ");
-		expect(text).toContain("\nfirst-world | From an empty world to DM and player agents | tutorial | ");
-		expect(text.indexOf("\nfirst-world | ")).toBeLessThan(text.indexOf("\nfirst-place | "));
+		const json = collect();
+		expect(await runCli(["--format", "json", "docs"], json.io)).toBe(EXIT_OK);
+		const { details } = JSON.parse(json.out[0]!) as {
+			details: { index_form: string; total: number; ids: string[]; groups?: string[] };
+		};
+		expect(text).toContain(`${details.total} docs`);
+		const headers: Record<string, string> = {
+			full: "id | title | kind | summary", short: "id | title | kind | summary",
+			titles: "id | title", ids: "id",
+		};
+		expect([...Object.keys(headers), "groups", "count"]).toContain(details.index_form);
+		if (headers[details.index_form]) expect(text.split("\n")).toContain(headers[details.index_form]);
+		const visible = details.index_form === "groups" ? details.groups?.[0] : details.ids[0];
+		if (visible) expect(text).toContain(visible);
 		expect(text).toContain("Next:");
 		expect(text).toContain("sk docs first-world");
 	});

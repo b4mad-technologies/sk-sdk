@@ -8,6 +8,7 @@ import { getToolContract, TOOL_GROUPS, toolContractsForRole } from "@spellkave/t
 import { describe, expect, it } from "vitest";
 import {
 	AUTHORING_FACET_STEPS,
+	answerDocs,
 	createDocsTool,
 	DOCS_TOOL,
 	discoverDocs,
@@ -21,7 +22,7 @@ import {
 	resolveDocsResult,
 } from "../authoring";
 import { extractAuthoringDocSection, listAuthoringDocSections } from "@spellkave/world-manifest/tooling";
-import { authoringDocMetadata, listAuthoringDocs } from "../docs-corpus";
+import { authoringDocMetadata, isServerAuthoringDoc, listAuthoringDocs } from "../docs-corpus";
 
 /** A page answer as one flat record: its details, with the text it carries as `body`. */
 function fetchDoc(...args: Parameters<typeof fetchDocAnswer>) {
@@ -30,14 +31,21 @@ function fetchDoc(...args: Parameters<typeof fetchDocAnswer>) {
 }
 
 describe("unverified corpus publication", () => {
-	it("omits unverified pages from every automatic discovery surface", () => {
-		const unverified = listAuthoringDocs().filter((doc) => doc.publication?.content_status === "unverified" && doc.id !== "privileges");
+	it("omits unverified SDK pages from discovery while keeping labelled server client pages", () => {
+		const unverified = listAuthoringDocs().filter((doc) => doc.publication?.content_status === "unverified" && !isServerAuthoringDoc(doc.id) && doc.id !== "privileges");
 		expect(unverified.length).toBeGreaterThan(0);
 		for (const doc of unverified) {
 			expect(discoverDocs()).not.toContain(doc.id);
 			expect(docIndex().some((entry) => entry.rel === doc.id)).toBe(false);
 			expect(queryDocs(doc.id, { limit: 10000, docPaths: [doc.id] }).some((hit) => hit.rel === doc.id)).toBe(false);
 			expect(loadAuthoringDocs()).not.toContain(`===== ${doc.id} =====`);
+		}
+		// Packaged client pages are the exception: keep their real verdict and label.
+		for (const doc of listAuthoringDocs().filter((entry) => isServerAuthoringDoc(entry.id) && entry.quality === "unverified")) {
+			expect(discoverDocs()).toContain(doc.id);
+			expect(docIndex().find((entry) => entry.rel === doc.id)?.metadata?.quality).toBe("unverified");
+			expect(queryDocs(doc.id, { docPaths: [doc.id] }).map((hit) => hit.rel)).toContain(doc.id);
+			expect(answerDocs({ query: doc.id, doc_paths: [doc.id] }).text).toContain(" | unverified");
 		}
 		expect(queryDocs("first place")[0]?.rel).toBe("first-place");
 	});
@@ -176,7 +184,7 @@ describe("docIndex — bounded catalogue derived from discoverDocs", () => {
 	});
 
 	it("groups the index from general guidance to specific examples", () => {
-		const order = ["Start here", "Recipes", "Guides", "Patterns", "Troubleshooting", "Worked examples", "Reference"];
+		const order = ["Start here", "Recipes", "Guides", "Patterns", "Troubleshooting", "Worked examples", "Reference", "Changelog"];
 		const topics = [...new Set(docIndex().map((entry) => entry.topic))];
 		expect(topics.every((topic) => order.includes(topic))).toBe(true);
 		expect(topics).toEqual(order.filter((topic) => topics.includes(topic)));

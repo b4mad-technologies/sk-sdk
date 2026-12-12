@@ -151,6 +151,23 @@ describe("server topic pages", () => {
 		});
 	});
 
+	it("reads guides, references, changelogs and nested pages, skipping only Markdown without metadata", () => {
+		const fields = SERVER.filter((line) => !/^(kind|audience|example):/.test(line));
+		const pages = readServerPages([
+			...files,
+			{ path: "guides/deep/start.md", text: page([...fields, "kind: guide", "audience: developer"]) },
+			{ path: "reference/new.md", text: page([...fields, "kind: reference", "audience: [developer, author]"]) },
+			{ path: "changelog.md", text: page([...fields, "kind: changelog", "audience: developer"]) },
+			{ path: "topics/no-metadata.md", text: "# No metadata" },
+		]);
+		expect(new Set(pages.map((entry) => entry.id))).toEqual(new Set([
+			"topics/first-place", "client/guides/deep/start", "client/reference/new", "client/changelog",
+		]));
+		expect(pages.find((entry) => entry.id === "client/reference/new")?.meta).toMatchObject({
+			kind: "reference", audience: ["developer", "author"],
+		});
+	});
+
 	it("names the page and the bindings version when a server page is broken", () => {
 		const broken = [{ path: "topics/broken.md", text: page([...SERVER.slice(0, 2), "kind: tutorial", ...SERVER.slice(3)]) }, ...files];
 		expect(() => readServerPages(broken, "9.9.9")).toThrow(/docs\/client\/topics\/broken\.md \(bindings package 9\.9\.9\)/);

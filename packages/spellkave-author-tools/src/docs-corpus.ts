@@ -1,4 +1,4 @@
-// The served docs corpus: server topic pages from the pinned bindings package,
+// The served docs corpus: server client pages from the pinned bindings package,
 // the language reference pages of @spellkave/validate-wasm, and every SDK page,
 // all built at preparation from page front matter. spellkave_docs, the docs
 // viewer and the tests read pages, page metadata and publication facts here.
@@ -23,7 +23,7 @@ export const authoringCorpusRevision: string = DOCS_CORPUS_REVISION;
 
 
 /**
- * Topic pages shipped by the pinned bindings package. Their quality comes
+ * Client pages shipped by the pinned bindings package. Their quality comes
  * from package front matter; source identity alone does not override it.
  */
 const SERVER_PAGE_IDS: ReadonlySet<string> = new Set(
@@ -37,7 +37,7 @@ export function isServerAuthoringDoc(id: string): boolean {
 
 /**
  * Pages a pinned server package ships, verified where the server writes them:
- * the bindings topic pages and the language reference from validate-wasm.
+ * the bindings client pages and the language reference from validate-wasm.
  */
 const SERVER_ORIGIN_IDS: ReadonlySet<string> = new Set(
 	DOCS_PAGES.filter((page) => page.source !== "sdk").map((page) => page.id),
@@ -88,9 +88,9 @@ export function getAuthoringDoc(id: string): AuthoringDoc | undefined {
 	return BY_ID.get(id);
 }
 
-/** Supported pages plus the privileges catalog metadata; its body keeps its warning. */
+/** Current client pages remain discoverable with their quality labels; SDK verification policy is unchanged. */
 export function isIndexedAuthoringDoc(doc: AuthoringDoc): boolean {
-	return isSupportedAuthoringDoc(doc) || (doc.kind === "reference" && doc.id === "privileges" && doc.publication?.content_status === "unverified");
+	return (isServerAuthoringDoc(doc.id) && doc.quality === "unverified") || isSupportedAuthoringDoc(doc) || (doc.kind === "reference" && doc.id === "privileges" && doc.publication?.content_status === "unverified");
 }
 
 /** A ranked search result: the page and its score (higher ranks first). */

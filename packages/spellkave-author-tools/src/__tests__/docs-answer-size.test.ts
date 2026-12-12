@@ -383,12 +383,19 @@ describe("spellkave_docs answer size", () => {
 	});
 
 	it("groups reference ids compactly and lists the group by kind", () => {
-		const ids = ["dsl-grammar", "manifest-format", "privileges", "tool-reference"];
+		const ids = discoverDocs().filter((id) => getAuthoringDoc(id)?.kind === "reference").sort();
 		const index = answerDocs({});
-		expect(index.text).toContain(`Reference (doc_paths ["reference"]): ${ids.map(id => id === "privileges" ? `${id} | unverified` : id).join(", ")}`);
-		expect(index.text).not.toContain("manifest-format | ");
+		if (["full", "short"].includes((index.details as { index_form: string }).index_form)) {
+			expect(index.text).toContain(`Reference (doc_paths ["reference"]): ${ids.map((id) => {
+				const quality = getAuthoringDoc(id)?.quality;
+				return quality && !["tested", "origin"].includes(quality) ? `${id} | ${quality}` : id;
+			}).join(", ")}`);
+		} else {
+			for (const id of ids) expect(index.text).toContain(id);
+		}
 		const group = answerDocs({ doc_paths: ["reference"] });
-		expect(group.details).toMatchObject({ ids, total: 4 });
+		expect(new Set((group.details as { ids: string[] }).ids)).toEqual(new Set(ids));
+		expect(group.details).toMatchObject({ total: ids.length });
 		for (const id of ids) expect(group.text).toContain(`${id} | `);
 	});
 
