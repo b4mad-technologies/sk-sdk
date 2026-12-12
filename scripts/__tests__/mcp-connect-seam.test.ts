@@ -33,6 +33,7 @@ for (const source of [
 	'type Hidden = typeof import("@spellkave/world-client").connect;',
 	'import { invokeLiveReducer as resolveCliPaths } from "@spellkave/world-client";',
 	'import { connect } from "@spellkave/world-client/readers";',
+	'import { connect } from "@spellkave/world-client/profiles";',
 	'const sdk = require("@spellkave/world-client/node");',
 	'import sdk from "@spellkave/world-client";',
 	'import sdk = require("@spellkave/world-client");',
@@ -42,6 +43,7 @@ for (const source of [
 ]) test(`rejects runtime SDK capability: ${source}`, () => assert.notEqual(check(source).length, 0));
 for (const source of [
 	'import type { PersonaProfile } from "@spellkave/world-client";',
+	'import { worldIdentityFromAccessToken, sameWorldIdentity, WorldIdentityError, type WorldIdentity } from "@spellkave/world-client/profiles";',
 	'import { resolveCliPaths } from "@spellkave/world-client/node"; resolveCliPaths();',
 	'import { resolveCliPaths as paths } from "@spellkave/world-client/node"; paths();',
 	'type Profile = import("@spellkave/world-client").PersonaProfile;',

@@ -262,3 +262,5 @@ export * from "./live-connection";
 export { createPublisherSqlReader, type PublisherSqlRows } from "./publisher-sql";
 
 export type { ShapeMismatchFields, ShapeMismatchEmitter } from "./core/shape_telemetry";
+
+export * from "./core/world-identity.ts";

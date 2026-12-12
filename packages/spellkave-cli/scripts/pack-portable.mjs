@@ -34,6 +34,7 @@ function assertPortable(directory) {
 
 try {
 	run(process.execPath, ["scripts/generate-authoring-corpus.ts", "--prepare"]);
+	run(process.execPath, ["packages/spellkave-cli/scripts/build-runtime.mjs"]);
 	mkdirSync(dirname(destination), { recursive: true });
 	try {
 		run("pnpm", ["--filter", "@spellkave/cli", "deploy", "--prod", "--legacy", stage]);

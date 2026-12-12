@@ -24,7 +24,7 @@ import {
 	currentWorktreeRoot,
 	loadProfileFromDisk,
 	resolveCliPaths,
-	resolveCredential,
+	resolveCredential, resolveCredentialAsync,
 	resolveSpacetimeLoginToken,
 } from "@spellkave/world-client/node";
 import type { SessionBinding } from "@spellkave/host";
@@ -137,9 +137,7 @@ function identityFor(token: string): string {
  * profile is the one artifact that names a SEAT (a body plus its credential),
  * and a stdio MCP server has no flag surface for an ad-hoc actor.
  */
-export function resolveLocalPlayerBinding(
-	options: ResolveLocalPlayerBindingOptions = {},
-): ResolvedLocalPlayerBinding {
+function prepareLocalPlayerBinding(options: ResolveLocalPlayerBindingOptions = {}) {
 	const env = options.env ?? process.env;
 	const worktreeRoot = options.worktreeRoot ?? currentWorktreeRoot();
 	if (worktreeRoot === undefined) {
@@ -151,22 +149,34 @@ export function resolveLocalPlayerBinding(
 	const profileName = pickProfileName(options.profileName, root, env);
 	const profilePath = profileFileFor(profileName, root, env);
 	const profile = loadProfileFromDisk(profilePath);
-	const token =
-		profile.identity.credential === undefined
-			? resolveSpacetimeLoginToken({ env })
-			: resolveCredential(profile.identity.credential, { env });
+	if (!profile.connection.url || !profile.connection.db) throw new LocalPlayerMcpUsageError("Profile needs connection.url and connection.db before using a world.");
+	if (!profile.identity.in_world_self) throw new LocalPlayerMcpUsageError("Profile needs identity.in_world_self before using a player seat.");
+	return { env, root, profileName, profilePath, profile };
+}
+function completedLocalBinding(p: ReturnType<typeof prepareLocalPlayerBinding>, token: string): ResolvedLocalPlayerBinding {
+	const { root, profileName, profilePath, profile } = p;
 	return {
 		binding: {
 			url: profile.connection.url,
 			db: profile.connection.db,
 			identity: identityFor(token),
-			actorId: profile.identity.in_world_self,
+			actorId: profile.identity.in_world_self!,
 		},
 		token,
 		profileName,
 		profilePath,
 		worktreeRoot: root,
 	};
+}
+/** Synchronous compatibility resolver for callers without an async acquisition path. */
+export function resolveLocalPlayerBinding(options: ResolveLocalPlayerBindingOptions = {}): ResolvedLocalPlayerBinding {
+	const p = prepareLocalPlayerBinding(options), ref = p.profile.identity.credential;
+	return completedLocalBinding(p, ref ? resolveCredential(ref, { env: p.env }) : resolveSpacetimeLoginToken({ env: p.env }));
+}
+/** Nonblocking profile credential acquisition used by local MCP startup and reconnect. */
+export async function resolveLocalPlayerBindingAsync(options: ResolveLocalPlayerBindingOptions = {}): Promise<ResolvedLocalPlayerBinding> {
+	const p = prepareLocalPlayerBinding(options), ref = p.profile.identity.credential;
+	return completedLocalBinding(p, ref ? await resolveCredentialAsync(ref, { env: p.env }) : resolveSpacetimeLoginToken({ env: p.env }));
 }
 
 /**
@@ -338,11 +348,11 @@ export async function createLocalPlayerMcp(
 	options: CreateLocalPlayerMcpOptions = {},
 ): Promise<LocalPlayerMcp> {
 	const env = options.env ?? process.env;
-	const resolved = resolveLocalPlayerBinding(options);
+	const resolved = await resolveLocalPlayerBindingAsync(options);
 	const client = options.attach
 		? await options.attach(resolved.binding, resolved.token)
 		: adaptDaemonClient(await attachLocalSessionDaemon(
-			() => resolveLocalPlayerBinding(options),
+			() => resolveLocalPlayerBindingAsync(options),
 			{ command: localSessionDaemonCommand() },
 		));
 	const ghRepo = env[LOCAL_FEEDBACK_GH_REPO_ENV]?.trim();

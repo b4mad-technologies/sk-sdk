@@ -129,3 +129,5 @@ export { playerProfileDestinations, authorProfileDestinations } from "./profile-
 export { playerOperatorContext, playerOperatorProfile } from "./operator-profile.ts";
 
 export { reportConnectionDiagnostic } from "./connection-diagnostics.ts";
+
+export { createLoginOperations, loginProfileStatus } from "./login-profile.ts";

@@ -6,7 +6,7 @@ import { openPiConnection, type PiConnection, type PiConnectionOptions } from ".
 import { PiConnectionError } from "./renewable-connection.ts";
 import { SessionAuthenticationError } from "../world-binding.ts";
 import { OpenSessionTimeoutError } from "../session-errors.ts";
-import { resolvePiProfile, PiProfileError, SeatUnavailable, type PiRole } from "./profile.ts";
+import { resolvePiProfile, resolvePiProfileAsync, type PiProfile, PiProfileError, SeatUnavailable, type PiRole } from "./profile.ts";
 
 /** Pi 1.9 structured prompt port; kept structural to avoid a Pi runtime dependency. */
 interface RolePromptOptions {
@@ -51,12 +51,12 @@ export interface SpellkavePiApi extends CallerPiApi {
 
 /** Install a fixed role. Flags are owner configuration, never tool arguments. */
 export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencies: {
-	resolve: typeof resolvePiProfile;
+	resolve: (...args: Parameters<typeof resolvePiProfile>) => PiProfile | Promise<PiProfile>;
 	open: typeof openPiConnection;
 	/** Process environment; read only for the tool loading fallback. */
 	env?: Readonly<Record<string, string | undefined>>;
 } = {
-	resolve: resolvePiProfile,
+	resolve: resolvePiProfileAsync,
 	open: openPiConnection,
 }) {
 	pi.registerFlag("sk-profile", { description: "Select a normal sk persona profile", type: "string" });
@@ -129,7 +129,7 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 		try {
 			if (!connection) {
 				profileName = stringFlag("sk-profile");
-				const profile = dependencies.resolve(role, profileName);
+				const profile = await dependencies.resolve(role, profileName);
 				profileName = profile.profileName ?? profileName;
 				const metrics = stringFlag("sk-metrics");
 				const options: PiConnectionOptions = { role, profile, signal: lifetime.signal,
