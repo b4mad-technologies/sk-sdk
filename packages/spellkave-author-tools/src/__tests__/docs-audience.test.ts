@@ -46,7 +46,7 @@ describe("docs audience", () => {
 		};
 		// Reference pages are discoverable by metadata.
 		expect(top("manifest format schema version")).toContain("manifest-format");
-		expect(top("dm oversight")).toEqual(["dm-oversight", "first-world", "player/workflows"]);
+		expect(top("dm oversight")).toEqual(["dm-oversight", "topics/dm-oversight", "first-world"]);
 		expect(top("reaction window")).toEqual([
 			"getting-started-with-verbs",
 			"actor-identity-bindings",

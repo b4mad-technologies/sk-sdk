@@ -314,20 +314,7 @@ describe("spellkave_docs answer size", () => {
 				if ((answer.details as { ok?: boolean }).ok === false) unresolved.push(`${doc.id}: ${name}`);
 			}
 		}
-		// Known upstream defect: this shipped page's H1 and H2 are identical,
-		// so its root heading cannot be selected unambiguously by name.
-		expect(unresolved).toEqual(["topics/spell-identity-minimal: One spell, one identity"]);
-	});
-
-	it("records the duplicate title heading in the shipped spell identity topic", () => {
-		const doc = getAuthoringDoc("topics/spell-identity-minimal")!;
-		const heading = "One spell, one identity";
-		expect(listAuthoringDocSections(doc.body).filter((section) => section.heading === heading)
-			.map((section) => section.level)).toEqual([1, 2]);
-		expect(findAuthoringDocSection(doc.body, heading)).toEqual({
-			kind: "ambiguous", matches: [heading, `${heading} > ${heading}`],
-		});
-		expect(findAuthoringDocSection(doc.body, `${heading} > ${heading}`).kind).toBe("found");
+		expect(unresolved).toEqual([]);
 	});
 
 	it("cuts long text into parts that keep fences whole and split no character", () => {

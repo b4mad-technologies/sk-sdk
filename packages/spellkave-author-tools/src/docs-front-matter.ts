@@ -1,7 +1,7 @@
 // Page metadata lives in each page's front matter. The format is defined by the
 // server's topic pages: a strict YAML subset where every line is
-// `key: "text"`, `key: [a, b]` or `key: word`. Server pages may use only the
-// server keys; SDK pages may also use the SDK-only keys below.
+// `key: "text"`, `key: [a, b]` or `key: word`. Unknown keys are ignored;
+// SDK pages also project the SDK-only keys below.
 import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import { docsPageProblem } from "./docs-answer.ts";
 
@@ -134,9 +134,9 @@ function list(fields: Map<string, Value>, key: string, where: string): string[] 
 }
 
 /**
- * Read and check one page's front matter. Server pages must carry exactly the
- * server format; SDK pages may also use `kind: tutorial`, `kind: reference`,
- * `tutorial_*` keys and the publication keys. Errors name the page.
+ * Read and check one page's front matter, ignoring unknown metadata fields.
+ * SDK pages may also use `kind: tutorial`, `kind: reference`, `tutorial_*`
+ * keys and the publication keys. Errors name the page.
  */
 export function parseDocsPage(
 	page: string,
@@ -153,7 +153,7 @@ export function parseDocsPage(
 			continue;
 		}
 		if (!(source === "server" ? SERVER_KEYS : SDK_KEYS).has(key)) {
-			throw new Error(`${where}: unknown front matter key "${key}"`);
+			fields.delete(key);
 		}
 	}
 	const kind = text(fields, "kind", where);
