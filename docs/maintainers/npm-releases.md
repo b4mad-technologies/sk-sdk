@@ -92,6 +92,7 @@ add **GitHub Actions** with these exact values:
 | Environment name | Leave empty: the current publish job has no environment |
 | Allowed actions | Enable direct `npm publish` |
 
+- [`@spellkave/docs-theme` settings](https://www.npmjs.com/package/@spellkave/docs-theme/access)
 - [`@spellkave/agent-observability` settings](https://www.npmjs.com/package/@spellkave/agent-observability/access)
 - [`@spellkave/scenario-kit` settings](https://www.npmjs.com/package/@spellkave/scenario-kit/access)
 - [`@spellkave/cli-plugin` settings](https://www.npmjs.com/package/@spellkave/cli-plugin/access)
@@ -107,12 +108,53 @@ add **GitHub Actions** with these exact values:
 - [`@spellkave/cli` settings](https://www.npmjs.com/package/@spellkave/cli/access)
 - [`@spellkave/player-mcp` settings](https://www.npmjs.com/package/@spellkave/player-mcp/access)
 
-All 14 names already exist as of 2026-12-11; none needs a first publish.
-For a future missing name, [npm's prerequisites](https://docs.npmjs.com/cli/commands/npm-trust/#prerequisites)
-require the package to exist before configuring trust. The owner must first
-publish a reviewed public bootstrap tarball from an authenticated terminal
-(`npm publish ./TARBALL.tgz --access public --tag bootstrap`), then configure trust.
-Do not put an npm login or write token in CI.
+### New package owner checklist: @spellkave/docs-theme
+
+The release set now contains 15 packages. The other 14 names already existed
+on 2026-12-11. `@spellkave/docs-theme` needs a one-time bootstrap before its first
+SDK release: [npm requires an existing package before trust setup](https://docs.npmjs.com/cli/v11/commands/npm-trust/#prerequisites).
+Enabling the release switch does not create the package or register trust.
+Complete this checklist as the owner before pushing the next release tag:
+
+- [ ] Use an npm account authorized to create packages in the `@spellkave` scope,
+  with 2FA enabled. After creation, ensure the maintainers who configure trust
+  have package write access. Use an authenticated owner terminal; never add a
+  login or write token to CI. The CLI trust helper needs npm >=11.15.0 and
+  interactive login/2FA; the npm website is an alternative.
+- [ ] From the reviewed commit, build and pack with Node 24.22.1:
+  `pnpm build`, then
+  `node scripts/pack-sdk-npm.mjs 0.0.0-bootstrap /tmp/sdk-npm-bootstrap`
+  (use a fresh directory). Inspect `spellkave-docs-theme-0.0.0-bootstrap.tgz`,
+  including its public name, repository, version, LICENSE and NOTICE.
+- [ ] Manually publish **only the new package** from that reviewed tarball:
+  `npm publish /tmp/sdk-npm-bootstrap/spellkave-docs-theme-0.0.0-bootstrap.tgz --ignore-scripts --access public --tag bootstrap --registry=https://registry.npmjs.org/`.
+  This is a real registry write reserved for the owner. The `bootstrap` tag keeps
+  this seed version off latest; do not use the stable release version for it.
+  Verify `npm view @spellkave/docs-theme versions dist-tags --json --registry=https://registry.npmjs.org/`
+  reports `0.0.0-bootstrap` under `bootstrap`.
+- [ ] On the new package's settings page, register GitHub Actions with the exact
+  table values above, including direct `npm publish` permission and no environment.
+  Alternatively, after interactive `npm login`, run
+  `npm trust github @spellkave/docs-theme --file sdk-npm.yml --repo b4mad-technologies/sk-sdk --allow-publish --registry=https://registry.npmjs.org/`.
+  Verify all 15 packages' connections before the tag.
+- [ ] Schedule the release so the new connection completes its first successful
+  trusted publish within two days; recreate an expired connection. Confirm the
+  workflow uses GitHub-hosted runners, Node 24.22.1, npm >=11.5.1,
+  `id-token: write`, and `--provenance --access public` (already configured).
+  The packed repository URL must match this public repository. The local
+  bootstrap does not provide CI provenance; the SDK release obtains it via OIDC.
+- [ ] After green main CI and an unused shared root version, push the matching
+  owner-authorized release tag. Verify every package at that exact version with
+  the post-publish check, latest, and the provenance link. Dry-runs cannot
+  establish that ownership or trust is correct.
+
+`scripts/npm-setup bootstrap` also includes the new package through the shared
+list: it requires owner-managed `NPM_TOKEN`, skips existing names and publishes
+missing names at `0.0.0-bootstrap` with the `bootstrap` tag. It can write multiple
+missing packages; the single-tarball command above is the narrower owner action.
+`scripts/npm-setup trust` includes all 15 names after interactive login/2FA,
+but skips existing connections without validating their fields. Neither helper
+is a read-only verification command.
 
 Follow [npm's Trusted Publishing guide](https://docs.npmjs.com/trusted-publishers/)
 for setup and troubleshooting. New connections must publish within two days;
@@ -141,22 +183,22 @@ to the next unused version in a PR, pass all checks, and have the owner tag that
 commit. This republishes the complete set at one version and restores internal
 pins and latest. Verify all packages again; a partial release is not complete.
 
-## Docs theme: waiting for owner go
+## Docs theme
 
-`@spellkave/docs-theme` is prepared for consumers, but its first npm publish is
-**waiting for owner go**. `docsThemePublishEnabled = false` in the
-[pack-set definition](../../scripts/lib/sdk-npm-packages.mjs) keeps it out of release
-packing and publishing. The packer preserves this package's Vue/CSS, ESM and
-declaration sources without TypeScript emit; a forced-switch test verifies the
-release-stamped tarball while the production switch stays disabled. Do not enable the switch until the owner authorizes the
-first publish and reviews the release integration and npm setup.
+`@spellkave/docs-theme` is published with the SDK release. Its workspace manifest
+stays at `0.0.0`; the shared packer stamps the requested release version, source
+revision and public repository metadata, and includes LICENSE/NOTICE like the
+other SDK packages. It preserves Vue/CSS, ESM and declaration sources without
+TypeScript emit. Packing, dry-run publishing, isolated install checks, published
+checks, the publish matrix and the npm setup helper use the same release list.
 
-Consumers can use a reviewed local tarball while publishing remains disabled:
+For pre-release consumer testing, use the theme tarball from the shared packer's
+output (after building; substitute the desired version and a fresh directory):
 
 ```sh
-mise exec node@24.22.1 -- pnpm --dir packages/spellkave-docs-theme pack --pack-destination /tmp
+mise exec node@24.22.1 -- node scripts/pack-sdk-npm.mjs X.Y.Z /tmp/sdk-npm-X.Y.Z
 # Run in the consuming repository with its Node toolchain:
-pnpm add -D /tmp/spellkave-docs-theme-0.0.0.tgz
+pnpm add -D /tmp/sdk-npm-X.Y.Z/spellkave-docs-theme-X.Y.Z.tgz
 ```
 
 The [theme guide](../../packages/spellkave-docs-theme/README.md) describes the

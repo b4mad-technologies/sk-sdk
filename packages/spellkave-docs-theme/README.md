@@ -3,13 +3,14 @@
 Shared Spellkave VitePress chrome and build helpers. Requires Node 24, VitePress
 1.6 and Vue 3.5. VitePress and Vue are peers; the package has no runtime dependencies.
 
-Publishing is **waiting for owner go**. To use a reviewed packed artifact meanwhile:
+Published with the SDK release at the shared release version:
 
 ```sh
-mise exec node@24.22.1 -- pnpm --dir packages/spellkave-docs-theme pack --pack-destination /tmp
-# In the consuming checkout, using its Node toolchain:
-pnpm add -D /tmp/spellkave-docs-theme-0.0.0.tgz
+pnpm add -D @spellkave/docs-theme@X.Y.Z
 ```
+
+For testing changes before release, use the release packer's reviewed tarball.
+See [npm releases](../../docs/maintainers/npm-releases.md#docs-theme).
 
 In `.vitepress/theme/index.mjs`:
 

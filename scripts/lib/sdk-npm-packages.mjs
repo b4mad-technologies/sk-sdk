@@ -1,5 +1,4 @@
-// Waiting for owner go before the first docs-theme npm publish.
-export const docsThemePublishEnabled = false;
+export const docsThemePublishEnabled = true;
 
 export function sdkNpmPackages(includeDocsTheme = docsThemePublishEnabled) {
 	return [
