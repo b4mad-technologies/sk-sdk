@@ -18,8 +18,8 @@ importers:
   .:
     devDependencies:
       '@spellkave/validate-wasm':
-        specifier: 3.1.1
-        version: 3.1.1
+        specifier: 3.1.2
+        version: 3.1.2
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
@@ -57,8 +57,8 @@ importers:
         specifier: workspace:*
         version: link:../spellkave-agent-observability
       '@spellkave/bindings':
-        specifier: 3.1.1
-        version: 3.1.1(vue@3.5.46(typescript@5.9.3))
+        specifier: 3.1.2
+        version: 3.1.2(vue@3.5.46(typescript@5.9.3))
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
@@ -137,8 +137,8 @@ importers:
         specifier: 1.5.2
         version: 1.5.2(@aws-sdk/credential-provider-node@3.972.98)(@smithy/signature-v4@5.7.5)(ws@8.23.0)(zod@4.6.7)
       '@spellkave/authoring-wasm':
-        specifier: 3.1.1
-        version: 3.1.1
+        specifier: 3.1.2
+        version: 3.1.2
       '@spellkave/live-test-kit':
         specifier: workspace:*
         version: link:../spellkave-live-test-kit
@@ -146,8 +146,8 @@ importers:
         specifier: workspace:*
         version: link:../spellkave-scenario-kit
       '@spellkave/validate-wasm':
-        specifier: 3.1.1
-        version: 3.1.1
+        specifier: 3.1.2
+        version: 3.1.2
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
@@ -322,8 +322,8 @@ importers:
         specifier: workspace:*
         version: link:../spellkave-author-tools
       '@spellkave/authoring-wasm':
-        specifier: 3.1.1
-        version: 3.1.1
+        specifier: 3.1.2
+        version: 3.1.2
       '@spellkave/live-test-kit':
         specifier: workspace:*
         version: link:../spellkave-live-test-kit
@@ -331,8 +331,8 @@ importers:
         specifier: workspace:*
         version: link:../spellkave-scenario-kit
       '@spellkave/validate-wasm':
-        specifier: 3.1.1
-        version: 3.1.1
+        specifier: 3.1.2
+        version: 3.1.2
       '@spellkave/world-manifest':
         specifier: workspace:*
         version: link:../spellkave-world-manifest
@@ -414,8 +414,8 @@ importers:
   packages/spellkave-world-client:
     dependencies:
       '@spellkave/bindings':
-        specifier: 3.1.1
-        version: 3.1.1(vue@3.5.46(typescript@5.9.3))
+        specifier: 3.1.2
+        version: 3.1.2(vue@3.5.46(typescript@5.9.3))
       '@spellkave/world-model':
         specifier: workspace:*
         version: link:../spellkave-world-model
@@ -430,8 +430,8 @@ importers:
         version: 2.16.3(vue@3.5.46(typescript@5.9.3))
     devDependencies:
       '@spellkave/validate-wasm':
-        specifier: 3.1.1
-        version: 3.1.1
+        specifier: 3.1.2
+        version: 3.1.2
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
@@ -442,11 +442,11 @@ importers:
   packages/spellkave-world-manifest:
     dependencies:
       '@spellkave/authoring-wasm':
-        specifier: 3.1.1
-        version: 3.1.1
+        specifier: 3.1.2
+        version: 3.1.2
       '@spellkave/validate-wasm':
-        specifier: 3.1.1
-        version: 3.1.1
+        specifier: 3.1.2
+        version: 3.1.2
       '@spellkave/world-model':
         specifier: workspace:*
         version: link:../spellkave-world-model
@@ -1561,14 +1561,14 @@ packages:
     resolution: {integrity: sha512-lCA6QG22dPk9ecHbv91jDQZsmtPUjdS1aE2Il6NNPqe7DrYc0dZQi6DhcESk2KYXH2sp5xbAcGdYMZDFnuzA2A==}
     engines: {node: '>=18.0.0'}
 
-  '@spellkave/authoring-wasm@3.1.1':
-    resolution: {integrity: sha512-JoYz36VvUsD+9fyXZB0TgrR8hGExbvzXdddzAvqm7MSL5t/sp8ykQoeMwkxVcKw0kZI2EQHfgrSzWS3yvV9riw==}
+  '@spellkave/authoring-wasm@3.1.2':
+    resolution: {integrity: sha512-zGPg53EglUkJhaEyvDPyzSjOYry/2ThlK/3R5OXBkfFU8JoIVJHwh9uGY0NyCcIMlGUS8jjjw5W2+F0UKrFbaw==}
 
-  '@spellkave/bindings@3.1.1':
-    resolution: {integrity: sha512-zLBg3aOfhl9ZnVd79j89V2ibgYuutzo8EzWZqUXRptovl+MIyNt5SwGk/+sGKSQbRC5JEQ65JbhjwceRmvkosA==}
+  '@spellkave/bindings@3.1.2':
+    resolution: {integrity: sha512-RfAc9zXtUZiUAUH2QsmvVt/vy3691rGLGnSANLJpRz5k62Xrp3V53VQwEjkRGeAQvDxpFXzW6VrttyQSIZm1gA==}
 
-  '@spellkave/validate-wasm@3.1.1':
-    resolution: {integrity: sha512-reU4U/ikWg51luWDivaTIDWvBCsJWn+VsNAmZ7IejAcAba/+cwUxqliyhG1cI99+eurggWOMJJzijjQhUMnq3A==}
+  '@spellkave/validate-wasm@3.1.2':
+    resolution: {integrity: sha512-ujFLrmnNvvlZTfEf7NGIQpU4LEBTwPCoFK2Zp3OfE6M4mbrKE+WBnk6oBNRWdJ/N8LR1GhbijJaT+H3fY4UENA==}
 
   '@stablelib/base64@1.0.1':
     resolution: {integrity: sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==}
@@ -4545,9 +4545,9 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@spellkave/authoring-wasm@3.1.1': {}
+  '@spellkave/authoring-wasm@3.1.2': {}
 
-  '@spellkave/bindings@3.1.1(vue@3.5.46(typescript@5.9.3))':
+  '@spellkave/bindings@3.1.2(vue@3.5.46(typescript@5.9.3))':
     dependencies:
       spacetimedb: 2.16.3(vue@3.5.46(typescript@5.9.3))
     transitivePeerDependencies:
@@ -4559,7 +4559,7 @@ snapshots:
       - undici
       - vue
 
-  '@spellkave/validate-wasm@3.1.1': {}
+  '@spellkave/validate-wasm@3.1.2': {}
 
   '@stablelib/base64@1.0.1': {}
 

@@ -1,4 +1,4 @@
-// Host-neutral snapshots over generated 3.1.1 binding rows.
+// Host-neutral snapshots over generated 3.1.2 binding rows.
 // This entry has no live connection or reducer surface.
 import type { WorldEventRow as BindingWorldEventRow } from "./binding_rows";
 

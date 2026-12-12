@@ -35,7 +35,6 @@ describe("docs front matter", () => {
 		["an unclosed block", "---\ntitle: \"x\"\n", "not closed"],
 		["a line that is not key: value", page([...SERVER, "- item"]), "is not key: value"],
 		["a duplicate key", page([...SERVER, "kind: guide"]), "duplicate"],
-		["an unknown key", page([...SERVER, "owner: me"]), 'unknown front matter key "owner"'],
 		["an unknown kind", page([...SERVER.filter((l) => !l.startsWith("kind")), "kind: essay"]), "kind"],
 		["an empty audience", page([...SERVER.filter((l) => !l.startsWith("audience")), "audience: []"]), "audience"],
 		["an unknown audience", page([...SERVER.filter((l) => !l.startsWith("audience")), "audience: dm"]), "audience"],
@@ -47,12 +46,28 @@ describe("docs front matter", () => {
 		expect(() => parseDocsPage(text, "p.md", "server")).toThrow(message);
 	});
 
-	it("keeps SDK-only keys out of server pages", () => {
-		for (const line of ["kind: tutorial", "kind: reference", "tutorial_id: first-world", "content_status: planned"]) {
+	it("keeps SDK-only kinds out of server pages", () => {
+		for (const line of ["kind: tutorial", "kind: reference"]) {
 			const key = line.split(":")[0] as string;
 			const lines = [...SERVER.filter((l) => !l.startsWith(`${key}:`)), line];
 			expect(() => parseDocsPage(page(lines), "p.md", "server"), line).toThrow();
 		}
+	});
+
+	it("accepts and ignores additional package metadata", () => {
+		for (const source of ["server", "sdk"] as const) {
+			const extra = ["quality: tested", "updated: 2026-12-12", "owner: upstream"];
+			expect(parseDocsPage(page([...SERVER, ...extra]), "p.md", source)).toEqual(
+				parseDocsPage(page(SERVER), "p.md", source),
+			);
+		}
+	});
+
+	it("does not project SDK publication or tutorial fields from server pages", () => {
+		const extra = ["content_status: planned", "supported_surfaces: [hosted-mcp]", "tutorial_id: first-world"];
+		expect(parseDocsPage(page([...SERVER, ...extra]), "p.md", "server")).toEqual(
+			parseDocsPage(page(SERVER), "p.md", "server"),
+		);
 	});
 
 	it("accepts tutorials with tutorial keys and publication facts in SDK pages", () => {

@@ -149,6 +149,7 @@ Result:
     "topics/communicate-with-actor",
     "topics/damage-type-routing",
     "topics/definition-seed-statblock",
+    "topics/dm-oversight",
     "topics/spatial-minimal-cell",
     "topics/spell-identity-minimal",
     "topics/weighted-int-roll-table",
@@ -168,7 +169,7 @@ Result:
     "tool-reference"
   ],
   "index_form": "short",
-  "total": 40
+  "total": 41
 }
 ```
 
