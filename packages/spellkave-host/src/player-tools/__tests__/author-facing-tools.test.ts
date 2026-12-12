@@ -120,7 +120,8 @@ describe("spellkave_docs — dual-shape doc orientation, bound through the AUTHO
 		const ids = (result.details as { ids: string[] }).ids;
 		expect(ids.length).toBeGreaterThan(0);
 		const text = textOf(result);
-		expect(ids.every((id) => text.includes(`\n${id} | `))).toBe(true);
+		const references = text.split("\n").find((line) => line.startsWith("Reference (doc_paths"))?.split(": ")[1]?.split(", ") ?? [];
+		expect(ids.every((id) => text.includes(`\n${id} | `) || references.includes(id))).toBe(true);
 	});
 
 	it("with a query, returns ranked hit lines with the page summary (shape: 'hits')", async () => {

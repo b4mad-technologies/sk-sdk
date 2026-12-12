@@ -324,14 +324,12 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 			bindingsUnchanged: true,
 		});
 	});
-	it("published portable scenario guidance and evidence share identity for real callers", async () => {
+	it("published portable scenario guidance shares identity for real callers", async () => {
 		const before = json(rows(owner, "role_binding"));
 		let revision: string | undefined;
 		for (const world of [outsider, author, other]) {
 			for (const id of [
 				"hosted-authoring-workflow",
-				"evidence/auth-56-hosted-mcp",
-				"evidence/auth-56-hosted-mcp-transcript",
 			]) {
 				const answer = await tool(world, DOCS_TOOL, { doc: id, full: true });
 				expect(answer.result?.isError, json(answer)).not.toBe(true);
@@ -339,18 +337,12 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 				revision ??= document.metadata.corpus_revision;
 				expect(document.metadata.corpus_revision).toBe(revision);
 				expect(document.doc.rel).toBe(id);
-				// Evidence pages retain authored historical status; the workflow lacks executable example evidence.
-				if (id.startsWith("evidence/")) {
-					expect(document.metadata.content_status).toBe("historical");
-					expect(document.doc.body).toContain("AUTH-56-01");
-					expect(document.doc.body).toContain("AUTH-56-02");
-					expect(document.doc.body).toContain('"module_sha256"');
-				} else expect(document.metadata.content_status).toBe("unverified");
+				expect(document.metadata.content_status).toBe("unverified");
 			}
 		}
 		expect(json(rows(owner, "role_binding"))).toBe(before);
 		assertions.push({
-			publishedScenarioEvidence: true,
+			publishedScenarioGuidance: true,
 			sameCorpusAcrossCallers: true,
 			noBindingMutation: true,
 		});

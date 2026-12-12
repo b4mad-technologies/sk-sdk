@@ -29,23 +29,24 @@ describe("docs audience", () => {
 	it("keeps the verified author index and ranking", () => {
 		const index = resolveDocsResult({});
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(index.ids).toHaveLength(28);
+		expect(index.ids).toHaveLength(32);
 		expect(index.ids.slice(0, 6)).toEqual([
-			"first-place",
 			"first-world",
+			"first-place",
 			"topics/first-place",
 			"behavior-composition",
 			"damage-type-routing",
 			"dm-oversight",
 		]);
+		expect(docIndex().filter((entry) => entry.topic === "Start here").map((entry) => entry.rel)).toEqual(["first-world"]);
 		expect(index.metadata?.document_id).toBe("index");
 		const top = (query: string) => {
-			const hits = resolveDocsResult({ query });
+			const hits = resolveDocsResult({ query, limit: 3 });
 			if (hits.shape !== "hits") throw new Error("expected hits");
 			return hits.ids;
 		};
-		// Reference pages are fetched by id, never hits.
-		expect(top("manifest format schema version")).not.toContain("manifest-format");
+		// Reference pages are discoverable by metadata.
+		expect(top("manifest format schema version")).toContain("manifest-format");
 		expect(top("dm oversight")).toEqual(["dm-oversight", "first-world", "player/workflows"]);
 		expect(top("reaction window")).toEqual([
 			"getting-started-with-verbs",

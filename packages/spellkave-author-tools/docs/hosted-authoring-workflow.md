@@ -9,6 +9,8 @@ supported_surfaces: [cli, local-mcp, hosted-mcp, web]
 
 # Author or run a session through hosted tools
 
+Use this page for the supported public-help and caller-owned tool workflow. For compound scene setup evidence and the planned atomic DM hand-over, see [hosted compound workflows](../../spellkave-world-manifest/docs/hosted-authoring-guidance.md).
+
 Public help uses `spellkave_docs` without a character or author grant. It reads
 curated package content; it never selects a role, opens a file or executes an
 example. The connector still requires its normal authentication. Start with
@@ -86,13 +88,9 @@ operation.
 
 ## Scenario evidence
 
-The public-guidance cases cover public discovery, caller-owned context, planned stories and
-refusal/recovery through the native real-caller route. Retrieve
-`evidence/auth-56-hosted-mcp` for its named implementation and surface, independent
-assertions and complete journey cost; `evidence/auth-56-hosted-mcp-transcript`
-contains the complete sanitized guidance RPC frames. These scoped historical
-captures remain distinct from the current corpus that embeds them and do not
-certify a deployed service or external login.
+Historical public-guidance captures are maintainer records in the repository.
+They cover their named implementation and surface, independent assertions and
+journey cost; they do not certify a deployed service or external login.
 
 ## Delegated live definition edits
 

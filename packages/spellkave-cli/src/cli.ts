@@ -3071,7 +3071,7 @@ export function cliReference() {
 const QUICK_START = `sk — author and explore Spellkave worlds from the shell.
 
 Start here:
-  sk docs first-place          start here: build a place in an empty world
+  sk docs first-world          start here: from an empty world to DM and player
   sk config                    see active defaults and common changes
   sk docs                       browse guidance by topic
   sk inspect                   understand the configured bundle
@@ -3592,11 +3592,10 @@ async function runCliDispatch(
 			const explainArgs = rest.slice(1).filter((arg) => arg !== "--human");
 			// World API kinds come from the pinned bindings package, never from a
 			// world, so `--source live` opens no connection for them.
-			const worldApiKind = ["table", "view", "reducer"].includes(explainArgs[0] ?? "");
-			const useLive = !worldApiKind && explainArgs.some(
-				(arg, i) =>
-					arg === "--source=live" || (arg === "--source" && explainArgs[i + 1] === "live"),
-			);
+			const explainDef = definitionFor("explain")!;
+			const explainParams = parseToolArgs(deriveFlags(explainDef.parameters as TSchema), explainArgs, explainDef.cli?.positionals);
+			const worldApiKind = ["table", "view", "reducer"].includes(String(explainParams.kind));
+			const useLive = !worldApiKind && explainParams.source === "live";
 			return await runTool(output, { ...options, live: useLive }, "explain",
 				rest.includes("--human") ? [...explainArgs, "--format", "human"] : explainArgs, connectLive, false, "explain_result");
 		}

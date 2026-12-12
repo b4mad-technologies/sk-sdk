@@ -2,7 +2,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, posix } from "node:path";
 
-export const excludedPages = ["**/allure-results/**", "**/allure-report/**"];
+import { maintainerRecordPages } from "./docs-maintainer-records.ts";
+
+export const excludedPages = ["**/allure-results/**", "**/allure-report/**", ...maintainerRecordPages];
 
 /**
  * Server docs from the pinned bindings package, written here at prepare and
@@ -18,7 +20,7 @@ export function markdownPages(root) {
     ...(existsSync(join(root, serverDocsPrefix))
       ? listed("--others", "--ignored", "--exclude-standard", "--", `${serverDocsPrefix}*.md`) : []),
   ];
-  return new Set([...new Set(files)].sort().filter((file) => statSync(join(root, file), { throwIfNoEntry: false })?.isFile()));
+  return new Set([...new Set(files)].sort().filter((file) => !maintainerRecordPages.includes(file)).filter((file) => statSync(join(root, file), { throwIfNoEntry: false })?.isFile()));
 }
 
 export function githubSlug(heading) {

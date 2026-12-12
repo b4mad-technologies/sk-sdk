@@ -270,8 +270,6 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 		lead?: string;
 		/** A line above everything, e.g. the version-mismatch line; counted in the size. */
 		preface?: string;
-		/** Optional next-step line, included in the envelope budget. */
-		afterHead?: string;
 		metadata?: DocsMetadata;
 		extra?: E;
 		/** Prefix every page id shares, e.g. the folder `doc_paths` selected. */
@@ -286,7 +284,7 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 		ids: string[],
 		groups?: string[],
 	): DocsAnswer<E & DocsIndexDetails> => ({
-		text: [...(options.preface ? [options.preface] : []), options.lead ? `${options.lead} ${head}` : head, ...(options.afterHead ? [options.afterHead] : []), ...lines].join("\n"),
+		text: [...(options.preface ? [options.preface] : []), options.lead ? `${options.lead} ${head}` : head, ...lines].join("\n"),
 		details: {
 			...((options.extra ?? {}) as E),
 			...(options.metadata === undefined ? {} : { metadata: options.metadata }),
@@ -299,8 +297,14 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 	const fits = (candidate: DocsAnswer<unknown>) => docsEnvelopeChars(candidate) <= DOCS_LIST_ENVELOPE_CHARS;
 	const ids = pages.map((page) => page.id);
 	const open = `${total} docs. Open one with doc "<id>"; search with query.`;
+	const references = pages.some((page) => page.kind !== "reference") ? pages.filter((page) => page.kind === "reference") : [];
+	const regular = references.length ? pages.filter((page) => page.kind !== "reference") : pages;
+	const referenceLine = references.length
+		? [`Reference (doc_paths ["reference"]): ${references.map((page) => page.id).join(", ")}`] : [];
 	const lined = (form: DocsIndexForm, summaryChars: number) =>
-		answer(form, open, ["id | title | kind | summary", ...pages.map((page) => docsLine(page, summaryChars))], ids);
+		answer(form, open, ["id | title | kind | summary",
+			...regular.map((page) => docsLine(page, summaryChars)),
+			...referenceLine], [...regular.map((page) => page.id), ...references.map((page) => page.id)]);
 
 	const full = lined("full", DOCS_LINE_SUMMARY_CHARS);
 	if (fits(full)) return full;

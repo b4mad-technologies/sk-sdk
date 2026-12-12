@@ -332,7 +332,7 @@ export function discoverDocs(_root?: string, audience: DocsAudience = "author"):
  */
 export function loadAuthoringDocs(_root?: string): string {
 	return listAuthoringDocs()
-		.filter(isIndexedAuthoringDoc)
+		.filter((doc) => isIndexedAuthoringDoc(doc) && doc.kind !== "reference")
 		.map((doc) => `===== ${doc.id} =====\n${doc.body}`)
 		.join("\n\n");
 }
@@ -390,13 +390,13 @@ export interface DocQueryHit {
 export interface DocQueryOptions {
 	/** Optional corpus-id filter (substring match). Narrows the packaged set. */
 	docPaths?: string[];
-	/** Max number of doc slices to return. Default 3. */
+	/** Max number of doc slices to return. Default 5. */
 	limit?: number;
 	/** Host-fixed reader view; default `author`, the whole corpus. */
 	audience?: DocsAudience;
 }
 
-const DEFAULT_QUERY_LIMIT = 3;
+const DEFAULT_QUERY_LIMIT = 5;
 const DOC_TOPIC_ORDER = [
 	"Start here",
 	"Recipes",
@@ -408,7 +408,7 @@ const DOC_TOPIC_ORDER = [
 ] as const;
 
 function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
-	if (doc.id === "first-place") return "Start here";
+	if (doc.id === "first-place" || doc.id === "topics/first-place") return "Recipes";
 	switch (doc.kind) {
 		case "overview":
 		case "tutorial":
@@ -833,12 +833,11 @@ export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHi
 	const visible = new Set(discoverDocs(undefined, audience));
 	// Narrow FIRST, truncate second. `docPaths` restricts the SEARCH, so it
 	// applies to the candidate set, not to an already-truncated result page.
-	// Naming a reference page (e.g. 'dsl-grammar') searches it, though plain
-	// search leaves reference pages out. A path ending in '/' names a folder.
+	// Reference pages match metadata only. A path ending in '/' names a folder.
 	const candidate = opts.docPaths
 		? (doc: AuthoringDoc) =>
 				selectDocsPages([doc], opts.docPaths ?? []).length > 0 &&
-				isSupportedAuthoringDoc(doc) &&
+				isIndexedAuthoringDoc(doc) &&
 				isAuthoringDocForAudience(doc, audience)
 		: (doc: AuthoringDoc) => visible.has(doc.id);
 	return queryAuthoringDocs(query, Number.MAX_SAFE_INTEGER, candidate)
@@ -903,17 +902,21 @@ export function answerDocs(
 			versionEvidence,
 			audience,
 		});
-		// An unknown id answers WITH the index: the caller's next move is always
-		// "which ids exist". It still reports `ok: false`, so a shell caller gating
-		// on `$?` (and the `sk` exit-code mapping) sees a failure.
+		// Keep failure semantics while giving the caller a small set of next steps.
 		if (doc === undefined) {
-			return docsIndexAnswer(indexPages(), {
-				lead: `Unknown doc "${echo(params.doc)}".`,
-				...(preface ? { preface } : {}),
-				afterHead: worldApiExplainHint(params.doc),
-				metadata: collection,
-				extra: { shape: "doc" as const, ok: false as const, doc: null, error: "unknown_doc" as const },
-			});
+			const ids = nearestDocNames(params.doc, listAuthoringDocs()
+				.filter((page) => isIndexedAuthoringDoc(page) && isAuthoringDocForAudience(page, audience))
+				.map(({ id }) => id));
+			return {
+				text: [
+					...(preface ? [preface] : []),
+					`Unknown doc "${echo(params.doc)}". Nearest: ${ids.join(", ")}.`,
+					"Call without doc or query to list docs, or pass query to search.",
+					worldApiExplainHint(params.doc),
+				].join("\n"),
+				details: { shape: "doc", ok: false, doc: null, error: "unknown_doc", metadata: collection,
+					ids, index_form: "ids", total: ids.length },
+			};
 		}
 		if ("error" in doc) {
 			const choices = doc.matches
@@ -958,15 +961,8 @@ export function answerDocs(
 				extra: { shape: "index" as const },
 			});
 		}
-		// `doc_paths` alone lists what it selects among the index pages, so a
-		// group's count is what this call lists; a reference page (never in the
-		// index) is listed when named by its exact id. Never an unverified page.
 		const listable = indexPages();
-		const references = listAuthoringDocs()
-			.filter((doc) => isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
-			.filter((doc) => params.doc_paths?.includes(doc.id) && !listable.some((page) => page.id === doc.id))
-			.map(({ id, title, kind, summary }) => ({ id, title, kind, summary }));
-		const pages = [...selectDocsPages(listable, params.doc_paths), ...references];
+		const pages = selectDocsPages(listable, params.doc_paths);
 		const paths = echo(params.doc_paths.join(", "));
 		if (pages.length === 0) {
 			const folders = [...new Set(listable.flatMap(({ id }) => (id.includes("/") ? [id.slice(0, id.indexOf("/") + 1)] : [])))];

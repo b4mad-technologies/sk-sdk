@@ -45,7 +45,7 @@ function listedIds(listing: { text: string; details: { index_form: string; ids: 
 	if (listing.details.index_form === "groups") return [];
 	const lines = listing.text.split("\n");
 	const header = lines.findIndex((line) => line === "id" || line.startsWith("id | "));
-	const ids = lines.slice(header + 1).map((line) => line.split(" | ")[0]!);
+	const ids = lines.slice(header + 1).flatMap((line) => line.startsWith("Reference (doc_paths") ? line.split(": ")[1]!.split(", ") : [line.split(" | ")[0]!]);
 	expect(ids).toEqual(listing.details.ids);
 	return ids;
 }
@@ -103,7 +103,7 @@ describe("spellkave_docs answer size", () => {
 		for (const params of [{}, { doc: "no-such-page" }]) {
 			const answer = answerDocs(params, undefined, audience);
 			expect(docsEnvelopeChars(answer), JSON.stringify(params)).toBeLessThanOrEqual(DOCS_LIST_ENVELOPE_CHARS);
-			expect(answer.details).toMatchObject({ total: discoverDocs(undefined, audience).length });
+			expect(answer.details).toMatchObject({ total: params.doc ? Math.min(5, discoverDocs(undefined, audience).length) : discoverDocs(undefined, audience).length });
 		}
 		// Today's corpus fits whole lines.
 		expect(answerDocs({}).details).toMatchObject({ index_form: "full" });
@@ -240,6 +240,19 @@ describe("spellkave_docs answer size", () => {
 		expect(docsEnvelopeChars(broad)).toBeLessThanOrEqual(worst);
 	});
 
+	it("opens every first-place authoring call in one compact section", () => {
+		const outline = answerDocs({ doc: "first-place" });
+		expect(outline.text).toContain("Build it: all AUTHOR calls");
+		const steps = answerDocs({ doc: "first-place", section: "Build it: all AUTHOR calls" });
+		expect(steps.details).toMatchObject({ shape: "doc", doc: { section: "Build it: all AUTHOR calls" } });
+		expect(steps.text.length).toBeLessThanOrEqual(4000);
+		expect(steps.text.match(/"tool":"spellkave_define_bundle"/g)).toHaveLength(1);
+		expect(steps.text).toContain('"tool":"spellkave_bind_actor"');
+		expect(steps.text).toContain("spellkave_apply_manifest_delta");
+		expect(steps.text).toContain("sk tutorial check first-place");
+		expect(steps.text).not.toContain("Background and optional next steps");
+	});
+
 	it("keeps the default fetch of every page an agent can open within the fetch ceiling", () => {
 		const sizes = DOCS_AUDIENCES.flatMap((audience) =>
 			[...discoverDocs(undefined, audience), ...(audience === "author" ? REFERENCE_PAGES : [])].map((id) => ({
@@ -362,8 +375,18 @@ describe("spellkave_docs answer size", () => {
 		]) {
 			const { text, details } = answerDocs(params);
 			expect(keys(details).filter((key) => textKeys.includes(key)), JSON.stringify(params)).toEqual([]);
-			for (const id of (details as { ids?: string[] }).ids ?? []) expect(text).toContain(`${id} | `);
+			for (const id of (details as { ids?: string[] }).ids ?? []) expect(text).toContain(id);
 		}
+	});
+
+	it("groups reference ids compactly and lists the group by kind", () => {
+		const ids = ["dsl-grammar", "manifest-format", "privileges", "tool-reference"];
+		const index = answerDocs({});
+		expect(index.text).toContain(`Reference (doc_paths ["reference"]): ${ids.join(", ")}`);
+		expect(index.text).not.toContain("manifest-format | ");
+		const group = answerDocs({ doc_paths: ["reference"] });
+		expect(group.details).toMatchObject({ ids, total: 4 });
+		for (const id of ids) expect(group.text).toContain(`${id} | `);
 	});
 
 	it("lists a reference page by name, and names the nearest for an unknown folder", () => {

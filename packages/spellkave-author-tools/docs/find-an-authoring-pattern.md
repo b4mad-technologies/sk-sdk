@@ -59,10 +59,6 @@ For planned hosted authoring, the explicit reference is
 
 ## Publication and evidence
 
-External consumer acceptance for guide retrieval is captured below. A
-[historical partial installed-candidate capture](../../../docs/maintainers/installed-cli-evidence.md)
-is available through `sk docs evidence/auth-56-installed-cli --full`, with its
-exact artifact hash, sanitized transcript, assertions and pinned text accounting.
-It verifies that named candidate alone; current-release, hosted and live proof
-remain pending. Unexecuted stories retain planned status.
+Historical installed-candidate captures are maintainer records in the repository.
+Current-release, hosted and live proof remain pending. Unexecuted stories retain planned status.
 Source-generation tests remain source evidence.

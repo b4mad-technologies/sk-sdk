@@ -207,10 +207,14 @@ describe("sk explain text default and discovery", () => {
 		expect(out.join("\n")).toContain("table entity\nsummary:");
 		expect(out.join("\n")).not.toContain('"explain_result"');
 	});
-	it.each(["table", "view", "reducer"])("lists %s without an id and without a connection", async (kind) => {
+	it.each(["table", "view", "reducer"].flatMap((kind) => [
+		{ kind, args: [kind] },
+		{ kind, args: ["--kind", kind] },
+		{ kind, args: [`--kind=${kind}`] },
+	]))("lists $kind with $args without an id or connection", async ({ kind, args }) => {
 		const connect = vi.fn<ConnectLive>(async () => { throw new Error("must not connect"); });
 		const { io, out } = collect();
-		expect(await runCli(["explain", kind, "--source", "live"], io, connect)).toBe(0);
+		expect(await runCli(["explain", ...args, "--source", "live"], io, connect)).toBe(0);
 		expect(out.join("\n")).toContain(`explain ${kind}`);
 		expect(connect).not.toHaveBeenCalled();
 	});

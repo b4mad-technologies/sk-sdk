@@ -63,7 +63,7 @@ export const DOCS_PARAMS = Type.Object({
 	),
 	limit: Type.Optional(
 		Type.Number({
-			description: "With `query`: most hits returned, default 3, at most 10.",
+			description: "With `query`: most hits returned, default 5, at most 10.",
 		}),
 	),
 });
@@ -77,12 +77,12 @@ declareTool({
 	executionMode: "parallel",
 	promptSnippet: "Query the packaged Spellkave authoring corpus or list its bounded index",
 	promptGuidelines: [
-		"Read relevant docs with spellkave_docs before authoring; doc 'first-place' starts an empty world, and doc 'tool-reference' lists AUTHOR tools. Use a tool name as `section` for parameters and examples.",
+		"Read spellkave_docs before authoring: start with doc 'first-world'; 'first-place' builds with AUTHOR tools. For parameters and examples, open 'tool-reference' with a tool name as `section`.",
 	],
 	cli: {
 		positionals: ["doc", "section"],
 		examples: [
-			{ command: "sk docs first-place", description: "open the start-here guide" },
+			{ command: "sk docs first-world", description: "open the start-here guide" },
 			{
 				command: "sk docs --query \"how do I author a spell?\"",
 				description: "search by authoring question",

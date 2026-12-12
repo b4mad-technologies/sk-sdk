@@ -4,12 +4,12 @@ import { readPublicDocs } from "../public-docs.ts";
 const details = (result: ReturnType<typeof readPublicDocs>) => result.structuredContent as Record<string, unknown> & { ids?: string[] };
 
 describe("readPublicDocs", () => {
-	it("serves verified discovery by default and only player pages to a player", () => {
+	it("serves discovery with reference metadata by default and only player pages to a player", () => {
 		const answer = readPublicDocs({});
 		const whole = details(answer);
-		expect(whole.ids).toHaveLength(28);
-		// A client reads one line per page; the structure holds only the ids.
-		expect((answer.content[0] as { text: string }).text).toMatch(/^28 docs\. .*\nid \| title \| kind \| summary\nfirst-place \| /);
+		expect(whole.ids).toHaveLength(32);
+		// References share one compact group; the structure holds every listed id.
+		expect((answer.content[0] as { text: string }).text).toMatch(/^32 docs\. .*\nid \| title \| kind \| summary\nfirst-world \| /);
 		expect(readPublicDocs({}, undefined, "author")).toEqual(answer);
 
 		const player = details(readPublicDocs({}, undefined, "player"));
