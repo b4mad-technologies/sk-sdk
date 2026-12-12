@@ -3,6 +3,7 @@
 // reference pages of @spellkave/validate-wasm, and every SDK page. Each SDK
 // page's front matter is its only metadata. The output is an ignored module,
 // so author-tools stays browser-safe and reads no files at run time.
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
 import { checkServedPage, type DocsPageRecord, parseDocsPage } from "../src/docs-front-matter.ts";
@@ -56,6 +57,20 @@ function markdownFiles(dir: string): string[] {
 		.filter((path) => !NOT_PAGES.has(path));
 }
 
+/** Source commit time, never a build clock or an installed runtime git lookup. */
+function sdkPageUpdated(path: string): string {
+	const date = execFileSync("git", ["log", "-1", "--format=%cI", "--", path], { encoding: "utf8" }).trim();
+	if (!date) throw new Error(`${path}: no committed page date; commit the page before building the corpus`);
+	return date;
+}
+
+/** Package ownership comes from the source path and its package manifest. */
+function sdkPageProvenance(path: string): NonNullable<DocsPageRecord["provenance"]> {
+	const root = path.startsWith("packages/") ? path.split("/").slice(0, 2).join("/") : ".";
+	const manifest = JSON.parse(readFileSync(`${root}/package.json`, "utf8")) as { name: string; version: string };
+	return { package: manifest.name, version: manifest.version, path: root === "." ? path : path.slice(root.length + 1) };
+}
+
 /**
  * Read every SDK page; a page without valid front matter fails the build. A
  * worked example whose id matches a concept page merges into it: the concept
@@ -68,7 +83,7 @@ export function readSdkPages(
 	const paths = [...markdownFiles(SDK_DOCS_DIR), ...markdownFiles(MANIFEST_DOCS_DIR), ...SDK_EXTRA_PAGES.keys()].sort();
 	const pages = paths.map((path) => {
 		const { meta, body } = parseDocsPage(read(path), path, "sdk");
-		const record: DocsPageRecord = { id: sdkPageId(path), source: "sdk", source_path: path, meta, body };
+		const record: DocsPageRecord = { id: sdkPageId(path), source: "sdk", source_path: path, updated: sdkPageUpdated(path), provenance: sdkPageProvenance(path), meta, body };
 		if (meta.example) {
 			record.toml = read(posix.join(posix.dirname(path), meta.example));
 			record.expectedDiagnostics = diagnostics(record.id, record.toml);
@@ -92,7 +107,7 @@ export function readSdkPages(
 	}
 	const seen = new Set<string>();
 	for (const page of out) {
-		// An unverified page (see withVerification in docs-served.ts) is never
+		// An unverified page (see servedDoc in docs-served.ts) is never
 		// listed, so only its id must hold; a listable page's title too.
 		const listable = page.toml !== undefined || page.meta.content_status !== undefined || page.id === "tool-reference" || TEST_BACKED_DOCS[page.id] !== undefined;
 		checkServedPage(page.id, listable ? page.meta.title : "", page.source_path);

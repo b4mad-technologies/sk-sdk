@@ -32,6 +32,11 @@ Entry point: `packages/spellkave-world-manifest/src/corpus.ts`
 
 ```ts
 interface AuthoringDoc {
+    /** Derived page facts; legacy custom corpora may omit them. */
+    quality?: DocsMetadata["quality"];
+    quality_evidence?: string[];
+    updated?: string;
+    provenance?: DocsMetadata["provenance"];
     id: string;
     title: string;
     kind: AuthoringDocKind;
@@ -46,7 +51,7 @@ interface AuthoringDoc {
      * `player` is served to callers without the AUTHOR role; tag it only when
      * every statement holds for a reader who has no AUTHOR tools.
      */
-    audience?: DocsAudience[];
+    audience?: (DocsAudience | "developer")[];
     /** Authored publication facts; omitted for established corpus material. */
     publication?: Pick<DocsMetadata, "content_status" | "supported_surfaces" | "feature_prerequisites">;
     /**
@@ -82,7 +87,7 @@ Page kinds: the server kinds (overview, recipe, pattern, repair, guide), the
 SDK kinds tutorial and reference, and example for a worked manifest page.
 
 ```ts
-type AuthoringDocKind = "overview" | "recipe" | "pattern" | "repair" | "guide" | "tutorial" | "reference" | "example";
+type AuthoringDocKind = "overview" | "recipe" | "pattern" | "repair" | "guide" | "tutorial" | "reference" | "example" | "changelog";
 ```
 
 <a id="export-authoringdocsection"></a>

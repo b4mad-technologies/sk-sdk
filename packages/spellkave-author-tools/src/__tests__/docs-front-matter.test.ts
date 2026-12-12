@@ -12,6 +12,18 @@ const SERVER = [
 ];
 
 describe("docs front matter", () => {
+	it("reads quality, build date, reference/changelog kind and developer audience", () => {
+		for (const kind of ["reference", "changelog"]) {
+			const { meta } = parseDocsPage(page([
+				...SERVER.filter(line => !/^(kind|audience):/.test(line)),
+				`kind: ${kind}`, "audience: developer", "quality: historical", "updated: 2026-12-12",
+			]), "package.md", "server");
+			expect(meta).toMatchObject({ kind, audience: ["developer"], quality: "historical", updated: "2026-12-12" });
+		}
+	});
+	it.each(["quality: invented", "quality: [tested]", "updated: yesterday", "updated: [2026-12-12]"])("rejects invalid recognized metadata %s", line => {
+		expect(() => parseDocsPage(page([...SERVER, line]), "package.md", "server")).toThrow();
+	});
 	it("reads the server format and returns the body after it", () => {
 		const { meta, body } = parseDocsPage(page(SERVER), "p.md", "server");
 		expect(meta).toEqual({
@@ -23,6 +35,12 @@ describe("docs front matter", () => {
 			example: "examples/first-place.toml",
 		});
 		expect(body).toBe("# Title\n\nText.\n");
+	});
+
+	it("derives SDK quality and dates rather than trusting page overrides", () => {
+		expect(parseDocsPage(page([...SERVER, "quality: tested", "updated: 2026-12-12"]), "sdk.md", "sdk")).toEqual(
+			parseDocsPage(page(SERVER), "sdk.md", "sdk"),
+		);
 	});
 
 	it("unescapes quoted text", () => {
@@ -47,16 +65,16 @@ describe("docs front matter", () => {
 	});
 
 	it("keeps SDK-only kinds out of server pages", () => {
-		for (const line of ["kind: tutorial", "kind: reference"]) {
+		for (const line of ["kind: tutorial"]) {
 			const key = line.split(":")[0] as string;
 			const lines = [...SERVER.filter((l) => !l.startsWith(`${key}:`)), line];
 			expect(() => parseDocsPage(page(lines), "p.md", "server"), line).toThrow();
 		}
 	});
 
-	it("accepts and ignores additional package metadata", () => {
+	it("ignores unknown package metadata", () => {
 		for (const source of ["server", "sdk"] as const) {
-			const extra = ["quality: tested", "updated: 2026-12-12", "owner: upstream"];
+			const extra = ["owner: upstream"];
 			expect(parseDocsPage(page([...SERVER, ...extra]), "p.md", source)).toEqual(
 				parseDocsPage(page(SERVER), "p.md", source),
 			);

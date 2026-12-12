@@ -1824,6 +1824,8 @@ Read the packaged Spellkave docs; no connection or world is needed. Without `que
 Positional parameters: doc, section
 
 Flags:
+  --meta
+      With `doc`: include quality, its evidence, updated date and package provenance in text. Structured page metadata always carries these facts.
   --query <string>
       Search text, e.g. 'reaction window'; docs that contain more of its words rank higher. Ignored when `doc` is set.
   --doc <string>

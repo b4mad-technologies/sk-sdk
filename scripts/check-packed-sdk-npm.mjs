@@ -184,6 +184,12 @@ const docs = await import("@spellkave/author-tools/docs");
 const require = createRequire(fileURLToPath(import.meta.resolve("@spellkave/author-tools/docs")));
 const read = (specifier) => readFileSync(require.resolve(specifier), "utf8");
 for (const id of ["first-place", "onramp"]) {
+	const metadata = docs.authoringDocMetadata(id);
+	const installed = JSON.parse(readFileSync(new URL("../package.json", import.meta.resolve("@spellkave/author-tools")), "utf8"));
+	assert.equal(metadata.provenance.package, installed.name);
+	assert.equal(metadata.provenance.version, installed.version);
+	assert.match(metadata.updated, /^\\d{4}-\\d{2}-\\d{2}T/);
+	assert.ok(["tested", "unverified"].includes(metadata.quality));
 	const specifier = docs.authoringDocSourcePath(id);
 	assert.ok(specifier?.startsWith("@spellkave/author-tools/docs/"), id + ": " + specifier);
 	assert.ok(read(specifier).length > 0, specifier);
