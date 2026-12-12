@@ -93,5 +93,11 @@ test("first-world covers project setup, headless prompts, count verification and
   assert.match(text, /Status \| stale/);
   assert.match(text, /sk --profile <player-profile> session stop/);
   assert.match(text, /unique/);
+  for (const required of ["movement_defaults", "spellkave_set_movement_default", "spellkave_bind_actor", "walk capability", "niche attachments", "movement_descriptor", "outcome_bool"]) {
+    assert.ok(text.includes(required), `missing walking requirement: ${required}`);
+  }
+  assert.ok(text.includes("explore search --kind movement_defaults --bundle workshop --field affordance_template_id --field place_graph_id --source live"));
+  assert.match(text, /can type the next prompt/);
+  assert.match(text, /Spellkave tools unavailable/);
   assert.doesNotMatch(text, /workshop-player|sk agent[^\n]* -- --headless/);
 });

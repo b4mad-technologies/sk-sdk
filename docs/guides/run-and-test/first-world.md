@@ -99,16 +99,43 @@ author presence. Also add it to the headless DM command below. This mode accepts
 only loopback HTTP URLs without credentials,
 paths, queries or fragments; it refuses hosted servers.
 
+In interactive pi, you can type the next prompt as soon as the input box is
+available, even if the last log line still says “INFO Connecting to SpacetimeDB
+WS...”. That line can remain on screen after connection; it is not a readiness
+indicator. The extension checks its connection before each turn. An explicit
+“Spellkave tools unavailable” message, “No player seat exists”, a connection
+timeout, or a credential error is a failure to resolve before continuing.
+
 ## 4. Ask the DM to author a body
 
-Tell the DM: “Create a small playable starting place and an actor body with
-key `workshop/hero` in bundle “workshop”. If the world is empty, define the
-bundle and required spatial vocabulary first. Apply the content to the live
-world, tag the offered body srd.player_character, check the result, and tell
-me the body key.”
-The tag srd.player_character is the server's claim tag, not example vocabulary;
-ask the DM to put it on the body when offering that actor to players. See
-[Author content](https://sdk-docs.spellkave.com/docs/cli/author) for the authoring workflow.
+Give the DM this entire request:
+
+> Read the packaged first-place recipe with your docs tool. Adapt its complete
+> walking setup to bundle “workshop”, with start place `workshop/start`, a second
+> place `workshop/path`, an exit in each direction and actor body `workshop/hero`
+> at the start. In an empty world, define the bundle and spatial vocabulary first.
+>
+> Geometry alone is not playable. Define capability `workshop/walk`, a traversable
+> niche, an outcome template with movement_descriptor “move” and outcome_bool true,
+> and affordance template `workshop/step` using that niche, capability and outcome.
+> Its predicate should require the body's walk capability. Add the bundle's
+> movement_defaults row pointing to `workshop/step` with
+> spellkave_set_movement_default, attach the niche to the edges as in first-place,
+> and grant `workshop/walk` to the body with spellkave_bind_actor. Keep both exits
+> inheriting that movement default. Put srd.player_character on the offered body.
+>
+> Apply everything to the live world. Read back the body's start location, claim
+> tag and walk capability, the exits, their niche attachments and the movement
+> default's affordance/outcome chain. Fix missing pieces before reporting success.
+> Tell me the body key and which exit the player should walk.
+
+The tag srd.player_character is the server's claim tag. A drawn exit without
+an applicable movement affordance is refused with “missing_traversal_affordance”.
+The [first-place recipe](../../../packages/spellkave-author-tools/docs/first-place.md)
+contains the complete AUTHOR calls; `sk docs first-place` also serves it from the
+installed CLI. It uses a bundle movement default rather than an affordance row
+on every edge. See [Author content](https://sdk-docs.spellkave.com/docs/cli/author)
+for the authoring workflow.
 
 For an automated reader, put the entire DM request above in a UTF-8 file named
 `dm-brief.md`, then run this **instead of** the interactive DM in step 3:
@@ -147,6 +174,29 @@ the summary reports counts for the admitted authored content, not an item list
 or complete live seat state. A missing tag or count 0 means the DM must check
 its live apply and the body's claim tag before continuing.
 
+Before creating the player, also read the published walking policy:
+
+```sh
+sk --profile <author-profile> explore search --kind movement_defaults --bundle workshop --field affordance_template_id --field place_graph_id --source live
+```
+
+Expect an item with Affordance template id `workshop/step` and an empty Place
+graph id for the bundle-wide default.
+The JSON form is:
+
+```sh
+sk --profile <author-profile> --format json explore search --kind movement_defaults --bundle workshop --field affordance_template_id --field place_graph_id --source live
+```
+
+Expect an entry in `items` with `ref.kind` equal to “movement_defaults” and
+`fields` containing `{"affordance_template_id":"workshop/step","place_graph_id":""}`.
+An empty result does not confirm the policy was applied; ask the DM to repair it.
+Together with the tag count above, this checks the authored offer and walking
+policy before player creation. It does not prove current seat claimability or
+that traversal will succeed: no single existing explore/get/describe/can-i
+command checks that whole chain. The DM must verify its readbacks above; the
+player's accepted walk in step 6 is the end-to-end check.
+
 ## 5. Create the player
 
 ```sh
@@ -164,8 +214,10 @@ sk agent player <player-profile> --model provider/model --print-command
 sk agent player <player-profile> --model provider/model
 ```
 
-Ask the player: “Look around and describe your surroundings, then choose and
-perform an available action. Report whether it was accepted.” [Play through a CLI session](https://sdk-docs.spellkave.com/docs/cli/play) explains the
+The same interactive input/readiness guidance from step 3 applies here.
+Ask the player: “Look around and describe your surroundings, then walk the exit
+from workshop/start to workshop/path. Report whether the move was accepted and
+your resulting location.” [Play through a CLI session](https://sdk-docs.spellkave.com/docs/cli/play) explains the
 player loop and session management.
 
 For headless play, save that player request in `player-brief.md` and run this

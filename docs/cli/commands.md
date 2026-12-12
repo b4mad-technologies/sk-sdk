@@ -1,6 +1,6 @@
 # `sk` — the registry-driven Spellkave CLI
 
-The CLI is part of the public npm release set. After its first registry release:
+The CLI is published on npm. Install it as a project dependency:
 
 ```sh
 npm install @spellkave/cli
