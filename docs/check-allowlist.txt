@@ -3,6 +3,7 @@
 # and list fragment:path/to/page.md#N, with N the page's TypeScript block number.
 
 # Guide vocabulary outside the workspace API
+docs/cli/configure.md:npm_config_registry # External npm registry environment variable, not a Spellkave API name.
 docs/authoring/world-map.md:tspan # SVG element rendered by the map package.
 docs/authoring/world-map.md:textContent # DOM property used to describe rendered SVG.
 docs/sdk/bind-player-tools.md:window_key # Reaction and intervention listing output emitted by play-tools/tools.ts.
