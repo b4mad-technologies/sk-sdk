@@ -1,5 +1,5 @@
-import { isWorldApiName, worldApiExplainHint } from "./world-api-list.ts";
 // embedded-manifest: {"category": "production_empty_manifest", "rationale": "the public authoring runtime deliberately constructs the canonical empty manifest baseline"}
+import { isWorldApiName, worldApiExplainHint } from "./world-api-list.ts";
 import {
 	exportGrantsToolDef,
 	type GrantsPort,
