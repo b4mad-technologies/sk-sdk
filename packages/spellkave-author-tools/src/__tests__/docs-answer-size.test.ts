@@ -252,7 +252,7 @@ describe("spellkave_docs answer size", () => {
 		expect(steps.details).toMatchObject({ shape: "doc", doc: { section: "Build it: all AUTHOR calls" } });
 		expect(steps.text.length).toBeLessThanOrEqual(4000);
 		expect(steps.text.match(/"tool":"spellkave_define_bundle"/g)).toHaveLength(1);
-		expect(steps.text).toContain('"tool":"spellkave_bind_actor"');
+		expect(steps.text).toContain('"kind":"actor_capabilities"');
 		expect(steps.text).toContain("spellkave_apply_manifest_delta");
 		expect(steps.text).toContain("sk tutorial check first-place");
 		expect(steps.text).not.toContain("Background and optional next steps");
