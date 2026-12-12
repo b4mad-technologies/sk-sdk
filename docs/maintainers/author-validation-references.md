@@ -26,6 +26,8 @@ row; only selected rows contribute further references. Each target kind is read
 at most once per validation call. Dependency bundle headers remain present even
 when no reference row is selected: the validator uses the complete header
 closure to reject missing references rather than trusting unresolved dependencies.
+Incoming foreign tag declarations do not gain owner authority from these borrowed
+headers; their missing-owner admission check remains in force.
 
 The pinned validator has no general reference-only context. The selected rows
 still enter one combined validation call; unrelated target rows are neither

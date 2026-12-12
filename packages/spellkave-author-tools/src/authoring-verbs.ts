@@ -863,6 +863,12 @@ function withBorrowedOwnerBundles(
 	target: AuthorTarget,
 ): void {
 	const present = new Set(stringRows(augmented, "bundles").map((row) => row.bundle_id));
+	// Incoming foreign tag declarations must still fail owner admission. A
+	// dependency header supplies reference context, not authority to author that
+	// dependency's vocabulary. Preserve the missing-owner check for these rows.
+	const authoredBundles = new Set(stringRows(manifest, "bundles").map(row => row.bundle_id));
+	const foreignTagOwners = new Set(stringRows(manifest, "tag_value_definitions")
+		.map(row => row.bundle_id).filter(owner => !authoredBundles.has(owner)));
 	const owners = new Set<string>();
 	for (const [kind, rows] of Object.entries(augmented)) {
 		if (kind === "bundles" || !Array.isArray(rows) || rows === manifest[kind]) continue;
@@ -902,6 +908,7 @@ function withBorrowedOwnerBundles(
 			(row) =>
 				typeof row.bundle_id === "string" &&
 				!present.has(row.bundle_id) &&
+				!foreignTagOwners.has(row.bundle_id) &&
 				reachable.has(row.bundle_id),
 		)
 		.map((row) => ({
