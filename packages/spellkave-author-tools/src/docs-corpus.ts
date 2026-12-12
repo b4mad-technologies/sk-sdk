@@ -197,7 +197,7 @@ export function authoringDocMetadata(
 		quality: doc.quality,
 		quality_evidence: doc.quality_evidence,
 		...(doc.updated ? { updated: doc.updated } : {}),
-		provenance: doc.provenance,
+		...(doc.provenance ? { provenance: doc.provenance } : {}),
 		corpus_revision: authoringCorpusRevision,
 		content_status: doc.publication?.content_status ?? "implemented",
 		// Surface claims are authored publication facts, not inferred from generation.

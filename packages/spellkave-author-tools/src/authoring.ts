@@ -693,7 +693,7 @@ export function fetchDoc(
 		`Quality: ${doc.quality}`,
 		`Evidence: ${doc.quality_evidence?.join("; ") || "none"}`,
 		...(doc.updated ? [`Updated: ${doc.updated}`] : []),
-		`Provenance: ${doc.provenance?.package}@${doc.provenance?.version} | ${doc.provenance?.path}`,
+		...(doc.provenance ? [`Provenance: ${doc.provenance.package}@${doc.provenance.version} | ${doc.provenance.path}`] : []),
 	].join("\n") : !opts.full && !opts.section ? `Page metadata: ${syntax.meta}.` : "";
 	const noted = (text: string) =>
 		`${notes.length ? `${notes.join("\n")}\n\n` : ""}${facts ? `${facts}\n\n` : ""}${opts.meta || (!opts.full && !opts.section) ? text.trimEnd() : text}`;

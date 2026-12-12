@@ -3,7 +3,8 @@
 // Sources: the server's topic pages in the pinned @spellkave/bindings package,
 // the language reference pages of @spellkave/validate-wasm, and every SDK page
 // (packages/spellkave-author-tools/docs, packages/spellkave-world-manifest/docs
-// and a few guides under docs/). A page's front matter is its only metadata.
+// and a few guides under docs/). Derived source dates and package provenance
+// supplement page front matter during preparation.
 //
 // A worked example's `expectedDiagnostics` is not authored: it is the wasm
 // validator's verdict, checked against the committed `<id>.diagnostics.json`
