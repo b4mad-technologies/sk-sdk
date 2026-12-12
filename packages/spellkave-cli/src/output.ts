@@ -655,7 +655,7 @@ export function renderHumanRecord(
 	// Standard error records need only the summary, never a second wrapped copy.
 	const body = record.kind === "error" ? [] : rendered;
 	const retry = record.kind === "error" && record.scope === "infra" && record.reason === "connection"
-		? ["The node may still be starting; retry, or check `sk world status <name>`."] : [];
+		? ["The server may be unreachable or still starting; retry. For a local world, check `sk world status <name>`."] : [];
 	return [...(summary ? [summary, ...(body.length ? [""] : [])] : []), ...body, ...retry, ...commands.flatMap(([key, values]) => ["", `${humanizeKey(key)}:`, ...(values as string[])])];
 }
 
