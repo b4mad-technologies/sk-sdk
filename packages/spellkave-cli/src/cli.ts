@@ -3559,11 +3559,10 @@ async function runCliDispatch(
 			const explainArgs = rest.slice(1);
 			// World API kinds come from the pinned bindings package, never from a
 			// world, so `--source live` opens no connection for them.
-			const worldApiKind = ["table", "view", "reducer"].includes(explainArgs[0] ?? "");
-			const useLive = !worldApiKind && explainArgs.some(
-				(arg, i) =>
-					arg === "--source=live" || (arg === "--source" && explainArgs[i + 1] === "live"),
-			);
+			const explainDef = definitionFor("explain")!;
+			const explainParams = parseToolArgs(deriveFlags(explainDef.parameters as TSchema), explainArgs, explainDef.cli?.positionals);
+			const worldApiKind = ["table", "view", "reducer"].includes(String(explainParams.kind));
+			const useLive = !worldApiKind && explainParams.source === "live";
 			return await runTool(output, { ...options, live: useLive }, "explain",
 				explainArgs, connectLive, false, "explain_result");
 		}
