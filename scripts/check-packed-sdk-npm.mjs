@@ -70,7 +70,11 @@ try {
 		const vitestEntries = name === "@spellkave/scenario-kit"
 			? ["@spellkave/scenario-kit/narrate", "@spellkave/scenario-kit/steps", "@spellkave/scenario-kit/vitest"]
 			: [];
-		checkRuntime(consumer, entries.filter((entry) => entry !== terminalEntry && !vitestEntries.includes(entry)), name);
+		// The theme root needs VitePress's Vue/CSS compiler. The forced-switch
+		// release tarball is built in docs-site-chrome.test.mjs; its Node helpers
+		// still participate in these isolated runtime checks.
+		const themeEntry = name === "@spellkave/docs-theme" ? name : undefined;
+		checkRuntime(consumer, entries.filter((entry) => entry !== terminalEntry && entry !== themeEntry && !vitestEntries.includes(entry)), name);
 		if (vitestEntries.length > 0) {
 			// A Gherkin suite selects its Vitest and reporter peers together.
 			const peers = Object.keys(manifest.peerDependenciesMeta).map(

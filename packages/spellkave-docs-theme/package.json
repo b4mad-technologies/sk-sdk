@@ -1,0 +1,49 @@
+{
+  "name": "@spellkave/docs-theme",
+  "version": "0.0.0",
+  "description": "Shared Spellkave VitePress chrome, corpus artifacts and status frame.",
+  "type": "module",
+  "license": "PolyForm-Shield-1.0.0",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./theme/index.mjs"
+    },
+    "./build": {
+      "types": "./src/build.d.ts",
+      "default": "./build.mjs"
+    },
+    "./sites": {
+      "types": "./src/sites.d.ts",
+      "default": "./sites.mjs"
+    }
+  },
+  "files": [
+    "theme",
+    "build.mjs",
+    "build-info.mjs",
+    "sites.mjs",
+    "src"
+  ],
+  "peerDependencies": {
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.0"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.6"
+  },
+  "engines": {
+    "node": ">=24.22.1 <25"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/b4mad-technologies/sk-sdk.git",
+    "directory": "packages/spellkave-docs-theme"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
