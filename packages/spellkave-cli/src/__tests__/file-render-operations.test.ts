@@ -94,7 +94,7 @@ it("keeps renderer failures at exit 1 without a preceding success or leaked list
 it("rejects bad images and missing targets before file effects", async () => {
 	for (const argv of [["map-inspect", "map.toml", "--images", "bad"], ["--no-target", "inspect"], ["render", "--input", "x"]]) {
 		const source = services(), io = collect();
-		expect(await runCli(argv, io.io, undefined, undefined, { renderServices: source })).toBe(1);
+		expect(await runCli(["--format", "json", ...argv], io.io, undefined, undefined, { renderServices: source })).toBe(1);
 		for (const effect of Object.values(source)) expect(effect).not.toHaveBeenCalled();
 		expect(JSON.parse(io.out[0]!)).toMatchObject({ kind: "error", scope: "usage" });
 	}

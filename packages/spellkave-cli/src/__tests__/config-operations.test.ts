@@ -31,7 +31,7 @@ const common = `Common changes:
     sk config set --project author.dependencies.srd ./rules/manifest.toml
 
   Choose a global output default:
-    sk config set --global output.format human
+    sk config set --global output.format text
 
   Find the files:
     sk config path`;
@@ -85,7 +85,7 @@ it("retains canonical typed service errors for native callers", async () => {
 		const source = services(); vi.mocked(source.set).mockImplementation(() => { throw error; });
 		await expect(createConfigOperations(source).set.run({ scope: "project", key: "x", value: "y" }, context)).rejects.toBe(error);
 		const io = collect();
-		expect(await runCli(["config", "set", "--project", "x", "y"], io.io, undefined, undefined, { configManagement: () => source })).toBe(1);
+		expect(await runCli(["--format", "json", "config", "set", "--project", "x", "y"], io.io, undefined, undefined, { configManagement: () => source })).toBe(1);
 		expect(JSON.parse(io.out[0]!)).toMatchObject({ kind: "error", scope: error instanceof ToolArgumentValidationError ? "usage" : "infra" });
 	}
 });

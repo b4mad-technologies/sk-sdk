@@ -1,22 +1,19 @@
 # Read CLI output and exit codes
 
-Results are structured records; presentation is selected with a global option:
+Every `sk` command defaults to text on terminals and pipes alike. Tool verbs print
+exactly the tool's `content` text, shared with MCP and Pi. Other commands keep their
+readable text rendering. Help is always text.
 
-| Format | Presentation |
-| --- | --- |
-| `auto` | human Markdown on an interactive stdout TTY, JSONL otherwise |
-| `human` | width-aware Markdown tables and sections |
-| `jsonl` | one canonical JSON object per line |
-| `toon` | one TOON document per record, separated by a blank line |
-
-`sk explore` prefers TOON while the mode is auto, for terminals and pipes.
-An explicit format or configured output format wins over that preference.
+Use `--format json` or `--format toon` before or after the verb for structure.
+`jsonl` is an alias for `json`: both emit one canonical JSON object per line.
+Set `output.format` to `text`, `json`, `jsonl` or `toon` for a persistent default;
+`human` remains an alias for `text` (legacy `auto` also resolves to text).
 
 ```sh
-sk --format jsonl list
-sk list | jq '.tools[] | .name'
-sk --format human list
-sk --format toon explore summary --tag garden.creature
+sk list
+sk list --format json | jq '.tools[] | .name'
+sk --format json list
+sk explore summary --format toon
 ```
 
 Records carry a `kind`, such as `tool_result`, `tool_list`, `error` or `session`.

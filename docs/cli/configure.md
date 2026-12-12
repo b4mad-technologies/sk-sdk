@@ -63,7 +63,7 @@ File validation uses explicit `--dep` inputs. Use `--no-target` or
 `--no-default-bundle` to ignore the respective configured default once.
 
 ```sh
-sk config set --global output.format auto
+sk config set --global output.format text
 sk config unset --project author.target
 sk config path
 ```

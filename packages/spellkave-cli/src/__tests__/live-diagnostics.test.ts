@@ -30,7 +30,7 @@ describe("CLI live connection diagnostics", () => {
 			throw new Error("transport refused after schema inspection");
 		});
 		const io = collect();
-		const code = await runCli(["--live", "apply_manifest_delta", "--toml", "irrelevant"], io.io);
+		const code = await runCli(["--format", "json", "--live", "apply_manifest_delta", "--toml", "irrelevant"], io.io);
 		expect(code).toBe(EXIT_USAGE);
 		expect(io.out).toHaveLength(1);
 		expect(JSON.parse(io.out[0] as string)).toMatchObject({

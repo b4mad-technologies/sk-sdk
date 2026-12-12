@@ -1,6 +1,5 @@
 import type { AuthorToolResult } from "@spellkave/author-tools";
 import type { ToolContract } from "@spellkave/tool-contracts";
-import { DOCS_TOOL, EXPLAIN_TOOL } from "@spellkave/tool-contracts/schemas";
 import type { ExploreLiveTarget } from "./explore-verbs.ts";
 import type { RecordIo } from "./output.ts";
 import { maybeEmitSvgDetailsOnTerminal } from "./spatial-graph-terminal.ts";
@@ -14,7 +13,6 @@ export type AuthorRecordProjection = (record: Record<string, unknown>, format: R
 export async function renderAuthorResult(result: AuthorToolResult<unknown>, rejected: boolean, options: {
 	readonly definition: Pick<ToolContract, "name" | "cli">;
 	readonly io: RecordIo;
-	readonly humanDocs: boolean;
 	readonly publisher: Readonly<Record<string, unknown>>;
 	readonly emitHints: boolean;
 	readonly resultKind?: string;
@@ -25,9 +23,9 @@ export async function renderAuthorResult(result: AuthorToolResult<unknown>, reje
 	const emitNext = () => {
 		if (options.emitHints && !rejected && def.cli?.examples !== undefined) io.hint(["Next:", ...def.cli.examples.map(example => `  ${example.command} — ${example.description}`)].join("\n"));
 	};
-	// Docs and explain carry their shared text in content; print it as is.
-	if ((def.name === DOCS_TOOL || def.name === EXPLAIN_TOOL) && options.humanDocs && io.withFormat) {
-		io.withFormat("human").rawHuman(resultText(result).trimEnd());
+	// Every tool shares its content text with MCP and Pi.
+	if (io.format === "human" && (resultKind === undefined || resultKind === "explain_result" || resultKind === "explore_result")) {
+		io.rawHuman(resultText(result).trimEnd());
 		emitNext();
 		return;
 	}

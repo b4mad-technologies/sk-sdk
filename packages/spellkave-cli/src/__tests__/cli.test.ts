@@ -46,7 +46,7 @@ describe("sk dispatch", () => {
 	it("reads a real bundle through the local target with no node running", async () => {
 		const io = collect();
 		const code = await runCli(
-			["--target", CORE_BUNDLE, "query", "--kind", "capability_definitions"],
+			["--format", "json", "--target", CORE_BUNDLE, "query", "--kind", "capability_definitions"],
 			io.io,
 		);
 
@@ -64,9 +64,9 @@ describe("sk dispatch", () => {
 	it("accepts a tool name with or without the registry's namespace prefix", async () => {
 		const bare = collect();
 		const prefixed = collect();
-		await runCli(["--target", CORE_BUNDLE, "query", "--kind", "niche_definitions"], bare.io);
+		await runCli(["--format", "json", "--target", CORE_BUNDLE, "query", "--kind", "niche_definitions"], bare.io);
 		await runCli(
-			["--target", CORE_BUNDLE, "spellkave_query", "--kind", "niche_definitions"],
+			["--format", "json", "--target", CORE_BUNDLE, "spellkave_query", "--kind", "niche_definitions"],
 			prefixed.io,
 		);
 
@@ -81,9 +81,9 @@ describe("sk dispatch", () => {
 			const globals = argsTail.includes("--schema") ? [] : ["--target", CORE_BUNDLE];
 			const bare = collect();
 			const explicit = collect();
-			const bareCode = await runCli([...globals, ...argsTail], bare.io);
+			const bareCode = await runCli(["--format", "json", ...globals, ...argsTail], bare.io);
 			const explicitCode = await runCli(
-				[...globals, "tool", `spellkave_${argsTail[0]}`, ...argsTail.slice(1)],
+				["--format", "json", ...globals, "tool", `spellkave_${argsTail[0]}`, ...argsTail.slice(1)],
 				explicit.io,
 			);
 			expect(bareCode).toBe(EXIT_OK);
@@ -95,7 +95,7 @@ describe("sk dispatch", () => {
 	it("writes an authored row into the scratch bundle", async () => {
 		const io = collect();
 		const code = await runCli(
-			[
+			["--format", "json",
 				"--workspace",
 				workspace,
 				"--default-bundle",
@@ -135,14 +135,14 @@ describe("sk dispatch", () => {
 		]) {
 			const io = collect();
 			const scratch = mkdtempSync(join(workspace, "scratch-"));
-			expect(await runCli(["--workspace", scratch, ...bundleArgs], io.io)).toBe(EXIT_OK);
+			expect(await runCli(["--format", "json", "--workspace", scratch, ...bundleArgs], io.io)).toBe(EXIT_OK);
 			answers.push(parseOnly(io.out));
 		}
 		expect(answers[0]).toMatchObject({ ok: true, details: { bundle: "sk_test", capability_id: "sk_test/whistle" } });
 		expect(answers[1]).toEqual(answers[0]);
 
 		const refused = collect();
-		expect(await runCli(["--workspace", workspace, "--no-default-bundle", ...whistle], refused.io)).not.toBe(EXIT_OK);
+		expect(await runCli(["--format", "json", "--workspace", workspace, "--no-default-bundle", ...whistle], refused.io)).not.toBe(EXIT_OK);
 		expect(parseOnly(refused.out)).toMatchObject({
 			kind: "error",
 			message: `spellkave_define_capability: ${NO_WRITE_BUNDLE_MESSAGE}`,
@@ -159,7 +159,7 @@ describe("sk dispatch", () => {
 		const authored = collect();
 		expect(
 			await runCli(
-				[
+				["--format", "json",
 					"--workspace",
 					scratch,
 					"--target",
@@ -182,7 +182,7 @@ describe("sk dispatch", () => {
 
 		const flushed = collect();
 		const code = await runCli(
-			[
+			["--format", "json",
 				"--workspace",
 				scratch,
 				"--target",
@@ -206,7 +206,7 @@ describe("sk dispatch", () => {
 describe("sk exit codes", () => {
 	it("reports an unknown tool as usage", async () => {
 		const io = collect();
-		const code = await runCli(["definitely_not_a_tool"], io.io);
+		const code = await runCli(["--format", "json", "definitely_not_a_tool"], io.io);
 
 		expect(code).toBe(EXIT_USAGE);
 		const payload = parseOnly(io.out);
@@ -217,7 +217,7 @@ describe("sk exit codes", () => {
 	it("reports a schema violation as usage, before the tool ever runs", async () => {
 		const io = collect();
 		// `actor_kind` and `description` are required by the schema.
-		const code = await runCli(["--workspace", workspace, "define_capability", "--id", "x"], io.io);
+		const code = await runCli(["--format", "json", "--workspace", workspace, "define_capability", "--id", "x"], io.io);
 
 		expect(code).toBe(EXIT_USAGE);
 		expect(parseOnly(io.out).scope).toBe("usage");
@@ -226,7 +226,7 @@ describe("sk exit codes", () => {
 	it("names the refused field when a value breaks the schema", async () => {
 		const io = collect();
 		const code = await runCli(
-			["--workspace", workspace, "place", "--as", "entity", "--kind", "item", "--at", "x/y/z", "--count", "0"],
+			["--format", "json", "--workspace", workspace, "place", "--as", "entity", "--kind", "item", "--at", "x/y/z", "--count", "0"],
 			io.io,
 		);
 
@@ -237,7 +237,7 @@ describe("sk exit codes", () => {
 	it("reports an unwired connected tool as usage, naming the remedy", async () => {
 		const io = collect();
 		const code = await runCli(
-			["--no-target", "apply_manifest_delta", "--toml", "irrelevant"],
+			["--format", "json", "--no-target", "apply_manifest_delta", "--toml", "irrelevant"],
 			io.io,
 		);
 
@@ -251,7 +251,7 @@ describe("sk exit codes", () => {
 	// rejects a blank directory loudly instead.
 	it("reports --target '' as usage instead of silently targeting the cwd", async () => {
 		const io = collect();
-		const code = await runCli(["--target", "", "query", "--kind", "capability_definitions"], io.io);
+		const code = await runCli(["--format", "json", "--target", "", "query", "--kind", "capability_definitions"], io.io);
 
 		expect(code).toBe(EXIT_USAGE);
 		const payload = parseOnly(io.out);
@@ -262,7 +262,7 @@ describe("sk exit codes", () => {
 	it("reports a validator rejection as in-world, with diagnostics", async () => {
 		const io = collect();
 		const code = await runCli(
-			[
+			["--format", "json",
 				"--workspace",
 				workspace,
 				"--default-bundle",
@@ -304,7 +304,7 @@ describe("sk help", () => {
 	it("treats a bare invocation as a successful, guided starting point", async () => {
 		const io = collect();
 		const code = await runCli(
-			["--workspace", "scratch", "--target", "bundle", "--default-bundle", "demo"],
+			["--format", "json", "--workspace", "scratch", "--target", "bundle", "--default-bundle", "demo"],
 			io.io,
 		);
 
@@ -318,13 +318,13 @@ describe("sk help", () => {
 		expect(io.err.join("\n")).toContain("sk docs                       browse guidance by topic");
 		expect(io.err.join("\n")).toContain("sk inspect                   understand");
 		expect(io.err.join("\n")).toContain("sk validate                  check");
-		expect(io.err.join("\n")).toContain("sk --format jsonl <command>");
-		expect(io.err.join("\n")).toContain("stable output for agents and scripts");
+		expect(io.err.join("\n")).toContain("sk --format json <command>");
+		expect(io.err.join("\n")).toContain("structured output for agents and scripts");
 	});
 
 	it("prints explicit help on stdout without stderr diagnostics", async () => {
 		const io = collect();
-		const code = await runCli(["help"], io.io);
+		const code = await runCli(["--format", "json", "help"], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		expect(io.err).toEqual([]);
@@ -333,7 +333,7 @@ describe("sk help", () => {
 
 	it("renders one tool's flags from its schema", async () => {
 		const io = collect();
-		await runCli(["help", "define_capability"], io.io);
+		await runCli(["--format", "json", "help", "define_capability"], io.io);
 
 		const text = io.out.join("\n");
 		expect(text).toContain("--actor-kind");
@@ -342,7 +342,7 @@ describe("sk help", () => {
 
 	it("sorts navigational command groups alphabetically", async () => {
 		const io = collect();
-		await runCli(["help"], io.io);
+		await runCli(["--format", "json", "help"], io.io);
 
 		const text = io.out.join("\n");
 		expect(text.indexOf("apply_manifest_delta")).toBeLessThan(text.indexOf("author_place"));
@@ -364,13 +364,13 @@ describe("static CLI reference", () => {
 		const reference = cliReference();
 		for (const title of ["config", "session stop", "grants restore", "explore search", "validate"]) {
 			const io = collect();
-			expect(await runCli(["help", ...title.split(" ")], io.io)).toBe(EXIT_OK);
+			expect(await runCli(["--format", "json", "help", ...title.split(" ")], io.io)).toBe(EXIT_OK);
 			const topic = [...reference.core, ...reference.files].find((item) => item.title === title);
 			expect(topic?.lines).toEqual(io.out);
 			expect(io.err).toEqual([]);
 		}
 		const io = collect();
-		await runCli(["help"], io.io);
+		await runCli(["--format", "json", "help"], io.io);
 		expect(io.out.join("\n")).toContain(reference.globalOptions);
 	});
 });
@@ -380,21 +380,16 @@ describe("sk config", () => {
 		const bare = collect();
 		const explicit = collect();
 
-		await runCli(["config"], bare.io);
-		await runCli(["config", "show"], explicit.io);
+		await runCli(["--format", "json", "config"], bare.io);
+		await runCli(["--format", "json", "config", "show"], explicit.io);
 
 		expect(bare.out).toEqual(explicit.out);
 	});
 
-	it("names the fix when a global option like --format is placed after 'config'", async () => {
+	it("accepts output format after config", async () => {
 		const io = collect();
-		const code = await runCli(["config", "show", "--format", "human"], io.io);
-
-		expect(code).toBe(EXIT_USAGE);
-		const payload = parseOnly(io.out) as { message: string };
-		expect(payload.message).toBe(
-			"sk config show: takes no arguments (global options such as --format must precede 'config').",
-		);
+		expect(await runCli(["config", "show", "--format", "text"], io.io)).toBe(EXIT_OK);
+		expect(io.out.join("\n")).toContain("output.format");
 	});
 
 	it("shows common changes after a human-readable config", async () => {
@@ -410,7 +405,7 @@ describe("sk config", () => {
 		expect(text).toContain(
 			"sk config set --project author.target ./adventure/manifest.toml",
 		);
-		expect(text).toContain("sk config set --global output.format human");
+		expect(text).toContain("sk config set --global output.format text");
 	});
 
 	it("shows built-in defaults when no project config is present", async () => {
@@ -418,7 +413,7 @@ describe("sk config", () => {
 		// CI and a clean clone use built-ins unless the operator copies
 		// config.example.toml or sets XDG globals.
 		const io = collect();
-		const code = await runCli(["--no-target", "--no-default-bundle", "config", "show"], io.io);
+		const code = await runCli(["--format", "json", "--no-target", "--no-default-bundle", "config", "show"], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		const payload = parseOnly(io.out) as {
@@ -435,7 +430,7 @@ describe("sk config", () => {
 
 	it("lets an explicit invocation opt out of configured author defaults", async () => {
 		const io = collect();
-		await runCli(["--no-target", "--no-default-bundle", "config", "show"], io.io);
+		await runCli(["--format", "json", "--no-target", "--no-default-bundle", "config", "show"], io.io);
 
 		const payload = parseOnly(io.out) as {
 			values: Array<{ key: string; value: string; source: string }>;
@@ -517,11 +512,11 @@ describe("sk output formats", () => {
 		expect(io.out[0]).not.toMatch(/^\{/);
 	});
 
-	it("forces canonical JSONL for a TTY and matches the non-TTY default", async () => {
+	it("forces canonical JSONL for a TTY and matches the json alias", async () => {
 		const automatic = collect({ stdoutIsTTY: false });
 		const forced = collect({ stdoutIsTTY: true });
 
-		await runCli(["skill", "path"], automatic.io);
+		await runCli(["--format", "json", "skill", "path"], automatic.io);
 		await runCli(["--format", "jsonl", "skill", "path"], forced.io);
 
 		expect(forced.out).toEqual(automatic.out);
@@ -544,6 +539,6 @@ describe("sk output formats", () => {
 
 		expect(code).toBe(EXIT_USAGE);
 		expect(connected).toBe(false);
-		expect(parseOnly(io.out).message).toContain("auto, human, jsonl, or toon");
+		expect(io.out.join("\n")).toContain("text, json, jsonl, or toon");
 	});
 });

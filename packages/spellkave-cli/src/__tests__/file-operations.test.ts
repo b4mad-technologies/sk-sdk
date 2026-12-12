@@ -59,8 +59,8 @@ it.each([false, true])("strict lint excludes dependency-only findings when clean
 	const result = { ...lint, clean };
 	const source = services({ lint: async () => result });
 	const advisory = collect(), strict = collect();
-	expect(await runCli(["lint", "manifest.toml"], advisory.io, undefined, undefined, { fileServices: source })).toBe(0);
-	expect(await runCli(["lint", "manifest.toml", "--strict"], strict.io, undefined, undefined, { fileServices: source })).toBe(clean ? 0 : 3);
+	expect(await runCli(["--format", "json", "lint", "manifest.toml"], advisory.io, undefined, undefined, { fileServices: source })).toBe(0);
+	expect(await runCli(["--format", "json", "lint", "manifest.toml", "--strict"], strict.io, undefined, undefined, { fileServices: source })).toBe(clean ? 0 : 3);
 	expect(strict.out).toEqual(advisory.out);
 	expect(JSON.parse(strict.out[0]!)).toEqual({ kind: "lint_result", ...result });
 	const outcome = await createValidationFileOperations(source).lint.run(read, context);
@@ -69,7 +69,7 @@ it.each([false, true])("strict lint excludes dependency-only findings when clean
 
 it.each(["[]", "null", "7", "broken"])("rejects patch payload %s before invoking any effect", async payload => {
 	const source = services(), io = collect();
-	expect(await runCli(["patch", "manifest.toml", "--op", "add", "--json", payload, "--output", "out"], io.io, undefined, undefined, { fileServices: source })).toBe(1);
+	expect(await runCli(["--format", "json", "patch", "manifest.toml", "--op", "add", "--json", payload, "--output", "out"], io.io, undefined, undefined, { fileServices: source })).toBe(1);
 	expect(source.patch).not.toHaveBeenCalled(); expect(JSON.parse(io.out[0]!)).toMatchObject({ kind: "error", scope: "usage" });
 });
 
@@ -92,7 +92,7 @@ it("types file failures while preserving the previous CLI infrastructure record"
 	const source = services({ validate: async () => { throw failure; } });
 	await expect(createValidationFileOperations(source).validate.run(read, context)).rejects.toMatchObject({ reason: "filesystem", message: failure.message, cause: failure });
 	const io = collect();
-	expect(await runCli(["validate", "manifest.toml"], io.io, undefined, undefined, { fileServices: source })).toBe(1);
+	expect(await runCli(["--format", "json", "validate", "manifest.toml"], io.io, undefined, undefined, { fileServices: source })).toBe(1);
 	expect(io.out.map(line => JSON.parse(line))).toEqual([{ kind: "error", scope: "infra", message: failure.message }]);
 });
 
@@ -104,7 +104,7 @@ it("cancels the service signal and restores its fake interrupt listener", async 
 		throw new OperationError("aborted", "Operation cancelled.");
 	} });
 	const listeners = new Set<() => void>(), io = collect();
-	const running = runCli(["validate", "manifest.toml"], io.io, undefined, undefined, { fileServices: source,
+	const running = runCli(["--format", "json", "validate", "manifest.toml"], io.io, undefined, undefined, { fileServices: source,
 		invocation: { interrupts: { subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; } } } });
 	await starting; expect(io.out).toEqual([]); for (const listener of listeners) listener();
 	expect(await running).toBe(1); expect(listeners.size).toBe(0);

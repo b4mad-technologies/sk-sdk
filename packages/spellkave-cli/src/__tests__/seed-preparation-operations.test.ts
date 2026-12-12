@@ -33,14 +33,14 @@ it("preflights every root before acquisition, including a malformed later root",
 	const source = services(), connectSeed = vi.fn();
 	vi.mocked(source.flatten).mockImplementation(async name => { if (name === "b") throw new UsageError("bad later root"); return root(name); });
 	const io = collect();
-	expect(await runCli(["seed", "a", "b"], io.io, undefined, undefined, { seedServices: source, connectSeed })).toBe(1);
+	expect(await runCli(["--format", "json", "seed", "a", "b"], io.io, undefined, undefined, { seedServices: source, connectSeed })).toBe(1);
 	expect(source.flatten).toHaveBeenCalledTimes(2); expect(connectSeed).not.toHaveBeenCalled();
 	expect(JSON.parse(io.out[0]!)).toEqual({ kind: "error", scope: "usage", message: "bad later root" });
 });
 
 it("dry-run has no grant or connector and returns every durable planned root", async () => {
 	const source = services(), connectSeed = vi.fn(), io = collect();
-	expect(await runCli(["seed", "a", "b", "--dry-run"], io.io, undefined, undefined, { seedServices: source, connectSeed })).toBe(0);
+	expect(await runCli(["--format", "json", "seed", "a", "b", "--dry-run"], io.io, undefined, undefined, { seedServices: source, connectSeed })).toBe(0);
 	expect(connectSeed).not.toHaveBeenCalled();
 	expect(io.out.map(line => JSON.parse(line))).toEqual([
 		...(["a", "b"].map(name => ({ kind: "seed_root", root: name, includes: 0, bytes: 1, sha256: `hash-${name}`, status: "planned" }))),
@@ -63,7 +63,7 @@ it("streams per-root messages to stderr but defers durable stdout until awaited 
 	const events = interrupts(), source = services(), io = collect();
 	const close = vi.fn(async () => { closing.resolve(); await finish.promise; });
 	const apply = vi.fn(async (toml: string) => { if (toml === tomlOf("b")) { second.resolve(); await continueApply.promise; } return { ok: true as const, digest: toml.slice(-1) }; });
-	const running = runCli(["seed", "a", "b"], io.io, undefined, undefined, { seedServices: source, connectSeed: async () => ({ applyWorldManifest: apply, readAuthoredEntityKeys, close }), invocation: { interrupts: events } });
+	const running = runCli(["--format", "json", "seed", "a", "b"], io.io, undefined, undefined, { seedServices: source, connectSeed: async () => ({ applyWorldManifest: apply, readAuthoredEntityKeys, close }), invocation: { interrupts: events } });
 	await second.promise; expect(io.err.join("\n")).toContain("Seed root a: applied"); expect(io.out).toEqual([]);
 	continueApply.resolve(); await closing.promise; expect(io.out).toEqual([]); expect(events.listeners.size).toBe(1);
 	finish.resolve(); expect(await running).toBe(0); expect(close).toHaveBeenCalledOnce(); expect(events.listeners.size).toBe(0);
@@ -89,7 +89,7 @@ it.each(["cancel", "transport"] as const)("%s after an applied root retains its 
 it.each(["body", "close"] as const)("CLI interruption during %s reports prior writes, awaits close and restores listeners", async phase => {
 	const events = interrupts(), started = deferred<void>(), finish = deferred<void>(), io = collect();
 	const close = vi.fn(async () => { if (phase === "close") { started.resolve(); await finish.promise; } });
-	const running = runCli(["seed", "a", "b"], io.io, undefined, undefined, { seedServices: services(), invocation: { interrupts: events },
+	const running = runCli(["--format", "json", "seed", "a", "b"], io.io, undefined, undefined, { seedServices: services(), invocation: { interrupts: events },
 		connectSeed: async () => ({ close, readAuthoredEntityKeys, async applyWorldManifest(toml, options) {
 			if (phase === "body" && toml === tomlOf("b")) { started.resolve(); await new Promise<void>(resolve => options.signal!.addEventListener("abort", () => resolve(), { once: true })); throw new Error("cancelled"); }
 			return { ok: true };
@@ -101,7 +101,7 @@ it.each(["body", "close"] as const)("CLI interruption during %s reports prior wr
 
 it("cancellation during acquisition closes a late target exactly once without applying", async () => {
 	const acquired = deferred<SeedTarget>(), opened = deferred<void>(), events = interrupts(), close = vi.fn(), apply = vi.fn(), io = collect();
-	const running = runCli(["seed", "a"], io.io, undefined, undefined, { seedServices: services(), invocation: { interrupts: events },
+	const running = runCli(["--format", "json", "seed", "a"], io.io, undefined, undefined, { seedServices: services(), invocation: { interrupts: events },
 		connectSeed: async (_, options) => { expect(options?.signal.aborted).toBe(false); opened.resolve(); return acquired.promise; } });
 	await opened.promise; events.fire(); acquired.resolve({ close, applyWorldManifest: apply, readAuthoredEntityKeys });
 	expect(await running).toBe(1); expect(apply).not.toHaveBeenCalled(); expect(close).toHaveBeenCalledOnce(); expect(events.listeners.size).toBe(0);
@@ -112,7 +112,7 @@ it.each([true, false])("preparation captures diagnostics without spawning and pr
 	const ports: AuthoringPreparationPorts = { available: () => true, async generate(_signal, diagnostic) {
 		diagnostic({ stream: "stdout", message: "Generated" }); diagnostic({ stream: "stderr", message: "Reviewed" }); started.resolve(); await finish.promise; return ok;
 	} };
-	const running = runCli(["authoring", "prepare"], io.io, undefined, undefined, { authoringPreparation: ports });
+	const running = runCli(["--format", "json", "authoring", "prepare"], io.io, undefined, undefined, { authoringPreparation: ports });
 	await started.promise; expect(io.err).toEqual(["Generated", "Reviewed"]); expect(io.out).toEqual([]); finish.resolve();
 	expect(await running).toBe(ok ? 0 : 1);
 	expect(io.out.map(line => JSON.parse(line))).toEqual([{ kind: "authoring_step", phase: "generate", command: ["node", "scripts/generate-authoring-corpus.ts", "--prepare"], ok }]);
@@ -122,7 +122,7 @@ it.each([true, false])("preparation captures diagnostics without spawning and pr
 
 it("skill metadata stays anchored to the installed package outside source cwd", async () => {
 	const io = collect(), host = createMemoryOperationHost({ cwd: "/outside-source" });
-	expect(await runCli(["skill", "path"], io.io, undefined, undefined, { host })).toBe(0);
+	expect(await runCli(["--format", "json", "skill", "path"], io.io, undefined, undefined, { host })).toBe(0);
 	expect(JSON.parse(io.out[0]!)).toEqual({ kind: "skill_path", path: fileURLToPath(new URL("../../skill/SKILL.md", import.meta.url)) });
 });
 
@@ -149,7 +149,7 @@ it.each(["human", "jsonl", "toon"] as const)("keeps durable partial/already-appl
 
 it.each(["apply", "close"] as const)("CLI %s failure after writes returns 1 with an explicit partial-write message", async phase => {
 	const io = collect(), close = vi.fn(async () => { if (phase === "close") throw new Error("close failed"); });
-	expect(await runCli(["seed", "a", "b"], io.io, undefined, undefined, { seedServices: services(), connectSeed: async () => ({ close, readAuthoredEntityKeys,
+	expect(await runCli(["--format", "json", "seed", "a", "b"], io.io, undefined, undefined, { seedServices: services(), connectSeed: async () => ({ close, readAuthoredEntityKeys,
 		async applyWorldManifest(toml) { if (phase === "apply" && toml === tomlOf("b")) throw new Error("transport failed"); return { ok: true }; },
 	}) })).toBe(1);
 	expect(JSON.parse(io.out[0]!)).toMatchObject({ kind: "error", scope: "infra", message: expect.stringContaining(`failed after ${phase === "apply" ? 1 : 2} of 2 roots applied`) });
@@ -164,7 +164,7 @@ it("retains write diagnostics if cancellation lands between domain cleanup and r
 		void done.then(() => queueMicrotask(() => events.fire()));
 		return done;
 	});
-	expect(await runCli(["seed", "a"], io.io, undefined, undefined, { seedServices: services(), invocation: { interrupts: events },
+	expect(await runCli(["--format", "json", "seed", "a"], io.io, undefined, undefined, { seedServices: services(), invocation: { interrupts: events },
 		connectSeed: async () => ({ close, readAuthoredEntityKeys, applyWorldManifest: async () => ({ ok: true }) }) })).toBe(1);
 	expect(JSON.parse(io.out[0]!)).toMatchObject({ message: expect.stringContaining("cancelled after 1 of 1 roots applied: a") });
 	expect(close).toHaveBeenCalledOnce(); expect(events.listeners.size).toBe(0);

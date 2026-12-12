@@ -21,7 +21,7 @@ WebAssembly in `@spellkave/validate-wasm`.
 
 The bench is exposed in two forms:
 
-1. **CLI:** `sk eval <expr> [--kind predicate|int|text] [--facts <json>] [--dice <faces...>] [--format human|jsonl]`
+1. **CLI:** `sk eval <expr> [--kind predicate|int|text] [--facts <json>] [--dice <faces...>] [--format text|json|toon]`
 2. **Author tool:** `spellkave_eval` in `@spellkave/author-tools`, callable by AI agents in authoring harnesses.
 
 Both interfaces need no SpacetimeDB node, require no selected context, and return
@@ -125,29 +125,17 @@ The `dice` parameter provides predetermined numbers for stochastic operations:
 
 ## Reading the evaluation trace
 
-When run with `--format human`, `sk eval` displays a tabular AST:
-
-```
-┌────┬───────┬────────────┬───────┬─────────────┬─────────────────────┬────────┐
-│ #  │ Depth │ Operator   │ Scope │ Value       │ Table entries / Span│ Status │
-├────┼───────┼────────────┼───────┼─────────────┼─────────────────────┼────────┤
-│ #1 │ 3     │ Roll       │ -     │ 12 (Int)    │ 1..4                │ ok     │
-├────┼───────┼────────────┼───────┼─────────────┼─────────────────────┼────────┤
-│ #2 │ 3     │ IntLiteral │ -     │ 3 (Int)     │ 7..8                │ ok     │
-├────┼───────┼────────────┼───────┼─────────────┼─────────────────────┼────────┤
-│ #3 │ 2     │ Arithmetic │ -     │ 15 (Int)    │ 1..8                │ ok     │
-├────┼───────┼────────────┼───────┼─────────────┼─────────────────────┼────────┤
-│ #4 │ 2     │ IntLiteral │ -     │ 15 (Int)    │ 12..14              │ ok     │
-├────┼───────┼────────────┼───────┼─────────────┼─────────────────────┼────────┤
-│ #5 │ 1     │ Compare    │ -     │ true (Bool) │ 0..14               │ ok     │
-└────┴───────┴────────────┴───────┴─────────────┴─────────────────────┴────────┘
-```
+`sk eval` prints the tool's own content text by default, just like MCP and Pi.
+The evaluation text contains JSON with the value, draws and trace; it is not a
+CLI-only table. For a stable CLI envelope, use `sk eval <expr> --format json`
+and read `details.trace`. Each trace entry includes `node_id`, `operator`,
+`depth`, `span`, `scope`, `value`, `error` and `table_entries`.
 
 Key trace properties:
 1. **Completion order:** Children (operands) evaluate and complete before their parents. The root node appears last.
 2. **Depth:** Indicates AST nesting level (1 = root).
 3. **Scope:** Carries subject and slot context when evaluating nested item sources (e.g. `actor.wielded_item.damage`).
-4. **Failing nodes:** If evaluation fails (e.g. a missing fact), the node that raised the failure is marked with `! #<id>` and `FAILED: <reason>`. Ancestor nodes report the propagated failure.
+4. **Failing nodes:** If evaluation fails (e.g. a missing fact), the node that raised the failure carries the `error`. Ancestor nodes report the propagated failure.
 
 The result's top-level `draws` list is the authoritative stochastic record. Trace rows deliberately do not claim individual draws: nested item-source evaluation and repeated AST-node evaluation make a node id insufficient to attribute a draw reliably. Roll-table trace rows instead show the selected `entry_id` values and which one was `kept`.
 

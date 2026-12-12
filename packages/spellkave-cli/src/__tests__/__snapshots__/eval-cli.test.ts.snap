@@ -1,51 +1,102 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 1. A roll against fixed dice 1`] = `
-"Tool result
-
-┌───────┬────────────────┐
-│ Field │ Value          │
-├───────┼────────────────┤
-│ Tool  │ spellkave_eval │
-├───────┼────────────────┤
-│ Ok    │ true           │
-└───────┴────────────────┘
-
-Details
-
-┌───────┬───────┐
-│ Field │ Value │
-├───────┼───────┤
-│ Ok    │ true  │
-└───────┴───────┘
-
-### Value
-
-true (Bool)
-
-### Draws
-
-┌────────────┬────────────┬───────┐
-│ Source id  │ Draw index │ Value │
-├────────────┼────────────┼───────┤
-│ dsl_node:1 │ 0          │ 12    │
-└────────────┴────────────┴───────┘
-
-### Trace
-
-┌────┬───────┬────────────┬───────┬─────────────┬──────────────────────┬────────┐
-│ #  │ Depth │ Operator   │ Scope │ Value       │ Table entries / Span │ Status │
-├────┼───────┼────────────┼───────┼─────────────┼──────────────────────┼────────┤
-│ #1 │ 3     │ Roll       │ -     │ 12 (Int)    │ span: 1..4           │ ok     │
-├────┼───────┼────────────┼───────┼─────────────┼──────────────────────┼────────┤
-│ #2 │ 3     │ ReadInt    │ -     │ 3 (Int)     │ span: 30..31         │ ok     │
-├────┼───────┼────────────┼───────┼─────────────┼──────────────────────┼────────┤
-│ #3 │ 2     │ Arithmetic │ -     │ 15 (Int)    │ span: 1..31          │ ok     │
-├────┼───────┼────────────┼───────┼─────────────┼──────────────────────┼────────┤
-│ #4 │ 2     │ ReadInt    │ -     │ 15 (Int)    │ span: 63..64         │ ok     │
-├────┼───────┼────────────┼───────┼─────────────┼──────────────────────┼────────┤
-│ #5 │ 1     │ Compare    │ -     │ true (Bool) │ span: 0..64          │ ok     │
-└────┴───────┴────────────┴───────┴─────────────┴──────────────────────┴────────┘
+"{
+  "ok": true,
+  "value": {
+    "type": "Bool",
+    "value": true
+  },
+  "draws": [
+    {
+      "source_id": "dsl_node:1",
+      "draw_index": 0,
+      "value": 12
+    }
+  ],
+  "trace": [
+    {
+      "node_id": 1,
+      "operator": "Roll",
+      "depth": 3,
+      "span": {
+        "start": 1,
+        "end": 4
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 12
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 2,
+      "operator": "ReadInt",
+      "depth": 3,
+      "span": {
+        "start": 30,
+        "end": 31
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 3
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 3,
+      "operator": "Arithmetic",
+      "depth": 2,
+      "span": {
+        "start": 1,
+        "end": 31
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 15
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 4,
+      "operator": "ReadInt",
+      "depth": 2,
+      "span": {
+        "start": 63,
+        "end": 64
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 15
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 5,
+      "operator": "Compare",
+      "depth": 1,
+      "span": {
+        "start": 0,
+        "end": 64
+      },
+      "scope": [],
+      "value": {
+        "type": "Bool",
+        "value": true
+      },
+      "error": null,
+      "table_entries": null
+    }
+  ]
+}
 
 Next:
   sk eval "1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')" --kind predicate --facts
@@ -55,51 +106,102 @@ Next:
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 2. False predicate is a result, not a rejection 1`] = `
-"Tool result
-
-┌───────┬────────────────┐
-│ Field │ Value          │
-├───────┼────────────────┤
-│ Tool  │ spellkave_eval │
-├───────┼────────────────┤
-│ Ok    │ true           │
-└───────┴────────────────┘
-
-Details
-
-┌───────┬───────┐
-│ Field │ Value │
-├───────┼───────┤
-│ Ok    │ true  │
-└───────┴───────┘
-
-### Value
-
-false (Bool)
-
-### Draws
-
-┌────────────┬────────────┬───────┐
-│ Source id  │ Draw index │ Value │
-├────────────┼────────────┼───────┤
-│ dsl_node:1 │ 0          │ 11    │
-└────────────┴────────────┴───────┘
-
-### Trace
-
-┌────┬───────┬────────────┬───────┬──────────────┬──────────────────────┬────────┐
-│ #  │ Depth │ Operator   │ Scope │ Value        │ Table entries / Span │ Status │
-├────┼───────┼────────────┼───────┼──────────────┼──────────────────────┼────────┤
-│ #1 │ 3     │ Roll       │ -     │ 11 (Int)     │ span: 1..4           │ ok     │
-├────┼───────┼────────────┼───────┼──────────────┼──────────────────────┼────────┤
-│ #2 │ 3     │ ReadInt    │ -     │ 3 (Int)      │ span: 30..31         │ ok     │
-├────┼───────┼────────────┼───────┼──────────────┼──────────────────────┼────────┤
-│ #3 │ 2     │ Arithmetic │ -     │ 14 (Int)     │ span: 1..31          │ ok     │
-├────┼───────┼────────────┼───────┼──────────────┼──────────────────────┼────────┤
-│ #4 │ 2     │ ReadInt    │ -     │ 15 (Int)     │ span: 63..64         │ ok     │
-├────┼───────┼────────────┼───────┼──────────────┼──────────────────────┼────────┤
-│ #5 │ 1     │ Compare    │ -     │ false (Bool) │ span: 0..64          │ ok     │
-└────┴───────┴────────────┴───────┴──────────────┴──────────────────────┴────────┘
+"{
+  "ok": true,
+  "value": {
+    "type": "Bool",
+    "value": false
+  },
+  "draws": [
+    {
+      "source_id": "dsl_node:1",
+      "draw_index": 0,
+      "value": 11
+    }
+  ],
+  "trace": [
+    {
+      "node_id": 1,
+      "operator": "Roll",
+      "depth": 3,
+      "span": {
+        "start": 1,
+        "end": 4
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 11
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 2,
+      "operator": "ReadInt",
+      "depth": 3,
+      "span": {
+        "start": 30,
+        "end": 31
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 3
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 3,
+      "operator": "Arithmetic",
+      "depth": 2,
+      "span": {
+        "start": 1,
+        "end": 31
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 14
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 4,
+      "operator": "ReadInt",
+      "depth": 2,
+      "span": {
+        "start": 63,
+        "end": 64
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 15
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 5,
+      "operator": "Compare",
+      "depth": 1,
+      "span": {
+        "start": 0,
+        "end": 64
+      },
+      "scope": [],
+      "value": {
+        "type": "Bool",
+        "value": false
+      },
+      "error": null,
+      "table_entries": null
+    }
+  ]
+}
 
 Next:
   sk eval "1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')" --kind predicate --facts
@@ -109,276 +211,327 @@ Next:
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 3. A missing fact is named 1`] = `
-"Tool result
-
-┌───────┬────────────────┐
-│ Field │ Value          │
-├───────┼────────────────┤
-│ Tool  │ spellkave_eval │
-├───────┼────────────────┤
-│ Ok    │ false          │
-└───────┴────────────────┘
-
-Details
-
-┌───────┬─────────────────────────────────────┐
-│ Field │ Value                               │
-├───────┼─────────────────────────────────────┤
-│ Ok    │ false                               │
-├───────┼─────────────────────────────────────┤
-│ Error │ missing fact: target.demo/threshold │
-└───────┴─────────────────────────────────────┘
-
-### Trace
-
-┌──────┬───────┬────────────┬───────┬──────────┬──────────────────────┬─────────────────────────────────────────────┐
-│ #    │ Depth │ Operator   │ Scope │ Value    │ Table entries / Span │ Status                                      │
-├──────┼───────┼────────────┼───────┼──────────┼──────────────────────┼─────────────────────────────────────────────┤
-│ #1   │ 3     │ Roll       │ -     │ 12 (Int) │ span: 1..4           │ ok                                          │
-├──────┼───────┼────────────┼───────┼──────────┼──────────────────────┼─────────────────────────────────────────────┤
-│ #2   │ 3     │ ReadInt    │ -     │ 3 (Int)  │ span: 30..31         │ ok                                          │
-├──────┼───────┼────────────┼───────┼──────────┼──────────────────────┼─────────────────────────────────────────────┤
-│ #3   │ 2     │ Arithmetic │ -     │ 15 (Int) │ span: 1..31          │ ok                                          │
-├──────┼───────┼────────────┼───────┼──────────┼──────────────────────┼─────────────────────────────────────────────┤
-│ ! #4 │ 2     │ ReadInt    │ -     │ -        │ span: 63..64         │ FAILED: Unknown field Target.demo/threshold │
-├──────┼───────┼────────────┼───────┼──────────┼──────────────────────┼─────────────────────────────────────────────┤
-│ ! #5 │ 1     │ Compare    │ -     │ -        │ span: 0..64          │ FAILED: Unknown field Target.demo/threshold │
-└──────┴───────┴────────────┴───────┴──────────┴──────────────────────┴─────────────────────────────────────────────┘
-
-### Rejection
-
-┌──────────┬─────────────────────────────────────┐
-│ Field    │ Value                               │
-├──────────┼─────────────────────────────────────┤
-│ Kind     │ missing_fact                        │
-├──────────┼─────────────────────────────────────┤
-│ Message  │ missing fact: target.demo/threshold │
-├──────────┼─────────────────────────────────────┤
-│ Subject  │ target                              │
-├──────────┼─────────────────────────────────────┤
-│ Field id │ demo/threshold                      │
-└──────────┴─────────────────────────────────────┘"
+"{
+  "ok": false,
+  "trace": [
+    {
+      "node_id": 1,
+      "operator": "Roll",
+      "depth": 3,
+      "span": {
+        "start": 1,
+        "end": 4
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 12
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 2,
+      "operator": "ReadInt",
+      "depth": 3,
+      "span": {
+        "start": 30,
+        "end": 31
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 3
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 3,
+      "operator": "Arithmetic",
+      "depth": 2,
+      "span": {
+        "start": 1,
+        "end": 31
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 15
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 4,
+      "operator": "ReadInt",
+      "depth": 2,
+      "span": {
+        "start": 63,
+        "end": 64
+      },
+      "scope": [],
+      "value": null,
+      "error": "Unknown field Target.demo/threshold",
+      "table_entries": null
+    },
+    {
+      "node_id": 5,
+      "operator": "Compare",
+      "depth": 1,
+      "span": {
+        "start": 0,
+        "end": 64
+      },
+      "scope": [],
+      "value": null,
+      "error": "Unknown field Target.demo/threshold",
+      "table_entries": null
+    }
+  ],
+  "error": "missing fact: target.demo/threshold",
+  "rejection": {
+    "kind": "missing_fact",
+    "message": "missing fact: target.demo/threshold",
+    "subject": "target",
+    "field_id": "demo/threshold"
+  }
+}"
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 4. An unknown pool is named 1`] = `
-"Tool result
-
-┌───────┬────────────────┐
-│ Field │ Value          │
-├───────┼────────────────┤
-│ Tool  │ spellkave_eval │
-├───────┼────────────────┤
-│ Ok    │ false          │
-└───────┴────────────────┘
-
-Details
-
-┌───────┬─────────────────────────────────────────────────┐
-│ Field │ Value                                           │
-├───────┼─────────────────────────────────────────────────┤
-│ Ok    │ false                                           │
-├───────┼─────────────────────────────────────────────────┤
-│ Error │ unknown pool 'unknown_pool' for subject 'actor' │
-└───────┴─────────────────────────────────────────────────┘
-
-### Rejection
-
-┌─────────┬─────────────────────────────────────────────────┐
-│ Field   │ Value                                           │
-├─────────┼─────────────────────────────────────────────────┤
-│ Kind    │ unknown_pool                                    │
-├─────────┼─────────────────────────────────────────────────┤
-│ Message │ unknown pool 'unknown_pool' for subject 'actor' │
-├─────────┼─────────────────────────────────────────────────┤
-│ Subject │ actor                                           │
-├─────────┼─────────────────────────────────────────────────┤
-│ Pool    │ unknown_pool                                    │
-└─────────┴─────────────────────────────────────────────────┘"
+"{
+  "ok": false,
+  "error": "unknown pool 'unknown_pool' for subject 'actor'",
+  "rejection": {
+    "kind": "unknown_pool",
+    "message": "unknown pool 'unknown_pool' for subject 'actor'",
+    "subject": "actor",
+    "pool": "unknown_pool"
+  }
+}"
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 5. Too few dice 1`] = `
-"Tool result
-
-┌───────┬────────────────┐
-│ Field │ Value          │
-├───────┼────────────────┤
-│ Tool  │ spellkave_eval │
-├───────┼────────────────┤
-│ Ok    │ false          │
-└───────┴────────────────┘
-
-Details
-
-┌───────┬─────────────────────────────┐
-│ Field │ Value                       │
-├───────┼─────────────────────────────┤
-│ Ok    │ false                       │
-├───────┼─────────────────────────────┤
-│ Error │ draw 2 found the list empty │
-└───────┴─────────────────────────────┘
-
-### Trace
-
-┌──────┬───────┬──────────┬───────┬───────┬──────────────────────┬─────────────────────────────────────────────────────┐
-│ #    │ Depth │ Operator │ Scope │ Value │ Table entries / Span │ Status                                              │
-├──────┼───────┼──────────┼───────┼───────┼──────────────────────┼─────────────────────────────────────────────────────┤
-│ ! #1 │ 1     │ Roll     │ -     │ -     │ span: 0..3           │ FAILED: Draw stream exhausted at node 1 (attempted  │
-│      │       │          │       │       │                      │ 2)                                                  │
-└──────┴───────┴──────────┴───────┴───────┴──────────────────────┴─────────────────────────────────────────────────────┘
-
-### Rejection
-
-┌─────────────┬─────────────────────────────┐
-│ Field       │ Value                       │
-├─────────────┼─────────────────────────────┤
-│ Kind        │ dice_exhausted              │
-├─────────────┼─────────────────────────────┤
-│ Message     │ draw 2 found the list empty │
-├─────────────┼─────────────────────────────┤
-│ Draw number │ 2                           │
-└─────────────┴─────────────────────────────┘"
+"{
+  "ok": false,
+  "trace": [
+    {
+      "node_id": 1,
+      "operator": "Roll",
+      "depth": 1,
+      "span": {
+        "start": 0,
+        "end": 3
+      },
+      "scope": [],
+      "value": null,
+      "error": "Draw stream exhausted at node 1 (attempted 2)",
+      "table_entries": null
+    }
+  ],
+  "error": "draw 2 found the list empty",
+  "rejection": {
+    "kind": "dice_exhausted",
+    "message": "draw 2 found the list empty",
+    "draw_number": 2
+  }
+}"
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 6. Too few dice inside an item source 1`] = `
-"Tool result
-
-┌───────┬────────────────┐
-│ Field │ Value          │
-├───────┼────────────────┤
-│ Tool  │ spellkave_eval │
-├───────┼────────────────┤
-│ Ok    │ false          │
-└───────┴────────────────┘
-
-Details
-
-┌───────┬─────────────────────────────┐
-│ Field │ Value                       │
-├───────┼─────────────────────────────┤
-│ Ok    │ false                       │
-├───────┼─────────────────────────────┤
-│ Error │ draw 3 found the list empty │
-└───────┴─────────────────────────────┘
-
-### Trace
-
-┌─────┬───────┬─────────────┬───────────────────────────┬────────────┬───────────────┬─────────────────────────────────┐
-│ #   │ Depth │ Operator    │ Scope                     │ Value      │ Table entries │ Status                          │
-│     │       │             │                           │            │ / Span        │                                 │
-├─────┼───────┼─────────────┼───────────────────────────┼────────────┼───────────────┼─────────────────────────────────┤
-│ #1  │ 2     │ Roll        │ -                         │ 3 (Int)    │ span: 1..3    │ ok                              │
-├─────┼───────┼─────────────┼───────────────────────────┼────────────┼───────────────┼─────────────────────────────────┤
-│ #2  │ 3     │ TextLiteral │ -                         │ damage     │ span: 32..40  │ ok                              │
-│     │       │             │                           │ (Text)     │               │                                 │
-├─────┼───────┼─────────────┼───────────────────────────┼────────────┼───────────────┼─────────────────────────────────┤
-│ !   │ 3     │ Roll        │ actor.wielded_item.damage │ -          │ span: 0..3    │ FAILED: Draw stream exhausted   │
-│ #1  │       │             │                           │            │               │ at node 1 (attempted 2)         │
-├─────┼───────┼─────────────┼───────────────────────────┼────────────┼───────────────┼─────────────────────────────────┤
-│ !   │ 2     │ DslSource   │ -                         │ -          │ span: 32..41  │ FAILED: Draw stream exhausted   │
-│ #3  │       │             │                           │            │               │ at node 1 (attempted 2)         │
-├─────┼───────┼─────────────┼───────────────────────────┼────────────┼───────────────┼─────────────────────────────────┤
-│ !   │ 1     │ Arithmetic  │ -                         │ -          │ span: 0..41   │ FAILED: Draw stream exhausted   │
-│ #4  │       │             │                           │            │               │ at node 1 (attempted 2)         │
-└─────┴───────┴─────────────┴───────────────────────────┴────────────┴───────────────┴─────────────────────────────────┘
-
-### Rejection
-
-┌─────────────┬─────────────────────────────┐
-│ Field       │ Value                       │
-├─────────────┼─────────────────────────────┤
-│ Kind        │ dice_exhausted              │
-├─────────────┼─────────────────────────────┤
-│ Message     │ draw 3 found the list empty │
-├─────────────┼─────────────────────────────┤
-│ Draw number │ 3                           │
-└─────────────┴─────────────────────────────┘"
+"{
+  "ok": false,
+  "trace": [
+    {
+      "node_id": 1,
+      "operator": "Roll",
+      "depth": 2,
+      "span": {
+        "start": 1,
+        "end": 3
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 3
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 2,
+      "operator": "TextLiteral",
+      "depth": 3,
+      "span": {
+        "start": 32,
+        "end": 40
+      },
+      "scope": [],
+      "value": {
+        "type": "Text",
+        "value": "damage"
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 1,
+      "operator": "Roll",
+      "depth": 3,
+      "span": {
+        "start": 0,
+        "end": 3
+      },
+      "scope": [
+        {
+          "subject": "ActorWieldedItem",
+          "slot": "damage"
+        }
+      ],
+      "value": null,
+      "error": "Draw stream exhausted at node 1 (attempted 2)",
+      "table_entries": null
+    },
+    {
+      "node_id": 3,
+      "operator": "DslSource",
+      "depth": 2,
+      "span": {
+        "start": 32,
+        "end": 41
+      },
+      "scope": [],
+      "value": null,
+      "error": "Draw stream exhausted at node 1 (attempted 2)",
+      "table_entries": null
+    },
+    {
+      "node_id": 4,
+      "operator": "Arithmetic",
+      "depth": 1,
+      "span": {
+        "start": 0,
+        "end": 41
+      },
+      "scope": [],
+      "value": null,
+      "error": "Draw stream exhausted at node 1 (attempted 2)",
+      "table_entries": null
+    }
+  ],
+  "error": "draw 3 found the list empty",
+  "rejection": {
+    "kind": "dice_exhausted",
+    "message": "draw 3 found the list empty",
+    "draw_number": 3
+  }
+}"
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 7. The bench applies the resolution limits 1`] = `
-"Tool result
-
-┌───────┬────────────────┐
-│ Field │ Value          │
-├───────┼────────────────┤
-│ Tool  │ spellkave_eval │
-├───────┼────────────────┤
-│ Ok    │ false          │
-└───────┴────────────────┘
-
-Details
-
-┌───────┬─────────────────────────────────┐
-│ Field │ Value                           │
-├───────┼─────────────────────────────────┤
-│ Ok    │ false                           │
-├───────┼─────────────────────────────────┤
-│ Error │ draw bound exceeded: budget 256 │
-└───────┴─────────────────────────────────┘
-
-### Trace
-
-┌──────┬───────┬──────────┬───────┬───────┬──────────────────────┬─────────────────────────────────────────────────────┐
-│ #    │ Depth │ Operator │ Scope │ Value │ Table entries / Span │ Status                                              │
-├──────┼───────┼──────────┼───────┼───────┼──────────────────────┼─────────────────────────────────────────────────────┤
-│ ! #1 │ 1     │ Roll     │ -     │ -     │ span: 0..5           │ FAILED: Draw limit exceeded: attempted 300 (max     │
-│      │       │          │       │       │                      │ 256)                                                │
-└──────┴───────┴──────────┴───────┴───────┴──────────────────────┴─────────────────────────────────────────────────────┘
-
-### Rejection
-
-┌─────────┬─────────────────────────────────┐
-│ Field   │ Value                           │
-├─────────┼─────────────────────────────────┤
-│ Kind    │ bound_exceeded                  │
-├─────────┼─────────────────────────────────┤
-│ Message │ draw bound exceeded: budget 256 │
-├─────────┼─────────────────────────────────┤
-│ Bound   │ draw                            │
-├─────────┼─────────────────────────────────┤
-│ Budget  │ 256                             │
-└─────────┴─────────────────────────────────┘"
+"{
+  "ok": false,
+  "trace": [
+    {
+      "node_id": 1,
+      "operator": "Roll",
+      "depth": 1,
+      "span": {
+        "start": 0,
+        "end": 5
+      },
+      "scope": [],
+      "value": null,
+      "error": "Draw limit exceeded: attempted 300 (max 256)",
+      "table_entries": null
+    }
+  ],
+  "error": "draw bound exceeded: budget 256",
+  "rejection": {
+    "kind": "bound_exceeded",
+    "message": "draw bound exceeded: budget 256",
+    "bound": "draw",
+    "budget": 256
+  }
+}"
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 8. The trace shows how a boolean expression groups 1`] = `
-"Tool result
-
-┌───────┬────────────────┐
-│ Field │ Value          │
-├───────┼────────────────┤
-│ Tool  │ spellkave_eval │
-├───────┼────────────────┤
-│ Ok    │ true           │
-└───────┴────────────────┘
-
-Details
-
-┌───────┬───────┐
-│ Field │ Value │
-├───────┼───────┤
-│ Ok    │ true  │
-└───────┴───────┘
-
-### Value
-
-false (Bool)
-
-### Draws
-
-None.
-
-### Trace
-
-┌─────┬───────┬────────────┬───────┬──────────────┬──────────────────────┬────────┐
-│ #   │ Depth │ Operator   │ Scope │ Value        │ Table entries / Span │ Status │
-├─────┼───────┼────────────┼───────┼──────────────┼──────────────────────┼────────┤
-│ #1  │ 3     │ ReadInt    │ -     │ 0 (Int)      │ span: 14..15         │ ok     │
-├─────┼───────┼────────────┼───────┼──────────────┼──────────────────────┼────────┤
-│ #2  │ 3     │ IntLiteral │ -     │ 1 (Int)      │ span: 19..20         │ ok     │
-├─────┼───────┼────────────┼───────┼──────────────┼──────────────────────┼────────┤
-│ #3  │ 2     │ Compare    │ -     │ false (Bool) │ span: 14..20         │ ok     │
-├─────┼───────┼────────────┼───────┼──────────────┼──────────────────────┼────────┤
-│ #11 │ 1     │ And        │ -     │ false (Bool) │ span: 0..68          │ ok     │
-└─────┴───────┴────────────┴───────┴──────────────┴──────────────────────┴────────┘
+"{
+  "ok": true,
+  "value": {
+    "type": "Bool",
+    "value": false
+  },
+  "draws": [],
+  "trace": [
+    {
+      "node_id": 1,
+      "operator": "ReadInt",
+      "depth": 3,
+      "span": {
+        "start": 14,
+        "end": 15
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 0
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 2,
+      "operator": "IntLiteral",
+      "depth": 3,
+      "span": {
+        "start": 19,
+        "end": 20
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 1
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 3,
+      "operator": "Compare",
+      "depth": 2,
+      "span": {
+        "start": 14,
+        "end": 20
+      },
+      "scope": [],
+      "value": {
+        "type": "Bool",
+        "value": false
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 11,
+      "operator": "And",
+      "depth": 1,
+      "span": {
+        "start": 0,
+        "end": 68
+      },
+      "scope": [],
+      "value": {
+        "type": "Bool",
+        "value": false
+      },
+      "error": null,
+      "table_entries": null
+    }
+  ]
+}
 
 Next:
   sk eval "1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')" --kind predicate --facts
@@ -388,43 +541,64 @@ Next:
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 9. A macro comes from the manifest 1`] = `
-"Tool result
-
-┌───────┬────────────────┐
-│ Field │ Value          │
-├───────┼────────────────┤
-│ Tool  │ spellkave_eval │
-├───────┼────────────────┤
-│ Ok    │ true           │
-└───────┴────────────────┘
-
-Details
-
-┌───────┬───────┐
-│ Field │ Value │
-├───────┼───────┤
-│ Ok    │ true  │
-└───────┴───────┘
-
-### Value
-
-15 (Int)
-
-### Draws
-
-None.
-
-### Trace
-
-┌────┬───────┬────────────┬───────┬──────────┬──────────────────────┬────────┐
-│ #  │ Depth │ Operator   │ Scope │ Value    │ Table entries / Span │ Status │
-├────┼───────┼────────────┼───────┼──────────┼──────────────────────┼────────┤
-│ #1 │ 2     │ IntLiteral │ -     │ 10 (Int) │ span: 0..2           │ ok     │
-├────┼───────┼────────────┼───────┼──────────┼──────────────────────┼────────┤
-│ #2 │ 2     │ IntLiteral │ -     │ 5 (Int)  │ span: 0..1           │ ok     │
-├────┼───────┼────────────┼───────┼──────────┼──────────────────────┼────────┤
-│ #3 │ 1     │ Arithmetic │ -     │ 15 (Int) │ span: 0..30          │ ok     │
-└────┴───────┴────────────┴───────┴──────────┴──────────────────────┴────────┘
+"{
+  "ok": true,
+  "value": {
+    "type": "Int",
+    "value": 15
+  },
+  "draws": [],
+  "trace": [
+    {
+      "node_id": 1,
+      "operator": "IntLiteral",
+      "depth": 2,
+      "span": {
+        "start": 0,
+        "end": 2
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 10
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 2,
+      "operator": "IntLiteral",
+      "depth": 2,
+      "span": {
+        "start": 0,
+        "end": 1
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 5
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 3,
+      "operator": "Arithmetic",
+      "depth": 1,
+      "span": {
+        "start": 0,
+        "end": 30
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 15
+      },
+      "error": null,
+      "table_entries": null
+    }
+  ]
+}
 
 Next:
   sk eval "1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')" --kind predicate --facts
@@ -434,45 +608,59 @@ Next:
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 10. A supplied roll table wins 1`] = `
-"Tool result
-
-┌───────┬────────────────┐
-│ Field │ Value          │
-├───────┼────────────────┤
-│ Tool  │ spellkave_eval │
-├───────┼────────────────┤
-│ Ok    │ true           │
-└───────┴────────────────┘
-
-Details
-
-┌───────┬───────┐
-│ Field │ Value │
-├───────┼───────┤
-│ Ok    │ true  │
-└───────┴───────┘
-
-### Value
-
-200 (Int)
-
-### Draws
-
-┌───────────────────────┬────────────┬───────┐
-│ Source id             │ Draw index │ Value │
-├───────────────────────┼────────────┼───────┤
-│ roll_table:demo/table │ 0          │ 200   │
-└───────────────────────┴────────────┴───────┘
-
-### Trace
-
-┌────┬───────┬─────────────┬───────┬───────────────────┬────────────────────────────────────────────────────┬────────┐
-│ #  │ Depth │ Operator    │ Scope │ Value             │ Table entries / Span                               │ Status │
-├────┼───────┼─────────────┼───────┼───────────────────┼────────────────────────────────────────────────────┼────────┤
-│ #1 │ 2     │ TextLiteral │ -     │ demo/table (Text) │ span: 11..23                                       │ ok     │
-├────┼───────┼─────────────┼───────┼───────────────────┼────────────────────────────────────────────────────┼────────┤
-│ #3 │ 1     │ RollTable   │ -     │ 200 (Int)         │ table: demo/table:facts_entry [kept] · span: 0..24 │ ok     │
-└────┴───────┴─────────────┴───────┴───────────────────┴────────────────────────────────────────────────────┴────────┘
+"{
+  "ok": true,
+  "value": {
+    "type": "Int",
+    "value": 200
+  },
+  "draws": [
+    {
+      "source_id": "roll_table:demo/table",
+      "draw_index": 0,
+      "value": 200
+    }
+  ],
+  "trace": [
+    {
+      "node_id": 1,
+      "operator": "TextLiteral",
+      "depth": 2,
+      "span": {
+        "start": 11,
+        "end": 23
+      },
+      "scope": [],
+      "value": {
+        "type": "Text",
+        "value": "demo/table"
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 3,
+      "operator": "RollTable",
+      "depth": 1,
+      "span": {
+        "start": 0,
+        "end": 24
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 200
+      },
+      "error": null,
+      "table_entries": [
+        {
+          "entry_id": "demo/table:facts_entry",
+          "kept": true
+        }
+      ]
+    }
+  ]
+}
 
 Next:
   sk eval "1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')" --kind predicate --facts
@@ -482,51 +670,129 @@ Next:
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 11. An equipped item source slot is evaluated 1`] = `
-"Tool result
-
-┌───────┬────────────────┐
-│ Field │ Value          │
-├───────┼────────────────┤
-│ Tool  │ spellkave_eval │
-├───────┼────────────────┤
-│ Ok    │ true           │
-└───────┴────────────────┘
-
-Details
-
-┌───────┬───────┐
-│ Field │ Value │
-├───────┼───────┤
-│ Ok    │ true  │
-└───────┴───────┘
-
-### Value
-
-10 (Int)
-
-### Draws
-
-┌────────────┬────────────┬───────┐
-│ Source id  │ Draw index │ Value │
-├────────────┼────────────┼───────┤
-│ dsl_node:1 │ 0          │ 7     │
-└────────────┴────────────┴───────┘
-
-### Trace
-
-┌────┬───────┬─────────────┬─────────────────────────────────────────┬───────────────┬──────────────────────┬────────┐
-│ #  │ Depth │ Operator    │ Scope                                   │ Value         │ Table entries / Span │ Status │
-├────┼───────┼─────────────┼─────────────────────────────────────────┼───────────────┼──────────────────────┼────────┤
-│ #1 │ 2     │ TextLiteral │ -                                       │ damage (Text) │ span: 40..48         │ ok     │
-├────┼───────┼─────────────┼─────────────────────────────────────────┼───────────────┼──────────────────────┼────────┤
-│ #1 │ 3     │ Roll        │ actor.equipped_item("main_hand").damage │ 7 (Int)       │ span: 1..3           │ ok     │
-├────┼───────┼─────────────┼─────────────────────────────────────────┼───────────────┼──────────────────────┼────────┤
-│ #2 │ 3     │ IntLiteral  │ actor.equipped_item("main_hand").damage │ 3 (Int)       │ span: 6..7           │ ok     │
-├────┼───────┼─────────────┼─────────────────────────────────────────┼───────────────┼──────────────────────┼────────┤
-│ #3 │ 2     │ Arithmetic  │ actor.equipped_item("main_hand").damage │ 10 (Int)      │ span: 0..7           │ ok     │
-├────┼───────┼─────────────┼─────────────────────────────────────────┼───────────────┼──────────────────────┼────────┤
-│ #2 │ 1     │ DslSource   │ -                                       │ 10 (Int)      │ span: 0..49          │ ok     │
-└────┴───────┴─────────────┴─────────────────────────────────────────┴───────────────┴──────────────────────┴────────┘
+"{
+  "ok": true,
+  "value": {
+    "type": "Int",
+    "value": 10
+  },
+  "draws": [
+    {
+      "source_id": "dsl_node:1",
+      "draw_index": 0,
+      "value": 7
+    }
+  ],
+  "trace": [
+    {
+      "node_id": 1,
+      "operator": "TextLiteral",
+      "depth": 2,
+      "span": {
+        "start": 40,
+        "end": 48
+      },
+      "scope": [],
+      "value": {
+        "type": "Text",
+        "value": "damage"
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 1,
+      "operator": "Roll",
+      "depth": 3,
+      "span": {
+        "start": 1,
+        "end": 3
+      },
+      "scope": [
+        {
+          "subject": {
+            "ActorEquippedItem": {
+              "slot_id": "main_hand"
+            }
+          },
+          "slot": "damage"
+        }
+      ],
+      "value": {
+        "type": "Int",
+        "value": 7
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 2,
+      "operator": "IntLiteral",
+      "depth": 3,
+      "span": {
+        "start": 6,
+        "end": 7
+      },
+      "scope": [
+        {
+          "subject": {
+            "ActorEquippedItem": {
+              "slot_id": "main_hand"
+            }
+          },
+          "slot": "damage"
+        }
+      ],
+      "value": {
+        "type": "Int",
+        "value": 3
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 3,
+      "operator": "Arithmetic",
+      "depth": 2,
+      "span": {
+        "start": 0,
+        "end": 7
+      },
+      "scope": [
+        {
+          "subject": {
+            "ActorEquippedItem": {
+              "slot_id": "main_hand"
+            }
+          },
+          "slot": "damage"
+        }
+      ],
+      "value": {
+        "type": "Int",
+        "value": 10
+      },
+      "error": null,
+      "table_entries": null
+    },
+    {
+      "node_id": 2,
+      "operator": "DslSource",
+      "depth": 1,
+      "span": {
+        "start": 0,
+        "end": 49
+      },
+      "scope": [],
+      "value": {
+        "type": "Int",
+        "value": 10
+      },
+      "error": null,
+      "table_entries": null
+    }
+  ]
+}
 
 Next:
   sk eval "1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')" --kind predicate --facts

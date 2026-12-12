@@ -93,7 +93,7 @@ describe("sk <player tool>", () => {
 		delete process.env.SPELLKAVE_URL;
 		const io = collect();
 
-		const code = await runCli(["--actor", "hero-1", "scene"], io.io);
+		const code = await runCli(["--format", "json", "--actor", "hero-1", "scene"], io.io);
 
 		expect(code).toBe(EXIT_USAGE);
 		const payload = parseOnly(io.out);
@@ -104,7 +104,7 @@ describe("sk <player tool>", () => {
 	it("fails loudly naming --actor/SPELLKAVE_ACTOR when neither is set", async () => {
 		const io = collect();
 
-		const code = await runCli(["scene"], io.io);
+		const code = await runCli(["--format", "json", "scene"], io.io);
 
 		expect(code).toBe(EXIT_USAGE);
 		const payload = parseOnly(io.out);
@@ -150,7 +150,7 @@ describe("sk <player tool>", () => {
 			try {
 				for (const token of ["credential-before", "credential-after"]) {
 					process.env.SPELLKAVE_CONNECT_TOKEN = token;
-					expect(await runCli(["--actor", "hero-1", "scene"], collect().io,
+					expect(await runCli(["--format", "json", "--actor", "hero-1", "scene"], collect().io,
 						unreachableConnectLive, ensureDaemonFn)).toBe(EXIT_OK);
 					now += 3_600_000;
 				}
@@ -177,7 +177,7 @@ describe("sk <player tool>", () => {
 			};
 
 			const code = await runCli(
-				["--actor", "hero-1", "scene"],
+				["--format", "json", "--actor", "hero-1", "scene"],
 				collect().io,
 				unreachableConnectLive,
 				ensureDaemonFn,
@@ -214,7 +214,7 @@ describe("sk <player tool>", () => {
 			const io = collect();
 
 			const code = await runCli(
-				["--actor", "hero-1", "scene", "--kind", "exit"],
+				["--format", "json", "--actor", "hero-1", "scene", "--kind", "exit"],
 				io.io,
 				unreachableConnectLive,
 				ensureDaemonFn,
@@ -250,7 +250,7 @@ describe("sk <player tool>", () => {
 			const io = collect();
 
 			const code = await runCli(
-				["--actor", "hero-1", "scene"],
+				["--format", "json", "--actor", "hero-1", "scene"],
 				io.io,
 				unreachableConnectLive,
 				ensureDaemonFn,
@@ -274,7 +274,7 @@ describe("sk <player tool>", () => {
 			const io = collect();
 
 			const code = await runCli(
-				["--actor", "hero-1", "scene"],
+				["--format", "json", "--actor", "hero-1", "scene"],
 				io.io,
 				unreachableConnectLive,
 				ensureDaemonFn,
@@ -296,7 +296,7 @@ describe("sk <player tool>", () => {
 
 			// `--limit` is schema-typed `number`; this is not a valid number.
 			const code = await runCli(
-				["--actor", "hero-1", "scene", "--limit", "not-a-number"],
+				["--format", "json", "--actor", "hero-1", "scene", "--limit", "not-a-number"],
 				io.io,
 				unreachableConnectLive,
 				ensureDaemonFn,
@@ -336,7 +336,7 @@ describe("sk <player tool>", () => {
 			const io = collect();
 
 			const code = await runCli(
-				["--actor", "hero-1", "scene"],
+				["--format", "json", "--actor", "hero-1", "scene"],
 				io.io,
 				unreachableConnectLive,
 				ensureDaemonFn,
@@ -392,7 +392,7 @@ describe("sk <player tool>", () => {
 			const io = collect();
 
 			const code = await runCli(
-				["--actor", "hero-1", "scene"],
+				["--format", "json", "--actor", "hero-1", "scene"],
 				io.io,
 				unreachableConnectLive,
 				ensureDaemonFn,
@@ -431,7 +431,7 @@ describe("sk <player tool>", () => {
 			const io = collect();
 
 			const code = await runCli(
-				["--actor", "hero-1", "events", "--drain"],
+				["--format", "json", "--actor", "hero-1", "events", "--drain"],
 				io.io,
 				unreachableConnectLive,
 				ensureDaemonFn,
@@ -450,7 +450,7 @@ describe("sk <player tool>", () => {
 		it("sk events without --drain is a usage error", async () => {
 			const io = collect();
 			const code = await runCli(
-				["--actor", "hero-1", "events"],
+				["--format", "json", "--actor", "hero-1", "events"],
 				io.io,
 				unreachableConnectLive,
 				async () => {

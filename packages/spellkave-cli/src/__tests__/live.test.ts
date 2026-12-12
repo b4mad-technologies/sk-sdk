@@ -61,7 +61,7 @@ describe("sk --live", () => {
 		};
 
 		const code = await runCli(
-			["--live", "--target", "world-fixtures/core", "list"],
+			["--format", "json", "--live", "--target", "world-fixtures/core", "list"],
 			io.io,
 			connectLive,
 		);
@@ -76,7 +76,7 @@ describe("sk --live", () => {
 
 	it("marks the connected tool available under --live with no --target wired", async () => {
 		const io = collect();
-		const code = await runCli(["--live", "list"], io.io, async () => ({
+		const code = await runCli(["--format", "json", "--live", "list"], io.io, async () => ({
 			target: fakeTarget(async () => ({ ok: true })),
 			readsAsPublisher: true,
 			connectedIdentity: "publisher",
@@ -93,7 +93,7 @@ describe("sk --live", () => {
 		const io = collect();
 		// No injected connectLive here — exercises `defaultConnectLive` itself,
 		// with SPELLKAVE_URL deliberately unset (see beforeEach).
-		const code = await runCli(["--live", "apply_manifest_delta", "--toml", "irrelevant"], io.io);
+		const code = await runCli(["--format", "json", "--live", "apply_manifest_delta", "--toml", "irrelevant"], io.io);
 
 		expect(code).toBe(EXIT_USAGE);
 		const payload = parseOnly(io.out);
@@ -125,7 +125,7 @@ describe("sk --live", () => {
 		});
 
 		const code = await runCli(
-			["--live", "apply_manifest_delta", "--toml", 'schema_version = "1.0.0"\n'],
+			["--format", "json", "--live", "apply_manifest_delta", "--toml", 'schema_version = "1.0.0"\n'],
 			io.io,
 			connectLive,
 		);
@@ -151,7 +151,7 @@ describe("sk --live", () => {
 		});
 
 		const code = await runCli(
-			["--live", "apply_manifest_delta", "--toml", "bogus"],
+			["--format", "json", "--live", "apply_manifest_delta", "--toml", "bogus"],
 			io.io,
 			connectLive,
 		);
@@ -178,7 +178,7 @@ describe("sk --live", () => {
 		});
 
 		const code = await runCli(
-			["--live", "apply_manifest_delta", "--toml", "bogus"],
+			["--format", "json", "--live", "apply_manifest_delta", "--toml", "bogus"],
 			io.io,
 			connectLive,
 		);
@@ -203,7 +203,7 @@ describe("sk --live", () => {
 		};
 
 		const code = await runCli(
-			["--live", "apply_manifest_delta", "--toml", "bogus"],
+			["--format", "json", "--live", "apply_manifest_delta", "--toml", "bogus"],
 			io.io,
 			connectLive,
 		);
@@ -301,7 +301,7 @@ describe("sk --live --profile", () => {
 		};
 
 		const code = await runCli(
-			["--live", "--profile", "kira", "apply_manifest_delta", "--toml", "irrelevant"],
+			["--format", "json", "--live", "--profile", "kira", "apply_manifest_delta", "--toml", "irrelevant"],
 			io.io,
 			connectLive,
 		);
@@ -334,7 +334,7 @@ describe("sk --live --profile", () => {
 		};
 
 		const code = await runCli(
-			["--live", "--profile", "kira", "apply_manifest_delta", "--toml", "irrelevant"],
+			["--format", "json", "--live", "--profile", "kira", "apply_manifest_delta", "--toml", "irrelevant"],
 			io.io,
 			connectLive,
 		);
@@ -364,7 +364,7 @@ describe("sk --live --profile", () => {
 		};
 
 		const code = await runCli(
-			["--live", "apply_manifest_delta", "--toml", "irrelevant"],
+			["--format", "json", "--live", "apply_manifest_delta", "--toml", "irrelevant"],
 			io.io,
 			connectLive,
 		);
@@ -383,7 +383,7 @@ describe("sk --live --profile", () => {
 		};
 
 		const code = await runCli(
-			["--live", "--profile", "ghost", "apply_manifest_delta", "--toml", "irrelevant"],
+			["--format", "json", "--live", "--profile", "ghost", "apply_manifest_delta", "--toml", "irrelevant"],
 			io.io,
 			connectLive,
 		);
@@ -410,7 +410,7 @@ describe("sk --live --profile", () => {
 		});
 
 		const code = await runCli(
-			["--live", "--profile", "kira", "apply_manifest_delta", "--toml", "irrelevant"],
+			["--format", "json", "--live", "--profile", "kira", "apply_manifest_delta", "--toml", "irrelevant"],
 			io.io,
 			connectLive,
 		);
@@ -457,7 +457,7 @@ describe("sk --live apply_manifest_delta journal", () => {
 	it("journals an accepted explicit --toml delta with the resolved binding", async () => {
 		const io = collect();
 		const code = await runCli(
-			["--live", "apply_manifest_delta", "--toml", 'schema_version = "1.0.0"\n'],
+			["--format", "json", "--live", "apply_manifest_delta", "--toml", 'schema_version = "1.0.0"\n'],
 			io.io,
 			async () => ({
 				target: fakeTarget(async () => ({ ok: true })),
@@ -486,7 +486,7 @@ describe("sk --live apply_manifest_delta journal", () => {
 	it("journals an in-world rejection with its detail", async () => {
 		const io = collect();
 		const code = await runCli(
-			["--live", "apply_manifest_delta", "--toml", "bogus"],
+			["--format", "json", "--live", "apply_manifest_delta", "--toml", "bogus"],
 			io.io,
 			async () => ({
 				target: fakeTarget(async () => ({ ok: false, detail: "MF-VAL-001: refused" })),
@@ -515,7 +515,7 @@ describe("sk --live apply_manifest_delta journal", () => {
 		process.env.SPELLKAVE_LIVE_DELTA_JOURNAL = "0";
 		const io = collect();
 		const code = await runCli(
-			["--live", "apply_manifest_delta", "--toml", 'schema_version = "1.0.0"\n'],
+			["--format", "json", "--live", "apply_manifest_delta", "--toml", 'schema_version = "1.0.0"\n'],
 			io.io,
 			async () => ({
 				target: fakeTarget(async () => ({ ok: true })),

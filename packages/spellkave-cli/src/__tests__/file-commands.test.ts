@@ -69,7 +69,7 @@ describe("file commands vs the registry", () => {
 describe("sk skill", () => {
 	it("path prints the packaged SKILL.md's absolute, on-disk path", async () => {
 		const io = collect();
-		const code = await runCli(["skill", "path"], io.io);
+		const code = await runCli(["--format", "json", "skill", "path"], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		const result = only(io.out) as { kind: string; path: string };
@@ -80,7 +80,7 @@ describe("sk skill", () => {
 
 	it("without a subcommand, is a usage error naming the subcommand", async () => {
 		const io = collect();
-		const code = await runCli(["skill"], io.io);
+		const code = await runCli(["--format", "json", "skill"], io.io);
 
 		expect(code).toBe(EXIT_USAGE);
 		const result = only(io.out) as { kind: string; scope: string; message: string };
@@ -93,7 +93,7 @@ describe("sk skill", () => {
 describe("sk validate", () => {
 	it("defaults to the configured author target and its include closure", async () => {
 		const io = collect();
-		const code = await runCli(["validate"], io.io);
+		const code = await runCli(["--format", "json", "validate"], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		expect(only(io.out)).toMatchObject({ path: CORE, bundle: true, valid: true });
@@ -101,7 +101,7 @@ describe("sk validate", () => {
 
 	it("validates a real bundle through its include closure", async () => {
 		const io = collect();
-		const code = await runCli(["validate", CORE, "--bundle"], io.io);
+		const code = await runCli(["--format", "json", "validate", CORE, "--bundle"], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		const result = only(io.out) as { kind: string; valid: boolean; includedFiles: string[] };
@@ -113,7 +113,7 @@ describe("sk validate", () => {
 
 	it("resolves a depends_on bundle passed with --dep", async () => {
 		const io = collect();
-		const code = await runCli(["validate", DEPENDENT, "--bundle", "--dep", CORE], io.io);
+		const code = await runCli(["--format", "json", "validate", DEPENDENT, "--bundle", "--dep", CORE], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		const result = only(io.out) as { valid: boolean; depManifests: string[] };
@@ -123,7 +123,7 @@ describe("sk validate", () => {
 
 	it("without --bundle, sees only the root file", async () => {
 		const io = collect();
-		await runCli(["validate", CORE], io.io);
+		await runCli(["--format", "json", "validate", CORE], io.io);
 		const result = only(io.out) as { bundle: boolean; includedFiles: string[] };
 		expect(result.bundle).toBe(false);
 		expect(result.includedFiles).toEqual([]);
@@ -133,7 +133,7 @@ describe("sk validate", () => {
 		const invalid = join(out, "missing-schema-directive.toml");
 		writeFileSync(invalid, 'schema_version = "1.0.0"\n', "utf8");
 		const io = collect();
-		const code = await runCli(["validate", invalid], io.io);
+		const code = await runCli(["--format", "json", "validate", invalid], io.io);
 
 		expect(code).toBe(EXIT_IN_WORLD);
 		const result = only(io.out) as { valid: boolean; diagnostics: { severity: string }[] };
@@ -168,7 +168,7 @@ path = "base/rogue.toml"
 		writeFileSync(join(out, "base/rogue.toml"), 'applyset = "rogue"\n', "utf8");
 
 		const io = collect();
-		const code = await runCli(["validate", manifestPath, "--bundle"], io.io);
+		const code = await runCli(["--format", "json", "validate", manifestPath, "--bundle"], io.io);
 
 		expect(code).toBe(EXIT_IN_WORLD);
 		const result = only(io.out) as {
@@ -223,7 +223,7 @@ path = "rows.toml"
 		writeFileSync(join(out, "rows.toml"), "");
 		const clean = collect();
 		expect(
-			await runCli(["lint", manifestPath, "--bundle", "--dep", srd, "--strict"], clean.io),
+			await runCli(["--format", "json", "lint", manifestPath, "--bundle", "--dep", srd, "--strict"], clean.io),
 			clean.err.join("\n") + clean.out.join("\n"),
 		).toBe(EXIT_OK);
 		const result = only(clean.out) as { clean: boolean; findings: { bundleId: string }[] };
@@ -244,7 +244,7 @@ required_capability = "missing"
 		);
 		const dirty = collect();
 		expect(
-			await runCli(["lint", manifestPath, "--bundle", "--dep", srd, "--strict"], dirty.io),
+			await runCli(["--format", "json", "lint", manifestPath, "--bundle", "--dep", srd, "--strict"], dirty.io),
 		).toBe(EXIT_LINT);
 		expect(only(dirty.out)).toMatchObject({
 			clean: false,
@@ -260,7 +260,7 @@ required_capability = "missing"
 
 	it("defaults to the configured author target and its include closure", async () => {
 		const io = collect();
-		const code = await runCli(["lint"], io.io);
+		const code = await runCli(["--format", "json", "lint"], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		expect(only(io.out)).toMatchObject({ path: CORE, bundle: true });
@@ -284,8 +284,8 @@ required_capability = "missing"
 `);
 		const advisory = collect();
 		const strict = collect();
-		const advisoryCode = await runCli(["lint", path, "--bundle"], advisory.io);
-		const strictCode = await runCli(["lint", path, "--bundle", "--strict"], strict.io);
+		const advisoryCode = await runCli(["--format", "json", "lint", path, "--bundle"], advisory.io);
+		const strictCode = await runCli(["--format", "json", "lint", path, "--bundle", "--strict"], strict.io);
 
 		expect(advisoryCode).toBe(EXIT_OK);
 		expect(strictCode).toBe(EXIT_LINT);
@@ -315,7 +315,7 @@ describe("sk inspect", () => {
 
 	it("lists one exact row kind through the inspect surface", async () => {
 		const io = collect();
-		const code = await runCli(["inspect", "--kind", "roll_tables"], io.io);
+		const code = await runCli(["--format", "json", "inspect", "--kind", "roll_tables"], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		const result = only(io.out) as {
@@ -333,7 +333,7 @@ describe("sk inspect", () => {
 
 	it("drills from a row kind into one row and its references", async () => {
 		const io = collect();
-		const code = await runCli(["inspect", "--kind", "roll_tables", "--id", "demo/severity"], io.io);
+		const code = await runCli(["--format", "json", "inspect", "--kind", "roll_tables", "--id", "demo/severity"], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		expect(only(io.out)).toMatchObject({
@@ -361,7 +361,7 @@ describe("sk inspect", () => {
 
 	it("does not imply that a query can inspect an arbitrary manifest path", async () => {
 		const io = collect();
-		const code = await runCli(["inspect", CORE, "--kind", "roll_tables"], io.io);
+		const code = await runCli(["--format", "json", "inspect", CORE, "--kind", "roll_tables"], io.io);
 
 		expect(code).toBe(EXIT_USAGE);
 		expect(String(only(io.out).message)).toContain(
@@ -371,7 +371,7 @@ describe("sk inspect", () => {
 
 	it("defaults to the configured author target", async () => {
 		const io = collect();
-		const code = await runCli(["inspect"], io.io);
+		const code = await runCli(["--format", "json", "inspect"], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		const result = only(io.out) as {
@@ -388,7 +388,7 @@ describe("sk inspect", () => {
 
 	it("explains how to configure a target when neither target nor path exists", async () => {
 		const io = collect();
-		const code = await runCli(["--no-target", "inspect"], io.io);
+		const code = await runCli(["--format", "json", "--no-target", "inspect"], io.io);
 
 		expect(code).toBe(EXIT_USAGE);
 		const result = only(io.out) as { message: string };
@@ -398,7 +398,7 @@ describe("sk inspect", () => {
 
 	it("summarizes bundle ids and row-kind counts across the include closure", async () => {
 		const io = collect();
-		const code = await runCli(["inspect", CORE, "--bundle"], io.io);
+		const code = await runCli(["--format", "json", "inspect", CORE, "--bundle"], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		const result = only(io.out) as {
@@ -424,7 +424,7 @@ describe("sk map-inspect / map-render", () => {
 		);
 		const json = collect();
 		expect(
-			await runCli(["map-inspect", indoor, "--bundle", "--dep", CORE, "--images", "off"], json.io),
+			await runCli(["--format", "json", "map-inspect", indoor, "--bundle", "--dep", CORE, "--images", "off"], json.io),
 		).toBe(EXIT_OK);
 		expect(only(json.out)).toMatchObject({
 			graphs: 0,
@@ -447,7 +447,7 @@ describe("sk map-inspect / map-render", () => {
 		const selected = collect();
 		expect(
 			await runCli(
-				[
+				["--format", "json",
 					"map-inspect",
 					indoor,
 					"--bundle",
@@ -466,7 +466,7 @@ describe("sk map-inspect / map-render", () => {
 
 	it("defaults map inspection to the configured author target", async () => {
 		const io = collect();
-		const code = await runCli(["map-inspect"], io.io);
+		const code = await runCli(["--format", "json", "map-inspect"], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		const result = only(io.out) as { path: string; bundle: boolean };
@@ -479,7 +479,7 @@ describe("sk map-inspect / map-render", () => {
 		// value, not as a bare path — otherwise `sk map-inspect --graph region`
 		// fails with "requires a manifest path" despite a configured target.
 		const io = collect();
-		const code = await runCli(["map-inspect", "--graph", "hub"], io.io);
+		const code = await runCli(["--format", "json", "map-inspect", "--graph", "hub"], io.io);
 		expect(code).toBe(EXIT_OK);
 		const result = only(io.out) as { path: string; bundle: boolean; graph: string };
 		expect(result.bundle).toBe(true);
@@ -489,7 +489,7 @@ describe("sk map-inspect / map-render", () => {
 
 	it("reports a place-graph's shape and its unreachable nodes", async () => {
 		const io = collect();
-		const code = await runCli(["map-inspect", MAPPED, "--bundle", "--dep", CORE], io.io);
+		const code = await runCli(["--format", "json", "map-inspect", MAPPED, "--bundle", "--dep", CORE], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		const result = only(io.out) as {
@@ -524,7 +524,7 @@ describe("sk map-inspect / map-render", () => {
 		const target = join(out, "map.svg");
 		const io = collect();
 		const code = await runCli(
-			["map-render", MAPPED, "--bundle", "--dep", CORE, "--out", target],
+			["--format", "json", "map-render", MAPPED, "--bundle", "--dep", CORE, "--out", target],
 			io.io,
 		);
 
@@ -537,12 +537,12 @@ describe("sk map-inspect / map-render", () => {
 		expect(svg.split("<circle").length - 1).toBeGreaterThanOrEqual(result.places);
 	});
 
-	it("wraps the same SVG in a page for --format html", async () => {
+	it.each(["--file-format", "--format"])("wraps the same SVG in a page for %s html", async fileFlag => {
 		const svgPath = join(out, "map.svg");
 		const htmlPath = join(out, "map.html");
-		await runCli(["map-render", MAPPED, "--bundle", "--dep", CORE, "--out", svgPath], collect().io);
+		await runCli(["--format", "json", "map-render", MAPPED, "--bundle", "--dep", CORE, "--out", svgPath], collect().io);
 		await runCli(
-			["map-render", MAPPED, "--bundle", "--dep", CORE, "--out", htmlPath, "--format", "html"],
+			["--format", "json", "map-render", MAPPED, "--bundle", "--dep", CORE, "--out", htmlPath, fileFlag, "html"],
 			collect().io,
 		);
 
@@ -557,9 +557,9 @@ describe("sk map-inspect / map-render", () => {
 		const one = join(out, "one.svg");
 		const allIo = collect();
 		const oneIo = collect();
-		await runCli(["map-render", MAPPED, "--bundle", "--dep", CORE, "--out", all], allIo.io);
+		await runCli(["--format", "json", "map-render", MAPPED, "--bundle", "--dep", CORE, "--out", all], allIo.io);
 		await runCli(
-			["map-render", MAPPED, "--bundle", "--dep", CORE, "--out", one, "--graph", "hub"],
+			["--format", "json", "map-render", MAPPED, "--bundle", "--dep", CORE, "--out", one, "--graph", "hub"],
 			oneIo.io,
 		);
 
@@ -570,7 +570,7 @@ describe("sk map-inspect / map-render", () => {
 	it("rejects an unknown render format instead of writing a broken file", async () => {
 		const io = collect();
 		const code = await runCli(
-			["map-render", CORE, "--out", join(out, "x"), "--format", "pdf"],
+			["--format", "json", "map-render", CORE, "--out", join(out, "x"), "--file-format", "pdf"],
 			io.io,
 		);
 		expect(code).toBe(EXIT_USAGE);
@@ -593,7 +593,7 @@ describe("sk map-inspect / map-render", () => {
 describe("file command argument errors", () => {
 	it("explains both remedies when no manifest path or configured target exists", async () => {
 		const io = collect();
-		expect(await runCli(["--no-target", "validate"], io.io)).toBe(EXIT_USAGE);
+		expect(await runCli(["--format", "json", "--no-target", "validate"], io.io)).toBe(EXIT_USAGE);
 		const message = String(only(io.out).message);
 		expect(message).toContain("pass <manifest.toml>");
 		expect(message).toContain("sk config set --project author.target");
@@ -601,12 +601,12 @@ describe("file command argument errors", () => {
 
 	it("rejects an unknown flag rather than ignoring it", async () => {
 		const io = collect();
-		expect(await runCli(["validate", CORE, "--nope"], io.io)).toBe(EXIT_USAGE);
+		expect(await runCli(["--format", "json", "validate", CORE, "--nope"], io.io)).toBe(EXIT_USAGE);
 	});
 
 	it("rejects a second path", async () => {
 		const io = collect();
-		expect(await runCli(["validate", CORE, CORE], io.io)).toBe(EXIT_USAGE);
+		expect(await runCli(["--format", "json", "validate", CORE, CORE], io.io)).toBe(EXIT_USAGE);
 	});
 
 	// `--dep` only means anything in a merged document, so accepting it while
@@ -614,7 +614,7 @@ describe("file command argument errors", () => {
 	// never looked at the dependency.
 	it("implies --bundle when a --dep is given", async () => {
 		const io = collect();
-		await runCli(["validate", DEPENDENT, "--dep", CORE], io.io);
+		await runCli(["--format", "json", "validate", DEPENDENT, "--dep", CORE], io.io);
 		expect((only(io.out) as { bundle: boolean }).bundle).toBe(true);
 	});
 });
@@ -624,7 +624,7 @@ describe("sk patch / sk render", () => {
 		const target = join(out, "patched.toml");
 		const io = collect();
 		const code = await runCli(
-			[
+			["--format", "json",
 				"patch",
 				CORE,
 				"--op",
@@ -649,7 +649,7 @@ describe("sk patch / sk render", () => {
 		const target = join(out, "never-written.toml");
 		const io = collect();
 		const code = await runCli(
-			[
+			["--format", "json",
 				"patch",
 				CORE,
 				"--op",
@@ -681,7 +681,7 @@ describe("sk patch / sk render", () => {
 			["patch", CORE, "--op", "add-entity", "--json", "{}"],
 		]) {
 			const io = collect();
-			expect(await runCli(argv, io.io)).toBe(EXIT_USAGE);
+			expect(await runCli(["--format", "json", ...argv], io.io)).toBe(EXIT_USAGE);
 		}
 	});
 
@@ -698,7 +698,7 @@ describe("sk patch / sk render", () => {
 
 		const io = collect();
 		const code = await runCli(
-			["render", "--input", jsonPath, "--output", tomlPath, "--no-validate"],
+			["--format", "json", "render", "--input", jsonPath, "--output", tomlPath, "--no-validate"],
 			io.io,
 		);
 
@@ -710,7 +710,7 @@ describe("sk patch / sk render", () => {
 	it("rejects a non-object patch payload", async () => {
 		const io = collect();
 		const code = await runCli(
-			["patch", CORE, "--op", "add-entity", "--json", "[1,2]", "--output", join(out, "x")],
+			["--format", "json", "patch", CORE, "--op", "add-entity", "--json", "[1,2]", "--output", join(out, "x")],
 			io.io,
 		);
 		expect(code).toBe(EXIT_USAGE);

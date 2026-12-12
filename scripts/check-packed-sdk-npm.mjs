@@ -328,7 +328,7 @@ async function checkInstalledPrograms(fixture, { allPackagesInstall, installLabe
 	if (!(help.stdout + help.stderr).includes("sk [global options]")) throw new Error("Installed sk --help did not print CLI usage");
 	const installedCli = JSON.parse(readFileSync(join(consumer, "node_modules/@spellkave/cli/package.json"), "utf8"));
 	if (target.mode === "packed") {
-		const versions = JSON.parse(execFileSync(bin, ["--version"], options));
+		const versions = JSON.parse(execFileSync(bin, ["--format", "json", "--version"], options));
 		assert.equal(versions.cli.version, installedCli.version);
 		assert.equal(versions.cli.commit, installedCli.gitHead);
 		const client = JSON.parse(readFileSync(join(consumer, "node_modules/@spellkave/world-client/package.json"), "utf8"));

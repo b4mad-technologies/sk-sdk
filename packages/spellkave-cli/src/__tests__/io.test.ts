@@ -109,7 +109,7 @@ describe("createProcessIo", () => {
 describe("runCli survives a broken output pipe", () => {
 	it("returns the completed work's own exit code instead of throwing when stdout is EPIPE", async () => {
 		const io = createProcessIo(throwingStream("EPIPE"), throwingStream("EPIPE"));
-		const code = await runCli(["list"], io);
+		const code = await runCli(["--format", "json", "list"], io);
 		expect(code).toBe(EXIT_OK);
 	});
 
@@ -121,7 +121,7 @@ describe("runCli survives a broken output pipe", () => {
 
 	it("still returns EXIT_USAGE for a genuine usage error even when stdout cannot receive it", async () => {
 		const io = createProcessIo(throwingStream("EPIPE"), throwingStream("EPIPE"));
-		const code = await runCli(["definitely_not_a_tool"], io);
+		const code = await runCli(["--format", "json", "definitely_not_a_tool"], io);
 		expect(code).toBe(EXIT_USAGE);
 	});
 });
@@ -170,7 +170,7 @@ describe("sk --live keeps stdout pure JSONL", () => {
 		};
 
 		const code = await runCli(
-			["--live", "apply_manifest_delta", "--toml", 'schema_version = "1.0.0"\n'],
+			["--format", "json", "--live", "apply_manifest_delta", "--toml", 'schema_version = "1.0.0"\n'],
 			io.io,
 			connectLive,
 		);
@@ -188,14 +188,14 @@ describe("sk --live keeps stdout pure JSONL", () => {
 	it("restores console.log once the call completes, so it does not leak into unrelated code", async () => {
 		const original = console.log;
 		const io = collect();
-		await runCli(["list"], io.io);
+		await runCli(["--format", "json", "list"], io.io);
 		expect(console.log).toBe(original);
 	});
 
 	it("restores console.log even when the invocation throws", async () => {
 		const original = console.log;
 		const io = collect();
-		await runCli(["--live", "--target", "irrelevant", "list"], io.io);
+		await runCli(["--format", "json", "--live", "--target", "irrelevant", "list"], io.io);
 		expect(console.log).toBe(original);
 	});
 });

@@ -18,9 +18,9 @@ import {
 import { collect } from "./helpers.ts";
 
 describe("output selection", () => {
-	it("uses human output only for a TTY in auto mode", () => {
+	it("uses text output on terminals and pipes", () => {
 		expect(resolveOutputFormat("auto", true)).toBe("human");
-		expect(resolveOutputFormat("auto", false)).toBe("jsonl");
+		expect(resolveOutputFormat("auto", false)).toBe("human");
 		expect(resolveOutputFormat("human", false)).toBe("human");
 		expect(resolveOutputFormat("jsonl", true)).toBe("jsonl");
 	});
@@ -361,28 +361,28 @@ describe("toon output", () => {
 		expect(collected.out).toEqual(["kind: tool_result", "details:", "  ok: true"]);
 	});
 
-	it("is chosen only by --format toon, or by a command's preferred format while auto", () => {
+	it("is chosen only by --format toon", () => {
 		expect(resolveOutputFormat("toon", false)).toBe("toon");
 		expect(resolveOutputFormat("toon", true)).toBe("toon");
 		for (const tty of [true, false]) {
-			expect(resolveOutputFormat("auto", tty, "toon")).toBe("toon");
+			expect(resolveOutputFormat("auto", tty)).toBe("human");
 			// An explicit choice always wins over the command's preference.
-			expect(resolveOutputFormat("jsonl", tty, "toon")).toBe("jsonl");
-			expect(resolveOutputFormat("json", tty, "toon")).toBe("jsonl");
-			expect(resolveOutputFormat("human", tty, "toon")).toBe("human");
+			expect(resolveOutputFormat("jsonl", tty)).toBe("jsonl");
+			expect(resolveOutputFormat("json", tty)).toBe("jsonl");
+			expect(resolveOutputFormat("human", tty)).toBe("human");
 		}
 		// No preference: today's defaults, untouched.
 		expect(resolveOutputFormat("auto", true)).toBe("human");
-		expect(resolveOutputFormat("auto", false)).toBe("jsonl");
+		expect(resolveOutputFormat("auto", false)).toBe("human");
 	});
 
-	it("keeps JSONL and human output byte-identical when a command prefers toon", () => {
+	it("keeps explicit JSONL and human output stable", () => {
 		const record = { kind: "tool_result", ok: true, items: [{ id: "a" }, { id: "b" }] };
 		for (const format of ["jsonl", "human"] as const) {
 			const plain = collect({ stdoutIsTTY: true });
 			const preferring = collect({ stdoutIsTTY: true });
 			createRecordIo(plain.io, format).record(record);
-			createRecordIo(preferring.io, format, "toon").record(record);
+			createRecordIo(preferring.io, format).record(record);
 			expect(preferring.out).toEqual(plain.out);
 		}
 		const jsonl = collect();

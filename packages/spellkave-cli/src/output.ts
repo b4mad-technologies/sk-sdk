@@ -4,10 +4,11 @@ import type { OutputSink } from "@spellkave/cli-plugin";
 import { encode as encodeToonDocument } from "@toon-format/toon";
 import { cliEnvironment } from "./program-config.ts";
 
-export type OutputFormat = "auto" | "human" | "jsonl" | "json" | "toon";
+export type OutputFormat = "auto" | "text" | "human" | "jsonl" | "json" | "toon";
 export function isOutputFormat(value: unknown): value is OutputFormat {
 	return (
 		value === "auto" ||
+		value === "text" ||
 		value === "human" ||
 		value === "jsonl" ||
 		value === "json" ||
@@ -105,22 +106,14 @@ function markdownTheme(color: boolean): MarkdownTheme {
 	};
 }
 
-/**
- * `preferred` is a per-command default that applies only when the caller left
- * the format on `auto`, on a TTY and a pipe alike. An explicit `--format` (or a
- * configured `output.format`) always wins over it.
- */
+/** Legacy `auto` is a text alias; presentation never depends on the terminal. */
 export function resolveOutputFormat(
 	format: OutputFormat,
-	stdoutIsTTY: boolean,
-	preferred?: OutputFormat,
+	_stdoutIsTTY: boolean,
 ): ResolvedOutputFormat {
 	if (format === "json" || format === "jsonl") return "jsonl";
-	if (format === "human") return "human";
 	if (format === "toon") return "toon";
-	if (preferred !== undefined && preferred !== "auto")
-		return resolveOutputFormat(preferred, stdoutIsTTY);
-	return stdoutIsTTY ? "human" : "jsonl";
+	return "human";
 }
 
 function humanizeKey(key: string): string {
@@ -677,14 +670,13 @@ function wrapHintLine(line: string, width: number): string[] {
 export function createRecordIo(
 	io: LineIo,
 	requested: OutputFormat,
-	preferred?: OutputFormat,
 ): RecordIo {
-	const format = resolveOutputFormat(requested, io.stdoutIsTTY === true, preferred);
+	const format = resolveOutputFormat(requested, io.stdoutIsTTY === true);
 	let wroteHumanRecord = false;
 	let wroteToonRecord = false;
 	return {
 		format,
-		withFormat: (newFormat: OutputFormat) => createRecordIo(io, newFormat, preferred),
+		withFormat: (newFormat: OutputFormat) => createRecordIo(io, newFormat),
 		err: (line) => io.err(line),
 		hint: (line) => {
 			if (format !== "human") return;

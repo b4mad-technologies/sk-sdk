@@ -57,7 +57,7 @@ type ListedTool = {
 
 async function listTools(): Promise<ListedTool[]> {
 	const io = collect();
-	await runCli(["--no-target", "list"], io.io);
+	await runCli(["--format", "json", "--no-target", "list"], io.io);
 	const payload = JSON.parse(io.out[0] as string) as { tools: ListedTool[] };
 	return registryOnly(payload.tools);
 }
@@ -110,7 +110,7 @@ describe("registry parity", () => {
 
 	it("lists every AUTHOR and PLAYER tool the registry defines, AUTHOR first, each alphabetically", async () => {
 		const io = collect();
-		const code = await runCli(["list"], io.io);
+		const code = await runCli(["--format", "json", "list"], io.io);
 
 		expect(code).toBe(0);
 		const [line] = io.out;

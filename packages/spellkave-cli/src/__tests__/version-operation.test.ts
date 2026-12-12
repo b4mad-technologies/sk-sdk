@@ -27,7 +27,7 @@ it("exposes a world-free operation with strict contract-derived arguments and a 
 	expect(read).toHaveBeenCalledOnce(); expect(JSON.parse(JSON.stringify(record))).toEqual(record);
 });
 
-it.each([["version"], ["--version"], ["--format", "jsonl", "version"], ["--format", "toon", "--version"]].map(argv => ({ argv })))("prints the same JSON record for $argv without a server or process", async ({ argv }) => {
+it.each([["--format", "json", "version"], ["--format", "json", "--version"], ["--format", "jsonl", "version"]].map(argv => ({ argv })))("prints the same JSON record for $argv without a server or process", async ({ argv }) => {
 	const entries = [{ package: "@example/one", group: "one" }, { package: "@example/two", group: "two" }];
 	const load = vi.fn(async (name: string) => definePlugin({ package: name, root: defineGroup({ name: entries.find(e => e.package === name)!.group, description: "Test plugin", children: [] }) }));
 	const packageVersion = vi.fn((name: string) => ({ name, version: name === "@example/one" ? "2.3.4" : null, source: `/${name}/package.json` }));
@@ -48,14 +48,14 @@ it.each([["version"], ["--version"], ["--format", "jsonl", "version"], ["--forma
 
 it("reports null metadata for an injected loader without package information", async () => {
 	const capture = collect();
-	expect(await runCli(["version"], capture.io, undefined, undefined, { plugins: { entries: [{ package: "unknown", group: "unknown" }],
+	expect(await runCli(["--format", "json", "version"], capture.io, undefined, undefined, { plugins: { entries: [{ package: "unknown", group: "unknown" }],
 		load: async () => definePlugin({ package: "unknown", root: defineGroup({ name: "unknown", description: "Unknown", children: [] }) }) } })).toBe(0);
 	expect(JSON.parse(capture.out[0]!).plugins).toEqual([{ name: "unknown", version: null, source: null }]);
 });
 
 it("includes inspected packages with an incompatible plugin contract", async () => {
 	const capture = collect();
-	expect(await runCli(["--version"], capture.io, undefined, undefined, { plugins: {
+	expect(await runCli(["--format", "json", "--version"], capture.io, undefined, undefined, { plugins: {
 		entries: [{ package: "incompatible", group: "incompatible" }],
 		load: async () => ({ contractVersion: -1 }),
 		packageVersion: name => ({ name, version: "0.1.0", source: "/incompatible/package.json" }),

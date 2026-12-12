@@ -44,9 +44,9 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 ## Global options
 
 ```text
-Global options (must precede the tool name):
-  --version              print CLI and loaded plugin package versions as JSON
-  --format <mode>         auto (TTY human, pipes JSONL), human, jsonl, or toon  [default: auto]
+Global options (--format also works after the verb):
+  --version              print CLI and loaded plugin package versions
+  --format <mode>         text, json (jsonl alias), or toon  [default: text]
                           `sk explore` and `sk spire` prefer toon when the mode is auto
   --workspace <dir>       scratch bundle dir      [$SPELLKAVE_AUTHOR_WORKSPACE, default .local/sk-author-scratch]
   --target <dir>          local bundle to resolve refs against and flush into
@@ -236,9 +236,9 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 
 ```text
 sk version — print installed CLI, source, docs, bindings and plugin versions (alias: sk --version).
-Emits one JSON record by default, including on a TTY; --format human prints text.
+Prints text by default; --format json emits the version record.
 Versions come from each package.json at runtime; unavailable versions are null.
-JSON includes cli.commit when available, docs.revision and the pinned bindings.version. Use --format human for text.
+JSON includes cli.commit when available, docs.revision and the pinned bindings.version. Use --format json for structured output.
 ```
 
 ### `sk list`
@@ -299,7 +299,7 @@ Common changes:
     sk config set --project author.dependencies.srd ./rules/manifest.toml
 
   Choose a global output default:
-    sk config set --global output.format human
+    sk config set --global output.format text
 
   Find the files:
     sk config path
@@ -841,7 +841,7 @@ Roots are manifest files or directories containing manifest.toml; --against may 
 Validates with the same context as sk validate --bundle --dep <root>..., then reports
 potential preservation-sensitive rows, git tracking, unkeyed regression kinds and census
 recapture guidance. Read-only and offline: roots do not establish live state or ownership.
-Default machine output is one delta_inspect_result JSONL record. Advisory risks do not fail.
+With --format json, emits one delta_inspect_result record. Advisory risks do not fail.
 
 Exit: 0 valid context, 2 fatal diagnostics or missing includes, 1 usage/input/tool failure.
 ```
@@ -904,7 +904,7 @@ Exit: 0.
 sk map-render — Draw an authored place-graph as SVG or HTML
 
 sk map-render [<manifest.toml>] [--out <file>] [--bundle] [--dep <manifest>]...
-                [--graph <id>] [--format html|svg] [--asset-root <path-or-url>]
+                [--graph <id>] [--file-format html|svg] [--asset-root <path-or-url>]
                 [--images auto|kitty|iterm2|half|quarter|sixel|timg|off]
 
 With --out, writes SVG/HTML to that path. Without --out, human mode paints the map

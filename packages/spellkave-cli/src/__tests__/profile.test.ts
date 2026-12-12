@@ -139,7 +139,7 @@ describe("sk --profile", () => {
 		const io = collect();
 
 		const code = await runCli(
-			["--profile", "kira", "scene"],
+			["--format", "json", "--profile", "kira", "scene"],
 			io.io,
 			unreachableConnectLive,
 			ensureDaemonFn,
@@ -179,7 +179,7 @@ describe("sk --profile", () => {
 				captured = binding as never;
 				return { socketPath, spawned: false };
 			};
-			const code = await runCli(argv, collect().io, unreachableConnectLive, ensureDaemonFn);
+			const code = await runCli(["--format", "json", ...argv], collect().io, unreachableConnectLive, ensureDaemonFn);
 			expect(code).toBe(EXIT_OK);
 			if (captured === undefined) throw new Error("ensureDaemonFn was never called");
 			return captured;
@@ -216,7 +216,7 @@ describe("sk --profile", () => {
 		const io = collect();
 
 		const code = await runCli(
-			["--profile", "ghost", "scene"],
+			["--format", "json", "--profile", "ghost", "scene"],
 			io.io,
 			unreachableConnectLive,
 			unreachableEnsureDaemon,
@@ -245,7 +245,7 @@ describe("sk --profile", () => {
 		const ensureDaemonFn: EnsureDaemon = async () => ({ socketPath, spawned: false });
 		const io = collect();
 
-		const code = await runCli(["scene"], io.io, unreachableConnectLive, ensureDaemonFn);
+		const code = await runCli(["--format", "json", "scene"], io.io, unreachableConnectLive, ensureDaemonFn);
 
 		expect(code).toBe(EXIT_OK);
 		expect(io.err).toContain("sk: using profile 'kira' (last used)");
@@ -254,7 +254,7 @@ describe("sk --profile", () => {
 	it("no profile, no env, no last-used state: loud usage error naming --profile among the remedies", async () => {
 		const io = collect();
 
-		const code = await runCli(["scene"], io.io, unreachableConnectLive, unreachableEnsureDaemon);
+		const code = await runCli(["--format", "json", "scene"], io.io, unreachableConnectLive, unreachableEnsureDaemon);
 
 		expect(code).toBe(EXIT_USAGE);
 		const payload = JSON.parse(io.out[0] as string) as { scope: string; message: string };
@@ -267,7 +267,7 @@ describe("sk --profile", () => {
 		process.env.SPELLKAVE_URL = "http://127.0.0.1:4001";
 		const io = collect();
 
-		const code = await runCli(["scene"], io.io, unreachableConnectLive, unreachableEnsureDaemon);
+		const code = await runCli(["--format", "json", "scene"], io.io, unreachableConnectLive, unreachableEnsureDaemon);
 
 		expect(code).toBe(EXIT_USAGE);
 		const payload = JSON.parse(io.out[0] as string) as { scope: string; message: string };
@@ -292,7 +292,7 @@ describe("sk --profile", () => {
 		const ensureDaemonFn: EnsureDaemon = async () => ({ socketPath, spawned: false });
 
 		const code = await runCli(
-			["--profile", "kira", "scene"],
+			["--format", "json", "--profile", "kira", "scene"],
 			collect().io,
 			unreachableConnectLive,
 			ensureDaemonFn,
@@ -323,7 +323,7 @@ describe("sk --profile", () => {
 		const io = collect();
 
 		const code = await runCli(
-			["--profile", "kira", "scene"],
+			["--format", "json", "--profile", "kira", "scene"],
 			io.io,
 			unreachableConnectLive,
 			ensureDaemonFn,
@@ -345,7 +345,7 @@ describe("sk --profile", () => {
 		writeLastUsed(stateRoot, "kira");
 		const io = collect();
 
-		const code = await runCli(["list"], io.io);
+		const code = await runCli(["--format", "json", "list"], io.io);
 
 		expect(code).toBe(EXIT_OK);
 		const payload = JSON.parse(io.out[0] as string) as {

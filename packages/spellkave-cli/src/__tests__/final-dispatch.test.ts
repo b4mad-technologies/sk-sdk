@@ -38,7 +38,7 @@ it.each(["pre-aborted", "acquisition", "body"] as const)("cancels PLAYER %s and 
 	});
 	const open = vi.fn(async () => { if (phase === "acquisition") { entered.resolve(); await ready.promise; } return { invoke, close }; });
 	if (phase === "pre-aborted") controller.abort();
-	const result = runCli(["scene"], capture.io, undefined, undefined, { host, openPlayerSession: open,
+	const result = runCli(["--format", "json", "scene"], capture.io, undefined, undefined, { host, openPlayerSession: open,
 		invocation: { signal: controller.signal, interrupts: { subscribe(listener) { interrupt = listener; return unsubscribe; } } } });
 	if (phase !== "pre-aborted") { await entered.promise; interrupt(); ready.resolve(); }
 	expect(await result).toBe(1); expect(unsubscribe).toHaveBeenCalledOnce();
@@ -48,7 +48,7 @@ it.each(["pre-aborted", "acquisition", "body"] as const)("cancels PLAYER %s and 
 
 it.each(["scene", "tool scene", "query", "tool query"])("invalid schema arguments for %s acquire no world", async spelling => {
 	const capture = collect(), open = vi.fn(), connect = vi.fn();
-	expect(await runCli([...spelling.split(" "), "--json", spelling.includes("query") ? '{"kind":17}' : '{"limit":"wrong"}'], capture.io, connect, undefined, { host, openPlayerSession: open })).toBe(1);
+	expect(await runCli(["--format", "json", ...spelling.split(" "), "--json", spelling.includes("query") ? '{"kind":17}' : '{"limit":"wrong"}'], capture.io, connect, undefined, { host, openPlayerSession: open })).toBe(1);
 	expect(open).not.toHaveBeenCalled(); expect(connect).not.toHaveBeenCalled(); expect(capture.out.map(line => JSON.parse(line))[0]).toMatchObject({ kind: "error", scope: "usage" });
 });
 
@@ -62,7 +62,7 @@ it.each([
 });
 
 it.each(["--unknown", "unknown-root", "tool", "tool unknown-tool", "plugin unknown", "events", "session unknown"])("parser route %s reports exit 1", async command => {
-	const capture = collect(); expect(await runCli(command.split(" "), capture.io, undefined, undefined, { host })).toBe(1);
+	const capture = collect(); expect(await runCli(["--format", "json", ...command.split(" ")], capture.io, undefined, undefined, { host })).toBe(1);
 	expect(capture.out.map(line => JSON.parse(line))[0]).toMatchObject({ kind: "error", scope: "usage" });
 });
 
@@ -75,7 +75,7 @@ it.each([
 	const operation = defineOperation({ world: "none", name: "run", description: "Run", parameters: Type.Object({}), rejections: ["refused"], run });
 	const plugin = { package: "@example/final", root: defineGroup({ name: "example", description: "Example", children: [operationVerb(operation, { failOnFindings: test.fail })] }) };
 	const capture = collect();
-	expect(await runCli(["example", "run"], capture.io, undefined, undefined, { host, plugins: { entries: [{ package: plugin.package, group: "example" }], load: async () => ({ default: plugin }) } })).toBe(test.exit);
+	expect(await runCli(["--format", "json", "example", "run"], capture.io, undefined, undefined, { host, plugins: { entries: [{ package: plugin.package, group: "example" }], load: async () => ({ default: plugin }) } })).toBe(test.exit);
 	expect(run).toHaveBeenCalledOnce();
 });
 
@@ -100,14 +100,14 @@ it.each(["preview", "apply", "refused"] as const)("grant restore %s uses one cal
 
 it("pre-aborted grant restore acquires no connection", async () => {
 	const controller = new AbortController(); controller.abort(); const connect = vi.fn(), capture = collect();
-	expect(await runCli(["grants", "restore", "/unused.json"], capture.io, connect, undefined, { host, invocation: { signal: controller.signal } })).toBe(1);
+	expect(await runCli(["--format", "json", "grants", "restore", "/unused.json"], capture.io, connect, undefined, { host, invocation: { signal: controller.signal } })).toBe(1);
 	expect(connect).not.toHaveBeenCalled();
 });
 
 it("retains PLAYER notices and pushes when local attachment cleanup fails", async () => {
 	environment(); const capture = collect(), close = vi.fn(() => { throw new Error("local cleanup failed"); });
 	const event = { kind: "xp_gained", amount: 1, new_value: 1, observed_at_tick: 1 }, notice = { kind: "world_reset" as const, text: "Reset" };
-	expect(await runCli(["scene"], capture.io, undefined, undefined, { host, openPlayerSession: async () => ({ close,
+	expect(await runCli(["--format", "json", "scene"], capture.io, undefined, undefined, { host, openPlayerSession: async () => ({ close,
 		invoke: async () => ({ id: 1, ok: true, result: { content: [], details: { ok: true } }, pushes: [event], notices: [notice] }) }) })).toBe(1);
 	expect(close).toHaveBeenCalledOnce(); expect(capture.out.map(line => JSON.parse(line).kind)).toEqual(["notice", "error", "push"]);
 });

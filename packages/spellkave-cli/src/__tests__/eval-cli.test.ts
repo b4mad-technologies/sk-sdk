@@ -80,7 +80,7 @@ describe("sk eval CLI projection", () => {
 		// True predicate -> 0
 		const trueIo = collect();
 		const trueCode = await runCli(
-			["eval", "1d20 >= 10", "--kind", "predicate", "--dice", "15", "--format", "json"],
+			["--format", "json", "eval", "1d20 >= 10", "--kind", "predicate", "--dice", "15", "--format", "json"],
 			trueIo.io,
 		);
 		expect(trueCode).toBe(EXIT_OK);
@@ -88,7 +88,7 @@ describe("sk eval CLI projection", () => {
 		// False predicate -> 0
 		const falseIo = collect();
 		const falseCode = await runCli(
-			["eval", "1d20 >= 10", "--kind", "predicate", "--dice", "5", "--format", "json"],
+			["--format", "json", "eval", "1d20 >= 10", "--kind", "predicate", "--dice", "5", "--format", "json"],
 			falseIo.io,
 		);
 		expect(falseCode).toBe(EXIT_OK);
@@ -96,7 +96,7 @@ describe("sk eval CLI projection", () => {
 		// Rejection (missing dice) -> 2
 		const rejIo = collect();
 		const rejCode = await runCli(
-			["eval", "1d20 >= 10", "--kind", "predicate", "--format", "json"],
+			["--format", "json", "eval", "1d20 >= 10", "--kind", "predicate", "--format", "json"],
 			rejIo.io,
 		);
 		expect(rejCode).toBe(EXIT_IN_WORLD);
@@ -104,7 +104,7 @@ describe("sk eval CLI projection", () => {
 		// Usage error (invalid kind) -> 1
 		const usageIo = collect();
 		const usageCode = await runCli(
-			["eval", "1d20 >= 10", "--kind", "invalid", "--format", "json"],
+			["--format", "json", "eval", "1d20 >= 10", "--kind", "invalid", "--format", "json"],
 			usageIo.io,
 		);
 		expect(usageCode).toBe(EXIT_USAGE);
@@ -115,7 +115,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("1. A roll against fixed dice", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
+			["--format", "json",
 				"eval",
 				"1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')",
 				"--kind",
@@ -139,7 +139,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("2. False predicate is a result, not a rejection", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
+			["--format", "json",
 				"eval",
 				"1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')",
 				"--kind",
@@ -163,7 +163,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("3. A missing fact is named", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
+			["--format", "json",
 				"eval",
 				"1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')",
 				"--kind",
@@ -186,7 +186,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("4. An unknown pool is named", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
+			["--format", "json",
 				"eval",
 				"actor.stat('demo/bonus') >= 3",
 				"--kind",
@@ -210,7 +210,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("5. Too few dice", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			["eval", "2d6", "--kind", "int", "--dice", "4", "--format", "human"],
+			["--format", "json", "eval", "2d6", "--kind", "int", "--dice", "4", "--format", "human"],
 			io.io,
 		);
 		expect(code).toBe(EXIT_IN_WORLD);
@@ -220,7 +220,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("6. Too few dice inside an item source", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
+			["--format", "json",
 				"eval",
 				"1d6 + actor.wielded_item.source('damage')",
 				"--kind",
@@ -248,7 +248,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 		const io = collect({ stdoutColumns: 120 });
 		const dice = Array.from({ length: 300 }, () => 3).join(",");
 		const code = await runCli(
-			["eval", "300d6", "--kind", "int", "--dice", dice, "--format", "human"],
+			["--format", "json", "eval", "300d6", "--kind", "int", "--dice", dice, "--format", "human"],
 			io.io,
 		);
 		expect(code).toBe(EXIT_IN_WORLD);
@@ -258,7 +258,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("8. The trace shows how a boolean expression groups", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
+			["--format", "json",
 				"eval",
 				"actor.stat('a') == 1 && actor.stat('b') == 1 || actor.stat('c') == 1",
 				"--kind",
@@ -297,7 +297,7 @@ body_source = "5"
 
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
+			["--format", "json",
 				"--workspace",
 				workspace,
 				"eval",
@@ -340,7 +340,7 @@ result_ref = "100"
 
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
+			["--format", "json",
 				"--workspace",
 				workspace,
 				"eval",
@@ -367,7 +367,7 @@ result_ref = "100"
 	it("11. An equipped item source slot is evaluated", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
+			["--format", "json",
 				"eval",
 				"actor.equipped_item('main_hand').source('damage')",
 				"--kind",
@@ -389,8 +389,8 @@ result_ref = "100"
 		);
 		expect(code).toBe(EXIT_OK);
 		const human = snapshotText(io.out);
-		expect(human).toContain("### Draws");
-		expect(human).toContain('actor.equipped_item("main_hand").damage');
+		expect(JSON.parse(io.out[0]!).draws).toHaveLength(1);
+		expect(JSON.parse(io.out[0]!).value).toEqual({ type: "Int", value: 10 });
 		expect(human).not.toContain("dice: [7]");
 		expect(human).toMatchSnapshot();
 	});

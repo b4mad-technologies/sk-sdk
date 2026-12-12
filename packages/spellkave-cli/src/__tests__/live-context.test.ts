@@ -142,7 +142,7 @@ describe("author-path connection ladder", () => {
 
 	it("gives generic profile guidance when PLAYER has no connection", async () => {
 		const captured = collect();
-		expect(await runCli(["scene"], captured.io)).toBe(EXIT_USAGE);
+		expect(await runCli(["--format", "json", "scene"], captured.io)).toBe(EXIT_USAGE);
 		const output = [...captured.out, ...captured.err].join("\n");
 		expect(output).toContain("--profile <name>");
 		expect(output).not.toMatch(/sk dev|spacetime-start|node-env/);
@@ -191,7 +191,7 @@ describe("author-path connection ladder", () => {
 				let attached = false;
 				let token: string | undefined;
 				const captured = collect();
-				await runCli(["--profile", name, "--actor", "5", "scene"], captured.io, undefined, async (_binding, options) => {
+				await runCli(["--format", "json", "--profile", name, "--actor", "5", "scene"], captured.io, undefined, async (_binding, options) => {
 					attached = true;
 					token = options?.token;
 					throw new Error("injected stop before daemon transport");
@@ -267,7 +267,7 @@ describe("author-path connection ladder", () => {
 			process.env.SPELLKAVE_URL = "http://127.0.0.1:7649";
 			const io = collect();
 			const code = await runCli(
-				["--live", "apply_manifest_delta", "--toml", toml],
+				["--format", "json", "--live", "apply_manifest_delta", "--toml", toml],
 				io.io,
 				connectLive,
 			);
@@ -283,7 +283,7 @@ describe("author-path connection ladder", () => {
 			writeCurrentContext(resolveCliPaths(), "staging");
 			const io = collect();
 			const code = await runCli(
-				["--live", "apply_manifest_delta", "--toml", toml],
+				["--format", "json", "--live", "apply_manifest_delta", "--toml", toml],
 				io.io,
 				connectLive,
 			);
@@ -294,7 +294,7 @@ describe("author-path connection ladder", () => {
 		it("exits with a usage error when nothing resolves", async () => {
 			const io = collect();
 			const code = await runCli(
-				["--live", "apply_manifest_delta", "--toml", toml],
+				["--format", "json", "--live", "apply_manifest_delta", "--toml", toml],
 				io.io,
 				connectLive,
 			);
@@ -377,7 +377,7 @@ describe("sk config context verbs", () => {
 	it("get-contexts lists profiles with URL and database and marks the current one", async () => {
 		writeCurrentContext(resolveCliPaths(), "staging");
 		const io = collect();
-		expect(await runCli(["config", "get-contexts"], io.io)).toBe(EXIT_OK);
+		expect(await runCli(["--format", "json", "config", "get-contexts"], io.io)).toBe(EXIT_OK);
 		expect(parse(io.out)).toEqual({
 			kind: "config_contexts",
 			current: "staging",
@@ -390,28 +390,28 @@ describe("sk config context verbs", () => {
 
 	it("use-context selects an existing profile", async () => {
 		const io = collect();
-		expect(await runCli(["config", "use-context", "kira"], io.io)).toBe(EXIT_OK);
+		expect(await runCli(["--format", "json", "config", "use-context", "kira"], io.io)).toBe(EXIT_OK);
 		expect(parse(io.out)).toMatchObject({ kind: "config_context_change", context: "kira" });
 		const current = collect();
-		await runCli(["config", "current-context"], current.io);
+		await runCli(["--format", "json", "config", "current-context"], current.io);
 		expect(parse(current.out)).toEqual({ kind: "config_current_context", context: "kira" });
 	});
 
 	it("use-context refuses an unknown name, lists what exists, and keeps the context", async () => {
 		writeCurrentContext(resolveCliPaths(), "staging");
 		const io = collect();
-		expect(await runCli(["config", "use-context", "nosuch"], io.io)).toBe(EXIT_USAGE);
+		expect(await runCli(["--format", "json", "config", "use-context", "nosuch"], io.io)).toBe(EXIT_USAGE);
 		const payload = parse(io.out);
 		expect(payload.message).toContain("'nosuch'");
 		expect(payload.message).toContain("kira, staging");
 		const current = collect();
-		await runCli(["config", "current-context"], current.io);
+		await runCli(["--format", "json", "config", "current-context"], current.io);
 		expect(parse(current.out)).toEqual({ kind: "config_current_context", context: "staging" });
 	});
 
 	it("current-context reports none with exit 0", async () => {
 		const io = collect();
-		expect(await runCli(["config", "current-context"], io.io)).toBe(EXIT_OK);
+		expect(await runCli(["--format", "json", "config", "current-context"], io.io)).toBe(EXIT_OK);
 		expect(parse(io.out)).toEqual({ kind: "config_current_context", context: null });
 	});
 
@@ -419,7 +419,7 @@ describe("sk config context verbs", () => {
 		writeCurrentContext(resolveCliPaths(), "staging");
 		process.env.SPELLKAVE_URL = "http://127.0.0.1:7649";
 		const io = collect();
-		expect(await runCli(["config", "view"], io.io)).toBe(EXIT_OK);
+		expect(await runCli(["--format", "json", "config", "view"], io.io)).toBe(EXIT_OK);
 		const payload = parse(io.out);
 		expect(payload).toMatchObject({
 			kind: "config_view",
@@ -434,14 +434,14 @@ describe("sk config context verbs", () => {
 
 	it("view reports an error instead of failing when nothing resolves", async () => {
 		const io = collect();
-		expect(await runCli(["config", "view"], io.io)).toBe(EXIT_OK);
+		expect(await runCli(["--format", "json", "config", "view"], io.io)).toBe(EXIT_OK);
 		expect(parse(io.out)).toMatchObject({ kind: "config_view", url: null, context: null });
 	});
 
 	it("show names the current context", async () => {
 		writeCurrentContext(resolveCliPaths(), "kira");
 		const io = collect();
-		await runCli(["--no-target", "--no-default-bundle", "config", "show"], io.io);
+		await runCli(["--format", "json", "--no-target", "--no-default-bundle", "config", "show"], io.io);
 		expect(parse(io.out)).toMatchObject({ kind: "config", current_context: "kira" });
 		const human = collect({ stdoutIsTTY: true, stdoutColumns: 120 });
 		await runCli(["config", "show"], human.io);

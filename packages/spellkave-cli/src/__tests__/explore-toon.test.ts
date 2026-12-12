@@ -7,7 +7,7 @@
 import { fileURLToPath } from "node:url";
 import { decode } from "@toon-format/toon";
 import { describe, expect, it } from "vitest";
-import { PREFERRED_FORMAT, runCli } from "../cli";
+import { runCli } from "../cli";
 import { exploreToonShape } from "../explore-toon";
 import { projectExploreRecord } from "../explore-verbs";
 import { stringifyToon } from "../output";
@@ -352,26 +352,18 @@ describe("sk explore output format", () => {
 		return { code, text: io.out.join("\n") };
 	};
 
-	it("prints TOON by default, on a pipe and on a TTY", async () => {
-		for (const tty of [false, true]) {
-			const { code, text } = await run([], tty);
-			expect(code).toBe(0);
-			// Completeness stays explicit even when default-source metadata is omitted.
-			expect(text).toMatch(/^completeness: complete\ntotal: 1\nitems\[1\]/);
-			expect(text).not.toMatch(/^(source|source_id|coverage)/m);
-			expect(text).toContain("items[1]{kind,key,label");
-		}
-	});
-
-	it("declares a preferred format for the agent-facing groups only", () => {
-		expect(PREFERRED_FORMAT).toEqual({ explore: "toon", spire: "toon" });
+	it("prints tool text by default, on a pipe and on a TTY", async () => {
+		const plain = await run([], false);
+		expect(plain.code).toBe(0);
+		expect(plain.text).toBe((await run(["--format", "text"], true)).text);
+		expect(plain.text).not.toMatch(/^completeness:/);
 	});
 
 	it("lets an explicit --format win", async () => {
 		const jsonl = await run(["--format", "jsonl"], true);
 		expect(JSON.parse(jsonl.text)).toMatchObject({ kind: "explore_result", shape: "exploration" });
 		const human = await run(["--format", "human"], false);
-		expect(human.text).toContain("Completeness");
+		expect(human.text).toBe((await run([], false)).text);
 		expect(human.text).not.toContain("source_id: ");
 		const toon = await run(["--format", "toon"], false);
 		expect(toon.text).toMatch(/^completeness: complete\ntotal: 1\n/);

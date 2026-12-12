@@ -210,7 +210,7 @@ sk explain role dm
 sk explain binding house/alice-dm --source live
 sk explain capability frontier.pace_time --source live
 sk explain extent-kind place_graph --source files
-sk explain role dm --human
+sk explain role dm
 ```
 
 Files are the default: the configured local folder and scratch workspace are

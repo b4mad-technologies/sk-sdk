@@ -6,6 +6,8 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Breaking: sk prints text by default on terminals and pipes. For migration, add `--format json` where you parse sk output.
+
 ### Breaking: explain defaults to text and supports world API discovery
 
 - `sk explain` now prints readable text by default on terminals and pipes.
