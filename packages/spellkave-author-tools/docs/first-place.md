@@ -15,10 +15,7 @@ Have a published empty world and an author profile from [first-world](../../../d
 
 ## Build it: all AUTHOR calls
 
-Complete the walking setup before offering the body to a player: the edges need
-an applicable movement default, its affordance and movement outcome, the edge
-niche attachment, and the body's walk capability. The calls below supply all of
-these. An exit drawn by `spellkave_author_place` alone is not traversable.
+Complete every call below; geometry alone does not provide walking.
 
 Run the calls below in order from one directory (one scratch workspace). Pass each `params` object as `--json` to its named tool, prefixed with `sk --live --profile <author-profile>`. Check `ok` after each call. Declare the extent once; define its shape before use.
 

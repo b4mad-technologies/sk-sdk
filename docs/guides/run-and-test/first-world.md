@@ -131,8 +131,7 @@ Give the DM this entire request:
 
 The tag srd.player_character is the server's claim tag. A drawn exit without
 an applicable movement affordance is refused with “missing_traversal_affordance”.
-The [first-place recipe](../../../packages/spellkave-author-tools/docs/first-place.md)
-contains the complete AUTHOR calls; `sk docs first-place` also serves it from the
+`sk docs first-place` serves the complete first-place AUTHOR recipe from the
 installed CLI. It uses a bundle movement default rather than an affordance row
 on every edge. See [Author content](https://sdk-docs.spellkave.com/docs/cli/author)
 for the authoring workflow.
