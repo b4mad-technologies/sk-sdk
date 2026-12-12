@@ -549,10 +549,10 @@ describe("page origin and verification", () => {
 	});
 
 	it("holds every SDK page to the evidence rule, repository guides included", () => {
-		// first-world has a test; cli/workflows has none and stays out of the index.
+		// first-world has a test; cli/workflows has none and stays searchable with its quality label.
 		expect(getAuthoringDoc("first-world")?.publication?.content_status).toBeUndefined();
 		expect(getAuthoringDoc("cli/workflows")?.publication?.content_status).toBe("unverified");
-		expect(queryAuthoringDocs("cli workflows", 50).map((hit) => hit.item.id)).not.toContain("cli/workflows");
+		expect(queryAuthoringDocs("cli workflows", 50).map((hit) => hit.item.id)).toContain("cli/workflows");
 	});
 
 	it("names where an installed package ships each page", () => {

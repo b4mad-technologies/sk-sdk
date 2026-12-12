@@ -187,7 +187,7 @@ describe("spellkave_docs answer size", () => {
 
 	it("serves only ids the rule accepts, and short titles on every listable page", () => {
 		const problems = listAuthoringDocs().flatMap((doc) => {
-			// Unverified pages are never listed, so only their ids must hold.
+			// Legacy unverified titles can be longer; displayed list titles are bounded.
 			const title = isSupportedAuthoringDoc(doc) ? doc.title : "";
 			const problem = docsPageProblem({ id: doc.id, title }, SERVED_PAGE_KINDS);
 			return problem ? [`${doc.id}: ${problem}`] : [];
@@ -382,21 +382,11 @@ describe("spellkave_docs answer size", () => {
 		}
 	});
 
-	it("groups reference ids compactly and lists the group by kind", () => {
-		const ids = discoverDocs().filter((id) => getAuthoringDoc(id)?.kind === "reference").sort();
+	it("lists verified reference pages individually and groups the rest", () => {
 		const index = answerDocs({});
-		if (["full", "short"].includes((index.details as { index_form: string }).index_form)) {
-			expect(index.text).toContain(`Reference (doc_paths ["reference"]): ${ids.map((id) => {
-				const quality = getAuthoringDoc(id)?.quality;
-				return quality && !["tested", "origin"].includes(quality) ? `${id} | ${quality}` : id;
-			}).join(", ")}`);
-		} else {
-			for (const id of ids) expect(index.text).toContain(id);
-		}
+		for (const id of ["dsl-grammar", "manifest-format", "tool-reference"]) expect(index.text).toContain(`${id} | `);
 		const group = answerDocs({ doc_paths: ["reference"] });
-		expect(new Set((group.details as { ids: string[] }).ids)).toEqual(new Set(ids));
-		expect(group.details).toMatchObject({ total: ids.length });
-		for (const id of ids) expect(group.text).toContain(`${id} | `);
+		expect(group.details).toMatchObject({ ids: discoverDocs().filter((id) => getAuthoringDoc(id)?.kind === "reference"), total: discoverDocs().filter((id) => getAuthoringDoc(id)?.kind === "reference").length });
 	});
 
 	it("lists a reference page by name, and names the nearest for an unknown folder", () => {

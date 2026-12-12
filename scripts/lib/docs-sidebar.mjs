@@ -73,7 +73,7 @@ function frontMatter(root, file) {
 
 /**
  * Pages grouped by the kind in their front matter, sorted by title in each
- * group. Unverified pages, which agents never see listed, get a group of their
+ * group. Unverified pages, summarized in the agent index, get a group of their
  * own after the others, as the retired hand-kept index had.
  */
 function kindGroup(root, pages, route, section) {

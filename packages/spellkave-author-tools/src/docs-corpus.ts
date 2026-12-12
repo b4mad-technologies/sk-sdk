@@ -8,7 +8,6 @@ import {
 	type AuthoringExample,
 	composePublicDocCorpora,
 	isAuthoringDocForAudience,
-	isSupportedAuthoringDoc,
 } from "@spellkave/world-manifest/tooling";
 import { LANGUAGE_VIEWER_DIR, SERVER_VIEWER_DIR } from "./docs-front-matter";
 import { DOCS_CORPUS_REVISION, DOCS_PAGES } from "./docs-pages.generated";
@@ -88,9 +87,9 @@ export function getAuthoringDoc(id: string): AuthoringDoc | undefined {
 	return BY_ID.get(id);
 }
 
-/** Current client pages remain discoverable with their quality labels; SDK verification policy is unchanged. */
+/** Searchable and browsable pages; planned and historical pages remain direct-fetch only. */
 export function isIndexedAuthoringDoc(doc: AuthoringDoc): boolean {
-	return (isServerAuthoringDoc(doc.id) && doc.quality === "unverified") || isSupportedAuthoringDoc(doc) || (doc.kind === "reference" && doc.id === "privileges" && doc.publication?.content_status === "unverified");
+	return !["planned", "historical"].includes(doc.quality ?? doc.publication?.content_status ?? "implemented");
 }
 
 /** A ranked search result: the page and its score (higher ranks first). */
@@ -141,7 +140,7 @@ export function queryAuthoringDocs(
 			return { item: doc, score };
 		})
 		.filter((result) => result.score > 0)
-		.sort((a, b) => b.score - a.score || a.item.id.localeCompare(b.item.id))
+		.sort((a, b) => b.score - a.score || Number(["tested", "origin"].includes(b.item.quality ?? "")) - Number(["tested", "origin"].includes(a.item.quality ?? "")) || a.item.id.localeCompare(b.item.id))
 		.slice(0, limit);
 }
 
@@ -230,7 +229,7 @@ export const AUTHOR_DOCS_COLLECTION_ID = "index";
  * unknown id). It names the collection of the caller's view, never a page.
  */
 export function authoringCollectionMetadata(audience: DocsAudience = "author"): DocsMetadata | undefined {
-	// The collection's status: the index it answers with lists verified pages only.
+	// Collection status describes the tool, independently of individual page quality.
 	return {
 		document_id: audience === "author" ? AUTHOR_DOCS_COLLECTION_ID : PLAYER_DOCS_COLLECTION_ID,
 		corpus_revision: authoringCorpusRevision,
