@@ -137,13 +137,15 @@ it("pre-aborted preparation/seed calls perform no effects", async () => {
 it.each(["human", "jsonl", "toon"] as const)("keeps durable partial/already-applied records and hints in %s", async format => {
 	const actual = collect(), expected = collect(), sink = createRecordIo(expected.io, format);
 	const target: SeedTarget = { close: vi.fn(), readAuthoredEntityKeys, applyWorldManifest: vi.fn().mockResolvedValueOnce({ ok: true, alreadyApplied: true }).mockResolvedValueOnce({ ok: false, detail: "refused" }) };
+	sink.rejected?.("seed_refused", "A seed root was refused.");
 	sink.record({ kind: "seed_root", root: "a", includes: 0, bytes: 1, sha256: "hash-a", status: "already_applied" });
 	sink.record({ kind: "seed_root", root: "b", includes: 0, bytes: 1, sha256: "hash-b", status: "failed", detail: "refused" });
 	sink.record({ kind: "seed_result", ok: false, db: "test", roots: 2, applied: 0, already_applied: 1 });
 	sink.hint("Next:\n  sk validate <root> --bundle --dep <dependency>... — check the refused root offline\n  sk seed <roots...> --tolerate-applied — rerun after a fix; sealed roots are skipped");
 	expect(await runCli(["--format", format, "seed", "a", "b", "--tolerate-applied"], actual.io, undefined, undefined, { seedServices: services(), connectSeed: async () => target })).toBe(2);
 	expect(actual.out).toEqual(expected.out);
-	expect(actual.err).toEqual(["Seed root a: already_applied", "Seed root b: failed — refused"]);
+	expect(actual.err).toEqual(["Seed root a: already_applied", "Seed root b: failed — refused", ...expected.err]);
+	if (format === "human") expect(actual.out[0]).toBe("Refused: seed_refused: A seed root was refused.");
 	expect(target.close).toHaveBeenCalledOnce();
 });
 

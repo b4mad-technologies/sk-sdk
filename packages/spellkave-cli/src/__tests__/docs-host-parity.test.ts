@@ -60,6 +60,13 @@ it("serves identical docs content and structure through CLI, MCP and Pi with hos
 			const cli = collect();
 			expect(await runCli(["--no-target", "docs", ...args], cli.io)).toBe(mcp.isError ? 2 : 0);
 			let cliText = cli.out.join("\n");
+			// The CLI renderer decorates refusals before printing canonical tool content.
+			if (mcp.isError) {
+				const summary = "Refused: rejected: unknown_doc";
+				expect(cli.err).toContain(summary);
+				expect(cliText.startsWith(`${summary}\n\n`)).toBe(true);
+				cliText = cliText.slice(summary.length + 2);
+			}
 			// Successful CLI calls already append the contract's copyable examples.
 			if (!mcp.isError) {
 				const examples = getToolContract("spellkave_docs").cli!.examples!;
