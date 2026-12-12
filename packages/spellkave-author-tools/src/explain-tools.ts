@@ -42,7 +42,7 @@ export const explainToolDef = defineTool<
 	run: async (context, params) => {
 		if (params.kind === "table" || params.kind === "view" || params.kind === "reducer") {
 			if (params.id === undefined) {
-				const { text, details } = worldApiListAnswer(params.kind, params.prefix);
+				const { text, details } = worldApiListAnswer(params.kind, params.prefix, undefined, context.callStyle);
 				return { content: [{ type: "text", text }], details };
 			}
 			if (params.prefix !== undefined) {

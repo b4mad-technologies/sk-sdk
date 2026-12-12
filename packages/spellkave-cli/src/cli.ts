@@ -1271,6 +1271,7 @@ function buildContext(
 		}
 	}
 	return {
+		callStyle: "cli",
 		workspace,
 		...(grants === undefined ? {} : { grants }),
 		// Each source only when this call can read it; an unserved one says how to get it.
@@ -1630,7 +1631,7 @@ function renderHelp(
 		toolName === "grants" && registryName !== "list_grants"
 			? `${toolName} ${subcommand}`
 			: toolName;
-	io.err(`${registryName === toolName ? def.name : `sk ${nativePath}`} — ${def.label}`);
+	io.err(`sk ${nativePath} — ${def.label}`);
 	const authorDefinition = authorFacingToolDefinitions.some(
 		(candidate) => candidate.name === def.name,
 	);

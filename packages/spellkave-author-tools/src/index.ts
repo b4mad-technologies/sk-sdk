@@ -4,6 +4,7 @@ export * from "./applyset-definition-tables.ts";
 export * from "./applyset-world-rows.ts";
 export * from "./author-target.ts";
 export * from "./authoring.ts";
+export type { CallStyle } from "./call-style.ts";
 export {
 	authoringCollectionMetadata,
 	authoringCorpusRevision,

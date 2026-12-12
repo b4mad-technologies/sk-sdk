@@ -42,6 +42,7 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`BIND_ACTOR_TOOL`](#export-bind_actor_tool)
 - [`BIND_EDGE_AFFORDANCE_TOOL`](#export-bind_edge_affordance_tool)
 - [`CAN_I_TOOL`](#export-can_i_tool)
+- [`CallStyle`](#export-callstyle)
 - [`CanIPort`](#export-caniport)
 - [`CanIProbeAnswer`](#export-caniprobeanswer)
 - [`CanITarget`](#export-canitarget)
@@ -775,6 +776,8 @@ connection.
 
 ```ts
 interface AuthorToolContext {
+    /** Host-selected follow-up syntax, shared by docs and explain. */
+    callStyle?: CallStyle;
     scenes?: ScenesPort;
     grants?: GrantsPort;
     /** Admitted exploration snapshots only; never raw live database fallback. */
@@ -956,6 +959,18 @@ Ask the connected world's admission probe whether body `as` may perform `action`
 
 ```ts
 const CAN_I_TOOL = "spellkave_can_i";
+```
+
+<a id="export-callstyle"></a>
+
+### `CallStyle`
+
+[Source](../../../packages/spellkave-author-tools/src/call-style.ts)
+
+Host-selected syntax for follow-up hints; never a tool parameter.
+
+```ts
+type CallStyle = "tool-call" | "cli";
 ```
 
 <a id="export-caniport"></a>
@@ -3001,7 +3016,7 @@ only the ids in the details; a large index degrades (see `docsIndexAnswer`).
 ```ts
 function answerDocs(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>,
 /** Fixed by the host from the role it serves; never a model argument. */
-audience?: DocsAudience): DocsAnswer<DocsResult>;
+audience?: DocsAudience, callStyle?: CallStyle): DocsAnswer<DocsResult>;
 ```
 
 <a id="export-assertlivescaffoldprerequisites"></a>
@@ -4157,6 +4172,7 @@ onFinding?: AuthorToolContext["onFinding"]): {
         execute(id: string, args: never): Promise<ToolResult<unknown>>;
         parameters: TSchema;
         name: string;
+        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
         group?: import("@spellkave/tool-contracts").ToolGroup | undefined;
         authority?: {
             kind: "role-binding";
@@ -4168,7 +4184,6 @@ onFinding?: AuthorToolContext["onFinding"]): {
         executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
         promptSnippet?: string | undefined;
         promptGuidelines?: readonly string[] | undefined;
-        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
         examples?: readonly import("@spellkave/tool-contracts").ToolExample[] | undefined;
         roles: readonly import("@spellkave/tool-contracts").ToolRole[];
     }[];
@@ -5001,6 +5016,7 @@ lines, and group splits of O(n·L) each, at most 9 of them.
 
 ```ts
 function docsIndexAnswer<E extends object = Record<never, never>>(pages: readonly DocsIndexPage[], options?: {
+    callStyle?: CallStyle;
     /** Words before the head line, e.g. `Unknown doc "x".` */
     lead?: string;
     /** A line above everything, e.g. the version-mismatch line; counted in the size. */
@@ -5063,7 +5079,7 @@ A `spellkave_docs` answer as a tool result: the text in `content`, the
 structure in `details`, nothing in both. Every host serves this.
 
 ```ts
-function docsToolResult(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>, audience?: DocsAudience): AuthorToolResult<DocsResult>;
+function docsToolResult(params: Static<typeof DOCS_PARAMS>, versionEvidence?: Readonly<DocsVersionEvidence>, audience?: DocsAudience, callStyle?: CallStyle): AuthorToolResult<DocsResult>;
 ```
 
 <a id="export-echo"></a>
@@ -5242,6 +5258,7 @@ The id is resolved against the packaged corpus only.
 
 ```ts
 function fetchDoc(id: string, opts?: {
+    callStyle?: CallStyle;
     section?: string;
     outline?: boolean;
     full?: boolean;
