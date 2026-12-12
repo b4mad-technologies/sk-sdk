@@ -4,7 +4,7 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.3.0 — 2026-12-12
 
 ### Breaking: sk prints text by default
 
@@ -39,6 +39,8 @@ are recorded by `check-compat` (see
 - Unknown docs and queries exactly matching a public world API name add a
   text line pointing to explain. Docs structured fields and exit codes are
   unchanged across CLI, MCP and Pi.
+
+### Breaking: served examples and explore summary
 
 - Breaking: `sk explore summary` now requires `--tag <tag>` and has no default
   tag. Add one or more `--tag` flags to existing summary calls.
