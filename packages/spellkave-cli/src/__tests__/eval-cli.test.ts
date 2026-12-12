@@ -380,8 +380,8 @@ result_ref = "100"
 		);
 		expect(code).toBe(EXIT_OK);
 		const human = snapshotText(io.out);
-		expect(JSON.parse(io.out[0]!).draws).toHaveLength(1);
-		expect(JSON.parse(io.out[0]!).value).toEqual({ type: "Int", value: 10 });
+		expect(human).toContain("### Draws");
+		expect(human).toContain('actor.equipped_item("main_hand").damage');
 		expect(human).not.toContain("dice: [7]");
 		expect(human).toMatchSnapshot();
 	});

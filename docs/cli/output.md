@@ -1,8 +1,10 @@
 # Read CLI output and exit codes
 
-Every `sk` command defaults to text on terminals and pipes alike. Tool verbs print
-exactly the tool's `content` text, shared with MCP and Pi. Other commands keep their
-readable text rendering. Help is always text.
+Every `sk` command defaults to text on terminals and pipes alike. Tool verbs keep real prose from their `content` text, such as docs and explain.
+When content is a JSON dump of details, the CLI uses its readable Markdown/table
+projection instead. Explore retains copyable next-step commands and global flags.
+Non-tool commands, including inspect, apply-set verbs and grants, keep their
+readable projection. MCP and Pi content stays unchanged. Help is always text.
 
 Use `--format json` or `--format toon` before or after the verb for structure.
 `jsonl` is an alias for `json`: both emit one canonical JSON object per line.
@@ -30,8 +32,8 @@ than assuming exactly one output line per invocation.
 ## Maps
 
 `map-inspect`, `map-render` and the registry `map_graph` use the shared spatial
-graph view. Human output can display an inline image when the backend is
-available; JSONL retains structured data. `--images off` selects text inventory.
+graph view. Text output can display an inline image only when stdout is a TTY and the
+backend is available; pipes always receive text/inventory records; JSONL retains structured data. `--images off` selects text inventory.
 `map-render --out` writes the requested file instead of painting a terminal image.
 
 ```sh

@@ -252,7 +252,7 @@ import {
 } from "./explore-verbs.ts";
 import { recordLiveDelta, resolveLiveDeltaJournalDir } from "./live-delta-journal.ts";
 import { liveAuthorProgress } from "./live-progress.ts";
-import { createRecordIo, isOutputFormat, type OutputFormat, type RecordIo } from "./output.ts";
+import { createRecordIo, isOutputFormat, isDetailsJson, type OutputFormat, type RecordIo } from "./output.ts";
 import {
 	checkRootCollisions,
 	defaultPluginSource,
@@ -427,16 +427,33 @@ interface GlobalOptions {
 }
 
 /** Extract output style once for every dispatch path, stopping at passthrough `--`. */
-function extractOutputFormat(argv: string[]): { argv: string[]; format?: OutputFormat } {
+export function extractOutputFormat(argv: string[]): { argv: string[]; format?: OutputFormat } {
+	// Locate the actual verb, skipping values belonging to leading global options.
+	const globalValues = new Set(["--format", "--workspace", "--target", "--fixtures-root", "--default-bundle", "--actor", "--profile"]);
+	let verbIndex = 0;
+	for (; verbIndex < argv.length; verbIndex++) {
+		const token = argv[verbIndex]!;
+		if (!token.startsWith("--") || token === "--" || token === "--version" || token === "--help") break;
+		if (!token.includes("=") && globalValues.has(token)) verbIndex++;
+	}
+	const verb = argv[verbIndex];
+	const toolName = verb === "tool" ? argv[verbIndex + 1] : verb === undefined ? undefined : registryCommand(verb, argv[verbIndex + 1]);
+	const definition = toolName === undefined ? undefined : definitionFor(toolName) ?? playerDefinitionFor(toolName);
+	const ownsFormat = (definition?.parameters as { properties?: Record<string, unknown> } | undefined)?.properties?.format !== undefined;
 	const rest: string[] = [];
 	let format: OutputFormat | undefined;
 	for (let i = 0; i < argv.length; i++) {
 		const token = argv[i]!;
 		if (token === "--") { rest.push(...argv.slice(i)); break; }
 		if (token !== "--format" && !token.startsWith("--format=")) { rest.push(token); continue; }
+		if (i > verbIndex && ownsFormat) {
+			rest.push(token);
+			if (token === "--format" && argv[i + 1] !== undefined) rest.push(argv[++i]!);
+			continue;
+		}
 		const value = token === "--format" ? argv[++i] : token.slice(9);
-		// The historical map-render spelling selects the file type only for these values.
-		if (rest.includes("map-render") && (value === "html" || value === "svg")) {
+		// Only map-render's own legacy option selects a file type.
+		if (i > verbIndex && verb === "map-render" && (value === "html" || value === "svg")) {
 			rest.push("--file-format", value);
 			continue;
 		}
@@ -2116,7 +2133,7 @@ async function runInspectQuery(io: RecordIo, argv: string[], options: GlobalOpti
 	let queryDetails: Record<string, unknown> | undefined;
 	const code = await runTool(
 		io,
-		options,
+		{ ...options, renderToolRecords: true },
 		"query",
 		argv,
 		connectLive,
@@ -2237,7 +2254,7 @@ const RENDERING_FILE_COMMANDS: Record<string, NativeFileCommand<ReturnType<typeo
 							: "Spatial graph: empty (no outdoor positioned place_nodes).";
 					// Human path: SVG → PNG → Kitty/iTerm2 inline image (Ghostty uses Kitty).
 					let showedImage = false;
-					if (io.format === "human") {
+					if (io.format === "human" && io.stdoutIsTTY === true) {
 						const presented = await presentation({
 							svg,
 							inventory,
@@ -2326,7 +2343,7 @@ const RENDERING_FILE_COMMANDS: Record<string, NativeFileCommand<ReturnType<typeo
 								? inspected.inventory
 								: "Spatial graph: empty (no outdoor positioned place_nodes).";
 						let showedImage = false;
-						if (io.format === "human") {
+						if (io.format === "human" && io.stdoutIsTTY === true) {
 							const presented = await presentation({
 								svg,
 								inventory,
@@ -2662,7 +2679,7 @@ async function runPlayerTool(io: RecordIo, options: GlobalOptions, def: PlayerFa
 		render(outcome) {
 			notices();
 			const roster = outcome as RosterOperationOutcome<AgentToolResult<unknown>>, result = roster.kind === "ok" ? roster.value : roster.result;
-			if (io.format === "human") io.rawHuman(resultText(result).trimEnd());
+			if (io.format === "human" && !isDetailsJson(resultText(result), result.details)) io.rawHuman(resultText(result).trimEnd());
 			else io.record({ kind: "tool_result", tool: def.name, ok: outcome.kind === "ok", text: resultText(result), details: result.details });
 			emitConsequences(io, result.details); emitPushes(io, invocation?.response?.pushes);
 			if (outcome.kind === "ok" && def.cli?.examples !== undefined) io.hint(["Next:", ...def.cli.examples.map(example => `  ${example.command} — ${example.description}`)].join("\n"));
@@ -2919,7 +2936,6 @@ function prepareConfigCommand(argv: string[], operations: ReturnType<typeof crea
 const GLOBAL_OPTIONS_HELP = `Global options (--format also works after the verb):
   --version              print CLI and loaded plugin package versions
   --format <mode>         text, json (jsonl alias), or toon  [default: text]
-                          \`sk explore\` and \`sk spire\` prefer toon when the mode is auto
   --workspace <dir>       scratch bundle dir      [$SPELLKAVE_AUTHOR_WORKSPACE, default ${SK_SCRATCH_DIR}]
   --target <dir>          local bundle to resolve refs against and flush into
                                                   [$SPELLKAVE_AUTHOR_LOCAL_TARGET]
@@ -2974,7 +2990,7 @@ per-binding session daemon: need url/db/actor/token resolvable via --actor/--pro
 env chain ($SPELLKAVE_URL/$SPELLKAVE_DB/$SPELLKAVE_ACTOR) or a remembered last-used profile;
 \`sk session list\`/\`stop\` manage the daemon(s) that spawns; pending world-push events (hits, XP, turn transitions) piggyback on every PLAYER invoke as extra JSONL lines, or drain on demand with \`sk events --drain\`.
 
-Every sk command defaults to text, on terminals and pipes alike. Tool verbs print the tool content text. Use --format json (jsonl alias) or toon before or after the verb for structure; output.format config accepts the same values. Help is always text.
+Every sk command defaults to text, on terminals and pipes alike. Real tool prose is printed directly; JSON dumps of details use the readable projection. Use --format json (jsonl alias) or toon before or after the verb for structure; output.format config accepts the same values. Help is always text.
 Exit: 0 ok, 1 usage/infra, 2 in-world rejection.
 `;
 
@@ -3055,7 +3071,7 @@ Output:
   sk --format text <command>    text output (the default)
   sk --format json <command>    structured output for agents and scripts
   sk --format toon <command>    compact structured output
-  Every sk command defaults to text on terminals and pipes. Tool verbs print their content text.
+  Every sk command defaults to text on terminals and pipes. Real tool prose is printed directly; JSON dumps use the readable projection.
   Use --format json (jsonl alias) or toon before or after the verb; output.format config
   accepts the same values (human is a text alias). Help is always text.
 
@@ -3400,7 +3416,7 @@ async function runApplysetVerb(
 	connectLive: ConnectLive,
 ): Promise<number> {
 	const verb = withConfiguredDependencies(requested, configuredDependencies(options, io));
-	return runTool(io, { ...options, live: true }, verb.tool, verb.argv, connectLive, false, `${verb.verb}_result`,
+	return runTool(io, { ...options, live: true, renderToolRecords: true }, verb.tool, verb.argv, connectLive, false, `${verb.verb}_result`,
 		details => finishApplysetVerb(io, verb, details), undefined, true);
 }
 

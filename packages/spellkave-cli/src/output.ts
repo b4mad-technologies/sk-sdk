@@ -49,6 +49,8 @@ export interface RecordIo extends OutputSink {
 	rawBytes(data: Uint8Array): void;
 	/** Resolved presentation format for this sink. */
 	readonly format: ResolvedOutputFormat;
+	/** Image presentation requires an actual stdout terminal, independent of text format. */
+	readonly stdoutIsTTY?: boolean;
 	/** Return a sink for the same underlying IO with a different format. */
 	withFormat?(format: OutputFormat): RecordIo;
 }
@@ -587,6 +589,16 @@ export function prepareHumanRecord(record: StructuredRecord): StructuredRecord {
 	return withoutDuplicateText(prepared);
 }
 
+/** One rule for tool text: a JSON serialization of details needs the readable record projection. */
+export function isDetailsJson(text: string, details: unknown): boolean {
+	try {
+		const detailsJson = JSON.stringify(details);
+		return detailsJson !== undefined && isDeepStrictEqual(JSON.parse(text), JSON.parse(detailsJson));
+	} catch {
+		return false;
+	}
+}
+
 /**
  * Drop `text` when it is the JSON serialization of `details` — the registry
  * emits both on every tool result (`content[0].text` for a model host,
@@ -597,27 +609,24 @@ export function prepareHumanRecord(record: StructuredRecord): StructuredRecord {
  */
 export function withoutDuplicateText(record: StructuredRecord): StructuredRecord {
 	if (typeof record.text !== "string" || !("details" in record)) return record;
-	try {
-		const detailsJson = JSON.stringify(record.details);
-		if (
-			detailsJson === undefined ||
-			!isDeepStrictEqual(JSON.parse(record.text), JSON.parse(detailsJson))
-		) {
-			return record;
-		}
-		const copy = { ...record };
-		delete copy.text;
-		return copy;
-	} catch {
-		return record;
-	}
+	if (!isDetailsJson(record.text, record.details)) return record;
+	const copy = { ...record };
+	delete copy.text;
+	return copy;
 }
 
 export function renderHumanRecord(
 	record: StructuredRecord,
 	options: { width: number; color?: boolean },
 ): string[] {
-	const prepared = prepareHumanRecord(record);
+	// Keep shell follow-ups on complete lines, even in narrow terminals and pipes.
+	const commands = Object.entries(record).filter(([key, value]) =>
+		(key === "next" || key === "recovery") && Array.isArray(value) && value.length > 0 &&
+		value.every(line => typeof line === "string" && line.startsWith("sk ")),
+	);
+	const prepared = prepareHumanRecord(Object.fromEntries(Object.entries(record).filter(([key]) =>
+		!commands.some(([commandKey]) => key === commandKey),
+	)));
 	const markdown =
 		record.kind === "error" && typeof prepared.message === "string"
 			? `**Error:** ${prepared.message}`
@@ -629,7 +638,8 @@ export function renderHumanRecord(
 	const lines = renderer.render(Math.max(40, options.width));
 	// pi-tui >= 1.x closes wrapped table cells with an SGR reset even for a
 	// plain theme; colourless output must stay free of escape sequences.
-	return color ? lines : lines.map((line) => line.replace(SGR_SEQUENCE, ""));
+	const rendered = color ? lines : lines.map((line) => line.replace(SGR_SEQUENCE, ""));
+	return [...rendered, ...commands.flatMap(([key, values]) => ["", `${humanizeKey(key)}:`, ...(values as string[])])];
 }
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: matches terminal SGR escapes by design.
@@ -676,6 +686,7 @@ export function createRecordIo(
 	let wroteToonRecord = false;
 	return {
 		format,
+		stdoutIsTTY: io.stdoutIsTTY === true,
 		withFormat: (newFormat: OutputFormat) => createRecordIo(io, newFormat),
 		err: (line) => io.err(line),
 		hint: (line) => {

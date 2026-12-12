@@ -18,8 +18,8 @@ for the machine-readable registry, `sk help` for a human summary of every
 group described below, and `sk help <tool>` for one tool's schema-derived
 flags.
 
-Every command defaults to text on terminals and pipes. Tool verbs print their
-shared `content` text. Pass `--format json` (`jsonl` alias) or `--format toon`
+Every command defaults to text on terminals and pipes. Tool verbs print real `content` prose; JSON dumps of details use the readable
+projection instead. MCP and Pi content stays unchanged. Pass `--format json` (`jsonl` alias) or `--format toon`
 before or after the verb for structure. `--format text` (`human` alias) selects
 the default explicitly; `output.format` config accepts the same values.
 Help stays text; diagnostics and profile announcements go to stderr.
@@ -170,7 +170,7 @@ prints each exact row-kind key, `--kind` lists its rows, and `--id` opens one
 row plus its references. `sk query` remains the registry-level equivalent for
 agents and scripts. To find a row by what it is called or described as, run
 `sk explore search "<text>"` (files with `--target` or configured `author.target`, otherwise the connected world);
-search output defaults to tool text with up to five matches. Run the printed `next`
+search output defaults to readable text with up to five matches. Run the printed `next`
 commands as written to inspect a result, continue a page or widen the limit when
 offered. Lists are bounded by both the requested row count and a 16,384-byte JSON
 answer budget; a larger `--limit` does not remove the byte budget. Source and

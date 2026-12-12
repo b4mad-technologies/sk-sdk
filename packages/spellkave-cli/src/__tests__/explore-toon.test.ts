@@ -348,10 +348,10 @@ describe("sk explore output format", () => {
 		return { code, text: io.out.join("\n") };
 	};
 
-	it("prints tool text by default, on a pipe and on a TTY", async () => {
+	it("prints readable text by default, on a pipe and on a TTY", async () => {
 		const plain = await run([], false);
 		expect(plain.code).toBe(0);
-		expect(plain.text).toBe((await run(["--format", "text"], true)).text);
+		expect(plain.text.replaceAll("--format text ", "")).toBe((await run(["--format", "text"], true)).text.replaceAll("--format text ", ""));
 		expect(plain.text).not.toMatch(/^completeness:/);
 	});
 
@@ -359,7 +359,7 @@ describe("sk explore output format", () => {
 		const jsonl = await run(["--format", "jsonl"], true);
 		expect(JSON.parse(jsonl.text)).toMatchObject({ kind: "explore_result", shape: "exploration" });
 		const human = await run(["--format", "human"], false);
-		expect(human.text).toBe((await run([], false)).text);
+		expect(human.text.replaceAll("--format human ", "")).toBe((await run([], false)).text);
 		expect(human.text).not.toContain("source_id: ");
 		const toon = await run(["--format", "toon"], false);
 		expect(toon.text).toMatch(/^completeness: complete\ntotal: 1\n/);

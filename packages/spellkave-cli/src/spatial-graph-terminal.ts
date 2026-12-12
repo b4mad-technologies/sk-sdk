@@ -179,7 +179,7 @@ export function emitSpatialGraphPresentation(
 	presented: TerminalGraphPresentation,
 ): void {
 	if (io.format !== "human") return;
-	if (presented.showedImage && presented.imageSequence !== null) {
+	if (io.stdoutIsTTY === true && presented.showedImage && presented.imageSequence !== null) {
 		// timg unicode/sixel is raw bytes; Kitty sequences are ASCII-safe strings.
 		if (presented.backend === "timg") {
 			io.rawBytes(Buffer.from(presented.imageSequence, "binary"));
@@ -203,7 +203,7 @@ export async function maybeEmitSvgDetailsOnTerminal(
 	details: unknown,
 	options: { maxWidthCells?: number; imagesMode?: TerminalImagesMode } = {},
 ): Promise<boolean> {
-	if (io.format !== "human") return false;
+	if (io.format !== "human" || io.stdoutIsTTY !== true) return false;
 	if (typeof details !== "object" || details === null || Array.isArray(details)) return false;
 	const record = details as Record<string, unknown>;
 	const svg = typeof record.svg === "string" ? record.svg : null;

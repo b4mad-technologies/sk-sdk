@@ -43,8 +43,8 @@ Two audiences, two registries, one CLI:
 Run `sk list` for the registry, `sk help` for a summary of both halves, and
 `sk help <tool>` for one tool's schema-derived flags. Plugin command groups
 (see [Plugins](configure.md#plugins)) appear in the same listing with their full path.
-`sk tool <registry-name>` is the explicit form of any registry tool. Every command defaults to text, on terminals and pipes. Tool verbs print the tool's
-`content` text shared with MCP and Pi. Use `--format json` (`jsonl` alias) or
+`sk tool <registry-name>` is the explicit form of any registry tool. Every command defaults to text, on terminals and pipes. Tool verbs print real `content` prose; JSON dumps of details use the readable
+projection. MCP and Pi content stays unchanged. Use `--format json` (`jsonl` alias) or
 `--format toon` before or after the verb for structure (see [Output](output.md)).
 
 `sk inspect`, `sk validate`, `sk lint`, and `sk map-inspect` use the effective
@@ -102,7 +102,7 @@ reference and the global flags you passed (`--target`, `--fixtures-root`, `--wor
 `--profile`); with those set in `.spellkave/config.toml` the lines carry none. `recovery`
 is printed the same way.
 
-`sk explore` answers in tool text by default, on terminals and pipes.
+`sk explore` answers in readable text by default, on terminals and pipes.
 The examples below show its compact structured projection with `--format toon`. A search is a first look: it returns the best five matches (`--limit` up to 100 sets
 another page size), ranked by the label (equals the text, starts with it, contains it, then
 rows that only mention it elsewhere; equal ranks keep their stable key order), with the

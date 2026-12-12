@@ -6,7 +6,7 @@ import { decode } from "@toon-format/toon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { authorFacingToolDefinitions } from "@spellkave/author-tools";
 import { playerFacingToolDefinitions } from "@spellkave/host/player-tools";
-import { runCli } from "../cli.ts";
+import { extractOutputFormat, runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
 
 let home: string;
@@ -30,13 +30,13 @@ const commands = [
 	["--target", bundle, "explore", "search", "torch", "--collection", "definitions"],
 	["version"], ["list"], ["config", "current-context"], ["validate", bundle],
 ];
-async function invoke(argv: string[]) {
+async function invoke(argv: string[], playerContent = "Shared player text") {
 	const capture = collect({ stdoutIsTTY: false });
 	const connect = vi.fn(async () => { throw new Error("must not connect"); });
 	const code = await runCli(argv, capture.io, connect, connect, {
 		plugins: { entries: [], load: vi.fn() },
 		openPlayerSession: async () => ({
-			invoke: async () => ({ id: 1, ok: true, result: { content: [{ type: "text", text: "Shared player text" }], details: { scene: "fixture" } } }),
+			invoke: async () => ({ id: 1, ok: true, result: { content: [{ type: "text", text: playerContent }], details: { scene: "fixture" } } }),
 			close() {},
 		}),
 	});
@@ -44,9 +44,18 @@ async function invoke(argv: string[]) {
 	return { code, text: capture.out.join("\n"), content: capture.out[0] };
 }
 
+function withoutFormatFlag(value: Awaited<ReturnType<typeof invoke>>) {
+	return { ...value,
+		text: value.text.replace(/--format (?:text|human|auto|json|jsonl|toon) /g, ""),
+		content: value.content?.replace(/--format (?:text|human|auto|json|jsonl|toon) /g, ""),
+	};
+}
+
 describe.each(commands.map(command => ({ command, name: command.join(" ") })))("output rule: $name", ({ command }) => {
 	it("defaults to text without a TTY", async () => {
-		expect(await invoke(command)).toEqual(await invoke(["--format", "text", ...command]));
+		const plain = await invoke(command);
+		expect(withoutFormatFlag(plain)).toEqual(withoutFormatFlag(await invoke(["--format", "text", ...command])));
+		expect(plain.text.trimStart()).not.toMatch(/^(?:\{|\[)/);
 	});
 	it.each(["text", "json", "jsonl", "toon"])("accepts %s before and after the verb, and via config", async format => {
 		const before = await invoke(["--format", format, ...command]);
@@ -66,10 +75,6 @@ describe.each(commands.map(command => ({ command, name: command.join(" ") })))("
 		writeFileSync(globalPath, `[output]\nformat = "${format}"\n`);
 		const configured = await invoke(command);
 		// Explore follow-up commands echo explicit flags; a configured default needs no flag.
-		const withoutFormatFlag = (value: typeof before) => ({ ...value,
-			text: value.text.replace(/--format (?:text|human|auto|json|jsonl|toon) /g, ""),
-			content: value.content?.replace(/--format (?:text|human|auto|json|jsonl|toon) /g, ""),
-		});
 		expect(withoutFormatFlag(configured)).toEqual(withoutFormatFlag(before));
 	});
 });
@@ -88,14 +93,46 @@ it("keeps help text-only with every format and removes explain --human", async (
 	expect((await invoke(["explain", "table", "entity", "--human"])).code).toBe(1);
 });
 
-it("prints author content without a CLI projection", async () => {
-	const text = await invoke(["eval", "1 + 1", "--kind", "int"]);
-	const json = await invoke(["eval", "1 + 1", "--kind", "int", "--format", "json"]);
-	expect(JSON.parse(text.content!)).toEqual(JSON.parse(json.text).details);
+it.each([
+	["eval", "1 + 1", "--kind", "int"],
+	["--target", bundle, "query", "--kind", "entity_definitions"],
+])("projects JSON-dump content as readable text: %j", async (...args) => {
+	const text = await invoke(args);
+	expect(text.code).toBe(0);
+	expect(text.text.trimStart()).not.toMatch(/^(?:\{|\[)/);
+	expect(() => JSON.parse(text.text)).toThrow();
+});
+
+it("retains copyable explore commands and global flags in text mode", async () => {
+	const result = await invoke(["--target", bundle, "explore", "search", "torch", "--collection", "definitions"]);
+	expect(result.code).toBe(0);
+	expect(result.text).toContain(`sk --target ${bundle} explore detail entity_definitions demo/torch`);
+});
+
+it("keeps a schema-owned format flag with the tool", () => {
+	const definition = authorFacingToolDefinitions.find(def => def.name === "spellkave_eval")!;
+	const properties = (definition.parameters as { properties: Record<string, unknown> }).properties;
+	try {
+		properties.format = { type: "string" };
+		expect(extractOutputFormat(["--format", "json", "eval", "1 + 1", "--format", "custom"])).toEqual({ format: "json", argv: ["eval", "1 + 1", "--format", "custom"] });
+		expect(extractOutputFormat(["tool", "spellkave_eval", "--format=custom"])).toEqual({ format: undefined, argv: ["tool", "spellkave_eval", "--format=custom"] });
+	} finally { delete properties.format; }
+});
+it("rewrites the map file alias only for the actual map-render verb", () => {
+	expect(extractOutputFormat(["--target", "map-render", "map-render", "--format", "svg"])).toEqual({ argv: ["--target", "map-render", "map-render", "--file-format", "svg"], format: undefined });
+	expect(() => extractOutputFormat(["explore", "search", "--query", "map-render", "--format", "svg"])).toThrow("--format: expected");
+	expect(() => extractOutputFormat(["--target", "map-render", "query", "--format", "svg"])).toThrow("--format: expected");
 });
 
 it.each(["text", "human", "auto", "json", "jsonl", "toon"])("persists output.format=%s through config set", async format => {
 	expect((await invoke(["config", "set", "--global", "output.format", format])).code).toBe(0);
 	const configured = await invoke(["config", "current-context"]);
 	expect(configured).toEqual(await invoke(["config", "current-context", "--format", format]));
+});
+
+it("projects JSON-dump player content with the same rule as author tools", async () => {
+	const result = await invoke(["--actor", "hero-1", "scene"], JSON.stringify({ scene: "fixture" }));
+	expect(result.code).toBe(0);
+	expect(result.text.trimStart()).not.toMatch(/^(?:\{|\[)/);
+	expect(result.text).toContain("fixture");
 });

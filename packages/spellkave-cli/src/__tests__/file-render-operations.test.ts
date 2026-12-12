@@ -56,7 +56,7 @@ it.each(["human", "jsonl", "toon"] as const)("keeps records, SVG policy and next
 			hint: "Rendered map: map.svg\nNext: sk map-inspect map.toml --bundle --dep dep.toml — check reachability." },
 	];
 	for (const test of cases) {
-		const actual = collect(), expected = collect(), sink = createRecordIo(expected.io, format);
+		const actual = collect({ stdoutIsTTY: true }), expected = collect({ stdoutIsTTY: true }), sink = createRecordIo(expected.io, format);
 		if (test.terminal && format === "human") sink.hint("Map inventory");
 		sink.record(test.record); sink.hint(test.hint);
 		expect(await runCli(["--format", format, ...test.argv], actual.io, undefined, undefined, { renderServices: test.source ?? source, filePresentation: present })).toBe(test.code ?? 0);
@@ -66,7 +66,7 @@ it.each(["human", "jsonl", "toon"] as const)("keeps records, SVG policy and next
 });
 
 it.each(["map-inspect", "map-render"])("keeps %s terminal image bytes outside operation results", async command => {
-	const source = services(), io = collect(), bytes: Uint8Array[] = [];
+	const source = services(), io = collect({ stdoutIsTTY: true }), bytes: Uint8Array[] = [];
 	const present = vi.fn(async () => presentation({ showedImage: true, imageSequence: "\u001b[image-bytes", backend: "timg" }));
 	expect(await runCli(["--format", "human", command, "map.toml", "--graph", "hub", "--images", "quarter"], {
 		...io.io, writeBytes: data => { bytes.push(Uint8Array.from(data)); },
@@ -81,7 +81,7 @@ it("keeps renderer failures at exit 1 without a preceding success or leaked list
 	let started!: () => void, fail!: (reason: Error) => void;
 	const starting = new Promise<void>(resolve => { started = resolve; });
 	const presented = new Promise<TerminalGraphPresentation>((_resolve, reject) => { fail = reject; });
-	const listeners = process.listenerCount("SIGINT"), io = collect();
+	const listeners = process.listenerCount("SIGINT"), io = collect({ stdoutIsTTY: true });
 	const running = runCli(["--format", "human", "map-inspect", "map.toml"], io.io, undefined, undefined, {
 		renderServices: services(), filePresentation: async () => { started(); return presented; },
 	});
@@ -97,5 +97,16 @@ it("rejects bad images and missing targets before file effects", async () => {
 		expect(await runCli(["--format", "json", ...argv], io.io, undefined, undefined, { renderServices: source })).toBe(1);
 		for (const effect of Object.values(source)) expect(effect).not.toHaveBeenCalled();
 		expect(JSON.parse(io.out[0]!)).toMatchObject({ kind: "error", scope: "usage" });
+	}
+});
+
+it.each(["map-inspect", "map-render"])("keeps %s text-only on a pipe even with images requested", async command => {
+	for (const mode of ["auto", "kitty", "quarter"]) {
+		const io = collect({ stdoutIsTTY: false }), present = vi.fn(), writeBytes = vi.fn();
+		expect(await runCli([command, "map.toml", "--images", mode], { ...io.io, writeBytes }, undefined, undefined, { renderServices: services(), filePresentation: present })).toBe(0);
+		expect(present).not.toHaveBeenCalled();
+		expect(writeBytes).not.toHaveBeenCalled();
+		expect(io.out.join("\n")).toContain("Map inventory");
+		expect(io.out.join("\n")).not.toContain("\u001b");
 	}
 });

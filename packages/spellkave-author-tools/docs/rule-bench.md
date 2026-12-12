@@ -125,11 +125,23 @@ The `dice` parameter provides predetermined numbers for stochastic operations:
 
 ## Reading the evaluation trace
 
-`sk eval` prints the tool's own content text by default, just like MCP and Pi.
-The evaluation text contains JSON with the value, draws and trace; it is not a
-CLI-only table. For a stable CLI envelope, use `sk eval <expr> --format json`
-and read `details.trace`. Each trace entry includes `node_id`, `operator`,
-`depth`, `span`, `scope`, `value`, `error` and `table_entries`.
+In default text mode (also `--format text`), `sk eval` displays a tabular AST:
+
+```
+┌────┬───────┬────────────┬───────┬─────────────┬─────────────────────┬────────┐
+│ #  │ Depth │ Operator   │ Scope │ Value       │ Table entries / Span│ Status │
+├────┼───────┼────────────┼───────┼─────────────┼─────────────────────┼────────┤
+│ #1 │ 3     │ Roll       │ -     │ 12 (Int)    │ 1..4                │ ok     │
+├────┼───────┼────────────┼───────┼─────────────┼─────────────────────┼────────┤
+│ #2 │ 3     │ IntLiteral │ -     │ 3 (Int)     │ 7..8                │ ok     │
+├────┼───────┼────────────┼───────┼─────────────┼─────────────────────┼────────┤
+│ #3 │ 2     │ Arithmetic │ -     │ 15 (Int)    │ 1..8                │ ok     │
+├────┼───────┼────────────┼───────┼─────────────┼─────────────────────┼────────┤
+│ #4 │ 2     │ IntLiteral │ -     │ 15 (Int)    │ 12..14              │ ok     │
+├────┼───────┼────────────┼───────┼─────────────┼─────────────────────┼────────┤
+│ #5 │ 1     │ Compare    │ -     │ true (Bool) │ 0..14               │ ok     │
+└────┴───────┴────────────┴───────┴─────────────┴─────────────────────┴────────┘
+```
 
 Key trace properties:
 1. **Completion order:** Children (operands) evaluate and complete before their parents. The root node appears last.

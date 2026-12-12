@@ -391,3 +391,11 @@ describe("toon output", () => {
 		expect(jsonl.out).toEqual([JSON.stringify(record)]);
 	});
 });
+
+it("keeps shell next and recovery commands copyable without width wrapping", () => {
+	const next = `sk --target ${"directory/".repeat(15)} explore search torch`;
+	const recovery = "sk --profile local explore summary --tag demo";
+	const lines = renderHumanRecord({ kind: "explore_result", items: [], next: [next], recovery: [recovery] }, { width: 40 });
+	expect(lines).toContain(next);
+	expect(lines).toContain(recovery);
+});

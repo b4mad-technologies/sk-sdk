@@ -1,7 +1,7 @@
 import type { AuthorToolResult } from "@spellkave/author-tools";
 import type { ToolContract } from "@spellkave/tool-contracts";
 import type { ExploreLiveTarget } from "./explore-verbs.ts";
-import type { RecordIo } from "./output.ts";
+import { isDetailsJson, type RecordIo } from "./output.ts";
 import { maybeEmitSvgDetailsOnTerminal } from "./spatial-graph-terminal.ts";
 
 export function resultText(result: Pick<AuthorToolResult<unknown>, "content">): string {
@@ -24,8 +24,8 @@ export async function renderAuthorResult(result: AuthorToolResult<unknown>, reje
 	const emitNext = () => {
 		if (options.emitHints && !rejected && def.cli?.examples !== undefined) io.hint(["Next:", ...def.cli.examples.map(example => `  ${example.command} — ${example.description}`)].join("\n"));
 	};
-	// Every tool shares its content text with MCP and Pi.
-	if (io.format === "human" && !options.renderToolRecords && (resultKind === undefined || resultKind === "explain_result" || resultKind === "explore_result")) {
+	// Keep real tool prose; JSON dumps of details use the existing readable projection.
+	if (io.format === "human" && !options.renderToolRecords && !isDetailsJson(resultText(result), result.details)) {
 		io.rawHuman(resultText(result).trimEnd());
 		emitNext();
 		return;
