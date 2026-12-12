@@ -57,6 +57,7 @@ it.each(["human", "jsonl", "toon"] as const)("keeps records, SVG policy and next
 	];
 	for (const test of cases) {
 		const actual = collect({ stdoutIsTTY: true }), expected = collect({ stdoutIsTTY: true }), sink = createRecordIo(expected.io, format);
+		if (test.code === 2) sink.rejected?.("validation_refused", "Rendered manifest failed validation; nothing was written.");
 		if (test.terminal && format === "human") sink.hint("Map inventory");
 		sink.record(test.record); sink.hint(test.hint);
 		expect(await runCli(["--format", format, ...test.argv], actual.io, undefined, undefined, { renderServices: test.source ?? source, filePresentation: present })).toBe(test.code ?? 0);

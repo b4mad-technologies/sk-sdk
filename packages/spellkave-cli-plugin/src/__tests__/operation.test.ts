@@ -87,3 +87,13 @@ it("awaits async renderers and permits an output-only CLI context", async () => 
 });
 
 function invoke(verb: Extract<SkNode, { kind: "verb" }>, params: unknown, ctx: SkContext) { return runOperationCli(verb.operation, params, ctx, verb); }
+
+it("reports a rejection before a custom renderer that omits its outcome", async () => {
+	const { projectOperationCli } = await import("../index.ts");
+	const events: string[] = [];
+	const out = { ...ctx.out, rejected(code: string, message: string) { events.push(`${code}: ${message}`); } };
+	expect(await projectOperationCli({ name: "probe" }, { out }, Promise.resolve({ kind: "rejected", code: "denied", message: "No access" }), {
+		render() { events.push("details"); },
+	})).toBe(2);
+	expect(events).toEqual(["denied: No access", "details"]);
+});

@@ -109,7 +109,9 @@ Next:
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 3. A missing fact is named 1`] = `
-"Tool result
+"Refused: rejected: missing fact: target.demo/threshold
+
+Tool result
 
 ┌───────┬────────────────┐
 │ Field │ Value          │
@@ -161,7 +163,9 @@ Details
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 4. An unknown pool is named 1`] = `
-"Tool result
+"Refused: rejected: unknown pool 'unknown_pool' for subject 'actor'
+
+Tool result
 
 ┌───────┬────────────────┐
 │ Field │ Value          │
@@ -197,7 +201,9 @@ Details
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 5. Too few dice 1`] = `
-"Tool result
+"Refused: rejected: draw 2 found the list empty
+
+Tool result
 
 ┌───────┬────────────────┐
 │ Field │ Value          │
@@ -240,7 +246,9 @@ Details
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 6. Too few dice inside an item source 1`] = `
-"Tool result
+"Refused: rejected: draw 3 found the list empty
+
+Tool result
 
 ┌───────┬────────────────┐
 │ Field │ Value          │
@@ -295,7 +303,9 @@ Details
 `;
 
 exports[`Human-readable trace snapshots across all 11 evaluation kinds > 7. The bench applies the resolution limits 1`] = `
-"Tool result
+"Refused: rejected: draw bound exceeded: budget 256
+
+Tool result
 
 ┌───────┬────────────────┐
 │ Field │ Value          │
