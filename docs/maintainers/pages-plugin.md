@@ -26,7 +26,7 @@ meta (private). Default URLs are `https://<site>.docs.spellkave.com/`. URL confi
 overrides this default; private remote URL settings require global user config. During the SDK hostname migration, for example:
 
 ```sh
-sk config set --project pages.sdk.url https://sdk-docs.spellkave.com/
+sk config set --project pages.sdk.url https://sdk.docs.spellkave.com/
 sk pages list --site sdk
 sk pages list --site sdk --group guides --kind guide --quality verified
 sk pages search 'manifest validation' --site sdk

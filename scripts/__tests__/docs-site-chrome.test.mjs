@@ -13,7 +13,7 @@ import { sdkNpmPackages } from "../lib/sdk-npm-packages.mjs";
 test("documentation sites have exactly the shared shape and include the configured current site", async () => {
   const { default: config } = await import("../../.vitepress/config.mjs");
   const sites = config.themeConfig.docsSites.sites;
-  assert.deepEqual(sites.map(({ id, url }) => [id, url]), [["sdk", "https://sdk-docs.spellkave.com/"]]);
+  assert.deepEqual(sites.map(({ id, url }) => [id, url]), [["sdk", "https://sdk.docs.spellkave.com/"]]);
   assert.ok(Array.isArray(sites) && sites.length > 0);
   for (const site of sites) {
     assert.deepEqual(Object.keys(site).sort(), ["id", "label", "public", "url"]);
@@ -23,6 +23,19 @@ test("documentation sites have exactly the shared shape and include the configur
   assert.equal(new Set(sites.map(({ id }) => id)).size, sites.length);
   assert.ok(sites.some(({ id }) => id === config.themeConfig.docsSites.currentId));
   assert.deepEqual(config.themeConfig.docsSites.sites, sites);
+});
+
+test("SDK docs serve the contract host and transition alias without a Worker script", () => {
+  const config = JSON.parse(readFileSync(new URL("../../wrangler.docs.jsonc", import.meta.url), "utf8"));
+  assert.equal(config.name, "sk-sdk-docs");
+  assert.equal(config.main, undefined);
+  assert.equal(config.workers_dev, false);
+  assert.equal(config.preview_urls, false);
+  assert.equal(config.assets.directory, "./.vitepress/dist");
+  assert.deepEqual(config.routes, [
+    { pattern: "sdk.docs.spellkave.com", custom_domain: true },
+    { pattern: "sdk-docs.spellkave.com", custom_domain: true },
+  ]);
 });
 
 test("built pages and 404 put the site bar before the nav, preserving title and search", async (t) => {

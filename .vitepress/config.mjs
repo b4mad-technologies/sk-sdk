@@ -129,7 +129,7 @@ const shared = docsConfig({
   root, site: "sdk", name: "SDK", isPublic: true, repository, build, sidebar: sidebars,
   // Temporary deployment overrides; package defaults remain the contract URLs.
   sites: [
-    { id: "sdk", label: "SDK", url: "https://sdk-docs.spellkave.com/", public: true },
+    { id: "sdk", label: "SDK", url: "https://sdk.docs.spellkave.com/", public: true },
     { id: "server", label: "Server", url: "https://server-docs.spellkave.com/", public: false },
   ],
   status: {

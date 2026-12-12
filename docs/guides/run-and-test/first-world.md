@@ -21,11 +21,11 @@ run's player profile.
 
 ## 1. Install sk
 
-Follow [Install sk](https://sdk-docs.spellkave.com/docs/cli/configure#install-sk)
+Follow [Install sk](https://sdk.docs.spellkave.com/docs/cli/configure#install-sk)
 for a project dependency or a host installation kept current by a tool manager
 or `npx @spellkave/cli@latest`. With a project dependency, replace `sk` below
 with `npm exec -- sk`; for the npx option, use `npx @spellkave/cli@latest`
-in its place. Install pi and configure model authentication as described in [Start a player or DM in pi](https://sdk-docs.spellkave.com/docs/guides/run-and-test/pi-roles).
+in its place. Install pi and configure model authentication as described in [Start a player or DM in pi](https://sdk.docs.spellkave.com/docs/guides/run-and-test/pi-roles).
 Replace `provider/model` below with your configured model.
 
 ## 2. Get a world and an operator/author profile
@@ -40,7 +40,7 @@ Local plugin registration: use a manifest that registers the installed
 @spellkave/world-node plugin under the `world` group. The CLI does not bundle
 this external plugin. Obtain its manifest and prerequisites from your world
 plugin's installation instructions; see also
-[Register a sibling plugin](https://sdk-docs.spellkave.com/docs/maintainers/packed-cli#register-a-sibling-plugin).
+[Register a sibling plugin](https://sdk.docs.spellkave.com/docs/maintainers/packed-cli#register-a-sibling-plugin).
 Replace the manifest path below. From the project directory you will use for
 this walkthrough, register it for **this project** first:
 
@@ -83,7 +83,7 @@ sk config create-author <author-profile> \
 author presence. For the normal DM path, the operator must also provision a
 caller-owned author presence, its live grants and the profile's `in_world_self`;
 there is no presence-bootstrap option on `create-author` today. See
-[Configuration](https://sdk-docs.spellkave.com/docs/cli/configure) and [Create a player persona](https://sdk-docs.spellkave.com/docs/cli/create-persona).
+[Configuration](https://sdk.docs.spellkave.com/docs/cli/configure) and [Create a player persona](https://sdk.docs.spellkave.com/docs/cli/create-persona).
 
 ## 3. Start the DM agent
 
@@ -143,7 +143,7 @@ The tag srd.player_character is the server's claim tag. A drawn exit without
 an applicable movement affordance is refused with “missing_traversal_affordance”.
 `sk docs first-place` serves the complete first-place AUTHOR recipe from the
 installed CLI. It uses a bundle movement default rather than an affordance row
-on every edge. See [Author content](https://sdk-docs.spellkave.com/docs/cli/author)
+on every edge. See [Author content](https://sdk.docs.spellkave.com/docs/cli/author)
 for the authoring workflow.
 
 For an automated reader, put the entire DM request above in a UTF-8 file named
@@ -158,7 +158,7 @@ so keep them before any `--` separator. The brief must be non-empty and the
 transcript must be a new file in an existing directory; choose new filenames
 on a repeat run. The command returns after one pi run. Check the transcript
 and resulting world state: pi can return exit 0 even after a failed model call.
-See [Headless run](https://sdk-docs.spellkave.com/docs/guides/run-and-test/pi-roles#headless-run).
+See [Headless run](https://sdk.docs.spellkave.com/docs/guides/run-and-test/pi-roles#headless-run).
 
 After the DM finishes, verify the authored offer with this command using the
 same profile:
@@ -214,7 +214,7 @@ sk player create <player-profile> --body workshop/hero --operator-profile <autho
 
 The operator profile supplies the connection and authority to bind the body;
 the command writes a separate player credential and profile. See
-[Create a player persona](https://sdk-docs.spellkave.com/docs/cli/create-persona) for requirements and recovery.
+[Create a player persona](https://sdk.docs.spellkave.com/docs/cli/create-persona) for requirements and recovery.
 
 ## 6. Start the player agent
 
@@ -229,7 +229,7 @@ from workshop/start to workshop/path. Report whether the move was accepted and
 your resulting location.” Compare the scene's `node_id` and exits' `to_node_id`
 with the DM's live place readbacks (for example, `workshop/start` →
 `workshop/path`), and use those returned IDs in follow-up calls.
-[Play through a CLI session](https://sdk-docs.spellkave.com/docs/cli/play) explains the
+[Play through a CLI session](https://sdk.docs.spellkave.com/docs/cli/play) explains the
 player loop and session management.
 
 For headless play, save that player request in `player-brief.md` and run this
