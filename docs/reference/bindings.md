@@ -12,6 +12,7 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | [`@spellkave/author-tools`](../../packages/spellkave-author-tools/package.json) | `3.1.2` (`dependencies`) |
 | [`@spellkave/cli`](../../packages/spellkave-cli/package.json) | — |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/package.json) | — |
+| [`@spellkave/docs-theme`](../../packages/spellkave-docs-theme/package.json) | — |
 | [`@spellkave/host`](../../packages/spellkave-host/package.json) | — |
 | [`@spellkave/live-test-kit`](../../packages/spellkave-live-test-kit/package.json) | — |
 | [`@spellkave/play-tools`](../../packages/spellkave-play-tools/package.json) | — |

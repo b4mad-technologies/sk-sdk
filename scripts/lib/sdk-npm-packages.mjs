@@ -1,4 +1,8 @@
+// Waiting for owner go before the first docs-theme npm publish.
+export const docsThemePublishEnabled = false;
+
 export const sdkNpmPublishPackages = [
+	...(docsThemePublishEnabled ? ["docs-theme"] : []),
 	"agent-observability",
 	"scenario-kit",
 	"cli-plugin",

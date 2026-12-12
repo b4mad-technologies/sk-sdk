@@ -4,6 +4,13 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Add `@spellkave/docs-theme` with shared VitePress chrome, build-time revision
+  and UTC date, a Status frame, and public `/corpus.json` and `/raw/` artifacts.
+  The corpus describes all tracked Markdown and pinned-package pages; undeclared
+  metadata is labeled at build time. npm publishing is waiting for owner go.
+
 ## 0.3.1 — 2026-12-12
 
 - `spellkave_docs` adds the optional public tool parameter `meta` (`sk docs <id>

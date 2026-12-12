@@ -140,3 +140,22 @@ The supported path without a recovery workflow is to fix the cause, bump the roo
 to the next unused version in a PR, pass all checks, and have the owner tag that
 commit. This republishes the complete set at one version and restores internal
 pins and latest. Verify all packages again; a partial release is not complete.
+
+## Docs theme: waiting for owner go
+
+`@spellkave/docs-theme` is prepared for consumers, but its first npm publish is
+**waiting for owner go**. `docsThemePublishEnabled = false` in the
+[pack-set definition](../../scripts/lib/sdk-npm-packages.mjs) keeps it out of release
+packing and publishing. Do not enable the switch until the owner authorizes the
+first publish and reviews the release integration and npm setup.
+
+Consumers can use a reviewed local tarball while publishing remains disabled:
+
+```sh
+mise exec node@24.22.1 -- pnpm --dir packages/spellkave-docs-theme pack --pack-destination /tmp
+# Run in the consuming repository with its Node toolchain:
+pnpm add -D /tmp/spellkave-docs-theme-0.0.0.tgz
+```
+
+The [theme guide](../../packages/spellkave-docs-theme/README.md) describes the
+VitePress setup and the corpus and Status data contracts.

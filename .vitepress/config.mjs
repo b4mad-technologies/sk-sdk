@@ -6,27 +6,27 @@ import { withMermaid } from "vitepress-plugin-mermaid";
 import { createDeclarationLineLookup, sourceLineLinks } from "../scripts/lib/docs-source-lines.mjs";
 import { createProvenanceNote } from "../scripts/lib/docs-provenance.mjs";
 import { documentationSidebars } from "../scripts/lib/docs-sidebar.mjs";
-import { excludedPages, githubSlug, localLink, markdownPages, serverDocsPrefix } from "../scripts/lib/docs-links.mjs";
+import { githubSlug, localLink, markdownPages, serverDocsPrefix } from "../scripts/lib/docs-links.mjs";
 
 import { publicationBanners } from "../scripts/lib/docs-publication.mjs";
-import { buildInfo, readGit } from "./build-info.mjs";
+import { buildInfo, readGit, createCorpus, writeCorpus, docsConfig } from "@spellkave/docs-theme/build";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 // The served corpus imports workspace packages as TypeScript; the config
 // loader runs them natively, so read publication facts through tsx.
-const unverifiedSources = new Set(JSON.parse(execFileSync(process.execPath, [
+const authoringDocs = JSON.parse(execFileSync(process.execPath, [
   "--import", "tsx", "--input-type=module", "-e",
-  `import { listAuthoringDocs } from "./packages/spellkave-author-tools/src/docs-corpus.ts";
-   console.log(JSON.stringify(listAuthoringDocs()
-     .filter((doc) => doc.publication?.content_status === "unverified").map((doc) => doc.source_path)));`,
-], { cwd: root, encoding: "utf8" })));
+  `import { sdkCorpusMetadata } from "./.vitepress/corpus-metadata.mjs";
+   console.log(JSON.stringify(sdkCorpusMetadata(process.cwd())));`,
+], { cwd: root, encoding: "utf8" }));
+const unverifiedSources = new Set(authoringDocs.filter((doc) => doc.publication?.content_status === "unverified").map((doc) => doc.source_path));
 
 // The repo is the source directory so links between packages keep their paths.
 const pages = markdownPages(root);
 const repository = "https://github.com/b4mad-technologies/sk-sdk";
 const build = buildInfo(root);
 const revision = build.revision || "HEAD";
-const sites = JSON.parse(readFileSync(new URL("../docs/.vitepress/sites.json", import.meta.url), "utf8"));
+
 // One inventory of the preview commit also distinguishes source files from directories.
 const sourceKinds = new Map(readGit(root, ["ls-tree", "-r", "-t", "--full-tree", revision])
   .split("\n").filter(Boolean).map((line) => {
@@ -120,24 +120,47 @@ function hoverTitles(items) {
 }
 for (const key of Object.keys(sidebars)) sidebars[key] = hoverTitles(sidebars[key]);
 
+const corpus = createCorpus({
+  root, site: "sdk", repository, build, additional: [...pages],
+  metadata: Object.fromEntries(authoringDocs.map((doc) => [doc.source_path, {
+    ...doc, group: doc.source_path.split("/").slice(0, -1).join("/"),
+  }])),
+  route: (source) => "/" + readmeRoute(source).replace(/\.md$/, "").replace(/(^|\/)index$/, "$1"),
+});
+const lastTag = readGit(root, ["describe", "--tags", "--abbrev=0"]);
+const units = Object.fromEntries(readGit(root, ["ls-files", "--", "packages/*/package.json"]).split("\n").filter(Boolean).map((file) => {
+  const pkg = JSON.parse(readFileSync(join(root, file), "utf8"));
+  return [pkg.name, pkg.version];
+}));
+const checksPath = join(root, ".vitepress/cache/docs-check.json");
+const checks = existsSync(checksPath) ? JSON.parse(readFileSync(checksPath, "utf8")) : undefined;
+const shared = docsConfig({
+  root, site: "sdk", name: "SDK", isPublic: true, repository, build,
+  status: {
+    corpus, branch: readGit(root, ["branch", "--show-current"]) || undefined,
+    release: lastTag ? {
+      "Last tag": lastTag, Date: readGit(root, ["for-each-ref", "--format=%(creatordate:iso-strict)", `refs/tags/${lastTag}`]),
+      "Commits on main since": readGit(root, ["rev-list", "--count", `${lastTag}..origin/main`]) || null,
+    } : undefined,
+    units, checks,
+  },
+});
+
 const config = withMermaid({
-  title: "Spellkave SDK",
+  title: shared.title,
   rewrites: readmeRoute,
-  srcExclude: excludedPages,
   vite: {
+    ...shared.vite,
     server: { host: "127.0.0.1" },
   },
   // Files beside the server pages are copied at buildEnd, after this check;
   // scripts/lib/docs-links.mjs checks that each linked file exists.
   ignoreDeadLinks: [/^\/docs\/server\/.+\.(?!md$)[a-z]+$/],
-  // VitePress 1.x renders the 404 layout but leaves its app container empty.
-  // Retain that SSR output so the shared chrome is present before JavaScript.
-  transformHtml(html, _id, { page, content }) {
-    if (page === "404.md") return html.replace('<div id="app"></div>', () => `<div id="app">${content}</div>`);
-  },
+  transformHtml: shared.transformHtml,
   // Server pages link files beside them, such as example manifests; the dev
   // server serves them from the source tree, a build needs a copy.
   buildEnd({ outDir }) {
+    writeCorpus({ root, outDir, corpus });
     const source = join(root, serverDocsPrefix);
     if (!existsSync(source)) return;
     cpSync(source, join(outDir, serverDocsPrefix), {
@@ -156,7 +179,7 @@ const config = withMermaid({
       publicationBanners(markdown, unverifiedSources);
       // Treat command and schema placeholders as text while preserving the
       // HTML used by the guides, such as transcript disclosure sections.
-      const tags = new Set("a b br details div em i img kbd li ol p pre span strong sub summary sup table tbody td th thead tr ul".split(" "));
+      const tags = new Set("a b br details div docsstatus em i img kbd li ol p pre span strong sub summary sup table tbody td th thead tr ul".split(" "));
       for (const kind of ["html_inline", "html_block"]) {
         markdown.renderer.rules[kind] = (tokens, index) => tokens[index].content.replace(
           /<!--[\s\S]*?-->|<\/?([a-z][\w-]*)(?=[\s>/])/gi,
@@ -175,8 +198,7 @@ const config = withMermaid({
     },
   },
   themeConfig: {
-    docsSites: { currentId: "sdk", sites },
-    buildInfo: build,
+    ...shared.themeConfig,
     search: { provider: "local" },
     outline: [2, 3],
     nav: [
@@ -184,6 +206,7 @@ const config = withMermaid({
       { text: "SDK reference", link: "/docs/reference/" },
       { text: "World authoring", link: "/packages/spellkave-author-tools/docs/README" },
       { text: "Decisions", link: "/adr/" },
+      ...shared.themeConfig.nav,
     ],
     notFound: {
       title: "NOT IN THE PREVIEW",

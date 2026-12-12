@@ -106,6 +106,7 @@ export const productionDevExceptions = {};
 // Declarations used without a JS/TS import. Each is exact and must remain
 // unimported: adding an import or removing its declaration makes it stale.
 export const manifestUsage = {
+  "@spellkave/docs-theme -> vue": "Vue SFC templates are compiled by the consuming VitePress site; the graph scans JS and TS.",
   '@spellkave/play-tools -> @types/node': 'Implicit Node ambient types for tsc and disabled local-node tests.',
   '@spellkave/player-mcp -> @spellkave/authoring-wasm': 'esbuild external in behaviour/support/setup.ts; resolved at run time from behaviour/.bin.',
   '@spellkave/player-mcp -> @spellkave/validate-wasm': 'esbuild external in behaviour/support/setup.ts; resolved at run time from behaviour/.bin.',
