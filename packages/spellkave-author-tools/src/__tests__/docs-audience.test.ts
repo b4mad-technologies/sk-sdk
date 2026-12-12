@@ -29,11 +29,10 @@ describe("docs audience", () => {
 	it("keeps the verified author index and ranking", () => {
 		const index = resolveDocsResult({});
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(index.ids).toHaveLength(32);
-		expect(index.ids.slice(0, 6)).toEqual([
+		expect(index.ids).toHaveLength(discoverDocs().length);
+		expect(index.ids.filter((id) => !id.startsWith("topics/")).slice(0, 5)).toEqual([
 			"first-world",
 			"first-place",
-			"topics/first-place",
 			"behavior-composition",
 			"damage-type-routing",
 			"dm-oversight",

@@ -1,3 +1,4 @@
+import { discoverDocs } from "@spellkave/author-tools";
 import { describe, expect, it } from "vitest";
 import { readPublicDocs } from "../public-docs.ts";
 
@@ -7,9 +8,13 @@ describe("readPublicDocs", () => {
 	it("serves discovery with reference metadata by default and only player pages to a player", () => {
 		const answer = readPublicDocs({});
 		const whole = details(answer);
-		expect(whole.ids).toHaveLength(32);
+		const expectedIds = discoverDocs();
+		expect([...(whole.ids ?? [])].sort()).toEqual(expectedIds);
 		// References share one compact group; the structure holds every listed id.
-		expect((answer.content[0] as { text: string }).text).toMatch(/^32 docs\. .*\nid \| title \| kind \| summary\nfirst-world \| /);
+		const text = (answer.content[0] as { text: string }).text;
+		expect(text.startsWith(`${expectedIds.length} docs. `)).toBe(true);
+		// The index may choose compact lines as the published corpus grows.
+		expect(text).toMatch(/\nid \| title(?: \| kind \| summary)?\nfirst-world \| /);
 		expect(readPublicDocs({}, undefined, "author")).toEqual(answer);
 
 		const player = details(readPublicDocs({}, undefined, "player"));

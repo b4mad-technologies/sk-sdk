@@ -1,6 +1,6 @@
 {
 	"name": "@spellkave/world-client",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"private": true,
 	"description": "Host-neutral Spellkave TypeScript SDK. Read-first connection, snapshot, and read-model helpers built on `spacetimedb` + `@spellkave/bindings`. No pi.dev / React / Vite / Playwright deps.",
 	"type": "module",
@@ -62,7 +62,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@spellkave/bindings": "3.1.0",
+		"@spellkave/bindings": "3.1.1",
 		"@spellkave/world-model": "workspace:*",
 		"h3-js": "^4.5.0",
 		"smol-toml": "^1.9.1",
@@ -70,7 +70,7 @@
 	},
 	"devDependencies": {
 		"@types/node": "^24.12.4",
-		"@spellkave/validate-wasm": "3.1.0",
+		"@spellkave/validate-wasm": "3.1.1",
 		"tsx": "^4.19.2"
 	},
 	"license": "PolyForm-Shield-1.0.0"

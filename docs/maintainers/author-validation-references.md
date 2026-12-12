@@ -1,7 +1,7 @@
 # Author validation reference audit
 
 Audited against the pinned `@spellkave/validate-wasm` and `@spellkave/bindings`
-3.1.0 packages. The validator exposes a schema and validation entry points, but
+3.1.1 packages. The validator exposes a schema and validation entry points, but
 no complete machine-readable reference-kind catalog. The inventory below covers
 manifest-reference rules, including checks older than 3.1.0. Shape, duplicate,
 locality, ownership-takeover and document-only checks do not require borrowed
@@ -12,6 +12,19 @@ The executable audit fixture pins all embedded MF-VAL codes and the validator
 Wasm SHA-256. A changed binary, including a new reference using an existing code,
 requires a fresh audit. A code set cannot classify new checks automatically.
 The binary guard deliberately also requires review for non-reference changes.
+
+The 3.1.0 → 3.1.1 re-audit compared the published bindings changelog and
+`manifest-diagnostic-codes.json` catalog with both validator binaries. All 217
+embedded MF-VAL codes and the diagnostic catalog are unchanged. The only
+validator behavior change exempts known kernel capability definitions, including
+`frontier.bind.<role_id>`, from the MF-VAL-291 namespace warning. Other foreign
+capability IDs still warn; unknown reserved IDs still fail MF-VAL-405. This is a
+namespace lint change, with no new reference checks or borrowed kinds. Direct
+validation probes against both versions confirm these cases. No SDK workaround
+or filter for MF-VAL-291 on `frontier.*` IDs was present to remove.
+
+The 3.1.1 validator Wasm SHA-256 is
+`214eccc81ae79280d9dddf07519288291a3d4c94f2609f72f7f4d1e9e183e665`.
 
 vocabulary: shared catalog references (local and live when served).
 closure: named definitions and their transitive references, local and live

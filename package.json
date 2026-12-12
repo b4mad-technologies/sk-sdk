@@ -1,6 +1,6 @@
 {
   "name": "sk-sdk",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "license": "PolyForm-Shield-1.0.0",
   "type": "module",
@@ -22,7 +22,7 @@
     "graph:check": "node --test scripts/__tests__/package-graph.test.mjs && node scripts/check-package-graph.mjs"
   },
   "devDependencies": {
-    "@spellkave/validate-wasm": "3.1.0",
+    "@spellkave/validate-wasm": "3.1.1",
     "@types/node": "^24.12.4",
     "mermaid": "11.17.2",
     "tsx": "^4.19.2",
