@@ -1,8 +1,8 @@
 ---
 title: "Minimal spatial cell"
 summary: "Add the smallest valid spatial cell with one graph and one node."
-kind: example
-tags: [spatial, place_graph, place_node]
+kind: recipe
+tags: [example, examples, spatial, place_graph, place_node]
 audience: author
 example: spatial-minimal-cell.toml
 ---

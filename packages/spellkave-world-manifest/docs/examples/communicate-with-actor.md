@@ -1,8 +1,8 @@
 ---
 title: "Communicate with a co-located actor"
 summary: "Add a co-located NPC that can be addressed with bundle-owned communication."
-kind: example
-tags: [communication, actor, entity-definition, affordance, npc]
+kind: recipe
+tags: [example, examples, communication, actor, entity-definition, affordance, npc]
 audience: author
 example: communicate-with-actor.toml
 ---

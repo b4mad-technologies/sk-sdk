@@ -17,7 +17,6 @@ export type AuthoringDocKind =
 	| "guide"
 	| "tutorial"
 	| "reference"
-	| "example"
 	| "changelog";
 
 export interface AuthoringDoc {
