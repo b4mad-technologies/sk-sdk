@@ -6,8 +6,8 @@
 import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 
 /**
- * Page kinds: the server kinds (overview, recipe, pattern, repair, guide), the
- * SDK kinds tutorial and reference, and example for a worked manifest page.
+ * Page kinds include server guides, references, topics and changelog, plus
+ * SDK tutorials and worked manifest examples.
  */
 export type AuthoringDocKind =
 	| "overview"

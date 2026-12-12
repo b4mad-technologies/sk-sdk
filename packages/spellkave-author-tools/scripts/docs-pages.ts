@@ -1,5 +1,5 @@
 // Builds the front-matter half of the docs index at prepare time. Sources: the
-// server's topic pages from the pinned bindings package, the language
+// server's client pages from the pinned bindings package, the language
 // reference pages of @spellkave/validate-wasm, and every SDK page. Front matter
 // is supplemented by derived source dates and package facts. The output is an ignored module,
 // so author-tools stays browser-safe and reads no files at run time.

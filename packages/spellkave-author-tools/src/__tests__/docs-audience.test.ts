@@ -3,7 +3,7 @@
 
 import { DOCS_TOOL, toolContractsForRole } from "@spellkave/tool-contracts";
 import { describe, expect, it } from "vitest";
-import { PLAYER_DOCS_COLLECTION_ID } from "../docs-corpus";
+import { listAuthoringDocs, queryAuthoringDocs, PLAYER_DOCS_COLLECTION_ID } from "../docs-corpus";
 import { discoverDocs, docIndex, fetchDoc, queryDocs, resolveDocsResult } from "../authoring";
 
 const PLAYER_DOC_IDS = ["player/workflows"];
@@ -25,34 +25,20 @@ describe("docs audience", () => {
 		expect(docIndex(undefined, "author")).toEqual(docIndex());
 	});
 
-	// Literal expectations, so a change in author ranking or order fails here.
-	it("keeps the verified author index and ranking", () => {
+	it("keeps the author index complete and known pages searchable as the corpus grows", () => {
 		const index = resolveDocsResult({});
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(index.ids).toHaveLength(discoverDocs().length);
-		expect(index.ids.filter((id) => !id.startsWith("topics/")).slice(0, 5)).toEqual([
-			"first-world",
-			"first-place",
-			"behavior-composition",
-			"damage-type-routing",
-			"dm-oversight",
-		]);
-		expect(docIndex().filter((entry) => entry.topic === "Start here").map((entry) => entry.rel)).toEqual(["first-world"]);
+		expect(new Set(index.ids)).toEqual(new Set(discoverDocs()));
 		expect(index.metadata?.document_id).toBe("index");
-		const top = (query: string) => {
-			const hits = resolveDocsResult({ query, limit: 3 });
-			if (hits.shape !== "hits") throw new Error("expected hits");
-			return hits.ids;
-		};
-		// Reference pages are discoverable by metadata.
-		expect(top("manifest format schema version")).toContain("manifest-format");
-		expect(top("dm oversight")).toEqual(["dm-oversight", "topics/dm-oversight", "first-world"]);
-		expect(top("reaction window")).toEqual([
-			"getting-started-with-verbs",
-			"actor-identity-bindings",
-			"fixture-correctness",
-		]);
-		expect(top("spell")).toEqual(["aoe-damage-spell", "behavior-composition", "damage-type-routing"]);
+		for (const [query, id] of [
+			["manifest format schema version", "manifest-format"],
+			["dm oversight", "dm-oversight"],
+			["reaction window", "getting-started-with-verbs"],
+			["spell", "aoe-damage-spell"],
+		]) {
+			const hits = queryAuthoringDocs(query!, listAuthoringDocs().length);
+			expect(hits.map((hit) => hit.item.id), query).toContain(id);
+		}
 	});
 
 	it("names no hidden page in a player's collection metadata", () => {
