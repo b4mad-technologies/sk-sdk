@@ -3,7 +3,6 @@
 # and list fragment:path/to/page.md#N, with N the page's TypeScript block number.
 
 # Guide vocabulary outside the workspace API
-docs/maintainers/pages-plugin.md:built # Docs-site corpus build timestamp, outside the packaged tool schemas.
 docs/maintainers/pages-plugin.md:errors # CLI pages search per-site failures emitted by pages/plugin.ts.
 docs/maintainers/pages-plugin.md:integrity # CLI pages SHA-256/encoding error code, outside the roster rejection codes.
 docs/maintainers/pages-plugin.md:invalid_corpus # CLI pages transport/contract error code, outside the roster rejection codes.
@@ -13,8 +12,6 @@ docs/maintainers/pages-plugin.md:pages_read # CLI pages read record discriminato
 docs/maintainers/pages-plugin.md:pages_search # CLI pages search record discriminator emitted by pages/plugin.ts.
 docs/maintainers/pages-plugin.md:pages_status # CLI pages status record discriminator emitted by pages/plugin.ts.
 docs/maintainers/pages-plugin.md:reachability # CLI pages status reachability field emitted by pages/plugin.ts.
-docs/maintainers/pages-plugin.md:site # Docs-site corpus and plugin output site identifier.
-docs/maintainers/pages-plugin.md:sites # CLI pages status record field emitted by pages/plugin.ts.
 docs/cli/configure.md:npm_config_registry # External npm registry environment variable, not a Spellkave API name.
 docs/authoring/world-map.md:tspan # SVG element rendered by the map package.
 docs/authoring/world-map.md:textContent # DOM property used to describe rendered SVG.

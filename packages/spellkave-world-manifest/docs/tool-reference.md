@@ -127,11 +127,19 @@ Result:
     "compatibility": "unknown"
   },
   "ids": [
+    "client/concepts",
     "first-world",
     "first-place",
     "topics/first-place",
     "topics/walk-first-place",
     "behavior-composition",
+    "client/getting-started",
+    "client/identity-and-seats",
+    "client/manifests",
+    "client/manipulation",
+    "client/movement",
+    "client/sessions-and-turns",
+    "client/visibility",
     "damage-type-routing",
     "dm-oversight",
     "fixture-correctness",
@@ -164,13 +172,19 @@ Result:
     "spatial-minimal-cell",
     "spell-identity-minimal",
     "weighted-int-roll-table",
+    "client/manifest-diagnostics",
+    "client/page-format",
+    "client/reducer-errors",
+    "client/terms",
+    "client/versions",
     "dsl-grammar",
     "manifest-format",
     "privileges",
-    "tool-reference"
+    "tool-reference",
+    "client/changelog"
   ],
-  "index_form": "short",
-  "total": 41
+  "index_form": "titles",
+  "total": 55
 }
 ```
 

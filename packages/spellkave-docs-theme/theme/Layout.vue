@@ -18,7 +18,7 @@ const { theme } = useData();
     <template #layout-bottom>
       <footer class="docs-build" aria-label="Documentation build">
         <template v-if="theme.buildInfo.revision">
-          Revision <a :href="`https://github.com/b4mad-technologies/sk-sdk/commit/${theme.buildInfo.revision}`">{{ theme.buildInfo.revision.slice(0, 7) }}</a>
+          Revision <a :href="`${theme.docsRepository}/commit/${theme.buildInfo.revision}`">{{ theme.buildInfo.revision.slice(0, 7) }}</a>
           <span aria-hidden="true"> · </span>
         </template>
         Built <time :datetime="theme.buildInfo.dateTime">{{ theme.buildInfo.dateLabel }}</time>

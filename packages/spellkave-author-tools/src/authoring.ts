@@ -407,6 +407,7 @@ const DOC_TOPIC_ORDER = [
 	"Troubleshooting",
 	"Worked examples",
 	"Reference",
+	"Changelog",
 ] as const;
 
 function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
@@ -425,9 +426,10 @@ function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
 			return "Troubleshooting";
 		case "example":
 			return "Worked examples";
-		case "changelog":
 		case "reference":
 			return "Reference";
+		case "changelog":
+			return "Changelog";
 	}
 }
 

@@ -443,8 +443,8 @@ interface AuthoringDoc {
 
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
-Page kinds: the server kinds (overview, recipe, pattern, repair, guide), the
-SDK kinds tutorial and reference, and example for a worked manifest page.
+Page kinds include server guides, references, topics and changelog, plus
+SDK tutorials and worked manifest examples.
 
 ```ts
 type AuthoringDocKind = "overview" | "recipe" | "pattern" | "repair" | "guide" | "tutorial" | "reference" | "example" | "changelog";

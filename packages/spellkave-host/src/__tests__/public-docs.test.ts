@@ -9,12 +9,25 @@ describe("readPublicDocs", () => {
 		const answer = readPublicDocs({});
 		const whole = details(answer);
 		const expectedIds = discoverDocs();
-		expect([...(whole.ids ?? [])].sort()).toEqual(expectedIds);
-		// References share one compact group; the structure holds every listed id.
+		expect(whole.total).toBe(expectedIds.length);
 		const text = (answer.content[0] as { text: string }).text;
-		expect(text.startsWith(`${expectedIds.length} docs. `)).toBe(true);
-		// The index may choose compact lines as the published corpus grows.
-		expect(text).toMatch(/\nid \| title(?: \| kind \| summary)?\nfirst-world \| /);
+		expect(text.startsWith(`${expectedIds.length} docs`)).toBe(true);
+		// Validate the selected form without pinning page order or corpus size.
+		const form = whole.index_form;
+		expect(["full", "short", "titles", "ids", "groups", "count"]).toContain(form);
+		if (form === "groups" || form === "count") {
+			expect(whole.ids).toEqual([]);
+			if (form === "groups") {
+				expect(whole.groups).toBeInstanceOf(Array);
+				expect((whole.groups as string[]).length).toBeGreaterThan(0);
+				for (const group of whole.groups as string[]) expect(text).toContain(group);
+			} else expect(text).toContain("too many to list or group");
+		} else {
+			expect([...(whole.ids ?? [])].sort()).toEqual(expectedIds);
+			const header = form === "ids" ? "id" : form === "titles" ? "id | title" : "id | title | kind | summary";
+			expect(text.split("\n")).toContain(header);
+			for (const id of expectedIds) expect(text).toContain(id);
+		}
 		expect(readPublicDocs({}, undefined, "author")).toEqual(answer);
 
 		const player = details(readPublicDocs({}, undefined, "player"));
