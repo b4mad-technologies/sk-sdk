@@ -24,9 +24,9 @@ not in Wrangler configuration. Use **Settings > Build** and the field names in
 
 | Worker name | Git repository | Production branch (Git branch) | Root directory | Build command | Deploy command | Non-production branch builds | Build watch paths | Required build variables and secrets | Custom domain(s) | Access prerequisite |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `sk-sdk-docs` | `b4mad-technologies/sk-sdk` | `main` | `/` (repository root) | `pnpm docs:build` | `npx wrangler deploy --config wrangler.docs.jsonc` | Off (Builds for Preview branches disabled) | owner decides | `NODE_VERSION=24.22.1` | `sdk.docs.spellkave.com`, `sdk-docs.spellkave.com` (transition alias) | No |
-| `sk-docs-index` | `b4mad-technologies/sk-sdk` | `main` | `/` (repository root) | `pnpm docs:index` | `npx wrangler deploy --config wrangler.index.jsonc` | Off (Builds for Preview branches disabled) | owner decides | `NODE_VERSION=24.22.1` | `docs.spellkave.com` | No |
-| `sk-docs-index-all` | `b4mad-technologies/sk-sdk` | `main` | `/` (repository root) | `pnpm docs:index` | `npx wrangler deploy --config wrangler.index-all.jsonc` | Off (Builds for Preview branches disabled) | owner decides | `NODE_VERSION=24.22.1` | `all.docs.spellkave.com` | Yes, managed by operations; required before the route goes live |
+| `sk-sdk-docs` | `b4mad-technologies/sk-sdk` | main | `/` (repository root) | `pnpm docs:build` | `npx wrangler deploy --config wrangler.docs.jsonc` | Off (Builds for Preview branches disabled) | owner decides | `NODE_VERSION=24.22.1` | sdk.docs.spellkave.com, sdk-docs.spellkave.com (transition alias) | No |
+| `sk-docs-index` | `b4mad-technologies/sk-sdk` | main | `/` (repository root) | `pnpm docs:index` | `npx wrangler deploy --config wrangler.index.jsonc` | Off (Builds for Preview branches disabled) | owner decides | `NODE_VERSION=24.22.1` | docs.spellkave.com | No |
+| `sk-docs-index-all` | `b4mad-technologies/sk-sdk` | main | `/` (repository root) | `pnpm docs:index` | `npx wrangler deploy --config wrangler.index-all.jsonc` | Off (Builds for Preview branches disabled) | owner decides | `NODE_VERSION=24.22.1` | all.docs.spellkave.com | Yes, managed by operations; required before the route goes live |
 
 `NODE_VERSION` follows [`.node-version`](../../.node-version); see
 [Cloudflare's build image version overrides](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/#overriding-default-versions).
@@ -35,10 +35,10 @@ exclude nothing. Disabling preview URLs in Wrangler does not disable
 non-production branch builds; keep **Builds for Preview branches** off separately.
 
 The SDK's canonical URL is <https://sdk.docs.spellkave.com/>.
-`sdk-docs.spellkave.com` remains attached as a transition alias serving the same
+sdk-docs.spellkave.com remains attached as a transition alias serving the same
 assets. It does not issue an HTTP redirect. If wanted, a host-level redirect is a
 Cloudflare redirect rule owned by operations; the assets-only Worker needs no
-script, and path-based `_redirects` cannot distinguish these hosts.
+script, and path-based \_redirects cannot distinguish these hosts.
 
 Use the repository's pinned pnpm version for dependency installation
 (`pnpm install --frozen-lockfile`). Both index Wrangler configurations also run
