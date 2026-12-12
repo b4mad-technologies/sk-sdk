@@ -77,3 +77,27 @@ test("rejects a reused id", (t) => {
 test("rejects a nested tutorial map", (t) => {
   assert.match(problems(t, { "a.md": "---\nkind: tutorial\ntutorial:\n  id: sample\n---\n" }), /not a flat/);
 });
+
+test("first-world covers project setup, headless prompts, count verification and scoped cleanup", () => {
+  const text = readFileSync("docs/guides/run-and-test/first-world.md", "utf8");
+  assert.ok(text.indexOf("sk config set --project plugins.manifest") < text.indexOf("sk config set --global plugins.manifest"));
+  for (const verb of ["start", "publish", "status", "stop"]) {
+    assert.ok(text.includes(`sk world ${verb} <world-name>`));
+  }
+  for (const role of ["dm", "player"]) {
+    const profile = role === "dm" ? "author" : "player";
+    assert.ok(text.includes(`sk agent ${role} <${profile}-profile> --model provider/model --headless --brief ${role}-brief.md --transcript ${role}-run.jsonl`));
+  }
+  assert.match(text, /tag_counts.*include/s);
+  assert.match(text, /authored_entities_only.*not a failure/s);
+  assert.match(text, /Status \| stale/);
+  assert.match(text, /sk --profile <player-profile> session stop/);
+  assert.match(text, /unique/);
+  for (const required of ["movement_defaults", "spellkave_set_movement_default", "spellkave_bind_actor", "walk capability", "niche attachments", "movement_descriptor", "outcome_bool"]) {
+    assert.ok(text.includes(required), `missing walking requirement: ${required}`);
+  }
+  assert.ok(text.includes("explore search --kind movement_defaults --bundle workshop --field affordance_template_id --field place_graph_id --source live"));
+  assert.match(text, /can type the next prompt/);
+  assert.match(text, /Spellkave tools unavailable/);
+  assert.doesNotMatch(text, /workshop-player|sk agent[^\n]* -- --headless/);
+});

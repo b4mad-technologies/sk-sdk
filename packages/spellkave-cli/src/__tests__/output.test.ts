@@ -92,6 +92,26 @@ describe("output selection", () => {
 });
 
 describe("generic JSON-to-Markdown projection", () => {
+	it("shows authored tag counts even when a summary has no items and incomplete coverage", () => {
+		const record = {
+			kind: "explore_result",
+			operation: "summary",
+			items: [],
+			completeness: "incomplete",
+			source: { coverage: [{ family: "entities", state: "incomplete", reason: "authored_entities_only" }] },
+			summary: [
+				{ collection: "places", unit: "rows", completeness: "complete", total: 1 },
+				{ collection: "definitions", unit: "rows", completeness: "complete", tag_counts: [{ tag: "srd.player_character", count: 0 }] },
+				{ collection: "instances", unit: "objects", completeness: "incomplete", examined: 1, tag_counts: [{ tag: "srd.player_character", count: 1 }] },
+			],
+		};
+		const text = renderHumanRecord(record, { width: 100 }).join("\n");
+		expect(text).toContain("authored_entities_only");
+		const instances = text.slice(text.lastIndexOf("instances"));
+		expect(instances).toContain("Tag counts");
+		expect(instances).toMatch(/srd\.player_character\s*│?\s*1/);
+	});
+
 	it("projects flat records as a table in stable column order", () => {
 		const markdown = projectJsonToMarkdown([
 			{ id: "first", ready: true },
