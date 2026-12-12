@@ -179,9 +179,13 @@ sk docs onramp
 sk docs --doc onramp
 ```
 
-The bare `sk docs` index is grouped from general to specific—Start here, Guides,
-Reference, Troubleshooting, Worked examples—and alphabetical within each topic.
-It ends with copyable examples for exact lookup and free-text search.
+The bare `sk docs` index lists verified pages individually and groups the rest by
+directory and quality, with counts. List a group with
+`sk docs --doc-paths patterns/`, or search with `sk docs --query door`.
+Search covers every eligible page for your audience; verified pages win score ties.
+Non-verified hits carry the same quality word as `sk docs <id> --meta`.
+Planned and historical pages remain excluded from search and index, but can be
+opened by exact ID. The same behavior applies to MCP and Pi `spellkave_docs`.
 
 ## Invocation
 

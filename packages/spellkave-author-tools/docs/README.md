@@ -61,7 +61,13 @@ Browse tools with `sk help`. Machine callers use `--format json`.
 
 ## AUTHOR path (write content)
 
-1. **Discover** — `sk docs` (index with summaries) or
+Search includes all pages for your audience except planned and historical pages.
+Verified pages win score ties; other hits carry their quality word (also shown by
+`--meta`). The default index lists verified pages and directory/quality counts
+for the rest. Use `sk docs --doc-paths patterns/` to list group members,
+or search with `sk docs --query door`. MCP and Pi use the same tool behavior.
+
+1. **Discover** — `sk docs` (verified pages and group counts) or
    `sk docs --query "<intent>"`. Prefer a small hit over a long guide.
 2. **Check it already exists** before inventing a twin id, and check the
    pattern catalog (`sk docs patterns`) for a known shape.

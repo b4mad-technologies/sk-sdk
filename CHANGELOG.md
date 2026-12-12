@@ -22,6 +22,13 @@ are recorded by `check-compat` (see
 - Docs serve all front-mattered client guides, references, changelog and topics
   from the pinned bindings package, with searchable path ids and resolved page links.
 
+- Search all eligible docs for the caller's audience across CLI, MCP and Pi,
+  including unverified pages. Verified pages win score ties; other hits carry
+  their quality word. The default index lists verified pages and counts the rest
+  by directory and quality; existing `doc_paths` lists group members. Planned
+  and historical pages remain direct-fetch only. Unverified coverage uses a
+  shrink-only count ratchet.
+
 - Shared operation HTTP failures now identify the method, host and port, and
   available transport codes (or timeout), omitting credentials, paths and queries.
   CLI infrastructure connection errors add a text retry hint for unreachable or

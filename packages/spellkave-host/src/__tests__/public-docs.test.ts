@@ -1,4 +1,4 @@
-import { discoverDocs } from "@spellkave/author-tools";
+import { authoringDocMetadata, discoverDocs } from "@spellkave/author-tools";
 import { describe, expect, it } from "vitest";
 import { readPublicDocs } from "../public-docs.ts";
 
@@ -23,10 +23,11 @@ describe("readPublicDocs", () => {
 				for (const group of whole.groups as string[]) expect(text).toContain(group);
 			} else expect(text).toContain("too many to list or group");
 		} else {
-			expect([...(whole.ids ?? [])].sort()).toEqual(expectedIds);
+			expect([...(whole.ids ?? [])].sort()).toEqual(expectedIds.filter((id) => ["tested", "origin"].includes(authoringDocMetadata(id)?.quality ?? "")));
 			const header = form === "ids" ? "id" : form === "titles" ? "id | title" : "id | title | kind | summary";
 			expect(text.split("\n")).toContain(header);
-			for (const id of expectedIds) expect(text).toContain(id);
+			for (const id of whole.ids ?? []) expect(text).toContain(id);
+			expect(text).toContain("patterns/ |");
 		}
 		expect(readPublicDocs({}, undefined, "author")).toEqual(answer);
 
