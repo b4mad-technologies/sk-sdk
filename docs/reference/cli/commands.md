@@ -244,7 +244,7 @@ JSON includes cli.commit when available, docs.revision and the pinned bindings.v
 ### `sk login`
 
 ```text
-sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser]
+sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser] [--seed-file <path|->]
 sk logout [--profile <name>]
 Profile defaults to 'default'. No flags needed for the hosted service; flags override profile [login] settings. Other issuers require --client-id and --audience or profile settings.
 Tokens stay in a private file. Login grants no role or seat. The hex world identity comes from a later world handshake.
@@ -254,7 +254,7 @@ Tokens stay in a private file. Login grants no role or seat. The hex world ident
 ### `sk logout`
 
 ```text
-sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser]
+sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser] [--seed-file <path|->]
 sk logout [--profile <name>]
 Profile defaults to 'default'. No flags needed for the hosted service; flags override profile [login] settings. Other issuers require --client-id and --audience or profile settings.
 Tokens stay in a private file. Login grants no role or seat. The hex world identity comes from a later world handshake.

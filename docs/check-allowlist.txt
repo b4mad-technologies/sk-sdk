@@ -82,5 +82,7 @@ docs/maintainers/README.md:raw_evaluation_provenance # Server table read through
 
 # OIDC profile state and CLI result fields emitted by host/node/login-profile.ts
 docs/cli/configure.md:signed_in # Stored-token state in login/logout results and config view.
+docs/cli/configure.md:seed_consumed # Seed import result reports that the refresh grant was spent.
+docs/cli/configure.md:invalid_grant # OAuth protocol error returned by the issuer on an invalid refresh seed.
 docs/cli/configure.md:expired # Config-view flag for a stored OIDC access token past its deadline.
 docs/cli/configure.md:identity_source # Login result identifies the later world handshake as the hex-identity source.

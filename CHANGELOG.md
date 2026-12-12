@@ -46,6 +46,11 @@ are recorded by `check-compat` (see
   and exit codes are unchanged; the public `message` text is more specific
   across CLI, MCP and Pi when using the shared HTTP host.
 
+- Import machine-persona OIDC refresh seeds with `sk login --seed-file <path|->`.
+  Private file/stdin input, settings conflict checks and locked rotation persist
+  credentials without a browser. Successful import reports `seed_consumed: true`
+  in JSON and explains consumption in text; the input seed is kept unchanged.
+
 ## 0.3.1 — 2026-12-12
 
 - `spellkave_docs` adds the optional public tool parameter `meta` (`sk docs <id>

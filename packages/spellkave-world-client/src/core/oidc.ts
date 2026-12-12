@@ -168,6 +168,11 @@ export async function withOidcLock<T>(path: string, work: () => Promise<T>, sign
 	try { return await work(); }
 	finally { removeOwnedLock(lock, owner.owner); }
 }
+/** Request one refresh grant; caller must immediately journal the private response before validation. */
+export async function requestOidcRefresh(settings: OidcSettings, refreshToken: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+	const metadata = await discoverOidc(settings.issuer, signal);
+	return requestJson(metadata.token_endpoint, new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken, client_id: settings.client_id, resource: settings.resource }), signal, 15_000);
+}
 /** Fast-path valid credentials; re-read under lock and recover pending grants before refreshing. */
 export async function refreshOidcCredential(path: string, signal?: AbortSignal): Promise<void> {
 	const current = existsSync(path) ? readOidcCredential(path) : undefined;
@@ -190,8 +195,7 @@ export async function refreshOidcCredential(path: string, signal?: AbortSignal):
 			} else discardOidcPending(path);
 		}
 		if (!record) throw new Error("Managed OIDC credential is missing; run sk login.");
-		const metadata = await discoverOidc(record.issuer, budget);
-		const data = await requestJson(metadata.token_endpoint, new URLSearchParams({ grant_type: "refresh_token", refresh_token: record.refresh_token, client_id: record.client_id, resource: record.resource }), budget, 15_000);
+		const data = await requestOidcRefresh(record, record.refresh_token, budget);
 		const saved = persistOidcResponse(path, record, data, record);
 		budget.throwIfAborted();
 		validateOidcResponse(path, saved, record);

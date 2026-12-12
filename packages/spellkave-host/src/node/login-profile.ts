@@ -1,10 +1,11 @@
 /** Shared Node profile operations. Interactive authorization is supplied by the CLI host. */
 import { existsSync, statSync, unlinkSync } from "node:fs";
+import { readLoginSeed } from "./login-seed.ts";
 import { Type } from "typebox";
 import { defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
 import { checkedPersonaStateDir, checkedProfileFile, serializePersonaProfile, worldIdentityFromAccessToken, type PersonaProfile } from "@spellkave/world-client";
 import { loadProfileFromDisk, resolveCliPaths, writePrivateFileAtomically } from "@spellkave/world-client/node";
-import { authorizeOidc, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, type OidcLoginPorts } from "@spellkave/world-client/oidc";
+import { authorizeOidc, requestOidcRefresh, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, oidcPendingFile, type OidcLoginPorts } from "@spellkave/world-client/oidc";
 
 // Default the public hosted client and resource only for this exact issuer.
 const DEFAULT_LOGIN = {
@@ -37,7 +38,7 @@ export function loginProfileStatus(name: string, env: NodeJS.ProcessEnv) {
 export function createLoginOperations(ports: OidcLoginPorts) {
 	return {
 		login: defineOperation({ name: "login", description: "Sign in to a profile with a public OIDC client", world: "none",
-			parameters: Type.Object({ profile: Type.String({ minLength: 1 }), issuer: Type.Optional(Type.String({ minLength: 1 })), client_id: Type.Optional(Type.String({ minLength: 1 })), audience: Type.Optional(Type.String({ minLength: 1 })), no_browser: Type.Optional(Type.Boolean()) }, { additionalProperties: false }),
+			parameters: Type.Object({ profile: Type.String({ minLength: 1 }), issuer: Type.Optional(Type.String({ minLength: 1 })), client_id: Type.Optional(Type.String({ minLength: 1 })), audience: Type.Optional(Type.String({ minLength: 1 })), no_browser: Type.Optional(Type.Boolean()), seed_file: Type.Optional(Type.String({ minLength: 1, description: "Private refresh seed JSON file, or - for stdin; consumes one grant without a browser" })) }, { additionalProperties: false }),
 			async run(params, { host, signal }) {
 				try {
 					const paths = loginProfilePaths(params.profile, host.env);
@@ -57,31 +58,46 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 						}
 					};
 					const existing = readProfile(); refuseNonOidc(existing); checkDestination();
-					const issuer = params.issuer ?? existing?.login?.issuer ?? DEFAULT_LOGIN.issuer;
-					const hosted = issuer === DEFAULT_LOGIN.issuer ? DEFAULT_LOGIN : undefined;
-					const client_id = params.client_id ?? existing?.login?.client_id ?? hosted?.client_id;
-					const resource = params.audience ?? existing?.login?.audience ?? hosted?.resource;
-					if (!client_id || !resource) throw new OperationError("configuration", "A custom issuer requires --client-id and --audience (or the profile's [login] client_id and audience).");
-					const record = await authorizeOidc({ issuer, client_id, resource }, { ...ports, signal,
+					const seed = params.seed_file ? await readLoginSeed(params.seed_file, signal, [paths.profile, paths.credential, oidcPendingFile(paths.credential)]) : undefined;
+					const issuer = seed?.issuer ?? params.issuer ?? existing?.login?.issuer ?? DEFAULT_LOGIN.issuer;
+					const hosted = !seed && issuer === DEFAULT_LOGIN.issuer ? DEFAULT_LOGIN : undefined;
+					const client_id = seed?.client_id ?? params.client_id ?? existing?.login?.client_id ?? hosted?.client_id;
+					const resource = seed?.resource ?? params.audience ?? existing?.login?.audience ?? hosted?.resource;
+					if (!issuer || !client_id || !resource) throw new OperationError("configuration", seed ? "Seed import requires resource in the seed, --audience or the profile's [login] audience." : "A custom issuer requires --client-id and --audience (or the profile's [login] client_id and audience).");
+					const checkSeedSettings = (profile: PersonaProfile | undefined) => {
+						if (!seed) return;
+						if ((params.issuer !== undefined && params.issuer !== issuer) || (params.client_id !== undefined && params.client_id !== client_id) || (params.audience !== undefined && params.audience !== resource)
+							|| (profile?.login && (profile.login.issuer !== issuer || profile.login.client_id !== client_id || profile.login.audience !== resource)))
+							throw new OperationError("configuration", "Seed settings conflict with login flags or the profile's issuer, client ID or audience. Choose another --profile or a matching seed.");
+					};
+					checkSeedSettings(existing);
+					const install = (data: Record<string, unknown>, current: PersonaProfile | undefined) => {
+						const pending = persistOidcResponse(paths.credential, { issuer, client_id, resource }, data);
+						signal.throwIfAborted();
+						let validated;
+						try { validated = validateOidcResponse(paths.credential, pending); }
+						catch {
+							discardOidcPending(paths.credential);
+							throw new OperationError("configuration", "OIDC login response validation failed; previous login kept. Retry sk login." + (seed ? " The seed grant was consumed; obtain a new grant before retrying." : ""));
+						}
+						const profile: PersonaProfile = { connection: current?.connection ?? { url: "", db: "" }, identity: { ...current?.identity, credential: { kind: "file", path: paths.credential } }, defaults: current?.defaults ?? {}, login: { issuer, client_id, audience: resource } };
+						try { writeProfile(paths.profile, profile); }
+						catch { throw new OperationError("filesystem", "Tokens saved privately, but profile writing failed. Retry sk login to finish configuration." + (seed ? " The seed grant was consumed; obtain a new grant before retrying." : "")); }
+						return validated;
+					};
+					const record = seed ? await withOidcLock(paths.credential, async () => {
+						const current = readProfile(); refuseNonOidc(current); checkDestination(); checkSeedSettings(current);
+						const data = await requestOidcRefresh({ issuer, client_id, resource }, seed.refresh_token, signal);
+						return install(data, current);
+					}, signal) : await authorizeOidc({ issuer, client_id, resource }, { ...ports, signal,
 						...(params.no_browser ? { openBrowser: undefined } : {}),
 						persistResponse: data => withOidcLock(paths.credential, async () => {
 							const current = readProfile(); refuseNonOidc(current); checkDestination();
-							const pending = persistOidcResponse(paths.credential, { issuer, client_id, resource }, data);
-							signal.throwIfAborted();
-							let validated;
-							try { validated = validateOidcResponse(paths.credential, pending); }
-							catch {
-								discardOidcPending(paths.credential);
-								throw new OperationError("configuration", "OIDC login response validation failed; previous login kept. Retry sk login.");
-							}
-							const profile: PersonaProfile = { connection: current?.connection ?? { url: "", db: "" }, identity: { ...current?.identity, credential: { kind: "file", path: paths.credential } }, defaults: current?.defaults ?? {}, login: { issuer, client_id, audience: resource } };
-							try { writeProfile(paths.profile, profile); }
-							catch { throw new OperationError("filesystem", "Tokens saved privately, but profile writing failed. Retry sk login to finish configuration."); }
-							return validated;
-						}),
+							return install(data, current);
+						}, signal),
 					});
 					const identity = worldIdentityFromAccessToken(record.access_token);
-					return { kind: "ok" as const, value: { profile: params.profile, signed_in: true, expires_at: new Date(record.expires_at).toISOString(), issuer: identity.iss, subject: identity.sub, identity_source: "world_handshake" } };
+					return { kind: "ok" as const, value: { profile: params.profile, signed_in: true, expires_at: new Date(record.expires_at).toISOString(), issuer: identity.iss, subject: identity.sub, identity_source: "world_handshake", ...(seed ? { seed_consumed: true } : {}) } };
 				} catch (error) {
 					if (error instanceof OperationError) throw error;
 					// Network errors are already redacted; filesystem errors never leave this boundary.

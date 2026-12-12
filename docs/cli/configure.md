@@ -186,6 +186,45 @@ kind = "file"
 path = "/absolute/private/state/personas/hosted/oidc.json"
 ```
 
+### Machine personas
+
+Machine personas use ordinary identity-provider users; creating or obtaining
+those users is an operator task. Give each persona its own private
+`SPELLKAVE_HOME`. Approve a grant once with `sk login --no-browser`, opening the
+device verification URL in a private browser window as that machine user, or
+import a refresh-token seed without a browser:
+
+```sh
+sk login --profile machine --seed-file /private/machine-seed.json
+# Or pipe the seed from a private file or secret store:
+sk login --profile machine --seed-file - < /private/machine-seed.json
+```
+
+Seed JSON contains `issuer`, `client_id`, `refresh_token` and optional `resource`
+(the audience). Keep the seed file private (`chmod 600`); group/other-readable
+files are refused on POSIX. Pass only the file path in arguments. Token values
+are never accepted as flags or environment variables. Seed input errors are
+redacted. No browser, device flow or interactive prompt runs during import.
+
+The seed supplies missing profile settings. An omitted resource must come from
+the profile's audience or `--audience`. Conflicts with existing issuer, client
+ID or audience settings, or explicit flags, are refused before spending the
+seed. Discovery checks the exact issuer, and one refresh grant runs under the
+profile lock. The rotated credential uses the same private journal and mode
+0600 as browser login. Existing non-OIDC credentials are still refused.
+
+A successful import consumes the seed's refresh token. Text output says so;
+JSON login output additionally contains `seed_consumed: true`. sk never edits
+or deletes the input file. Use one seed per persona home; to re-seed, approve a
+new grant. If a grant was consumed but credential validation or profile writing
+fails, the error says a new grant is needed. Provider `invalid_grant` leaves an
+existing working credential untouched.
+
+Never share one persona home between parallel processes representing different
+personas. Hosted access tokens may last only five minutes; the shared host
+credential resolver silently refreshes and rotates them for CLI, MCP and Pi.
+Login alone grants no world role or seat.
+
 The profile is `config/profiles/<name>.toml` under `SPELLKAVE_HOME` (or the
 XDG Spellkave configuration directory). Tokens are in the managed private
 `state/personas/<name>/oidc.json` under `SPELLKAVE_HOME` (or the XDG Spellkave

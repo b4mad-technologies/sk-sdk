@@ -13,7 +13,7 @@ import { runCli } from "../cli.ts";
 
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); vi.restoreAllMocks(); });
-async function provider(options: { loopback?: boolean; errors?: string[]; rejectResource?: boolean; pending?: boolean; audience?: () => string } = {}) {
+async function provider(options: { loopback?: boolean; errors?: string[]; rejectResource?: boolean; pending?: boolean; audience?: () => string; invalidGrant?: boolean; onRefresh?: () => void } = {}) {
 	let issuer = "", rotated = 0, polls = 0, pkce = false;
 	let challenge = "", redirectUri = "";
 	let pollStarted!: () => void; const polled = new Promise<void>(resolve => { pollStarted = resolve; });
@@ -49,6 +49,8 @@ async function provider(options: { loopback?: boolean; errors?: string[]; reject
 		if (form.get("resource") !== "https://world.example" || options.rejectResource) { res.statusCode = 400; return void res.end(JSON.stringify({ error: "invalid_target", error_description: "private-token-secret" })); }
 		if (u.pathname === "/device") return void res.end(JSON.stringify({ device_code: "private-device-secret", user_code: "ABCD-EFGH", verification_uri: `${issuer}/verify`, expires_in: 300, interval: 0.001 }));
 		if (form.get("grant_type") === "refresh_token") {
+			options.onRefresh?.();
+			if (options.invalidGrant) { res.statusCode=400; return void res.end('{"error":"invalid_grant"}'); }
 			if (form.get("refresh_token") !== `private-refresh-${rotated}`) { res.statusCode=400; return void res.end('{"error":"invalid_grant"}'); }
 			await new Promise(r=>setTimeout(r,100)); rotated++;
 		} else if (form.get("grant_type") === "authorization_code") {
@@ -74,10 +76,11 @@ async function cli(root: string, args: string[], signal?: AbortSignal, onErr?: (
 	try { const code=await runCli(args,{out:s=>out.push(s),err:s=>{err.push(s);onErr?.(s);}},undefined,undefined,{invocation:signal?{signal}:{},plugins:{entries:[],load:async()=>{throw new Error();}}}); return {code,out:out.join('\n'),err:err.join('\n')}; }
 	finally { if(previous===undefined) delete process.env.SPELLKAVE_HOME; else process.env.SPELLKAVE_HOME=previous; }
 }
-function child(script: string, args: string[]) {
+function child(script: string, args: string[], input?: string) {
 	return new Promise<{code:number|null;out:string;err:string}>((resolve,reject)=>{
-		const p=spawn(process.execPath,["--import","tsx","--input-type=module","-e",script,...args],{stdio:["ignore","pipe","pipe"]});
-		let out='',err='';p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>err+=d);p.on('error',reject);p.on('exit',code=>resolve({code,out,err}));
+		const p=spawn(process.execPath,["--import","tsx","--input-type=module","-e",script,...args],{stdio:[input===undefined?"ignore":"pipe","pipe","pipe"]});
+		if(input!==undefined)p.stdin!.end(input);
+		let out='',err='';p.stdout!.on('data',d=>out+=d);p.stderr!.on('data',d=>err+=d);p.on('error',reject);p.on('exit',code=>resolve({code,out,err}));
 	});
 }
 
@@ -235,5 +238,60 @@ describe("OIDC login",()=>{
 	it("prints text by default",async()=>{
 		const p=await provider();const result=await cli(scratch(),["login","--issuer",p.settings.issuer,"--client-id","public-cli","--audience",p.settings.resource,"--no-browser"]);
 		expect(result.code).toBe(0);expect(()=>JSON.parse(result.out)).toThrow();expect(result.out).toContain("person");
+	});
+});
+
+function seedFile(root: string, settings: { issuer: string; client_id: string; resource: string }, refresh_token = "private-refresh-0") {
+	const path=join(root,"seed.json"),data=JSON.stringify({...settings,refresh_token});writeFileSync(path,data,{mode:0o600});return {path,data};
+}
+describe("OIDC seed import",()=>{
+	it("imports one refresh grant under lock, persists rotation and leaves the private seed untouched",async()=>{
+		const root=scratch(),path=join(root,"state/personas/machine/oidc.json");let locked=false;
+		const p=await provider({onRefresh:()=>{locked=existsSync(`${path}.lock`);}}),seed=seedFile(root,p.settings);
+		const result=await cli(root,["login","--profile","machine","--seed-file",seed.path,"--format","json"]);
+		expect(result.code,result.err).toBe(0);expect(JSON.parse(result.out)).toMatchObject({kind:"login",profile:"machine",signed_in:true,seed_consumed:true});
+		expect(locked).toBe(true);expect(p.forms).toHaveLength(1);expect(p.forms[0]?.get("grant_type")).toBe("refresh_token");expect(p.rotations()).toBe(1);
+		const record=readOidcCredential(path);expect(record.refresh_token).toBe("private-refresh-1");expect(statSync(path).mode & 0o777).toBe(0o600);expect(existsSync(oidcPendingFile(path))).toBe(false);
+		expect(readFileSync(seed.path,"utf8")).toBe(seed.data);expect(statSync(seed.path).mode & 0o777).toBe(0o600);
+		const toml=readFileSync(join(root,"config/profiles/machine.toml"),"utf8");expect(toml).not.toContain("role");
+		for(const secret of [record.access_token,record.refresh_token,"private-refresh-0"])expect(result.out+result.err+toml).not.toContain(secret);
+		expect(result.err).not.toContain("Open ");expect(loadProfileFromDisk(join(root,"config/profiles/machine.toml")).login).toEqual({issuer:p.settings.issuer,client_id:p.settings.client_id,audience:p.settings.resource});
+	});
+	it("reports consumption in text and takes an omitted resource from the audience flag",async()=>{
+		const p=await provider(),root=scratch(),seed=seedFile(root,p.settings);writeFileSync(seed.path,JSON.stringify({issuer:p.settings.issuer,client_id:p.settings.client_id,refresh_token:"private-refresh-0"}));
+		const result=await cli(root,["login","--seed-file",seed.path,"--audience",p.settings.resource]);expect(result.code,result.err).toBe(0);expect(result.out+result.err).toContain("Seed consumed");expect(readFileSync(seed.path,"utf8")).toContain("private-refresh-0");
+	});
+	it.skipIf(process.platform==="win32")("refuses group-readable seed files before contacting the issuer",async()=>{
+		const p=await provider(),root=scratch(),seed=seedFile(root,p.settings);chmodSync(seed.path,0o640);
+		const result=await cli(root,["login","--seed-file",seed.path]);expect(result.code).toBe(1);expect(result.out+result.err).toContain("chmod 600");expect(p.forms).toHaveLength(0);
+	});
+	it.each(["issuer","client_id","audience"])("refuses an existing profile %s conflict before spending a seed",async field=>{
+		const p=await provider(),root=scratch(),seed=seedFile(root,p.settings),profileFile=join(root,"config/profiles/machine.toml");mkdirSync(join(root,"config/profiles"),{recursive:true});
+		const login={issuer:p.settings.issuer,client_id:p.settings.client_id,audience:p.settings.resource,[field]:"https://conflict.example"};
+		writeFileSync(profileFile,serializePersonaProfile({connection:{url:"",db:""},identity:{},defaults:{},login}));const before=readFileSync(profileFile,"utf8");
+		const result=await cli(root,["login","--profile","machine","--seed-file",seed.path]);expect(result.code).toBe(1);expect(result.out+result.err).toContain("Seed settings conflict");expect(readFileSync(profileFile,"utf8")).toBe(before);expect(p.forms).toHaveLength(0);
+	});
+	it("keeps an existing working credential unchanged on invalid_grant",async()=>{
+		const p=await provider({invalidGrant:true}),root=scratch(),path=join(root,"state/personas/default/oidc.json"),profileFile=join(root,"config/profiles/default.toml"),seed=seedFile(root,p.settings);
+		writeOidcCredential(path,{format:"spellkave-oidc-v1",...p.settings,access_token:p.token(),refresh_token:"working-private-refresh",expires_at:Date.now()+600000});mkdirSync(join(root,"config/profiles"),{recursive:true});
+		writeFileSync(profileFile,serializePersonaProfile({connection:{url:"",db:""},identity:{credential:{kind:"file",path}},defaults:{},login:{issuer:p.settings.issuer,client_id:p.settings.client_id,audience:p.settings.resource}}));
+		const before=readFileSync(path,"utf8"),toml=readFileSync(profileFile,"utf8");const result=await cli(root,["login","--seed-file",seed.path]);
+		expect(result.code).toBe(1);expect(result.out+result.err).toContain("invalid_grant");expect(readFileSync(path,"utf8")).toBe(before);expect(readFileSync(profileFile,"utf8")).toBe(toml);expect(existsSync(`${path}.lock`)).toBe(false);expect(existsSync(oidcPendingFile(path))).toBe(false);expect(p.forms).toHaveLength(1);
+	});
+	it("accepts seed JSON only from stdin with the dash path",async()=>{
+		const p=await provider(),root=scratch(),module=fileURLToPath(new URL("../cli.ts",import.meta.url));
+		const script=`const {runCli}=await import(process.argv[1]);process.env.SPELLKAVE_HOME=process.argv[2];process.exitCode=await runCli(['login','--seed-file','-','--format','json'],{out:s=>process.stdout.write(s+"\\n"),err:s=>process.stderr.write(s+"\\n")},undefined,undefined,{plugins:{entries:[],load:async()=>{throw new Error();}}});`;
+		const result=await child(script,[module,root],JSON.stringify({...p.settings,refresh_token:"private-refresh-0"}));expect(result.code,result.err).toBe(0);expect(JSON.parse(result.out)).toMatchObject({seed_consumed:true,signed_in:true});expect(p.rotations()).toBe(1);expect(result.out+result.err).not.toContain("private-refresh");
+	});
+	it.each(["--refresh-token","--seed-token","--seed-env"])("does not accept bearer values through %s",async flag=>{
+		const result=await cli(scratch(),["login",flag,"private-refresh-secret"]);expect(result.code).not.toBe(0);expect(result.out+result.err).not.toContain("private-refresh-secret");
+	});
+	it("refuses a seed stored at the managed pending destination without changing it",async()=>{
+		const p=await provider(),root=scratch(),path=join(root,"state/personas/default/oidc.pending.json");mkdirSync(join(root,"state/personas/default"),{recursive:true});
+		const data=JSON.stringify({...p.settings,refresh_token:"private-refresh-0"});writeFileSync(path,data,{mode:0o600});
+		const result=await cli(root,["login","--seed-file",path]);expect(result.code).toBe(1);expect(result.out+result.err).toContain("Seed input must be separate");expect(readFileSync(path,"utf8")).toBe(data);expect(p.forms).toHaveLength(0);
+	});
+	it("redacts malformed seed JSON without contacting the issuer",async()=>{
+		const root=scratch(),path=join(root,"seed.json");writeFileSync(path,'{"refresh_token":"private-malformed-secret}',{mode:0o600});const result=await cli(root,["login","--seed-file",path]);expect(result.code).toBe(1);expect(result.out+result.err).not.toContain("private-malformed-secret");
 	});
 });

@@ -1881,7 +1881,9 @@ function createLoginOperations(ports: OidcLoginPorts): {
         client_id: Type.TOptional<Type.TString>;
         audience: Type.TOptional<Type.TString>;
         no_browser: Type.TOptional<Type.TBoolean>;
+        seed_file: Type.TOptional<Type.TString>;
     }>, {
+        seed_consumed?: boolean | undefined;
         profile: string;
         signed_in: boolean;
         expires_at: string;

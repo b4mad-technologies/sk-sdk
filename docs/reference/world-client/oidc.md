@@ -23,6 +23,7 @@ Entry point: `packages/spellkave-world-client/src/core/oidc.ts`
 - [`persistOidcResponse`](#export-persistoidcresponse)
 - [`readOidcCredential`](#export-readoidccredential)
 - [`refreshOidcCredential`](#export-refreshoidccredential)
+- [`requestOidcRefresh`](#export-requestoidcrefresh)
 - [`validateOidcResponse`](#export-validateoidcresponse)
 - [`withOidcLock`](#export-withoidclock)
 - [`writeOidcCredential`](#export-writeoidccredential)
@@ -240,6 +241,18 @@ Fast-path valid credentials; re-read under lock and recover pending grants befor
 
 ```ts
 function refreshOidcCredential(path: string, signal?: AbortSignal): Promise<void>;
+```
+
+<a id="export-requestoidcrefresh"></a>
+
+### `requestOidcRefresh`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Request one refresh grant; caller must immediately journal the private response before validation.
+
+```ts
+function requestOidcRefresh(settings: OidcSettings, refreshToken: string, signal?: AbortSignal): Promise<Record<string, unknown>>;
 ```
 
 <a id="export-validateoidcresponse"></a>
