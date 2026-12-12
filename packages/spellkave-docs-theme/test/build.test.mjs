@@ -101,3 +101,23 @@ test("check results from a different revision are explicitly stale", () => {
   assert.match(current, /<dt>Result<\/dt><dd>passed<\/dd>/);
   assert.doesNotMatch(current, /<dd>stale<\/dd>/);
 });
+
+
+test("sidebar labels get escaped hover titles without changing navigation or the input", () => {
+  const text = `A "quoted" <title> & 'more'`;
+  const escaped = "A &quot;quoted&quot; &lt;title&gt; &amp; &#39;more&#39;";
+  const item = { text, link: "/guide", collapsed: false, items: [{ text: "Child", link: "/child" }, { items: [] }] };
+  const options = { root: ".", site: "sdk", name: "SDK", isPublic: true, repository: "https://example.com", build };
+  const expected = { ...item, text: `<span title="${escaped}">${escaped}</span>`, items: [
+    { text: '<span title="Child">Child</span>', link: "/child" }, { items: [] },
+  ] };
+  assert.deepEqual(docsConfig({ ...options, sidebar: [item] }).themeConfig.sidebar, [expected]);
+  assert.deepEqual(docsConfig({ ...options, sidebar: {
+    "/": [item], "/reference/": { base: "/reference/", items: [item] },
+  } }).themeConfig.sidebar, {
+    "/": [expected], "/reference/": { base: "/reference/", items: [expected] },
+  });
+  assert.equal(item.text, text);
+  assert.equal(item.items[0].text, "Child");
+  assert.equal(docsConfig(options).themeConfig.sidebar, undefined);
+});

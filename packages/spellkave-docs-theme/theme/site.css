@@ -31,3 +31,12 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+/* A sidebar entry stays on one line. Hand-written labels are short enough;
+   a generated title that is not is cut, and shows in full on hover. */
+.VPSidebarItem .text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

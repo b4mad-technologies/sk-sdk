@@ -62,7 +62,7 @@ test("built pages and 404 put the site bar before the nav, preserving title and 
       transformPageData(page) { assertPublishedPage(page.filePath ?? page.relativePath, allowed); if (page.relativePath === "status.md") config.transformPageData(page); },
       title: config.title,
       vite: config.vite,
-      themeConfig: { ...config.themeConfig, sidebar: [] },
+      themeConfig: config.themeConfig,
       transformHtml: config.transformHtml,
       buildEnd: config.buildEnd,
     };
@@ -102,6 +102,15 @@ test("built pages and 404 put the site bar before the nav, preserving title and 
     assert.ok(!corpus.pages.some((page) => page.source === `${local}.md`));
   }
   const home = readFileSync(join(output, "index.html"), "utf8");
+  const sidebar = home.match(/<aside\b[^>]*class="VPSidebar\b[\s\S]*?<\/aside>/)?.[0];
+  assert.ok(sidebar, "SDK sidebar rendered using the packed theme");
+  assert.ok(sidebar.includes(config.themeConfig.sidebar["/"][0].text), "SDK hover title HTML is retained");
+  const labels = [...sidebar.matchAll(/<p class="text"[^>]*>([\s\S]*?)<\/p>/g)];
+  assert.ok(labels.length > 10, "SDK sidebar entries rendered");
+  for (const [, label] of labels) assert.match(label, /^<span title="[^"]*">[\s\S]*<\/span>$/);
+  const css = readdirSync(join(output, "assets")).filter((file) => file.endsWith(".css"))
+    .map((file) => readFileSync(join(output, "assets", file), "utf8")).join("\n");
+  assert.match(css, /\.VPSidebarItem \.text\{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}/);
   assert.doesNotMatch(home, /docsStatus|Last recorded command|id=\\"checks\\"/);
   assert.ok(!Object.hasOwn(config.themeConfig, "docsStatus"));
   for (const source of trackedPages(sdkRoot)) assert.ok(corpus.pages.some((page) => page.source === source), source);
