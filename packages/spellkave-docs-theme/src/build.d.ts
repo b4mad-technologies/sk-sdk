@@ -1,3 +1,5 @@
+import type { DefaultTheme } from "vitepress";
+
 export interface BuildInfo {
   revision: string;
   dateTime: string;
@@ -82,6 +84,7 @@ export interface DocsOptions {
   build?: BuildInfo;
   status?: Omit<StatusOptions, "build" | "isPublic">;
   sites?: import("./sites.js").DocsSite[];
+  sidebar?: DefaultTheme.Sidebar;
 }
 export interface DocsConfig {
   title: string;
@@ -93,6 +96,7 @@ export interface DocsConfig {
     docsRepository: string;
     buildInfo: BuildInfo;
     nav: { text: string; link: string }[];
+    sidebar?: DefaultTheme.Sidebar;
   };
 }
 export declare function docsConfig(options: DocsOptions): DocsConfig;

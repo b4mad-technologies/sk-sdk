@@ -37,6 +37,7 @@ const shared = docsConfig({
   root, site: 'content', name: 'Content', isPublic: true,
   repository: corpus.repository, build,
   status: { corpus },
+  sidebar: [{ text: 'Guides', items: [{ text: 'Getting started', link: '/guide' }] }],
 });
 export default {
   ...shared,
@@ -60,7 +61,12 @@ the installed package's Vue components during server rendering.
 and Status frame. Its page transform attaches the frame only to the Status page's
 front matter; keep that transform when composing config hooks. The frame is not
 stored in the global theme configuration. The consuming site retains its nav, search and sidebar. The
-package's site inventory is exported from `@spellkave/docs-theme/sites`.
+package keeps sidebar entries on one line with an ellipsis and full titles on hover.
+Pass the site's sidebar to `docsConfig({ sidebar, ... })` and retain
+`shared.themeConfig.sidebar` when composing the config. Labels are treated as
+plain text and escaped in both the title attribute and visible text. Nested
+items, sidebar arrays and path maps (including `base`/`items` groups) are supported.
+The package's site inventory is exported from `@spellkave/docs-theme/sites`.
 
 `buildInfo` prefers a valid `WORKERS_CI_COMMIT_SHA`, then `git rev-parse HEAD`.
 It returns `revision`, `dateTime` (ISO UTC) and `dateLabel`. Revision resolution runs
