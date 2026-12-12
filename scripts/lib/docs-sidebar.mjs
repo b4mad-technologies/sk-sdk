@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { localLink } from "./docs-links.mjs";
+import { maintainerRecordPages } from "./docs-maintainer-records.ts";
 
 /**
  * Pages that no hand-written index lists get their place from their path.
@@ -9,7 +10,10 @@ import { localLink } from "./docs-links.mjs";
  * `exclusive` section is the only place of its pages: a guide index that
  * also links them does not list them again.
  */
+const recordsSection = { text: "Maintainer records", exclusive: true, before: "Maintainers", prefixes: maintainerRecordPages };
+
 export const pathSections = [
+  recordsSection,
   // Authoring pages carry front matter; the sidebar groups them by its kind.
   { text: "Language", before: "Maintainers", byKind: true, prefixes: [
     "packages/spellkave-author-tools/docs/", "packages/spellkave-world-manifest/docs/", "docs/server/validate-wasm/",
@@ -23,7 +27,8 @@ export const pathSections = [
   { text: "Decisions", prefixes: ["adr/"], before: "Maintainers" },
   { text: "Agent skills", prefixes: ["packages/spellkave-cli/skill/"], before: "Maintainers" },
 ];
-const prefixOf = (section, file) => section.prefixes.find((prefix) => file.startsWith(prefix));
+const prefixOf = (section, file) => maintainerRecordPages.includes(file) && section !== recordsSection
+  ? undefined : section.prefixes.find((prefix) => file.startsWith(prefix));
 
 /** Pages the sidebar lists by their front matter kind: the index of authoring pages. */
 export function kindListedPages(pages) {
@@ -167,7 +172,8 @@ export function documentationSidebars(root, pages, route) {
     const directory = posix.dirname(page) + "/";
     const all = entries(page);
     const linked = new Set(all.map(({ page }) => page));
-    const missing = [...pages].filter((file) => file !== page && file.startsWith(directory) && !linked.has(file));
+    const missing = [...pages].filter((file) => file !== page && file.startsWith(directory) && !linked.has(file)
+      && !pathSections.some((section) => section.exclusive && prefixOf(section, file)));
     if (missing.length) throw new Error(missing.map((file) => `${page}: no sidebar link for ${file}`).join("\n"));
     // Background links point at concepts and internals, which have their own groups.
     const seen = new Set();
