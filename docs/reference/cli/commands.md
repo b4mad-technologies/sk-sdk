@@ -244,9 +244,11 @@ JSON includes cli.commit when available, docs.revision and the pinned bindings.v
 ### `sk login`
 
 ```text
-sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser]
+sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser] [--seed-file <path|->] [--force]
 sk logout [--profile <name>]
 Profile defaults to 'default'. No flags needed for the hosted service; flags override profile [login] settings. Other issuers require --client-id and --audience or profile settings.
+--seed-file imports private JSON without a browser; - reads stdin. The seed refresh token is consumed.
+--force approves replacing the signed-in identity and reports the previous issuer/subject.
 Tokens stay in a private file. Login grants no role or seat. The hex world identity comes from a later world handshake.
 --format json emits a safe result record; browser instructions go to stderr.
 ```
@@ -254,9 +256,11 @@ Tokens stay in a private file. Login grants no role or seat. The hex world ident
 ### `sk logout`
 
 ```text
-sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser]
+sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser] [--seed-file <path|->] [--force]
 sk logout [--profile <name>]
 Profile defaults to 'default'. No flags needed for the hosted service; flags override profile [login] settings. Other issuers require --client-id and --audience or profile settings.
+--seed-file imports private JSON without a browser; - reads stdin. The seed refresh token is consumed.
+--force approves replacing the signed-in identity and reports the previous issuer/subject.
 Tokens stay in a private file. Login grants no role or seat. The hex world identity comes from a later world handshake.
 --format json emits a safe result record; browser instructions go to stderr.
 ```
@@ -1839,7 +1843,7 @@ compare a created candidate export to Renn without key-prefix noise
 ### `sk spellkave_docs`
 
 ```text
-Read the packaged Spellkave docs; no connection or world is needed. No `query` or `doc`: verified pages and directory/quality counts (shape 'index'); `doc_paths` lists members. `query`: up to 10 ranked hits (shape 'hits'): id | title | kind | summary. Covers your audience; verified wins ties, others show quality. Planned/historical: direct fetch only. `doc`: page or outline; `section` opens a heading, past 8,000 characters in parts ('Heading (part 2)') unless `full` is set. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
+Read packaged corpus of the installed version, for authors and players. sk pages: state of main of each repository, for agents working on it. No world needed. No `query`/`doc`: verified pages + directory/quality counts (index); `doc_paths`: members. `query`: ≤10 audience hits (hits): id | title | kind | summary; verified first, others labeled. Planned/historical: direct fetch only. `doc`: page/outline; `section`: heading, in 8,000-character parts ('Heading (part 2)'); `full`: whole. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
 
 Positional parameters: doc, section
 

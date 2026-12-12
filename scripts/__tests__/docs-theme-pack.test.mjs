@@ -8,26 +8,31 @@ import { test } from "node:test";
 import { packSdkNpm } from "../pack-sdk-npm.mjs";
 import { sdkNpmPackages, sdkNpmPublishPackages, docsThemePublishEnabled } from "../lib/sdk-npm-packages.mjs";
 
-test("owner switch enables a release-stamped source theme tarball without TS emit", async (t) => {
-  assert.equal(docsThemePublishEnabled, false);
+test("the release set packs a release-stamped source theme tarball without TS emit", async (t) => {
+  assert.equal(docsThemePublishEnabled, true);
   assert.equal(sdkNpmPublishPackages[0], "docs-theme");
-  assert.deepEqual(sdkNpmPackages(), sdkNpmPublishPackages.filter((name) => name !== "docs-theme"));
-  assert.deepEqual(sdkNpmPackages(false), sdkNpmPackages());
-  const enabled = sdkNpmPackages(true);
-  assert.deepEqual(enabled, sdkNpmPublishPackages);
+  assert.deepEqual(sdkNpmPackages(), sdkNpmPublishPackages);
+  assert.deepEqual(sdkNpmPackages(true), sdkNpmPublishPackages);
+  assert.deepEqual(sdkNpmPackages(false), sdkNpmPublishPackages.filter((name) => name !== "docs-theme"));
   const output = mkdtempSync(join(tmpdir(), "docs-theme-release-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   const tarballs = await packSdkNpm({
-    root: fileURLToPath(new URL("../../", import.meta.url)), version: "0.0.0-ci", destination: output,
-    packages: enabled.filter((name) => name === "docs-theme"),
+    root: fileURLToPath(new URL("../../", import.meta.url)), version: "1.2.3", destination: output,
+    packages: sdkNpmPublishPackages.filter((name) => name === "docs-theme"),
   });
-  assert.deepEqual(tarballs, ["spellkave-docs-theme-0.0.0-ci.tgz"]);
+  assert.deepEqual(tarballs, ["spellkave-docs-theme-1.2.3.tgz"]);
   const unpacked = join(output, "unpacked");
   mkdirSync(unpacked);
   execFileSync("tar", ["-xzf", join(output, tarballs[0]), "-C", unpacked]);
   const manifest = JSON.parse(readFileSync(join(unpacked, "package/package.json"), "utf8"));
-  assert.equal(manifest.version, "0.0.0-ci");
+  assert.equal(manifest.version, "1.2.3");
   assert.equal(manifest.gitHead.length, 40);
+  assert.deepEqual(manifest.publishConfig, { access: "public", registry: "https://registry.npmjs.org/" });
+  assert.equal(manifest.repository.url, "git+https://github.com/b4mad-technologies/sk-sdk.git");
+  for (const file of ["LICENSE", "NOTICE"]) {
+    assert.equal(readFileSync(join(unpacked, "package", file), "utf8"),
+      readFileSync(new URL(`../../${file}`, import.meta.url), "utf8"));
+  }
   assert.equal(manifest.devDependencies, undefined);
   for (const path of ["theme/Layout.vue", "theme/Status.vue", "theme/site.css", "theme/index.mjs", "build.mjs", "build-info.mjs", "sites.mjs", "src/build.d.ts", "src/sites.d.ts", "src/index.d.ts"]) {
     assert.ok(existsSync(join(unpacked, "package", path)), path);

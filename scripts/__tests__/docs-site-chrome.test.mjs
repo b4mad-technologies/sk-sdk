@@ -46,7 +46,7 @@ test("built pages and 404 put the site bar before the nav, preserving title and 
   mkdirSync(installed, { recursive: true });
   await packSdkNpm({
     root: fileURLToPath(new URL("../../", import.meta.url)), version: "0.0.0-ci", destination: root,
-    packages: sdkNpmPackages(true).filter((name) => name === "docs-theme"),
+    packages: sdkNpmPackages().filter((name) => name === "docs-theme"),
   });
   const tarball = readdirSync(root).find((file) => file.endsWith(".tgz"));
   assert.ok(tarball, "theme tarball created");

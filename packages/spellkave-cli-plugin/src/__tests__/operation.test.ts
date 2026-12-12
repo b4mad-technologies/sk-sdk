@@ -41,6 +41,14 @@ describe("operation CLI adapter", () => {
 		}
 		if (error instanceof OperationError) expect(diagnostic.reason).toBe(error.reason);
 		if (error instanceof ToolCapabilityUnavailableError) expect(diagnostic.capability).toBe("test");
+		const renderer = vi.fn((_error: unknown, context: SkContext, canonical: Readonly<Record<string, unknown>>) => context.out.record(canonical));
+		expect(await invoke(operationVerb(operation, { renderError: renderer }), {}, ctx)).toBe(1);
+		expect(renderer).toHaveBeenLastCalledWith(error, expect.anything(), diagnostic);
+		expect(record).toHaveBeenLastCalledWith(diagnostic);
+		// Existing two-argument renderers retain their own output and exit behavior.
+		const legacy = vi.fn((failure: unknown, context: SkContext) => context.out.record({ kind: "legacy", sameError: failure === error }));
+		expect(await invoke(operationVerb(operation, { renderError: legacy }), {}, ctx)).toBe(1);
+		expect(record).toHaveBeenLastCalledWith({ kind: "legacy", sameError: true });
 	});
 	it("passes injected cancellation/progress and keeps rendering in the adapter", async () => {
 		const progress = vi.fn(); const render = vi.fn(); const signal = new AbortController().signal;

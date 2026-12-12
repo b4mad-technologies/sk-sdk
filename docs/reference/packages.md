@@ -63,7 +63,7 @@ flowchart BT
   world_manifest --> world_model
   world_map --> world_model
   classDef published stroke-width:3px
-  class agent_observability,author_tools,cli,cli_plugin,host,live_test_kit,play_tools,player_mcp,scenario_kit,tool_contracts,world_client,world_manifest,world_map,world_model published
+  class agent_observability,author_tools,cli,cli_plugin,docs_theme,host,live_test_kit,play_tools,player_mcp,scenario_kit,tool_contracts,world_client,world_manifest,world_map,world_model published
 ```
 
 ## Workspace packages
@@ -73,17 +73,17 @@ flowchart BT
 | Package | Reference | Bindings | Needs | Needed by | Needs for tests | Commands | Guides |
 | --- | --- | --- | --- | --- | --- | --- | ---: |
 | [`@spellkave/agent-observability`](../../packages/spellkave-agent-observability/README.md) | [yes](agent-observability.md) | — | — | `author-tools`, `host`, `player-mcp` | — | — | 0 |
-| [`@spellkave/author-tools`](../../packages/spellkave-author-tools/README.md) | [yes](author-tools.md) | direct `3.1.2` | `agent-observability`, `tool-contracts`, `world-manifest`, `world-map`, `world-model` | `cli`, `host` | `world-client` | — | 15 |
+| [`@spellkave/author-tools`](../../packages/spellkave-author-tools/README.md) | [yes](author-tools.md) | direct `3.3.0` | `agent-observability`, `tool-contracts`, `world-manifest`, `world-map`, `world-model` | `cli`, `host` | `world-client` | — | 15 |
 | [`@spellkave/cli`](../../packages/spellkave-cli/README.md) | [yes](cli.md) | indirect | `author-tools`, `cli-plugin`, `host`, `tool-contracts`, `world-client`, `world-manifest`, `world-map`, `world-model` | — | `live-test-kit`, `scenario-kit` | `sk` | 3 |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/README.md) | [yes](cli-plugin.md) | — | `tool-contracts` | `cli` | — | — | 1 |
-| [`@spellkave/docs-theme`](../../packages/spellkave-docs-theme/README.md) | no | — | — | — | — | — | 0 |
+| [`@spellkave/docs-theme`](../../packages/spellkave-docs-theme/README.md) | [yes](docs-theme.md) | — | — | — | — | — | 0 |
 | [`@spellkave/host`](../../packages/spellkave-host/README.md) | [yes](host.md) | indirect | `agent-observability`, `author-tools`, `play-tools`, `tool-contracts`, `world-client`, `world-manifest`, `world-map`, `world-model` | `cli`, `player-mcp` | `live-test-kit` | — | 1 |
 | [`@spellkave/live-test-kit`](../../packages/spellkave-live-test-kit/README.md) | [yes](live-test-kit.md) | indirect | `world-client` | — | — | — | 0 |
 | `@spellkave/play-tools` | [yes](play-tools.md) | indirect | `tool-contracts`, `world-client`, `world-map`, `world-model` | `host` | `live-test-kit` | — | 0 |
 | [`@spellkave/player-mcp`](../../packages/spellkave-player-mcp/README.md) | [yes](player-mcp.md) | indirect | `agent-observability`, `host`, `tool-contracts`, `world-client`, `world-map` | — | `author-tools`, `live-test-kit`, `scenario-kit`, `world-manifest` | `spellkave-player-mcp`, `spellkave-player-mcp-health`, `spellkave-player-mcp-local` | 7 |
 | [`@spellkave/scenario-kit`](../../packages/spellkave-scenario-kit/README.md) | [yes](scenario-kit.md) | — | — | — | — | `behaviour-docs` | 0 |
 | [`@spellkave/tool-contracts`](../../packages/spellkave-tool-contracts/README.md) | [yes](tool-contracts.md) | — | `world-model` | `author-tools`, `cli`, `cli-plugin`, `host`, `play-tools`, `player-mcp` | — | — | 0 |
-| [`@spellkave/world-client`](../../packages/spellkave-world-client/README.md) | [yes](world-client.md) | direct `3.1.2` | `world-model` | `cli`, `host`, `live-test-kit`, `play-tools`, `player-mcp` | — | — | 1 |
+| [`@spellkave/world-client`](../../packages/spellkave-world-client/README.md) | [yes](world-client.md) | direct `3.3.0` | `world-model` | `cli`, `host`, `live-test-kit`, `play-tools`, `player-mcp` | — | — | 1 |
 | [`@spellkave/world-manifest`](../../packages/spellkave-world-manifest/README.md) | [yes](world-manifest.md) | — | `world-model` | `author-tools`, `cli`, `host` | `live-test-kit`, `world-client` | — | 106 |
 | [`@spellkave/world-map`](../../packages/spellkave-world-map/README.md) | [yes](world-map.md) | — | `world-model` | `author-tools`, `cli`, `host`, `play-tools`, `player-mcp` | `scenario-kit` | `world-map`, `world-osm` | 0 |
 | [`@spellkave/world-model`](../../packages/spellkave-world-model/README.md) | [yes](world-model.md) | — | — | `author-tools`, `cli`, `host`, `play-tools`, `tool-contracts`, `world-client`, `world-manifest`, `world-map` | — | — | 0 |
@@ -94,7 +94,7 @@ flowchart BT
 | --- | --- |
 | `@spellkave/agent-observability` | `.`, `./resource`, `./node` |
 | `@spellkave/author-tools` | `.`, `./docs`, `./docs/*`, `./browser`, `./node`, `./node/authoring` |
-| `@spellkave/cli` | `.` |
+| `@spellkave/cli` | `./pages`, `.` |
 | `@spellkave/cli-plugin` | `.` |
 | `@spellkave/docs-theme` | `.`, `./build`, `./sites` |
 | `@spellkave/host` | `.`, `./node`, `./node/observability`, `./player-tools`, `./authoring`, `./public-docs`, `./brain`, `./pi-tools`, `./pi-tools/player`, `./pi-tools/dm`, `./pi-tools/tester` |

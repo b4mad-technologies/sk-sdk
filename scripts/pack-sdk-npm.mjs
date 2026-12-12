@@ -144,6 +144,7 @@ export async function packSdkNpm({ root, version, destination, packages = sdkNpm
 			}
 			for (const file of ["LICENSE", "NOTICE"]) {
 				cpSync(join(root, file), join(staged, file));
+				if (!manifest.files.includes(file)) manifest.files.push(file);
 			}
 			if (existsSync(join(source, "README.md"))) {
 				cpSync(join(source, "README.md"), join(staged, "README.md"));

@@ -4,9 +4,33 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.4.0 — 2026-12-12
 
-- Retype the nine worked manifest example pages as `recipe` and refuse `example`
+- Add the opt-in `@spellkave/cli/pages` plugin: `sk pages list`, `search`,
+  `read` and `status` read current repository docs over HTTPS or from built
+  checkouts. Raw reads verify SHA-256; search is bounded. Private remote sites
+  require operator-provided `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`
+  environment variables. New machine records are `pages_list`,
+  `pages_search`, `pages_read` and `pages_status`; typed failures use exit 1.
+  Status and cross-site search retain per-site failures, returning exit 1 when
+  no site succeeds and exit 0 for partial success. All-failed results use the
+  canonical error record with per-site results under `details`. Shared error
+  renderers receive the canonical record after classification; typed usage and
+  infrastructure errors retain exit 1 and their distinct scopes. Existing
+  two-argument renderers remain compatible. Search adds `skipped` page
+  records and continues while its body budget remains. Private URLs require global user config or the built-in
+  default; project overrides are refused before any authenticated request.
+  Credential file configuration is not supported. Text output strips terminal controls; structured strings stay
+  raw. Configured checkout paths are relative to the config file, and opened
+  checkout files are rechecked for path and file identity changes.
+  Plugin `OutputSink` adds optional `rawHuman(text)` for verbatim text output.
+  `sk docs` help distinguishes the installed corpus from current repository pages.
+
+- Include `@spellkave/docs-theme` in its first shared SDK npm release, bringing
+  the release set to 15 packages. Every SDK tarball includes LICENSE and NOTICE.
+
+- **Breaking:** `AuthoringDocKind` loses `example`. Retype the nine worked
+  manifest example pages as `recipe` and refuse `example`
   as a page kind. Kind values exposed by docs metadata, search and the site corpus
   follow the recipe classification; `example` and `examples` searches still find
   the walkthroughs through their tags. Existing ids and quality evidence stay intact.
@@ -21,9 +45,10 @@ are recorded by `check-compat` (see
   text, including quotes, angle brackets and ampersands.
 
 - Add `@spellkave/docs-theme` with shared VitePress chrome, build-time revision
-  and UTC date, a Status frame, and public `/corpus.json` and `/raw/` artifacts.
+  and UTC date, a Status frame, a separate top bar for site links, and public
+  `/corpus.json` and `/raw/` artifacts.
   The corpus describes all tracked Markdown and pinned-package pages; undeclared
-  metadata is labeled at build time. npm publishing is waiting for owner go.
+  metadata is labeled at build time.
   The SDK publishes tracked and pinned-package pages only, groups repository
   records in the sidebar, and uses deployment URL overrides until the contract
   hostnames are available. Status data is attached only to its own page, and
@@ -31,13 +56,20 @@ are recorded by `check-compat` (see
 
 - Docs serve all front-mattered client guides, references, changelog and topics
   from the pinned bindings package, with searchable path ids and resolved page links.
+  `sk docs <id> --meta` exposes quality, evidence, updated date and package
+  provenance when available across CLI, MCP and Pi.
 
 - Search all eligible docs for the caller's audience across CLI, MCP and Pi,
   including unverified pages. Verified pages win score ties; other hits carry
-  their quality word. The default index lists verified pages and counts the rest
-  by directory and quality; existing `doc_paths` lists group members. Planned
+  their quality word. **Narrowing:** default index `ids` now contains only
+  verified page IDs. The index counts the rest by directory and quality;
+  existing `doc_paths` lists group members. Planned
   and historical pages remain direct-fetch only. Unverified coverage uses a
   shrink-only count ratchet.
+
+- First-world and first-place instructions grant walking with `actor_capabilities`
+  rows without binding a login, leave player identity binding to player creation,
+  use live scene node IDs, and explain readiness checks before retrying publish.
 
 - Shared operation HTTP failures now identify the method, host and port, and
   available transport codes (or timeout), omitting credentials, paths and queries.
@@ -45,6 +77,27 @@ are recorded by `check-compat` (see
   starting servers, with a status command for local worlds. JSON error fields
   and exit codes are unchanged; the public `message` text is more specific
   across CLI, MCP and Pi when using the shared HTTP host.
+
+- Separate pending login grants from refresh rotations. Background resolution
+  recovers only matching refresh rotations; explicit login discards an unfinished
+  login with a notice and requires fresh identity-change consent. Profile settings
+  are written only after credential installation.
+
+- Preserve unrecovered OIDC rotations before login writes; interrupted seed
+  requests warn the grant may be spent. Seed stdin is bounded to 30 seconds and
+  non-regular files are refused without blocking. Identity changes require
+  `--force` and report `replaced_identity` in JSON plus a text notice.
+
+- Import machine-persona OIDC refresh seeds with `sk login --seed-file <path|->`.
+  Private file/stdin input, settings conflict checks and locked rotation persist
+  credentials without a browser. Successful import reports `seed_consumed: true`
+  in JSON and explains consumption in text; the input seed is kept unchanged.
+
+- Server packages are pinned to 3.3.0. Consumers that pin
+  `@spellkave/validate-wasm` must update that pin to 3.3.0 too.
+
+- Reading worlds that run server 3.3.0 no longer fails on the new Environment
+  schema section.
 
 ## 0.3.1 — 2026-12-12
 

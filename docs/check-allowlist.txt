@@ -3,6 +3,15 @@
 # and list fragment:path/to/page.md#N, with N the page's TypeScript block number.
 
 # Guide vocabulary outside the workspace API
+docs/maintainers/pages-plugin.md:errors # CLI pages search per-site failures emitted by pages/plugin.ts.
+docs/maintainers/pages-plugin.md:integrity # CLI pages SHA-256/encoding error code, outside the roster rejection codes.
+docs/maintainers/pages-plugin.md:invalid_corpus # CLI pages transport/contract error code, outside the roster rejection codes.
+docs/maintainers/pages-plugin.md:markdown # CLI pages read raw Markdown field emitted by pages/plugin.ts.
+docs/maintainers/pages-plugin.md:pages_list # CLI pages list record discriminator emitted by pages/plugin.ts.
+docs/maintainers/pages-plugin.md:pages_read # CLI pages read record discriminator emitted by pages/plugin.ts.
+docs/maintainers/pages-plugin.md:pages_search # CLI pages search record discriminator emitted by pages/plugin.ts.
+docs/maintainers/pages-plugin.md:pages_status # CLI pages status record discriminator emitted by pages/plugin.ts.
+docs/maintainers/pages-plugin.md:reachability # CLI pages status reachability field emitted by pages/plugin.ts.
 docs/cli/configure.md:npm_config_registry # External npm registry environment variable, not a Spellkave API name.
 docs/authoring/world-map.md:tspan # SVG element rendered by the map package.
 docs/authoring/world-map.md:textContent # DOM property used to describe rendered SVG.
@@ -82,5 +91,8 @@ docs/maintainers/README.md:raw_evaluation_provenance # Server table read through
 
 # OIDC profile state and CLI result fields emitted by host/node/login-profile.ts
 docs/cli/configure.md:signed_in # Stored-token state in login/logout results and config view.
+docs/cli/configure.md:replaced_identity # Forced login result identifies the previous issuer and subject.
+docs/cli/configure.md:seed_consumed # Seed import result reports that the refresh grant was spent.
+docs/cli/configure.md:invalid_grant # OAuth protocol error returned by the issuer on an invalid refresh seed.
 docs/cli/configure.md:expired # Config-view flag for a stored OIDC access token past its deadline.
 docs/cli/configure.md:identity_source # Login result identifies the later world handshake as the hex-identity source.

@@ -46,6 +46,9 @@ try {
 		assert.equal(manifest.version, version, `${name} installed an unexpected version`);
 		if (target.mode === "packed") assert.match(manifest.gitHead ?? "", /^[a-f0-9]{40,64}$/, `${name} must carry its source revision`);
 		assert.notEqual(manifest.private, true, `${name} must be public`);
+		for (const file of ["LICENSE", "NOTICE"]) {
+			assert.ok(existsSync(join(consumer, "node_modules", name, file)), `${name} must include ${file}`);
+		}
 		assert.deepEqual(manifest.publishConfig, { access: "public", registry: "https://registry.npmjs.org/" });
 		for (const range of Object.values({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies })) {
 			assert.ok(!/^(workspace:|file:)/.test(range), `${name} has a local dependency: ${range}`);
@@ -70,8 +73,8 @@ try {
 		const vitestEntries = name === "@spellkave/scenario-kit"
 			? ["@spellkave/scenario-kit/narrate", "@spellkave/scenario-kit/steps", "@spellkave/scenario-kit/vitest"]
 			: [];
-		// The theme root needs VitePress's Vue/CSS compiler. The forced-switch
-		// release tarball is built in docs-site-chrome.test.mjs; its Node helpers
+		// The theme root needs VitePress's Vue/CSS compiler. The release
+		// tarball is built in docs-site-chrome.test.mjs; its Node helpers
 		// still participate in these isolated runtime checks.
 		const themeEntry = name === "@spellkave/docs-theme" ? name : undefined;
 		checkRuntime(consumer, entries.filter((entry) => entry !== terminalEntry && entry !== themeEntry && !vitestEntries.includes(entry)), name);

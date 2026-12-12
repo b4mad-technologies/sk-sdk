@@ -1,5 +1,4 @@
-// Waiting for owner go before the first docs-theme npm publish.
-export const docsThemePublishEnabled = false;
+export const docsThemePublishEnabled = true;
 
 // Release tooling reads this list as text; keep it a literal JSON-style array.
 export const sdkNpmPublishPackages = [

@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { sdkNpmPublishPackages, sdkNpmPublishTarballs } from "../lib/sdk-npm-packages.mjs";
 import { checkPublishedVersions, isolatedNpmEnvironment, parseSdkCheckArguments } from "../lib/sdk-npm-published.mjs";
 
-test("the public release set includes both programs in tarball order", () => {
+test("the public release set includes docs-theme and both programs in tarball order", () => {
 	assert.deepEqual(sdkNpmPublishPackages, [
 		"docs-theme", "agent-observability", "scenario-kit", "cli-plugin", "play-tools", "world-client", "host",
 		"live-test-kit", "author-tools", "tool-contracts", "world-manifest", "world-model", "world-map",
@@ -84,6 +84,7 @@ test("the published check names every missing package and only reports metadata"
 	const complete = { version: "1.2.3", "dist.integrity": "sha512-x", "dist.attestations": { provenance: {} }, "dist-tags": { latest: "1.2.3" } };
 	const names = await checkPublishedVersions("1.2.3", async () => complete, log);
 	assert.equal(names.length, sdkNpmPublishPackages.length);
+	assert.ok(names.includes("@spellkave/docs-theme"));
 	assert.match(lines[0], /integrity present, provenance present, dist-tag latest 1\.2\.3$/);
 
 	lines.length = 0;

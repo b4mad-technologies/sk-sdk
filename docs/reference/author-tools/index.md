@@ -1315,7 +1315,7 @@ const DOCS_TITLE_CHARS = 120;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the packaged Spellkave docs; no connection or world is needed. No `query` or `doc`: verified pages and directory/quality counts (shape 'index'); `doc_paths` lists members. `query`: up to 10 ranked hits (shape 'hits'): id | title | kind | summary. Covers your audience; verified wins ties, others show quality. Planned/historical: direct fetch only. `doc`: page or outline; `section` opens a heading, past 8,000 characters in parts ('Heading (part 2)') unless `full` is set. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
+Read packaged corpus of the installed version, for authors and players. sk pages: state of main of each repository, for agents working on it. No world needed. No `query`/`doc`: verified pages + directory/quality counts (index); `doc_paths`: members. `query`: ≤10 audience hits (hits): id | title | kind | summary; verified first, others labeled. Planned/historical: direct fetch only. `doc`: page/outline; `section`: heading, in 8,000-character parts ('Heading (part 2)'); `full`: whole. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
 
 ```ts
 const DOCS_TOOL = "spellkave_docs";

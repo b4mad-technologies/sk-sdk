@@ -74,8 +74,9 @@ copyright notice and third-party attribution.
 The release tag matches the version in the root `package.json` and selects
 one npm version for the content consumers and their runtime workspace
 dependencies. Published packages include compiled ESM and TypeScript
-declarations, including the generated authoring corpus. The Markdown authoring
-docs ship too: the tool pages through the `@spellkave/author-tools/docs/*` export,
+declarations, including the generated authoring corpus. `@spellkave/docs-theme`
+ships Vue/CSS, ESM helpers and declarations for VitePress at the same release
+version. The Markdown authoring docs ship too: the tool pages through the `@spellkave/author-tools/docs/*` export,
 the other authoring pages through `@spellkave/world-manifest/docs/*`. The
 `@spellkave/author-tools/docs` entry lists every page and its metadata, and
 `authoringDocSourcePath(id)` names the installed file of a page.
@@ -84,6 +85,7 @@ the other authoring pages through `@spellkave/world-manifest/docs/*`. The
 | --- | --- |
 | SDK and authoring | `@spellkave/agent-observability`, `@spellkave/world-client`, `@spellkave/host`, `@spellkave/author-tools`, `@spellkave/tool-contracts`, `@spellkave/world-manifest`, `@spellkave/world-model`, `@spellkave/world-map` |
 | Programs | `@spellkave/cli`, `@spellkave/player-mcp` |
+| Documentation | `@spellkave/docs-theme` |
 | CLI plugins | `@spellkave/cli-plugin` |
 | Test tooling | `@spellkave/scenario-kit`, `@spellkave/live-test-kit` |
 

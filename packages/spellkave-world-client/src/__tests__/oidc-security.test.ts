@@ -15,7 +15,8 @@ function deadPid() { return spawnSync(process.execPath, ["-e", ""], { stdio: "ig
 async function provider(options: { invalidAudience?: boolean; invalidGrant?: boolean; hangGrant?: boolean; loopback?: boolean } = {}) {
 	let issuer = "", grants = 0, onGrant!: () => void;
 	const received = new Promise<void>(resolve => { onGrant = resolve; });
-	const token = (aud = "https://world.example") => `e30.${Buffer.from(JSON.stringify({ iss: issuer, sub: "person", aud, exp: Math.floor(Date.now()/1000) + 600 })).toString("base64url")}.signature`;
+	const expiry = Math.floor(Date.now()/1000) + 600;
+	const token = (aud = "https://world.example") => `e30.${Buffer.from(JSON.stringify({ iss: issuer, sub: "person", aud, exp: expiry })).toString("base64url")}.signature`;
 	const server = createServer(async (req, res) => {
 		res.setHeader("content-type", "application/json");
 		if (req.url!.startsWith("/.well-known/")) return void res.end(JSON.stringify({ issuer, token_endpoint: `${issuer}/token`, authorization_endpoint: `${issuer}/authorize`, ...(!options.loopback ? { device_authorization_endpoint: `${issuer}/device` } : {}) }));
@@ -96,7 +97,7 @@ it("releases a refresh worker's owned lock on SIGTERM", async () => {
 it("a timed-out writer retains a received rotation, which the next resolver validates without another grant", async () => {
 	const p = await provider(), path = scratch(), original = p.record(); writeOidcCredential(path, original);
 	const module = fileURLToPath(new URL("../core/oidc.ts", import.meta.url));
-	const script = `const {withOidcLock,persistOidcResponse}=await import(process.argv[1]); const {readFileSync}=await import('node:fs'); const old=JSON.parse(readFileSync(process.argv[2],'utf8')); await withOidcLock(process.argv[2],async()=>{persistOidcResponse(process.argv[2],old,{access_token:old.access_token,refresh_token:'newest-private-refresh'},old); console.log('persisted'); await new Promise(()=>{setInterval(()=>{},1000);});});`;
+	const script = `const {withOidcLock,persistOidcResponse}=await import(process.argv[1]); const {readFileSync}=await import('node:fs'); const old=JSON.parse(readFileSync(process.argv[2],'utf8')); await withOidcLock(process.argv[2],async()=>{persistOidcResponse(process.argv[2],old,{access_token:old.access_token,refresh_token:'newest-private-refresh'},old,'refresh'); console.log('persisted'); await new Promise(()=>{setInterval(()=>{},1000);});});`;
 	const child = spawn(process.execPath, ["--import", "tsx", "--input-type=module", "-e", script, module, path], { stdio: ["ignore", "pipe", "pipe"] });
 	// This test driver supplies only a synthetic record; production workers receive only the file path.
 	const exited = new Promise(resolve => child.once("exit", resolve));
@@ -164,19 +165,17 @@ it("expires the local device-code deadline without a provider expired_token resp
 	expect(p.grants()).toBe(0);
 });
 
-it("recovers pending-only credentials through both Node resolver paths without another grant", async () => {
-	const p = await provider(), asyncPath = scratch(), syncPath = scratch();
-	const data = { access_token: p.token(), refresh_token: "private-pending-only" };
-	persistOidcResponse(asyncPath, p.settings, data); expect(existsSync(asyncPath)).toBe(false);
-	expect(await resolveCredentialAsync({ kind: "file", path: asyncPath })).toBe(data.access_token);
-	persistOidcResponse(syncPath, p.settings, data); expect(existsSync(syncPath)).toBe(false);
-	expect(resolveCredential({ kind: "file", path: syncPath })).toBe(data.access_token);
-	expect(existsSync(oidcPendingFile(asyncPath))).toBe(false); expect(existsSync(oidcPendingFile(syncPath))).toBe(false); expect(p.grants()).toBe(0);
+it("does not install a pending-only login through either Node resolver", async () => {
+	const p = await provider(), path = scratch();
+	persistOidcResponse(path, p.settings, { access_token: p.token(), refresh_token: "private-pending-only" }, undefined, "login");
+	await expect(resolveCredentialAsync({ kind: "file", path })).rejects.toThrow("No installed OIDC credential");
+	expect(() => resolveCredential({ kind: "file", path })).toThrow("refresh failed");
+	expect(existsSync(path)).toBe(false); expect(existsSync(oidcPendingFile(path))).toBe(true); expect(p.grants()).toBe(0);
 }, 15_000);
 
 it.each(["failed-login", "different-refresh"])("discards a stale %s journal and refreshes the working credential", async kind => {
 	const p = await provider(), path = scratch(), record = p.record(); writeOidcCredential(path, record);
-	persistOidcResponse(path, p.settings, { access_token: p.token("foreign"), refresh_token: "stale-private-refresh" }, kind === "different-refresh" ? { ...record, refresh_token: "unrelated-private-refresh" } : undefined);
+	persistOidcResponse(path, p.settings, { access_token: p.token("foreign"), refresh_token: "stale-private-refresh" }, kind === "different-refresh" ? { ...record, refresh_token: "unrelated-private-refresh" } : undefined, kind === "different-refresh" ? "refresh" : "login");
 	expect(await resolveCredentialAsync({ kind: "file", path })).toBe(readOidcCredential(path).access_token);
 	expect(readOidcCredential(path).refresh_token).toBe("rotated-private-refresh");
 	expect(p.grants()).toBe(1); expect(existsSync(oidcPendingFile(path))).toBe(false);
