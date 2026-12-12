@@ -1170,7 +1170,7 @@ export function validateScratchAgainstTarget(
 	toml: string = renderSchemaManifest(manifest),
 ): Diagnostic[] {
 	if (target !== undefined) {
-		const source = target;
+		const source = target.readSnapshot?.() ?? target;
 		const rows = new Map<string, Record<string, unknown>[]>();
 		target = {
 			...source,
@@ -1541,6 +1541,7 @@ const queryBootstrapRows = new Map<string, Record<string, unknown>[]>();
  * Live reads retain their observed rows. Local declarations override bootstrap defaults.
  */
 function queryTargetSource(target: AuthorTarget): QueryExtraSource {
+	target = target.readSnapshot?.() ?? target;
 	const cache = new Map<string, Record<string, unknown>[]>();
 	const rows = (kind: string): Record<string, unknown>[] => {
 		if (target.kind === "live") return target.lookup(kind);
