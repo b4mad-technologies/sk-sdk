@@ -1,5 +1,5 @@
 import type { TSchema } from "typebox";
-import { OperationError, type OperationContext, type OperationWorldNeed } from "../operation.ts";
+import { isOperationError, OperationError, type OperationContext, type OperationWorldNeed } from "../operation.ts";
 import type { BoundTool } from "./runtime.ts";
 import type { RosterOperation } from "./operation.ts";
 import type { RosterToolResult } from "./result-projection.ts";
@@ -33,7 +33,7 @@ export function bindRosterOperations<W extends OperationWorldNeed, Client, P ext
 			} catch (error) {
 				const result = await failure?.(operation.name, error);
 				if (result) return result;
-				if (error instanceof OperationError && error.reason === "configuration" && typeof error.cause === "object" && error.cause !== null && "content" in error.cause && "details" in error.cause && Array.isArray(error.cause.content)) return error.cause as Value;
+				if (isOperationError(error) && error.reason === "configuration" && typeof error.cause === "object" && error.cause !== null && "content" in error.cause && "details" in error.cause && Array.isArray(error.cause.content)) return error.cause as Value;
 				throw error;
 			} finally { callIds.delete(signal); }
 		},

@@ -81,6 +81,15 @@ message, argument issues and the failure reason. Scope is usage or infra.
 Custom `renderError` callbacks receive the typed error, context and canonical
 error record after classification. Rendering does not select the exit status;
 existing callbacks that accept only the error and context remain valid.
+
+Use `isOperationError(value)` and `isToolArgumentValidationError(value)` from
+`@spellkave/tool-contracts/operation` to classify caught errors in plugins. These
+are the supported guards when the CLI and plugin load separate package copies;
+they validate a global symbol brand and the fields their types promise. For
+example, retry only when `isOperationError(error) && error.reason === "connection"`.
+The base classes also support `instanceof` across copies; subclasses keep normal
+prototype semantics. Symbol brands stay in memory and do not survive JSON
+serialization; they are not a security boundary.
 Unexpected programmer exceptions propagate.
 
 Success is exit 0 even with advisory findings. Set the adapter's failOnFindings
@@ -176,7 +185,7 @@ stopping a service from a saved pid; those policies belong to the plugin.
 
 ```ts
 import { Type } from "typebox";
-import { defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
+import { defineOperation, isOperationError, OperationError } from "@spellkave/tool-contracts/operation";
 
 export const startService = defineOperation({
   name: "start-service", description: "Launch and wait for readiness", world: "none",
@@ -200,7 +209,7 @@ export const startService = defineOperation({
         try {
           ready = (await host.http(params.readinessUrl, { timeoutMs: 250, signal })).status === 200;
         } catch (error) {
-          if (!(error instanceof OperationError) || error.reason !== "connection") throw error;
+          if (!isOperationError(error) || error.reason !== "connection") throw error;
         }
         if (ready) break;
         ctx.progress?.({ message: "Waiting for readiness" });

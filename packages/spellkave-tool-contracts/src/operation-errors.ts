@@ -74,25 +74,69 @@ export function toolArgumentIssues(schema: TSchema, value: unknown): ToolArgumen
 	})];
 }
 
-/** Raised before an execution body receives invalid TypeBox arguments. */
+const operationErrorBrand = Symbol.for("@spellkave/tool-contracts/OperationError");
+const argumentValidationErrorBrand = Symbol.for("@spellkave/tool-contracts/ToolArgumentValidationError");
+
+function hasErrorFields(value: unknown): value is Record<PropertyKey, unknown> {
+	return typeof value === "object" && value !== null &&
+		"name" in value && typeof value.name === "string" &&
+		"message" in value && typeof value.message === "string" &&
+		(!("stack" in value) || value.stack === undefined || typeof value.stack === "string");
+}
+
+/**
+ * The plugin guard for operation failures, including errors from another package copy.
+ * Requires the global brand and the Error fields and closed reason promised by OperationError.
+ * Brands identify SDK errors; they are not a trust or serialization boundary.
+ */
+export function isOperationError(value: unknown): value is OperationError {
+	return hasErrorFields(value) && value[operationErrorBrand] === true && value.name === "OperationError" &&
+		(value.reason === "configuration" || value.reason === "connection" || value.reason === "filesystem" ||
+			value.reason === "process" || value.reason === "aborted");
+}
+
+/** The plugin guard for branded argument failures across package copies, including issue fields. */
+export function isToolArgumentValidationError(value: unknown): value is ToolArgumentValidationError {
+	if (!hasErrorFields(value) || value[argumentValidationErrorBrand] !== true ||
+		typeof value.toolName !== "string" || !Array.isArray(value.issues)) return false;
+	for (const issue of value.issues) {
+		if (typeof issue !== "object" || issue === null || typeof issue.path !== "string" || typeof issue.message !== "string") return false;
+	}
+	return true;
+}
+
+/** Raised before an execution body receives invalid TypeBox arguments. Test with isToolArgumentValidationError. */
 export class ToolArgumentValidationError extends Error {
 	readonly toolName: string;
 	readonly issues: readonly ToolArgumentIssue[];
 
+	/** The base class recognizes package copies; subclasses retain prototype semantics. */
+	static override [Symbol.hasInstance](value: unknown): boolean {
+		return this === ToolArgumentValidationError ? isToolArgumentValidationError(value) : Function.prototype[Symbol.hasInstance].call(this, value);
+	}
+
 	constructor(toolName: string, issues: readonly ToolArgumentIssue[]) {
 		super(`Invalid arguments for '${toolName}'.`);
+		Object.defineProperty(this, argumentValidationErrorBrand, { value: true });
 		this.name = "ToolArgumentValidationError";
 		this.toolName = toolName;
 		this.issues = issues;
 	}
 }
 
-/** Infrastructure/configuration failures are thrown, never world rejections. */
+/** Infrastructure/configuration failures are thrown, never world rejections. Test with isOperationError. */
 export class OperationError extends Error {
 	override readonly name = "OperationError";
 	readonly reason: "configuration" | "connection" | "filesystem" | "process" | "aborted";
+
+	/** The base class recognizes package copies; subclasses retain prototype semantics. */
+	static override [Symbol.hasInstance](value: unknown): boolean {
+		return this === OperationError ? isOperationError(value) : Function.prototype[Symbol.hasInstance].call(this, value);
+	}
+
 	constructor(reason: OperationError["reason"], message: string, options?: ErrorOptions) {
 		super(message, options);
+		Object.defineProperty(this, operationErrorBrand, { value: true });
 		this.reason = reason;
 	}
 }

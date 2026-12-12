@@ -1,7 +1,7 @@
 /** Private seed input; bearer material never enters operation parameters or output. */
 import { closeSync, constants, fstatSync, openSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
-import { OperationError } from "@spellkave/tool-contracts/operation";
+import { isOperationError, OperationError } from "@spellkave/tool-contracts/operation";
 
 interface LoginSeed { issuer: string; client_id: string; refresh_token: string; resource?: string }
 const MAX_SEED_BYTES = 1024 * 1024;
@@ -51,7 +51,7 @@ export async function readLoginSeed(path: string, signal: AbortSignal, destinati
 		if (seed.resource !== undefined && (typeof seed.resource !== "string" || !seed.resource.trim())) throw new Error();
 		return seed;
 	} catch (error) {
-		if (error instanceof OperationError) throw error;
+		if (isOperationError(error)) throw error;
 		throw new OperationError("configuration", "Cannot read seed JSON. Supply issuer, client_id, refresh_token and optional resource in a private file or stdin.");
 	}
 }

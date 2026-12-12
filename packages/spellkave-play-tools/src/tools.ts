@@ -1,4 +1,4 @@
-import { OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
+import { isToolArgumentValidationError, OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
 import { operationFromTool, projectRosterResult, type RosterOperation } from "@spellkave/tool-contracts/runtime";
 import { bindRosterOperations } from "@spellkave/tool-contracts/runtime";
 import { isDecimalId } from "@spellkave/world-model";
@@ -170,7 +170,6 @@ import {
 	type DeltaTracker,
 	type NodeToolCapabilities,
 	shapeConsequences,
-	ToolArgumentValidationError,
 	ToolCapabilityUnavailableError,
 	type ToolRunEmitter,
 	truncateSceneNodePathPrefix,
@@ -4877,7 +4876,7 @@ const classifiedActTools = new Set<string>([
 
 /** Agent delivery preserves classified act argument failures as self-correction receipts. */
 export function playerArgumentRefusal(name: string, error: unknown): ToolResult<unknown> | undefined {
-	if (!classifiedActTools.has(name) || !(error instanceof ToolArgumentValidationError)) return undefined;
+	if (!classifiedActTools.has(name) || !isToolArgumentValidationError(error)) return undefined;
 	return toolResult({ receipt: { status: "rejected", outcome: "rejected", host_code: "malformed_args", reason: error.message } });
 }
 
@@ -4905,7 +4904,7 @@ function bindPlayerDefinition<TContext, P extends TSchema, R>(
 			try {
 				return await tool.execute(id, params);
 			} catch (error) {
-				if (!(error instanceof ReducerPreDispatchError || error instanceof ToolArgumentValidationError)) {
+				if (!(error instanceof ReducerPreDispatchError || isToolArgumentValidationError(error))) {
 					throw error;
 				}
 				const malformed = playerArgumentRefusal(definition.name, error);

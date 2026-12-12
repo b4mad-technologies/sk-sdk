@@ -50,6 +50,16 @@ describe("operation CLI adapter", () => {
 		expect(await invoke(operationVerb(operation, { renderError: legacy }), {}, ctx)).toBe(1);
 		expect(record).toHaveBeenLastCalledWith({ kind: "legacy", sameError: true });
 	});
+	it.each([
+		[Object.assign(new Error("offline"), { name: "OperationError", reason: "connection", [Symbol.for("@spellkave/tool-contracts/OperationError")]: true }), "infra", { reason: "connection" }],
+		[Object.assign(new Error("missing"), { name: "OperationError", reason: "configuration", [Symbol.for("@spellkave/tool-contracts/OperationError")]: true }), "usage", { reason: "configuration" }],
+		[Object.assign(new Error("invalid"), { name: "ToolArgumentValidationError", toolName: "probe", issues: [{ path: "/id", message: "required" }], [Symbol.for("@spellkave/tool-contracts/ToolArgumentValidationError")]: true }), "usage", { issues: [{ path: "/id", message: "required" }] }],
+	] as const)("classifies branded errors without a local constructor prototype", async (error, scope, fields) => {
+		const operation = defineOperation({ world: "none", name: "probe", description: "Probe", parameters, async run(): Promise<OperationOutcome<never>> { throw error; } });
+		expect(Object.getPrototypeOf(error)).toBe(Error.prototype);
+		expect(await invoke(operationVerb(operation), {}, ctx)).toBe(1);
+		expect(record).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "error", command: "probe", scope, ...fields }));
+	});
 	it("passes injected cancellation/progress and keeps rendering in the adapter", async () => {
 		const progress = vi.fn(); const render = vi.fn(); const signal = new AbortController().signal;
 		const operation = defineOperation({ world: "none", name: "probe", description: "Probe", parameters, async run(_, context) {

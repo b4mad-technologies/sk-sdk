@@ -1,6 +1,6 @@
 import { createAuthorFacingOperations, type AuthorToolContext, type AuthorToolResult } from "@spellkave/author-tools";
 import { createNodeOperationHost, projectOperationCli, withOperationInvocation, type OperationInterruptSource } from "@spellkave/cli-plugin";
-import { OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError, type OperationHost, type OperationContext, type OperationConnection } from "@spellkave/tool-contracts/operation";
+import { isOperationError, isToolArgumentValidationError, OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError, type OperationHost, type OperationContext, type OperationConnection } from "@spellkave/tool-contracts/operation";
 import type { RosterOperationOutcome, NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
 import { UsageError } from "./args.ts";
 import type { RecordIo } from "./output.ts";
@@ -22,7 +22,7 @@ type Result = AuthorToolResult<unknown>;
 
 /** The usage projector retains the original result as the typed error's cause. */
 export function authorUsageResult(error: unknown): Result | undefined {
-	if (!(error instanceof OperationError) || error.reason !== "configuration") return undefined;
+	if (!isOperationError(error) || error.reason !== "configuration") return undefined;
 	const cause = error.cause;
 	if (typeof cause !== "object" || cause === null || !("content" in cause) || !("details" in cause) || !Array.isArray(cause.content)) return undefined;
 	return cause as Result;
@@ -76,7 +76,7 @@ export async function runAuthorOperation<Resource extends AuthorOperationResourc
 			});
 		} catch (error) {
 			if (signal?.aborted || options.ports?.signal?.aborted) throw new OperationError("aborted", "Operation cancelled.", { cause: error });
-			if (error instanceof OperationError || error instanceof ToolArgumentValidationError || error instanceof ToolCapabilityUnavailableError) throw error;
+			if (isOperationError(error) || isToolArgumentValidationError(error) || error instanceof ToolCapabilityUnavailableError) throw error;
 			throw new OperationError(error instanceof UsageError ? "configuration" : "connection", error instanceof Error ? error.message : String(error), { cause: error });
 		}
 	})(), {

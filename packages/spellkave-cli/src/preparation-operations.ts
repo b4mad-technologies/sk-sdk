@@ -1,5 +1,5 @@
 import { Type } from "typebox";
-import { defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
+import { isOperationError, defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
 import { prepareAuthoring, type AuthoringPreparationPorts, type AuthoringPreparationResult } from "./authoring-prepare.ts";
 
 /** Explicit preparation effects and installed-package metadata. */
@@ -15,7 +15,7 @@ export function createPreparationOperations(services: PreparationServices) {
 				let result: AuthoringPreparationResult;
 				try { result = await prepareAuthoring(services.authoring, context.signal, event => context.progress?.({ message: event.message })); }
 				catch (error) {
-					if (error instanceof OperationError) throw error;
+					if (isOperationError(error)) throw error;
 					throw new OperationError(context.signal.aborted ? "aborted" : "process", error instanceof Error ? error.message : String(error), { cause: error });
 				}
 				if (context.signal.aborted) throw new OperationError("aborted", "Operation cancelled.", { cause: result });

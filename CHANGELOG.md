@@ -6,6 +6,13 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Add `isOperationError` and `isToolArgumentValidationError` to
+  `@spellkave/tool-contracts/operation` for plugin error classification across
+  package copies. Both errors carry global symbol brands, and base-class
+  `instanceof` recognizes other copies while subclasses keep prototype semantics.
+  SDK boundary checks use the guards. Existing JSON fields and exit codes stay
+  unchanged; duplicated packages now receive the same typed classification.
+
 - Add the opt-in `@spellkave/cli/pages` plugin: `sk pages list`, `search`,
   `read` and `status` read current repository docs over HTTPS or from built
   checkouts. Raw reads verify SHA-256; search is bounded. Private remote sites

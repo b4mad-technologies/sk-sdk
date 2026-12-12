@@ -4,7 +4,7 @@ import {
 	createPlayerFacingOperations, createDmExtensionOperations, createPaceTimeOperations,
 	createPlayerToolState, type SpellkaveToolContext, type PaceTimePort,
 } from "@spellkave/play-tools";
-import { OperationError, type OperationContextBase, type OperationContext, type OperationConnection } from "@spellkave/tool-contracts/operation";
+import { isOperationError, OperationError, type OperationContextBase, type OperationContext, type OperationConnection } from "@spellkave/tool-contracts/operation";
 import type { BoundTool, RosterOperation } from "@spellkave/tool-contracts/runtime";
 import type { TSchema } from "typebox";
 import { createActingContextOperations, type ActingContextPort } from "../acting-context.ts";
@@ -45,7 +45,7 @@ export function bindCallerOperations(ports: CallerOperationPorts, connection: Op
 					return (outcome.kind === "ok" ? outcome.value : outcome.result) as ToolResult<unknown>;
 				} catch (error) {
 					// Usage is thrown natively; agent delivery retains its original result.
-					if (error instanceof OperationError && error.reason === "configuration" && typeof error.cause === "object" && error.cause !== null && "content" in error.cause && "details" in error.cause && Array.isArray(error.cause.content)) return error.cause as ToolResult<unknown>;
+					if (isOperationError(error) && error.reason === "configuration" && typeof error.cause === "object" && error.cause !== null && "content" in error.cause && "details" in error.cause && Array.isArray(error.cause.content)) return error.cause as ToolResult<unknown>;
 					throw error;
 				} finally {
 					callIds.delete(signal);

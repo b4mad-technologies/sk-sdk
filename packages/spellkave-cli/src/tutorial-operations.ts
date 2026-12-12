@@ -1,5 +1,5 @@
 import { Type } from "typebox";
-import { defineOperation, OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
+import { isOperationError, defineOperation, OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
 
 /** Read port of a tutorial check: publisher SQL plus the identity that is reading. */
 export interface TutorialWorldReader {
@@ -84,7 +84,7 @@ export const tutorialCheckOperation = defineOperation({
 		try { checks = await check(world.client); }
 		catch (error) {
 			if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
-			throw error instanceof OperationError ? error : new OperationError("connection", `Cannot read the world: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+			throw isOperationError(error) ? error : new OperationError("connection", `Cannot read the world: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
 		}
 		const value: TutorialCheckResult = { tutorial, pass: checks.every(entry => entry.pass), checks };
 		return { kind: "ok", value };

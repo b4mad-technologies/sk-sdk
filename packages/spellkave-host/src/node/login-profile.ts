@@ -2,7 +2,7 @@
 import { existsSync, statSync, unlinkSync } from "node:fs";
 import { readLoginSeed } from "./login-seed.ts";
 import { Type } from "typebox";
-import { defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
+import { isOperationError, defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
 import { checkedPersonaStateDir, checkedProfileFile, serializePersonaProfile, worldIdentityFromAccessToken, type PersonaProfile } from "@spellkave/world-client";
 import { loadProfileFromDisk, resolveCliPaths, writePrivateFileAtomically } from "@spellkave/world-client/node";
 import { authorizeOidc, OidcError, recoverOidcPending, credentialFromTokens, requestOidcRefresh, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, oidcPendingFile, type OidcLoginPorts } from "@spellkave/world-client/oidc";
@@ -102,7 +102,7 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 						}
 						catch (error) {
 							discardOidcPending(paths.credential);
-							if (error instanceof OperationError) throw error;
+							if (isOperationError(error)) throw error;
 							throw new OperationError("configuration", "OIDC login response validation failed; previous login kept. Retry sk login." + (seed ? " The seed grant was consumed; obtain a new grant before retrying." : ""));
 						}
 						try { writeProfile(paths.profile, profile); }
@@ -129,7 +129,7 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 					if (seedRequestSent && (signal.aborted || (!seedConsumed && !(error instanceof OidcError)))) {
 						throw new OperationError("configuration", "Seed request interrupted; the seed may be spent. Run sk login again with a fresh grant, or sk logout to discard stored tokens.");
 					}
-					if (error instanceof OperationError) throw error;
+					if (isOperationError(error)) throw error;
 					// Network errors are already redacted; filesystem errors never leave this boundary.
 					const message = error instanceof Error && !('code' in error && typeof error.code === "string" && error.code.startsWith("E")) ? error.message : "Cannot update the private login profile.";
 					throw new OperationError("configuration", message);
