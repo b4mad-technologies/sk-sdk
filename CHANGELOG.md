@@ -26,6 +26,8 @@ are recorded by `check-compat` (see
   Plugin `OutputSink` adds optional `rawHuman(text)` for verbatim text output.
   `sk docs` help distinguishes the installed corpus from current repository pages.
 
+- @spellkave/docs-theme is published with the SDK release.
+
 - Retype the nine worked manifest example pages as `recipe` and refuse `example`
   as a page kind. Kind values exposed by docs metadata, search and the site corpus
   follow the recipe classification; `example` and `examples` searches still find
@@ -43,7 +45,7 @@ are recorded by `check-compat` (see
 - Add `@spellkave/docs-theme` with shared VitePress chrome, build-time revision
   and UTC date, a Status frame, and public `/corpus.json` and `/raw/` artifacts.
   The corpus describes all tracked Markdown and pinned-package pages; undeclared
-  metadata is labeled at build time. npm publishing is waiting for owner go.
+  metadata is labeled at build time.
   The SDK publishes tracked and pinned-package pages only, groups repository
   records in the sidebar, and uses deployment URL overrides until the contract
   hostnames are available. Status data is attached only to its own page, and

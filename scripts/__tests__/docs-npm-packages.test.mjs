@@ -8,9 +8,9 @@ import { test } from "node:test";
 import { sdkNpmPublishPackages, sdkNpmPublishTarballs } from "../lib/sdk-npm-packages.mjs";
 import { checkPublishedVersions, isolatedNpmEnvironment, parseSdkCheckArguments } from "../lib/sdk-npm-published.mjs";
 
-test("the public release set includes both programs in tarball order", () => {
+test("the public release set includes docs-theme and both programs in tarball order", () => {
 	assert.deepEqual(sdkNpmPublishPackages, [
-		"agent-observability", "scenario-kit", "cli-plugin", "play-tools", "world-client", "host",
+		"docs-theme", "agent-observability", "scenario-kit", "cli-plugin", "play-tools", "world-client", "host",
 		"live-test-kit", "author-tools", "tool-contracts", "world-manifest", "world-model", "world-map",
 		"cli", "player-mcp",
 	]);
@@ -34,7 +34,7 @@ test("publish dry-run rejects missing artifacts and mislabeled embedded versions
 	const fixture = join(directory, "fixture");
 	mkdirSync(join(fixture, "package"), { recursive: true });
 	writeFileSync(join(fixture, "package/package.json"), JSON.stringify({
-		name: "@spellkave/agent-observability", version: "0.1.2",
+		name: `@spellkave/${sdkNpmPublishPackages[0]}`, version: "0.1.2",
 	}));
 	execFileSync("tar", ["-czf", join(directory, tarballs[0]), "-C", fixture, "package"]);
 	result = run();
@@ -73,6 +73,7 @@ test("the published check names every missing package and only reports metadata"
 	const complete = { version: "1.2.3", "dist.integrity": "sha512-x", "dist.attestations": { provenance: {} }, "dist-tags": { latest: "1.2.3" } };
 	const names = await checkPublishedVersions("1.2.3", async () => complete, log);
 	assert.equal(names.length, sdkNpmPublishPackages.length);
+	assert.ok(names.includes("@spellkave/docs-theme"));
 	assert.match(lines[0], /integrity present, provenance present, dist-tag latest 1\.2\.3$/);
 
 	lines.length = 0;
@@ -81,7 +82,7 @@ test("the published check names every missing package and only reports metadata"
 
 	await assert.rejects(
 		checkPublishedVersions("1.2.3", async (spec) => /\/(cli|host)@/.test(spec) ? undefined : complete, log),
-		/for 2 of 14 packages:\n  @spellkave\/host\n  @spellkave\/cli$/,
+		/for 2 of 15 packages:\n  @spellkave\/host\n  @spellkave\/cli$/,
 	);
 });
 
