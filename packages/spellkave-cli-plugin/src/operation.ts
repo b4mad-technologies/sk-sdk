@@ -14,7 +14,8 @@ import { withOperationInvocation, type OperationInterruptSource } from "./invoca
 export interface CliRenderOptions<V, Code extends string, Context extends Pick<SkContext, "out"> = SkContext> {
 	readonly failOnFindings?: boolean;
 	readonly render?: (outcome: OperationOutcome<V, Code>, ctx: Context) => void | Promise<void>;
-	readonly renderError?: (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, ctx: Context) => void | Promise<void>;
+	/** Presentation only: classification and exit status belong to the shared boundary. */
+	readonly renderError?: (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, ctx: Context, record: Readonly<Record<string, unknown>>) => void | Promise<void>;
 }
 
 /** A host-acquired grant and the cleanup required for this invocation or session lease. */
@@ -84,7 +85,6 @@ export async function projectOperationCli<V, Code extends string, Context extend
 		return options.failOnFindings && outcome.findings?.length ? EXIT_LINT : EXIT_OK;
 	} catch (error) {
 		if (!(error instanceof ToolArgumentValidationError || error instanceof ToolCapabilityUnavailableError || error instanceof OperationError)) throw error;
-		if (options.renderError) { await options.renderError(error, ctx); return EXIT_USAGE; }
 		const usage = error instanceof ToolArgumentValidationError ||
 			(error instanceof OperationError && error.reason === "configuration");
 		const scope: "usage" | "infra" = usage ? "usage" : "infra";
@@ -92,12 +92,17 @@ export async function projectOperationCli<V, Code extends string, Context extend
 		const message = issues?.length
 			? `${error.message} ${issues.map(issue => `${issue.path || "/"} ${issue.message}`).join("; ")}`
 			: error.message;
-		ctx.out.record({
+		const record = {
 			kind: "error", scope, command: operation.name, message,
 			...(issues === undefined ? {} : { issues }),
 			...(error instanceof OperationError ? { reason: error.reason } : {}),
 			...(error instanceof ToolCapabilityUnavailableError ? { code: error.code, capability: error.capability } : {}),
-		});
-		return EXIT_USAGE;
+		};
+		// Usage and infrastructure exceptions share exit 1 in the existing ladder.
+		// Custom presentation cannot select a different classification or status.
+		const status = EXIT_USAGE;
+		if (options.renderError) await options.renderError(error, ctx, record);
+		else ctx.out.record(record);
+		return status;
 	}
 }

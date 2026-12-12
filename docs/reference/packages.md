@@ -94,7 +94,7 @@ flowchart BT
 | --- | --- |
 | `@spellkave/agent-observability` | `.`, `./resource`, `./node` |
 | `@spellkave/author-tools` | `.`, `./docs`, `./docs/*`, `./browser`, `./node`, `./node/authoring` |
-| `@spellkave/cli` | `.` |
+| `@spellkave/cli` | `./pages`, `.` |
 | `@spellkave/cli-plugin` | `.` |
 | `@spellkave/docs-theme` | `.`, `./build`, `./sites` |
 | `@spellkave/host` | `.`, `./node`, `./node/observability`, `./player-tools`, `./authoring`, `./public-docs`, `./brain`, `./pi-tools`, `./pi-tools/player`, `./pi-tools/dm`, `./pi-tools/tester` |

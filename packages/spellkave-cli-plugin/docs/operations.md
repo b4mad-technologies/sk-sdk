@@ -78,6 +78,9 @@ missing ports, and OperationError for configuration, connection, filesystem,
 process or cancellation failures. The CLI maps every typed thrown error to 1;
 only a returned rejection maps to 2. Error records keep kind, scope, command,
 message, argument issues and the failure reason. Scope is usage or infra.
+Custom `renderError` callbacks receive the typed error, context and canonical
+error record after classification. Rendering does not select the exit status;
+existing callbacks that accept only the error and context remain valid.
 Unexpected programmer exceptions propagate.
 
 Success is exit 0 even with advisory findings. Set the adapter's failOnFindings
