@@ -67,12 +67,28 @@ a `[[bundles]]` `bundle_id` that is committed when the attachment applies,
 normally the attaching bundle itself:
 
 ```toml
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
+schema_version = "1.0.0"
+
+[[bundles]]
+bundle_id = "notes"
+display_name = "Notes"
+author = "Spellkave docs"
+version = "1.0.0"
+depends_on = []
+
+[[metadata_namespaces]]
+bundle_id = "notes"
+namespace = "notes.text"
+audience = "public"
+on_demand = true
+
 [[metadata_attachments]]
 target_kind = "bundle"
-target_ref = "srd"
-namespace = "srd.text"
+target_ref = "notes"
+namespace = "notes.text"
 payload_json = '{"text":"This work includes material from the System Reference Document 5.2.1.","source":"SRD 5.2.1","license":"CC-BY-4.0"}'
-bundle_id = "srd"
+bundle_id = "notes"
 source = "manifest"
 ```
 
@@ -340,10 +356,10 @@ completion at birth. This is completion state data,
 not a dispatch grant; older unshipped documents must be regenerated.
 
 `duties.creation.classes` is the creation menu. It may offer fewer classes than
-`srd.classes`: it must be a non-empty list of distinct classes, each of which is
+the SRD input table's `classes` field: it must be a non-empty list of distinct classes, each of which is
 an admitted SRD class. A class outside the SRD data refuses admission, and so
 does a `duties.creation.kits[]` entry whose class is not in the menu, so an
-exporter that narrows the menu drops those kits too. `srd.classes` itself stays
+exporter that narrows the menu drops those kits too. The SRD input table's `classes` field itself stays
 complete. `duties.creation.species` and `duties.creation.backgrounds` must still
 equal the admitted SRD lists. Native validator coverage checks the subset, an unknown
 class, a stray kit and an empty menu.
@@ -694,7 +710,7 @@ conventions that tools may choose to understand, not a server-owned schema.
 | `observer.summary` | `hidden` | no | `text` |
 | `art.prompt` | `public` | no | `prompt` |
 | `art.image` | `frontier.apply_manifest` | no | `path`, `hash`, `license` |
-| `srd.text` | `public` | yes | `text`, `source`, `license` |
+| `notes.text` | `public` | yes | `text`, `source`, `license` |
 | `narration.read_aloud` | `internal` | no | `text`, `trigger` |
 | `driver.persona` | `owned` | no | `personality`, `goals`, `secrets`, `voice` |
 
@@ -715,8 +731,8 @@ executable
 Kavemouth example (`packages/spellkave-adventure-kavemouth/docs/public-subject-art.md` in `sk-content`)
 for asset validation, precedence, compatibility and consumer fallback rules.
 
-For verbatim CC-BY SRD prose, register `srd.text` (`public` audience,
-`on_demand`, owned by bundle `srd`) with conventional keys `text`, `source`,
+For verbatim CC-BY SRD prose, register `notes.text` (`public` audience,
+`on_demand`, owned by bundle `notes`) with conventional keys `text`, `source`,
 and `license`. The server still requires only a JSON object; those keys are a
 tooling convention, not a kernel schema.
 

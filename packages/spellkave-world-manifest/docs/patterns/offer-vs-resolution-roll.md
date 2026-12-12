@@ -8,109 +8,131 @@ audience: author
 
 # Offer vs resolution roll (the d20 lives in act-time resolution)
 
-## Name
-
-`offer-vs-resolution-roll` — Offer proves attemptability; the roll lives in resolution
-
 ## Problem
 
 I need an attack or check that can miss: where does the d20 go so the verb is always offered when it is attemptable, and only the act decides hit or miss?
 
-## Forces
-
-- Disclosure does not evaluate the template predicate: the materialiser
-  offers a template when the actor holds its `capability_id`
-  (the world API).
-  The template predicate runs at act time with live draws
-  (the world API).
-  A die there turns a miss into a **rejected attempt**
-  (`predicate_rejected`): no `on_failure` consequence runs and the rejection
-  looks exactly like an ineligible target. (Before capability-only
-  disclosure the same die also hid the verb: never once offered across 35
-  live attempts.)
-- Offer predicates that read a target fact force `Place` locality and turn
-  a target (an argument) into a precondition.
-- A miss needs its own authored outcome, not "nothing happened".
-- A `let`-bound die in an *affordance* predicate classifies as Global under
-  the validator's conservative locality pass.
-
 ## Solution
 
-Split the verb into three stages:
+Keep the die in act-time resolution. A die in an affordance predicate can turn a legal miss into `predicate_rejected`, so the miss consequence never runs. The offer below checks the attacker's capability; the action rolls against a seeded target defense and selects a defined hit or miss consequence. The empty miss consequence is deliberate.
 
-1. **Offer** — `affordance_templates.predicate_source` proves only
-   *attemptability*: capability, wielded-item identity, range/reach. No
-   die, no target-defense read.
-2. **Resolution** — `action_definitions.resolution_mode = "Stochastic"` +
-   `resolution_predicate_source` holds the roll vs the target's effective
-   defense, with an explicit `on_failure` consequence for the miss. srd-cc
-   also sets `accepts_global_storm = true` on the attack affordances; the
-   resolution die does not require it, because the validator's locality
-   pass reads only `affordance_templates.predicate_source`.
-3. **Consequence** — the hit's `ModifyResource` damage write.
-   `delta_source` is macro-aware at act time — inline the formula
-   for a genuinely one-off number, or call a macro when the same formula
-   already has a named, reusable definition (see
-   [`derived-value-mechanism`](./derived-value-mechanism.md)).
+This miniature rule is simply d20 + 3 against defense: it defines no automatic hit, automatic miss or critical threshold. Add those rules explicitly if your game needs them. Capability-based disclosure does not evaluate the full template predicate; act-time admission still checks it. Do not make a target's defense a precondition for offering an attempt.
 
 ## TOML example
 
-Copied from `packages/spellkave-srd-cc/fixtures/base/playing-the-game/attacks.toml`
-(description and default-valued fields omitted):
+This example defines its own vocabulary and has no content-bundle dependencies.
 
 ```toml
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
+schema_version = "1.0.0"
+
+[[bundles]]
+bundle_id = "roll"
+display_name = "Roll"
+author = "Spellkave docs"
+description = "Self-contained example."
+version = "1.0.0"
+depends_on = []
+tag_prefixes = [{ prefix = "roll" }]
+
+[[resource_definitions]]
+bundle_id = "roll"
+resource_definition_id = "roll/defense"
+display_name = "Defense"
+value_kind = "int"
+min_value = 0
+max_value = 100
+initial_value = 12
+recovery_rule = ""
+
+[[resource_definitions]]
+bundle_id = "roll"
+resource_definition_id = "roll/hp"
+display_name = "Hp"
+value_kind = "int"
+min_value = 0
+max_value = 100
+initial_value = 20
+recovery_rule = ""
+
+[[entity_definitions]]
+bundle_id = "roll"
+entity_def_id = "roll/target"
+display_name = "Target"
+
+[[entity_definition_initial_state]]
+bundle_id = "roll"
+entity_def_id = "roll/target"
+state_id = "roll/defense"
+value_int = 12
+value_bool = true
+
+[[entity_definition_initial_state]]
+bundle_id = "roll"
+entity_def_id = "roll/target"
+state_id = "roll/hp"
+value_int = 20
+value_bool = true
+
+[[capability_definitions]]
+bundle_id = "roll"
+capability_id = "roll/strike"
+display_name = "Strike"
+actor_kind = "entity"
+default_visibility = "Public"
+description = "Example capability."
+
 [[action_definitions]]
-action_id = "srd/attack/melee"
-bundle_id = "srd"
-display_name = "Melee Attack"
-on_failure = "srd/attack/melee/miss"
-on_success = "srd/attack/melee/success"
-required_capability = "srd/action/attack"
-resolution_mode = "Stochastic"
-resolution_predicate_source = "let attack_roll = d20; macro('srd/attack_roll_hits', attack_roll, attack_roll + macro('srd/ability_modifier', cond(actor.equipped_item('srd/slot/main-hand').has_tag('srd.weapon.property.finesse'), max(actor.effective('srd/str'), actor.effective('srd/dex')), actor.effective('srd/str'))) + (actor.stat('srd/proficiency_bonus')), (target.effective('srd/ac')), cond(actor.has_capability('srd/class-feature/fighter/champion/improved-critical'), 19, 20))"
-resolution_scope = "srd/attack_roll"
+bundle_id = "roll"
+action_id = "roll/strike"
+display_name = "Strike"
+required_capability = "roll/strike"
+on_success = "roll/hit"
 self_eligible = false
-spends_channel = "srd/economy_channel/primary"
+self_only = false
+resolution_mode = "Stochastic"
+on_failure = "roll/miss"
+resolution_predicate_source = "d20 + 3 >= target.effective('roll/defense')"
+
+[[niche_definitions]]
+bundle_id = "roll"
+niche_id = "roll/strike/niche"
+display_name = "Strike"
+provider = "entity"
+predicate_source = ""
+description = "Example targets."
+
+[[outcome_templates]]
+bundle_id = "roll"
+outcome_template_id = "roll/strike/outcome"
+manipulation_action_id = "roll/strike"
+display_name = "Strike"
+
+[[affordance_templates]]
+bundle_id = "roll"
+template_id = "roll/strike/offer"
+display_name = "Strike"
+capability_id = "roll/strike"
+niche_id = "roll/strike/niche"
+outcome_template_id = "roll/strike/outcome"
+predicate_source = "actor.has_capability('roll/strike')"
+
+[[consequence_templates]]
+bundle_id = "roll"
+template_id = "roll/hit"
+
+[[consequence_templates]]
+bundle_id = "roll"
+template_id = "roll/miss"
+
+[[consequence_frame_writes]]
+template_id = "roll/hit"
+ordinal = 0
+frame_write = { ModifyResource = { actor = "TargetActor", resource = "roll/hp", delta_source = "-4" } }
 ```
 
-`srd/attack_roll_hits` takes four arguments (roll, total, AC, crit
-threshold; `fixtures/base/playing-the-game/macros.toml`); the DSL rejects a wrong
-argument count.
-
-The matching affordance's `predicate_source` checks only the wielded item's
-range identity and distance — never AC.
-
-## Proof
-
-- `packages/spellkave-srd-cc/src/test/offline/attack-roll-units.test.ts`
-- `packages/spellkave-srd-cc/src/test/offline/making-an-attack-units.test.ts`
-- `packages/spellkave-srd-cc/src/test/offline/generic-check-units.test.ts`
-  (checks use the same split with a DC)
+The docs checks validate this complete manifest with the pinned validator.
 
 ## Related
 
-[`item-sourced-damage`](./item-sourced-damage.md),
-[`derived-value-mechanism`](./derived-value-mechanism.md),
-[`multiattack-ordinals`](./multiattack-ordinals.md) (several rolls inside
-one consequence), [`interaction-dsl-and-world-authoring`](../interaction-dsl-and-world-authoring.md).
-
-## Known misuse / anti-pattern
-
-- `d20` (or any die) in an affordance predicate (a miss becomes a rejection).
-- A "strikeable" offer gate such as `target.stat('<ac>') >= 1` (retired: a
-  target is an argument, not a precondition; it also forces locality).
-- An action with no `on_failure` for a stochastic resolution.
-- Filing "attack never offered" as a materialiser bug before checking the
-  actor holds the template's `capability_id`.
-
-## SRD features that use this
-
-- Melee / Ranged / Unarmed / Opportunity Attack, every `srd/check/<subject>`
-  verb, saving-throw style scene checks. Pipeline details:
-  `attack-and-damage.md` (`@spellkave/srd-cc` docs, not in this repository).
-- Thrown Acid, Alchemist's Fire, Holy Water (`srd/item/<slug>/throw`): the
-  target's Dexterity save, written from the thrower's side
-  (`d20 + DC - mod >= 22`, same unbiased odds). The target's own save
-  modifiers are not routed onto that d20; its against-bearer attack bias is.
-  Details:
-  `equipment-catalogue.md` (`@spellkave/srd-cc` docs, not in this repository).
+[derived-value-mechanism](./derived-value-mechanism.md), [item-sourced-damage](./item-sourced-damage.md).

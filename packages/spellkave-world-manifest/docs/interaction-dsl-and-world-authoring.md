@@ -1285,44 +1285,63 @@ new accessor does not automatically migrate existing SRD expressions.
 
 ### Weapons carry their own damage (attacker-sourced)
 
-Attack damage is **attacker-sourced**: the generic melee/ranged archetypes read
-`actor.equipped_item('srd/slot/main-hand').source('srd/damage')` from the same
-authored slot used by their weapon eligibility predicates
-(`spellkave-srd-cc/src/chapters/equipment/weapon-subject.ts`). A weapon-like `entity_definition` must
-therefore ship a def-level `entity_definition_item_dsl_source` row for slot
-`srd/damage` — otherwise it materialises the attack affordance but fails closed
-at act time with `MissingItemDslSource`. That slot is
-macro-aware: `source` may call `macro('srd/strength_modifier')`; commit
-persists the expanded AST and act time evaluates the cached tree:
+Attack damage can read an equipped item's authored damage source. Use the same
+slot in equipment seeds, eligibility gates and damage reads. This example
+defines its weapon, strength resource and item source without a rules catalog:
 
 <!-- snippet: weapon-damage-source -->
 ```toml
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
+schema_version = "1.0.0"
+
+[[bundles]]
+bundle_id = "blade"
+display_name = "Blade"
+author = "Spellkave docs"
+version = "1.0.0"
+depends_on = []
+tag_prefixes = [{ prefix = "blade" }]
+
+[[entity_definitions]]
+bundle_id = "blade"
+entity_def_id = "blade/sword"
+display_name = "Sword"
+
+[[resource_definitions]]
+bundle_id = "blade"
+resource_definition_id = "blade/strength"
+display_name = "Strength"
+value_kind = "int"
+min_value = 0
+max_value = 30
+initial_value = 12
+recovery_rule = ""
+
 [[entity_definition_tag]]
-entity_def_id = "srd/item/longsword"
-tag = "srd.weapon"
-bundle_id = "srd"
+entity_def_id = "blade/sword"
+tag = "blade.weapon"
+bundle_id = "blade"
 source = "manifest"
 
 [[entity_definition_item_dsl_source]]
-entity_def_id = "srd/item/longsword"
-slot = "srd/damage"
-source = "1d8 + ((actor.stat('srd/str') - 10) / 2)"
-bundle_id = "srd"
+entity_def_id = "blade/sword"
+slot = "blade/damage"
+source = "1d8 + ((actor.stat('blade/strength') - 10) / 2)"
+bundle_id = "blade"
 ```
 
-The validator surfaces a missing slot as **`MF-VAL-268`** (a Warning, not a
-rejection — the runtime already fail-closes, and a decorative weapon prop may
-never be wielded). It fires for exact `srd.weapon`-tagged defs in the `srd`
-bundle or an srd-dependent bundle. An authored formula that
-reads `stat`/`effective`/`resource_max`/`resource_min` for an id with no
-catalog row is **`MF-VAL-329`** — it names the owning row and the
-missing symbol rather than waiting for act-time `UnknownField`. It is Fatal
-when the owning bundle's `depends_on` closure is fully present (or on live
-admission) and Info with a hint when it is not, the same two-tier trust as
-`MF-VAL-217`, so a per-file validate of a formula reading `srd/str` declared
-in another file does not fail closed. See also
-`attack-and-damage.md` and `authoring-damage.md` in the docs of the
-`@spellkave/srd-cc` bundle package (not published yet).
+Seed `blade/strength` on wielders before reading this source. The formula
+uses truncating integer division; adopt the floor-corrected macro from
+[derived values](./patterns/derived-value-mechanism.md) if the rules require it.
+The consuming write reads
+`actor.equipped_item('blade/hand').source('blade/damage')`; define that equipment
+slot and seed the sword as shown in [item-sourced damage](./patterns/item-sourced-damage.md).
+Missing sources fail closed with `MissingItemDslSource` at act time. The
+rules-specific `MF-VAL-268` lint warns for weapons in its supported catalog;
+it does not classify every custom tag as a weapon. `MF-VAL-329` diagnoses
+unresolved `stat`/`effective` ids in formulas. A complete dependency closure
+makes those findings fatal; incomplete offline inputs receive informational
+findings rather than inventing the missing rows.
 
 ## Observing What Happened
 

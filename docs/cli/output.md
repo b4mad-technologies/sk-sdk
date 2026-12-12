@@ -16,7 +16,7 @@ An explicit format or configured output format wins over that preference.
 sk --format jsonl list
 sk list | jq '.tools[] | .name'
 sk --format human list
-sk --format toon explore summary
+sk --format toon explore summary --tag garden.creature
 ```
 
 Records carry a `kind`, such as `tool_result`, `tool_list`, `error` or `session`.

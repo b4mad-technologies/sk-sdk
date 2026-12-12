@@ -488,7 +488,7 @@ Which roles, affordances and actions use a capability.
 sk explore — find and inspect rows of one world source (read-only)
 
 Usage:
-  sk explore summary [--source local|workspace|live] [--view objects|rows] [--facets [--limit <tags>]]
+  sk explore summary --tag <tag> [--source local|workspace|live] [--view objects|rows] [--facets [--limit <tags>]]
   sk explore search [<text>] [--kind <k>] [--within-kind <k> --within-key <id>] [--field <f>]...
   sk explore detail <kind> <key> [--field <f>]... --source-id <id>
   sk explore neighbors <kind> <key> --source-id <id>
@@ -517,11 +517,11 @@ The same call as JSON: sk query --json '{"explore":{...}}'.
 sk explore — find and inspect rows of one world source (read-only)
 
 Usage:
-  sk explore summary [--source local|workspace|live] [--view objects|rows] [--facets [--limit <tags>]]
+  sk explore summary --tag <tag> [--source local|workspace|live] [--view objects|rows] [--facets [--limit <tags>]]
 
 Flags:
-  --tag <string-list>
-      Count this literal authored tag on definitions and objects. Repeat; default srd.player_character. Does not read live seats.
+  --tag <string-list>  (required)
+      Required: count this literal authored tag on definitions and objects. Repeat for several tags. Example: --tag garden.creature. Does not read live seats.
   --facets
       Include definition counts by kind, authored tag facets and ready-to-run filters. Default: compact counts only.
   --source <local|workspace|live>
@@ -1155,7 +1155,7 @@ Flags:
 ### `sk spellkave_bind_actor`
 
 ```text
-Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer players a seat, use the server claim tag srd.player_character (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>

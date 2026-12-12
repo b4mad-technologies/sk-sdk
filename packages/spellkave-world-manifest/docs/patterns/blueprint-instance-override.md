@@ -8,118 +8,126 @@ audience: author
 
 # Blueprint instance with overrides (scenario spawn from a catalog definition)
 
-## Name
-
-`blueprint-instance-override` — Instantiate a catalog blueprint; override per instance
-
 ## Problem
 
 My scenario needs an NPC or encounter that "is a Commoner" / "is a Goblin" / "is three wolves at the bridge" — how do I place it without re-typing the stat block, and how do I change one number or give one body a role?
 
-## Forces
-
-- A hand-copied local definition typically carries only AC and HP and
-  silently drops ability scores, speed, the baked proficiency stat and the
-  size / type / CR tags the blueprint ships.
-- There is **no definition inheritance**: `entity_definition_initial_state`
-  is definition-level only (`lineage_id` exists but nothing reads it).
-- A role-granting tag on the shared definition would make every instance
-  of it a trainer / a giver.
-- Cross-bundle references are legal only when the scenario declares
-  `depends_on` on the catalog bundle; the closure check is `MF-VAL-214`. (`MF-VAL-291` is a
-  different warning: an id a bundle *defines* outside its own namespace.)
-
 ## Solution
 
-1. Point the `entities` row's `entity_def_id` at the catalog blueprint
-   (full cross-bundle id). Instance identity (`name`, `description`) stays
-   on the scenario row.
-2. One changed fact on a named instance → an admission-time
-   `[[object_state]]` row for that `(entity, state_id)`; it supersedes the
-   definition seed (the seeded row is deleted before the explicit one is
-   inserted).
-3. A role that only this body has → an instance `[[entity_tag]]` row.
-   Target-niche derivation unions instance tags with definition tags, so
-   `has_tag` / `has_niche` readers see it.
-4. Universal behavior comes with the definition's identity tags
-   ([`identity-tag-capability-grant`](./identity-tag-capability-grant.md))
-   — do not copy capabilities onto the instance; reserve instance
-   capability rows for a narrower source (a DM's watch extent, party
-   sight).
-5. A *different creature* (numbers that are not a catalog stat block)
-   still gets its own definition.
+An instance points to a reusable definition and overrides only its changed facts. This example seeds the wolf definition with 22 HP, places one actor, overrides that instance to 3 HP and gives it an instance role tag. All referenced rows belong to `scout`.
 
-Encounters are the same pattern in bulk: N instances of catalog blueprints
-at a node, each with its behavior-selecting instance tag
-([`role-driven-brain`](./role-driven-brain.md)).
+Definition seed rows are birth-time defaults, not definition inheritance. A scenario using another bundle's blueprint must declare that dependency. Instance tags select scenario roles without changing every copy of the definition. Do not copy tag-derived capabilities onto each placement.
 
 ## TOML example
 
-Copied from `packages/spellkave-adventure-kavemouth/fixtures/adventure/cast/monsters/slime-scout.toml`
-(one HP override) and `…/cast/monsters/storyline-encounters.toml` (an
-encounter wolf with a role tag):
+This example defines its own vocabulary and has no content-bundle dependencies.
 
 ```toml
-[[entities]]
-bundle_id = "kavemouth"
-entity_def_id = "srd/creature/gray-ooze"
-entity_key = "kavemouth/adventure/npc/slime_scout_1"
-kind = "npc"
-name = "Slime Scout"
-place_node_id = "kavemouth/tomb/hall"
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
+schema_version = "1.0.0"
 
-[[object_state]]
-bundle_id = "kavemouth"
-entity_key = "kavemouth/adventure/npc/slime_scout_1"
-source_template_id = "manifest"
-state_id = "srd/hp"
+[[bundles]]
+bundle_id = "scout"
+display_name = "Scout"
+author = "Spellkave docs"
+description = "Self-contained example."
+version = "1.0.0"
+depends_on = []
+tag_prefixes = [{ prefix = "scout", target_kind = "tag_value_definitions", natural_key_field = "tag" }]
+default_extent_shape_id = "scout/area"
+default_extent_params_json = "{\"ball_radius\":0}"
+
+[[area_shape_definitions]]
+bundle_id = "scout"
+shape_id = "scout/area"
+geometry = "NodeBall"
+parameter_schema_json = "{\"ball_radius\":\"u32\"}"
+
+[[coordinate_kind_definitions]]
+bundle_id = "scout"
+coordinate_kind_id = "scout/local"
+encoding = "GraphLocal"
+
+[[substrate_definitions]]
+bundle_id = "scout"
+substrate_id = "scout/floor"
+coordinate_kind_id = "scout/local"
+
+[[place_graphs]]
+bundle_id = "scout"
+place_graph_id = "scout/room"
+display_name = "Room"
+substrate_id = "scout/floor"
+
+[[place_nodes]]
+bundle_id = "scout"
+node_id = "scout/room/center"
+place_graph_id = "scout/room"
+local_id = "center"
+display_name = "Center"
+substrate_id = "scout/floor"
+pos_present = true
+pos_x = 0
+pos_y = 0
+
+[[resource_definitions]]
+bundle_id = "scout"
+resource_definition_id = "scout/hp"
+display_name = "Hp"
+value_kind = "int"
+min_value = 0
+max_value = 100
+initial_value = 22
+recovery_rule = ""
+
+[[entity_definitions]]
+bundle_id = "scout"
+entity_def_id = "scout/wolf"
+display_name = "Wolf"
+
+[[entity_definition_initial_state]]
+bundle_id = "scout"
+entity_def_id = "scout/wolf"
+state_id = "scout/hp"
+value_int = 22
 value_bool = true
-value_int = 3                       # definition seeds 22; tutorial pacing wants 3
 
 [[entities]]
-bundle_id = "kavemouth"
-entity_def_id = "srd/creature/wolf"
-entity_key = "kavemouth/adventure/encounter/road_wolf_1"
+bundle_id = "scout"
+entity_key = "scout/wolf-1"
+entity_def_id = "scout/wolf"
 kind = "npc"
-name = "Road Wolf 1"
-place_node_id = "kavemouth/stonebridge/bridge_mid"
+name = "Wolf-1"
+place_node_id = "scout/room/center"
+
+[[actors]]
+bundle_id = "scout"
+entity_key = "scout/wolf-1"
+name = "Wolf-1"
 
 [[entity_tag]]
-bundle_id = "kavemouth"
-entity_key = "kavemouth/adventure/encounter/road_wolf_1"
+bundle_id = "scout"
+entity_key = "scout/wolf-1"
+tag = "scout.role.skirmisher"
 source = "manifest"
-tag = "srd.creature.role.skirmisher"
+
+[[tag_value_definitions]]
+bundle_id = "scout"
+prefix = "scout"
+tag = "scout.role.skirmisher"
+description = "A host brain selector for mobile combat behavior."
+
+[[object_state]]
+bundle_id = "scout"
+entity_key = "scout/wolf-1"
+state_id = "scout/hp"
+value_int = 3
+value_bool = true
+source_template_id = "manifest"
 ```
 
-## Proof
-
-- `packages/spellkave-adventure-kavemouth/tests/offline/kavemouth-actor-capabilities-no-dup.test.ts`
-  (instances do not duplicate the capabilities their definition seeds)
-- No test asserts an instance override (the slime's HP 3 over the
-  definition's 22) directly; the fixture rows above are the evidence.
-- `packages/spellkave-srd-cc/src/test/offline/creature-roles.test.ts`
+The docs checks validate this complete manifest with the pinned validator.
 
 ## Related
 
-[`identity-tag-capability-grant`](./identity-tag-capability-grant.md),
-[`role-driven-brain`](./role-driven-brain.md),
-[`definition-seed-statblock`](../examples/definition-seed-statblock.md),
-`manifest-format` (shipped as `@spellkave/validate-wasm/docs/manifest-format.md`) (`entities`, `object_state`,
-`entity_tag`).
-
-## Known misuse / anti-pattern
-
-- A local `entity_definitions` row that re-types a catalog stat block.
-- Expecting a local definition to inherit a blueprint's seeds via
-  `lineage_id`.
-- Tagging the shared definition with a scenario role.
-- Mirroring the blueprint's tag-derived capabilities onto the instance.
-- Forgetting `depends_on` and reading the resulting `MF-VAL-214` as a
-  kernel limit.
-
-## SRD features that use this
-
-- Mira and Aldwin (`srd/creature/commoner`), the Crypt Warden (goblin
-  warrior, XP override), the Slime Scout (gray ooze, HP 3), every §5
-  storyline encounter. Worked verdicts:
-  `scenario-blueprints.md` (`@spellkave/srd-cc` docs, not in this repository).
+[identity-tag-capability-grant](./identity-tag-capability-grant.md), [role-driven-brain](./role-driven-brain.md).

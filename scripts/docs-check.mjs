@@ -13,6 +13,7 @@ import { modelViewPages } from "./lib/docs-model-view.mjs";
 import { checkAdjacentDocBlocks, checkExportCoverage } from "./lib/docs-coverage.mjs";
 import { checkHandwritten } from "./lib/docs-handwritten.mjs";
 import { bindingsPage, packagesPage, referencePages } from "./lib/docs-reference.mjs";
+import { checkDocsVocabulary } from "./lib/docs-vocabulary.mjs";
 import { checkTutorials } from "./lib/docs-tutorials.mjs";
 import { TUTORIAL_IDS } from "../packages/spellkave-cli/src/tutorial-operations.ts";
 import { DOCS_PAGES } from "../packages/spellkave-author-tools/src/docs-pages.generated.ts";
@@ -93,6 +94,7 @@ const owned = new Set([...pages].filter((file) =>
   file.startsWith("packages/spellkave-world-manifest/docs/examples/")));
 problems.push(...checkLinks(root, pages, markdown, kindListedPages(pages), served, owned));
 problems.push(...checkTutorials(root, pages, TUTORIAL_IDS));
+problems.push(...checkDocsVocabulary(root, pages, DOCS_PAGES));
 if (!update) problems.push(...checkHandwritten(root, pages, markdown));
 
 if (problems.length) {

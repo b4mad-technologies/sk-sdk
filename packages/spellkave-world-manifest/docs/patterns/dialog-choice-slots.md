@@ -8,137 +8,123 @@ audience: author
 
 # NPC dialog choice slots
 
-## Name
-
-`dialog-choice-slots` — NPC dialog choice slots (numbered Answer 1..N palette)
-
 ## Problem
 
 I need an NPC conversation with a small fixed set of answers (a menu, a quest accept/decline, a wizard step) without free text silently committing world state and without one affordance per option.
 
-## Forces
-
-- Free text **proposes**, it never commits: "I choose
-  Ranger" must not draft Ranger. **Shipped exception:** character creation
-  turns an *exact* spoken label of the open closed menu ("Ranger") and the
-  words "confirm"/"discard" into a pick
-  (`packages/spellkave-adventure-runtime/src/dm/creation/draft-state.ts:207-240,300-312`).
-  Whether that is parse-to-commit is an open decision;
-  do not copy it into new dialogs until it is settled.
-- One affordance per class/species/quest answer explodes row counts and
-  puts content in the palette that the NPC should be speaking.
-- The NPC, not the player, decides how many answers are open right now.
-- A slot fired without any utterance must succeed; an optional comment
-  should still be heard as speech.
-- Talking NPCs must not need author access to run a conversation.
-
 ## Solution
 
-One dialog model for every conversation, composed from a **small fixed
-palette** the NPC provides:
+A small fixed Answer 1..N palette keeps dialog choices out of action labels. The NPC speaks the options; the host consumes the acted slot id. A slot can carry an optional spoken comment. Free text proposes a choice; confirmation belongs to an explicit admitted action.
 
-| Piece | Shape | Role |
-|---|---|---|
-| Talker tag | `srd.dm_npc.talker` (defined by the `dm` bundle) on the NPC's placement | composes who offers answers |
-| Niche | `provider = "entity"`, `target.has_niche('<talker tag>')` | answers are NPC-provided affordances |
-| Open-count resource | int `0..N` on the NPC, initial 0 | how many answers are open |
-| Answer k | `communicate` affordance gated `target.stat('<open>') >= k` | generic label `Answer k`; NPC speaks the option text |
-| Ask-menu N | ordinary self act carrying question and exactly N dispatch labels | inscribes the question and opens its occurrence in one frame |
-| Palette maintenance | self-only state setters, granted by the talker tag | closes/resets the palette and selects authored fixed dialogs |
+This example defines one answer slot, a speaker definition with an open-count seed, a local talker tag and its own speech trace kind. A host must grant the answer capability to participants and attach its own prompt/occurrence admission before treating the slot as a closed-menu response. The generic slot shown here only inscribes speech; it does not commit a draft.
 
-Firing a slot inscribes one speech trace whose payload carries the slot's
-`action_id`, the gate-admitted `occurrence_id` when bound, and the optional
-comment as `text`. An authored `ui.response-slot=k` action tag identifies the
-slot for clients without parsing labels or ids. Presentation resolves words
-from the visible answered occurrence; missing or legacy history stays neutral.
-The NPC brain decides on
-the **acted id**; spoken words are context, except for the creation
-exception above. Talk state (which step, what was drafted) lives in the
-NPC's process memory — there are no `dialog/last-choice` or `dialog/step`
-world rows (character creation rebuilds its draft from the speech history
-after a restart; see [`draft-then-confirm-wizard`](./draft-then-confirm-wizard.md)).
-
-The same palette serves a **wizard** (draft in memory, a one-slot Confirm
-question and a Discard handle — see
-[`draft-then-confirm-wizard`](./draft-then-confirm-wizard.md)) and **simple
-talk** (a slot *is* the answer).
+For a real wizard, author the fixed prompt and response handles, close them on confirm/discard, and rebuild any restart-sensitive draft from admitted history or durable state. The tag itself installs neither a dialog host nor a parser.
 
 ## TOML example
 
-The generated DM palette provides fixed Answer actions. The following
-fields show the slot and its speech write; its occurrence predicate must
-also name the authored prompt that admits that response:
+This example defines its own vocabulary and has no content-bundle dependencies.
 
 ```toml
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
+schema_version = "1.0.0"
+
+[[bundles]]
+bundle_id = "talk"
+display_name = "Talk"
+author = "Spellkave docs"
+description = "Self-contained example."
+version = "1.0.0"
+depends_on = []
+tag_prefixes = [{ prefix = "talk" }]
+
+[[resource_definitions]]
+bundle_id = "talk"
+resource_definition_id = "talk/open"
+display_name = "Open"
+value_kind = "int"
+min_value = 0
+max_value = 1
+initial_value = 1
+recovery_rule = ""
+
+[[entity_definitions]]
+bundle_id = "talk"
+entity_def_id = "talk/speaker"
+display_name = "Speaker"
+
+[[entity_definition_initial_state]]
+bundle_id = "talk"
+entity_def_id = "talk/speaker"
+state_id = "talk/open"
+value_int = 1
+value_bool = true
+
+[[entity_definition_tag]]
+bundle_id = "talk"
+entity_def_id = "talk/speaker"
+tag = "talk.talker"
+source = "manifest"
+
+[[capability_definitions]]
+bundle_id = "talk"
+capability_id = "talk/answer"
+display_name = "Answer"
+actor_kind = "entity"
+default_visibility = "Public"
+description = "Example capability."
+
+[[trace_kind_definitions]]
+bundle_id = "talk"
+kind_id = "talk/speech"
+location_kinds = "place_node"
+perceptible_for_ticks = 0
+schema_json = "{\"text\":\"string\"}"
+
 [[action_definitions]]
-action_id = "dm/dialog/choice/1"
-bundle_id = "dm"
-description = "Numbered dialog answer 1. The NPC speaks the option text; this label stays generic."
-display_name = "Answer 1"
-non_steering = true
-on_success = "dm/dialog/choice/1/success"
-required_capability = "dm/action/dialog/choose"
+bundle_id = "talk"
+action_id = "talk/answer"
+display_name = "Answer"
+required_capability = "talk/answer"
+on_success = "talk/say"
+self_eligible = false
+self_only = false
 resolution_mode = "Deterministic"
 
-[[action_definition_tag]]
-action_id = "dm/dialog/choice/1"
-bundle_id = "dm"
-source = "manifest"
-tag = "ui.response-slot=1"
+[[niche_definitions]]
+bundle_id = "talk"
+niche_id = "talk/answer/niche"
+display_name = "Answer"
+provider = "entity"
+predicate_source = ""
+description = "Example targets."
+
+[[outcome_templates]]
+bundle_id = "talk"
+outcome_template_id = "talk/answer/outcome"
+manipulation_action_id = "talk/answer"
+display_name = "Answer"
 
 [[affordance_templates]]
-bundle_id = "dm"
-capability_id = "dm/action/dialog/choose"
-display_name = "Answer 1"
-niche_id = "dm/niche/dialog"
-outcome_template_id = "dm/dialog/choice/1/outcome"
-predicate_source = "target.stat('dm/dialog/open') >= 1"
-template_id = "dm/dialog/choice/1/affordance"
+bundle_id = "talk"
+template_id = "talk/answer/offer"
+display_name = "Answer"
+capability_id = "talk/answer"
+niche_id = "talk/answer/niche"
+outcome_template_id = "talk/answer/outcome"
+predicate_source = "actor.has_capability('talk/answer') && target.has_tag('talk.talker') && target.stat('talk/open') >= 1"
+
+[[consequence_templates]]
+bundle_id = "talk"
+template_id = "talk/say"
 
 [[consequence_frame_writes]]
+template_id = "talk/say"
 ordinal = 0
-template_id = "dm/dialog/choice/1/success"
-
-[consequence_frame_writes.frame_write.Inscribe]
-carry_addressee = true
-carry_dispatch_text = true
-carry_occurrence = true
-kind = "srd/speech"
-location_kind = "binding"
-location_ref = "ActorSpatialRef"
-payload_json = '{"text":"","action_id":"dm/dialog/choice/1"}'
+frame_write = { Inscribe = { kind = "talk/speech", location_kind = "binding", location_ref = "ActorSpatialRef", carry_addressee = true, carry_dispatch_text = true, carry_occurrence = true, payload_json = "{\"text\":\"\",\"action_id\":\"talk/answer\"}" } }
 ```
 
-## Proof
-
-- `packages/spellkave-srd-cc/src/test/offline/dm-dialog-slots.test.ts`
-- `packages/spellkave-adventure-kavemouth/tests/offline/mira-talk.test.ts` (simple
-  talk cycle: greet → open=3 → choice/2 → send-off → open=0)
-- `packages/spellkave-srd-cc/src/test/live-self-seeding/player/dm-creation/creation-flow.test.ts`
-  (candidate sees `dm/dialog/choice/k` after the DM's first cycle)
+The docs checks validate this complete manifest with the pinned validator.
 
 ## Related
 
-[`draft-then-confirm-wizard`](./draft-then-confirm-wizard.md),
-[`quest-composition`](./quest-composition.md) (accept/decline slot as the
-quest giver), [`directed-speech-anchor`](./directed-speech-anchor.md) (the
-speech trace; note the DM slot carries the addressee but anchors at the
-speaker, `ActorSpatialRef` — `srd-cc fixtures/dm/manifest.toml:2364-2368`), [`advancement-choice`](./advancement-choice.md)
-(the menu members a wizard step lists).
-
-## Known misuse / anti-pattern
-
-- Matching the player's sentence against option labels as the save path.
-- One affordance per class / species / background / quest.
-- Rewriting generic action display names for each conversation; occurrence-bound
-  question/option presentation supplies the visible words instead.
-- Per-NPC hardcoded slot lists in TypeScript — composition is the talker
-  tag plus DSL gates on the NPC's own open-count.
-- Granting a talking NPC author access just to run a menu.
-
-## SRD features that use this
-
-- Aldwin's character-creation wizard and level-up dialogue; Mira's bar talk;
-  every kavemouth quest giver's accept/decline slot. Ids, `.mdsl` dialog
-  files and acceptance list:
-  `npc-dialog-choice-slots.md` (`@spellkave/srd-cc` docs, not in this repository).
+[advancement-choice](./advancement-choice.md), [draft-then-confirm-wizard](./draft-then-confirm-wizard.md).

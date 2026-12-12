@@ -51,6 +51,13 @@ afterEach(() => {
 });
 
 describe("optional publisher HTTP inspection in the production connector", () => {
+	it.each(["toon", "jsonl", "human"])("requires --tag before connecting for summary (%s)", async (format) => {
+		const captured = collect();
+		expect(await runCli(["--format", format, "explore", "summary"], captured.io)).toBe(1);
+		expect([...captured.out, ...captured.err].join("\n")).toContain("--tag is required");
+		expect(connect).not.toHaveBeenCalled();
+	});
+
 	it.each(["transport", "HTTP refusal", "empty token"])("keeps unrelated commands connected after %s", async (failure) => {
 		if (failure === "HTTP refusal") sqlFetch.mockResolvedValue(new Response("private response body", { status: 403 }));
 		if (failure === "empty token") session.authenticatedToken = "";
@@ -78,7 +85,7 @@ describe("optional publisher HTTP inspection in the production connector", () =>
 			rows: init.body === "SELECT * FROM config" ? [["fresh-world"]] : [],
 		}])));
 		const captured = collect();
-		expect(await runCli(["--format", format, "--live", "explore", "summary", "--source", "live"], captured.io)).toBe(0);
+		expect(await runCli(["--format", format, "--live", "explore", "summary", "--tag", "garden.creature", "--source", "live"], captured.io)).toBe(0);
 		expect(captured.out.join("\n")).not.toContain("reader_unavailable");
 		expect(warnings).not.toHaveBeenCalled();
 		expect(sqlFetch.mock.calls.some(([, init]) => init.body === "SELECT * FROM raw_place_node")).toBe(true);
@@ -87,7 +94,7 @@ describe("optional publisher HTTP inspection in the production connector", () =>
 
 	it.each(["toon", "jsonl", "human"])("reports the publisher reader cause in exploration (%s)", async (format) => {
 		const captured = collect();
-		expect(await runCli(["--format", format, "--live", "explore", "summary"], captured.io)).toBe(2);
+		expect(await runCli(["--format", format, "--live", "explore", "summary", "--tag", "garden.creature"], captured.io)).toBe(2);
 		expect(captured.out.join("\n")).toContain("publisher inspection table");
 		expect(captured.out.join("\n")).toContain("raw_manifest_authored_entity: publisher SQL transport failed");
 		expect(captured.out.join("\n")).not.toContain("untrusted transport details");

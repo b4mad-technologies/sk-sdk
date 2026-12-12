@@ -66,7 +66,7 @@
 // module is deliberately NOT that: it is the smallest mechanism a caller can
 // drive today with a hand-written family list.
 export interface RefTagFamily {
-	/** e.g. "srd.ability." or "ability=" — the tag value's leading key, INCLUDING the trailing delimiter. */
+	/** e.g. "garden.ability." or "ability=" — the tag value's leading key, INCLUDING the trailing delimiter. */
 	readonly prefix: string;
 	/** The row kind the value after the prefix should resolve against. */
 	readonly targetKind: string;

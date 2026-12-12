@@ -14,11 +14,13 @@ not establish current seat availability or human control. The Explorer does
 not project live seat state. A zero tag search only means that tag did not
 match in the searched collection and reader scope.
 
-Start with `sk explore summary --source local`. Its default `srd.player_character`
-tag row counts admitted definitions and distinct objects separately. `>=1` means
-at least one match in an incomplete projection; `0` is exact only for complete
-coverage. Definition tags are not inherited onto instances. Override the counted
-tag with `summary --tag <tag>`; this is authored metadata, not a seat-status query.
+Start with `sk explore summary --tag srd.player_character --source local`.
+`--tag` is required: choose the literal authored tag to count on definitions
+and distinct objects. `>=1` means at least one match in an incomplete
+projection; `0` is exact only for complete coverage. Definition tags are not
+inherited into the instance-tag count. This is authored metadata, not a
+seat-status query. `srd.player_character` is the server's claim tag, not
+example vocabulary.
 The inventory line explains objects versus technical body, controller and tag rows.
 File and live counts can differ because live reads a caller-visible authored
 projection, which may omit contained/runtime bodies and projects catalogs separately.
@@ -26,9 +28,9 @@ projection, which may omit contained/runtime bodies and projects catalogs separa
 `sk docs playable-seats` prints this guidance as text; an explicit
 `sk --format jsonl docs playable-seats` retains its metadata envelope.
 
-## Authored offers in an SRD world
+## Authored offers
 
-The existing SRD seat contract uses the tag `srd.player_character` on an
+The server seat contract requires the tag `srd.player_character` on an
 entity or its definition. Inspect authored offers with:
 
 ```sh
@@ -39,8 +41,9 @@ sk explore search --kind entities --tag srd.player_character --source local
 Keep the coverage stated by each answer: definitions can hit a fixed reader
 bound, and local authored rows do not prove a runtime body exists. Creation
 Candidate is a reusable definition; opening a creation seat can create its
-body later. Do not add the tag merely to host an NPC: it also grants SRD
-capabilities. These are SRD conventions, not a universal body classification.
+body later. Do not add the tag merely to host an NPC. Loaded rules bundles may also
+grant capabilities from it; those grants are content, while claim admission
+is server behavior.
 
 ## Current live seats
 

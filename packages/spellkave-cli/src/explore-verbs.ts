@@ -134,15 +134,14 @@ export const EXPLORE_VERBS: readonly ExploreVerb[] = [
 		name: "summary",
 		summary: "bundles, content families, counts and coverage across all collections",
 		usage:
-			"sk explore summary [--source local|workspace|live] [--view objects|rows] [--facets [--limit <tags>]]",
+			"sk explore summary --tag <tag> [--source local|workspace|live] [--view objects|rows] [--facets [--limit <tags>]]",
 		parameters: Type.Object({
-			tag: Type.Optional(
-				Type.Array(Type.String({ maxLength: 256 }), {
-					maxItems: 16,
-					description:
-						"Count this literal authored tag on definitions and objects. Repeat; default srd.player_character. Does not read live seats.",
-				}),
-			),
+			tag: Type.Array(Type.String({ minLength: 1, maxLength: 256 }), {
+				minItems: 1,
+				maxItems: 16,
+				description:
+					"Required: count this literal authored tag on definitions and objects. Repeat for several tags. Example: --tag garden.creature. Does not read live seats.",
+			}),
 			facets: Type.Optional(
 				Type.Boolean({
 					description:
@@ -220,6 +219,10 @@ export function parseExploreArgs(verb: ExploreVerb, argv: string[]): ExploreRequ
 	const flags = deriveFlags(verb.parameters);
 	const raw = parseToolArgs(flags, argv, verb.positionals) as Record<string, unknown> &
 		Static<typeof SEARCH>;
+	if (verb.name === "summary" && !(raw.tag as string[] | undefined)?.some((tag) => tag.trim()))
+		throw new UsageError(
+			"sk explore summary: --tag is required. Example: sk explore summary --tag garden.creature --source local.",
+		);
 	for (const spec of flags)
 		if (spec.required && raw[spec.name] === undefined)
 			throw new UsageError(`sk explore ${verb.name}: missing <${spec.name}> — ${verb.usage}`);
@@ -228,7 +231,7 @@ export function parseExploreArgs(verb: ExploreVerb, argv: string[]): ExploreRequ
 			throw new UsageError("sk explore summary: --limit needs --facets.");
 		return present({
 			operation: "summary" as const,
-			tags: (raw.tag as string[] | undefined) ?? ["srd.player_character"],
+			tags: raw.tag as string[],
 			facets: raw.facets as ExploreRequest["facets"],
 			view: raw.view,
 			limit: raw.limit,
@@ -422,7 +425,7 @@ export function projectExploreRecord(
 					{
 						operation: "search",
 						collection: "definitions",
-						tags: ["srd.player_character"],
+						tags: request.tags,
 						source: source?.source,
 						source_id: source?.source_id,
 					},
@@ -476,12 +479,12 @@ export function projectExploreRecord(
 	// authored tags on definitions. The canonical answer stays unchanged (no `hint`, no `next`).
 	if (record.ok === false && record.reason === "unsupported_family") {
 		projected.note =
-			"Content families are authored tags on definitions: the summary in next lists them; then search with --collection definitions --tag <tag>.";
+			"Content families are authored tags on definitions: search definitions in next, then filter with --tag <tag>.";
 		projected.next = [
 			renderExploreCommand(
 				{
-					operation: "summary",
-					facets: true,
+					operation: "search",
+					collection: "definitions",
 					source: source?.source,
 					source_id: source?.source_id,
 				},

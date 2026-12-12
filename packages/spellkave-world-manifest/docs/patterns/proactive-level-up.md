@@ -8,100 +8,129 @@ audience: author
 
 # Proactive level-up watch
 
-## Name
-
-`proactive-level-up` — Proactive level-up watch (NPC offers when a threshold is crossed)
-
 ## Problem
 
 When the hero crosses the next XP threshold, the DM should call them over and offer the level-up — the player should not have to poll their own sheet.
 
-## Forces
-
-- An invitation needs addressability; the consent offer needs co-location.
-- One durable ceremony latch records the last applied level, so later levels
-  can reopen the wizard. Process memory alone cannot prove sheet completion.
-- The drafting handles and choices must exist before the offer is delivered.
-- Movement carries hero and DM into the advancement limbo where the wizard's
-  spatial niches are attached, and later returns them to the authored destination.
-
 ## Solution
 
-The DM's threshold watch reads observed XP and level and compares the next
-threshold. Away heroes receive a directed telepathic invitation through the
-DM's authored Party extent. Once co-located, the watch offers the discrete
-Accept/Decline pair. Its per-hero/level memory limits repeated invitations;
-a host restart can re-invite or re-offer before the durable latch changes.
+A host watch can compare observed XP and level with an authored threshold and invite the hero to a level-up ceremony. The manifest below defines the party reach needed for that invitation; it does not implement a watch or grant levels. The host must explicitly read `watch.party.heroes` and dispatch the actions its world defines.
 
-Ordinary `dm/level-up/enroll` remains a zero-delta initialization act for
-DM and trainee state homes. The current candidate blueprint also seeds its
-own draft homes. The watch checks the DM's visible applied-level latch before
-its offer; this is not a claim that enrollment uniquely creates every home.
-Before offering, the host opens the preauthored `dm/level-up/drafting`
-condition through `dm/act/level-up/open`. The condition admits fixed consent
-and drafting handles. No per-hero action definitions or runtime manifest
-grants are published. The seat and XP watcher share one host-level opening
-receipt per hero and observed level, so a delayed watcher cannot reopen a
-phase already declined. A refused opening remains retryable; a later earned
-level gets its own opening. A new host retains the documented reoffer behavior.
+Author XP, level, draft homes, consent actions and a durable applied-level latch before running such a host. Open fixed drafting handles before offering consent; advance the latch only after successful sheet changes. A receipt proves an act, while process memory alone cannot prove completion across restarts. Co-locate the participants for consent and carry both through any ceremony movement.
 
-On consent, authored movement actions carry both participants into limbo.
-Feature and sheet acts complete before the applied-level latch advances;
-the successful apply frame also removes the drafting condition, then return
-carries both back. Decline removes the condition in the same frame that clears
-consent, withdrawing all six phase-derived handles. Required
-adventure configuration supplies the hero resolver, persona, level cap,
-invitation and return location; the runtime does not embed a story's cast.
+## TOML example
 
-## Authored reach example
-
-The kavemouth publisher gives Aldwin the Party-scoped telepathy capability:
+This example defines its own vocabulary and has no content-bundle dependencies.
 
 ```toml
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
+schema_version = "1.0.0"
+
+[[bundles]]
+bundle_id = "watch"
+display_name = "Watch"
+author = "Spellkave docs"
+description = "Self-contained example."
+version = "1.0.0"
+depends_on = []
+tag_prefixes = [{ prefix = "watch" }]
+default_extent_shape_id = "watch/area"
+default_extent_params_json = "{\"ball_radius\":0}"
+
+[[area_shape_definitions]]
+bundle_id = "watch"
+shape_id = "watch/area"
+geometry = "NodeBall"
+parameter_schema_json = "{\"ball_radius\":\"u32\"}"
+
+[[coordinate_kind_definitions]]
+bundle_id = "watch"
+coordinate_kind_id = "watch/local"
+encoding = "GraphLocal"
+
+[[substrate_definitions]]
+bundle_id = "watch"
+substrate_id = "watch/floor"
+coordinate_kind_id = "watch/local"
+
+[[place_graphs]]
+bundle_id = "watch"
+place_graph_id = "watch/room"
+display_name = "Room"
+substrate_id = "watch/floor"
+
+[[place_nodes]]
+bundle_id = "watch"
+node_id = "watch/room/center"
+place_graph_id = "watch/room"
+local_id = "center"
+display_name = "Center"
+substrate_id = "watch/floor"
+pos_present = true
+pos_x = 0
+pos_y = 0
+
+[[entity_definitions]]
+bundle_id = "watch"
+entity_def_id = "watch/guide"
+display_name = "Guide"
+
+[[entity_definitions]]
+bundle_id = "watch"
+entity_def_id = "watch/hero"
+display_name = "Hero"
+
+[[entities]]
+bundle_id = "watch"
+entity_key = "watch/guide-1"
+entity_def_id = "watch/guide"
+kind = "npc"
+name = "Guide-1"
+place_node_id = "watch/room/center"
+
+[[actors]]
+bundle_id = "watch"
+entity_key = "watch/guide-1"
+name = "Guide-1"
+
+[[entities]]
+bundle_id = "watch"
+entity_key = "watch/hero-1"
+entity_def_id = "watch/hero"
+kind = "npc"
+name = "Hero-1"
+place_node_id = "watch/room/center"
+
+[[actors]]
+bundle_id = "watch"
+entity_key = "watch/hero-1"
+name = "Hero-1"
+
+[[capability_definitions]]
+bundle_id = "watch"
+capability_id = "watch/telepathy"
+display_name = "Telepathy"
+actor_kind = "entity"
+default_visibility = "Public"
+description = "Example capability."
+
+[[entity_definition_tag]]
+bundle_id = "watch"
+entity_def_id = "watch/hero"
+tag = "watch.party.heroes"
+source = "manifest"
+
 [[actor_capabilities]]
-actor_entity_key = "kavemouth/adventure/npc/aldwin_1"
-bundle_id = "kavemouth"
-capability_id = "srd/action/communicate/telepathy"
-elevation_class = ""
+bundle_id = "watch"
+actor_entity_key = "watch/guide-1"
+capability_id = "watch/telepathy"
 extent_kind_ref = "party"
-extent_ref = "srd.party.heroes"
-source = "srd"
+extent_ref = "watch.party.heroes"
+source = "manifest"
 ```
 
-That grant supplies reach, not evidence that an invitation, consent or sheet
-change succeeded. The recorder must observe their actual receipts and effects.
-
-## Proof
-
-- `packages/spellkave-adventure-runtime/tests/live/xp-threshold.live.test.ts`
-  checks the away invitation and threshold watch.
-- `packages/spellkave-adventure-runtime/tests/live/seat-ceremony.live.test.ts`
-  checks the autonomous menu-answer ceremony.
-- `packages/spellkave-adventure-kavemouth/npcs/__tests__/aldwin-xp-threshold.test.ts`
-  checks the authored phase-opening plan.
-- `packages/spellkave-adventure-runtime/src/dm/level-up/grant-driver.test.ts`
-  checks shared opening receipts, retries and later-level reopening.
-- The adventure story's level-up chapters check the resulting player sheet.
+The docs checks validate this complete manifest with the pinned validator.
 
 ## Related
 
-[`kill-xp-grant`](./kill-xp-grant.md),
-[`advancement-choice`](./advancement-choice.md),
-[`draft-then-confirm-wizard`](./draft-then-confirm-wizard.md),
-[`party-extent-grant`](./party-extent-grant.md),
-[`relocate-entity-ungated`](../repairs/relocate-entity-ungated.md).
-
-## Known misuse / anti-pattern
-
-- Free-text consent, repeated offers every tick or a one-shot level latch.
-- Increasing range to cross graphs instead of supplying admitted extent reach.
-- Moving the hero without the DM or the wizard's spatial attachments.
-- Treating the invitation or a selected decision as proof of successful acts.
-- Guarding world-triggered return work solely with restart-lost process memory.
-  The current watch blocks repeated refused returns at one latch value through
-  `refusedReturnAtLatch`; it does not establish a world-location guard.
-
-## SRD features that use this
-
-Kavemouth Aldwin's levels 2–4 arc. Bundle IDs and recorder constraints:
-`proactive-level-up.md` in the `@spellkave/srd-cc` docs.
+[directed-speech-anchor](./directed-speech-anchor.md), [advancement-choice](./advancement-choice.md).

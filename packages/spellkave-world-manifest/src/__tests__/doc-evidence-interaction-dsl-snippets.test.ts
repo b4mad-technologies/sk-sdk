@@ -565,26 +565,10 @@ ${snippet("actor-equipment-slot")}
 			doc: DOC,
 			tier: "offline",
 			claim:
-				"the 'weapon-damage-source' snippet (entity_definition_tag + entity_definition_item_dsl_source rows), extracted verbatim and attached to a matching entity_definitions row, validates with zero fatal diagnostics (a tag-namespace warning is expected — this teaching fragment authors no bundle.tag_prefixes of its own)",
+				"the complete 'weapon-damage-source' manifest defines its vocabulary and validates with zero fatal diagnostics",
 		},
 		() => {
-			const toml = `${bundleHeader("srd")}
-[[entity_definitions]]
-entity_def_id = "srd/item/longsword"
-bundle_id = "srd"
-display_name = "Longsword"
-
-[[resource_definitions]]
-resource_definition_id = "srd/str"
-bundle_id = "srd"
-display_name = "Strength"
-value_kind = "int"
-min_value = 1
-max_value = 30
-recovery_rule = ""
-
-${snippet("weapon-damage-source")}
-`;
+			const toml = snippet("weapon-damage-source");
 			expect(fatalDiagnostics(toml)).toEqual([]);
 		},
 	);

@@ -8,11 +8,6 @@ audience: author
 
 # Mastery-gated attack variant (stricter sibling of a shared attack)
 
-## Name
-
-`mastery-gated-attack-variant` — A full sibling attack action gated on a
-wielded-item (or class) tag, carrying its own hit consequence
-
 ## Problem
 
 I need an on-hit rider (Weapon Mastery Sap/Vex, Sneak Attack dice, …) that
@@ -21,101 +16,148 @@ shared write either (a) rebounds Actor away from the attacker inside
 `ForEachActorInRadius`, or (b) already hosts a multi-type damage ladder that
 another rider would have to be threaded through.
 
-## Forces
-
-- Offer predicates that read attacker-only facts
-  (`equipped_item('<slot>').has_tag`, `has_capability`, a once-per-turn spent
-  marker) are fine — they stay on the
-  acting subject.
-- Shared melee success cannot host a gated `ApplyStatus` that needs attacker
-  weapon tags: `ForEach` rebinds Actor to the cell occupant (see
-  `weapon-stricter-affordance-variant` and L12a mastery riders).
-- Folding class riders into the 13-type damage tower has already failed
-  validation once (Sneak Attack attempt 1 → MF-VAL-256, a frame-write DSL
-  parse error). The parser has no nesting limit, so the failure was an
-  authoring error in a very long expression, not a ceiling; the shipped
-  Sneak Attack instead adds its dice as a separate ordinal
-  (`sneak-attack.toml:100-106`).
-- A miss still needs its own authored `on_failure` consequence
-  ([`offer-vs-resolution-roll`](./offer-vs-resolution-roll.md)).
-
 ## Solution
 
-Author a **dedicated shallow attack action** that is a full sibling of
-`srd/attack/melee` / `srd/attack/ranged`:
+Use a dedicated sibling attack when a rider cannot be composed safely into a shared consequence. This example's precise blade tag admits one attack whose shallow consequence writes weapon damage and then a separate one-point rider. The item, tag, slot, capability and writes are all authored here.
 
-1. **Offer** — capability + range + the distinguishing gate
-   (`actor.equipped_item('srd/slot/main-hand').has_tag('srd.weapon.mastery.vex')`, or
-   `actor.has_capability('srd/class-feature/rogue/sneak-attack')` +
-   Finesse/Ranged + `!actor.status('…/expended')`).
-2. **Resolution** — same Stochastic to-hit as the base attack
-   (`resolution_scope = srd/attack_roll`, `accepts_global_storm = true`).
-3. **Consequence** — weapon damage (item-sourced) **plus** the rider
-   (`ApplyStatus`, conditional Nd6, …) as its own ordinal on the same shallow
-   template — not folded back into the shared ladder. A rider that deals
-   typed damage needs its own routing ladder; the shipped Sneak Attack dice
-   are not type-routed.
-4. **Once-per-turn** — prefer an actor-scoped spent condition with
-   `expires_at_boundary = turn_start` / `owner_actor = Actor` (auto-clears next
-   turn). Gate offer on `actor.status('…') == false`. Document the reset.
-
-Cite this page from generator source (`// pattern: mastery-gated-attack-variant`)
-and emitted TOML (`# pattern: mastery-gated-attack-variant`).
+This deterministic example isolates the gate and rider. For a rolled variant, copy the base attack's stochastic resolution and define its miss consequence as shown in [offer vs resolution roll](./offer-vs-resolution-roll.md). Keep attacker-only equipment gates outside radius loops, which rebind Actor to each occupant. A once-per-turn variant also needs an authored spent condition and boundary reset; the tag alone supplies no such rule.
 
 ## TOML example
 
-Sneak Attack (K-A facts) — `packages/spellkave-srd-cc/fixtures/base/playing-the-game/sneak-attack.toml`:
+This example defines its own vocabulary and has no content-bundle dependencies.
 
 ```toml
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
+schema_version = "1.0.0"
+
+[[bundles]]
+bundle_id = "variant"
+display_name = "Variant"
+author = "Spellkave docs"
+description = "Self-contained example."
+version = "1.0.0"
+depends_on = []
+tag_prefixes = [{ prefix = "variant" }]
+
+[[resource_definitions]]
+bundle_id = "variant"
+resource_definition_id = "variant/hp"
+display_name = "Hp"
+value_kind = "int"
+min_value = 0
+max_value = 100
+initial_value = 20
+recovery_rule = ""
+
+[[entity_definitions]]
+bundle_id = "variant"
+entity_def_id = "variant/fighter"
+display_name = "Fighter"
+
+[[entity_definitions]]
+bundle_id = "variant"
+entity_def_id = "variant/blade"
+display_name = "Blade"
+
+[[entity_definition_tag]]
+bundle_id = "variant"
+entity_def_id = "variant/blade"
+tag = "variant.weapon"
+source = "manifest"
+
+[[capability_definitions]]
+bundle_id = "variant"
+capability_id = "variant/attack"
+display_name = "Attack"
+actor_kind = "entity"
+default_visibility = "Public"
+description = "Example capability."
+
+[[equipment_slot_definitions]]
+bundle_id = "variant"
+slot_id = "variant/hand"
+label = "Main hand"
+
+[[entity_definition_initial_equipment]]
+bundle_id = "variant"
+entity_def_id = "variant/fighter"
+equipped_entity_def_id = "variant/blade"
+slot_id = "variant/hand"
+
+[[entity_definition_initial_capability]]
+bundle_id = "variant"
+entity_def_id = "variant/fighter"
+capability_id = "variant/attack"
+
+[[entity_definition_initial_state]]
+bundle_id = "variant"
+entity_def_id = "variant/fighter"
+state_id = "variant/hp"
+value_int = 20
+value_bool = true
+
+[[entity_definition_item_dsl_source]]
+bundle_id = "variant"
+entity_def_id = "variant/blade"
+slot = "variant/damage"
+source = "1d6 + 2"
+
+[[entity_definition_tag]]
+bundle_id = "variant"
+entity_def_id = "variant/blade"
+tag = "variant.mastery.precise"
+source = "manifest"
+
 [[action_definitions]]
-action_id = "srd/attack/sneak-attack"
-bundle_id = "srd"
-display_name = "Sneak Attack"
-required_capability = "srd/action/attack"
-resolution_mode = "Stochastic"
-resolution_scope = "srd/attack_roll"
-on_success = "srd/attack/sneak-attack/success"
-on_failure = "srd/attack/sneak-attack/miss"
-# offer predicate (generated) also requires Finesse|Ranged, dice ≥ 1,
-# !status(sneak-attack-expended)
+bundle_id = "variant"
+action_id = "variant/strike"
+display_name = "Strike"
+required_capability = "variant/attack"
+on_success = "variant/hit"
+self_eligible = false
+self_only = false
+resolution_mode = "Deterministic"
+
+[[niche_definitions]]
+bundle_id = "variant"
+niche_id = "variant/strike/niche"
+display_name = "Strike"
+provider = "entity"
+predicate_source = ""
+description = "Example targets."
+
+[[outcome_templates]]
+bundle_id = "variant"
+outcome_template_id = "variant/strike/outcome"
+manipulation_action_id = "variant/strike"
+display_name = "Strike"
+
+[[affordance_templates]]
+bundle_id = "variant"
+template_id = "variant/strike/offer"
+display_name = "Strike"
+capability_id = "variant/attack"
+niche_id = "variant/strike/niche"
+outcome_template_id = "variant/strike/outcome"
+predicate_source = "actor.has_capability('variant/attack') && actor.equipped_item('variant/hand').has_tag('variant.mastery.precise')"
+
+[[consequence_templates]]
+bundle_id = "variant"
+template_id = "variant/hit"
 
 [[consequence_frame_writes]]
-template_id = "srd/attack/sneak-attack/success"
+template_id = "variant/hit"
 ordinal = 0
-# weapon damage + cond(resolution_roll_modifier == 1 || peers_near_target(...), Nd6, 0)
+frame_write = { ModifyResource = { actor = "TargetActor", resource = "variant/hp", delta_source = "0 - max(0, actor.equipped_item('variant/hand').source('variant/damage'))" } }
+
+[[consequence_frame_writes]]
+template_id = "variant/hit"
+ordinal = 1
+frame_write = { ModifyResource = { actor = "TargetActor", resource = "variant/hp", delta_source = "-1" } }
 ```
 
-Vex mastery — `weapon-mastery-riders.toml` action `srd/attack/melee-vex`.
-
-## Proof
-
-- Offline: `packages/spellkave-srd-cc/src/test/offline/martial-features-coverage.test.ts`
-- Offline: mastery riders unit summaries in `weapon-mastery-riders.ts`
-- Live (when node up): `packages/spellkave-srd-cc/src/test/live-self-seeding/mechanics/sneak-attack.ts`
+The docs checks validate this complete manifest with the pinned validator.
 
 ## Related
 
-[`offer-vs-resolution-roll`](./offer-vs-resolution-roll.md),
-[`item-sourced-damage`](./item-sourced-damage.md),
-[`condition-grant-and-suppression`](./condition-grant-and-suppression.md),
-[`weapon-stricter-affordance-variant`](../repairs/weapon-stricter-affordance-variant.md),
-[`damage-type-routing`](./damage-type-routing.md).
-
-## Known misuse / anti-pattern
-
-- Folding another class rider into the shared multi-type damage tower.
-- Putting `peers_near_target` / `core/resolution_roll_modifier` in an **offer**
-  predicate (materialiser seam does not populate them).
-- Expecting `ForEachActorInRadius` body predicates to see attacker
-  `equipped_item(...)` tags.
-- Reading `actor.wielded_item` in a new gate: it is the legacy accessor that
-  picks the lowest-id item (see [`item-sourced-damage`](./item-sourced-damage.md)).
-
-## SRD features that use this
-
-- Weapon Mastery Sap / Slow / Topple / Graze / **Vex**
-- Rogue **Sneak Attack** (`srd/attack/sneak-attack`)
-Not this pattern: Paladin **Divine Smite** (`srd/paladin/divine-smite`) is a
-Deterministic self-contained action that debits `srd/spell_slot_1` and deals
-2d8 radiant with no to-hit roll and no weapon damage
-(`fixtures/base/classes/caster-features.toml:253-268`).
+[offer-vs-resolution-roll](./offer-vs-resolution-roll.md), [damage-type-routing](./damage-type-routing.md).

@@ -548,7 +548,7 @@ function lintMovementTemplates(manifest: Record<string, unknown>): LintFinding[]
 export interface LintManifestOptions {
 	/**
 	 * The `dangling-ref-tag` rule's (R9) vocabulary of ref-typed `*_tag` value
-	 * prefixes (e.g. `srd.ability.` → `resource_definitions`) — CALLER-SUPPLIED,
+	 * prefixes (e.g. `garden.ability.` → `resource_definitions`) — CALLER-SUPPLIED,
 	 * never seeded by this package (`./ref-tags.ts`'s header explains why this
 	 * game-agnostic engine declares no 5e-shaped vocabulary of its own).
 	 * Defaults to an empty list: the rule fires on nothing unless a caller

@@ -72,7 +72,7 @@ need to switch command vocabularies while exploring.
 `sk explore` finds and inspects rows of one world source, read-only:
 
 ```bash
-sk explore summary                     # collections, coverage and row counts from one source
+sk explore summary --tag garden.creature # collections, coverage and row counts from one source
 sk explore search loft                 # with `[author] target` set in .spellkave/config.toml
 sk --target ./adventure.manifest.toml explore search loft
 sk explore search inn --kind place_nodes --field description
@@ -81,7 +81,8 @@ sk explore neighbors|references <kind> <key> --source-id <id> [--direction inbou
 sk explore field <kind> <key> <field> --source-id <id> [--offset n]
 ```
 
-`summary` reports all three collections from the same snapshot. Complete collections
+`summary` requires `--tag <tag>` (repeat it to count several literal authored
+tags); it has no default tag. It reports all three collections from the same snapshot. Complete collections
 carry totals and populated row-kind counts; an incomplete collection has an unknown
 total (`null` in TOON) and no kind counts. An actor row and its entity body can describe
 the same being. The summary links to `sk docs playable-seats`: authored inventory does

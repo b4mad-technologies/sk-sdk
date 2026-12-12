@@ -24,8 +24,7 @@ manifest apply with `MF-VAL-392`.
   The `self_eligible = true` flag does not change this.
 - **`entity`** — a candidate entity affords the niche through its own
   authored tags/state satisfying the niche predicate; no attachment row.
-  Live example: `srd.advancement_trainer` in
-  `packages/spellkave-srd-cc/fixtures/base/character-creation/advancement.toml`.
+  See the local talker vocabulary in [dialog choice slots](../patterns/dialog-choice-slots.md).
 - **`actor`** — the actor's own capability carries the verb everywhere; no
   attachment row is consulted (the act records
   `precondition:attachment_skipped:actor_provided`). Live example: the

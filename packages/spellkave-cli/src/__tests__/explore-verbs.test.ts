@@ -18,6 +18,7 @@ import {
 
 const ref = { kind: "place_nodes", id: "town/it's a hall", bundle: "town" };
 const requests: ExploreRequest[] = [
+	{ operation: "summary", source: "local", tags: ["garden.creature", "garden.talker"], facets: true },
 	{ operation: "search", source: "local", text: "inn keeper", kind: "place_nodes" },
 	{
 		operation: "search",
@@ -60,6 +61,34 @@ describe("sk explore verbs", () => {
 			const verb = exploreVerb(tokens[4]);
 			expect(parseExploreArgs(verb, tokens.slice(5))).toEqual(request);
 		}
+	});
+
+	it("requires an explicit counted tag and gives a runnable example", () => {
+		for (const argv of [[], ["--source", "local"], ["--tag", ""]])
+			expect(() => parseExploreArgs(exploreVerb("summary"), argv)).toThrow(/--tag is required.*Example: sk explore summary --tag garden.creature/);
+		expect(parseExploreArgs(exploreVerb("summary"), ["--tag", "garden.creature"]))
+			.toEqual({ operation: "summary", tags: ["garden.creature"] });
+	});
+
+	it("keeps summary guidance on the caller's vocabulary", () => {
+		const request: ExploreRequest = { operation: "summary", tags: ["garden.creature"], facets: true };
+		const result = projectExploreRecord(
+			{ ok: true, operation: "summary", summary: [], source: { source: "local", source_id: "s" } },
+			[], "toon", "local", request,
+		);
+		expect(result.help).toContainEqual({ command: "sk explore search --collection definitions --tag garden.creature --source local --source-id s" });
+	});
+
+	it("prints runnable unsupported-family recovery without a default tag", () => {
+		const result = projectExploreRecord(
+			{ ok: false, reason: "unsupported_family", source: { source: "local", source_id: "s" } },
+			[], "toon", "local",
+		);
+		const command = (result.next as Array<{ command: string }>)[0]!.command;
+		const tokens = words(command);
+		expect(parseExploreArgs(exploreVerb(tokens[2]), tokens.slice(3))).toEqual({
+			operation: "search", collection: "definitions", source: "local", source_id: "s",
+		});
 	});
 
 	it("covers every operation the contract names", () => {

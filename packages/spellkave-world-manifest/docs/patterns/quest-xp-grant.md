@@ -8,89 +8,130 @@ audience: author
 
 # Quest XP grant
 
-## Name
-
-`quest-xp-grant` — Quest XP grant
-
 ## Problem
 
 When a quest terminal fires I need to grant a fixed XP reward to the present party (not the killer).
 
-## Forces
-
-- Terminal evaluation and recipient selection belong to the story's watch.
-- Durable per-recipient markers must survive retries and host restarts.
-- A completed giver settlement must follow successful recipient awards.
-- Kavemouth currently selects the hero and co-located catalog companions
-  (Rogue, Hesper, Caddoc), joined or not. Its resolver does not filter on
-  `srd.party.heroes`; this is a known membership gap. Party extent admission is a separate kernel decision.
-
 ## Solution
 
-At authoring time define one award action and one settlement action per quest.
-`adventure-runtime/src/author/dm/quest-xp-acts.ts` builds these finite actions,
-requiring `frontier.set_state`. Kavemouth binds them to
-`kavemouth/dm/award-quest-xp/<Qn>` and `kavemouth/dm/settle-quest/<Qn>`.
-The running DM dispatches them through its act port; it publishes no
-per-terminal manifest or action definition.
+An award act adds the dispatch quantity to one recipient's XP and sets a durable marker in the same consequence. The predicate refuses a repeat award. This example defines XP, marker, hero seeds and the finite award action; `actor.dispatch_arg_quantity` is a kernel dispatch fact.
 
-For each unawarded recipient, one dispatch adds the quantity argument to
-`srd/xp` and sets that recipient's `<bundle>/quest/<id>/xp-awarded` marker
-from 0 to 1. The world predicate rejects repeat awards. After successful
-awards, a separate giver-targeted act changes `accepted` from 1 to 2 and
-`rewarded` from 0 to 1. If a later step fails, a fresh watch can retry while
-skipping already marked recipients. This is a sequence of receipt-bound
-acts, not one multi-recipient transaction.
+The host must observe successful recipient receipts before settling the giver. A retry skips recipients whose markers are already set. This sequence is not one multi-recipient transaction. Define a distinct marker per quest and seed it on future companion blueprints as well. Select recipients by the policy you actually implement: co-location alone is not party membership.
 
-Author the XP and award-marker homes before play, including in the blueprint
-of a companion spawned later. Missing recipient award-marker observations make the watch's reward snapshot
-incomplete, so it dispatches nothing. This is not a general rule that numeric
-writes cannot initialize absent rows from resource definitions. Changing an already placed body's
-definition does not create its new birth-time state homes; migration policy
-is a separate, open question.
+## TOML example
 
-## Authored write example
-
-The award action is targeted at one recipient and guarded by
-`target.stat('<bundle>/quest/<id>/xp-awarded') == 0`:
+This example defines its own vocabulary and has no content-bundle dependencies.
 
 ```toml
-[consequence_frame_writes.frame_write.ModifyResource]
-actor = "TargetActor"
-resource = "srd/xp"
-delta_source = "actor.stat('core/dispatch_arg_quantity')"
-# A second write in the same dispatch increments the recipient's xp-awarded marker.
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
+schema_version = "1.0.0"
+
+[[bundles]]
+bundle_id = "quest"
+display_name = "Quest"
+author = "Spellkave docs"
+description = "Self-contained example."
+version = "1.0.0"
+depends_on = []
+tag_prefixes = [{ prefix = "quest" }]
+
+[[resource_definitions]]
+bundle_id = "quest"
+resource_definition_id = "quest/xp"
+display_name = "Xp"
+value_kind = "int"
+min_value = 0
+max_value = 10000
+initial_value = 0
+recovery_rule = ""
+
+[[resource_definitions]]
+bundle_id = "quest"
+resource_definition_id = "quest/awarded"
+display_name = "Awarded"
+value_kind = "int"
+min_value = 0
+max_value = 1
+initial_value = 0
+recovery_rule = ""
+
+[[entity_definitions]]
+bundle_id = "quest"
+entity_def_id = "quest/hero"
+display_name = "Hero"
+
+[[entity_definition_initial_state]]
+bundle_id = "quest"
+entity_def_id = "quest/hero"
+state_id = "quest/xp"
+value_int = 0
+value_bool = true
+
+[[entity_definition_initial_state]]
+bundle_id = "quest"
+entity_def_id = "quest/hero"
+state_id = "quest/awarded"
+value_int = 0
+value_bool = true
+
+[[capability_definitions]]
+bundle_id = "quest"
+capability_id = "quest/award"
+display_name = "Award"
+actor_kind = "entity"
+default_visibility = "Public"
+description = "Example capability."
+
+[[action_definitions]]
+bundle_id = "quest"
+action_id = "quest/award"
+display_name = "Award"
+required_capability = "quest/award"
+on_success = "quest/reward"
+self_eligible = false
+self_only = false
+resolution_mode = "Deterministic"
+
+[[niche_definitions]]
+bundle_id = "quest"
+niche_id = "quest/award/niche"
+display_name = "Award"
+provider = "entity"
+predicate_source = ""
+description = "Example targets."
+
+[[outcome_templates]]
+bundle_id = "quest"
+outcome_template_id = "quest/award/outcome"
+manipulation_action_id = "quest/award"
+display_name = "Award"
+
+[[affordance_templates]]
+bundle_id = "quest"
+template_id = "quest/award/offer"
+display_name = "Award"
+capability_id = "quest/award"
+niche_id = "quest/award/niche"
+outcome_template_id = "quest/award/outcome"
+predicate_source = "actor.has_capability('quest/award') && target.stat('quest/awarded') == 0"
+
+[[consequence_templates]]
+bundle_id = "quest"
+template_id = "quest/reward"
+
+[[consequence_frame_writes]]
+template_id = "quest/reward"
+ordinal = 0
+frame_write = { ModifyResource = { actor = "TargetActor", resource = "quest/xp", delta_source = "actor.dispatch_arg_quantity" } }
+
+[[consequence_frame_writes]]
+template_id = "quest/reward"
+ordinal = 1
+frame_write = { ModifyResource = { actor = "TargetActor", resource = "quest/awarded", delta_source = "1" } }
 ```
 
-The host supplies the catalog reward as the act's `quantity` argument.
-Legacy `renderGrantQuestXp` exports remain publisher composition helpers;
-they are not the production watch's reward path.
-
-## Proof
-
-- `packages/spellkave-adventure-runtime/tests/live/quest-xp.live.test.ts`
-  checks terminal gating, recipient awards, settlement and replay through the watch.
-- `packages/spellkave-srd-cc/src/test/live-self-seeding/mechanics/q4-quest-xp.test.ts`
-  checks actual hero and companion XP after Q4.
-- `packages/spellkave-adventure-kavemouth/tests/offline/dm-acts.test.ts`
-  checks finite actions and initial companion award homes.
+The docs checks validate this complete manifest with the pinned validator.
 
 ## Related
 
-[`quest-composition`](./quest-composition.md),
-[`kill-xp-grant`](./kill-xp-grant.md),
-[`companion-follow`](./companion-follow.md),
-[`party-extent-grant`](./party-extent-grant.md).
-
-## Known misuse / anti-pattern
-
-- Awarding quest XP only to whoever landed the killing blow.
-- Settling the giver before successful recipient receipts.
-- Inferring initial zeroes from absent state rows.
-- Selecting recipients by co-location while claiming joined-party membership.
-- Leaving required reward-state readers outside the watch's reader closure:
-  see [`watch-reader-manifest-closure`](./watch-reader-manifest-closure.md).
-
-## SRD features that use this
-
-Kavemouth Q1–Q12 catalog rewards to the currently selected present recipients.
+[party-extent-grant](./party-extent-grant.md), [kill-xp-grant](./kill-xp-grant.md).
