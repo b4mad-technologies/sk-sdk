@@ -76,6 +76,7 @@ try {
 				condition, emittedPath(path, condition === "types" ? ".d.ts" : ".js"),
 			]))];
 		}));
+		if (name === "cli") execFileSync(process.execPath, [join(source, "scripts/build-runtime.mjs")], { cwd: source, stdio: "inherit" });
 		const extraFiles = (manifest.files ?? []).filter((entry) => !["src", "bin", "README.md"].includes(entry));
 		manifest.files = ["dist"];
 		const dist = join(staged, "dist");

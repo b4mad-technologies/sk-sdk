@@ -83,6 +83,8 @@ export interface CredentialResolveEnv {
 	readSpacetimeToken?: () => string | undefined;
 	/** Optional home dir override for the default token reader. */
 	home?: string;
+	/** Node managed-file resolver; never available implicitly in browser hosts. */
+	resolveManagedFile?: (path: string) => string;
 }
 
 /**
@@ -133,6 +135,10 @@ export function resolveCredential(ref: CredentialRef, opts: CredentialResolveEnv
 			} catch (err) {
 				const msg = err instanceof Error ? err.message : String(err);
 				throw new Error(`credential file '${ref.path}' is unreadable: ${msg}`);
+			}
+			if (raw.startsWith('{"format":"spellkave-oidc-v1",')) {
+				if (!opts.resolveManagedFile) throw new Error("Managed OIDC credentials require the Node credential resolver.");
+				return opts.resolveManagedFile(ref.path);
 			}
 			const trimmed = raw.split(/\r?\n/, 1)[0]?.trim() ?? "";
 			if (trimmed.length === 0) {

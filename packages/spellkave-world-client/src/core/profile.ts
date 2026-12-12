@@ -13,7 +13,8 @@
 //   }
 //
 // The Rust code uses `serde(deny_unknown_fields)`. We mirror that here by
-// rejecting any top-level / table keys that are not in the schema. This
+// rejecting any top-level / table keys that are not in the schema. OIDC login
+// profiles add a public login table and may omit role, body and connection. This
 // prevents host-private extensions to the profile shape from drifting away
 // from the Rust contract. The one exception is app-config tables: that file is
 // also the sk CLI's global config, whose layer owns its sections.
@@ -43,8 +44,8 @@ export interface ConnectionConfig {
  * values do not establish handshake authority.
  */
 export interface IdentityConfig {
-	role: string;
-	in_world_self: string;
+	role?: string;
+	in_world_self?: string;
 	credential?: CredentialRef;
 }
 
@@ -62,10 +63,12 @@ export interface PersonaProfile {
 	connection: ConnectionConfig;
 	identity: IdentityConfig;
 	defaults: PersonaDefaults;
+	/** Public OIDC client settings, without tokens. */
+	login?: { issuer: string; client_id: string; audience: string };
 }
 
 const APP_CONFIG_KEYS = new Set(["default_profile"]);
-const PROFILE_TABLES = new Set(["connection", "identity", "defaults"]);
+const PROFILE_TABLES = new Set(["connection", "identity", "defaults", "login"]);
 const CONNECTION_KEYS = new Set(["url", "db", "env"]);
 const IDENTITY_KEYS = new Set(["role", "in_world_self", "credential"]);
 const DEFAULTS_KEYS = new Set(["mode"]);
@@ -91,7 +94,7 @@ export function parseAppConfig(text: string): AppConfig {
 	return out;
 }
 
-function isTable(value: unknown): boolean {
+function isTable(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Date);
 }
 
@@ -107,10 +110,16 @@ export function parsePersonaProfile(text: string): PersonaProfile {
 			throw new Error(`unknown table in profile: '${k}'`);
 		}
 	}
-	const connection = parseConnectionTable(raw.connection);
+	let login: PersonaProfile["login"];
+	if (raw.login !== undefined) {
+		if (!isTable(raw.login)) throw new Error("profile [login] is not a table");
+		checkOnlyKeys(raw.login, new Set(["issuer", "client_id", "audience"]), "login");
+		login = { issuer: requireString(raw.login, "login.issuer"), client_id: requireString(raw.login, "login.client_id"), audience: requireString(raw.login, "login.audience") };
+	}
+	const connection = raw.connection === undefined && login ? { url: "", db: "" } : parseConnectionTable(raw.connection);
 	const identity = parseIdentityTable(raw.identity);
 	const defaults = parseDefaultsTable(raw.defaults);
-	return { connection, identity, defaults };
+	return { connection, identity, defaults, ...(login ? { login } : {}) };
 }
 
 function parseConnectionTable(raw: unknown): ConnectionConfig {
@@ -145,10 +154,10 @@ function parseIdentityTable(raw: unknown): IdentityConfig {
 			throw new Error(`unknown field in [identity]: '${k}'`);
 		}
 	}
-	const role = requireString(obj, "identity.role");
-	const in_world_self = requireString(obj, "identity.in_world_self");
+	const role = optionalString(obj, "identity.role");
+	const in_world_self = optionalString(obj, "identity.in_world_self");
 	const credential = parseCredentialRef(obj.credential);
-	return credential === undefined ? { role, in_world_self } : { role, in_world_self, credential };
+	return { ...(role === undefined ? {} : { role }), ...(in_world_self === undefined ? {} : { in_world_self }), ...(credential === undefined ? {} : { credential }) };
 }
 
 function parseDefaultsTable(raw: unknown): PersonaDefaults {
@@ -227,22 +236,22 @@ function checkOnlyKeys(obj: Record<string, unknown>, allowed: Set<string>, label
 }
 
 /**
- * Cross-field validity for a parsed profile. Mirrors Rust
- * `validate_persona_contract`: connection/identity strings must not be empty.
+ * Cross-field validity for a parsed profile. Legacy personas retain required
+ * connection/identity fields; OIDC login profiles may be identity-only.
  */
 export function validatePersonaContract(profile: PersonaProfile): void {
 	const c = profile.connection;
-	if (c.url.trim().length === 0) {
+	if (!profile.login && c.url.trim().length === 0) {
 		throw new Error("profile connection.url must not be empty");
 	}
-	if (c.db.trim().length === 0) {
+	if (!profile.login && c.db.trim().length === 0) {
 		throw new Error("profile connection.db must not be empty");
 	}
 	const id = profile.identity;
-	if (id.role.trim().length === 0) {
+	if ((!profile.login || id.role !== undefined) && !id.role?.trim()) {
 		throw new Error("profile identity.role must not be empty");
 	}
-	if (id.in_world_self.trim().length === 0) {
+	if ((!profile.login || id.in_world_self !== undefined) && !id.in_world_self?.trim()) {
 		throw new Error("profile identity.in_world_self must not be empty");
 	}
 }
@@ -259,6 +268,10 @@ export function serializePersonaProfile(
 		connection: { ...profile.connection },
 		identity: { ...profile.identity },
 	};
+	if (profile.login) {
+		body.login = { ...profile.login };
+		if (!profile.connection.url && !profile.connection.db) delete body.connection;
+	}
 	if (Object.keys(profile.defaults).length > 0) body.defaults = { ...profile.defaults };
 	const comments = header.map((line) => `# ${line}`.trimEnd()).join("\n");
 	return `${comments.length > 0 ? `${comments}\n` : ""}${stringifyToml(body)}\n`;

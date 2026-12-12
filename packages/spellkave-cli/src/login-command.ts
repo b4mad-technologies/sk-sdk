@@ -1,0 +1,34 @@
+import { spawn } from "node:child_process";
+import { createLoginOperations } from "@spellkave/host/node";
+import { OperationError } from "@spellkave/tool-contracts/operation";
+import type { SkContext } from "@spellkave/cli-plugin";
+import { deriveFlags, parseToolArgs } from "./args.ts";
+import { runOperationCli } from "@spellkave/cli-plugin";
+
+/** Public login/logout command syntax and identity limitations. */
+export const LOGIN_HELP = "sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser]\nsk logout [--profile <name>]\nProfile defaults to 'default'. Issuer, client ID and audience are required on first login.\nTokens stay in a private file. Login grants no role or seat. The hex world identity comes from a later world handshake.\n--format json emits a safe result record; browser instructions go to stderr.";
+function openBrowser(url: string) {
+	const command = process.platform === "darwin" ? "open" : process.platform === "win32" ? "rundll32" : "xdg-open";
+	const child = spawn(command, process.platform === "win32" ? ["url.dll,FileProtocolHandler", url] : [url], { stdio: "ignore", detached: true });
+	child.on("error", () => {}); child.unref();
+}
+/** Adapt CLI flags, browser instructions and output to shared profile operations. */
+export async function runLoginCommand(command: "login" | "logout", argv: string[], selectedProfile: string | undefined, context: SkContext) {
+	const operations = createLoginOperations({
+		notice: ({ verification_uri, user_code }) => context.out.err(`Open ${verification_uri}${user_code ? ` and enter code ${user_code}` : ""}`),
+		openBrowser,
+	});
+	const operation = operations[command];
+	const params = parseToolArgs(deriveFlags(operation.parameters), argv);
+	params.profile ??= selectedProfile ?? "default";
+	if (selectedProfile && params.profile !== selectedProfile) throw new OperationError("configuration", "Conflicting --profile selections.");
+	// Each operation has its own schema; the invocation validates before executing it.
+	return runOperationCli(operation as typeof operations.login, params as { profile: string; issuer?: string; client_id?: string; audience?: string; no_browser?: boolean }, context, {
+		render(outcome) {
+			if (outcome.kind === "ok") {
+				context.out.record({ kind: command, ...outcome.value });
+				if (command === "login") context.out.hint("Issuer and subject identify this sign-in. The hex world identity comes from the authenticated world handshake; configure a world and attach a role/seat next.");
+			}
+		},
+	});
+}

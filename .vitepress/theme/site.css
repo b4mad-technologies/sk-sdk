@@ -1,0 +1,33 @@
+:root {
+  --vp-layout-top-height: 36px;
+}
+
+/* VitePress uses the same height to offset the nav, sidebar and page content. */
+.docs-sites {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--vp-z-index-layout-top);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: var(--vp-layout-top-height);
+  padding: 0 24px;
+  overflow-x: auto;
+  white-space: nowrap;
+  background: var(--vp-c-bg);
+  border-bottom: 1px solid var(--vp-c-divider);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.docs-sites a {
+  flex-shrink: 0;
+}
+
+.docs-sites a:hover { color: var(--vp-c-brand-1); }
+.docs-sites a[aria-current="page"] {
+  color: var(--vp-c-brand-1);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

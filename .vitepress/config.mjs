@@ -130,6 +130,11 @@ const config = withMermaid({
   // Files beside the server pages are copied at buildEnd, after this check;
   // scripts/lib/docs-links.mjs checks that each linked file exists.
   ignoreDeadLinks: [/^\/docs\/server\/.+\.(?!md$)[a-z]+$/],
+  // VitePress 1.x renders the 404 layout but leaves its app container empty.
+  // Retain that SSR output so the shared chrome is present before JavaScript.
+  transformHtml(html, _id, { page, content }) {
+    if (page === "404.md") return html.replace('<div id="app"></div>', () => `<div id="app">${content}</div>`);
+  },
   // Server pages link files beside them, such as example manifests; the dev
   // server serves them from the source tree, a build needs a copy.
   buildEnd({ outDir }) {

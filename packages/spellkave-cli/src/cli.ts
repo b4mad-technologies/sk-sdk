@@ -1,3 +1,4 @@
+import { LOGIN_HELP, runLoginCommand } from "./login-command.ts";
 import { createVersionOperation, renderVersionText } from "./version-operation.ts";
 import { cliPackageVersion, installationVersions } from "./package-version.ts";
 import { reportConnectionDiagnostic } from "@spellkave/host/node";
@@ -737,6 +738,7 @@ const NO_AUTHOR_CONNECTION =
 export function resolveLiveConnection(profileName: string | undefined): ResolvedLiveConnection {
 	if (profileName !== undefined) {
 		const profileObj = loadNamedProfile(profileName, "--profile");
+		if (!profileObj.connection.url || !profileObj.connection.db) throw new UsageError(`Profile '${profileName}' needs connection.url and connection.db in its profile TOML before using a world.`);
 		return {
 			url: profileObj.connection.url,
 			db: profileObj.connection.db,
@@ -791,6 +793,7 @@ export function resolveLiveConnection(profileName: string | undefined): Resolved
 		);
 	}
 	if (contextName !== undefined && contextProfile !== undefined) {
+		if (!contextProfile.connection.url || !contextProfile.connection.db) throw new UsageError(`Profile '${contextName}' needs connection.url and connection.db in its profile TOML before using a world.`);
 		return {
 			url: contextProfile.connection.url,
 			db: contextProfile.connection.db,
@@ -1450,6 +1453,7 @@ function renderBuiltinHelp(
 	subcommand?: string,
 	registry: PluginConfigRegistry = NO_PLUGIN_CONFIG,
 ): boolean {
+	if (toolName === "login" || toolName === "logout") { io.err(LOGIN_HELP); return true; }
 	if (toolName === "version") {
 		io.err("sk version — print installed CLI, source, docs, bindings and plugin versions (alias: sk --version).");
 		io.err("Prints text by default; --format json emits the version record.");
@@ -1590,6 +1594,7 @@ function renderHelp(
 		io.err("  ! = unavailable with the current options; run the tool to see why.");
 		io.err("");
 		io.err("Configuration:");
+		io.err("    login / logout           sign in to a profile or remove its stored OIDC tokens");
 		io.err("    config show              effective values and where each came from");
 		io.err("    config path              global and project config file locations");
 		io.err("    config set               write one explicit project or global value");
@@ -1696,6 +1701,8 @@ function renderFlags(io: Pick<RecordIo, "err">, schema: TSchema, positionals: re
 export const CORE_COMMANDS: readonly string[] = [
 	"agent",
 	"version",
+	"login",
+	"logout",
 	"list",
 	"tools",
 	"help",
@@ -3461,6 +3468,9 @@ async function runCliDispatch(
 		const pluginEntry = (name: string | undefined): PluginEntry | undefined =>
 			plugins.entries.find((entry) => entry.group === name);
 		const command = rest[0];
+		if (command === "login" || command === "logout") {
+			return await runLoginCommand(command, rest.slice(1), options.profileName, { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) });
+		}
 		if (command === "version") {
 			if (rest.length !== 1) throw new UsageError("sk version: takes no arguments.");
 			const operation = createVersionOperation(() => ({ cli: cliPackageVersion(), ...installationVersions(), plugins: inspections.map(info =>
@@ -3561,7 +3571,7 @@ async function runCliDispatch(
 						: await runOperationCli(prepared.verb.operation, prepared.params, context, prepared.verb);
 				} catch (error) { return await projectOperationCli({ name: verb }, context, Promise.reject(error)); }
 			}
-			const services = extras.configManagement?.(options.config) ?? createNodeConfigServices(options.config, () => resolveLiveConnection(options.profileName));
+			const services = extras.configManagement?.(options.config) ?? createNodeConfigServices(options.config, () => resolveLiveConnection(options.profileName), options.profileName);
 			const prepared = prepareConfigCommand(rest.slice(1), createConfigOperations(services));
 			return await runOperationCli(prepared.verb.operation, prepared.params, context, { ...prepared.verb,
 				renderError(error) {
