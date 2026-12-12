@@ -11,7 +11,13 @@ are recorded by `check-compat` (see
   checkouts. Raw reads verify SHA-256; search is bounded. Private remote sites
   require a private service-token file. New machine records are `pages_list`,
   `pages_search`, `pages_read` and `pages_status`; typed failures use exit 1.
-  Status and cross-site search report per-site failures inside successful results.
+  Status and cross-site search retain per-site failures, returning exit 1 when
+  no site succeeds and exit 0 for partial success. Search adds `skipped` page
+  records and continues while its body budget remains. Private URL and token-file
+  settings require global user config; project overrides are refused before any
+  credential read. Text output strips terminal controls; structured strings stay
+  raw. Configured checkout paths are relative to the config file, and opened
+  checkout files are rechecked for path and file identity changes.
   Plugin `OutputSink` adds optional `rawHuman(text)` for verbatim text output.
   `sk docs` help distinguishes the installed corpus from current repository pages.
 

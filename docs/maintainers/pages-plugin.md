@@ -23,7 +23,7 @@ has no plugin loader; use the installed CLI launcher for plugins.
 `sk help config` lists `pages.<site>.url` and `pages.<site>.checkout`. Site IDs are
 sdk, content, sites, games (public) and server, npc-host, operations,
 meta (private). Default URLs are `https://<site>.docs.spellkave.com/`. URL config
-always overrides this default. During the SDK hostname migration, for example:
+overrides this default; private remote URL settings require global user config. During the SDK hostname migration, for example:
 
 ```sh
 sk config set --project pages.sdk.url https://sdk-docs.spellkave.com/
@@ -53,7 +53,11 @@ Precedence is `--checkout`, site checkout config, site URL config, default URL.
 A checkout is a local filesystem read and needs no Cloudflare credential, including
 for a private site. `--all` cannot be combined with `--site` or `--checkout`;
 status with `--checkout` requires `--site`. Checkouts must stay within the output
-root, including symlink targets. No build is started by the plugin.
+root, including symlink targets. The opened file is checked again for path and
+file identity changes before reading. Relative configured checkouts resolve from
+the directory containing the config file, including when invoked from a nested
+directory. Relative `--checkout` arguments resolve from the invocation directory.
+No build is started by the plugin.
 
 ## Private remote sites
 
@@ -66,25 +70,37 @@ nor relocates credentials. Prefer a file under the private directory shown by
 { "client_id": "<service client id>", "client_secret": "<service client secret>" }
 ```
 
-Create it privately (mode `0600`) and configure only its path, preferably globally.
+Create it privately (mode `0600`) and configure only its path in global user
+config. Both private-site URL and token-file settings must come from global
+config. Any project override of either setting refuses that site's remote access
+before reading or sending a token, including when a global value exists. Relative
+token-file paths resolve from the global config file directory.
 Never put token values in config, argv, manifests or version control. The plugin
 refuses symlinks, non-regular files, files owned by another user, group/other access,
 and oversized or malformed tokens. Headers are `CF-Access-Client-Id` and
 `CF-Access-Client-Secret`. Missing tokens refuse private remote access before any
 request. HTTPS only; redirects, authorization failures and login HTML are refused,
 with no forwarded credentials or response body in errors. Hostname changes require
-updating the configured URL, including redirects on public sites.
+updating the configured URL, including redirects on public sites. Raw Markdown
+may begin with HTML syntax; raw responses are classified as login HTML by their
+Content-Type, rather than the Markdown body prefix. Corpus JSON additionally
+rejects a login HTML body prefix even with a misleading Content-Type.
 
 ## Output and limits
 
 Every verb defaults to text; `--format json` (alias `jsonl`) or `toon` selects the
-existing CLI structured encoder. Text read is the raw Markdown with front matter.
+existing CLI structured encoder. Text read preserves Markdown and front matter,
+while removing C0/C1 terminal controls except newline and tab from every text
+projection. Structured output preserves the original strings.
 Raw bytes must match the corpus SHA-256 before read or search uses a body. UTF-8 is
 required. Corpus size is bounded to 2 MiB per site, raw pages to 1 MiB each, search
 raw bytes to 8 MiB total per invocation; each HTTPS request times out after 15s.
-A truncated search sets `truncated: true`; an oversized single page also truncates
-the remaining search. Results already found are retained. Corpus
-shape and relative file paths are checked before any raw reads.
+Skipped or unvisited pages set `truncated: true`. Oversized pages are recorded in
+`skipped` with their id, code and message; search continues with later pages and
+sites while the total body budget remains. Size checks that reject a body before
+reading it consume no body budget; partial reads consume their bounded allowance.
+Results already found are retained. Corpus shape and relative file paths are
+checked before any raw reads.
 
 The plugin output port adds optional `OutputSink.rawHuman(text)` for verbatim
 text; existing sinks remain valid, with `hint` as a fallback.
@@ -94,7 +110,7 @@ New records (owner-tier API):
 | Record kind | Fields |
 | --- | --- |
 | `pages_list` | `site`, `revision`, `pages` |
-| `pages_search` | `hits`, `errors`, `bytes`, `truncated` |
+| `pages_search` | `hits`, `errors`, `skipped`, `bytes`, `truncated` |
 | `pages_read` | `page`, `revision`, `sha256`, `markdown` |
 | `pages_status` | `sites` |
 
@@ -107,7 +123,9 @@ status adds `reachability` (`refused` or `unreachable`). Error codes are `refuse
 
 Single-site failures use the existing typed operation error projection and exit 1;
 no raw body is returned on integrity failure. Status and `search --all` return
-exit 0 with per-site failures in their result; callers must inspect those fields.
+exit 0 for partial success, retaining per-site failures. If no site succeeds,
+they return exit 1 with all errors retained, plus `ok: false` and a message in
+the same record shape. Callers must inspect those fields.
 Argument errors retain the shared CLI exit behavior. Existing outputs and exits
 are unchanged; `spellkave_docs` help metadata changes across CLI, MCP and Pi.
 

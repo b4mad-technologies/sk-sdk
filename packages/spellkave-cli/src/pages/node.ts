@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { open, realpath, type FileHandle } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { open, realpath, lstat, type FileHandle } from "node:fs/promises";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { resolveSkConfigPaths } from "../config.ts";
 import { PagesError, safePath, type PagesIO } from "./operations.ts";
 
 async function readOpened(handle: FileHandle, limit: number): Promise<Uint8Array> {
@@ -12,27 +13,38 @@ async function readOpened(handle: FileHandle, limit: number): Promise<Uint8Array
 		if (!bytesRead) break;
 		size += bytesRead;
 	}
-	if (size > limit) throw new PagesError("limit", "Pages file exceeds its byte limit.");
+	if (size > limit) throw new PagesError("limit", "Pages file exceeds its byte limit.", { bytesRead: size });
 	return bytes.subarray(0, size);
 }
-async function boundedFile(file: string, limit: number): Promise<Uint8Array> {
+function within(base: string, file: string): boolean {
+	const rel = relative(base, file);
+	return !isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`);
+}
+async function checkoutFile(root: string, path: string, limit: number): Promise<Uint8Array> {
+	const base = await realpath(root), candidate = resolve(base, safePath(path)), file = await realpath(candidate);
+	if (!within(base, file)) throw new PagesError("refused", "Pages file escapes the checkout directory.");
 	const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
 	try {
 		const stat = await handle.stat();
-		if (!stat.isFile() || stat.size > limit) throw new PagesError("limit", "Pages file exceeds its byte limit or is not a regular file.");
+		// Check the original path again after opening: directory symlinks may have changed.
+		const resolved = await realpath(candidate), current = await lstat(resolved);
+		if (!within(base, resolved) || resolved !== file || stat.dev !== current.dev || stat.ino !== current.ino) throw new PagesError("refused", "Pages checkout path changed while opening the file.");
+		if (!stat.isFile() || stat.size > limit) throw new PagesError("limit", "Pages file exceeds its byte limit or is not a regular file.", { bytesRead: 0 });
 		return await readOpened(handle, limit);
 	} finally { await handle.close(); }
 }
 /** Redirects are manual so service-token headers never leave the configured origin. */
 export function createNodePagesIO(fetcher: typeof fetch = globalThis.fetch): PagesIO {
 	return {
+		configuredPath(value, source, host) {
+			if (isAbsolute(value)) return value;
+			const paths = resolveSkConfigPaths(host.cwd, host.env);
+			return resolve(source === "global" ? dirname(paths.global) : source === "project" ? dirname(paths.project) : host.cwd, value);
+		},
 		async read(root, path, limit, signal) {
 			signal.throwIfAborted();
 			try {
-				const base = await realpath(root), file = await realpath(resolve(base, safePath(path)));
-				const rel = relative(base, file);
-				if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`)) throw new PagesError("refused", "Pages file escapes the checkout directory.");
-				return await boundedFile(file, limit);
+				return await checkoutFile(root, path, limit);
 			} catch (error) {
 				if (error instanceof PagesError) throw error;
 				throw new PagesError("unreachable", "Cannot read pages built output; configure the directory containing corpus.json and raw/.");
@@ -46,7 +58,7 @@ export function createNodePagesIO(fetcher: typeof fetch = globalThis.fetch): Pag
 				return { status: response.status, contentType, bytes: new Uint8Array() };
 			}
 			const declared = Number(response.headers.get("content-length"));
-			if (declared > limit) { await response.body?.cancel(); throw new PagesError("limit", "Pages response exceeds its byte limit."); }
+			if (declared > limit) { await response.body?.cancel(); throw new PagesError("limit", "Pages response exceeds its byte limit.", { bytesRead: 0 }); }
 			const reader = response.body?.getReader(), chunks: Uint8Array[] = [];
 			let size = 0;
 			try {
@@ -54,7 +66,7 @@ export function createNodePagesIO(fetcher: typeof fetch = globalThis.fetch): Pag
 					const chunk = await reader.read();
 					if (chunk.done) break;
 					size += chunk.value.byteLength;
-					if (size > limit) throw new PagesError("limit", "Pages response exceeds its byte limit.");
+					if (size > limit) throw new PagesError("limit", "Pages response exceeds its byte limit.", { bytesRead: size });
 					chunks.push(chunk.value);
 				}
 			} finally { await reader?.cancel(); }

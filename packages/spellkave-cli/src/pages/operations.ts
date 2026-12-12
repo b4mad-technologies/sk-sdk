@@ -25,12 +25,13 @@ const CorpusSchema = Type.Object({ site: Type.String(), repository: Type.String(
 type Page = Static<typeof PageSchema>;
 type Corpus = Static<typeof CorpusSchema>;
 export class PagesError extends OperationError {
-	constructor(readonly code: "refused" | "unreachable" | "invalid_corpus" | "integrity" | "limit" | "missing", message: string) {
+	constructor(readonly code: "refused" | "unreachable" | "invalid_corpus" | "integrity" | "limit" | "missing", message: string, readonly details: { bytesRead?: number; record?: Record<string, unknown> } = {}) {
 		super(code === "refused" ? "configuration" : "connection", message);
 	}
 }
 /** Byte-preserving transport ports. Adapters must bound reads before buffering them. */
 export interface PagesIO {
+	configuredPath(value: string, source: string, host: OperationContext["host"]): string;
 	read(root: string, path: string, limit: number, signal: AbortSignal): Promise<Uint8Array>;
 	fetch(url: string, headers: Readonly<Record<string, string>>, limit: number, signal: AbortSignal): Promise<{
 		status: number; contentType: string; bytes: Uint8Array;
@@ -42,7 +43,7 @@ const common = {
 	site: Type.Optional(Type.String({ description: "Site id (default sdk; status defaults to every site)." })),
 	checkout: Type.Optional(Type.String({ description: "Built output directory containing corpus.json and raw/; requires one site." })),
 };
-function fail(code: ConstructorParameters<typeof PagesError>[0], message: string): never { throw new PagesError(code, message); }
+function fail(code: ConstructorParameters<typeof PagesError>[0], message: string, details?: ConstructorParameters<typeof PagesError>[2]): never { throw new PagesError(code, message, details); }
 function selected(site?: string) {
 	const found = sites.find(s => s.id === (site ?? "sdk"));
 	if (!found) fail("refused", "Unknown pages site; choose a configured site id from sk help config.");
@@ -66,11 +67,21 @@ export function createPagesOperations(io: PagesIO) {
 	async function open(id: string, checkout: string | undefined, ctx: OperationContext, budget?: { bytes: number }) {
 		const site = selected(id), key = `pages.${id}`;
 		const config = (suffix: string) => ctx.config[`${key}.${suffix}`]?.value;
-		const root = checkout ?? config("checkout");
+		const path = (suffix: string) => {
+			const entry = ctx.config[`${key}.${suffix}`];
+			return entry?.value === undefined ? undefined : io.configuredPath(entry.value, entry.source, ctx.host);
+		};
+		const root = checkout === undefined ? path("checkout") : io.configuredPath(checkout, "flag", ctx.host);
+		if (!root && !site.public) {
+			for (const suffix of ["url", "access-token-file"]) {
+				const entry = ctx.config[`${key}.${suffix}`];
+				if (entry?.value !== undefined && entry.source !== "global") fail("refused", `Private pages site ${id} refused: ${key}.${suffix} must come from global user config; project overrides are refused.`);
+			}
+		}
 		const url = root ? undefined : siteUrl(config("url") ?? `https://${id}.docs.spellkave.com/`);
 		const headers: Record<string, string> = {};
 		if (!root && !site.public) {
-			const file = config("access-token-file");
+			const file = path("access-token-file");
 			if (!file) fail("refused", `Private pages site ${id} refused: configure ${key}.access-token-file to a private service-token file.`);
 			const token = await io.token(file);
 			headers["CF-Access-Client-Id"] = token.client_id;
@@ -88,13 +99,13 @@ export function createPagesOperations(io: PagesIO) {
 					return fail("unreachable", `Pages site ${id} is unreachable.`);
 				}
 				// Never follow a redirect with Access headers, including hostname migrations.
-				if ((response.status >= 300 && response.status < 400) || response.status === 401 || response.status === 403 || /text\/html/i.test(response.contentType) || /^\s*(?:<!doctype\s+html|<html\b)/i.test(new TextDecoder().decode(response.bytes.subarray(0, 512)))) {
+				if ((response.status >= 300 && response.status < 400) || response.status === 401 || response.status === 403 || /text\/html/i.test(response.contentType) || (path === "corpus.json" && /^\s*(?:<!doctype\s+html|<html\b)/i.test(new TextDecoder().decode(response.bytes.subarray(0, 512))))) {
 					fail("refused", `Pages site ${id} refused: Access redirect, login HTML or authorization failure; check its configured URL and service-token file.`);
 				}
 				if (response.status !== 200) fail("unreachable", `Pages site ${id}: HTTP ${response.status}.`);
 				bytes = response.bytes;
 			}
-			if (bytes.byteLength > limit) fail("limit", `Pages site ${id}: byte limit exceeded.`);
+			if (bytes.byteLength > limit) fail("limit", `Pages site ${id}: byte limit exceeded.`, { bytesRead: bytes.byteLength });
 			return bytes;
 		}
 		let corpus: Corpus;
@@ -116,7 +127,13 @@ export function createPagesOperations(io: PagesIO) {
 			paths.add(page.path);
 		}
 		return { corpus, async body(page: Page, limit = MAX_PAGE_BYTES) {
-			const bytes = await load(page.raw.replace(/^\//, ""), Math.min(MAX_PAGE_BYTES, limit));
+			const allowance = Math.min(MAX_PAGE_BYTES, limit);
+			let bytes: Uint8Array;
+			try { bytes = await load(page.raw.replace(/^\//, ""), allowance); }
+			catch (error) {
+				if (budget && error instanceof PagesError && error.code === "limit") budget.bytes += Math.min(allowance, error.details.bytesRead ?? allowance);
+				throw error;
+			}
 			if (budget) budget.bytes += bytes.byteLength;
 			if (io.sha256(bytes) !== page.sha256.toLowerCase()) fail("integrity", `Pages site ${id}: SHA-256 mismatch; refusing ${page.path}.`);
 			let markdown: string;
@@ -161,8 +178,9 @@ export function createPagesOperations(io: PagesIO) {
 			if (!terms.length) fail("refused", "Search query must contain a word.");
 			const hits: (ReturnType<typeof row> & { score: number; summary: string; tags: string[] })[] = [];
 			const errors: { site: string; code: string; message: string }[] = [];
+			const skipped: { id: string; code: string; message: string }[] = [];
 			const budget = { bytes: 0 };
-			let truncated = false;
+			let truncated = false, succeeded = 0;
 			for (const site of params.all ? sites : [selected(params.site)]) {
 				try {
 					const { corpus, body } = await open(site.id, params.checkout, ctx, budget);
@@ -170,22 +188,32 @@ export function createPagesOperations(io: PagesIO) {
 						if (budget.bytes >= MAX_SEARCH_BYTES) { truncated = true; break; }
 						let raw: Awaited<ReturnType<typeof body>>;
 						try { raw = await body(page, MAX_SEARCH_BYTES - budget.bytes); }
-						catch (error) { if (error instanceof PagesError && error.code === "limit") { truncated = true; break; } throw error; }
+						catch (error) {
+							if (error instanceof PagesError && error.code === "limit") {
+								truncated = true;
+								skipped.push({ id: `${site.id}:${page.path}`, code: error.code, message: error.message });
+								continue;
+							}
+							throw error;
+						}
 						const score = terms.reduce((n, term) => n + (page.title.toLowerCase().includes(term) ? 8 : 0) + (page.summary.toLowerCase().includes(term) ? 4 : 0) + (page.tags.some(t => t.toLowerCase().includes(term)) ? 2 : 0) + (raw.markdown.toLowerCase().includes(term) ? 1 : 0), 0);
 						if (score) hits.push({ ...row(site.id, page), score, summary: page.summary, tags: page.tags });
 					}
+					succeeded++;
 				} catch (error) {
 					if (!params.all || !(error instanceof PagesError)) throw error;
 					errors.push({ site: site.id, code: error.code, message: error.message });
 				}
-				if (truncated || budget.bytes >= MAX_SEARCH_BYTES) {
+				if (budget.bytes >= MAX_SEARCH_BYTES) {
 					if (params.all && site.id !== sites.at(-1)!.id) truncated = true;
 					break;
 				}
 			}
 			const qualityRank = (quality: string) => quality === "verified" ? 2 : quality === "tested" || quality === "origin" ? 1 : 0;
 			hits.sort((a, b) => b.score - a.score || qualityRank(b.quality) - qualityRank(a.quality) || a.id.localeCompare(b.id));
-			return { hits, errors, bytes: budget.bytes, truncated };
+			const value = { hits, errors, skipped, bytes: budget.bytes, truncated };
+			if (!succeeded) fail("unreachable", "No pages site succeeded.", { record: { kind: "pages_search", ok: false, ...value } });
+			return value;
 		}),
 		status: operation("status", "Show revision, build time, quality counts and reachability (corpus only).", Type.Object(common, { additionalProperties: false }), async (params, ctx) => {
 			if (params.checkout && !params.site) fail("refused", "--checkout requires --site for status.");
@@ -200,6 +228,7 @@ export function createPagesOperations(io: PagesIO) {
 					results.push({ site: site.id, reachability: error.code === "refused" ? "refused" : "unreachable", code: error.code, message: error.message });
 				}
 			}
+			if (!results.some(site => site.reachability === "reachable")) fail("unreachable", "No pages site succeeded.", { record: { kind: "pages_status", ok: false, sites: results } });
 			return { sites: results };
 		}),
 	};

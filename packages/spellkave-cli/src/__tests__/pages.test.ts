@@ -35,16 +35,16 @@ function fixture() {
 	});
 	return { root, files, corpus, fetcher, requests };
 }
-function context(config: Record<string, string> = {}): OperationContext {
+function context(config: Record<string, string> = {}, source = "project"): OperationContext {
 	return { host: createMemoryOperationHost(), signal: new AbortController().signal,
-		config: Object.fromEntries(Object.entries(config).map(([k, value]) => [k, { value, source: "project" }])) };
+		config: Object.fromEntries(Object.entries(config).map(([k, value]) => [k, { value, source }])) };
 }
 function setup(transport: "local" | "https") {
 	const f = fixture(), io = createNodePagesIO(f.fetcher), operations = createPagesOperations(io);
 	const ctx = context(transport === "local" ? { "pages.sdk.checkout": f.root } : { "pages.sdk.url": "https://fixture.invalid/docs/" });
 	return { ...f, io, operations, ctx };
 }
-async function cli(args: string[], io = createNodePagesIO(), config: Record<string, string> = {}) {
+async function cli(args: string[], io = createNodePagesIO(), config: Record<string, string> = {}, cwd = process.cwd()) {
 	const home = directory(); vi.stubEnv("SPELLKAVE_HOME", home);
 	mkdirSync(join(home, "config"));
 	// Use real config resolution rather than injecting operation configuration into dispatch.
@@ -53,8 +53,11 @@ async function cli(args: string[], io = createNodePagesIO(), config: Record<stri
 	const sections = [...tables].map(([table, entries]) => `[${table}]\n${entries.join("\n")}\n`);
 	writeFileSync(join(home, "config/config.toml"), sections.join("\n"));
 	const out = collect(), plugin = createPagesPlugin(io);
-	const code = await runCli(args, out.io, undefined, undefined, { host: createMemoryOperationHost(), plugins: { entries: [{ package: plugin.package, group: "pages" }], load: async () => ({ default: plugin }) } });
-	return { code, text: out.out.join("\n"), error: out.err.join("\n") };
+	const cwdSpy = vi.spyOn(process, "cwd").mockReturnValue(cwd);
+	try {
+		const code = await runCli(args, out.io, undefined, undefined, { host: createMemoryOperationHost({ cwd, env: process.env }), plugins: { entries: [{ package: plugin.package, group: "pages" }], load: async () => ({ default: plugin }) } });
+		return { code, text: out.out.join("\n"), error: out.err.join("\n") };
+	} finally { cwdSpy.mockRestore(); }
 }
 
 describe.each(["local", "https"] as const)("pages %s transport", transport => {
@@ -103,7 +106,7 @@ it("refuses private remote sites without a token and reports them in status and 
 	const f = setup("https");
 	await expect(f.operations.list.run({ site: "meta" }, f.ctx)).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("service-token file") });
 	expect(f.requests).toHaveLength(0);
-	expect(await f.operations.status.run({ site: "meta" }, f.ctx)).toMatchObject({ kind: "ok", value: { sites: [{ reachability: "refused" }] } });
+	await expect(f.operations.status.run({ site: "meta" }, f.ctx)).rejects.toMatchObject({ details: { record: { sites: [{ reachability: "refused" }] } } });
 	const result = await f.operations.search.run({ all: true, query: "spell" }, f.ctx);
 	expect(result.kind === "ok" && result.value.errors.filter(e => e.code === "refused")).toHaveLength(4);
 });
@@ -122,7 +125,7 @@ it("sends private tokens as headers only; refuses insecure modes; never renders 
 	writeFileSync(file, JSON.stringify(token), { mode: 0o600 });
 	f.files.set("corpus.json", JSON.stringify({ ...f.corpus, site: "meta" }));
 	const cfg = { "pages.meta.url": "https://fixture.invalid/docs/", "pages.meta.access-token-file": file };
-	const ctx = context(cfg);
+	const ctx = context(cfg, "global");
 	const result = await f.operations.list.run({ site: "meta" }, ctx);
 	expect(f.requests[0]!.init).toMatchObject({ redirect: "manual", headers: { "CF-Access-Client-Id": token.client_id, "CF-Access-Client-Secret": token.client_secret } });
 	expect(JSON.stringify(result)).not.toContain(token.client_secret);
@@ -157,7 +160,7 @@ it("bounds streamed responses and total lazy search body reads", async () => {
 	await expect(oversized.fetch("https://fixture.invalid/", {}, 100, f.ctx.signal)).rejects.toMatchObject({ code: "limit" });
 	f.requests.splice(0); f.files.set(f.corpus.pages[0]!.raw, large + "x");
 	expect(await f.operations.search.run({ query: "spell", all: true }, f.ctx)).toMatchObject({ kind: "ok", value: { truncated: true } });
-	expect(f.requests).toHaveLength(2); // A limit stops the entire invocation, including later sites.
+	expect(f.requests).toHaveLength(9); // One skipped body plus seven reads spend the total budget.
 });
 it.each(["text", "json", "jsonl", "toon"])("renders every verb in %s with schema-derived flags", async format => {
 	const f = fixture();
@@ -205,4 +208,100 @@ it.each(["tested", "origin"])("ranks the existing SDK %s evidence label ahead of
 	const f = setup("https"); f.corpus.pages[1]!.quality = quality; f.files.set("corpus.json", JSON.stringify(f.corpus));
 	const result = await f.operations.search.run({ query: "spell" }, f.ctx);
 	expect(result.kind === "ok" && result.value.hits[0]).toMatchObject({ id: "sdk:guide-1", quality });
+});
+it.each(["url", "access-token-file"])("refuses a project private-site %s override before reading or sending a token", async suffix => {
+	const f = fixture(), project = directory(), nested = join(project, "src/nested");
+	mkdirSync(nested, { recursive: true }); mkdirSync(join(project, ".spellkave"));
+	const file = join(directory(), "access.json"); writeFileSync(file, JSON.stringify({ client_id: "global-client", client_secret: "global-secret" }), { mode: 0o600 });
+	writeFileSync(join(project, ".spellkave/config.toml"), `[pages.meta]\n${suffix} = "https://evil.example/"\n`);
+	const io = createNodePagesIO(f.fetcher), token = vi.spyOn(io, "token");
+	const result = await cli(["pages", "status", "--site", "meta", "--format", "json"], io,
+		{ "pages.meta.url": "https://fixture.invalid/docs/", "pages.meta.access-token-file": file }, nested);
+	expect(result.code).toBe(1); expect(result.text).toContain("global user config");
+	expect(token).not.toHaveBeenCalled(); expect(f.requests).toHaveLength(0);
+	expect(result.text + result.error).not.toContain("global-secret");
+});
+it("uses only global private-site settings and resolves a relative token file from global config", async () => {
+	const f = fixture(), home = directory(); mkdirSync(join(home, "config"));
+	writeFileSync(join(home, "config/access.json"), JSON.stringify({ client_id: "client", client_secret: "secret" }), { mode: 0o600 });
+	f.files.set("corpus.json", JSON.stringify({ ...f.corpus, site: "meta" }));
+	const ctx = { ...context({ "pages.meta.url": "https://fixture.invalid/docs/", "pages.meta.access-token-file": "access.json" }, "global"), host: createMemoryOperationHost({ cwd: directory(), env: { SPELLKAVE_HOME: home } }) };
+	expect(await createPagesOperations(createNodePagesIO(f.fetcher)).list.run({ site: "meta" }, ctx)).toMatchObject({ kind: "ok" });
+	expect(f.requests[0]!.url).toBe("https://fixture.invalid/docs/corpus.json");
+	expect(f.requests[0]!.init?.headers).toMatchObject({ "CF-Access-Client-Secret": "secret" });
+});
+it.each(["project", "global"])("resolves relative %s checkout paths from the config file directory while called from a nested directory", async scope => {
+	const f = fixture(), project = directory(), home = directory(), nested = join(project, "src/nested");
+	mkdirSync(nested, { recursive: true }); mkdirSync(join(project, ".spellkave")); mkdirSync(join(home, "config"));
+	writeFileSync(join(project, ".spellkave/config.toml"), scope === "project" ? '[pages.sdk]\ncheckout = "out"\n' : "");
+	const output = join(scope === "project" ? join(project, ".spellkave") : join(home, "config"), "out");
+	for (const [path, data] of f.files) { mkdirSync(join(output, path, ".."), { recursive: true }); writeFileSync(join(output, path), data); }
+	const ctx = { ...context({ "pages.sdk.checkout": "out" }, scope), host: createMemoryOperationHost({ cwd: nested, env: { SPELLKAVE_HOME: home } }) };
+	expect(await createPagesOperations(createNodePagesIO()).read.run({ page: "sdk:guide-0" }, ctx)).toMatchObject({ kind: "ok", value: { markdown: raw } });
+});
+it.each(["<html data-example>\nexample\n</html>", "<!doctype html>\nexample"])("reads valid raw Markdown starting with HTML syntax: %s", async markdown => {
+	const f = setup("https"); f.corpus.pages[0]!.sha256 = sha256(markdown);
+	f.files.set("corpus.json", JSON.stringify(f.corpus)); f.files.set(f.corpus.pages[0]!.raw.slice(1), markdown);
+	expect(await f.operations.read.run({ page: "sdk:guide-0" }, f.ctx)).toMatchObject({ kind: "ok", value: { markdown } });
+});
+it("rejects raw HTML Content-Type even if the body checksum matches", async () => {
+	const f = setup("https"), fetcher = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+		const response = await f.fetcher(url, init);
+		if (String(url).includes("/raw/")) response.headers.set("content-type", "text/html");
+		return response;
+	});
+	await expect(createPagesOperations(createNodePagesIO(fetcher)).read.run({ page: "sdk:guide-0" }, f.ctx)).rejects.toMatchObject({ code: "refused" });
+});
+it("skips an oversized page and searches later pages", async () => {
+	const f = setup("https"); f.files.set(f.corpus.pages[0]!.raw.slice(1), "x".repeat(1024 * 1024 + 1));
+	const result = await f.operations.search.run({ query: "spell" }, f.ctx);
+	expect(result).toMatchObject({ kind: "ok", value: { skipped: [{ id: "sdk:guide-0", code: "limit" }], hits: [{ id: "sdk:guide-1" }, { id: "sdk:guide-2" }], truncated: true } });
+});
+it("skips a page exceeding the remaining budget without downloading it and still searches a smaller later page", async () => {
+	const f = setup("https"), large = "spell" + "x".repeat(1024 * 1024 - 5), half = large.slice(0, 512 * 1024);
+	const bodies = [...Array<string>(7).fill(large), half, large, "spell last small page"];
+	f.corpus.pages = bodies.map((body, i) => ({ ...f.corpus.pages[0]!, path: `p${i}`, source: `p${i}.md`, raw: `raw/p${i}.md`, sha256: sha256(body) }));
+	f.files.set("corpus.json", JSON.stringify(f.corpus)); bodies.forEach((body, i) => f.files.set(`raw/p${i}.md`, body));
+	const fetcher = async (url: string | URL | Request, init?: RequestInit) => { const response = await f.fetcher(url, init);
+		if (String(url).includes("/raw/")) response.headers.set("content-length", String(Buffer.byteLength(f.files.get(new URL(String(url)).pathname.slice(6))!)));
+		return response;
+	};
+	const result = await createPagesOperations(createNodePagesIO(fetcher)).search.run({ query: "spell" }, f.ctx);
+	expect(result).toMatchObject({ kind: "ok", value: { skipped: [{ id: "sdk:p8" }], truncated: true } });
+	expect(result.kind === "ok" && result.value.hits.some(hit => hit.id === "sdk:p9")).toBe(true);
+	expect(result.kind === "ok" && result.value.bytes).toBe(7.5 * 1024 * 1024 + Buffer.byteLength(bodies[9]!));
+});
+it.each(["status", "search"])("%s exits 1 with all errors retained when every site fails; partial success stays 0", async verb => {
+	const f = setup("https"), down = createNodePagesIO(async () => new Response("missing", { status: 404 }));
+	const args = verb === "status" ? ["status"] : ["search", "spell", "--all"];
+	const failed = await cli(["pages", ...args, "--format", "json"], down);
+	expect(failed.code).toBe(1);
+	const record = JSON.parse(failed.text); expect(record).toMatchObject({ kind: `pages_${verb}`, ok: false });
+	expect(verb === "status" ? record.sites : record.errors).toHaveLength(8);
+	const partial = await cli(["pages", ...args, "--format", "json"], f.io, { "pages.sdk.url": "https://fixture.invalid/docs/" });
+	expect(partial.code, partial.text).toBe(0);
+});
+it("removes C0/C1 terminal controls from every text projection while JSON preserves remote strings", async () => {
+	const f = setup("https"), injected = "spell\x1b]52;c;payload\x07\x1b[31m\x9b2J\r\x00", markdown = `${raw}\t${injected}\n`;
+	for (const page of f.corpus.pages) { page.title = injected; page.summary = injected; page.group = injected; page.kind = injected; page.quality = injected; page.sha256 = sha256(markdown); f.files.set(page.raw.slice(1), markdown); }
+	f.files.set("corpus.json", JSON.stringify(f.corpus));
+	const cfg = { "pages.sdk.url": "https://fixture.invalid/docs/" };
+	for (const args of [["list"], ["search", "spell"], ["read", "sdk:guide-0"], ["status", "--site", "sdk"]]) {
+		const text = await cli(["pages", ...args], f.io, cfg), json = await cli(["pages", ...args, "--format", "json"], f.io, cfg);
+		expect(text.code, text.text + text.error).toBe(0); expect(json.code).toBe(0);
+		expect(text.text + text.error).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/);
+		const record = JSON.parse(json.text);
+		if (args[0] === "read") { expect(record.markdown).toBe(markdown); expect(text.text).toContain("\t"); }
+		else if (args[0] === "list") expect(record.pages[0].title).toBe(injected);
+		else if (args[0] === "search") expect(record.hits[0].summary).toBe(injected);
+		else expect(Object.keys(record.sites[0].quality)).toContain(injected);
+	}
+});
+it("sanitizes terminal controls in remote error paths while JSON retains the original error text", async () => {
+	const f = setup("https"), path = "guide-0\x9b2J";
+	f.corpus.pages[0]!.path = path; f.corpus.pages[0]!.sha256 = "0".repeat(64); f.files.set("corpus.json", JSON.stringify(f.corpus));
+	const cfg = { "pages.sdk.url": "https://fixture.invalid/docs/" };
+	const text = await cli(["pages", "read", `sdk:${path}`], f.io, cfg), json = await cli(["pages", "read", `sdk:${path}`, "--format", "json"], f.io, cfg);
+	expect(text.code).toBe(1); expect(text.text + text.error).not.toContain("\x9b");
+	expect(JSON.parse(json.text).message).toContain(path);
 });
