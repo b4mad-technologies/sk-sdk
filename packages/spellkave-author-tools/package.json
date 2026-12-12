@@ -1,6 +1,6 @@
 {
 	"name": "@spellkave/author-tools",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"private": true,
 	"description": "Browser-safe canonical execution bodies and orchestration for Spellkave AUTHOR tool contracts.",
 	"type": "module",

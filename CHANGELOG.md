@@ -4,7 +4,14 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.3.1 — 2026-12-12
+
+- `spellkave_docs` adds the optional public tool parameter `meta` (`sk docs <id>
+  --meta`) to show page quality, evidence, updated date and package provenance.
+  Opened-page `details.metadata` gains additive `quality`, `quality_evidence`,
+  `updated` and `provenance` fields across CLI, MCP and Pi. Source dates and
+  provenance are omitted when unavailable. Lists label only pages whose quality
+  is unverified, planned or historical.
 
 - Installed `sk` checks for CLI updates in the background at most daily and
   uses cached results to notify on a later text-mode run, on TTY stderr only.
@@ -16,6 +23,11 @@ are recorded by `check-compat` (see
   (existing profiles still exit 2).
 - Docs and explain follow-up hints use the host's call syntax; `sk docs` help
   names the CLI command. Page content and structured results are unchanged.
+- Server packages are pinned to 3.1.2. Consumers that pin
+  `@spellkave/validate-wasm` must update that pin to 3.1.2 too.
+- The first-world tutorial clarifies local world setup and readiness, complete
+  walking prerequisites and verification, headless DM/player runs, and cleanup
+  scoped to the run's world and player profile.
 
 ## 0.3.0 — 2026-12-12
 

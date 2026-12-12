@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import {
 	cpSync,
@@ -11,7 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { assertPublishableDependencies, prepareEsmDirectory } from "./lib/npm-esm.mjs";
 import { sdkNpmPublishPackages } from "./lib/sdk-npm-packages.mjs";
 import { isSdkNpmVersion } from "./lib/sdk-npm-version.mjs";
@@ -89,6 +90,20 @@ try {
 					&& !/\.(test|spec)\./.test(entry) && !entry.endsWith(".map");
 			},
 		});
+		if (name === "author-tools") {
+			// The staged package version can differ from the checkout manifest.
+			// Keep prepared dates, but derive provenance from the actual pack set.
+			const corpusPath = join(dist, "docs-pages.generated.js");
+			const corpus = await import(pathToFileURL(join(buildOutput, "docs-pages.generated.js")).href);
+			const pages = corpus.DOCS_PAGES.map(page => ({
+				...page,
+				...(page.provenance && packedPackages.has(page.provenance.package)
+					? { provenance: { ...page.provenance, version } } : {}),
+			}));
+			const revision = "sha256:" + createHash("sha256")
+				.update(JSON.stringify({ revision: corpus.DOCS_CORPUS_REVISION, pages })).digest("hex");
+			writeFileSync(corpusPath, `// Prepared docs with installed package provenance.\nexport const DOCS_CORPUS_REVISION = ${JSON.stringify(revision)};\nexport const DOCS_PAGES = ${JSON.stringify(pages)};\n`);
+		}
 		for (const entry of extraFiles) {
 			if (!existsSync(join(source, entry))) throw new Error(`${manifest.name} lists missing file ${entry}`);
 			cpSync(join(source, entry), join(staged, entry), { recursive: true });
