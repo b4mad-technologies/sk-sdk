@@ -40,7 +40,7 @@ export async function renderAuthorResult(result: AuthorToolResult<unknown>, reje
 	const details = io.format === "human" && typeof result.details === "object" && result.details !== null && !Array.isArray(result.details)
 		? Object.fromEntries(Object.entries(result.details as Record<string, unknown>).filter(([key]) => key !== "svg")) : result.details;
 	const record: Record<string, unknown> = projectedDetails === undefined
-		? { kind: "tool_result", tool: def.name, ok: !rejected, ...(dumpsDetails ? {} : { text }), details, ...options.publisher }
+		? { kind: "tool_result", tool: def.name, ok: !rejected, ...(io.format === "human" && dumpsDetails ? {} : { text }), details, ...options.publisher }
 		: { kind: resultKind, ok: !rejected, ...(projectedKind === undefined ? {} : { rowKind: projectedKind }), ...projectedBody, ...options.publisher };
 	io.record(options.projectRecord && projectedDetails !== undefined ? options.projectRecord(record, io.format, options.binding) : record);
 	emitNext();

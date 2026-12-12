@@ -156,3 +156,22 @@ it("projects SVG tool results to inventory on a pipe without dumping the SVG tex
 	expect(captured.out.join("\n")).not.toContain("<svg");
 	expect(captured.out.join("\n")).not.toContain("\u001b");
 });
+
+it.each(["json", "jsonl", "toon"])("keeps main's serialized JSON-dump tool field set in %s", async format => {
+	const result = await invoke(["eval", "1 + 1", "--kind", "int", "--format", format]);
+	expect(result.code).toBe(0);
+	const record = (format === "toon" ? decode(result.text) : JSON.parse(result.text)) as Record<string, unknown>;
+	// Main's output sink omits text only when it duplicates details. Preserve that wire shape.
+	expect(Object.keys(record).sort()).toEqual(["details", "kind", "ok", "tool"]);
+	expect(record).toMatchObject({ kind: "tool_result", tool: "spellkave_eval", ok: true, details: { ok: true, value: { type: "Int", value: 2 } } });
+	expect(record).not.toHaveProperty("text");
+});
+
+it.each(["json", "jsonl", "toon"] as const)("keeps original text at the renderer record boundary for %s", async format => {
+	const captured = collect({ stdoutIsTTY: false });
+	const definition = authorFacingToolDefinitions.find(def => def.name === "spellkave_eval")!;
+	const details = { ok: true, count: 3 }, text = JSON.stringify(details, null, 2);
+	const sink = createRecordIo(captured.io, format), record = vi.fn();
+	await renderAuthorResult({ content: [{ type: "text", text }], details }, false, { definition, io: { ...sink, record }, publisher: {}, emitHints: false });
+	expect(record).toHaveBeenCalledExactlyOnceWith({ kind: "tool_result", tool: definition.name, ok: true, text, details });
+});
