@@ -9,3 +9,4 @@
 - [`@spellkave/docs-theme`](docs-theme/index.md)
 - [`@spellkave/docs-theme/build`](docs-theme/build.md)
 - [`@spellkave/docs-theme/sites`](docs-theme/sites.md)
+- [`@spellkave/docs-theme/index-page`](docs-theme/index-page.md)

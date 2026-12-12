@@ -96,7 +96,7 @@ flowchart BT
 | `@spellkave/author-tools` | `.`, `./docs`, `./docs/*`, `./browser`, `./node`, `./node/authoring` |
 | `@spellkave/cli` | `./pages`, `.` |
 | `@spellkave/cli-plugin` | `.` |
-| `@spellkave/docs-theme` | `.`, `./build`, `./sites` |
+| `@spellkave/docs-theme` | `.`, `./build`, `./sites`, `./index-page` |
 | `@spellkave/host` | `.`, `./node`, `./node/observability`, `./player-tools`, `./authoring`, `./public-docs`, `./brain`, `./pi-tools`, `./pi-tools/player`, `./pi-tools/dm`, `./pi-tools/tester` |
 | `@spellkave/live-test-kit` | `.`, `./environment-ownership-fixture`, `./seal-break-evidence`, `./seal-break-fixture`, `./lanes`, `./live`, `./sql-snapshot` |
 | `@spellkave/play-tools` | `.` |

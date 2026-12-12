@@ -6,6 +6,9 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Add `@spellkave/docs-theme/index-page` for static public and protected
+  documentation indexes with audience filtering and a public output privacy check.
+
 - Add the opt-in `@spellkave/cli/pages` plugin: `sk pages list`, `search`,
   `read` and `status` read current repository docs over HTTPS or from built
   checkouts. Raw reads verify SHA-256; search is bounded. Private remote sites
