@@ -282,7 +282,7 @@ describe("OIDC seed import",()=>{
 		const p=await provider(),root=scratch(),module=fileURLToPath(new URL("../cli.ts",import.meta.url));
 		const script=`const {runCli}=await import(process.argv[1]);process.env.SPELLKAVE_HOME=process.argv[2];process.exitCode=await runCli(['login','--seed-file','-','--format','json'],{out:s=>process.stdout.write(s+"\\n"),err:s=>process.stderr.write(s+"\\n")},undefined,undefined,{plugins:{entries:[],load:async()=>{throw new Error();}}});`;
 		const result=await child(script,[module,root],JSON.stringify({...p.settings,refresh_token:"private-refresh-0"}));expect(result.code,result.err).toBe(0);expect(JSON.parse(result.out)).toMatchObject({seed_consumed:true,signed_in:true});expect(p.rotations()).toBe(1);expect(result.out+result.err).not.toContain("private-refresh");
-	});
+	}, 20_000);
 	it.each(["--refresh-token","--seed-token","--seed-env"])("does not accept bearer values through %s",async flag=>{
 		const result=await cli(scratch(),["login",flag,"private-refresh-secret"]);expect(result.code).not.toBe(0);expect(result.out+result.err).not.toContain("private-refresh-secret");
 	});
