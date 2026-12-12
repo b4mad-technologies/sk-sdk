@@ -10,7 +10,7 @@ import { githubSlug, localLink, markdownPages, serverDocsPrefix } from "../scrip
 
 import { pinnedMarkdown, unpublishedMarkdown, assertPublishedPage } from "../scripts/lib/docs-site-inventory.mjs";
 import { publicationBanners } from "../scripts/lib/docs-publication.mjs";
-import { buildInfo, readGit, createCorpus, writeCorpus, docsConfig } from "@spellkave/docs-theme/build";
+import { buildInfo, readGit, createCorpus, docsConfig } from "@spellkave/docs-theme/build";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 // The served corpus imports workspace packages as TypeScript; the config
@@ -161,7 +161,7 @@ const config = withMermaid({
   // Server pages link files beside them, such as example manifests; the dev
   // server serves them from the source tree, a build needs a copy.
   buildEnd({ outDir }) {
-    writeCorpus({ root, outDir, corpus });
+    shared.buildEnd({ outDir });
     const source = join(root, serverDocsPrefix);
     if (!existsSync(source)) return;
     cpSync(source, join(outDir, serverDocsPrefix), {

@@ -9,6 +9,14 @@ are recorded by `check-compat` (see
 - Add `@spellkave/docs-theme/index-page` for static public and protected
   documentation indexes with audience filtering and a public output privacy check.
 
+- `@spellkave/docs-theme` writes plain Markdown Status to `/raw/status.md` and
+  adds `/status` to `corpus.json`, so checkout and remote page readers can read
+  it. The generated entry has kind `status`, group `Status`, audience `developer`
+  and `agent`, and quality `unverified`. Existing JSON fields and exit codes
+  are unchanged. Page reads accept `sdk:status` for corpus route `/status`
+  across CLI, MCP and Pi through the shared pages operation. Root `status.md` is reserved; the documented VitePress frame
+  is replaced cleanly in the corpus and other content there fails the build.
+
 - Add the opt-in `@spellkave/cli/pages` plugin: `sk pages list`, `search`,
   `read` and `status` read current repository docs over HTTPS or from built
   checkouts. Raw reads verify SHA-256; search is bounded. Private remote sites

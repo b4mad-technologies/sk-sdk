@@ -15,6 +15,7 @@ Entry point: `packages/spellkave-docs-theme/src/build.d.ts`
 - [`CorpusPage`](#export-corpuspage)
 - [`DocsConfig`](#export-docsconfig)
 - [`DocsOptions`](#export-docsoptions)
+- [`ExtraPage`](#export-extrapage)
 - [`GitReader`](#export-gitreader)
 - [`PageCounts`](#export-pagecounts)
 - [`PageMetadata`](#export-pagemetadata)
@@ -27,6 +28,7 @@ Entry point: `packages/spellkave-docs-theme/src/build.d.ts`
 - [`pageCounts`](#export-pagecounts-2)
 - [`readGit`](#export-readgit)
 - [`renderStatus`](#export-renderstatus)
+- [`renderStatusMarkdown`](#export-renderstatusmarkdown)
 - [`trackedPages`](#export-trackedpages)
 - [`transformHtml`](#export-transformhtml)
 - [`writeCorpus`](#export-writecorpus)
@@ -90,6 +92,7 @@ interface CorpusOptions {
   repository: string;
   build?: BuildInfo;
   additional?: string[];
+  extraPages?: ExtraPage[];
   metadata?: Record<string, Partial<PageMetadata>>;
   route?: (source: string) => string;
 }
@@ -119,6 +122,8 @@ interface CorpusPage extends Omit<PageMetadata, "quality"> {
 
 ```ts
 interface DocsConfig {
+  corpus: Corpus;
+  buildEnd(context: { outDir: string }): void;
   title: string;
   transformHtml: typeof transformHtml;
   transformPageData(page: { relativePath: string; filePath?: string; frontmatter: Record<string, unknown> }): void;
@@ -150,6 +155,23 @@ interface DocsOptions {
   status?: Omit<StatusOptions, "build" | "isPublic">;
   sites?: import("./sites.js").DocsSite[];
   sidebar?: DefaultTheme.Sidebar;
+}
+```
+
+<a id="export-extrapage"></a>
+
+### `ExtraPage`
+
+[Source](../../../packages/spellkave-docs-theme/src/build.d.ts)
+
+A generated Markdown source supplied as bytes instead of a repository file.
+
+```ts
+interface ExtraPage {
+  source: string;
+  content: string | Uint8Array;
+  path?: string;
+  metadata?: Partial<PageMetadata>;
 }
 ```
 
@@ -299,6 +321,18 @@ function readGit(root: string, args: string[]): string;
 function renderStatus(options: StatusOptions): string;
 ```
 
+<a id="export-renderstatusmarkdown"></a>
+
+### `renderStatusMarkdown`
+
+[Source](../../../packages/spellkave-docs-theme/src/build.d.ts)
+
+Render the same Status facts as the HTML view using plain Markdown.
+
+```ts
+function renderStatusMarkdown(options: StatusOptions): string;
+```
+
 <a id="export-trackedpages"></a>
 
 ### `trackedPages`
@@ -326,5 +360,5 @@ function transformHtml(html: string, id: string, context: { page: string; conten
 [Source](../../../packages/spellkave-docs-theme/src/build.d.ts)
 
 ```ts
-function writeCorpus(options: { root: string; outDir: string; corpus: Corpus }): void;
+function writeCorpus(options: { root: string; outDir: string; corpus: Corpus; extraPages?: ExtraPage[] }): void;
 ```

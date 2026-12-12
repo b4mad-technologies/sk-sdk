@@ -24,7 +24,7 @@ Status and corpus share the same revision and UTC timestamp:
 
 ```js
 import {
-  buildInfo, createCorpus, docsConfig, writeCorpus,
+  buildInfo, createCorpus, docsConfig,
 } from '@spellkave/docs-theme/build';
 
 const root = process.cwd();
@@ -47,11 +47,24 @@ export default {
     nav: [{ text: 'Home', link: '/' }, ...shared.themeConfig.nav],
     search: { provider: 'local' },
   },
-  buildEnd({ outDir }) { writeCorpus({ root, outDir, corpus }); },
 };
 ```
 
-Create `status.md` with `# Documentation status` and `<DocsStatus />` below it.
+`status.md` is reserved for the generated Status page. For VitePress routing,
+keep this exact component frame (an optional `title: Documentation status`
+front matter block and CRLF line endings are also accepted):
+
+```md
+# Documentation status
+
+<DocsStatus />
+```
+
+The SDK's tracked `status.md` is this frame. It is omitted from file inventory
+and replaced by generated plain Markdown in the corpus, never copied to raw
+output. Any other repository content at root `status.md`, even untracked, fails
+the build with a reserved-source error. Nested paths such as `docs/status.md`
+remain ordinary pages.
 The theme registers that component. When extending the theme's enhanceApp, call
 its existing hook too. Compose `transformHtml` and buildEnd with existing hooks;
 the shared HTML transform retains server-rendered chrome on VitePress 1.x 404s.
@@ -74,7 +87,7 @@ It returns `revision`, `dateTime` (ISO UTC) and `dateLabel`. Revision resolution
 in Node during the build. An unavailable revision is empty; corpus generation
 requires a valid 40-hex revision and fails rather than inventing one.
 
-`createCorpus` inventories every git-tracked Markdown file without exclusions,
+`createCorpus` inventories every git-tracked Markdown file except the reserved Status frame,
 plus `additional` paths relative to `root`. Raw bytes come from the prepared
 working tree, including front matter. `writeCorpus` writes `/corpus.json` and
 `/raw/<source>` alongside the HTML. The corpus contains `site`, `repository`,
@@ -82,6 +95,23 @@ working tree, including front matter. `writeCorpus` writes `/corpus.json` and
 `title`, `summary`, `kind`, `audience`, `quality`, `tags`, `generated`, `updated`
 and the raw bytes' `sha256`. Supply `route(source)` for site-specific rewrites.
 Keep the working tree unchanged between inventory and writing artifacts.
+
+For pages with no repository file, pass `extraPages` to both `createCorpus` and
+`writeCorpus`: each entry has `source`, `content` (a string or UTF-8 bytes), optional
+`path` and `metadata`. Duplicate sources, including collisions with tracked or
+pinned files, fail. The digest covers the exact supplied bytes; writing verifies
+it again. This input does not expand which repository files are published.
+
+`docsConfig` adds Status automatically to `status.corpus` (or creates a corpus
+when none is supplied), returns the completed inventory as `shared.corpus`, and
+writes it through `shared.buildEnd({ outDir })`. Preserve or compose that hook.
+Both HTML and `/raw/status.md` use the completed inventory, including Status
+itself in page counts. The Status entry has path `/status`, source `status.md`,
+kind `status`, group "Status", generated `true`, audience `["developer", "agent"]`
+and quality `unverified`: it is a build snapshot for maintainers and agents,
+not a claim that its supplied evidence passed. Missing update dates stay `null`.
+The corpus JSON fields and CLI exit codes are unchanged; agents now see a
+Status entry with this metadata in list/search/read results.
 
 Core metadata is a nonempty `title`, `summary`, `kind`, `group`, nonempty
 `audience` array and `tags` array. The repository may derive grouping and quality

@@ -50,7 +50,7 @@ test("the release set packs a release-stamped source theme tarball without TS em
   assert.ok(renderIndexPage({ sites: [], variant: "public", build: { revision: "", dateTime: "2026-12-12T00:00:00Z", dateLabel: "2026-12-12 UTC" } })["index.html"].includes("Spellkave documentation"));
   const { docsConfig } = await import(pathToFileURL(join(unpacked, "package/build.mjs")));
   const config = docsConfig({
-    root: output, site: "sdk", name: "SDK", isPublic: true, repository: "https://example.com", build: {},
+    root: output, site: "sdk", name: "SDK", isPublic: true, repository: "https://example.com", build: { revision: "a".repeat(40), dateTime: "2026-12-12T00:00:00.000Z" },
     sidebar: [{ text: 'A "title" <with> & symbols', link: "/guide" }],
   });
   assert.equal(config.themeConfig.sidebar[0].text,
