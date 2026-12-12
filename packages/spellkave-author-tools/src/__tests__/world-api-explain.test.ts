@@ -24,6 +24,34 @@ const call = async (tool: typeof explain | typeof query, params: Record<string, 
 	((await tool.execute("t", params as never)) as { details: Record<string, any> }).details;
 
 describe("spellkave_explain table, view and reducer", () => {
+	it.each([
+		["table", "world_identity_policy"],
+		["view", "hosted_service_identity"],
+		["view", "identity_role_rule"],
+		["view", "identity_role_connection"],
+		["reducer", "r_enable_hosted_identity"],
+		["reducer", "r_admit_hosted_service_identity"],
+		["reducer", "r_remove_hosted_service_identity"],
+		["reducer", "r_set_identity_role_rule"],
+		["reducer", "r_remove_identity_role_rule"],
+		["reducer", "r_clear_identity_role_connections"],
+		["reducer", "r_clear_identity_role_connections_for"],
+	] as const)("discovers hosted identity %s %s with its authority or visibility", async (kind, id) => {
+		const listing = await call(explain, { kind, prefix: id });
+		expect(listing.entries.map((entry: { id: string }) => entry.id)).toContain(id);
+		const answer = await call(explain, { kind, id, full: true });
+		expect(answer).toMatchObject({ ok: true, kind, id });
+		expect(answer.summary).toBeTruthy();
+		if (kind === "view") {
+			expect(answer.columns.length).toBeGreaterThan(0);
+			expect(answer.visibility).toMatch(/operator/i);
+			expect(answer.visibility).toMatch(/(other callers receive none|No other caller)/i);
+		} else if (kind === "reducer") {
+			expect(answer.authority).toMatch(/Only the operator/);
+			expect(answer.errors).toContain("IDENTITY-ERROR-001");
+		} else expect(answer.columns).toContain("hosted: Bool");
+	});
+
 	it("answers a table with its description and columns", async () => {
 		const answer = await call(explain, { kind: "table", id: "entity" });
 		expect(answer).toEqual({

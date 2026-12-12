@@ -18,6 +18,17 @@ test("the public release set includes docs-theme and both programs in tarball or
 	assert.deepEqual(sdkNpmPublishTarballs("0.0.0-ci"), sdkNpmPublishPackages.map((name) => `spellkave-${name}-0.0.0-ci.tgz`));
 });
 
+test("release tooling can parse the ordered publish inventory as text", () => {
+	const source = readFileSync(new URL("../lib/sdk-npm-packages.mjs", import.meta.url), "utf8");
+	const match = source.match(/export const sdkNpmPublishPackages\s*=\s*(\[[\s\S]*?\]);/);
+	assert.ok(match, "publish inventory is a literal array");
+	const packages = JSON.parse(match[1].replace(/,\s*\]/g, "]"));
+	assert.deepEqual(packages, sdkNpmPublishPackages);
+	assert.ok(packages.length > 0);
+	for (const name of packages) assert.match(name, /^[a-z][a-z0-9-]*$/);
+	assert.equal(new Set(packages).size, packages.length);
+});
+
 test("publish dry-run rejects missing artifacts and mislabeled embedded versions before npm runs", (t) => {
 	const directory = mkdtempSync(join(tmpdir(), "sk-sdk-release-test-"));
 	t.after(() => rmSync(directory, { recursive: true, force: true }));

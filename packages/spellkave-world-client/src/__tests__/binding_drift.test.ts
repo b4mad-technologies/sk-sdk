@@ -209,11 +209,62 @@ describe("Procedures section", () => {
 			reducers: ["ok_reducer", "probe_reducer"],
 		});
 	});
+});
 
-	it("still rejects a section the reader does not know", () => {
-		expect(() => parseServerSurface({ sections: [...required, { NotASection: [] }] }, url)).toThrow(
-			SchemaInventoryError,
-		);
+describe("forward-compatible inventory sections", () => {
+	const url = "http://example/schema";
+	const fixture = JSON.parse(readFileSync(
+		new URL("./fixtures/environment-schema-3.3.0.json", import.meta.url), "utf8",
+	));
+
+	it("reads Environment declarations without adding them to the drift surface", () => {
+		const skipped = vi.fn();
+		expect(parseServerSurface(fixture, url, skipped)).toEqual({ tables: ["config"], reducers: ["r_move"] });
+		expect(skipped).not.toHaveBeenCalled();
+	});
+
+	it("does not inspect Environment declaration details used by newer servers", () => {
+		expect(parseServerSurface({
+			sections: [...STUB_SCHEMA.sections, { Environment: [{ future_type: true }] }],
+		}, url)).toEqual(parseServerSurface(STUB_SCHEMA, url));
+	});
+
+	it.each([null, {}, "future", [], [{ nested: true }]])("skips unknown payloads: %j", (payload) => {
+		const skipped = vi.fn();
+		expect(parseServerSurface({ sections: [...fixture.sections, { FutureSection: payload }] }, url, skipped))
+			.toEqual(parseServerSurface(fixture, url));
+		expect(skipped).toHaveBeenCalledExactlyOnceWith("FutureSection");
+	});
+
+	it.each([null, [], "FutureSection", {}, { FutureSection: [], AnotherSection: [] }])(
+		"refuses malformed section wrappers: %j", (section) => {
+			expect(() => parseServerSurface({ sections: [...fixture.sections, section] }, url))
+				.toThrow("malformed section");
+		},
+	);
+
+	it.each(["Environment", "FutureSection"])("refuses duplicate %s sections", (kind) => {
+		expect(() => parseServerSurface({
+			sections: [...STUB_SCHEMA.sections, { [kind]: [] }, { [kind]: [] }],
+		}, url)).toThrow(`duplicate ${kind} section`);
+	});
+
+	it.each(["Environment", "Tables", "Reducers", "Views", "Procedures"])("still requires %s arrays", (kind) => {
+		expect(() => parseServerSurface({
+			sections: [...STUB_SCHEMA.sections.filter((s) => !(kind in s)), { [kind]: {} }],
+		}, url)).toThrow(`${kind} is not an array`);
+	});
+
+	it("reports skipped sections through the fetch helper without changing its surface", async () => {
+		const skipped = vi.fn();
+		vi.stubGlobal("fetch", stubFetch({ sections: [...fixture.sections, { FutureSection: null }] }));
+		try {
+			await expect(fetchServerSurface("http://example", "world", skipped))
+				.resolves.toEqual(parseServerSurface(fixture, url));
+			expect(skipped).toHaveBeenCalledExactlyOnceWith("FutureSection");
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 });
 

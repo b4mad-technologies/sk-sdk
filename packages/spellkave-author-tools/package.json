@@ -1,6 +1,6 @@
 {
 	"name": "@spellkave/author-tools",
-	"version": "0.3.1",
+	"version": "0.4.0",
 	"private": true,
 	"description": "Browser-safe canonical execution bodies and orchestration for Spellkave AUTHOR tool contracts.",
 	"type": "module",
@@ -43,7 +43,7 @@
 	},
 	"dependencies": {
 		"@spellkave/agent-observability": "workspace:*",
-		"@spellkave/bindings": "3.1.2",
+		"@spellkave/bindings": "3.3.0",
 		"@spellkave/tool-contracts": "workspace:*",
 		"@spellkave/world-manifest": "workspace:*",
 		"@spellkave/world-map": "workspace:*",

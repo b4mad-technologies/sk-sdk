@@ -4,7 +4,7 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.4.0 — 2026-12-12
 
 - Add `@spellkave/docs-theme/index-page` for static public and protected
   documentation indexes with audience filtering and a public output privacy check.
@@ -29,9 +29,11 @@ are recorded by `check-compat` (see
   Plugin `OutputSink` adds optional `rawHuman(text)` for verbatim text output.
   `sk docs` help distinguishes the installed corpus from current repository pages.
 
-- @spellkave/docs-theme is published with the SDK release.
+- Include `@spellkave/docs-theme` in its first shared SDK npm release, bringing
+  the release set to 15 packages. Every SDK tarball includes LICENSE and NOTICE.
 
-- Retype the nine worked manifest example pages as `recipe` and refuse `example`
+- **Breaking:** `AuthoringDocKind` loses `example`. Retype the nine worked
+  manifest example pages as `recipe` and refuse `example`
   as a page kind. Kind values exposed by docs metadata, search and the site corpus
   follow the recipe classification; `example` and `examples` searches still find
   the walkthroughs through their tags. Existing ids and quality evidence stay intact.
@@ -46,7 +48,8 @@ are recorded by `check-compat` (see
   text, including quotes, angle brackets and ampersands.
 
 - Add `@spellkave/docs-theme` with shared VitePress chrome, build-time revision
-  and UTC date, a Status frame, and public `/corpus.json` and `/raw/` artifacts.
+  and UTC date, a Status frame, a separate top bar for site links, and public
+  `/corpus.json` and `/raw/` artifacts.
   The corpus describes all tracked Markdown and pinned-package pages; undeclared
   metadata is labeled at build time.
   The SDK publishes tracked and pinned-package pages only, groups repository
@@ -56,13 +59,20 @@ are recorded by `check-compat` (see
 
 - Docs serve all front-mattered client guides, references, changelog and topics
   from the pinned bindings package, with searchable path ids and resolved page links.
+  `sk docs <id> --meta` exposes quality, evidence, updated date and package
+  provenance when available across CLI, MCP and Pi.
 
 - Search all eligible docs for the caller's audience across CLI, MCP and Pi,
   including unverified pages. Verified pages win score ties; other hits carry
-  their quality word. The default index lists verified pages and counts the rest
-  by directory and quality; existing `doc_paths` lists group members. Planned
+  their quality word. **Narrowing:** default index `ids` now contains only
+  verified page IDs. The index counts the rest by directory and quality;
+  existing `doc_paths` lists group members. Planned
   and historical pages remain direct-fetch only. Unverified coverage uses a
   shrink-only count ratchet.
+
+- First-world and first-place instructions grant walking with `actor_capabilities`
+  rows without binding a login, leave player identity binding to player creation,
+  use live scene node IDs, and explain readiness checks before retrying publish.
 
 - Shared operation HTTP failures now identify the method, host and port, and
   available transport codes (or timeout), omitting credentials, paths and queries.
@@ -85,6 +95,12 @@ are recorded by `check-compat` (see
   Private file/stdin input, settings conflict checks and locked rotation persist
   credentials without a browser. Successful import reports `seed_consumed: true`
   in JSON and explains consumption in text; the input seed is kept unchanged.
+
+- Server packages are pinned to 3.3.0. Consumers that pin
+  `@spellkave/validate-wasm` must update that pin to 3.3.0 too.
+
+- Reading worlds that run server 3.3.0 no longer fails on the new Environment
+  schema section.
 
 ## 0.3.1 — 2026-12-12
 
