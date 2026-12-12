@@ -305,10 +305,10 @@ function workingProfile(root: string, p: { settings: OidcSettings; token: () => 
 }
 describe("login seed security review",()=>{
 	it.each(["seed","browser"])("recovers a working rotation before a failing %s login can overwrite it",async mode=>{
-		let foreign=false;const p=await provider({invalidGrant:mode==="seed",audience:()=>foreign?"foreign":"https://world.example"}),root=scratch(),{path,record}=workingProfile(root,p),seed=seedFile(root,p.settings);
+		let foreign=false;const p=await provider({audience:()=>foreign?"foreign":"https://world.example"}),root=scratch(),{path,record}=workingProfile(root,p),seed=seedFile(root,p.settings);
 		persistOidcResponse(path,p.settings,{access_token:p.token(),refresh_token:"private-recovered-rotation"},record);foreign=true;
 		const result=await cli(root,["login",...(mode==="seed"?["--seed-file",seed.path]:["--no-browser"])]);
-		expect(result.code).toBe(1);expect(readOidcCredential(path).refresh_token).toBe("private-recovered-rotation");expect(existsSync(oidcPendingFile(path))).toBe(false);
+		expect(result.code).toBe(1);expect(p.rotations()).toBe(mode==="seed"?1:0);expect(readOidcCredential(path).refresh_token).toBe("private-recovered-rotation");expect(existsSync(oidcPendingFile(path))).toBe(false);
 	});
 	it.each(["invalid","unmatched"])("refuses to overwrite an unrecovered %s journal",async kind=>{
 		const p=await provider(),root=scratch(),{path,record}=workingProfile(root,p),seed=seedFile(root,p.settings);
@@ -324,11 +324,12 @@ describe("login seed security review",()=>{
 		const p=await provider({hangRefresh:true,onRefresh:()=>deadline.abort(new DOMException("Token deadline expired","TimeoutError"))}),root=scratch(),seed=seedFile(root,p.settings);
 		const result=await cli(root,["login","--seed-file",seed.path]);expect(result.code).toBe(1);expect(result.out+result.err).toContain("seed may be spent");expect(p.forms).toHaveLength(1);
 	});
-	it.each([false,true])("recovers a seed rotation journaled before cancellation through the normal resolver (force=%s)",async force=>{
-		let sub="person";const controller=new AbortController(),p=await provider({subject:()=>sub}),root=scratch(),{path}=workingProfile(root,p),seed=seedFile(root,p.settings);sub=force?"other-person":"person";
+	it.each([{force:false,fresh:false},{force:true,fresh:false},{force:false,fresh:true}])("recovers a seed rotation journaled before cancellation through the normal resolver (%j)",async({force,fresh})=>{
+		let sub="person";const controller=new AbortController(),p=await provider({subject:()=>sub}),root=scratch(),path=fresh?join(root,"state/personas/default/oidc.json"):workingProfile(root,p).path,seed=seedFile(root,p.settings);sub=force?"other-person":"person";
 		const guard=vi.spyOn(AbortSignal.prototype,"throwIfAborted").mockImplementation(()=>{if(existsSync(oidcPendingFile(path))){controller.abort();throw new DOMException("Cancelled","AbortError");}});
 		const result=await cli(root,["login","--seed-file",seed.path,...(force?["--force"]:[])],controller.signal);expect(result.code).toBe(1);expect(result.out+result.err).toContain("seed may be spent");expect(readOidcCredential(oidcPendingFile(path)).refresh_token).toBe("private-refresh-1");guard.mockRestore();
-		expect(await resolveCredentialAsync({kind:"file",path})).toBe(readOidcCredential(path).access_token);expect(readOidcCredential(path).refresh_token).toBe("private-refresh-1");expect(p.rotations()).toBe(1);expect(existsSync(oidcPendingFile(path))).toBe(false);
+		const profile=loadProfileFromDisk(join(root,"config/profiles/default.toml"));expect(profile.identity.credential).toEqual({kind:"file",path});
+		expect(await resolveCredentialAsync(profile.identity.credential!)).toBe(readOidcCredential(path).access_token);expect(readOidcCredential(path).refresh_token).toBe("private-refresh-1");expect(p.rotations()).toBe(1);expect(existsSync(oidcPendingFile(path))).toBe(false);
 	});
 	it("refuses an identity swap unless forced, then reports the replaced identity in JSON and text",async()=>{
 		let sub="person";const p=await provider({subject:()=>sub}),root=scratch(),{path,record}=workingProfile(root,p),seed=seedFile(root,p.settings);

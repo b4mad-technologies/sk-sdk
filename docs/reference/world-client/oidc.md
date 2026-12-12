@@ -22,6 +22,7 @@ Entry point: `packages/spellkave-world-client/src/core/oidc.ts`
 - [`oidcUrl`](#export-oidcurl)
 - [`persistOidcResponse`](#export-persistoidcresponse)
 - [`readOidcCredential`](#export-readoidccredential)
+- [`recoverOidcPending`](#export-recoveroidcpending)
 - [`refreshOidcCredential`](#export-refreshoidccredential)
 - [`requestOidcRefresh`](#export-requestoidcrefresh)
 - [`validateOidcResponse`](#export-validateoidcresponse)
@@ -77,6 +78,8 @@ interface OidcCredential extends OidcSettings {
     pending_response?: Record<string, unknown>;
     /** Refresh credential replaced by this journal; private rotation recovery anchor. */
     previous_refresh_token?: string;
+    /** Explicit operator consent for an identity change while recovering this grant. */
+    identity_change_authorized?: true;
 }
 ```
 
@@ -216,7 +219,7 @@ function oidcUrl(value: string): string;
 Under the profile lock, journal a successful response before inspecting claims or replacing credentials.
 
 ```ts
-function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential): OidcCredential;
+function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential, allowIdentityChange?: boolean): OidcCredential;
 ```
 
 <a id="export-readoidccredential"></a>
@@ -229,6 +232,18 @@ Read a managed private record, reporting no file contents on failure.
 
 ```ts
 function readOidcCredential(path: string): OidcCredential;
+```
+
+<a id="export-recoveroidcpending"></a>
+
+### `recoverOidcPending`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Under the profile lock, recover a matching journal; login refuses unmatched or invalid pending grants.
+
+```ts
+function recoverOidcPending(path: string, refuseStale?: boolean): OidcCredential | undefined;
 ```
 
 <a id="export-refreshoidccredential"></a>
@@ -252,7 +267,7 @@ function refreshOidcCredential(path: string, signal?: AbortSignal): Promise<void
 Request one refresh grant; caller must immediately journal the private response before validation.
 
 ```ts
-function requestOidcRefresh(settings: OidcSettings, refreshToken: string, signal?: AbortSignal): Promise<Record<string, unknown>>;
+function requestOidcRefresh(settings: OidcSettings, refreshToken: string, signal?: AbortSignal, onRequest?: () => void): Promise<Record<string, unknown>>;
 ```
 
 <a id="export-validateoidcresponse"></a>

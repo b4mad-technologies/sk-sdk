@@ -15,7 +15,8 @@ function deadPid() { return spawnSync(process.execPath, ["-e", ""], { stdio: "ig
 async function provider(options: { invalidAudience?: boolean; invalidGrant?: boolean; hangGrant?: boolean; loopback?: boolean } = {}) {
 	let issuer = "", grants = 0, onGrant!: () => void;
 	const received = new Promise<void>(resolve => { onGrant = resolve; });
-	const token = (aud = "https://world.example") => `e30.${Buffer.from(JSON.stringify({ iss: issuer, sub: "person", aud, exp: Math.floor(Date.now()/1000) + 600 })).toString("base64url")}.signature`;
+	const expiry = Math.floor(Date.now()/1000) + 600;
+	const token = (aud = "https://world.example") => `e30.${Buffer.from(JSON.stringify({ iss: issuer, sub: "person", aud, exp: expiry })).toString("base64url")}.signature`;
 	const server = createServer(async (req, res) => {
 		res.setHeader("content-type", "application/json");
 		if (req.url!.startsWith("/.well-known/")) return void res.end(JSON.stringify({ issuer, token_endpoint: `${issuer}/token`, authorization_endpoint: `${issuer}/authorize`, ...(!options.loopback ? { device_authorization_endpoint: `${issuer}/device` } : {}) }));

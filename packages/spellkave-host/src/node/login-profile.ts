@@ -76,7 +76,13 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 					const install = (data: Record<string, unknown>, current: PersonaProfile | undefined) => {
 						recoverOidcPending(paths.credential, true);
 						const previous = existsSync(paths.credential) ? readOidcCredential(paths.credential) : undefined;
+						const profile: PersonaProfile = { connection: current?.connection ?? { url: "", db: "" }, identity: { ...current?.identity, credential: { kind: "file", path: paths.credential } }, defaults: current?.defaults ?? {}, login: { issuer, client_id, audience: resource } };
 						const pending = persistOidcResponse(paths.credential, { issuer, client_id, resource }, data, previous, params.force);
+						// Fresh profiles must be resolvable if cancellation leaves only a private journal.
+						if (!current) {
+							try { writeProfile(paths.profile, profile); }
+							catch { throw new OperationError("filesystem", "Private response retained, but initial profile writing failed. Repair the profile destination before retrying; the grant may be spent."); }
+						}
 						signal.throwIfAborted();
 						let validated;
 						try {
@@ -95,7 +101,6 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 							if (error instanceof OperationError) throw error;
 							throw new OperationError("configuration", "OIDC login response validation failed; previous login kept. Retry sk login." + (seed ? " The seed grant was consumed; obtain a new grant before retrying." : ""));
 						}
-						const profile: PersonaProfile = { connection: current?.connection ?? { url: "", db: "" }, identity: { ...current?.identity, credential: { kind: "file", path: paths.credential } }, defaults: current?.defaults ?? {}, login: { issuer, client_id, audience: resource } };
 						try { writeProfile(paths.profile, profile); }
 						catch { throw new OperationError("filesystem", "Tokens saved privately, but profile writing failed. Retry sk login to finish configuration." + (seed ? " The seed grant was consumed; obtain a new grant before retrying." : "")); }
 						return validated;

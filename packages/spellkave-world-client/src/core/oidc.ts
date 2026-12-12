@@ -124,7 +124,7 @@ export function validateOidcResponse(path: string, pending: OidcCredential, prev
 		writeOidcCredential(path, validated);
 		discardOidcPending(path);
 		return validated;
-	} catch { throw new Error("OIDC response validation failed; newest refresh token retained privately. Run sk login to recover."); }
+	} catch { throw new Error("OIDC response validation failed; newest refresh token retained privately. Resolve the pending grant or use another --profile."); }
 }
 /** Under the profile lock, recover a matching journal; login refuses unmatched or invalid pending grants. */
 export function recoverOidcPending(path: string, refuseStale = false): OidcCredential | undefined {

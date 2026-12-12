@@ -254,7 +254,8 @@ credential keeps its actual signed-in state and expiry.
 
 A later resolver can finish a valid response interrupted after persistence
 without consuming another refresh token. A deterministically failing pending
-refresh grant requires `sk login` again when recovery is needed. Recovery checks
+refresh grant blocks re-login on that profile too. Use another profile, or
+explicitly log out (deleting its stored tokens) before signing in again. Recovery checks
 that the journal belongs to the current credential; stale journals from another
 login or rotation are discarded so normal refresh can proceed. A network failure before
 the successful response is received can still require sign-in again.
