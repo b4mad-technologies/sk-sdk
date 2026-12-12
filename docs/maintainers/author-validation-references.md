@@ -1,7 +1,7 @@
 # Author validation reference audit
 
 Audited against the pinned `@spellkave/validate-wasm` and `@spellkave/bindings`
-3.1.2 packages. The validator exposes a schema and validation entry points, but
+3.3.0 packages. The validator exposes a schema and validation entry points, but
 no complete machine-readable reference-kind catalog. The inventory below covers
 manifest-reference rules, including checks older than 3.1.0. Shape, duplicate,
 locality, ownership-takeover and document-only checks do not require borrowed
@@ -31,7 +31,15 @@ No borrowed kinds or diagnostic exceptions were added. The fixture's audited
 version advances to 3.1.2; its Wasm hash, code set and reference inventory stay
 the same.
 
-The 3.1.2 validator Wasm SHA-256 is
+The 3.1.2 → 3.3.0 re-audit compared the published bindings changelog,
+`manifest-diagnostic-codes.json` and both Node and browser validator binaries.
+The diagnostic catalog and both binaries are byte-identical across these
+versions: all 217 embedded MF-VAL codes and all reference checks are unchanged.
+Hosted identity admission and the reserved `identity-token/` binding prefix are
+server authority checks (`IDENTITY-ERROR-001`), not new offline reference checks.
+No borrowed kinds or diagnostic exceptions were added.
+
+The 3.3.0 validator Wasm SHA-256 is
 `214eccc81ae79280d9dddf07519288291a3d4c94f2609f72f7f4d1e9e183e665`.
 
 vocabulary: shared catalog references (local and live when served).
