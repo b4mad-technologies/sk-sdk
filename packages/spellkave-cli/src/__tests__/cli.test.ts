@@ -466,6 +466,21 @@ describe("sk docs shell ergonomics", () => {
 		expect(payload.details.doc.rel).toBe("onramp");
 	});
 
+	it.each([
+		"evidence/auth-56-installed-cli",
+		"evidence/auth-56-hosted-mcp",
+		"evidence/auth-56-hosted-mcp-transcript",
+	])("keeps maintainer record %s outside CLI docs", async (id) => {
+		const io = collect();
+		const code = await runCli(["--format", "jsonl", "docs", id], io.io);
+		expect(code).toBe(2);
+		const payload = JSON.parse(io.out[0] as string);
+		expect(payload.details).toMatchObject({ ok: false, error: "unknown_doc", doc: null });
+		expect(payload.details.ids).not.toContain(id);
+		expect(payload.details.ids.length).toBeLessThanOrEqual(5);
+		expect(JSON.stringify(payload)).toContain("Nearest:");
+	});
+
 	it("shows copyable next calls after the human index", async () => {
 		const io = collect({ stdoutIsTTY: true, stdoutColumns: 100 });
 		const code = await runCli(["docs"], io.io);

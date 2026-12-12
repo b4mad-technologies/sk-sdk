@@ -451,16 +451,15 @@ describe("spellkave_docs answers as its text states", () => {
 		expect(await s.call("spellkave_docs", { doc: "rule-bench", query: "anything" })).toMatchObject({ shape: "doc", doc: { rel: "rule-bench" } });
 	});
 
-	it("returns three hit lines by default and at most ten", async () => {
+	it("returns five hit lines by default and at most ten", async () => {
 		const s = setup();
 		const text = async (args: object) => {
 			const result = await s.content("spellkave_docs", args);
 			return result.content[0]?.type === "text" ? result.content[0].text : "";
 		};
 		const lines = (answer: string) => answer.split("\n").filter((line) => / \| .* \| /.test(line) && !line.startsWith("id |"));
-		const three = lines(await text({ query: "place graph" }));
-		expect(three.length).toBeLessThanOrEqual(3);
-		expect(three.length).toBeGreaterThan(0);
+		const five = lines(await text({ query: "place graph" }));
+		expect(five).toHaveLength(5);
 		expect(lines(await text({ query: "the a world place", limit: 50 })).length).toBe(10);
 	});
 

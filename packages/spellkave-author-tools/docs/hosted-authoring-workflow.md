@@ -86,13 +86,9 @@ operation.
 
 ## Scenario evidence
 
-The public-guidance cases cover public discovery, caller-owned context, planned stories and
-refusal/recovery through the native real-caller route. Retrieve
-`evidence/auth-56-hosted-mcp` for its named implementation and surface, independent
-assertions and complete journey cost; `evidence/auth-56-hosted-mcp-transcript`
-contains the complete sanitized guidance RPC frames. These scoped historical
-captures remain distinct from the current corpus that embeds them and do not
-certify a deployed service or external login.
+Historical public-guidance captures are maintainer records in the repository.
+They cover their named implementation and surface, independent assertions and
+journey cost; they do not certify a deployed service or external login.
 
 ## Delegated live definition edits
 

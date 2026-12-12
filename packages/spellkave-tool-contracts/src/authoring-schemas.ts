@@ -63,7 +63,7 @@ export const DOCS_PARAMS = Type.Object({
 	),
 	limit: Type.Optional(
 		Type.Number({
-			description: "With `query`: most hits returned, default 3, at most 10.",
+			description: "With `query`: most hits returned, default 5, at most 10.",
 		}),
 	),
 });

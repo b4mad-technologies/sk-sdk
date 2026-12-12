@@ -34,7 +34,7 @@ Open findings: none
 | `outline` | boolean | no |  | 107 |  | With `doc`: the outline (title, summary, sections) even for a short page; `section` and `full` win over it. |
 | `full` | boolean | no |  | 94 |  | With `doc`: the whole page with its worked example, or the whole `section`, whatever its size. |
 | `doc_paths` | array of string | no |  | 117 |  | Ids, folders ending '/', id prefixes ending '&#42;', or kinds, e.g. &#91;'patterns/'&#93;; narrows `query` or, alone, lists them. |
-| `limit` | number | no |  | 56 |  | With `query`: most hits returned, default 3, at most 10. |
+| `limit` | number | no |  | 56 |  | With `query`: most hits returned, default 5, at most 10. |
 
 ## spellkave_query
 

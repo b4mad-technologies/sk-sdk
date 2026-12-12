@@ -31,7 +31,7 @@ function fetchDoc(...args: Parameters<typeof fetchDocAnswer>) {
 
 describe("unverified corpus publication", () => {
 	it("omits unverified pages from every automatic discovery surface", () => {
-		const unverified = listAuthoringDocs().filter((doc) => doc.publication?.content_status === "unverified");
+		const unverified = listAuthoringDocs().filter((doc) => doc.publication?.content_status === "unverified" && doc.id !== "privileges");
 		expect(unverified.length).toBeGreaterThan(0);
 		for (const doc of unverified) {
 			expect(discoverDocs()).not.toContain(doc.id);
@@ -43,8 +43,6 @@ describe("unverified corpus publication", () => {
 	});
 	it.each([
 		["hosted-authoring-guidance", "planned"],
-		["evidence/auth-56-hosted-mcp", "historical"],
-		["evidence/auth-56-hosted-mcp-transcript", "historical"],
 	])("preserves %s publication facts without an unverified note", (id, status) => {
 		for (const options of [{ full: true }, { outline: true }]) {
 			const result = fetchDoc(id!, options);
@@ -122,11 +120,11 @@ describe("AUTH-56-01 portable docs provenance", () => {
 describe("discoverDocs — packaged corpus ids for the Author", () => {
 	const docs = discoverDocs();
 
-	it("finds guide ids and leaves reference pages out", () => {
+	it("finds guide and reference ids", () => {
 		expect(docs).toContain("first-place");
 		expect(docs).toContain("dm-oversight");
 		for (const id of ["dsl-grammar", "manifest-format", "tool-reference"]) {
-			expect(docs).not.toContain(id);
+			expect(docs).toContain(id);
 			// Reference stays one direct fetch away.
 			expect(fetchDoc(id, { outline: true })).toBeDefined();
 		}
@@ -178,7 +176,7 @@ describe("docIndex — bounded catalogue derived from discoverDocs", () => {
 	});
 
 	it("groups the index from general guidance to specific examples", () => {
-		const order = ["Start here", "Recipes", "Guides", "Patterns", "Troubleshooting", "Worked examples"];
+		const order = ["Start here", "Recipes", "Guides", "Patterns", "Troubleshooting", "Worked examples", "Reference"];
 		const topics = [...new Set(docIndex().map((entry) => entry.topic))];
 		expect(topics.every((topic) => order.includes(topic))).toBe(true);
 		expect(topics).toEqual(order.filter((topic) => topics.includes(topic)));
@@ -208,6 +206,19 @@ describe("docIndex — bounded catalogue derived from discoverDocs", () => {
 });
 
 describe("queryDocs — deterministic DOCS-ONLY retrieval (pull, not dump)", () => {
+	it("ignores stop words and matches words and page kinds", () => {
+		expect(queryDocs("the")).toEqual([]);
+		expect(queryDocs("how do I author a spell?")).toEqual(queryDocs("author spell"));
+		expect(queryDocs("tutorial", { limit: 1000 }).map((hit) => hit.rel)).toContain("first-world");
+		const substringOnly = listAuthoringDocs().filter((doc) => discoverDocs().includes(doc.id) &&
+			`${doc.id} ${doc.title} ${doc.tags.join(" ")} ${doc.summary} ${doc.body}`.toLowerCase().includes("door") &&
+			!/(^|[^a-z0-9])door([^a-z0-9]|$)/i.test(`${doc.id} ${doc.title} ${doc.tags.join(" ")} ${doc.summary} ${doc.body}`));
+		expect(substringOnly.length).toBeGreaterThan(0);
+		expect(queryDocs("door", { docPaths: substringOnly.map((doc) => doc.id) })).toEqual([]);
+		expect(queryDocs("spell")).toHaveLength(5);
+		expect(queryDocs("action_verb")).toEqual(queryDocs("action-verb"));
+	});
+
 	it("a known query surfaces the expected packaged doc among hits", () => {
 		const hits = queryDocs("dm oversight", { limit: 5 });
 		expect(hits[0]?.rel).toBe("dm-oversight");
@@ -225,7 +236,7 @@ describe("queryDocs — deterministic DOCS-ONLY retrieval (pull, not dump)", () 
 		const hits = queryDocs("oversight", { limit: 50 });
 		const first = hits[0];
 		expect(first && `${first.rel} ${first.title}`.toLowerCase()).toContain("oversight");
-		expect(queryDocs("manifest format").some((hit) => hit.rel === "manifest-format")).toBe(false);
+		expect(queryDocs("manifest format").some((hit) => hit.rel === "manifest-format")).toBe(true);
 	});
 
 	it("keeps the synthetic onramp id directly accessible while unverified", () => {
@@ -282,10 +293,19 @@ describe("queryDocs — deterministic DOCS-ONLY retrieval (pull, not dump)", () 
 		expect(queryDocs("place", { docPaths: ["dm-oversight", "first-place"], limit: 1 })).toHaveLength(1);
 	});
 
-	it("searches a reference page when doc_paths names it, though plain search leaves it out", () => {
-		expect(queryDocs("spell", { limit: 1000 }).map((hit) => hit.rel)).not.toContain("dsl-grammar");
-		expect(queryDocs("spell", { docPaths: ["dsl-grammar"], limit: 3 }).map((hit) => hit.rel)).toEqual(["dsl-grammar"]);
-		expect(queryDocs("verb", { docPaths: ["tool-reference"] }).map((hit) => hit.rel)).toEqual(["tool-reference"]);
+	it("searches references by id, title and tags only, including the reference kind selector", () => {
+		const ids = ["manifest-format", "dsl-grammar", "tool-reference", "privileges"];
+		for (const id of ids) {
+			expect(queryDocs(id, { docPaths: ["reference"] }).map((hit) => hit.rel)).toContain(id);
+		}
+		expect(queryDocs("grammar").map((hit) => hit.rel)).toContain("dsl-grammar");
+		expect(queryDocs("elevation", { docPaths: ["reference"] }).map((hit) => hit.rel)).toContain("privileges");
+		for (const doc of listAuthoringDocs().filter((doc) => ids.includes(doc.id))) {
+			const metadata = `${doc.id} ${doc.title} ${doc.tags.join(" ")}`.toLowerCase();
+			const bodyWord = doc.body.toLowerCase().match(/[a-z]{6,}/g)?.find((word) => !metadata.includes(word));
+			expect(bodyWord).toBeDefined();
+			expect(queryDocs(bodyWord!, { docPaths: [doc.id] })).toEqual([]);
+		}
 	});
 
 	it("matches doc_paths by exact id, or by folder when the path ends in '/'", () => {
@@ -322,7 +342,7 @@ describe("spellkave_docs — one dual-shape tool exposed from the one companion 
 			expect([...result.details.ids].sort()).toEqual([...discoverDocs()].sort());
 			// The text carries one line per page; the details carry only the ids.
 			const text = result.content[0]?.type === "text" ? result.content[0].text : "";
-			for (const id of result.details.ids) expect(text).toContain(`\n${id} | `);
+			for (const id of result.details.ids) expect(text).toContain(id);
 		}
 	});
 
@@ -368,7 +388,7 @@ describe("spellkave_docs — one dual-shape tool exposed from the one companion 
 		}
 	});
 
-	it("reports an unknown doc id as a failure, but answers with the index anyway", async () => {
+	it("reports an unknown doc id with at most five nearest ids", async () => {
 		const tool = createDocsTool();
 		const result = await tool.execute("id", { doc: "no-such-doc" });
 
@@ -379,8 +399,9 @@ describe("spellkave_docs — one dual-shape tool exposed from the one companion 
 		if (result.details.doc !== null) throw new Error("expected a miss");
 		expect(result.details.ok).toBe(false);
 		if (!("error" in result.details) || result.details.error !== "unknown_doc") throw new Error("expected unknown_doc");
-		expect([...result.details.ids].sort()).toEqual(discoverDocs());
-		expect(result.content[0]?.type === "text" && result.content[0].text).toMatch(/^Unknown doc "no-such-doc"\. \d+ docs\. .*\nid \| title/);
+		expect(result.details.ids).toHaveLength(5);
+		expect(result.details.index_form).toBe("ids");
+		expect(result.content[0]?.type === "text" && result.content[0].text).toMatch(/^Unknown doc "no-such-doc"\. Nearest: .*\nCall without doc or query/);
 	});
 
 	it("prefers doc over query when a caller sets both", async () => {

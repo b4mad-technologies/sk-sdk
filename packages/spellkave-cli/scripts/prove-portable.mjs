@@ -87,24 +87,11 @@ try {
 		assert.equal(entry.metadata.compatibility, "unknown");
 	}
 	assertions.push("pattern, focused guide, CLI-owned workflow and complete example share the installed corpus revision");
-	const historicalEvidence = doc(call(["docs", "evidence/auth-56-installed-cli", "--full"]));
-	assert.equal(historicalEvidence.metadata.content_status, "historical");
-	assert.equal(historicalEvidence.metadata.corpus_revision, release.corpus_revision);
-	assert.ok(historicalEvidence.body.includes('"encoding": "o200k_base"'));
-	assert.ok(historicalEvidence.body.includes("Historical partial capture"));
-	assertions.push("full sanitized historical evidence is packaged and explicitly scoped to its own candidate, not the current release");
 	const hostedWorkflow = doc(call(["docs", "hosted-authoring-workflow", "--full"]));
 	assert.equal(hostedWorkflow.metadata.content_status, "implemented");
 	assert.equal(hostedWorkflow.metadata.corpus_revision, release.corpus_revision);
 	assert.ok(hostedWorkflow.body.includes("spellkave_acting_context"));
-	const callerEvidence = doc(call(["docs", "evidence/auth-56-hosted-mcp", "--full"]));
-	assert.equal(callerEvidence.metadata.content_status, "historical");
-	assert.equal(callerEvidence.metadata.corpus_revision, release.corpus_revision);
-	assert.ok(callerEvidence.body.includes("AUTH-56-01"));
-	assert.ok(callerEvidence.body.includes("AUTH-56-02"));
-	assert.ok(callerEvidence.body.includes("evidence/auth-56-hosted-mcp-transcript"));
-	assert.ok(callerEvidence.body.includes('"schema_tokens"'));
-	assertions.push("current installed corpus retrieves supported caller-owned hosted workflow and scoped sanitized real-caller evidence by stable ID");
+	assertions.push("installed corpus retrieves the supported caller-owned hosted workflow");
 	const skill = call(["skill", "path"]).find((record) => record.kind === "skill_path");
 	assert.ok(realpathSync(skill.path).startsWith(`${realpathSync(join(install, "sk"))}/`));
 	const skillBody = readFileSync(skill.path, "utf8");

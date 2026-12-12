@@ -1490,7 +1490,7 @@ interface DocQueryHit {
 interface DocQueryOptions {
     /** Optional corpus-id filter (substring match). Narrows the packaged set. */
     docPaths?: string[];
-    /** Max number of doc slices to return. Default 3. */
+    /** Max number of doc slices to return. Default 5. */
     limit?: number;
     /** Host-fixed reader view; default `author`, the whole corpus. */
     audience?: DocsAudience;
@@ -5434,7 +5434,7 @@ function insertAfter(text: string, part: string, extra: string): string;
 
 [Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
 
-Overview and topic pages: what the index lists and search returns.
+Supported pages plus the privileges catalog metadata; its body keeps its warning.
 
 ```ts
 function isIndexedAuthoringDoc(doc: AuthoringDoc): boolean;

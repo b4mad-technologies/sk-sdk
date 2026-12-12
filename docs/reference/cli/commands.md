@@ -1835,7 +1835,7 @@ Flags:
   --doc-paths <string-list>
       Ids, folders ending '/', id prefixes ending '*', or kinds, e.g. ['patterns/']; narrows `query` or, alone, lists them.
   --limit <number>
-      With `query`: most hits returned, default 3, at most 10.
+      With `query`: most hits returned, default 5, at most 10.
 
 sk docs first-place
 open the start-here guide

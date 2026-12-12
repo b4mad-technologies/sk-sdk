@@ -96,7 +96,7 @@ Read the packaged Spellkave docs; no connection or world is needed. Without `que
 | `doc` | no | string |  | Exact doc id: the first column of an index or hit line. |
 | `doc_paths` | no | array<string> |  | Ids, folders ending '/', id prefixes ending '*', or kinds, e.g. ['patterns/']; narrows `query` or, alone, lists them. |
 | `full` | no | boolean |  | With `doc`: the whole page with its worked example, or the whole `section`, whatever its size. |
-| `limit` | no | number |  | With `query`: most hits returned, default 3, at most 10. |
+| `limit` | no | number |  | With `query`: most hits returned, default 5, at most 10. |
 | `outline` | no | boolean |  | With `doc`: the outline (title, summary, sections) even for a short page; `section` and `full` win over it. |
 | `query` | no | string |  | Search text, e.g. 'reaction window'; docs that contain more of its words rank higher. Ignored when `doc` is set. |
 | `section` | no | string |  | With `doc`: heading text or anchor of one section, e.g. 'Fact shape', 'Parent > Heading' for a repeated name, or 'Worked example'; with all its subheadings. Ignored without `doc`. |
@@ -153,10 +153,14 @@ Result:
     "definition-seed-statblock",
     "spatial-minimal-cell",
     "spell-identity-minimal",
-    "weighted-int-roll-table"
+    "weighted-int-roll-table",
+    "dsl-grammar",
+    "manifest-format",
+    "privileges",
+    "tool-reference"
   ],
   "index_form": "full",
-  "total": 28
+  "total": 32
 }
 ```
 

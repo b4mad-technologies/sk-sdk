@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { maintainerRecordPages } from "../lib/docs-maintainer-records.ts";
+import { excludedPages, markdownPages } from "../lib/docs-links.mjs";
 import { test } from "node:test";
 import { createMarkdownRenderer } from "vitepress";
 import { listAuthoringDocs } from "../../packages/spellkave-author-tools/src/docs-corpus.ts";
@@ -15,7 +18,19 @@ test("viewer warns on every unverified source and retains its content", async ()
     assert.ok(html.includes("Original text."));
     assert.equal(html.split(warning).length - 1, 1);
   }
-  for (const relativePath of ["packages/spellkave-author-tools/docs/first-place.md", "packages/spellkave-world-manifest/docs/tool-reference.md", "packages/spellkave-world-manifest/docs/hosted-authoring-guidance.md", "packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp.md", "packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp-transcript.md", "docs/README.md"]) {
+  for (const relativePath of ["packages/spellkave-author-tools/docs/first-place.md", "packages/spellkave-world-manifest/docs/tool-reference.md", "packages/spellkave-world-manifest/docs/hosted-authoring-guidance.md", "docs/README.md"]) {
     assert.ok(!markdown.render("# Verified\n", { relativePath }).includes(warning));
+  }
+});
+
+test("maintainer records stay in the repository outside the corpus and docs build", () => {
+  const servedSources = new Set(listAuthoringDocs().map((doc) => doc.source_path));
+  const sitePages = markdownPages(process.cwd());
+  assert.equal(maintainerRecordPages.length, 3);
+  for (const path of maintainerRecordPages) {
+    assert.ok(existsSync(path), path);
+    assert.ok(!servedSources.has(path), path);
+    assert.ok(!sitePages.has(path), path);
+    assert.ok(excludedPages.includes(path), path);
   }
 });
