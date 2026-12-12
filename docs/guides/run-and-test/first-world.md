@@ -24,8 +24,8 @@ run's player profile.
 Follow [Install sk](https://sdk-docs.spellkave.com/docs/cli/configure#install-sk)
 for a project dependency or a host installation kept current by a tool manager
 or `npx @spellkave/cli@latest`. With a project dependency, replace `sk` below
-with `npm exec -- sk`. Install pi and configure model authentication as described
-in [Start a player or DM in pi](https://sdk-docs.spellkave.com/docs/guides/run-and-test/pi-roles).
+with `npm exec -- sk`; for the npx option, use `npx @spellkave/cli@latest`
+in its place. Install pi and configure model authentication as described in [Start a player or DM in pi](https://sdk-docs.spellkave.com/docs/guides/run-and-test/pi-roles).
 Replace `provider/model` below with your configured model.
 
 ## 2. Get a world and an operator/author profile
