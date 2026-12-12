@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { authorizeOidc, readOidcCredential, refreshOidcCredential, persistOidcResponse, oidcPendingFile, withOidcLock, writeOidcCredential, type OidcCredential } from "../core/oidc.ts";
+import { discoverOidc, oidcUrl, authorizeOidc, readOidcCredential, refreshOidcCredential, persistOidcResponse, oidcPendingFile, withOidcLock, writeOidcCredential, type OidcCredential } from "../core/oidc.ts";
 import { resolveCredential, resolveCredentialAsync } from "../core/node-io.ts";
 
 const cleanup: (() => unknown | Promise<unknown>)[] = [];
@@ -33,6 +33,18 @@ async function provider(options: { invalidAudience?: boolean; invalidGrant?: boo
 	const record = (): OidcCredential => ({ format: "spellkave-oidc-v1", ...settings, access_token: token(), refresh_token: "original-private-refresh", expires_at: 0 });
 	return { settings, token, record, received, grants: () => grants };
 }
+it("requires exact discovery issuer matching, including a trailing slash", async () => {
+	const issuer = "https://faithful-century-17.authkit.app";
+	vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ issuer: `${issuer}/`, token_endpoint: `${issuer}/token` }));
+	await expect(discoverOidc(issuer)).rejects.toThrow("issuer mismatch");
+});
+it("rejects insecure non-loopback OIDC URLs before any network request", async () => {
+	const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Unexpected network request"));
+	await expect(discoverOidc("http://faithful-century-17.authkit.app")).rejects.toThrow("HTTPS");
+	expect(() => oidcUrl("http://localhost/token")).toThrow("HTTPS");
+	expect(() => oidcUrl("http://[::1]/token")).toThrow("HTTPS");
+	expect(fetch).not.toHaveBeenCalled();
+});
 it("recovers a lock belonging to a dead local pid", async () => {
 	const path = scratch();
 	writeFileSync(`${path}.lock`, JSON.stringify({ pid: deadPid(), host: hostname(), owner: "dead-owner", created_at: Date.now() }), { mode: 0o600 });

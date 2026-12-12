@@ -122,10 +122,11 @@ export function readSdkPages(
 		}
 		return record;
 	});
-	const concepts = new Map(pages.filter((page) => page.meta.kind !== "example").map((page) => [page.id, page]));
+	const isWalkthrough = (page: DocsPageRecord) => page.source_path.startsWith(`${MANIFEST_DOCS_DIR}/examples/`);
+	const concepts = new Map(pages.filter((page) => !isWalkthrough(page)).map((page) => [page.id, page]));
 	const out: DocsPageRecord[] = [];
 	for (const page of pages) {
-		const concept = page.meta.kind === "example" ? concepts.get(page.id) : undefined;
+		const concept = isWalkthrough(page) ? concepts.get(page.id) : undefined;
 		if (!concept) {
 			out.push(page);
 			continue;

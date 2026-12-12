@@ -1,8 +1,8 @@
 ---
 title: "Area-of-effect damage spell"
 summary: "Add an area-of-effect blast that damages every co-located actor (ForEachActorInRadius + ModifyResource)."
-kind: example
-tags: [aoe, spell, damage, for-each-actor, modify-resource, frame-write]
+kind: recipe
+tags: [example, examples, aoe, spell, damage, for-each-actor, modify-resource, frame-write]
 audience: author
 example: aoe-damage-spell.toml
 ---

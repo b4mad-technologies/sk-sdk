@@ -64,7 +64,6 @@ const kindGroups = [
   ["Guides", ["guide"]],
   ["Patterns", ["pattern"]],
   ["Troubleshooting", ["repair"]],
-  ["Worked examples", ["example"]],
   ["Reference", ["reference"]],
 ];
 

@@ -122,7 +122,8 @@ test("built pages and 404 put the site bar before the nav, preserving title and 
     if (page) assert.equal(page.quality, doc.quality, doc.source_path);
   }
   const worked = corpus.pages.find((page) => page.source === "packages/spellkave-world-manifest/docs/examples/aoe-damage-spell.md");
-  assert.equal(worked.kind, "example");
+  assert.equal(worked.kind, "recipe");
+  assert.ok(corpus.pages.every((page) => page.kind !== "example"));
   assert.equal(worked.title, "Area-of-effect damage spell");
   assert.equal(worked.quality, listAuthoringDocs().find((doc) => doc.id === "aoe-damage-spell").quality);
   for (const page of corpus.pages) {
