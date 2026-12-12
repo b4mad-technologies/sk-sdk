@@ -26,7 +26,7 @@ File and live counts can differ because live reads a caller-visible authored
 projection, which may omit contained/runtime bodies and projects catalogs separately.
 
 `sk docs playable-seats` prints this guidance as text; an explicit
-`sk --format jsonl docs playable-seats` retains its metadata envelope.
+`sk --format json docs playable-seats` retains its metadata envelope.
 
 ## Authored offers
 

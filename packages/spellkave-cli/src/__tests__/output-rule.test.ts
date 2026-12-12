@@ -27,6 +27,7 @@ const commands = [
 	["--actor", "hero-1", "scene"],
 	["docs", "onramp"],
 	["explain", "table", "entity"],
+	["--target", bundle, "explore", "search", "torch", "--collection", "definitions"],
 	["version"], ["list"], ["config", "current-context"], ["validate", bundle],
 ];
 async function invoke(argv: string[]) {
@@ -56,7 +57,6 @@ describe.each(commands.map(command => ({ command, name: command.join(" ") })))("
 			expect(JSON.parse(before.text)).toBeTypeOf("object");
 			expect(await invoke([...command, "--format", "json"])).toEqual(before);
 		} else if (format === "toon") expect(decode(before.text)).toBeTypeOf("object");
-		mkdirSync(join(home, "config"), { recursive: true });
 		// Use the CLI's actual config path so this exercises persistent defaults too.
 		const pathResult = await invoke(["--format", "json", "config", "path"]);
 		const paths = JSON.parse(pathResult.text);
@@ -65,9 +65,12 @@ describe.each(commands.map(command => ({ command, name: command.join(" ") })))("
 		mkdirSync(dirname(globalPath), { recursive: true });
 		writeFileSync(globalPath, `[output]\nformat = "${format}"\n`);
 		const configured = await invoke(command);
-		// config show includes the selected value/source itself.
-		if (command[0] !== "config") expect(configured).toEqual(before);
-		else expect(configured.code).toBe(0);
+		// Explore follow-up commands echo explicit flags; a configured default needs no flag.
+		const withoutFormatFlag = (value: typeof before) => ({ ...value,
+			text: value.text.replace(/--format (?:text|human|auto|json|jsonl|toon) /g, ""),
+			content: value.content?.replace(/--format (?:text|human|auto|json|jsonl|toon) /g, ""),
+		});
+		expect(withoutFormatFlag(configured)).toEqual(withoutFormatFlag(before));
 	});
 });
 
@@ -89,4 +92,10 @@ it("prints author content without a CLI projection", async () => {
 	const text = await invoke(["eval", "1 + 1", "--kind", "int"]);
 	const json = await invoke(["eval", "1 + 1", "--kind", "int", "--format", "json"]);
 	expect(JSON.parse(text.content!)).toEqual(JSON.parse(json.text).details);
+});
+
+it.each(["text", "human", "auto", "json", "jsonl", "toon"])("persists output.format=%s through config set", async format => {
+	expect((await invoke(["config", "set", "--global", "output.format", format])).code).toBe(0);
+	const configured = await invoke(["config", "current-context"]);
+	expect(configured).toEqual(await invoke(["config", "current-context", "--format", format]));
 });

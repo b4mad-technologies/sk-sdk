@@ -1,9 +1,5 @@
-// An agent exploring a world with `sk explore` reads TOON (a compact,
-// table-like text form of JSON) by default, so each answer costs few tokens.
-// These tests pin that text: rows as one table, a detail as one object, the
-// source and completeness lines only when they say something, an empty or
-// unavailable answer said out loud, and next steps as commands to copy.
-// Only `sk explore` prefers TOON; `--format` still wins. Pure; no node.
+// The explicit TOON projection keeps rows compact and next steps copyable.
+// The CLI default is the shared tool content text. Pure; no server.
 import { fileURLToPath } from "node:url";
 import { decode } from "@toon-format/toon";
 import { describe, expect, it } from "vitest";

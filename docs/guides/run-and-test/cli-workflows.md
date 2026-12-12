@@ -13,7 +13,7 @@ audience: author
 and hand-writes no flag: their commands, flags, and help text are derived at
 runtime from the registry, so that part of the surface stays accurate as the
 registry grows. The file commands, `session`, `events`, `config`, and the
-global flags are `sk`'s own and hand-written. Use `sk --format jsonl list`
+global flags are `sk`'s own and hand-written. Use `sk --format json list`
 for the machine-readable registry, `sk help` for a human summary of every
 group described below, and `sk help <tool>` for one tool's schema-derived
 flags.
@@ -24,13 +24,13 @@ before or after the verb for structure. `--format text` (`human` alias) selects
 the default explicitly; `output.format` config accepts the same values.
 Help stays text; diagnostics and profile announcements go to stderr.
 
-Before relying on ambient author defaults, run `sk --format jsonl config show`.
+Before relying on ambient author defaults, run `sk --format json config show`.
 It reports each effective value and source. Resolution is deterministic:
 flags > environment > project `.spellkave/config.toml` (gitignored, optional) >
 global XDG (`~/.config/spellkave/config.toml`) > built-ins.
 Do not infer a bundle from the working directory or
 write “last used” author state; use an explicit flag or reviewed project config.
-The world a `--live` flush reaches is separate: `sk --format jsonl config view`
+The world a `--live` flush reaches is separate: `sk --format json config view`
 reports it and its source (flag, environment or the worktree's current
 context, selected explicitly with `sk config use-context <name>`).
 
@@ -174,7 +174,7 @@ search output defaults to tool text with up to five matches. Run the printed `ne
 commands as written to inspect a result, continue a page or widen the limit when
 offered. Lists are bounded by both the requested row count and a 16,384-byte JSON
 answer budget; a larger `--limit` does not remove the byte budget. Source and
-coverage metadata identify non-default or incomplete reads; `--format jsonl`
+coverage metadata identify non-default or incomplete reads; `--format json`
 before or after `explore` gives the underlying JSON projection.
 
 Live exploration labels its scope as `caller-visible rows`: totals and
@@ -466,7 +466,7 @@ shuts it down after a period of no activity), or you can manage it
 explicitly:
 
 ```bash
-sk --format jsonl session list # one JSONL line per known daemon, status, and observability mode
+sk --format json session list # one JSONL line per known daemon, status, and observability mode
 sk session stop                # stop the daemon THIS invocation's binding resolves to
 sk session stop <hash>         # stop the daemon named by sk session list's own `hash` field
 sk session stop --all          # stop every daemon this host knows about
@@ -507,7 +507,7 @@ stderr carries one warning naming both. There is no `--actor` step and no
 last-used-profile fallback: `play-stage` and PLAYER `--profile` never move the
 author target. On both paths an explicit `--profile` beats the ambient env, so
 the same flag never means opposite things. Check the target before a write
-with `sk --format jsonl config view`.
+with `sk --format json config view`.
 
 World provisioning tools integrate through ordinary named profiles. Store
 `profiles/<name>.toml` under `$SPELLKAVE_HOME/config` when `SPELLKAVE_HOME` is

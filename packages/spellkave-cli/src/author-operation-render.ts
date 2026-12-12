@@ -16,6 +16,7 @@ export async function renderAuthorResult(result: AuthorToolResult<unknown>, reje
 	readonly publisher: Readonly<Record<string, unknown>>;
 	readonly emitHints: boolean;
 	readonly resultKind?: string;
+	readonly renderToolRecords?: boolean;
 	readonly binding?: ExploreLiveTarget;
 	readonly projectRecord?: AuthorRecordProjection;
 }) {
@@ -24,7 +25,7 @@ export async function renderAuthorResult(result: AuthorToolResult<unknown>, reje
 		if (options.emitHints && !rejected && def.cli?.examples !== undefined) io.hint(["Next:", ...def.cli.examples.map(example => `  ${example.command} — ${example.description}`)].join("\n"));
 	};
 	// Every tool shares its content text with MCP and Pi.
-	if (io.format === "human" && (resultKind === undefined || resultKind === "explain_result" || resultKind === "explore_result")) {
+	if (io.format === "human" && !options.renderToolRecords && (resultKind === undefined || resultKind === "explain_result" || resultKind === "explore_result")) {
 		io.rawHuman(resultText(result).trimEnd());
 		emitNext();
 		return;

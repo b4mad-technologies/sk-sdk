@@ -255,7 +255,7 @@ combined privileged-namespace security floor must remain in force.
 ## Verified local examples
 
 On an admitted local world, an ordinary caller can use
-`sk --format jsonl explain role dm --source live` to inspect the public role
+`sk --format json explain role dm --source live` to inspect the public role
 vocabulary. The same installed CLI can explain a custom role and list the
 bundles contributing capabilities to it. A role definition alone grants no
 authority: an unbound caller's valid `sk apply -k <manifest>` attempt is refused

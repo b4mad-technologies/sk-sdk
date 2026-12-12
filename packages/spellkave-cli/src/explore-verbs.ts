@@ -299,7 +299,7 @@ export function parseExploreArgs(verb: ExploreVerb, argv: string[]): ExploreRequ
 export function requireSourceId(request: ExploreRequest): void {
 	if ((request.ref || request.within) && request.source_id === undefined)
 		throw new UsageError(
-			"--source-id is required with a reference: copy it from the `--source-id` of a printed next or help command, or from `source.source_id` of the `--format jsonl` record of the answer that returned it.",
+			"--source-id is required with a reference: copy it from the `--source-id` of a printed next or help command, or from `source.source_id` of the `--format json` record of the answer that returned it.",
 		);
 }
 

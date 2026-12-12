@@ -13,7 +13,7 @@ Set `output.format` to `text`, `json`, `jsonl` or `toon` for a persistent defaul
 sk list
 sk list --format json | jq '.tools[] | .name'
 sk --format json list
-sk explore summary --format toon
+sk explore summary --tag demo --format toon
 ```
 
 Records carry a `kind`, such as `tool_result`, `tool_list`, `error` or `session`.
@@ -37,7 +37,7 @@ available; JSONL retains structured data. `--images off` selects text inventory.
 ```sh
 sk --target ./content map-inspect --images off
 sk --target ./content map-render --out map.svg
-sk --format human --target ./content map-render --images quarter
+sk --format text --target ./content map-render --images quarter
 ```
 
 Image choices include native Kitty/iTerm2 graphics and timg-backed block or

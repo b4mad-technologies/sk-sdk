@@ -118,7 +118,7 @@ outcome with its `MF-*` code (refusal). A large ruleset can take a while.
 ## What you get back
 
 One `seed_root` record for each root that was tried, then one `seed_result`
-record (`--format jsonl` for scripts). The run stops at the first refused
+record (`--format json` for scripts). The run stops at the first refused
 root, so later roots get no record; `roots` in `seed_result` counts every
 root that was asked for.
 

@@ -5005,8 +5005,6 @@ function docsIndexAnswer<E extends object = Record<never, never>>(pages: readonl
     lead?: string;
     /** A line above everything, e.g. the version-mismatch line; counted in the size. */
     preface?: string;
-    /** Optional next-step line, included in the envelope budget. */
-    afterHead?: string;
     metadata?: DocsMetadata;
     extra?: E;
     /** Prefix every page id shares, e.g. the folder `doc_paths` selected. */

@@ -22,6 +22,7 @@ describe("output selection", () => {
 		expect(resolveOutputFormat("auto", true)).toBe("human");
 		expect(resolveOutputFormat("auto", false)).toBe("human");
 		expect(resolveOutputFormat("human", false)).toBe("human");
+		expect(resolveOutputFormat("text", false)).toBe("human");
 		expect(resolveOutputFormat("jsonl", true)).toBe("jsonl");
 	});
 
@@ -186,7 +187,7 @@ describe("generic JSON-to-Markdown projection", () => {
 		expect(markdown).toContain("`capability_definitions`");
 		expect(markdown).toContain("Entity definitions");
 		expect(markdown).toContain("15 zero-valued fields omitted");
-		expect(markdown).toContain("--format jsonl");
+		expect(markdown).toContain("--format json");
 		expect(markdown).not.toContain("Empty 0");
 	});
 
@@ -366,12 +367,12 @@ describe("toon output", () => {
 		expect(resolveOutputFormat("toon", true)).toBe("toon");
 		for (const tty of [true, false]) {
 			expect(resolveOutputFormat("auto", tty)).toBe("human");
-			// An explicit choice always wins over the command's preference.
+			// Structure is selected explicitly.
 			expect(resolveOutputFormat("jsonl", tty)).toBe("jsonl");
 			expect(resolveOutputFormat("json", tty)).toBe("jsonl");
 			expect(resolveOutputFormat("human", tty)).toBe("human");
 		}
-		// No preference: today's defaults, untouched.
+		// No terminal-dependent default.
 		expect(resolveOutputFormat("auto", true)).toBe("human");
 		expect(resolveOutputFormat("auto", false)).toBe("human");
 	});

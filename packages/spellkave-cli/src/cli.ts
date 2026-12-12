@@ -79,7 +79,7 @@ import {
 // `domain`/`command` switch over `@spellkave/world-manifest`, where every new
 // verb needed a new arm.
 //
-// Output contract: commands emit structured records once. Non-interactive
+// Output contract: commands emit structured records once.
 // Explicit `--format json` serializes canonical records; the text default
 // prints shared tool content or a readable non-tool projection of those records
 // through the generic Pi-TUI Markdown renderer in `output.ts`. Human-facing
@@ -401,6 +401,8 @@ async function withConsoleLogOnStderr<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 interface GlobalOptions {
+	/** Non-tool aliases can retain their existing record rendering. */
+	renderToolRecords?: boolean;
 	authorInvocation?: AuthorInvocationPorts;
 	format: OutputFormat;
 	workspaceDir: string;
@@ -439,7 +441,7 @@ function extractOutputFormat(argv: string[]): { argv: string[]; format?: OutputF
 			continue;
 		}
 		if (!isOutputFormat(value)) throw new UsageError(`--format: expected text, json, jsonl, or toon; received ${JSON.stringify(value)}.`);
-		format = value;
+		format = value === "jsonl" ? "json" : value;
 	}
 	return { argv: rest, format };
 }
@@ -2589,7 +2591,7 @@ async function runTool(
 			return;
 		}
 		renderAuthorResult(result, rejected, {
-			definition: def, io, publisher, emitHints, resultKind, binding: liveBinding, projectRecord,
+			definition: def, io, publisher, emitHints, resultKind, binding: liveBinding, projectRecord, renderToolRecords: options.renderToolRecords,
 		});
 		afterRender?.(result.details);
 	};
@@ -3507,7 +3509,7 @@ async function runCliDispatch(
 			const name = registryCommand(command, rest[1]);
 			return await runTool(
 				output,
-				{ ...options, live: command !== "grant" || options.live },
+				{ ...options, live: command !== "grant" || options.live, renderToolRecords: command === "grants" },
 				name,
 				command === "grants" ? rest.slice(rest[1] === undefined ? 1 : 2) : rest.slice(1),
 				connectLive,
@@ -3569,7 +3571,10 @@ async function runCliDispatch(
 		if (command === "explore") {
 			if (rest[1] === undefined || rest[1] === "help") return await runMetadataCommand(output, options, extras, loadedPlugins, "help", ["explore"], line => output.err(line));
 			// Global tokens the user passed travel into every printed command line.
-			const globals = argv.slice(0, argv.length - rest.length);
+			const globals = [
+				...extracted.argv.slice(0, extracted.argv.length - parsedRest.length),
+				...(extracted.format === undefined ? [] : ["--format", extracted.format]),
+			];
 			return await runExplore(output, options, rest.slice(1), globals, connectLive);
 		}
 		if (command === "get") {

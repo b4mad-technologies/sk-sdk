@@ -57,7 +57,7 @@ Predicate/outcome expressions inside rows: `dsl-grammar`.
 | **PLAYER tools** | Perceive and act *as* one in-world actor | Always connected (session daemon) |
 | **File commands** | `validate`, `lint`, `inspect`, `render`, … on a path | Local files |
 
-Browse tools with `sk help`. Machine callers use `--format jsonl`.
+Browse tools with `sk help`. Machine callers use `--format json`.
 
 ## AUTHOR path (write content)
 

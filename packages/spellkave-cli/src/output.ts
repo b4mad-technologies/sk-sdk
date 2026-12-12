@@ -281,7 +281,7 @@ function renderObjectArray(records: StructuredRecord[], level: number): string {
 			blocks.push(
 				`_Optional fields omitted from this overview: ${omittedKeys
 					.map((key) => `\`${key}\``)
-					.join(", ")}. Use \`--format jsonl\` for the complete records._`,
+					.join(", ")}. Use \`--format json\` for the complete records._`,
 			);
 		}
 		return blocks.join("\n\n");
@@ -407,7 +407,7 @@ function renderObject(record: StructuredRecord, level: number): string {
 		);
 		if (omittedZeroCount > 0) {
 			blocks.push(
-				`_${omittedZeroCount} zero-valued fields omitted. Use \`--format jsonl\` for the complete record._`,
+				`_${omittedZeroCount} zero-valued fields omitted. Use \`--format json\` for the complete record._`,
 			);
 		}
 	}
