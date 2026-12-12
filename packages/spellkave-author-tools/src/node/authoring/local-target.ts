@@ -125,8 +125,8 @@ export function createLocalAuthorTarget(
 		}
 		return dependencyPath;
 	};
-	// The closure cache is reused only while every file it was read from is unchanged, so a
-	// root or dependency edited between calls is read again before anything relies on it.
+	// Direct reads verify every source before reusing the closure. Read snapshots
+	// below amortize that freshness check over a bounded window; mutations force a reload.
 	let pendingBundles: string | undefined;
 	let cacheInputs: string[] = [];
 	let cacheStamp: (Stats | undefined)[] = [];
