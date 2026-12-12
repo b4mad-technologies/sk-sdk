@@ -46,6 +46,11 @@ are recorded by `check-compat` (see
   and exit codes are unchanged; the public `message` text is more specific
   across CLI, MCP and Pi when using the shared HTTP host.
 
+- Separate pending login grants from refresh rotations. Background resolution
+  recovers only matching refresh rotations; explicit login discards an unfinished
+  login with a notice and requires fresh identity-change consent. Profile settings
+  are written only after credential installation.
+
 - Preserve unrecovered OIDC rotations before login writes; interrupted seed
   requests warn the grant may be spent. Seed stdin is bounded to 30 seconds and
   non-regular files are refused without blocking. Identity changes require

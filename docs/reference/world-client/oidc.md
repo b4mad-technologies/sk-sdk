@@ -78,8 +78,8 @@ interface OidcCredential extends OidcSettings {
     pending_response?: Record<string, unknown>;
     /** Refresh credential replaced by this journal; private rotation recovery anchor. */
     previous_refresh_token?: string;
-    /** Explicit operator consent for an identity change while recovering this grant. */
-    identity_change_authorized?: true;
+    /** Only refresh journals may be recovered by background credential resolution. */
+    source?: "login" | "refresh";
 }
 ```
 
@@ -219,7 +219,7 @@ function oidcUrl(value: string): string;
 Under the profile lock, journal a successful response before inspecting claims or replacing credentials.
 
 ```ts
-function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential, allowIdentityChange?: boolean): OidcCredential;
+function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential, source?: "login" | "refresh"): OidcCredential;
 ```
 
 <a id="export-readoidccredential"></a>
@@ -240,7 +240,7 @@ function readOidcCredential(path: string): OidcCredential;
 
 [Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
 
-Under the profile lock, recover a matching journal; login refuses unmatched or invalid pending grants.
+Under the profile lock, recover only a refresh rotation of the current credential. Login journals are ignored.
 
 ```ts
 function recoverOidcPending(path: string, refuseStale?: boolean): OidcCredential | undefined;

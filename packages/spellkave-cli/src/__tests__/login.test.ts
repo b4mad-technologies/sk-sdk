@@ -13,8 +13,8 @@ import { runCli } from "../cli.ts";
 
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); vi.restoreAllMocks(); });
-async function provider(options: { loopback?: boolean; errors?: string[]; rejectResource?: boolean; pending?: boolean; audience?: () => string; invalidGrant?: boolean; onRefresh?: () => void; subject?: () => string; hangRefresh?: boolean } = {}) {
-	let issuer = "", rotated = 0, polls = 0, pkce = false;
+async function provider(options: { loopback?: boolean; errors?: string[]; rejectResource?: boolean; pending?: boolean; audience?: () => string; invalidGrant?: boolean; onRefresh?: (form: URLSearchParams) => void; subject?: () => string; hangRefresh?: boolean; independentSeed?: boolean } = {}) {
+	let issuer = "", rotated = 0, seedRotated = 0, polls = 0, pkce = false;
 	let challenge = "", redirectUri = "";
 	let pollStarted!: () => void; const polled = new Promise<void>(resolve => { pollStarted = resolve; });
 	const forms: URLSearchParams[] = [];
@@ -49,9 +49,13 @@ async function provider(options: { loopback?: boolean; errors?: string[]; reject
 		if (form.get("resource") !== "https://world.example" || options.rejectResource) { res.statusCode = 400; return void res.end(JSON.stringify({ error: "invalid_target", error_description: "private-token-secret" })); }
 		if (u.pathname === "/device") return void res.end(JSON.stringify({ device_code: "private-device-secret", user_code: "ABCD-EFGH", verification_uri: `${issuer}/verify`, expires_in: 300, interval: 0.001 }));
 		if (form.get("grant_type") === "refresh_token") {
-			options.onRefresh?.();
+			options.onRefresh?.(form);
 			if(options.hangRefresh) return;
 			if (options.invalidGrant) { res.statusCode=400; return void res.end('{"error":"invalid_grant"}'); }
+			if(options.independentSeed && form.get("refresh_token")?.startsWith("private-seed-")) {
+				if(form.get("refresh_token")!==`private-seed-${seedRotated}`){res.statusCode=400;return void res.end('{"error":"invalid_grant"}');}
+				seedRotated++;return void res.end(JSON.stringify({access_token:token(),refresh_token:`private-seed-${seedRotated}`}));
+			}
 			if (form.get("refresh_token") !== `private-refresh-${rotated}`) { res.statusCode=400; return void res.end('{"error":"invalid_grant"}'); }
 			await new Promise(r=>setTimeout(r,100)); rotated++;
 		} else if (form.get("grant_type") === "authorization_code") {
@@ -306,13 +310,13 @@ function workingProfile(root: string, p: { settings: OidcSettings; token: () => 
 describe("login seed security review",()=>{
 	it.each(["seed","browser"])("recovers a working rotation before a failing %s login can overwrite it",async mode=>{
 		let foreign=false;const p=await provider({audience:()=>foreign?"foreign":"https://world.example"}),root=scratch(),{path,record}=workingProfile(root,p),seed=seedFile(root,p.settings);
-		persistOidcResponse(path,p.settings,{access_token:p.token(),refresh_token:"private-recovered-rotation"},record);foreign=true;
+		persistOidcResponse(path,p.settings,{access_token:p.token(),refresh_token:"private-recovered-rotation"},record,"refresh");foreign=true;
 		const result=await cli(root,["login",...(mode==="seed"?["--seed-file",seed.path]:["--no-browser"])]);
 		expect(result.code).toBe(1);expect(p.rotations()).toBe(mode==="seed"?1:0);expect(readOidcCredential(path).refresh_token).toBe("private-recovered-rotation");expect(existsSync(oidcPendingFile(path))).toBe(false);
 	});
 	it.each(["invalid","unmatched"])("refuses to overwrite an unrecovered %s journal",async kind=>{
 		const p=await provider(),root=scratch(),{path,record}=workingProfile(root,p),seed=seedFile(root,p.settings);
-		persistOidcResponse(path,p.settings,{access_token:p.token(undefined,kind==="invalid"?"changed":"person"),refresh_token:"private-only-rotation"},kind==="invalid"?record:undefined);
+		persistOidcResponse(path,p.settings,{access_token:p.token(undefined,kind==="invalid"?"changed":"person"),refresh_token:"private-only-rotation"},kind==="invalid"?record:undefined,"refresh");
 		const before=readFileSync(oidcPendingFile(path),"utf8"),result=await cli(root,["login","--seed-file",seed.path]);expect(result.code).toBe(1);expect(readFileSync(oidcPendingFile(path),"utf8")).toBe(before);expect(p.forms).toHaveLength(0);
 	});
 	it("reports a seed may be spent when cancellation follows the token request",async()=>{
@@ -324,13 +328,37 @@ describe("login seed security review",()=>{
 		const p=await provider({hangRefresh:true,onRefresh:()=>deadline.abort(new DOMException("Token deadline expired","TimeoutError"))}),root=scratch(),seed=seedFile(root,p.settings);
 		const result=await cli(root,["login","--seed-file",seed.path]);expect(result.code).toBe(1);expect(result.out+result.err).toContain("seed may be spent");expect(p.forms).toHaveLength(1);
 	});
-	it.each([{force:false,fresh:false},{force:true,fresh:false},{force:false,fresh:true}])("recovers a seed rotation journaled before cancellation through the normal resolver (%j)",async({force,fresh})=>{
-		let sub="person";const controller=new AbortController(),p=await provider({subject:()=>sub}),root=scratch(),path=fresh?join(root,"state/personas/default/oidc.json"):workingProfile(root,p).path,seed=seedFile(root,p.settings);sub=force?"other-person":"person";
+	it.each([false,true])("does not apply or get stuck on a cancelled changed-identity login (force=%s)",async force=>{
+		let sub="person";const controller=new AbortController(),p=await provider({independentSeed:true,subject:()=>sub,onRefresh:form=>{sub=form.get("refresh_token")?.startsWith("private-seed-")?"other-person":"person";}}),root=scratch(),{path}=workingProfile(root,p),seed=seedFile(root,p.settings,"private-seed-0");
+		const profileFile=join(root,"config/profiles/default.toml"),before=readFileSync(profileFile,"utf8");
 		const guard=vi.spyOn(AbortSignal.prototype,"throwIfAborted").mockImplementation(()=>{if(existsSync(oidcPendingFile(path))){controller.abort();throw new DOMException("Cancelled","AbortError");}});
-		const result=await cli(root,["login","--seed-file",seed.path,...(force?["--force"]:[])],controller.signal);expect(result.code).toBe(1);expect(result.out+result.err).toContain("seed may be spent");expect(readOidcCredential(oidcPendingFile(path)).refresh_token).toBe("private-refresh-1");guard.mockRestore();
-		const profile=loadProfileFromDisk(join(root,"config/profiles/default.toml"));expect(profile.identity.credential).toEqual({kind:"file",path});
-		expect(await resolveCredentialAsync(profile.identity.credential!)).toBe(readOidcCredential(path).access_token);expect(readOidcCredential(path).refresh_token).toBe("private-refresh-1");expect(p.rotations()).toBe(1);expect(existsSync(oidcPendingFile(path))).toBe(false);
+		const result=await cli(root,["login","--seed-file",seed.path,...(force?["--force"]:[])],controller.signal);guard.mockRestore();
+		expect(result.code).toBe(1);expect(result.out+result.err).toContain("sk login again");expect(result.out+result.err).toContain("sk logout");
+		const pending=readOidcCredential(oidcPendingFile(path));expect(pending.source).toBe("login");expect(pending).not.toHaveProperty("identity_change_authorized");
+		await resolveCredentialAsync({kind:"file",path});
+		const installed=readOidcCredential(path);expect(JSON.parse(Buffer.from(installed.access_token.split(".")[1]!,"base64url").toString()).sub).toBe("person");expect(installed.refresh_token).toBe("private-refresh-1");expect(p.rotations()).toBe(1);expect(readFileSync(profileFile,"utf8")).toBe(before);
 	});
+	it.each(["seed","browser"])("discards unfinished login with a notice and requires fresh consent on the next %s login",async mode=>{
+		let sub="person";const p=await provider({subject:()=>sub}),root=scratch(),{path,record}=workingProfile(root,p),seed=seedFile(root,p.settings);sub="other-person";
+		persistOidcResponse(path,p.settings,{access_token:p.token(),refresh_token:"abandoned-login-refresh"},record,"login");
+		const result=await cli(root,["login",...(mode==="seed"?["--seed-file",seed.path]:["--no-browser"])]);
+		expect(result.code).toBe(1);expect(result.err).toContain("Discarded an unfinished login grant");expect(result.out+result.err).toContain("--force");expect(readOidcCredential(path)).toEqual(record);expect(existsSync(oidcPendingFile(path))).toBe(false);
+	});
+	it("leaves no fresh profile after cancellation and lets an explicit login discard the journal",async()=>{
+		const controller=new AbortController(),p=await provider(),root=scratch(),path=join(root,"state/personas/default/oidc.json"),seed=seedFile(root,p.settings),profileFile=join(root,"config/profiles/default.toml");
+		const guard=vi.spyOn(AbortSignal.prototype,"throwIfAborted").mockImplementation(()=>{if(existsSync(oidcPendingFile(path))){controller.abort();throw new DOMException("Cancelled","AbortError");}});
+		expect((await cli(root,["login","--seed-file",seed.path],controller.signal)).code).toBe(1);guard.mockRestore();
+		expect(existsSync(profileFile)).toBe(false);await expect(resolveCredentialAsync({kind:"file",path})).rejects.toThrow("No installed OIDC credential");
+		writeFileSync(seed.path,JSON.stringify({...p.settings,client_id:"new-client",refresh_token:"private-refresh-1"}));
+		const retry=await cli(root,["login","--seed-file",seed.path]);expect(retry.code,retry.err).toBe(0);expect(retry.err).toContain("Discarded an unfinished login grant");expect(loadProfileFromDisk(profileFile).login?.client_id).toBe("new-client");
+	});
+	it("does not write fresh settings on validation failure or block a retry with different settings",async()=>{
+		let invalid=true;const p=await provider({audience:()=>invalid?"foreign":"https://world.example"}),root=scratch(),seed=seedFile(root,p.settings),profileFile=join(root,"config/profiles/default.toml");
+		expect((await cli(root,["login","--seed-file",seed.path])).code).toBe(1);expect(existsSync(profileFile)).toBe(false);
+		invalid=false;writeFileSync(seed.path,JSON.stringify({...p.settings,client_id:"new-client",refresh_token:"private-refresh-1"}));
+		const retry=await cli(root,["login","--seed-file",seed.path]);expect(retry.code,retry.err).toBe(0);expect(loadProfileFromDisk(profileFile).login?.client_id).toBe("new-client");
+	});
+
 	it("refuses an identity swap unless forced, then reports the replaced identity in JSON and text",async()=>{
 		let sub="person";const p=await provider({subject:()=>sub}),root=scratch(),{path,record}=workingProfile(root,p),seed=seedFile(root,p.settings);
 		sub="other-person";const refused=await cli(root,["login","--seed-file",seed.path]);expect(refused.code).toBe(1);expect(refused.out+refused.err).toContain("--force");expect(refused.out+refused.err).toContain("subject person");expect(readOidcCredential(path)).toEqual(record);

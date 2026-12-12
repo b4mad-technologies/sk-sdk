@@ -39,7 +39,7 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 	return {
 		login: defineOperation({ name: "login", description: "Sign in to a profile with a public OIDC client", world: "none",
 			parameters: Type.Object({ profile: Type.String({ minLength: 1 }), issuer: Type.Optional(Type.String({ minLength: 1 })), client_id: Type.Optional(Type.String({ minLength: 1 })), audience: Type.Optional(Type.String({ minLength: 1 })), no_browser: Type.Optional(Type.Boolean()), force: Type.Optional(Type.Boolean({ description: "Allow replacing an existing signed-in identity; reports the previous issuer and subject" })), seed_file: Type.Optional(Type.String({ minLength: 1, description: "Private refresh seed JSON file, or - for stdin; consumes one grant without a browser" })) }, { additionalProperties: false }),
-			async run(params, { host, signal }) {
+			async run(params, { host, signal, progress }) {
 				let seedRequestSent = false, seedConsumed = false;
 				try {
 					const paths = loginProfilePaths(params.profile, host.env);
@@ -72,17 +72,21 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 							throw new OperationError("configuration", "Seed settings conflict with login flags or the profile's issuer, client ID or audience. Choose another --profile or a matching seed.");
 					};
 					checkSeedSettings(existing);
+					const prepareLogin = () => {
+						const pendingPath = oidcPendingFile(paths.credential);
+						if (existsSync(pendingPath) && readOidcCredential(pendingPath).source !== "refresh") {
+							discardOidcPending(paths.credential);
+							progress?.({ message: "Discarded an unfinished login grant. This command starts a new login; a previously used seed may be spent, so approve a fresh grant before importing again." });
+						}
+						recoverOidcPending(paths.credential, true);
+					};
 					let replacedIdentity: { issuer: string; subject: string } | undefined;
 					const install = (data: Record<string, unknown>, current: PersonaProfile | undefined) => {
-						recoverOidcPending(paths.credential, true);
-						const previous = existsSync(paths.credential) ? readOidcCredential(paths.credential) : undefined;
+						prepareLogin();
+						const stored = existsSync(paths.credential) ? readOidcCredential(paths.credential) : undefined;
+						const previous = stored?.pending_response ? undefined : stored;
 						const profile: PersonaProfile = { connection: current?.connection ?? { url: "", db: "" }, identity: { ...current?.identity, credential: { kind: "file", path: paths.credential } }, defaults: current?.defaults ?? {}, login: { issuer, client_id, audience: resource } };
-						const pending = persistOidcResponse(paths.credential, { issuer, client_id, resource }, data, previous, params.force);
-						// Fresh profiles must be resolvable if cancellation leaves only a private journal.
-						if (!current) {
-							try { writeProfile(paths.profile, profile); }
-							catch { throw new OperationError("filesystem", "Private response retained, but initial profile writing failed. Repair the profile destination before retrying; the grant may be spent."); }
-						}
+						const pending = persistOidcResponse(paths.credential, { issuer, client_id, resource }, data, undefined, "login");
 						signal.throwIfAborted();
 						let validated;
 						try {
@@ -105,9 +109,10 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 						catch { throw new OperationError("filesystem", "Tokens saved privately, but profile writing failed. Retry sk login to finish configuration." + (seed ? " The seed grant was consumed; obtain a new grant before retrying." : "")); }
 						return validated;
 					};
+					if (!seed) await withOidcLock(paths.credential, async () => prepareLogin(), signal);
 					const record = seed ? await withOidcLock(paths.credential, async () => {
 						const current = readProfile(); refuseNonOidc(current); checkDestination(); checkSeedSettings(current);
-						recoverOidcPending(paths.credential, true);
+						prepareLogin();
 						const data = await requestOidcRefresh({ issuer, client_id, resource }, seed.refresh_token, signal, () => { seedRequestSent = true; });
 						seedConsumed = true;
 						return install(data, current);
@@ -122,7 +127,7 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 					return { kind: "ok" as const, value: { profile: params.profile, signed_in: true, expires_at: new Date(record.expires_at).toISOString(), issuer: identity.iss, subject: identity.sub, identity_source: "world_handshake", ...(seed ? { seed_consumed: true } : {}), ...(replacedIdentity ? { replaced_identity: replacedIdentity } : {}) } };
 				} catch (error) {
 					if (seedRequestSent && (signal.aborted || (!seedConsumed && !(error instanceof OidcError)))) {
-						throw new OperationError("configuration", "Seed request interrupted; the seed may be spent. Resolve any saved private pending grant before retrying; otherwise approve a new grant.");
+						throw new OperationError("configuration", "Seed request interrupted; the seed may be spent. Run sk login again with a fresh grant, or sk logout to discard stored tokens.");
 					}
 					if (error instanceof OperationError) throw error;
 					// Network errors are already redacted; filesystem errors never leave this boundary.
