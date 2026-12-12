@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMarkdownRenderer } from "vitepress";
+import { readGit } from "@spellkave/docs-theme/build";
 import { documentationSidebars, kindListedPages } from "./lib/docs-sidebar.mjs";
 import { checkLinks, githubSlug, markdownPages } from "./lib/docs-links.mjs";
 import { contractReferencePages } from "./lib/docs-contract-reference.mjs";
@@ -101,6 +102,16 @@ if (problems.length) {
   console.error(problems.join("\n"));
   process.exitCode = 1;
 } else {
+  if (!update) {
+    const directory = join(root, ".vitepress/cache");
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, "docs-check.json"), JSON.stringify({
+      "Last recorded command": "node --import tsx scripts/docs-check.mjs",
+      Result: "passed", Revision: readGit(root, ["rev-parse", "HEAD"]),
+      "Checked (UTC)": new Date().toISOString(),
+      Checks: "generated reference, export coverage, links, sidebar, tutorials, vocabulary, hand-written examples",
+    }, null, 2) + "\n");
+  }
   console.log(update
     ? `Generated reference updated and links checked across ${pages.size} pages.`
     : `Generated docs, links, and hand-written names and TypeScript examples passed checks across ${pages.size} pages.`);

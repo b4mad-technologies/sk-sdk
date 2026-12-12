@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { maintainerRecordPages } from "../lib/docs-maintainer-records.ts";
-import { excludedPages, markdownPages } from "../lib/docs-links.mjs";
+import { markdownPages } from "../lib/docs-links.mjs";
+import { trackedPages } from "@spellkave/docs-theme/build";
 import { test } from "node:test";
 import { createMarkdownRenderer } from "vitepress";
 import { listAuthoringDocs } from "../../packages/spellkave-author-tools/src/docs-corpus.ts";
@@ -23,7 +24,7 @@ test("viewer warns on every unverified source and retains its content", async ()
   }
 });
 
-test("maintainer records stay in the repository outside the corpus and docs build", () => {
+test("maintainer records stay outside the authoring corpus but appear in the complete site inventory", () => {
   const servedSources = new Set(listAuthoringDocs().map((doc) => doc.source_path));
   const sitePages = markdownPages(process.cwd());
   assert.equal(maintainerRecordPages.length, 3);
@@ -31,6 +32,6 @@ test("maintainer records stay in the repository outside the corpus and docs buil
     assert.ok(existsSync(path), path);
     assert.ok(!servedSources.has(path), path);
     assert.ok(!sitePages.has(path), path);
-    assert.ok(excludedPages.includes(path), path);
+    assert.ok(trackedPages(process.cwd()).includes(path), path);
   }
 });

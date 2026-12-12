@@ -1,0 +1,89 @@
+# @spellkave/docs-theme
+
+Shared Spellkave VitePress chrome and build helpers. Requires Node 24, VitePress
+1.6 and Vue 3.5. VitePress and Vue are peers; the package has no runtime dependencies.
+
+Publishing is **waiting for owner go**. To use a reviewed packed artifact meanwhile:
+
+```sh
+mise exec node@24.22.1 -- pnpm --dir packages/spellkave-docs-theme pack --pack-destination /tmp
+# In the consuming checkout, using its Node toolchain:
+pnpm add -D /tmp/spellkave-docs-theme-0.0.0.tgz
+```
+
+In `.vitepress/theme/index.mjs`:
+
+```js
+export { default } from '@spellkave/docs-theme';
+```
+
+In `.vitepress/config.mjs`, supply the site's identity, public visibility, repository
+URL and metadata from its existing parser. Resolve the build once, so the footer,
+Status and corpus share the same revision and UTC timestamp:
+
+```js
+import {
+  buildInfo, createCorpus, docsConfig, writeCorpus,
+} from '@spellkave/docs-theme/build';
+
+const root = process.cwd();
+const build = buildInfo(root);
+const corpus = createCorpus({
+  root, site: 'content', repository: 'https://github.com/example/content', build,
+  metadata: {}, // source path -> parsed metadata and evidence-derived quality
+  additional: [], // Markdown paths prepared from pinned packages
+});
+const shared = docsConfig({
+  root, site: 'content', name: 'Content', isPublic: true,
+  repository: corpus.repository, build,
+  status: { corpus },
+});
+export default {
+  ...shared,
+  themeConfig: {
+    ...shared.themeConfig,
+    nav: [{ text: 'Home', link: '/' }, ...shared.themeConfig.nav],
+    search: { provider: 'local' },
+  },
+  buildEnd({ outDir }) { writeCorpus({ root, outDir, corpus }); },
+};
+```
+
+Create `status.md` with `# Documentation status` and `<DocsStatus />` below it.
+The theme registers that component. When extending the theme's enhanceApp, call
+its existing hook too. Compose `transformHtml` and buildEnd with existing hooks;
+the shared HTML transform retains server-rendered chrome on VitePress 1.x 404s.
+Preserve `shared.vite.ssr.noExternal` when composing Vite settings: it compiles
+the installed package's Vue components during server rendering.
+
+`docsConfig` supplies the title, filtered site bar, build footer, Status nav item
+and Status frame. The consuming site retains its nav, search and sidebar. The
+package's site inventory is exported from `@spellkave/docs-theme/sites`.
+
+`buildInfo` prefers a valid `WORKERS_CI_COMMIT_SHA`, then `git rev-parse HEAD`.
+It returns `revision`, `dateTime` (ISO UTC) and `dateLabel`. Revision resolution runs
+in Node during the build. An unavailable revision is empty; corpus generation
+requires a valid 40-hex revision and fails rather than inventing one.
+
+`createCorpus` inventories every git-tracked Markdown file without exclusions,
+plus `additional` paths relative to `root`. Raw bytes come from the prepared
+working tree, including front matter. `writeCorpus` writes `/corpus.json` and
+`/raw/<source>` alongside the HTML. The corpus contains `site`, `repository`,
+`revision`, `built`, and `pages`. Each page has `path`, `source`, `raw`, `group`,
+`title`, `summary`, `kind`, `audience`, `quality`, `tags`, `generated`, `updated`
+and the raw bytes' `sha256`. Supply `route(source)` for site-specific rewrites.
+Keep the working tree unchanged between inventory and writing artifacts.
+
+Core metadata is a nonempty `title`, `summary`, `kind`, `group`, nonempty
+`audience` array and `tags` array. The repository may derive grouping and quality
+from its existing evidence. Missing core metadata produces build-only quality
+`undeclared`; source files are never modified. Complete metadata without a quality
+verdict defaults to `unverified`. Missing update dates are `null`.
+
+Status always shows Build, Release, Units, Tests, Pages and Checks. Pass
+`branch`, `release` (last tag, tag date, commits on main since), `units` (package
+versions), `tests` (counts by tier) and `checks` (commands and results) in `status`.
+A missing section or value explicitly says “Cannot fill”. Pages groups counts by
+group and quality, counts generated and hand-written pages, and lists undeclared
+sources. The optional `beads` data hook is rendered only when `isPublic` is false.
+The repository supplies facts and decides which checks have actually run.

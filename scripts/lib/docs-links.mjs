@@ -4,8 +4,6 @@ import { join, posix } from "node:path";
 
 import { maintainerRecordPages } from "./docs-maintainer-records.ts";
 
-export const excludedPages = ["**/allure-results/**", "**/allure-report/**", ...maintainerRecordPages];
-
 /**
  * Server docs from the pinned bindings package, written here at prepare and
  * ignored by git. The viewer shows them; the server owns their text and links.
