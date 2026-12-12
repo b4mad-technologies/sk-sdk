@@ -1,6 +1,6 @@
 // embedded-manifest: {"category": "production_manifest_constructor", "rationale": "Local persistence constructs schema envelopes for bundle headers, fragments and empty workspaces."}
 /** Node-owned local-folder implementation of the transport-neutral AUTHOR target. */
-import { realpathSync, statSync } from "node:fs";
+import { realpathSync, statSync, type Stats } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import {
 	type AuthorTarget,
@@ -125,22 +125,27 @@ export function createLocalAuthorTarget(
 		}
 		return dependencyPath;
 	};
-	// The closure cache is reused only while every file it was read from is unchanged, so a
-	// root or dependency edited between calls is read again before anything relies on it.
+	// Direct reads verify every source before reusing the closure. Read snapshots
+	// below amortize that freshness check over a bounded window; mutations force a reload.
 	let pendingBundles: string | undefined;
 	let cacheInputs: string[] = [];
-	let cacheStamp = "";
-	const stampOf = (paths: string[]) =>
-		paths
-			.map((path) => {
-				try {
-					const stat = statSync(path);
-					return `${path}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`;
-				} catch {
-					return `${path}:missing`;
-				}
-			})
-			.join("\n");
+	let cacheStamp: (Stats | undefined)[] = [];
+	let snapshotCheckedAt = -Infinity;
+	const stampOf = (path: string): Stats | undefined => {
+		try {
+			return statSync(path);
+		} catch {
+			return undefined;
+		}
+	};
+	const inputsUnchanged = () => cacheInputs.every((path, index) => {
+		const before = cacheStamp[index];
+		const now = stampOf(path);
+		return before === undefined || now === undefined
+			? before === now
+			: before.ino === now.ino && before.size === now.size &&
+				before.mtimeMs === now.mtimeMs && before.ctimeMs === now.ctimeMs;
+	});
 	const load = (rootManifestText?: string) => {
 		const loaded = loadBundleChainDetailed({
 			rootManifestPath: rootPath,
@@ -151,11 +156,11 @@ export function createLocalAuthorTarget(
 			source.manifestPath,
 			...source.includes.map((include) => include.resolvedPath),
 		]);
-		cacheStamp = stampOf(cacheInputs);
+		cacheStamp = cacheInputs.map(stampOf);
 		return loaded.manifest;
 	};
 	const chain = () => {
-		if (cache !== undefined && stampOf(cacheInputs) !== cacheStamp) cache = undefined;
+		if (cache !== undefined && !inputsUnchanged()) cache = undefined;
 		if (filesystem.exists(rootPath)) {
 			if (pendingBundles !== undefined) {
 				cache = undefined;
@@ -178,7 +183,7 @@ export function createLocalAuthorTarget(
 		}
 		if (cache === undefined && headers.length === 0) {
 			cacheInputs = [];
-			cacheStamp = "";
+			cacheStamp = [];
 		}
 		cache ??= headers.length === 0 ? { schema_version: "1.0.0" } : load(headerText);
 		return cache;
@@ -425,6 +430,28 @@ export function createLocalAuthorTarget(
 	};
 	const self: AuthorTarget = {
 		kind: "local",
+		readSnapshot(refresh = false) {
+			// Bound external-edit latency without scanning every source file for each
+			// query in a discovery walk. Own writes clear cache immediately; pending
+			// scratch headers must still be checked on every call before a root exists.
+			if (refresh || cache === undefined || pendingBundles !== undefined ||
+				performance.now() - snapshotCheckedAt >= 2_000) {
+				chain();
+				snapshotCheckedAt = performance.now();
+			}
+			const manifest = cache!;
+			return {
+				...self,
+				lookup(rowKind, filter) {
+					const rows = rowsOfKind(manifest, rowKind);
+					return filter?.bundle === undefined ? rows : rows.filter(row => row.bundle_id === filter.bundle);
+				},
+				resolveRef(rowKind, id) {
+					const key = ROW_KIND_NATURAL_KEY[rowKind];
+					return key !== undefined && rowsOfKind(manifest, rowKind).some(row => row[key] === id);
+				},
+			};
+		},
 		resolveRef(rowKind, id) {
 			const key = ROW_KIND_NATURAL_KEY[rowKind];
 			return key !== undefined && rowsOfKind(chain(), rowKind).some((row) => row[key] === id);
