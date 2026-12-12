@@ -1839,7 +1839,7 @@ compare a created candidate export to Renn without key-prefix noise
 ### `sk spellkave_docs`
 
 ```text
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index: one 'id | title | kind | summary' line per page, or shorter forms (shape 'index'); `query` returns up to 10 ranked hits the same way (shape 'hits'). `doc` returns a short page whole, else an outline naming its sections; `section` opens one, past 8,000 characters in parts ('Heading (part 2)') unless `full` is set. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
+Read the packaged Spellkave docs; no connection or world is needed. No `query` or `doc`: verified pages and directory/quality counts (shape 'index'); `doc_paths` lists members. `query`: up to 10 ranked hits (shape 'hits'): id | title | kind | summary. Covers your audience; verified wins ties, others show quality. Planned/historical: direct fetch only. `doc`: page or outline; `section` opens a heading, past 8,000 characters in parts ('Heading (part 2)') unless `full` is set. Section 'Worked example' opens a page's TOML; `full` gives the whole page with it. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the ids or sections to choose from.
 
 Positional parameters: doc, section
 

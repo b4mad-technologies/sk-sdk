@@ -94,7 +94,7 @@ describe("corpus audience", () => {
 	});
 
 	it("gives each collection its own status and names no page for either view", () => {
-		// The index lists verified pages only; the collection is not a page.
+		// Collection metadata describes the tool, independently of page quality.
 		const author = authoringCollectionMetadata("author");
 		expect(author).toMatchObject({ document_id: "index", content_status: "implemented" });
 		expect(author?.links).toBeUndefined();

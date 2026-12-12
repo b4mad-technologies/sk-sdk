@@ -16,7 +16,7 @@ afterEach(() => vi.unstubAllEnvs());
 // Only these generated hints may differ. Everything else must match byte for byte.
 function toolSyntax(text: string): string {
 	return text.split("\n").map(line => {
-		if (!/^(?:\d+ docs\.|\d+ hits for |Reference \(|Sections \(|--full gives |Run sk docs |For world API names,|World API name:|No hits for |\d+ tools by group\.|Page metadata:|_Part )/.test(line)) return line;
+		if (!/^(?:Docs in |List group members with |\d+ docs\.|\d+ hits for |Reference \(|Sections \(|--full gives |Run sk docs |For world API names,|World API name:|No hits for |\d+ tools by group\.|Page metadata:|_Part )/.test(line)) return line;
 		return line
 			.replaceAll('sk docs <id>', 'doc "<id>"')
 			.replaceAll('--query <text>', 'query')
@@ -24,6 +24,8 @@ function toolSyntax(text: string): string {
 			.replaceAll('--full', 'full:true')
 			.replaceAll('--meta', 'meta:true')
 			.replaceAll('--doc-paths reference', 'doc_paths ["reference"]')
+			.replace(/sk docs --doc-paths "([^"]+)"/g, 'doc_paths ["$1"]')
+			.replaceAll('--doc-paths', 'doc_paths')
 			.replaceAll('Run sk docs to list docs, or sk docs query to search.', 'Call without doc or query to list docs, or pass query to search.')
 			.replaceAll('Run sk docs for the index.', 'Call without query for the index.')
 			.replace(/sk explain (table|view|reducer)(?: (entity|r_manipulate))?/g,
@@ -41,7 +43,9 @@ it("serves identical docs content and structure through CLI, MCP and Pi with hos
 		{ tools: () => tools as ReturnType<CallerPiBinding["tools"]>, close: () => {} }, { role: "AUTHOR" });
 	pi.refresh();
 	const cases = [
-		{ params: {}, args: [], hints: ['Open one with doc "<id>"; search with query.'] },
+		{ params: { query: "door" }, args: ["--query", "door"], hints: ["patterns/operable-door |", " | unverified"] },
+		{ params: { doc_paths: ["patterns/operable-door"] }, args: ["--doc-paths", "patterns/operable-door"], hints: ["patterns/operable-door |", " | unverified"] },
+		{ params: {}, args: [], hints: ['Open one with doc "<id>"; search with query.', 'patterns/ |', 'List group members with doc_paths'] },
 		{ params: { doc: "client/manifests", meta: true }, args: ["client/manifests", "--meta"], hints: ["Quality:", "Updated:", "Provenance:"] },
 		{ params: { doc: "client/changelog", meta: true }, args: ["client/changelog", "--meta"], hints: ["Quality:", "Updated:", "Provenance:", "Unverified:"] },
 		{ params: { query: "dm oversight" }, args: ["--query", "dm oversight"], hints: ['Open one with doc "<id>".'] },
@@ -93,11 +97,6 @@ it("serves identical docs content and structure through CLI, MCP and Pi with hos
 			}
 			expect(toolSyntax(cliText)).toBe(text);
 			for (const hint of hints) expect(text).toContain(hint);
-			const indexForm = (mcp.structuredContent as { index_form?: string }).index_form;
-			if (indexForm === "full" || indexForm === "short") {
-				expect(text).toContain('Reference (doc_paths ["reference"])');
-				expect(cliText).toContain('Reference (--doc-paths reference)');
-			}
 			// Check actual host syntax as well as equality after normalization.
 			if (hints.some(hint => hint.includes('doc "<id>"'))) expect(cliText).toContain('sk docs <id>');
 			if (hints.some(hint => hint.includes('full:true'))) expect(cliText).toContain('--full');

@@ -31,16 +31,16 @@ function fetchDoc(...args: Parameters<typeof fetchDocAnswer>) {
 }
 
 describe("unverified corpus publication", () => {
-	it("omits unverified SDK pages from discovery while keeping labelled server client pages", () => {
+	it("includes unverified pages in discovery and search", () => {
 		const unverified = listAuthoringDocs().filter((doc) => doc.publication?.content_status === "unverified" && !isServerAuthoringDoc(doc.id) && doc.id !== "privileges");
 		expect(unverified.length).toBeGreaterThan(0);
 		for (const doc of unverified) {
-			expect(discoverDocs()).not.toContain(doc.id);
-			expect(docIndex().some((entry) => entry.rel === doc.id)).toBe(false);
-			expect(queryDocs(doc.id, { limit: 10000, docPaths: [doc.id] }).some((hit) => hit.rel === doc.id)).toBe(false);
-			expect(loadAuthoringDocs()).not.toContain(`===== ${doc.id} =====`);
+			expect(discoverDocs()).toContain(doc.id);
+			expect(docIndex().some((entry) => entry.rel === doc.id)).toBe(true);
+			expect(queryDocs(doc.id, { limit: 10000, docPaths: [doc.id] }).some((hit) => hit.rel === doc.id)).toBe(true);
+			if (doc.kind !== "reference") expect(loadAuthoringDocs()).toContain(`===== ${doc.id} =====`);
 		}
-		// Packaged client pages are the exception: keep their real verdict and label.
+		// Packaged client pages keep their real verdict and label too.
 		for (const doc of listAuthoringDocs().filter((entry) => isServerAuthoringDoc(entry.id) && entry.quality === "unverified")) {
 			expect(discoverDocs()).toContain(doc.id);
 			expect(docIndex().find((entry) => entry.rel === doc.id)?.metadata?.quality).toBe("unverified");
@@ -248,7 +248,7 @@ describe("queryDocs — deterministic DOCS-ONLY retrieval (pull, not dump)", () 
 	});
 
 	it("keeps the synthetic onramp id directly accessible while unverified", () => {
-		expect(queryDocs("modding onramp").some((hit) => hit.rel === "onramp")).toBe(false);
+		expect(queryDocs("modding onramp").some((hit) => hit.rel === "onramp")).toBe(true);
 		const doc = fetchDoc("onramp", { full: true });
 		if (!doc || "error" in doc) throw new Error("expected retained onramp");
 		expect(doc.metadata?.content_status).toBe("unverified");
@@ -350,7 +350,7 @@ describe("spellkave_docs — one dual-shape tool exposed from the one companion 
 		const result = await tool.execute("id", {});
 		expect(result.details.shape).toBe("index");
 		if (result.details.shape === "index") {
-			expect([...result.details.ids].sort()).toEqual([...discoverDocs()].sort());
+			expect([...result.details.ids].sort()).toEqual(listAuthoringDocs().filter((doc) => ["tested", "origin"].includes(doc.quality ?? "")).map((doc) => doc.id).sort());
 			// The text carries one line per page; the details carry only the ids.
 			const text = result.content[0]?.type === "text" ? result.content[0].text : "";
 			for (const id of result.details.ids) expect(text).toContain(id);

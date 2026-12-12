@@ -178,7 +178,7 @@ function getAuthoringExample(id: string): AuthoringExample | undefined;
 
 [Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
 
-Current client pages remain discoverable with their quality labels; SDK verification policy is unchanged.
+Searchable and browsable pages; planned and historical pages remain direct-fetch only.
 
 ```ts
 function isIndexedAuthoringDoc(doc: AuthoringDoc): boolean;

@@ -111,7 +111,7 @@ export function docsQualityLabel(doc: Pick<DocsIndexPage, "quality">): string {
 
 /** One index or hit line: `id | title | kind | summary`, each cell one line without '|'. */
 export function docsLine(doc: DocsIndexPage, summaryChars = DOCS_LINE_SUMMARY_CHARS): string {
-	return `${flatText(doc.id)} | ${flatText(doc.title)} | ${flatText(doc.kind)} | ${cutLine(doc.summary, summaryChars)}${docsQualityLabel(doc)}`;
+	return `${flatText(doc.id)} | ${cutLine(doc.title, DOCS_TITLE_CHARS)} | ${flatText(doc.kind)} | ${cutLine(doc.summary, summaryChars)}${docsQualityLabel(doc)}`;
 }
 
 /**
@@ -282,18 +282,38 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 		extra?: E;
 		/** Prefix every page id shares, e.g. the folder `doc_paths` selected. */
 		base?: string;
+		/** List selected group members individually instead of summarizing their quality. */
+		listMembers?: boolean;
 	} = {},
 ): DocsAnswer<E & DocsIndexDetails> {
 	const syntax = docsCallSyntax(options.callStyle);
 	const total = pages.length;
+	const qualityGroups = new Map<string, number>();
+	if (!options.listMembers) {
+		for (const page of pages.filter((page) => docsQualityLabel(page))) {
+			const directory = page.id.includes("/") ? page.id.slice(0, page.id.lastIndexOf("/") + 1) : "*";
+			const key = `${directory} | ${page.quality}`;
+			qualityGroups.set(key, (qualityGroups.get(key) ?? 0) + 1);
+		}
+		pages = pages.filter((page) => !docsQualityLabel(page));
+	}
+	const qualityLines = [...qualityGroups].sort(([a], [b]) => a.localeCompare(b)).map(([key, count]) => {
+		const [directory, quality] = key.split(" | ");
+		return `${directory} | ${count} | ${quality}`;
+	});
+	const exampleDirectory = qualityGroups.keys().next().value?.split(" | ")[0] ?? "*";
+	const footer = qualityLines.length
+		? [`List group members with ${syntax.paths}, e.g. ${syntax.group(exampleDirectory)} (all qualities in that directory); or search with ${syntax.query}.`]
+		: [];
 	const answer = (
 		form: DocsIndexForm,
 		head: string,
 		lines: string[],
 		ids: string[],
 		groups?: string[],
+		includeQualityGroups = true,
 	): DocsAnswer<E & DocsIndexDetails> => ({
-		text: [...(options.preface ? [options.preface] : []), options.lead ? `${options.lead} ${head}` : head, ...lines].join("\n"),
+		text: [...(options.preface ? [options.preface] : []), options.lead ? `${options.lead} ${head}` : head, ...lines, ...(includeQualityGroups ? [...qualityLines, ...footer] : [])].join("\n"),
 		details: {
 			...((options.extra ?? {}) as E),
 			...(options.metadata === undefined ? {} : { metadata: options.metadata }),
@@ -306,14 +326,8 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 	const fits = (candidate: DocsAnswer<unknown>) => docsEnvelopeChars(candidate) <= DOCS_LIST_ENVELOPE_CHARS;
 	const ids = pages.map((page) => page.id);
 	const open = `${total} docs. Open one with ${syntax.open}; search with ${syntax.query}.`;
-	const references = pages.some((page) => page.kind !== "reference") ? pages.filter((page) => page.kind === "reference") : [];
-	const regular = references.length ? pages.filter((page) => page.kind !== "reference") : pages;
-	const referenceLine = references.length
-		? [`Reference (${syntax.reference}): ${references.map((page) => page.id + docsQualityLabel(page)).join(", ")}`] : [];
 	const lined = (form: DocsIndexForm, summaryChars: number) =>
-		answer(form, open, ["id | title | kind | summary",
-			...regular.map((page) => docsLine(page, summaryChars)),
-			...referenceLine], [...regular.map((page) => page.id), ...references.map((page) => page.id)]);
+		answer(form, open, ["id | title | kind | summary", ...pages.map((page) => docsLine(page, summaryChars))], ids);
 
 	const full = lined("full", DOCS_LINE_SUMMARY_CHARS);
 	if (fits(full)) return full;
@@ -330,7 +344,7 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 		} else high = middle - 1;
 	}
 	if (short) return short;
-	const titles = answer("titles", open, ["id | title", ...pages.map((page) => `${flatText(page.id)} | ${flatText(page.title)}${docsQualityLabel(page)}`)], ids);
+	const titles = answer("titles", open, ["id | title", ...pages.map((page) => `${flatText(page.id)} | ${cutLine(page.title, DOCS_TITLE_CHARS)}${docsQualityLabel(page)}`)], ids);
 	if (fits(titles)) return titles;
 	const bare = answer("ids", open, ["id", ...pages.map((page) => flatText(page.id) + docsQualityLabel(page))], ids);
 	if (fits(bare)) return bare;
@@ -364,7 +378,7 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 		// split goes by character, which yields at most one group per character.
 	}
 	// The last guard: never over the ceiling, whatever the pages look like.
-	return answer("count", `${total} docs, too many to list or group. Search with ${syntax.query}.`, [], []);
+	return answer("count", `${total} docs, too many to list or group. Search with ${syntax.query}.`, [], [], undefined, false);
 }
 
 /** One cut of a section: its text and how much of the source it consumed. */

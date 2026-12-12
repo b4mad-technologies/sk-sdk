@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { DOCS_PAGES } from "../docs-pages.generated";
-import { authoringDocMetadata, getAuthoringDoc, listAuthoringDocs } from "../docs-corpus";
-import { docsIndexAnswer, docsLine } from "../docs-answer";
+import { authoringDocMetadata, getAuthoringDoc, listAuthoringDocs, queryAuthoringDocs } from "../docs-corpus";
+import { answerDocs } from "../authoring";
+import { docsIndexAnswer, docsLine, docsEnvelopeChars, DOCS_LIST_ENVELOPE_CHARS } from "../docs-answer";
 import { servedDoc } from "../docs-served";
 import type { DocsPageRecord } from "../docs-front-matter";
 
@@ -50,7 +51,72 @@ describe("one quality verdict and its evidence", () => {
 			const row = docsLine({ ...page, quality });
 			const suffix = ["tested", "origin"].includes(quality) ? "" : ` | ${quality}`;
 			expect(row).toBe(`probe | Probe | guide | Summary${suffix}`);
-			expect(docsIndexAnswer([{ ...page, quality }]).text).toContain(row);
+			expect(docsIndexAnswer([{ ...page, quality }], { listMembers: true }).text).toContain(row);
 		}
 	});
+});
+
+it("finds the door pattern and labels hits with the metadata quality word", () => {
+	const hits = answerDocs({ query: "door" });
+	expect(hits.details).toMatchObject({ ids: expect.arrayContaining(["patterns/operable-door"]) });
+	for (const id of (hits.details as { ids: string[] }).ids) {
+		const quality = authoringDocMetadata(id)!.quality;
+		if (quality !== "tested" && quality !== "origin")
+			expect(hits.text.split("\n").find((line) => line.startsWith(`${id} | `))).toEqual(expect.stringContaining(` | ${quality}`));
+	}
+});
+
+it("orders equal-score hits with verified pages first", () => {
+	const hits = queryAuthoringDocs("world place action", 10000);
+	const tied = hits.filter((hit) => hits.some((other) => other.score === hit.score && other.item.quality !== hit.item.quality));
+	expect(tied.some((hit) => hit.item.quality === "unverified")).toBe(true);
+	for (let i = 1; i < hits.length; i++) {
+		const previous = hits[i - 1]!;
+		const current = hits[i]!;
+		if (previous.score === current.score && previous.item.quality === "unverified")
+			expect(current.item.quality).toBe("unverified");
+	}
+});
+
+it("groups non-verified pages by directory and quality and lists members with existing selectors", () => {
+	const index = answerDocs({});
+	const patterns = listAuthoringDocs().filter((doc) => doc.id.startsWith("patterns/") && doc.quality === "unverified");
+	expect(patterns.length).toBeGreaterThan(0);
+	expect(index.text).toContain(`patterns/ | ${patterns.length} | unverified`);
+	expect(index.text).toContain("List group members with doc_paths");
+	expect(docsEnvelopeChars(index)).toBeLessThanOrEqual(DOCS_LIST_ENVELOPE_CHARS);
+	const ids = (index.details as { ids: string[] }).ids;
+	for (const doc of listAuthoringDocs().filter((doc) => ["tested", "origin"].includes(doc.quality ?? ""))) {
+		expect(ids).toContain(doc.id);
+		expect(index.text.split("\n").some((line) => line.startsWith(`${doc.id} | `))).toBe(true);
+	}
+	const selected = answerDocs({ doc_paths: ["patterns/"] });
+	expect((selected.details as { ids: string[] }).ids).toEqual(expect.arrayContaining(patterns.map((doc) => doc.id)));
+});
+
+it("serves no scheduled removal warning on unverified pages", () => {
+	for (const doc of listAuthoringDocs().filter((doc) => doc.quality === "unverified")) {
+		const answer = answerDocs({ doc: doc.id });
+		expect(answer.text).not.toMatch(/(?:delet|remov)\w* (?:by|after|on) \d{4}-\d{2}-\d{2}/i);
+	}
+});
+
+it("groups distinct quality words separately in the same directory", () => {
+	const page = { title: "Probe", kind: "guide", summary: "Summary" };
+	const answer = docsIndexAnswer([
+		{ ...page, id: "patterns/a", quality: "unverified" },
+		{ ...page, id: "patterns/b", quality: "planned" },
+		{ ...page, id: "patterns/c", quality: "unverified" },
+	]);
+	expect(answer.text).toContain("patterns/ | 2 | unverified");
+	expect(answer.text).toContain("patterns/ | 1 | planned");
+});
+
+it("keeps excessive directory/quality groups inside the envelope", () => {
+	const pages = Array.from({ length: 5000 }, (_, n) => ({
+		id: `area-${n}/probe`, title: "Probe", kind: "guide", summary: "Summary", quality: "unverified" as const,
+	}));
+	const answer = docsIndexAnswer(pages);
+	expect(docsEnvelopeChars(answer)).toBeLessThanOrEqual(DOCS_LIST_ENVELOPE_CHARS);
+	expect(answer.details.total).toBe(5000);
 });
