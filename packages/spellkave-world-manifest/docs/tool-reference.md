@@ -129,6 +129,7 @@ Result:
     "first-world",
     "first-place",
     "topics/first-place",
+    "topics/walk-first-place",
     "behavior-composition",
     "damage-type-routing",
     "dm-oversight",
@@ -144,6 +145,13 @@ Result:
     "patterns/container-with-loot",
     "patterns/cross-party-capability-gate",
     "patterns/equip-gated-modifier",
+    "topics/aoe-damage-spell",
+    "topics/communicate-with-actor",
+    "topics/damage-type-routing",
+    "topics/definition-seed-statblock",
+    "topics/spatial-minimal-cell",
+    "topics/spell-identity-minimal",
+    "topics/weighted-int-roll-table",
     "actor-identity-bindings",
     "condition-capability-grant-and-suppression",
     "has-item-dead-in-manipulate",
@@ -159,8 +167,8 @@ Result:
     "privileges",
     "tool-reference"
   ],
-  "index_form": "full",
-  "total": 32
+  "index_form": "short",
+  "total": 40
 }
 ```
 
