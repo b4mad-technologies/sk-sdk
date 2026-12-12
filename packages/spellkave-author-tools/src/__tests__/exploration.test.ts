@@ -248,6 +248,17 @@ describe("WE01–08 admitted exploration engine (not live privacy proof)", () =>
 		expect(cut.bundles?.completeness).toBe("incomplete");
 		expect(cut.bundles?.more).toBe(true);
 	});
+	it("reads the first-world movement policy with the tutorial's selected fields", async () => {
+		const { port } = await setup({ movement_defaults: [{
+			bundle_id: "workshop", place_graph_id: "", mode_id: "", affordance_template_id: "workshop/step",
+		}] });
+		const result = await ex(port, request({ operation: "search", kind: "movement_defaults", bundle: "workshop",
+			fields: ["affordance_template_id", "place_graph_id"] }));
+		expect(result.ok).toBe(true);
+		expect(result.items).toMatchObject([{ ref: { kind: "movement_defaults" }, fields: {
+			affordance_template_id: "workshop/step", place_graph_id: "",
+		} }]);
+	});
 	it("inbound references reach actor capabilities, movement defaults and edge affordances", async () => {
 		const b = { bundle_id: "town" };
 		const { port } = await setup({

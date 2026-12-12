@@ -4,7 +4,7 @@
 // failing, and every page stays reachable in a few calls.
 
 import { DOCS_AUDIENCES } from "@spellkave/tool-contracts";
-import { findAuthoringDocSection, isSupportedAuthoringDoc, listAuthoringDocSections } from "@spellkave/world-manifest/tooling";
+import { findAuthoringDocSection, isAuthoringDocForAudience, isSupportedAuthoringDoc, listAuthoringDocSections } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it } from "vitest";
 import {
 	answerDocs,
@@ -260,11 +260,12 @@ describe("spellkave_docs answer size", () => {
 
 	it("keeps the default fetch of every page an agent can open within the fetch ceiling", () => {
 		const sizes = DOCS_AUDIENCES.flatMap((audience) =>
-			[...discoverDocs(undefined, audience), ...(audience === "author" ? REFERENCE_PAGES : [])].map((id) => ({
+			listAuthoringDocs().filter(doc => isAuthoringDocForAudience(doc, audience)).flatMap(({ id }) => [false, true].map(meta => ({
 				id,
 				audience,
-				chars: docsEnvelopeChars(answerDocs({ doc: id }, undefined, audience)),
-			})),
+				meta,
+				chars: docsEnvelopeChars(answerDocs({ doc: id, meta }, undefined, audience)),
+			}))),
 		);
 		const over = sizes.filter(({ chars }) => chars > DOC_FETCH_ENVELOPE_CHARS);
 		expect(over).toEqual([]);
@@ -314,20 +315,7 @@ describe("spellkave_docs answer size", () => {
 				if ((answer.details as { ok?: boolean }).ok === false) unresolved.push(`${doc.id}: ${name}`);
 			}
 		}
-		// Known upstream defect: this shipped page's H1 and H2 are identical,
-		// so its root heading cannot be selected unambiguously by name.
-		expect(unresolved).toEqual(["topics/spell-identity-minimal: One spell, one identity"]);
-	});
-
-	it("records the duplicate title heading in the shipped spell identity topic", () => {
-		const doc = getAuthoringDoc("topics/spell-identity-minimal")!;
-		const heading = "One spell, one identity";
-		expect(listAuthoringDocSections(doc.body).filter((section) => section.heading === heading)
-			.map((section) => section.level)).toEqual([1, 2]);
-		expect(findAuthoringDocSection(doc.body, heading)).toEqual({
-			kind: "ambiguous", matches: [heading, `${heading} > ${heading}`],
-		});
-		expect(findAuthoringDocSection(doc.body, `${heading} > ${heading}`).kind).toBe("found");
+		expect(unresolved).toEqual([]);
 	});
 
 	it("cuts long text into parts that keep fences whole and split no character", () => {
@@ -397,7 +385,7 @@ describe("spellkave_docs answer size", () => {
 	it("groups reference ids compactly and lists the group by kind", () => {
 		const ids = ["dsl-grammar", "manifest-format", "privileges", "tool-reference"];
 		const index = answerDocs({});
-		expect(index.text).toContain(`Reference (doc_paths ["reference"]): ${ids.join(", ")}`);
+		expect(index.text).toContain(`Reference (doc_paths ["reference"]): ${ids.map(id => id === "privileges" ? `${id} | unverified` : id).join(", ")}`);
 		expect(index.text).not.toContain("manifest-format | ");
 		const group = answerDocs({ doc_paths: ["reference"] });
 		expect(group.details).toMatchObject({ ids, total: 4 });

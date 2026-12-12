@@ -11,6 +11,8 @@ Entry point: `packages/spellkave-world-model/src/docs-metadata.ts`
 - [`DOCS_AUDIENCES`](#export-docs_audiences)
 - [`DocsAudience`](#export-docsaudience)
 - [`DocsMetadata`](#export-docsmetadata)
+- [`DocsProvenance`](#export-docsprovenance)
+- [`DocsQuality`](#export-docsquality)
 
 ## Export declarations
 
@@ -51,6 +53,12 @@ Additive public-help provenance. This object carries no world authority.
 ```ts
 interface DocsMetadata {
     document_id: string;
+    /** Page facts; omitted for collection answers. */
+    quality?: DocsQuality;
+    quality_evidence?: string[];
+    /** Source commit date (SDK) or package build stamp (server); absent if unavailable. */
+    updated?: string;
+    provenance?: DocsProvenance;
     corpus_revision: string;
     content_status: "implemented" | "planned" | "historical" | "unverified";
     /** Distribution surfaces; this does not certify every described live action. */
@@ -73,4 +81,32 @@ interface DocsMetadata {
     links_truncated?: boolean;
     links_hint?: string;
 }
+```
+
+<a id="export-docsprovenance"></a>
+
+### `DocsProvenance`
+
+[Source](../../../packages/spellkave-world-model/src/docs-metadata.ts)
+
+Derived from the package owning the build input, never authored in a page.
+
+```ts
+interface DocsProvenance {
+    package: string;
+    version: string;
+    path: string;
+}
+```
+
+<a id="export-docsquality"></a>
+
+### `DocsQuality`
+
+[Source](../../../packages/spellkave-world-model/src/docs-metadata.ts)
+
+A page's single verification verdict.
+
+```ts
+type DocsQuality = "tested" | "origin" | "unverified" | "historical" | "planned";
 ```

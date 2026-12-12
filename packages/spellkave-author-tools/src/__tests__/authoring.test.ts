@@ -538,13 +538,6 @@ describe("fetchDoc section selector", () => {
 		const over: string[] = [];
 		let largest = { id: "", heading: "", chars: 0 };
 		const check = (id: string, heading: string, answer: ReturnType<typeof fetchDoc>) => {
-			// The shipped page repeats its H1 as an H2: the root selector is
-			// ambiguous, while the qualified child selector resolves. Track only
-			// this known upstream heading defect; every other section must resolve.
-			if (id === "topics/spell-identity-minimal" && heading === "One spell, one identity") {
-				expect(answer).toMatchObject({ error: "unknown_section", matches: [heading, `${heading} > ${heading}`] });
-				return;
-			}
 			if (!answer || "error" in answer) throw new Error(`${id}: ${heading} does not resolve`);
 			const whole = answer.section_chars ?? answer.body.length;
 			if (whole > largest.chars) largest = { id, heading, chars: whole };

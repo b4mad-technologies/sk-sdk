@@ -1,5 +1,5 @@
 {
-  "validator_version": "3.1.1",
+  "validator_version": "3.1.2",
   "validator_wasm_sha256": "214eccc81ae79280d9dddf07519288291a3d4c94f2609f72f7f4d1e9e183e665",
   "diagnostic_codes": [
     "MF-VAL-001",

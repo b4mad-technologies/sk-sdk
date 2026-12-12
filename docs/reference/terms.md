@@ -246,6 +246,7 @@ Each link opens the schema. Its tooltip names the field paths and their sources.
 | `map_key` | [`spellkave_diff`](../../packages/spellkave-tool-contracts/schemas/spellkave_diff.json "map_key (derived); map_key[] (derived)") |
 | `map_layer_id` | [`spellkave_attach_map_layer`](../../packages/spellkave-tool-contracts/schemas/spellkave_attach_map_layer.json "map_layer_id (derived)") |
 | `max_value` | [`spellkave_define_resource`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_resource.json "max_value (derived)") |
+| `meta` | [`spellkave_docs`](../../packages/spellkave-tool-contracts/schemas/spellkave_docs.json "meta (derived)") |
 | `metres_per_unit` | [`spellkave_author_place`](../../packages/spellkave-tool-contracts/schemas/spellkave_author_place.json "metres_per_unit (derived)") |
 | `min_value` | [`spellkave_define_resource`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_resource.json "min_value (derived)") |
 | `mode` | [`spellkave_tag_entity`](../../packages/spellkave-tool-contracts/schemas/spellkave_tag_entity.json "mode (derived)") |

@@ -20,7 +20,7 @@ describe("corpus audience", () => {
 		for (const doc of listAuthoringDocs()) {
 			if (doc.audience === undefined) continue;
 			expect(doc.audience.length, doc.id).toBeGreaterThan(0);
-			for (const value of doc.audience) expect(["player", "author"], doc.id).toContain(value);
+			for (const value of doc.audience) expect(["player", "author", "developer"], doc.id).toContain(value);
 		}
 	});
 

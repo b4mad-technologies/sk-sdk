@@ -56,6 +56,17 @@ it("runs every first-place recipe call from an empty workspace and applies local
 	expect(manifest.bundles).toMatchObject([{ bundle_id: "garden", depends_on: [] }]);
 	expect(manifest.movement_defaults).toMatchObject([{ bundle_id: "garden", affordance_template_id: "garden/step" }]);
 	expect(manifest.actor_capabilities).toMatchObject([{ capability_id: "garden/walk" }]);
+	// Geometry alone is not playable: pin the complete default traversal chain.
+	expect(manifest.affordance_templates).toEqual(expect.arrayContaining([expect.objectContaining({
+		template_id: "garden/step", capability_id: "garden/walk", niche_id: "garden/path",
+		outcome_template_id: "garden/move", predicate_source: "actor.has_capability('garden/walk')",
+	})]));
+	expect(manifest.outcome_templates).toEqual(expect.arrayContaining([expect.objectContaining({
+		outcome_template_id: "garden/move", movement_descriptor: "move", outcome_bool: true,
+	})]));
+	expect(manifest.spatial_niche_attachments).toEqual(expect.arrayContaining([expect.objectContaining({
+		place_edge_id: "0", niche_id: "garden/path", condition_bool: true, visibility: "Public",
+	})]));
 	expect(manifest.action_definitions).toMatchObject([{ action_id: "garden/mark" }]);
 	// Admission and play both require every inscribed trace kind to be defined.
 	const defined = ((manifest.trace_kind_definitions ?? []) as { kind_id: string }[]).map(row => row.kind_id);

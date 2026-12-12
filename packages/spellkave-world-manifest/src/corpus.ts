@@ -17,9 +17,15 @@ export type AuthoringDocKind =
 	| "guide"
 	| "tutorial"
 	| "reference"
-	| "example";
+	| "example"
+	| "changelog";
 
 export interface AuthoringDoc {
+	/** Derived page facts; legacy custom corpora may omit them. */
+	quality?: DocsMetadata["quality"];
+	quality_evidence?: string[];
+	updated?: string;
+	provenance?: DocsMetadata["provenance"];
 	id: string;
 	title: string;
 	kind: AuthoringDocKind;
@@ -34,7 +40,7 @@ export interface AuthoringDoc {
 	 * `player` is served to callers without the AUTHOR role; tag it only when
 	 * every statement holds for a reader who has no AUTHOR tools.
 	 */
-	audience?: DocsAudience[];
+	audience?: (DocsAudience | "developer")[];
 	/** Authored publication facts; omitted for established corpus material. */
 	publication?: Pick<
 		DocsMetadata,

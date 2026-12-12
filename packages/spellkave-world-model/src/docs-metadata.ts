@@ -1,6 +1,22 @@
+/** A page's single verification verdict. */
+export type DocsQuality = "tested" | "origin" | "unverified" | "historical" | "planned";
+
+/** Derived from the package owning the build input, never authored in a page. */
+export interface DocsProvenance {
+	package: string;
+	version: string;
+	path: string;
+}
+
 /** Additive public-help provenance. This object carries no world authority. */
 export interface DocsMetadata {
 	document_id: string;
+	/** Page facts; omitted for collection answers. */
+	quality?: DocsQuality;
+	quality_evidence?: string[];
+	/** Source commit date (SDK) or package build stamp (server); absent if unavailable. */
+	updated?: string;
+	provenance?: DocsProvenance;
 	corpus_revision: string;
 	content_status: "implemented" | "planned" | "historical" | "unverified";
 	/** Distribution surfaces; this does not certify every described live action. */

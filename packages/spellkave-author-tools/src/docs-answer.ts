@@ -101,11 +101,17 @@ export interface DocsIndexPage {
 	title: string;
 	kind: string;
 	summary: string;
+	quality?: DocsMetadata["quality"];
+}
+
+/** One word for a page whose quality is not verified. */
+export function docsQualityLabel(doc: Pick<DocsIndexPage, "quality">): string {
+	return doc.quality && doc.quality !== "tested" && doc.quality !== "origin" ? ` | ${doc.quality}` : "";
 }
 
 /** One index or hit line: `id | title | kind | summary`, each cell one line without '|'. */
 export function docsLine(doc: DocsIndexPage, summaryChars = DOCS_LINE_SUMMARY_CHARS): string {
-	return `${flatText(doc.id)} | ${flatText(doc.title)} | ${flatText(doc.kind)} | ${cutLine(doc.summary, summaryChars)}`;
+	return `${flatText(doc.id)} | ${flatText(doc.title)} | ${flatText(doc.kind)} | ${cutLine(doc.summary, summaryChars)}${docsQualityLabel(doc)}`;
 }
 
 /**
@@ -303,7 +309,7 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 	const references = pages.some((page) => page.kind !== "reference") ? pages.filter((page) => page.kind === "reference") : [];
 	const regular = references.length ? pages.filter((page) => page.kind !== "reference") : pages;
 	const referenceLine = references.length
-		? [`Reference (${syntax.reference}): ${references.map((page) => page.id).join(", ")}`] : [];
+		? [`Reference (${syntax.reference}): ${references.map((page) => page.id + docsQualityLabel(page)).join(", ")}`] : [];
 	const lined = (form: DocsIndexForm, summaryChars: number) =>
 		answer(form, open, ["id | title | kind | summary",
 			...regular.map((page) => docsLine(page, summaryChars)),
@@ -324,9 +330,9 @@ export function docsIndexAnswer<E extends object = Record<never, never>>(
 		} else high = middle - 1;
 	}
 	if (short) return short;
-	const titles = answer("titles", open, ["id | title", ...pages.map((page) => `${flatText(page.id)} | ${flatText(page.title)}`)], ids);
+	const titles = answer("titles", open, ["id | title", ...pages.map((page) => `${flatText(page.id)} | ${flatText(page.title)}${docsQualityLabel(page)}`)], ids);
 	if (fits(titles)) return titles;
-	const bare = answer("ids", open, ["id", ...pages.map((page) => flatText(page.id))], ids);
+	const bare = answer("ids", open, ["id", ...pages.map((page) => flatText(page.id) + docsQualityLabel(page))], ids);
 	if (fits(bare)) return bare;
 
 	// Groups by id prefix: as many as fit one answer, each with its count and,

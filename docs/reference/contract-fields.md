@@ -546,6 +546,7 @@
 
 | Field | Source |
 | --- | --- |
+| `meta` | `derived` |
 | `query` | `derived` |
 | `doc` | `derived` |
 | `section` | `derived` |

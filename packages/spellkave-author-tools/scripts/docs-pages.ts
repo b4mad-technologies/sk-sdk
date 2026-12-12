@@ -1,8 +1,9 @@
 // Builds the front-matter half of the docs index at prepare time. Sources: the
 // server's topic pages from the pinned bindings package, the language
-// reference pages of @spellkave/validate-wasm, and every SDK page. Each SDK
-// page's front matter is its only metadata. The output is an ignored module,
+// reference pages of @spellkave/validate-wasm, and every SDK page. Front matter
+// is supplemented by derived source dates and package facts. The output is an ignored module,
 // so author-tools stays browser-safe and reads no files at run time.
+import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
 import { checkServedPage, type DocsPageRecord, parseDocsPage } from "../src/docs-front-matter.ts";
@@ -56,6 +57,45 @@ function markdownFiles(dir: string): string[] {
 		.filter((path) => !NOT_PAGES.has(path));
 }
 
+let warnedSourceMetadata = false;
+function missingSourceMetadata(): void {
+	if (warnedSourceMetadata) return;
+	warnedSourceMetadata = true;
+	console.warn("[authoring-corpus] Source metadata unavailable: SDK dates or package provenance are omitted where unavailable.");
+}
+
+/** A shallow boundary cannot establish when each page last changed. */
+function hasCompleteHistory(): boolean {
+	const result = spawnSync("git", ["rev-parse", "--is-shallow-repository"], { encoding: "utf8" });
+	if (result.status === 0 && result.stdout.trim() === "false") return true;
+	missingSourceMetadata();
+	return false;
+}
+
+/** Source commit time, never a build clock or an installed runtime git lookup. */
+function sdkPageUpdated(path: string): string | undefined {
+	const result = spawnSync("git", ["log", "-1", "--format=%cI", "--", path], { encoding: "utf8" });
+	const date = result.status === 0 ? result.stdout.trim() : "";
+	if (date) return date;
+	missingSourceMetadata();
+	return undefined;
+}
+
+/** Missing source manifests do not prevent source-archive builds. */
+function sdkPageProvenance(path: string): DocsPageRecord["provenance"] {
+	const root = path.startsWith("packages/") ? path.split("/").slice(0, 2).join("/") : ".";
+	try {
+		const manifest = JSON.parse(readFileSync(`${root}/package.json`, "utf8")) as { name?: string; version?: string };
+		if (typeof manifest.name === "string" && manifest.name.trim() && typeof manifest.version === "string" && manifest.version.trim()) {
+			return { package: manifest.name, version: manifest.version, path: root === "." ? path : path.slice(root.length + 1) };
+		}
+	} catch {
+		// Package ownership cannot be inferred honestly from a missing manifest.
+	}
+	missingSourceMetadata();
+	return undefined;
+}
+
 /**
  * Read every SDK page; a page without valid front matter fails the build. A
  * worked example whose id matches a concept page merges into it: the concept
@@ -65,10 +105,16 @@ export function readSdkPages(
 	diagnostics: (id: string, toml: string) => string[],
 	read: (path: string) => string = (path) => readFileSync(path, "utf8"),
 ): DocsPageRecord[] {
+	const history = hasCompleteHistory();
 	const paths = [...markdownFiles(SDK_DOCS_DIR), ...markdownFiles(MANIFEST_DOCS_DIR), ...SDK_EXTRA_PAGES.keys()].sort();
 	const pages = paths.map((path) => {
 		const { meta, body } = parseDocsPage(read(path), path, "sdk");
-		const record: DocsPageRecord = { id: sdkPageId(path), source: "sdk", source_path: path, meta, body };
+		const updated = history ? sdkPageUpdated(path) : undefined;
+		const provenance = sdkPageProvenance(path);
+		const record: DocsPageRecord = {
+			id: sdkPageId(path), source: "sdk", source_path: path, meta, body,
+			...(updated ? { updated } : {}), ...(provenance ? { provenance } : {}),
+		};
 		if (meta.example) {
 			record.toml = read(posix.join(posix.dirname(path), meta.example));
 			record.expectedDiagnostics = diagnostics(record.id, record.toml);
@@ -92,7 +138,7 @@ export function readSdkPages(
 	}
 	const seen = new Set<string>();
 	for (const page of out) {
-		// An unverified page (see withVerification in docs-served.ts) is never
+		// An unverified page (see servedDoc in docs-served.ts) is never
 		// listed, so only its id must hold; a listable page's title too.
 		const listable = page.toml !== undefined || page.meta.content_status !== undefined || page.id === "tool-reference" || TEST_BACKED_DOCS[page.id] !== undefined;
 		checkServedPage(page.id, listable ? page.meta.title : "", page.source_path);

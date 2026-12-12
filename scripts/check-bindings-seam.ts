@@ -134,6 +134,9 @@ function checkConsumerAccess() {
 	// import nothing from it; generated member access remains guarded.
 	const namesOnly = new Set([
 		join(dirname(packagesDir), "scripts/lib/docs-reference.mjs"),
+		// Package provenance in prepared docs is data, never a bindings import.
+		join(packagesDir, "spellkave-author-tools/src/docs-front-matter.ts"),
+		join(packagesDir, "spellkave-author-tools/src/docs-pages.generated.ts"),
 		// Reads the world-client manifest's pin for benchmark provenance only.
 		join(dirname(packagesDir), "scripts/benchmark-dm-orientation.mjs"),
 		// Reports the world-client manifest's dependency pin; never imports bindings.

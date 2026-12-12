@@ -15,6 +15,8 @@ Have a published empty world and an author profile from [first-world](../../../d
 
 ## Build it: all AUTHOR calls
 
+Complete every call below; geometry alone does not provide walking.
+
 Run the calls below in order from one directory (one scratch workspace). Pass each `params` object as `--json` to its named tool, prefixed with `sk --live --profile <author-profile>`. Check `ok` after each call. Declare the extent once; define its shape before use.
 
 ```json

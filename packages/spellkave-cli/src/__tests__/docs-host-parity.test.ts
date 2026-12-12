@@ -16,12 +16,13 @@ afterEach(() => vi.unstubAllEnvs());
 // Only these generated hints may differ. Everything else must match byte for byte.
 function toolSyntax(text: string): string {
 	return text.split("\n").map(line => {
-		if (!/^(?:\d+ docs\.|\d+ hits for |Reference \(|Sections \(|--full gives |Run sk docs |For world API names,|World API name:|No hits for |\d+ tools by group\.|_Part )/.test(line)) return line;
+		if (!/^(?:\d+ docs\.|\d+ hits for |Reference \(|Sections \(|--full gives |Run sk docs |For world API names,|World API name:|No hits for |\d+ tools by group\.|Page metadata:|_Part )/.test(line)) return line;
 		return line
 			.replaceAll('sk docs <id>', 'doc "<id>"')
 			.replaceAll('--query <text>', 'query')
 			.replaceAll('--section', 'section')
 			.replaceAll('--full', 'full:true')
+			.replaceAll('--meta', 'meta:true')
 			.replaceAll('--doc-paths reference', 'doc_paths ["reference"]')
 			.replaceAll('Run sk docs to list docs, or sk docs query to search.', 'Call without doc or query to list docs, or pass query to search.')
 			.replaceAll('Run sk docs for the index.', 'Call without query for the index.')
@@ -44,6 +45,12 @@ it("serves identical docs content and structure through CLI, MCP and Pi with hos
 		{ params: { query: "dm oversight" }, args: ["--query", "dm oversight"], hints: ['Open one with doc "<id>".'] },
 		{ params: { doc: "dm-oversight" }, args: ["dm-oversight"], hints: ['Sections (pass one as section):', 'full:true gives the whole page'] },
 		{ params: { doc: "dm-oversight", section: "Worked example" }, args: ["dm-oversight", "--section", "Worked example"], hints: ['next: section "Worked example (part 2)"', 'full:true gives all of it'] },
+		{ params: { doc: "privileges", meta: true }, args: ["privileges", "--meta"], hints: ["Quality: unverified", "Evidence: none", "Updated:", "Provenance:"] },
+		{ params: { doc: "hosted-authoring-guidance", meta: true, full: true }, args: ["hosted-authoring-guidance", "--meta", "--full"], hints: ["Quality: planned", "Evidence: page publication status"] },
+		{ params: { doc: "first-world", meta: true }, args: ["first-world", "--meta"], hints: ["Quality: tested", "Evidence:", "Updated:", "Provenance: sk-sdk@"] },
+		{ params: { doc: "topics/first-place", meta: true }, args: ["topics/first-place", "--meta"], hints: ["Quality: tested", "Provenance: @spellkave/bindings@", " | docs/client/topics/first-place.md"] },
+		{ params: { doc: "manifest-format", meta: true, outline: true }, args: ["manifest-format", "--meta", "--outline"], hints: ["Quality: origin", "Provenance: @spellkave/validate-wasm@", " | docs/manifest-format.md"] },
+		{ params: { doc: "dm-oversight", meta: true, section: "Worked example" }, args: ["dm-oversight", "--meta", "--section", "Worked example"], hints: ["Quality:", "Evidence:", "Updated:", "Provenance:"] },
 		{ params: { doc: "dm-oversight", full: true }, args: ["dm-oversight", "--full"], hints: [] },
 		{ params: { doc: "no-such-doc" }, args: ["no-such-doc"], hints: ['Call without doc or query to list docs, or pass query to search.', 'spellkave_explain kind:"table"'] },
 		{ params: { doc: "tool-reference" }, args: ["tool-reference"], hints: ['section "spellkave_define_session"; full:true'] },
@@ -56,6 +63,14 @@ it("serves identical docs content and structure through CLI, MCP and Pi with hos
 			const result = await registered.get("spellkave_docs")!.execute("docs-parity", params);
 			expect(result.content).toEqual(mcp.content);
 			expect(result.details).toEqual(mcp.structuredContent);
+			const details = result.details as { doc?: unknown; metadata?: Record<string, unknown> };
+			if (details.doc) {
+				expect(details.metadata).toMatchObject({
+					quality: expect.stringMatching(/^(tested|origin|unverified|historical|planned)$/),
+					quality_evidence: expect.any(Array),
+					provenance: { package: expect.any(String), version: expect.any(String), path: expect.any(String) },
+				});
+			}
 			const text = mcp.content.map(block => block.type === "text" ? block.text : "").join("\n");
 			const cli = collect();
 			expect(await runCli(["--no-target", "docs", ...args], cli.io)).toBe(mcp.isError ? 2 : 0);

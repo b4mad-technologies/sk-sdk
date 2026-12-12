@@ -31,31 +31,34 @@ function pageDoc(page: DocsPageRecord): AuthoringDoc {
 	};
 }
 
-/**
- * An SDK page without a worked manifest or test evidence is unverified: kept
- * for the viewer and direct ids, out of the index and search. Server pages are
- * verified by their origin (serverOrigin); planned and historical pages keep their status.
- */
-function withVerification(doc: AuthoringDoc, serverOrigin: ReadonlySet<string>): AuthoringDoc {
-	if (
-		serverOrigin.has(doc.id) ||
-		(doc.publication && doc.publication.content_status !== "implemented") ||
-		doc.id === "tool-reference" ||
-		doc.toml !== undefined ||
-		TEST_BACKED_DOCS[doc.id]
-	)
-		return doc;
+/** Resolve quality once; publication status below is its compatibility projection. */
+export function servedDoc(page: DocsPageRecord, serverOrigin: ReadonlySet<string>): AuthoringDoc {
+	const doc = pageDoc(page);
+	const status = page.meta.content_status;
+	const test = TEST_BACKED_DOCS[page.id];
+	const tested = test !== undefined || page.expectedDiagnostics !== undefined || page.id === "tool-reference";
+	const quality = page.source === "server"
+		? page.meta.quality ?? "origin"
+		: status ?? (tested ? "tested" : serverOrigin.has(page.id) ? "origin" : "unverified");
+	const quality_evidence = page.source === "server"
+		? [page.meta.quality ? "package front matter" : "pinned package origin"]
+		: status ? ["page publication status"]
+		: test ? [test]
+		: page.expectedDiagnostics !== undefined ? ["packaged manifest validator diagnostics"]
+		: page.id === "tool-reference" ? ["generated tool contract reference"]
+		: serverOrigin.has(page.id) ? ["pinned package origin"] : [];
 	return {
 		...doc,
-		publication: {
-			...doc.publication,
-			content_status: "unverified",
-			supported_surfaces: doc.publication?.supported_surfaces ?? ["cli", "local-mcp"],
-		},
+		quality,
+		quality_evidence,
+		...((page.updated ?? page.meta.updated) ? { updated: page.updated ?? page.meta.updated } : {}),
+		...(page.provenance ? { provenance: page.provenance } : {}),
+		...(doc.publication || (quality !== "tested" && quality !== "origin") ? {
+			publication: {
+				...doc.publication,
+				content_status: quality === "tested" || quality === "origin" ? "implemented" as const : quality,
+				supported_surfaces: doc.publication?.supported_surfaces ?? ["cli", "local-mcp"],
+			},
+		} : {}),
 	};
-}
-
-/** The served page for a record; `serverOrigin` holds the ids a pinned server package ships. */
-export function servedDoc(page: DocsPageRecord, serverOrigin: ReadonlySet<string>): AuthoringDoc {
-	return withVerification(pageDoc(page), serverOrigin);
 }

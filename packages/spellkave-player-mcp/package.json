@@ -62,8 +62,8 @@
 		"quickpickle": "1.11.2",
 		"smol-toml": "^1.9.1",
 		"@spellkave/world-manifest": "workspace:*",
-		"@spellkave/authoring-wasm": "3.1.1",
-		"@spellkave/validate-wasm": "3.1.1",
+		"@spellkave/authoring-wasm": "3.1.2",
+		"@spellkave/validate-wasm": "3.1.2",
 		"@spellkave/author-tools": "workspace:*"
 	},
 	"license": "PolyForm-Shield-1.0.0"

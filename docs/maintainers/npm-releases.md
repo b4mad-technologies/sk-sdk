@@ -11,7 +11,7 @@ would reduce those bumps but require dependency ordering and release planning.
 The legacy @spellkave/sdk name is outside this release set.
 
 1. Merge a release PR bumping the root version to an unused stable version
-   (currently `0.3.0`); check **every** package with
+   (currently `0.3.1`); check **every** package with
    `npm view @spellkave/cli versions dist-tags --json --registry=https://registry.npmjs.org`.
 2. After owner setup below and green main CI, the owner creates and pushes the
    matching tag from the reviewed main commit: `git tag vX.Y.Z COMMIT_SHA`, then
@@ -34,9 +34,9 @@ For local checks (repository commands use `direnv exec .`):
 ```sh
 direnv exec . pnpm install --frozen-lockfile
 direnv exec . pnpm build
-direnv exec . node scripts/pack-sdk-npm.mjs 0.3.0 /tmp/sdk-npm-0.3.0
-direnv exec . node scripts/check-packed-sdk-npm.mjs /tmp/sdk-npm-0.3.0
-direnv exec . node scripts/dry-run-sdk-npm.mjs 0.3.0 /tmp/sdk-npm-0.3.0
+direnv exec . node scripts/pack-sdk-npm.mjs 0.3.1 /tmp/sdk-npm-0.3.1
+direnv exec . node scripts/check-packed-sdk-npm.mjs /tmp/sdk-npm-0.3.1
+direnv exec . node scripts/dry-run-sdk-npm.mjs 0.3.1 /tmp/sdk-npm-0.3.1
 ```
 
 Use a fresh output directory and substitute the root version.

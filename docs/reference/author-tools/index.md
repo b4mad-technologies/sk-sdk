@@ -212,6 +212,7 @@ Entry point: `packages/spellkave-author-tools/src/index.ts`
 - [`docsLine`](#export-docsline)
 - [`docsPageProblem`](#export-docspageproblem)
 - [`docsPathBase`](#export-docspathbase)
+- [`docsQualityLabel`](#export-docsqualitylabel)
 - [`docsToolResult`](#export-docstoolresult)
 - [`echo`](#export-echo)
 - [`entityMentionFields`](#export-entitymentionfields)
@@ -1559,6 +1560,7 @@ interface DocsIndexPage {
     title: string;
     kind: string;
     summary: string;
+    quality?: DocsMetadata["quality"];
 }
 ```
 
@@ -3097,6 +3099,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     plan: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
     expected_world_instance_id: import("typebox").TString;
 }>, import("@spellkave/host/authoring").SceneReceipt, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    meta: import("typebox").TOptional<import("typebox").TBoolean>;
     query: import("typebox").TOptional<import("typebox").TString>;
     doc: import("typebox").TOptional<import("typebox").TString>;
     section: import("typebox").TOptional<import("typebox").TString>;
@@ -4745,6 +4748,18 @@ The id prefix every page of a one-path `doc_paths` selection shares: a folder or
 function docsPathBase(docPaths: readonly string[]): string;
 ```
 
+<a id="export-docsqualitylabel"></a>
+
+### `docsQualityLabel`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-answer.ts)
+
+One word for a page whose quality is not verified.
+
+```ts
+function docsQualityLabel(doc: Pick<DocsIndexPage, "quality">): string;
+```
+
 <a id="export-docstoolresult"></a>
 
 ### `docsToolResult`
@@ -4938,6 +4953,7 @@ function fetchDoc(id: string, opts?: {
     section?: string;
     outline?: boolean;
     full?: boolean;
+    meta?: boolean;
     versionEvidence?: Readonly<DocsVersionEvidence>;
     /** Host-fixed reader view; a doc outside it answers like an unknown id. */
     audience?: DocsAudience;

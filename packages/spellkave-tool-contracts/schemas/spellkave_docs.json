@@ -3,6 +3,11 @@
 	"title": "spellkave_docs",
 	"type": "object",
 	"properties": {
+		"meta": {
+			"type": "boolean",
+			"description": "With `doc`: include quality, its evidence, updated date and package provenance in text. Structured page metadata always carries these facts.",
+			"x-source": "derived"
+		},
 		"query": {
 			"type": "string",
 			"description": "Search text, e.g. 'reaction window'; docs that contain more of its words rank higher. Ignored when `doc` is set.",

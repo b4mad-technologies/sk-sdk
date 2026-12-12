@@ -23,14 +23,14 @@ export const authoringCorpusRevision: string = DOCS_CORPUS_REVISION;
 
 
 /**
- * Pages verified by origin: the topic pages of the pinned bindings package,
- * which the server tests where it writes them. Every other page is the SDK's.
+ * Topic pages shipped by the pinned bindings package. Their quality comes
+ * from package front matter; source identity alone does not override it.
  */
 const SERVER_PAGE_IDS: ReadonlySet<string> = new Set(
 	DOCS_PAGES.filter((page) => page.source === "server").map((page) => page.id),
 );
 
-/** True for a page the pinned bindings package ships: verified by origin. */
+/** True for a page the pinned bindings package ships. */
 export function isServerAuthoringDoc(id: string): boolean {
 	return SERVER_PAGE_IDS.has(id);
 }
@@ -194,6 +194,10 @@ export function authoringDocMetadata(
 	}
 	return {
 		document_id: id,
+		quality: doc.quality,
+		quality_evidence: doc.quality_evidence,
+		...(doc.updated ? { updated: doc.updated } : {}),
+		...(doc.provenance ? { provenance: doc.provenance } : {}),
 		corpus_revision: authoringCorpusRevision,
 		content_status: doc.publication?.content_status ?? "implemented",
 		// Surface claims are authored publication facts, not inferred from generation.
