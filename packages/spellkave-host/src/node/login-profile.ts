@@ -6,6 +6,13 @@ import { checkedPersonaStateDir, checkedProfileFile, serializePersonaProfile, wo
 import { loadProfileFromDisk, resolveCliPaths, writePrivateFileAtomically } from "@spellkave/world-client/node";
 import { authorizeOidc, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, type OidcLoginPorts } from "@spellkave/world-client/oidc";
 
+// Public hosted-service settings; explicit operation parameters and profile settings win.
+const DEFAULT_LOGIN = {
+	issuer: "https://faithful-century-17.authkit.app",
+	client_id: "client_01M9NBEWJH5S2K199EMY2NFKMP",
+	resource: "https://world.spellkave.com",
+};
+
 /** Stable destinations shared by login, logout, status and credential refresh. */
 export function loginProfilePaths(name: string, env: NodeJS.ProcessEnv) {
 	const paths = resolveCliPaths({ env });
@@ -50,8 +57,9 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 						}
 					};
 					const existing = readProfile(); refuseNonOidc(existing); checkDestination();
-					const issuer = params.issuer ?? existing?.login?.issuer, client_id = params.client_id ?? existing?.login?.client_id, resource = params.audience ?? existing?.login?.audience;
-					if (!issuer || !client_id || !resource) throw new OperationError("configuration", "sk login requires --issuer, --client-id and --audience (or the profile's [login] issuer, client_id and audience). Production values await owner confirmation.");
+					const issuer = params.issuer ?? existing?.login?.issuer ?? DEFAULT_LOGIN.issuer;
+					const client_id = params.client_id ?? existing?.login?.client_id ?? DEFAULT_LOGIN.client_id;
+					const resource = params.audience ?? existing?.login?.audience ?? DEFAULT_LOGIN.resource;
 					const record = await authorizeOidc({ issuer, client_id, resource }, { ...ports, signal,
 						...(params.no_browser ? { openBrowser: undefined } : {}),
 						persistResponse: data => withOidcLock(paths.credential, async () => {

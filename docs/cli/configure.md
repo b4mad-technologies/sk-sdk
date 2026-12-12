@@ -120,21 +120,31 @@ For a new explicit persona, see [Create personas for an explicit world](create-p
 
 ## Sign in with an OIDC provider
 
-Use a public OAuth client registered with your identity provider. No account API,
-client secret, token exchange or Spellkave login server is involved:
+No flags are needed to sign in to the hosted service with its public OAuth
+client. No client secret is involved:
 
 ```sh
-sk login --profile hosted --issuer https://your-tenant.authkit.app \
-  --client-id <public-client-id> --audience https://world.spellkave.com
+sk login
+sk login --profile hosted
 sk --profile hosted config view
 sk logout --profile hosted
 ```
 
-Issuer, client ID and audience come from these flags or the profile's `[login]`
-settings. All three are required on first login; production values are **to be
-confirmed by the owner**, so the CLI supplies none. `https://world.spellkave.com`
-is the proposed world resource, not a verified production setting. The audience
-is sent as RFC 8707 `resource` on authorization, token and refresh requests.
+The defaults are issuer `https://faithful-century-17.authkit.app`, public client
+ID "client_01M9NBEWJH5S2K199EMY2NFKMP" and audience
+`https://world.spellkave.com`. Each explicit flag overrides the corresponding
+profile `[login]` setting, which overrides the hosted default. To use another
+issuer, pass its public client and resource explicitly:
+
+```sh
+sk login --profile alternate --issuer https://identity.example.com \
+  --client-id <public-client-id> --audience https://world.example.com
+```
+
+Both device authorization and browser PKCE request `openid profile email
+offline_access`. The offline_access scope requests the refresh token used for
+renewing sign-in. The audience is sent as RFC 8707 `resource` on authorization,
+token and refresh requests.
 A rejection fails visibly; sk never retries without the resource. The SDK has
 no cheap world trust-metadata discovery endpoint, so it does not infer a trusted
 issuer or audience from a world.
@@ -144,8 +154,11 @@ instructions without launching a browser. Discovery uses
 `<issuer>/.well-known/openid-configuration`. If metadata advertises a device
 endpoint, sk prints the verification URL and user code and polls according to
 RFC 8628. Otherwise it prints an authorization URL and listens on an ephemeral
-`127.0.0.1` port, using state and PKCE S256. Register a native loopback redirect
-with the provider if using that fallback. HTTP is accepted only for
+`127.0.0.1` port, using state and PKCE S256. The redirect URI is exactly
+`http://127.0.0.1:<port>/`; register a native loopback redirect with the provider
+if using that fallback. Other paths, including `/callback` and `/favicon.ico`,
+return 404 without ending login. Discovery must return an exactly matching
+issuer. HTTP is accepted only for
 `127.0.0.1` development providers; other OIDC URLs require HTTPS.
 
 Login creates an identity-only profile with no role or body. On an existing
@@ -161,8 +174,8 @@ the existing persona and world claim flows for those steps.
 
 ```toml
 [login]
-issuer = "https://your-tenant.authkit.app"
-client_id = "<public-client-id>"
+issuer = "https://faithful-century-17.authkit.app"
+client_id = "client_01M9NBEWJH5S2K199EMY2NFKMP"
 audience = "https://world.spellkave.com"
 
 [identity.credential]

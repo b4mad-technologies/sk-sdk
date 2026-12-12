@@ -6,6 +6,10 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- `sk login` works without flags against the hosted service. Explicit flags and
+  profile `[login]` settings override the hosted defaults. Browser PKCE callbacks
+  use the loopback root `/`; other paths return 404 without ending sign-in.
+
 - Docs serve all front-mattered client guides, references, changelog and topics
   from the pinned bindings package, with searchable path ids and resolved page links.
 

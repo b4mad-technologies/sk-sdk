@@ -6,7 +6,7 @@ import { deriveFlags, parseToolArgs } from "./args.ts";
 import { runOperationCli } from "@spellkave/cli-plugin";
 
 /** Public login/logout command syntax and identity limitations. */
-export const LOGIN_HELP = "sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser]\nsk logout [--profile <name>]\nProfile defaults to 'default'. Issuer, client ID and audience are required on first login.\nTokens stay in a private file. Login grants no role or seat. The hex world identity comes from a later world handshake.\n--format json emits a safe result record; browser instructions go to stderr.";
+export const LOGIN_HELP = "sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser]\nsk logout [--profile <name>]\nProfile defaults to 'default'. No flags needed for the hosted service; flags override profile [login] settings and hosted defaults.\nTokens stay in a private file. Login grants no role or seat. The hex world identity comes from a later world handshake.\n--format json emits a safe result record; browser instructions go to stderr.";
 function openBrowser(url: string) {
 	const command = process.platform === "darwin" ? "open" : process.platform === "win32" ? "rundll32" : "xdg-open";
 	const child = spawn(command, process.platform === "win32" ? ["url.dll,FileProtocolHandler", url] : [url], { stdio: "ignore", detached: true });
