@@ -10,12 +10,23 @@ import { checkPublishedVersions, isolatedNpmEnvironment, parseSdkCheckArguments 
 
 test("the public release set includes both programs in tarball order", () => {
 	assert.deepEqual(sdkNpmPublishPackages, [
-		"agent-observability", "scenario-kit", "cli-plugin", "play-tools", "world-client", "host",
+		"docs-theme", "agent-observability", "scenario-kit", "cli-plugin", "play-tools", "world-client", "host",
 		"live-test-kit", "author-tools", "tool-contracts", "world-manifest", "world-model", "world-map",
 		"cli", "player-mcp",
 	]);
 	assert.equal(new Set(sdkNpmPublishPackages).size, sdkNpmPublishPackages.length);
 	assert.deepEqual(sdkNpmPublishTarballs("0.0.0-ci"), sdkNpmPublishPackages.map((name) => `spellkave-${name}-0.0.0-ci.tgz`));
+});
+
+test("release tooling can parse the ordered publish inventory as text", () => {
+	const source = readFileSync(new URL("../lib/sdk-npm-packages.mjs", import.meta.url), "utf8");
+	const match = source.match(/export const sdkNpmPublishPackages\s*=\s*(\[[\s\S]*?\]);/);
+	assert.ok(match, "publish inventory is a literal array");
+	const packages = JSON.parse(match[1].replace(/,\s*\]/g, "]"));
+	assert.deepEqual(packages, sdkNpmPublishPackages);
+	assert.ok(packages.length > 0);
+	for (const name of packages) assert.match(name, /^[a-z][a-z0-9-]*$/);
+	assert.equal(new Set(packages).size, packages.length);
 });
 
 test("publish dry-run rejects missing artifacts and mislabeled embedded versions before npm runs", (t) => {
@@ -34,7 +45,7 @@ test("publish dry-run rejects missing artifacts and mislabeled embedded versions
 	const fixture = join(directory, "fixture");
 	mkdirSync(join(fixture, "package"), { recursive: true });
 	writeFileSync(join(fixture, "package/package.json"), JSON.stringify({
-		name: "@spellkave/agent-observability", version: "0.1.2",
+		name: `@spellkave/${sdkNpmPublishPackages[0]}`, version: "0.1.2",
 	}));
 	execFileSync("tar", ["-czf", join(directory, tarballs[0]), "-C", fixture, "package"]);
 	result = run();
@@ -81,7 +92,7 @@ test("the published check names every missing package and only reports metadata"
 
 	await assert.rejects(
 		checkPublishedVersions("1.2.3", async (spec) => /\/(cli|host)@/.test(spec) ? undefined : complete, log),
-		/for 2 of 14 packages:\n  @spellkave\/host\n  @spellkave\/cli$/,
+		/for 2 of 15 packages:\n  @spellkave\/host\n  @spellkave\/cli$/,
 	);
 });
 

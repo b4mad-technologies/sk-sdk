@@ -10,9 +10,11 @@ import { sdkNpmPackages, sdkNpmPublishPackages, docsThemePublishEnabled } from "
 
 test("owner switch enables a release-stamped source theme tarball without TS emit", async (t) => {
   assert.equal(docsThemePublishEnabled, false);
-  assert.ok(!sdkNpmPublishPackages.includes("docs-theme"));
+  assert.equal(sdkNpmPublishPackages[0], "docs-theme");
+  assert.deepEqual(sdkNpmPackages(), sdkNpmPublishPackages.filter((name) => name !== "docs-theme"));
+  assert.deepEqual(sdkNpmPackages(false), sdkNpmPackages());
   const enabled = sdkNpmPackages(true);
-  assert.ok(enabled.includes("docs-theme"));
+  assert.deepEqual(enabled, sdkNpmPublishPackages);
   const output = mkdtempSync(join(tmpdir(), "docs-theme-release-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   const tarballs = await packSdkNpm({
