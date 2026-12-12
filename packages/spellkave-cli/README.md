@@ -13,6 +13,12 @@ For an unreleased revision, use the [packed program install guide](../../docs/ma
 session/authoring implementations. Registry tool commands, flags, and
 schema-derived help come from that registry at runtime.
 
+Every command defaults to text, on terminals and pipes.
+Tool verbs print real `content` prose; JSON dumps of details use the readable
+projection instead. MCP and Pi content stays unchanged. Use `--format json` (`jsonl` alias) or `--format toon`
+before or after the verb for structure. `output.format` config accepts the same
+values; `text` is the default and `human` remains its alias. Help is always text.
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm build

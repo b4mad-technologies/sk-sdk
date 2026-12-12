@@ -44,10 +44,9 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 ## Global options
 
 ```text
-Global options (must precede the tool name):
-  --version              print CLI and loaded plugin package versions as JSON
-  --format <mode>         auto (TTY human, pipes JSONL), human, jsonl, or toon  [default: auto]
-                          `sk explore` and `sk spire` prefer toon when the mode is auto
+Global options (--format also works after the verb):
+  --version              print CLI and loaded plugin package versions
+  --format <mode>         text, json (jsonl alias), or toon  [default: text]
   --workspace <dir>       scratch bundle dir      [$SPELLKAVE_AUTHOR_WORKSPACE, default .local/sk-author-scratch]
   --target <dir>          local bundle to resolve refs against and flush into
                                                   [$SPELLKAVE_AUTHOR_LOCAL_TARGET]
@@ -236,9 +235,9 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 
 ```text
 sk version — print installed CLI, source, docs, bindings and plugin versions (alias: sk --version).
-Emits one JSON record by default, including on a TTY; --format human prints text.
+Prints text by default; --format json emits the version record.
 Versions come from each package.json at runtime; unavailable versions are null.
-JSON includes cli.commit when available, docs.revision and the pinned bindings.version. Use --format human for text.
+JSON includes cli.commit when available, docs.revision and the pinned bindings.version. Use --format json for structured output.
 ```
 
 ### `sk list`
@@ -299,7 +298,7 @@ Common changes:
     sk config set --project author.dependencies.srd ./rules/manifest.toml
 
   Choose a global output default:
-    sk config set --global output.format human
+    sk config set --global output.format text
 
   Find the files:
     sk config path
@@ -460,18 +459,20 @@ Does not call r_export_manifest; authored_entities_only remains a reader limit.
 ### `sk explain`
 
 ```text
-Add --human to show human output. Use --source live to resolve against the connected world.
-Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Text by default; --format json keeps structured output. Omit the id for table, view or reducer to list names; --prefix narrows a list. Use --source live for connected vocabulary.
+Explain authored vocabulary, tools (verb), personas, or a public world table, view or reducer. For world API discovery, omit id; prefix narrows lists. An unknown id returns ok false with up to five nearest ids (place: graph ids only); verb requires an existing tool name. Files combine bootstrap, local and scratch rows; source live reads the connected world. The answer grants no authority; live answers redact others' identities unless your connection may see them. Query authored rows with spellkave_query. More in spellkave_docs doc=roles.
 
 Positional parameters: kind, id
 
 Flags:
   --kind <verb|persona|role|binding|capability|extent-kind|place|table|view|reducer>  (required)
       What `id` names. role: merged capability_ids, capabilities, contributing bundles, bound_to bindings. binding: state (planned in files, inert or realised live), capability_ids, derived_elevation_class. capability: roles, affordance_templates, action_definitions using it. place: seal_state. verb: a tool's description and admission; persona: its documented roles. table, view, reducer: description, columns or params, and a reducer's authority and errors.
-  --id <string>  (required)
-      Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), a tool name with or without 'spellkave_' (verb), a persona name such as 'Dungeon Master' (any case; '_' or ' ' for '-'), or 'entity' (table), 'place_node' (view), 'r_manipulate' (reducer).
+  --id <string>
+      Name to explain; required except for table, view and reducer lists. Verb names may omit spellkave_; persona names ignore case and accept spaces or underscores for hyphens.
+  --prefix <string>
+      table, view, reducer lists only: narrow names by this literal prefix. Omit id to list.
   --source <files|live>
-      Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb, persona, table, view and reducer.
+      files (default): bootstrap, local folder and scratch workspace. live: connected public vocabulary (requires a live target). Ignored for verb, persona, table, view and reducer.
   --full
       table, view, reducer: the whole answer, not cut to 3,000 characters.
 
@@ -839,7 +840,7 @@ Roots are manifest files or directories containing manifest.toml; --against may 
 Validates with the same context as sk validate --bundle --dep <root>..., then reports
 potential preservation-sensitive rows, git tracking, unkeyed regression kinds and census
 recapture guidance. Read-only and offline: roots do not establish live state or ownership.
-Default machine output is one delta_inspect_result JSONL record. Advisory risks do not fail.
+With --format json, emits one delta_inspect_result record. Advisory risks do not fail.
 
 Exit: 0 valid context, 2 fatal diagnostics or missing includes, 1 usage/input/tool failure.
 ```
@@ -889,7 +890,7 @@ sk map-inspect [<manifest.toml>] [--bundle] [--dep <manifest>]... [--graph <id>]
 Without a path, inspects author.target (a manifest file or directory) and its include closure.
 Counts graphs, places, routes, and actor clusters, and names every node NOT reachable
 from the graph's anchor — an unreachable place is authored but unwalkable.
-Human mode draws the map inline. --images half|quarter uses timg unicode blocks
+Text mode on a TTY draws the map inline. --images half|quarter uses timg unicode blocks
 (best over herdr --remote); kitty|iterm2 use graphics protocols; auto tries kitty
 then falls back to quarter when timg is installed.
 
@@ -902,10 +903,10 @@ Exit: 0.
 sk map-render — Draw an authored place-graph as SVG or HTML
 
 sk map-render [<manifest.toml>] [--out <file>] [--bundle] [--dep <manifest>]...
-                [--graph <id>] [--format html|svg] [--asset-root <path-or-url>]
+                [--graph <id>] [--file-format html|svg] [--asset-root <path-or-url>]
                 [--images auto|kitty|iterm2|half|quarter|sixel|timg|off]
 
-With --out, writes SVG/HTML to that path. Without --out, human mode paints the map
+With --out, writes SVG/HTML to that path. Without --out, text mode on a TTY paints the map
 inline. --images quarter|half shells out to timg (unicode blocks — best for
 herdr --remote); kitty|iterm2 use graphics protocols; auto tries kitty then
 quarter. Requires `timg` on PATH for half/quarter/sixel (brew install timg).
@@ -1909,17 +1910,19 @@ Rolls 12; 12 + 3 >= 15, so value is {type: 'Bool', value: true} with one draw.
 ### `sk spellkave_explain`
 
 ```text
-Explain one entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`), persona, or a public world table, view or reducer. Use it before granting to see what a role grants and who holds it, or to learn what a world table or reducer means; for authored rows use spellkave_query. An unknown id returns ok false with up to five nearest ids (place: graph ids only), and `verb` needs an existing tool name. Files hold roles and capabilities only where a bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show others' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Explain authored vocabulary, tools (verb), personas, or a public world table, view or reducer. For world API discovery, omit id; prefix narrows lists. An unknown id returns ok false with up to five nearest ids (place: graph ids only); verb requires an existing tool name. Files combine bootstrap, local and scratch rows; source live reads the connected world. The answer grants no authority; live answers redact others' identities unless your connection may see them. Query authored rows with spellkave_query. More in spellkave_docs doc=roles.
 
 Positional parameters: kind, id
 
 Flags:
   --kind <verb|persona|role|binding|capability|extent-kind|place|table|view|reducer>  (required)
       What `id` names. role: merged capability_ids, capabilities, contributing bundles, bound_to bindings. binding: state (planned in files, inert or realised live), capability_ids, derived_elevation_class. capability: roles, affordance_templates, action_definitions using it. place: seal_state. verb: a tool's description and admission; persona: its documented roles. table, view, reducer: description, columns or params, and a reducer's authority and errors.
-  --id <string>  (required)
-      Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), a tool name with or without 'spellkave_' (verb), a persona name such as 'Dungeon Master' (any case; '_' or ' ' for '-'), or 'entity' (table), 'place_node' (view), 'r_manipulate' (reducer).
+  --id <string>
+      Name to explain; required except for table, view and reducer lists. Verb names may omit spellkave_; persona names ignore case and accept spaces or underscores for hyphens.
+  --prefix <string>
+      table, view, reducer lists only: narrow names by this literal prefix. Omit id to list.
   --source <files|live>
-      Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb, persona, table, view and reducer.
+      files (default): bootstrap, local folder and scratch workspace. live: connected public vocabulary (requires a live target). Ignored for verb, persona, table, view and reducer.
   --full
       table, view, reducer: the whole answer, not cut to 3,000 characters.
 

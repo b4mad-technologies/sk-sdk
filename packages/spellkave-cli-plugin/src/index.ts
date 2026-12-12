@@ -45,8 +45,7 @@ export type ExitCode = typeof EXIT_OK | typeof EXIT_USAGE | typeof EXIT_IN_WORLD
 export type OutputRecord = Record<string, unknown>;
 
 /**
- * The output sink every verb writes through. Records are canonical JSONL when
- * stdout is not a TTY and rendered Markdown under `--format human`; `hint`
+ * The output sink every verb writes through. Records use readable text by default and canonical JSON under `--format json`; `hint`
  * lines are human-only; `err` goes to stderr in every format. `toon` is the
  * token-lean text form of the same record (`--format toon`).
  */

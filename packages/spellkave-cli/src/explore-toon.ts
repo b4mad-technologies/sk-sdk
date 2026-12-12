@@ -1,6 +1,6 @@
 // The TOON presentation of an `sk explore` answer (AXI §1, §2, §5, §6, §9).
 //
-// The engine and the contract keep JSON; `sk --format jsonl` and `sk query --json` print it
+// The engine and the contract keep JSON; `sk --format json` and `sk query --json` print it
 // unchanged. This module only reshapes that record into what an agent (or a person) reads best:
 //
 //   - rows become one uniform table (kind, key, label, context [, bundle, relationship, fields]);

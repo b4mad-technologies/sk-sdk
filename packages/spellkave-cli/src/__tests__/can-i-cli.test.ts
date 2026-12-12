@@ -61,8 +61,8 @@ describe("can-i command boundary", () => {
 		};
 		const shortcut = collect();
 		const tool = collect();
-		expect(await runCli(["can-i", ...params], shortcut.io, connection(port))).toBe(0);
-		expect(await runCli(["tool", "spellkave_can_i", ...params], tool.io, connection(port))).toBe(0);
+		expect(await runCli(["--format", "json", "can-i", ...params], shortcut.io, connection(port))).toBe(0);
+		expect(await runCli(["--format", "json", "tool", "spellkave_can_i", ...params], tool.io, connection(port))).toBe(0);
 		expect(shortcut.out).toEqual(tool.out);
 		expect(probe).toHaveBeenCalledWith({
 			actorId: "1",
@@ -98,7 +98,7 @@ describe("can-i command boundary", () => {
 		const io = collect();
 		expect(
 			await runCli(
-				[
+				["--format", "json",
 					"can-i",
 					...params,
 					...(args === undefined ? [] : ["--args", JSON.stringify(args)]),
@@ -149,7 +149,7 @@ describe("can-i command boundary", () => {
 		const io = collect();
 		expect(
 			await runCli(
-				["can-i", ...params, ...(expected === undefined ? [] : ["--expect", expected])],
+				["--format", "json", "can-i", ...params, ...(expected === undefined ? [] : ["--expect", expected])],
 				io.io,
 				connection(port),
 			),
@@ -164,7 +164,7 @@ describe("can-i command boundary", () => {
 		const io = collect();
 		expect(
 			await runCli(
-				["can-i", ...params],
+				["--format", "json", "can-i", ...params],
 				io.io,
 				connection({ resolveAuthoredEntity: async () => null, probe }),
 			),
@@ -176,7 +176,7 @@ describe("can-i command boundary", () => {
 		const io = collect();
 		expect(
 			await runCli(
-				["can-i", ...params],
+				["--format", "json", "can-i", ...params],
 				io.io,
 				connection({
 					resolveAuthoredEntity: async () => "1",
@@ -197,7 +197,7 @@ describe("can-i command boundary", () => {
 		const io = collect();
 		expect(
 			await runCli(
-				[
+				["--format", "json",
 					"can-i",
 					"core/cast_mark",
 					"--as",
@@ -217,7 +217,7 @@ describe("can-i command boundary", () => {
 	it("names the remedy when the world is unreachable", async () => {
 		const io = collect();
 		expect(
-			await runCli(["can-i", ...params], io.io, async () => {
+			await runCli(["--format", "json", "can-i", ...params], io.io, async () => {
 				throw new Error("connection refused");
 			}),
 		).toBe(1);

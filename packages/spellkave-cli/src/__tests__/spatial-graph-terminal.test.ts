@@ -22,6 +22,7 @@ function fakeIo(
 	const blobs: Uint8Array[] = [];
 	return {
 		format,
+		stdoutIsTTY: true,
 		lines,
 		blobs,
 		record: () => {},
@@ -118,4 +119,14 @@ describe("presentSpatialGraphOnTerminal", () => {
 		expect(painted).toBe(false);
 		expect(io.lines).toEqual([]);
 	});
+});
+
+it("never presents SVG tool images when stdout is a pipe", async () => {
+	const io = { ...fakeIo(), stdoutIsTTY: false };
+	expect(await maybeEmitSvgDetailsOnTerminal(io, { svg: tinySvg, inventory: "Inventory" }, { imagesMode: "kitty" })).toBe(false);
+	expect(io.lines).toEqual([]);
+	expect(io.blobs).toEqual([]);
+	emitSpatialGraphPresentation(io, { imageSequence: "image bytes", imageRows: 1, showedImage: true, inventory: "Inventory", svg: tinySvg, capabilities: { images: "kitty", trueColor: true, hyperlinks: false }, skipReason: null, backend: "kitty" });
+	expect(io.lines).toEqual(["HINT:Inventory"]);
+	expect(io.blobs).toEqual([]);
 });

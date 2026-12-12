@@ -59,7 +59,7 @@ describe("sk session", () => {
 
 	it("rejects an unknown subcommand as a usage error", async () => {
 		const io = collect();
-		const code = await runCli(["session", "bogus"], io.io);
+		const code = await runCli(["--format", "json", "session", "bogus"], io.io);
 
 		expect(code).toBe(EXIT_USAGE);
 		expect(parseAll(io.out)[0]?.scope).toBe("usage");
@@ -68,7 +68,7 @@ describe("sk session", () => {
 	describe("list", () => {
 		it("emits nothing against an empty run dir", async () => {
 			const io = collect();
-			const code = await runCli(["session", "list"], io.io);
+			const code = await runCli(["--format", "json", "session", "list"], io.io);
 
 			expect(code).toBe(EXIT_OK);
 			expect(io.out).toEqual([]);
@@ -97,7 +97,7 @@ describe("sk session", () => {
 
 			try {
 				const io = collect();
-				const code = await runCli(["session", "list"], io.io);
+				const code = await runCli(["--format", "json", "session", "list"], io.io);
 
 				expect(code).toBe(EXIT_OK);
 				const lines = parseAll(io.out);
@@ -126,7 +126,7 @@ describe("sk session", () => {
 
 		try {
 			const io = collect();
-			const code = await runCli([], io.io);
+			const code = await runCli(["--format", "json", ], io.io);
 
 			expect(code).toBe(EXIT_OK);
 			expect(io.err.join("\n")).toContain("Player sessions: 1 connected");
@@ -150,7 +150,7 @@ describe("sk session", () => {
 			const hash = path.slice(path.lastIndexOf("session-") + "session-".length, -".sock".length);
 
 			const io = collect();
-			const code = await runCli(["session", "stop", hash], io.io);
+			const code = await runCli(["--format", "json", "session", "stop", hash], io.io);
 
 			expect(code).toBe(EXIT_OK);
 			expect(parseAll(io.out)[0]).toMatchObject({
@@ -178,7 +178,7 @@ describe("sk session", () => {
 			await serveDaemon({ binding: bindingB, tools: [], socketPath: pathB, onClose: onCloseB });
 
 			const io = collect();
-			const code = await runCli(["session", "stop", "--all"], io.io);
+			const code = await runCli(["--format", "json", "session", "stop", "--all"], io.io);
 
 			expect(code).toBe(EXIT_OK);
 			const statuses = parseAll(io.out).map((l) => l.status);
@@ -203,7 +203,7 @@ describe("sk session", () => {
 			await serveDaemon({ binding, tools: [], socketPath: path, onClose });
 
 			const io = collect();
-			const code = await runCli(["--actor", "hero-1", "session", "stop"], io.io);
+			const code = await runCli(["--format", "json", "--actor", "hero-1", "session", "stop"], io.io);
 
 			expect(code).toBe(EXIT_OK);
 			expect(parseAll(io.out)[0]).toMatchObject({
@@ -216,7 +216,7 @@ describe("sk session", () => {
 
 		it("reports a stale/nonexistent selector as stale rather than failing", async () => {
 			const io = collect();
-			const code = await runCli(["session", "stop", "does-not-exist"], io.io);
+			const code = await runCli(["--format", "json", "session", "stop", "does-not-exist"], io.io);
 
 			expect(code).toBe(EXIT_OK);
 			expect(parseAll(io.out)[0]?.status).toBe("stale");

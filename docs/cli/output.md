@@ -1,22 +1,22 @@
 # Read CLI output and exit codes
 
-Results are structured records; presentation is selected with a global option:
+Every `sk` command defaults to text on terminals and pipes alike. Tool verbs keep
+real prose from their `content` text, such as docs and explain.
+When content is a JSON dump of details, the CLI uses its readable Markdown/table
+projection instead. Explore retains copyable next-step commands and global flags.
+Non-tool commands, including inspect, apply-set verbs and grants, keep their
+readable projection. MCP and Pi content stays unchanged. Help is always text.
 
-| Format | Presentation |
-| --- | --- |
-| `auto` | human Markdown on an interactive stdout TTY, JSONL otherwise |
-| `human` | width-aware Markdown tables and sections |
-| `jsonl` | one canonical JSON object per line |
-| `toon` | one TOON document per record, separated by a blank line |
-
-`sk explore` prefers TOON while the mode is auto, for terminals and pipes.
-An explicit format or configured output format wins over that preference.
+Use `--format json` or `--format toon` before or after the verb for structure.
+`jsonl` is an alias for `json`: both emit one canonical JSON object per line.
+Set `output.format` to `text`, `json`, `jsonl` or `toon` for a persistent default;
+`human` remains an alias for `text` (legacy `auto` also resolves to text).
 
 ```sh
-sk --format jsonl list
-sk list | jq '.tools[] | .name'
-sk --format human list
-sk --format toon explore summary --tag garden.creature
+sk list
+sk list --format json | jq '.tools[] | .name'
+sk --format json list
+sk explore summary --tag garden.creature --format toon
 ```
 
 Records carry a `kind`, such as `tool_result`, `tool_list`, `error` or `session`.
@@ -33,14 +33,14 @@ than assuming exactly one output line per invocation.
 ## Maps
 
 `map-inspect`, `map-render` and the registry `map_graph` use the shared spatial
-graph view. Human output can display an inline image when the backend is
-available; JSONL retains structured data. `--images off` selects text inventory.
+graph view. Text output can display an inline image only when stdout is a TTY and the
+backend is available; pipes always receive text/inventory records; JSONL retains structured data. `--images off` selects text inventory.
 `map-render --out` writes the requested file instead of painting a terminal image.
 
 ```sh
 sk --target ./content map-inspect --images off
 sk --target ./content map-render --out map.svg
-sk --format human --target ./content map-render --images quarter
+sk --format text --target ./content map-render --images quarter
 ```
 
 Image choices include native Kitty/iTerm2 graphics and timg-backed block or

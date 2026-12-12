@@ -63,7 +63,7 @@ File validation uses explicit `--dep` inputs. Use `--no-target` or
 `--no-default-bundle` to ignore the respective configured default once.
 
 ```sh
-sk config set --global output.format auto
+sk config set --global output.format text
 sk config unset --project author.target
 sk config path
 ```
@@ -100,7 +100,7 @@ a write; environment overrides of a context are announced on stderr.
 sk config get-contexts
 sk config use-context staging
 sk config current-context
-sk --format jsonl config view
+sk --format json config view
 ```
 
 PLAYER resolves its actor with an explicit `--actor` override, the selected

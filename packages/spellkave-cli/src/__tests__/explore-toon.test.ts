@@ -1,13 +1,10 @@
-// An agent exploring a world with `sk explore` reads TOON (a compact,
-// table-like text form of JSON) by default, so each answer costs few tokens.
-// These tests pin that text: rows as one table, a detail as one object, the
-// source and completeness lines only when they say something, an empty or
-// unavailable answer said out loud, and next steps as commands to copy.
-// Only `sk explore` prefers TOON; `--format` still wins. Pure; no node.
+// The explicit TOON projection keeps rows compact and next steps copyable.
+// The CLI default is the shared tool content text. Pure; no server.
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 import { decode } from "@toon-format/toon";
 import { describe, expect, it } from "vitest";
-import { PREFERRED_FORMAT, runCli } from "../cli";
+import { runCli } from "../cli";
 import { exploreToonShape } from "../explore-toon";
 import { projectExploreRecord } from "../explore-verbs";
 import { stringifyToon } from "../output";
@@ -349,29 +346,21 @@ describe("sk explore output format", () => {
 			],
 			io.io,
 		);
-		return { code, text: io.out.join("\n") };
+		return { code, text: stripVTControlCharacters(io.out.join("\n")) };
 	};
 
-	it("prints TOON by default, on a pipe and on a TTY", async () => {
-		for (const tty of [false, true]) {
-			const { code, text } = await run([], tty);
-			expect(code).toBe(0);
-			// Completeness stays explicit even when default-source metadata is omitted.
-			expect(text).toMatch(/^completeness: complete\ntotal: 1\nitems\[1\]/);
-			expect(text).not.toMatch(/^(source|source_id|coverage)/m);
-			expect(text).toContain("items[1]{kind,key,label");
-		}
-	});
-
-	it("declares a preferred format for the agent-facing groups only", () => {
-		expect(PREFERRED_FORMAT).toEqual({ explore: "toon", spire: "toon" });
+	it("prints readable text by default, on a pipe and on a TTY", async () => {
+		const plain = await run([], false);
+		expect(plain.code).toBe(0);
+		expect(plain.text.replaceAll("--format text ", "")).toBe((await run(["--format", "text"], true)).text.replaceAll("--format text ", ""));
+		expect(plain.text).not.toMatch(/^completeness:/);
 	});
 
 	it("lets an explicit --format win", async () => {
 		const jsonl = await run(["--format", "jsonl"], true);
 		expect(JSON.parse(jsonl.text)).toMatchObject({ kind: "explore_result", shape: "exploration" });
 		const human = await run(["--format", "human"], false);
-		expect(human.text).toContain("Completeness");
+		expect(human.text.replaceAll("--format human ", "")).toBe((await run([], false)).text);
 		expect(human.text).not.toContain("source_id: ");
 		const toon = await run(["--format", "toon"], false);
 		expect(toon.text).toMatch(/^completeness: complete\ntotal: 1\n/);

@@ -113,7 +113,7 @@ describe("sk configuration", () => {
 			{ key: "author.target", value: "none", source: "built-in" },
 			{ key: "author.default-bundle", value: "none", source: "built-in" },
 			{ key: "author.tool-loading", value: "all", source: "built-in" },
-			{ key: "output.format", value: "auto", source: "built-in" },
+			{ key: "output.format", value: "text", source: "built-in" },
 		]);
 		// Plugins see the value, not the display text: unset stays undefined.
 		expect(configValues(config)["author.target"]).toEqual({ value: undefined, source: "built-in" });

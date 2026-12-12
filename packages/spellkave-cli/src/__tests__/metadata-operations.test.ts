@@ -39,7 +39,7 @@ it.each([
 ] as const)("executes exactly one metadata read for $argv and no target command", async ({ argv, port }) => {
 	const metadata = services(), capture = collect(), connect = vi.fn(), ensure = vi.fn(), host = createMemoryOperationHost();
 	const run = vi.spyOn(host, "run"), provision = vi.fn();
-	expect(await runCli([...argv], capture.io, connect, ensure, { host, plugins, metadataServices: metadata, openPlayerProvisioning: provision })).toBe(0);
+	expect(await runCli(["--format", "json", ...argv], capture.io, connect, ensure, { host, plugins, metadataServices: metadata, openPlayerProvisioning: provision })).toBe(0);
 	for (const [name, read] of Object.entries(metadata)) expect(read).toHaveBeenCalledTimes(name === port ? 1 : 0);
 	expect(connect).not.toHaveBeenCalled(); expect(ensure).not.toHaveBeenCalled(); expect(run).not.toHaveBeenCalled(); expect(provision).not.toHaveBeenCalled();
 	if (argv.length === 0) { expect(capture.out).toEqual([]); expect(capture.err).toEqual(["Current context:", "offline quick start"]); }
@@ -60,13 +60,13 @@ it("plugin flag help executes only metadata and loads the module once", async ()
 	const operation = defineOperation({ world: "none", name: "show", description: "Read example", parameters: Type.Object({}), run: execute });
 	const load = vi.fn(async () => ({ default: { package: "@example/metadata", root: defineGroup({ name: "example", description: "Example", children: [operationVerb(operation)] }) } }));
 	const capture = collect();
-	expect(await runCli(["example", "show", "--help"], capture.io, undefined, undefined, { plugins: { entries: [{ package: "@example/metadata", group: "example" }], load }, host: context.host })).toBe(0);
+	expect(await runCli(["--format", "json", "example", "show", "--help"], capture.io, undefined, undefined, { plugins: { entries: [{ package: "@example/metadata", group: "example" }], load }, host: context.host })).toBe(0);
 	expect(capture.out.join("\n")).toContain("sk example show — Read example"); expect(execute).not.toHaveBeenCalled(); expect(load).toHaveBeenCalledOnce();
 });
 
 it("a pre-aborted metadata invocation reads nothing and restores interrupt subscription", async () => {
 	const controller = new AbortController(); controller.abort(); const ports = services(), capture = collect(), unsubscribe = vi.fn();
-	expect(await runCli(["list"], capture.io, undefined, undefined, { plugins, metadataServices: ports, host: context.host,
+	expect(await runCli(["--format", "json", "list"], capture.io, undefined, undefined, { plugins, metadataServices: ports, host: context.host,
 		invocation: { signal: controller.signal, interrupts: { subscribe: () => unsubscribe } } })).toBe(1);
 	for (const read of Object.values(ports)) expect(read).not.toHaveBeenCalled(); expect(unsubscribe).toHaveBeenCalledOnce();
 });
@@ -76,7 +76,7 @@ it("quick-start cancellation reaches fake inventory requests without acquiring a
 	const ensure = vi.fn(), capture = collect(), request = vi.fn((_socket: string, _op: string, signal: AbortSignal) => new Promise<never>((_resolve, reject) => {
 		signal.addEventListener("abort", () => reject(signal.reason), { once: true }); entered();
 	}));
-	const result = runCli([], capture.io, undefined, ensure, { plugins, host: context.host,
+	const result = runCli(["--format", "json", ], capture.io, undefined, ensure, { plugins, host: context.host,
 		sessionManagement: { inventory: () => [{ hash: "a", socket: "/run/session-a.sock" }], request },
 		invocation: { interrupts: { subscribe(listener) { interrupt = listener; return () => {}; } } } });
 	await ready; expect(capture.out).toEqual([]); expect(capture.err).toEqual([]); interrupt();
@@ -94,13 +94,13 @@ it("static reference generation reads no user config or plugin manifest", () => 
 
 it("unknown help topics use typed operation failure and preserve the usage record", async () => {
 	const capture = collect();
-	expect(await runCli(["help", "unknown-topic"], capture.io, undefined, undefined, { plugins, host: context.host })).toBe(1);
+	expect(await runCli(["--format", "json", "help", "unknown-topic"], capture.io, undefined, undefined, { plugins, host: context.host })).toBe(1);
 	expect(capture.out.map(line => JSON.parse(line))).toEqual([{ kind: "error", scope: "usage", message: 'unknown tool "unknown-topic" — run `sk help` to browse commands.' }]);
 });
 
 it("quick-start orientation tolerates a failed inventory without acquiring a daemon", async () => {
 	const capture = collect(), ensure = vi.fn(), request = vi.fn();
-	expect(await runCli([], capture.io, undefined, ensure, { plugins, host: context.host,
+	expect(await runCli(["--format", "json", ], capture.io, undefined, ensure, { plugins, host: context.host,
 		sessionManagement: { inventory() { throw new Error("unreadable runtime directory"); }, request } })).toBe(0);
 	expect(capture.out).toEqual([]); expect(capture.err.join("\n")).toContain("Player sessions: none");
 	expect(ensure).not.toHaveBeenCalled(); expect(request).not.toHaveBeenCalled();

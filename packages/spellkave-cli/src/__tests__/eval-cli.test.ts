@@ -115,8 +115,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("1. A roll against fixed dice", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
-				"eval",
+			["eval",
 				"1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')",
 				"--kind",
 				"predicate",
@@ -139,8 +138,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("2. False predicate is a result, not a rejection", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
-				"eval",
+			["eval",
 				"1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')",
 				"--kind",
 				"predicate",
@@ -163,8 +161,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("3. A missing fact is named", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
-				"eval",
+			["eval",
 				"1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')",
 				"--kind",
 				"predicate",
@@ -186,8 +183,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("4. An unknown pool is named", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
-				"eval",
+			["eval",
 				"actor.stat('demo/bonus') >= 3",
 				"--kind",
 				"predicate",
@@ -220,8 +216,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("6. Too few dice inside an item source", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
-				"eval",
+			["eval",
 				"1d6 + actor.wielded_item.source('damage')",
 				"--kind",
 				"int",
@@ -258,8 +253,7 @@ describe("Human-readable trace snapshots across all 11 evaluation kinds", () => 
 	it("8. The trace shows how a boolean expression groups", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
-				"eval",
+			["eval",
 				"actor.stat('a') == 1 && actor.stat('b') == 1 || actor.stat('c') == 1",
 				"--kind",
 				"predicate",
@@ -297,8 +291,7 @@ body_source = "5"
 
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
-				"--workspace",
+			["--workspace",
 				workspace,
 				"eval",
 				"10 + macro('demo/macro_bonus')",
@@ -340,8 +333,7 @@ result_ref = "100"
 
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
-				"--workspace",
+			["--workspace",
 				workspace,
 				"eval",
 				"roll_table('demo/table')",
@@ -367,8 +359,7 @@ result_ref = "100"
 	it("11. An equipped item source slot is evaluated", async () => {
 		const io = collect({ stdoutColumns: 120 });
 		const code = await runCli(
-			[
-				"eval",
+			["eval",
 				"actor.equipped_item('main_hand').source('damage')",
 				"--kind",
 				"int",

@@ -13,27 +13,25 @@ audience: author
 and hand-writes no flag: their commands, flags, and help text are derived at
 runtime from the registry, so that part of the surface stays accurate as the
 registry grows. The file commands, `session`, `events`, `config`, and the
-global flags are `sk`'s own and hand-written. Use `sk --format jsonl list`
+global flags are `sk`'s own and hand-written. Use `sk --format json list`
 for the machine-readable registry, `sk help` for a human summary of every
 group described below, and `sk help <tool>` for one tool's schema-derived
 flags.
 
-Except for `explore`, which defaults to TOON, results default to human Markdown
-only when stdout is an interactive TTY;
-captured, redirected, or piped stdout stays canonical JSONL, one object per
-line with a snake_case `kind`. Agents and scripts should pass `--format
-jsonl` when terminal detection is not under their control. `--format human`
-forces the same structured records through the generic Markdown/table
-projection. Usage, one-tool help, and ambient-state announcements like
-"using profile X" remain on stderr.
+Every command defaults to text on terminals and pipes.
+Tool verbs print real `content` prose; JSON dumps of details use the readable
+projection instead. MCP and Pi content stays unchanged. Pass `--format json` (`jsonl` alias) or `--format toon`
+before or after the verb for structure. `--format text` (`human` alias) selects
+the default explicitly; `output.format` config accepts the same values.
+Help stays text; diagnostics and profile announcements go to stderr.
 
-Before relying on ambient author defaults, run `sk --format jsonl config show`.
+Before relying on ambient author defaults, run `sk --format json config show`.
 It reports each effective value and source. Resolution is deterministic:
 flags > environment > project `.spellkave/config.toml` (gitignored, optional) >
 global XDG (`~/.config/spellkave/config.toml`) > built-ins.
 Do not infer a bundle from the working directory or
 write “last used” author state; use an explicit flag or reviewed project config.
-The world a `--live` flush reaches is separate: `sk --format jsonl config view`
+The world a `--live` flush reaches is separate: `sk --format json config view`
 reports it and its source (flag, environment or the worktree's current
 context, selected explicitly with `sk config use-context <name>`).
 
@@ -173,12 +171,12 @@ prints each exact row-kind key, `--kind` lists its rows, and `--id` opens one
 row plus its references. `sk query` remains the registry-level equivalent for
 agents and scripts. To find a row by what it is called or described as, run
 `sk explore search "<text>"` (files with `--target` or configured `author.target`, otherwise the connected world);
-search output defaults to TOON with up to five matches. Run the printed `next`
+search output defaults to readable text with up to five matches. Run the printed `next`
 commands as written to inspect a result, continue a page or widen the limit when
 offered. Lists are bounded by both the requested row count and a 16,384-byte JSON
 answer budget; a larger `--limit` does not remove the byte budget. Source and
-coverage metadata identify non-default or incomplete reads; `--format jsonl`
-before `explore` gives the underlying JSON projection.
+coverage metadata identify non-default or incomplete reads; `--format json`
+before or after `explore` gives the underlying JSON projection.
 
 Live exploration labels its scope as `caller-visible rows`: totals and
 `completeness` describe that admitted scope, including when the connection also
@@ -469,7 +467,7 @@ shuts it down after a period of no activity), or you can manage it
 explicitly:
 
 ```bash
-sk --format jsonl session list # one JSONL line per known daemon, status, and observability mode
+sk --format json session list # one JSONL line per known daemon, status, and observability mode
 sk session stop                # stop the daemon THIS invocation's binding resolves to
 sk session stop <hash>         # stop the daemon named by sk session list's own `hash` field
 sk session stop --all          # stop every daemon this host knows about
@@ -510,7 +508,7 @@ stderr carries one warning naming both. There is no `--actor` step and no
 last-used-profile fallback: `play-stage` and PLAYER `--profile` never move the
 author target. On both paths an explicit `--profile` beats the ambient env, so
 the same flag never means opposite things. Check the target before a write
-with `sk --format jsonl config view`.
+with `sk --format json config view`.
 
 World provisioning tools integrate through ordinary named profiles. Store
 `profiles/<name>.toml` under `$SPELLKAVE_HOME/config` when `SPELLKAVE_HOME` is

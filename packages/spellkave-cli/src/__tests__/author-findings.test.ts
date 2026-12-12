@@ -28,7 +28,7 @@ it("records a doc gap in the local findings log and answers where, without a net
 	const fetch = vi.spyOn(globalThis, "fetch");
 	const io = collect();
 	const code = await runCli(
-		["--workspace", join(home, "ws"), "note_doc_gap", "--doc", "dsl-grammar", "--expected", "a decay verb", "--actual", "MF-VAL-001"],
+		["--format", "json", "--workspace", join(home, "ws"), "note_doc_gap", "--doc", "dsl-grammar", "--expected", "a decay verb", "--actual", "MF-VAL-001"],
 		io.io,
 	);
 	expect(code).toBe(EXIT_OK);

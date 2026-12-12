@@ -5,7 +5,7 @@ inspection, admission questions, applyset operations and live flushes use the
 authenticated AUTHOR connection described in [Configuration](configure.md).
 File commands resolve before registry tools of the same name; use
 `sk tool <registry-name>` for explicit registry dispatch. `sk help` marks
-unavailable tools with a leading `!`; `sk --format jsonl list` includes
+unavailable tools with a leading `!`; `sk --format json list` includes
 `available` and an unavailable tool's `reason`.
 List current tools and inspect a tool's schema-derived flags before invoking it:
 

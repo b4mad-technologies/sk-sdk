@@ -30,12 +30,12 @@ let outcome = "failed";
 function call(command, expectedExit = 0, retryOf) {
 	// The proof reads the machine envelope: in auto mode named docs print as prose.
 	const argv = ["--format", "jsonl", ...command];
-	const result = spawnSync(join(install, "sk/bin/sk.js"), argv, {
+	const result = spawnSync(join(install, "sk/bin/sk.js"), ["--format", "json", ...argv], {
 		cwd: consumer, encoding: "utf8", timeout: 30_000,
 		// No inherited repository paths, credentials, loader flags or user config.
 		env: { PATH: dirname(process.execPath), SPELLKAVE_HOME: home },
 	});
-	interactions.push({ argv, stdin: "", expected_exit_code: expectedExit, ...(retryOf === undefined ? {} : { retry_of: retryOf }), exit_code: result.status, stdout: sanitize(result.stdout ?? ""), stderr: sanitize(result.stderr ?? "") });
+	interactions.push({ argv: ["--format", "json", ...argv], stdin: "", expected_exit_code: expectedExit, ...(retryOf === undefined ? {} : { retry_of: retryOf }), exit_code: result.status, stdout: sanitize(result.stdout ?? ""), stderr: sanitize(result.stderr ?? "") });
 	assert.equal(result.status, expectedExit, result.stderr);
 	const records = result.stdout.trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
 

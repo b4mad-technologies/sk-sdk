@@ -30,7 +30,7 @@ function fakeHost(files: Record<string, string> = {}): OperationHost {
 
 async function sk(argv: string[], source: PluginSource = demoSource, host: OperationHost = fakeHost()) {
 	const io = collect();
-	const code = await runCli(argv, io.io, undefined, undefined, { plugins: source, host });
+	const code = await runCli(["--format", "json", ...argv], io.io, undefined, undefined, { plugins: source, host });
 	const records =
 		argv[0] === "help" ? [] : io.out.map((line) => JSON.parse(line) as Record<string, unknown>);
 	return { code, records, out: io.out, err: io.err };

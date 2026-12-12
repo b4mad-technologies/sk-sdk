@@ -4,6 +4,47 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+### Breaking: sk prints text by default
+
+- Every command prints text on terminals and pipes. Add `--format json` where
+  you parse sk output (`jsonl` remains an alias with the same output).
+  Real tool prose is printed directly; JSON dumps of details use the existing
+  readable projection. MCP and Pi content is unchanged.
+- `sk version` now prints text. Migrate `sk version | jq ...` to
+  `sk version --format json | jq ...`.
+- `explain --human` is removed and now reports a usage error (exit 1).
+  Omit the flag or use `--format text`; use `--format json` for structure.
+- Explore no longer defaults to TOON. Add `--format toon` to keep that form;
+  text mode keeps copyable follow-up commands and the user's global flags.
+- Select map file types with `map-render --file-format html|svg`. The old
+  `--format html|svg` spelling remains accepted for these two values only;
+  use `--format json|jsonl|toon` to select structured command output.
+- Config `output.format` accepts `text`, `json`, `jsonl` and `toon`;
+  legacy `auto` and `human` remain accepted and now mean text.
+- `--format` works before or after every verb. Help remains text-only.
+  Inline images require stdout to be a TTY; pipes receive text/inventory.
+- `sk explain` prints readable prose by default. Existing single-entry JSON
+  fields and MCP `structuredContent` stay unchanged. Its omitted-id discovery
+  behavior and the removed `--human` flag change exit behavior as described here.
+- Omit the id for `explain table`, `explain view` or `explain reducer` to list
+  public names and one-line summaries from the pinned bindings. Lists fit
+  the same 6,000-character transport envelope as the docs index. Large lists
+  group names by prefix with counts; pass `--prefix <name-prefix>` to narrow.
+  The new list details have `ok`, `shape: "list"`, `kind`, optional `prefix`,
+  `total`, `list_form` (`names`, `groups`, or `count`), `entries` (`id` and
+  `summary`), and optional `groups` (`prefix` and `count`). Calls without an id now succeed
+  for these three kinds; other kinds still require an id.
+- Unknown docs and queries exactly matching a public world API name add a
+  text line pointing to explain. Docs structured fields and exit codes are
+  unchanged across CLI, MCP and Pi.
+
+- Breaking: `sk explore summary` now requires `--tag <tag>` and has no default
+  tag. Add one or more `--tag` flags to existing summary calls.
+- Breaking: served examples are self-contained. Consume the returned complete
+  manifests and dependencies instead of assuming pre-seeded external definitions.
+
 ## 0.2.1 — 2026-12-12
 
 ### Faster author queries and validation

@@ -3911,10 +3911,11 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     limit: import("typebox").TOptional<import("typebox").TInteger>;
 }>, import("@spellkave/world-model/instance-read").OwnerDescribeAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     kind: import("typebox").TUnion<[import("typebox").TLiteral<"verb">, import("typebox").TLiteral<"persona">, import("typebox").TLiteral<"role">, import("typebox").TLiteral<"binding">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"extent-kind">, import("typebox").TLiteral<"place">, import("typebox").TLiteral<"table">, import("typebox").TLiteral<"view">, import("typebox").TLiteral<"reducer">]>;
-    id: import("typebox").TString;
+    id: import("typebox").TOptional<import("typebox").TString>;
+    prefix: import("typebox").TOptional<import("typebox").TString>;
     source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"files">, import("typebox").TLiteral<"live">]>>;
     full: import("typebox").TOptional<import("typebox").TBoolean>;
-}>, Record<string, unknown> | import("@spellkave/world-manifest").ExplainAnswer | import("./world-api-explain.ts").WorldApiAnswer, never>)[];
+}>, Record<string, unknown> | import("./world-api-explain.ts").WorldApiAnswer | import("./world-api-list.ts").WorldApiList | import("@spellkave/world-manifest").ExplainAnswer, never>)[];
 ```
 
 <a id="export-authorplacetooldef"></a>

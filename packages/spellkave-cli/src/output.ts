@@ -4,10 +4,11 @@ import type { OutputSink } from "@spellkave/cli-plugin";
 import { encode as encodeToonDocument } from "@toon-format/toon";
 import { cliEnvironment } from "./program-config.ts";
 
-export type OutputFormat = "auto" | "human" | "jsonl" | "json" | "toon";
+export type OutputFormat = "auto" | "text" | "human" | "jsonl" | "json" | "toon";
 export function isOutputFormat(value: unknown): value is OutputFormat {
 	return (
 		value === "auto" ||
+		value === "text" ||
 		value === "human" ||
 		value === "jsonl" ||
 		value === "json" ||
@@ -48,6 +49,8 @@ export interface RecordIo extends OutputSink {
 	rawBytes(data: Uint8Array): void;
 	/** Resolved presentation format for this sink. */
 	readonly format: ResolvedOutputFormat;
+	/** Image presentation requires an actual stdout terminal, independent of text format. */
+	readonly stdoutIsTTY?: boolean;
 	/** Return a sink for the same underlying IO with a different format. */
 	withFormat?(format: OutputFormat): RecordIo;
 }
@@ -105,22 +108,14 @@ function markdownTheme(color: boolean): MarkdownTheme {
 	};
 }
 
-/**
- * `preferred` is a per-command default that applies only when the caller left
- * the format on `auto`, on a TTY and a pipe alike. An explicit `--format` (or a
- * configured `output.format`) always wins over it.
- */
+/** Legacy `auto` is a text alias; presentation never depends on the terminal. */
 export function resolveOutputFormat(
 	format: OutputFormat,
-	stdoutIsTTY: boolean,
-	preferred?: OutputFormat,
+	_stdoutIsTTY: boolean,
 ): ResolvedOutputFormat {
 	if (format === "json" || format === "jsonl") return "jsonl";
-	if (format === "human") return "human";
 	if (format === "toon") return "toon";
-	if (preferred !== undefined && preferred !== "auto")
-		return resolveOutputFormat(preferred, stdoutIsTTY);
-	return stdoutIsTTY ? "human" : "jsonl";
+	return "human";
 }
 
 function humanizeKey(key: string): string {
@@ -288,7 +283,7 @@ function renderObjectArray(records: StructuredRecord[], level: number): string {
 			blocks.push(
 				`_Optional fields omitted from this overview: ${omittedKeys
 					.map((key) => `\`${key}\``)
-					.join(", ")}. Use \`--format jsonl\` for the complete records._`,
+					.join(", ")}. Use \`--format json\` for the complete records._`,
 			);
 		}
 		return blocks.join("\n\n");
@@ -414,7 +409,7 @@ function renderObject(record: StructuredRecord, level: number): string {
 		);
 		if (omittedZeroCount > 0) {
 			blocks.push(
-				`_${omittedZeroCount} zero-valued fields omitted. Use \`--format jsonl\` for the complete record._`,
+				`_${omittedZeroCount} zero-valued fields omitted. Use \`--format json\` for the complete record._`,
 			);
 		}
 	}
@@ -594,6 +589,16 @@ export function prepareHumanRecord(record: StructuredRecord): StructuredRecord {
 	return withoutDuplicateText(prepared);
 }
 
+/** One rule for tool text: a JSON serialization of details needs the readable record projection. */
+export function isDetailsJson(text: string, details: unknown): boolean {
+	try {
+		const detailsJson = JSON.stringify(details);
+		return detailsJson !== undefined && isDeepStrictEqual(JSON.parse(text), JSON.parse(detailsJson));
+	} catch {
+		return false;
+	}
+}
+
 /**
  * Drop `text` when it is the JSON serialization of `details` — the registry
  * emits both on every tool result (`content[0].text` for a model host,
@@ -604,27 +609,24 @@ export function prepareHumanRecord(record: StructuredRecord): StructuredRecord {
  */
 export function withoutDuplicateText(record: StructuredRecord): StructuredRecord {
 	if (typeof record.text !== "string" || !("details" in record)) return record;
-	try {
-		const detailsJson = JSON.stringify(record.details);
-		if (
-			detailsJson === undefined ||
-			!isDeepStrictEqual(JSON.parse(record.text), JSON.parse(detailsJson))
-		) {
-			return record;
-		}
-		const copy = { ...record };
-		delete copy.text;
-		return copy;
-	} catch {
-		return record;
-	}
+	if (!isDetailsJson(record.text, record.details)) return record;
+	const copy = { ...record };
+	delete copy.text;
+	return copy;
 }
 
 export function renderHumanRecord(
 	record: StructuredRecord,
 	options: { width: number; color?: boolean },
 ): string[] {
-	const prepared = prepareHumanRecord(record);
+	// Keep shell follow-ups on complete lines, even in narrow terminals and pipes.
+	const commands = Object.entries(record).filter(([key, value]) =>
+		(key === "next" || key === "recovery") && Array.isArray(value) && value.length > 0 &&
+		value.every(line => typeof line === "string" && line.startsWith("sk ")),
+	);
+	const prepared = prepareHumanRecord(Object.fromEntries(Object.entries(record).filter(([key]) =>
+		!commands.some(([commandKey]) => key === commandKey),
+	)));
 	const markdown =
 		record.kind === "error" && typeof prepared.message === "string"
 			? `**Error:** ${prepared.message}`
@@ -636,7 +638,8 @@ export function renderHumanRecord(
 	const lines = renderer.render(Math.max(40, options.width));
 	// pi-tui >= 1.x closes wrapped table cells with an SGR reset even for a
 	// plain theme; colourless output must stay free of escape sequences.
-	return color ? lines : lines.map((line) => line.replace(SGR_SEQUENCE, ""));
+	const rendered = color ? lines : lines.map((line) => line.replace(SGR_SEQUENCE, ""));
+	return [...rendered, ...commands.flatMap(([key, values]) => ["", `${humanizeKey(key)}:`, ...(values as string[])])];
 }
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: matches terminal SGR escapes by design.
@@ -677,14 +680,14 @@ function wrapHintLine(line: string, width: number): string[] {
 export function createRecordIo(
 	io: LineIo,
 	requested: OutputFormat,
-	preferred?: OutputFormat,
 ): RecordIo {
-	const format = resolveOutputFormat(requested, io.stdoutIsTTY === true, preferred);
+	const format = resolveOutputFormat(requested, io.stdoutIsTTY === true);
 	let wroteHumanRecord = false;
 	let wroteToonRecord = false;
 	return {
 		format,
-		withFormat: (newFormat: OutputFormat) => createRecordIo(io, newFormat, preferred),
+		stdoutIsTTY: io.stdoutIsTTY === true,
+		withFormat: (newFormat: OutputFormat) => createRecordIo(io, newFormat),
 		err: (line) => io.err(line),
 		hint: (line) => {
 			if (format !== "human") return;

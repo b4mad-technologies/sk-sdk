@@ -38,7 +38,7 @@ function register(scope: "global" | "project", value: string) {
 }
 async function invoke(...argv: string[]) {
 	const io = collect({ stdoutColumns: 500 });
-	const code = await runCli(argv, io.io);
+	const code = await runCli(["--format", "json", ...argv], io.io);
 	return { code, text: io.out.join("\n"), records: () => io.out.map(line => JSON.parse(line)) };
 }
 

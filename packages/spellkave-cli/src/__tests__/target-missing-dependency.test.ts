@@ -25,7 +25,7 @@ describe("a local target whose dependency is missing", () => {
 		);
 		const io = collect();
 		const code = await runCli(
-			[
+			["--format", "json",
 				"--workspace", join(dir, "scratch"),
 				"--target", target,
 				"--fixtures-root", join(dir, "fixtures"),

@@ -47,7 +47,7 @@ export interface ResolvedSkConfig {
 	pluginValues: Record<string, ResolvedConfigValue<string | undefined>>;
 	paths: SkConfigPaths;
 	dependencies: Record<string, ResolvedConfigValue<string>>;
-	format: ResolvedConfigValue<"auto" | "human" | "jsonl" | "toon">;
+	format: ResolvedConfigValue<"auto" | "text" | "human" | "json" | "jsonl" | "toon">;
 	workspace: ResolvedConfigValue<string>;
 	target: ResolvedConfigValue<string | undefined>;
 	defaultBundle: ResolvedConfigValue<string | undefined>;
@@ -69,7 +69,7 @@ interface SkConfigFile {
 		dependencies?: Record<string, string>;
 	};
 	output?: {
-		format?: "auto" | "human" | "jsonl" | "toon";
+		format?: "auto" | "text" | "human" | "json" | "jsonl" | "toon";
 	};
 }
 
@@ -179,12 +179,14 @@ function readConfig(path: string, registry: PluginConfigRegistry = NO_PLUGIN_CON
 	if (
 		format !== undefined &&
 		format !== "auto" &&
+		format !== "text" &&
+		format !== "json" &&
 		format !== "human" &&
 		format !== "jsonl" &&
 		format !== "toon"
 	) {
 		throw new UsageError(
-			`${path}: output.format must be auto, human, jsonl, or toon; received ${JSON.stringify(format)}.`,
+			`${path}: output.format must be text, human, json, jsonl, or toon; received ${JSON.stringify(format)}.`,
 		);
 	}
 	return {
@@ -203,7 +205,7 @@ function readConfig(path: string, registry: PluginConfigRegistry = NO_PLUGIN_CON
 				}),
 		...(output === undefined || format === undefined
 			? {}
-			: { output: { format: format as "auto" | "human" | "jsonl" | "toon" } }),
+			: { output: { format: format as "auto" | "text" | "human" | "json" | "jsonl" | "toon" } }),
 	};
 }
 
@@ -275,8 +277,8 @@ export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: P
 	}
 
 	let format: ResolvedSkConfig["format"] = {
-		value: "auto",
-		display: "auto",
+		value: "text",
+		display: "text",
 		source: "built-in",
 	};
 	let workspace: ResolvedSkConfig["workspace"] = {
@@ -460,11 +462,13 @@ export function setConfigValue(
 	if (
 		key === "output.format" &&
 		value !== "auto" &&
+		value !== "text" &&
+		value !== "json" &&
 		value !== "human" &&
 		value !== "jsonl" &&
 		value !== "toon"
 	) {
-		throw new UsageError("sk config set: output.format must be auto, human, jsonl, or toon.");
+		throw new UsageError("sk config set: output.format must be text, human, json, jsonl, or toon.");
 	}
 	if (key === "author.tool-loading" && !isToolLoading(value)) {
 		throw new UsageError(`sk config set: author.tool-loading must be ${TOOL_LOADING_MODES.join(" or ")}.`);

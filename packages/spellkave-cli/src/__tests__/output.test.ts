@@ -18,10 +18,11 @@ import {
 import { collect } from "./helpers.ts";
 
 describe("output selection", () => {
-	it("uses human output only for a TTY in auto mode", () => {
+	it("uses text output on terminals and pipes", () => {
 		expect(resolveOutputFormat("auto", true)).toBe("human");
-		expect(resolveOutputFormat("auto", false)).toBe("jsonl");
+		expect(resolveOutputFormat("auto", false)).toBe("human");
 		expect(resolveOutputFormat("human", false)).toBe("human");
+		expect(resolveOutputFormat("text", false)).toBe("human");
 		expect(resolveOutputFormat("jsonl", true)).toBe("jsonl");
 	});
 
@@ -186,7 +187,7 @@ describe("generic JSON-to-Markdown projection", () => {
 		expect(markdown).toContain("`capability_definitions`");
 		expect(markdown).toContain("Entity definitions");
 		expect(markdown).toContain("15 zero-valued fields omitted");
-		expect(markdown).toContain("--format jsonl");
+		expect(markdown).toContain("--format json");
 		expect(markdown).not.toContain("Empty 0");
 	});
 
@@ -361,32 +362,40 @@ describe("toon output", () => {
 		expect(collected.out).toEqual(["kind: tool_result", "details:", "  ok: true"]);
 	});
 
-	it("is chosen only by --format toon, or by a command's preferred format while auto", () => {
+	it("is chosen only by --format toon", () => {
 		expect(resolveOutputFormat("toon", false)).toBe("toon");
 		expect(resolveOutputFormat("toon", true)).toBe("toon");
 		for (const tty of [true, false]) {
-			expect(resolveOutputFormat("auto", tty, "toon")).toBe("toon");
-			// An explicit choice always wins over the command's preference.
-			expect(resolveOutputFormat("jsonl", tty, "toon")).toBe("jsonl");
-			expect(resolveOutputFormat("json", tty, "toon")).toBe("jsonl");
-			expect(resolveOutputFormat("human", tty, "toon")).toBe("human");
+			expect(resolveOutputFormat("auto", tty)).toBe("human");
+			// Structure is selected explicitly.
+			expect(resolveOutputFormat("jsonl", tty)).toBe("jsonl");
+			expect(resolveOutputFormat("json", tty)).toBe("jsonl");
+			expect(resolveOutputFormat("human", tty)).toBe("human");
 		}
-		// No preference: today's defaults, untouched.
+		// No terminal-dependent default.
 		expect(resolveOutputFormat("auto", true)).toBe("human");
-		expect(resolveOutputFormat("auto", false)).toBe("jsonl");
+		expect(resolveOutputFormat("auto", false)).toBe("human");
 	});
 
-	it("keeps JSONL and human output byte-identical when a command prefers toon", () => {
+	it("keeps explicit JSONL and human output stable", () => {
 		const record = { kind: "tool_result", ok: true, items: [{ id: "a" }, { id: "b" }] };
 		for (const format of ["jsonl", "human"] as const) {
 			const plain = collect({ stdoutIsTTY: true });
 			const preferring = collect({ stdoutIsTTY: true });
 			createRecordIo(plain.io, format).record(record);
-			createRecordIo(preferring.io, format, "toon").record(record);
+			createRecordIo(preferring.io, format).record(record);
 			expect(preferring.out).toEqual(plain.out);
 		}
 		const jsonl = collect();
 		createRecordIo(jsonl.io, "jsonl").record(record);
 		expect(jsonl.out).toEqual([JSON.stringify(record)]);
 	});
+});
+
+it("keeps shell next and recovery commands copyable without width wrapping", () => {
+	const next = `sk --target ${"directory/".repeat(15)} explore search torch`;
+	const recovery = "sk --profile local explore summary --tag demo";
+	const lines = renderHumanRecord({ kind: "explore_result", items: [], next: [next], recovery: [recovery] }, { width: 40 });
+	expect(lines).toContain(next);
+	expect(lines).toContain(recovery);
 });
