@@ -29,8 +29,7 @@ it.each(["text", "json", "jsonl"])("projects shared HTTP connection failures in 
 	if (format === "text") {
 		expect(capture.out.join("\n")).toContain(`Error: ${message}`);
 		expect(capture.err).toContain(`Error: ${message}`);
-		expect(capture.out.join("\n").match(/The node may still be starting/g)).toHaveLength(1);
-		expect(capture.out.join("\n")).toContain("sk world status <name>");
+		expect(capture.out.filter(line => line === "The server may be unreachable or still starting; retry. For a local world, check `sk world status <name>`.")).toHaveLength(1);
 	} else {
 		expect(capture.out.map(line => JSON.parse(line))).toEqual([{
 			kind: "error", scope: "infra", command: "publish", message, reason: "connection",
@@ -47,5 +46,5 @@ it.each([
 	{ scope: "in_world", reason: "connection" },
 ])("omits the retry hint for $scope/$reason", record => {
 	expect(renderHumanRecord({ kind: "error", message: "Failed", ...record }, { width: 100 }).join("\n"))
-		.not.toContain("node may still be starting");
+		.not.toContain("server may be unreachable");
 });
