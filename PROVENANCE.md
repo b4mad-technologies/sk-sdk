@@ -29,12 +29,12 @@ generated in the SDK workspace from checked-in documents and examples.
 
 ## Fixture ownership
 
-Cross-corpus coverage for SRD catalogue and bundle manifests, the Elven Mini
-authoring excerpt, reference roles, adventure map export and backdrop
-assets belongs with the content fixture owner. The matching files and
-scenarios remain in the frozen source revision for that migration. The SDK
-covers the generic catalogue, map, manifest and transport behavior using
-small local inputs.
+During the SDK extraction, cross-corpus coverage for SRD catalogue and bundle
+manifests, the Elven Mini authoring excerpt, reference roles, adventure map
+export and backdrop assets was assigned to the content fixture owner. This
+is a historical migration record. The matching files and scenarios remain
+in the frozen source revision for that migration. The SDK covers the generic
+catalogue, map, manifest and transport behavior using small local inputs.
 
 The server and NPC host maintain fixtures that use their private test
 interfaces. Likewise, provider schema release checks and platform CLI

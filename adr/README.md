@@ -38,3 +38,12 @@ access to that repository.
 | [0144](0144-sk-command-structure.md) | `sk` command structure — one CLI with a Kubernetes-shaped mental model and TypeScript plugins | Active |
 | [0152](0152-portable-persona-guidance.md) | Portable, versioned guidance across product surfaces | Active |
 | [0158](0158-live-tests-own-time-and-waits.md) | Live tests own time and waits | Active |
+
+## Links to private repositories
+
+The frozen records retain links to `sk-server`, `sk-meta`, `sk-npc-host` and
+`sk-operations` under `b4mad-technologies`, and to the former
+`b4arena/spellkave` monorepo. These repositories are private; their link
+targets are not reachable by outside readers. The links preserve the
+records' historical context. The docs gate rejects these targets outside
+its explicit list of frozen records.
