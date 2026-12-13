@@ -139,7 +139,7 @@ root that was asked for.
 - `status` is `planned` (dry run), `applied`, `already_applied` or `failed`.
 - `sha256` is the hash of the root's flattened text, whether or not it was
   sent. `digest` is the seal the
-  server reports. They differ: the server resolves macros and renders the
+  server reports. They can differ: the server resolves macros and renders the
   manifest again before it seals.
 - A `failed` record carries the server's `detail` and, when the server
   recorded one, its `code`.
@@ -176,3 +176,31 @@ binding contract. A missing required table or reducer, or a changed row or
 argument shape, stops the connection with a binding drift or shape error before
 anything is sent. Matching the epoch alone does not prove a content bundle's
 runtime behaviour.
+
+## Live proof — 2026-12-14
+
+Verified locally with npm CLI **0.4.1** (its pinned bindings **3.3.3**),
+server release **3.3.4**, SpacetimeDB **2.16.3**, and Node **24.22.1**.
+This proof covers world API **epoch 3** only; the epoch-2 procedure is obsolete.
+The CLI, plugin, configuration, credentials and world state used a fresh
+temporary root. The packed world plugin started and published the release
+modules without a source checkout or Cargo.
+
+Using sk-content revision `2741470bf451a24d7a31da791f2f5eac7a07439e`,
+`sk --profile <author-profile> --format json seed` applied these roots in order
+over websocket, without `--replace`:
+
+| Root under `<content>` | Bytes sent | Sealed digest |
+| --- | --- | --- |
+| `packages/spellkave-srd-cc/fixtures` | 12684244 | 1b853c76a04325b66249d0c5bf8af81cc2c4dd486e8244a543b337e033f72aaa |
+| `packages/spellkave-srd-cc/fixtures/dm` | 871910 | a199a15bb3df615a2416278fb518fa58c829741b876a16a88dc34b43981c286a |
+| `packages/spellkave-adventure-kavemouth/fixtures/adventure.manifest.toml` | 684029 | 8ee072d1e5a983c51a4843f612ba1b535ebf3be6bce52ff17a5d5c90823dcdf5 |
+
+All three `seed_root` records reported `applied`; `seed_result` reported
+`ok: true`, `roots: 3`, `applied: 3`, `already_applied: 0`, and exit status was 0.
+Authenticated local publisher SQL readback with
+`SELECT * FROM manifest_apply_digest` returned exactly the three seals above.
+`SELECT COUNT(*) AS actor_count FROM actor` returned **79**, up from **0** before
+seeding. The SRD and Shared DM seals matched their sent SHA-256 values;
+Kavemouth's seal differed after macro resolution. The world was stopped through
+the plugin after verification and the temporary root removed.
