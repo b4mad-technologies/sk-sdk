@@ -9,14 +9,50 @@ patterns keep CLI hosts current:
   configure a dependency bot such as Dependabot or Renovate to propose updates.
   Commit the manifest and lockfile, review the bot's updates, and invoke the
   project's CLI with `npm exec -- sk`.
-- **Host installation:** manage a global `sk` with a tool manager and keep its
-  selected version current, or use `npx @spellkave/cli@latest` for the latest
-  release. For example, `npx @spellkave/cli@latest --help`.
+- **Host installation:** choose one manager below to install a global `sk`, then
+  use its update command when a newer release is available. For a one-off run,
+  use `npx @spellkave/cli@latest`, for example `npx @spellkave/cli@latest --help`.
 
 ```sh
 npm install --save-exact @spellkave/cli
 npm exec -- sk --help
 ```
+
+For a host installation, run the install command once. Updates are installed by
+your manager when you run the update command; sk's daily
+[update notice](#update-notices) tells you when a newer version is available.
+
+| Manager | Install | Update to latest |
+| --- | --- | --- |
+| [npm](https://docs.npmjs.com/cli/v11/commands/npm-install/) | `npm install -g @spellkave/cli` | `npm install -g @spellkave/cli@latest` |
+| [mise npm backend](https://mise.jdx.dev/dev-tools/backends/npm.html) | `mise use -g npm:@spellkave/cli@latest` | `mise upgrade npm:@spellkave/cli` |
+| [Bun](https://bun.sh/docs/pm/cli/add#global) | `bun add -g @spellkave/cli` | `bun update -g --latest @spellkave/cli` |
+
+See the official [mise upgrade](https://mise.jdx.dev/cli/upgrade.html) and
+[Bun update](https://bun.sh/docs/pm/cli/update#global) references. Bun's
+`--latest` also allows updates beyond the installed version range.
+
+### If the install is refused
+
+- **Minimum package age:** mise's npm backend and pnpm's `minimumReleaseAge`
+  can hold back a release and its dependencies during their first days. Wait
+  for the configured window to pass, then retry. To allow one reviewed version
+  earlier, use [mise's command-scoped age override](https://mise.jdx.dev/security.html#per-tool-cutoffs-and-exclusions):
+  `mise use -g --minimum-release-age 0s npm:@spellkave/cli@X.Y.Z`
+  (replace `X.Y.Z` with that version).
+  For pnpm, add `minimumReleaseAgeExclude: ['@spellkave/cli@X.Y.Z']` to
+  `pnpm-workspace.yaml`; [version-specific exclusions](https://pnpm.io/settings/dependency-resolution#minimumreleaseageexclude)
+  also apply to any dependency version named in the error. These exceptions
+  affect the age gate only.
+- **Trust downgrade:** the mise npm backend's default
+  [no-downgrade policy](https://mise.jdx.dev/dev-tools/backends/npm.html#trust-policy),
+  or pnpm configured with [`trustPolicy: no-downgrade`](https://pnpm.io/settings/dependency-resolution#trustpolicy),
+  currently refuses `@spellkave/cli`: earlier versions of the dependencies
+  `@spellkave/authoring-wasm` and `@spellkave/validate-wasm` were published with
+  provenance, while current versions lack it. This is a known publishing issue
+  being fixed. Use `npm install -g @spellkave/cli` meanwhile.
+
+### Update notices
 
 Installed packages check for updates at most once per 24 hours in the background,
 with a short timeout. A later invocation can print a one-line notice on stderr,
@@ -26,6 +62,12 @@ output; stdout TTY status does not matter. They are disabled for
 is set, and for development checkouts. Set `SPELLKAVE_NO_UPDATE_CHECK=1` to
 opt out entirely. Network errors are silent and commands never wait for the
 registry result.
+
+For example, the notice reads:
+
+```text
+sk 0.4.0 is available (you have 0.3.0): update your project dependency or tool manager; or run npx @spellkave/cli@latest
+```
 
 The single `cli-update.json` file lives under the existing Spellkave state root:
 `$SPELLKAVE_HOME/state` when overridden, otherwise
