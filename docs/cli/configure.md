@@ -34,19 +34,19 @@ See the official [mise upgrade](https://mise.jdx.dev/cli/upgrade.html) and
 
 ### If the install is refused
 
-- **Minimum package age:** mise's npm backend and pnpm's `minimumReleaseAge`
+- **Minimum package age:** mise's npm backend and pnpm's minimumReleaseAge
   can hold back a release and its dependencies during their first days. Wait
   for the configured window to pass, then retry. To allow one reviewed version
   earlier, use [mise's command-scoped age override](https://mise.jdx.dev/security.html#per-tool-cutoffs-and-exclusions):
   `mise use -g --minimum-release-age 0s npm:@spellkave/cli@X.Y.Z`
   (replace `X.Y.Z` with that version).
-  For pnpm, add `minimumReleaseAgeExclude: ['@spellkave/cli@X.Y.Z']` to
-  `pnpm-workspace.yaml`; [version-specific exclusions](https://pnpm.io/settings/dependency-resolution#minimumreleaseageexclude)
-  also apply to any dependency version named in the error. These exceptions
-  affect the age gate only.
+  For pnpm, add the reviewed package and version (for example,
+  `@spellkave/cli@X.Y.Z`) to the [minimumReleaseAgeExclude](https://pnpm.io/settings/dependency-resolution#minimumreleaseageexclude)
+  list in `pnpm-workspace.yaml`. Add a separate entry for any dependency version
+  named in the error. These exceptions affect the age gate only.
 - **Trust downgrade:** the mise npm backend's default
   [no-downgrade policy](https://mise.jdx.dev/dev-tools/backends/npm.html#trust-policy),
-  or pnpm configured with [`trustPolicy: no-downgrade`](https://pnpm.io/settings/dependency-resolution#trustpolicy),
+  or pnpm configured with [trustPolicy: no-downgrade](https://pnpm.io/settings/dependency-resolution#trustpolicy),
   currently refuses `@spellkave/cli`: earlier versions of the dependencies
   `@spellkave/authoring-wasm` and `@spellkave/validate-wasm` were published with
   provenance, while current versions lack it. This is a known publishing issue
