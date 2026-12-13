@@ -1,0 +1,41 @@
+name: Released docs corpus report
+
+on:
+  schedule:
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.1
+          package-manager-cache: false
+      - name: Install dependencies
+        run: |
+          npm install --global pnpm@11.13.1
+          pnpm install --frozen-lockfile
+      - name: Compare released corpus with main
+        shell: bash
+        run: |
+          set -o pipefail
+          pnpm docs:release-corpus | tee "$RUNNER_TEMP/docs-release-corpus.txt"
+      - name: Save report in job summary
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/docs-release-corpus.txt"; then
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/docs-release-corpus.txt" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
