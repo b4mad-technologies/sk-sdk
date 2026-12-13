@@ -29,8 +29,9 @@ are recorded by `check-compat` (see
   no-downgrade trust policy accept the CLI without a policy exception.
 
 - Use `sdk.docs.spellkave.com` as the SDK documentation hostname, retaining
-  `docs.sdk.spellkave.com` as an alias. Documentation links and default site
-  navigation use the contract hostnames.
+  `sdk-docs.spellkave.com` as an alias. Move the server documentation link to
+  `server.docs.spellkave.com`. Documentation links and default site navigation
+  use the contract hostnames.
 
 - Document host installation and updates for each supported tool manager,
   including how to run `sk` outside a project.
