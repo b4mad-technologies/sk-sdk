@@ -4,7 +4,7 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## 0.4.0 — 2026-12-12
+## 0.4.1 — 2026-12-13
 
 - Add `@spellkave/docs-theme/index-page` for static public and protected
   documentation indexes with audience filtering and a public output privacy check.
@@ -23,6 +23,23 @@ are recorded by `check-compat` (see
   `instanceof` recognizes other copies while subclasses keep prototype semantics.
   SDK boundary checks use the guards. Existing JSON fields and exit codes stay
   unchanged; duplicated packages now receive the same typed classification.
+
+- Update the pinned server packages from 3.3.0 through 3.3.1 to 3.3.3.
+  The WASM packages now carry npm provenance, so installers enforcing a
+  no-downgrade trust policy accept the CLI without a policy exception.
+
+- Use `sdk.docs.spellkave.com` as the SDK documentation hostname, retaining
+  `docs.sdk.spellkave.com` as an alias. Documentation links and default site
+  navigation use the contract hostnames.
+
+- Document host installation and updates for each supported tool manager,
+  including how to run `sk` outside a project.
+
+## 0.4.0 — 2026-12-12
+
+- The schema reader skips unknown single-key sections without inspecting their
+  payloads, allowing forward-compatible server metadata. Known sections retain
+  strict validation; an optional diagnostic hook reports skipped section names.
 
 - Add the opt-in `@spellkave/cli/pages` plugin: `sk pages list`, `search`,
   `read` and `status` read current repository docs over HTTPS or from built
