@@ -1,3 +1,12 @@
+---
+title: "Documentation indexes"
+summary: "Build documentation indexes and inspect their publishing configuration."
+kind: guide
+audience: [maintainer]
+quality: unverified
+tags: [documentation]
+---
+
 # Documentation indexes
 
 The inventory in `@spellkave/docs-theme/sites` drives two assets-only Workers.

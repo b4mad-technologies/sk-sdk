@@ -1,3 +1,12 @@
+---
+title: "@spellkave/world-manifest"
+summary: "Render typed world-manifest rows into TOML bundles."
+kind: guide
+audience: [author]
+quality: unverified
+tags: [manifest]
+---
+
 # @spellkave/world-manifest
 
 Typed world-manifest authoring surface: builds manifest rows → a single-file

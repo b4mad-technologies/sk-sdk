@@ -1,3 +1,12 @@
+---
+title: "@spellkave/play-tools"
+summary: "Bind canonical player and DM tool execution to authenticated host sessions."
+kind: guide
+audience: [developer]
+quality: unverified
+tags: [tools]
+---
+
 # `@spellkave/play-tools`
 
 Browser-safe canonical execution for the PLAYER tool roster and the DM extension.

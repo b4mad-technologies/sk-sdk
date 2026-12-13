@@ -1,3 +1,12 @@
+---
+title: "ADR-0072: One Authoring Engine — the world-author Library Owns Composition, the CLI Is Instrumentation"
+summary: "Assign composition to the world-author library and expose it through CLI instrumentation."
+kind: decision
+audience: [developer]
+quality: unverified
+tags: [architecture]
+---
+
 # ADR-0072: One Authoring Engine — the world-author Library Owns Composition, the CLI Is Instrumentation
 
 **Status:** Active

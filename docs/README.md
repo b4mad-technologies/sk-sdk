@@ -1,3 +1,12 @@
+---
+title: "Spellkave SDK docs"
+summary: "Find SDK walkthroughs, task guides and generated API references."
+kind: overview
+audience: [developer]
+quality: unverified
+tags: [sdk]
+---
+
 # Spellkave SDK docs
 
 Start with a walk-through, then pick the guides for your task. The reference

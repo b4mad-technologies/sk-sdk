@@ -1,3 +1,12 @@
+---
+title: "World authoring"
+summary: "Find world manifest, authoring tool and map guides."
+kind: overview
+audience: [author]
+quality: unverified
+tags: [authoring]
+---
+
 # World authoring
 
 For world authors creating manifests and developers building tools that edit,

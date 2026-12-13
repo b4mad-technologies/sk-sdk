@@ -1,3 +1,12 @@
+---
+title: "Changelog"
+summary: "Published SDK package API changes and compatibility records."
+kind: changelog
+audience: [developer]
+quality: unverified
+tags: [releases]
+---
+
 # Changelog
 
 API changes of the published `@spellkave/*` packages. Tool contract changes

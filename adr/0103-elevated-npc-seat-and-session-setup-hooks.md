@@ -1,3 +1,12 @@
+---
+title: "ADR-0103: Elevated NPC Seat — One Connection per NPC, Apply as a Privileged Port"
+summary: "Archive the elevated NPC seat and privileged session setup design."
+kind: decision
+audience: [developer]
+quality: historical
+tags: [architecture]
+---
+
 # ADR-0103: Elevated NPC Seat — One Connection per NPC, Apply as a Privileged Port
 
 **Status:** History

@@ -4,6 +4,7 @@ summary: "Versioned native real-caller public guidance capture, independent post
 kind: reference
 tags: [evidence, hosted-mcp]
 audience: author
+quality: historical
 content_status: historical
 supported_surfaces: [cli, local-mcp, hosted-mcp, web]
 ---

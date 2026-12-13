@@ -1,3 +1,12 @@
+---
+title: "Shared vocabulary"
+summary: "Keep server-owned facts and tool vocabulary aligned across client implementations."
+kind: concept
+audience: [developer]
+quality: unverified
+tags: [vocabulary]
+---
+
 # Shared vocabulary
 
 Server-owned facts and reducer arguments keep their server names when their

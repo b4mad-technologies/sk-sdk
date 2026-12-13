@@ -4,6 +4,7 @@ summary: "Identity, assertions and cost for the archived integration run."
 kind: reference
 tags: [evidence, hosted-mcp]
 audience: author
+quality: historical
 content_status: historical
 supported_surfaces: [cli, local-mcp, hosted-mcp, web]
 ---

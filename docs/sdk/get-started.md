@@ -1,3 +1,12 @@
+---
+title: "Open a world and attempt a move"
+summary: "Open an authenticated world binding, attach an actor and attempt a move."
+kind: guide
+audience: [developer]
+quality: unverified
+tags: [sdk]
+---
+
 # Open a world and attempt a move
 
 For hosts integrating TypeScript clients. Start with an operator-provided world

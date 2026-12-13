@@ -1,3 +1,12 @@
+---
+title: "Configure the CLI and select a world"
+summary: "Install sk and configure authenticated world profiles and credentials."
+kind: guide
+audience: [author, player]
+quality: unverified
+tags: [cli]
+---
+
 # Configure the CLI and select a world
 
 ## Install sk

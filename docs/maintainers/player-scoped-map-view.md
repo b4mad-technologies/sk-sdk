@@ -1,3 +1,12 @@
+---
+title: "Player-scoped map view (spellkave_map, renamed 2026-08-13 from spellkave_player_map — bead sk-due)"
+summary: "Describe player-scoped map projection, rendering and tool behavior."
+kind: concept
+audience: [developer]
+quality: unverified
+tags: [maps]
+---
+
 # Player-scoped map view (`spellkave_map`, renamed 2026-08-13 from `spellkave_player_map` — bead sk-due)
 
 Status: **implemented**. Package: `@spellkave/play-tools` (+ one new

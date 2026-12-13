@@ -1,3 +1,12 @@
+---
+title: "@spellkave/world-map"
+summary: "Export place graphs to OSM geometry, vector tiles and rendered maps."
+kind: guide
+audience: [developer]
+quality: unverified
+tags: [maps]
+---
+
 # `@spellkave/world-map`
 
 One geometry, three outputs — so a new map artefact never means touching two packages.

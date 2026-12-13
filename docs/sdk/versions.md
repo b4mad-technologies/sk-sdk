@@ -1,3 +1,12 @@
+---
+title: "World compatibility"
+summary: "Understand bindings compatibility and authenticated caller authority."
+kind: concept
+audience: [developer]
+quality: unverified
+tags: [compatibility]
+---
+
 # World compatibility
 
 The SDK uses generated `@spellkave/bindings` for the world's tables, views,

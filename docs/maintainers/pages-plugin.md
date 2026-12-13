@@ -1,3 +1,12 @@
+---
+title: "Current repository pages"
+summary: "Read current repository documentation through the sk pages plugin."
+kind: guide
+audience: [maintainer, agent]
+quality: unverified
+tags: [documentation]
+---
+
 # Current repository pages
 
 `sk docs` reads the packaged corpus of the installed version, for authors and

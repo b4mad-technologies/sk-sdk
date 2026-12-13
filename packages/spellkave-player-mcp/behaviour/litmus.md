@@ -1,3 +1,12 @@
+---
+title: "Litmus: can an agent answer from the guide alone?"
+summary: "Check whether the gateway guide answers expected client integration questions."
+kind: reference
+audience: [maintainer]
+quality: unverified
+tags: [testing]
+---
+
 # Litmus: can an agent answer from the guide alone?
 
 Give a fresh agent only `docs/guide.md` and `docs/scenarios.md`, ask each

@@ -1,3 +1,12 @@
+---
+title: "Author validation reference audit"
+summary: "Record the author reference audit against pinned validator and bindings packages."
+kind: record
+audience: [maintainer]
+quality: unverified
+tags: [validation]
+---
+
 # Author validation reference audit
 
 Audited against the pinned `@spellkave/validate-wasm` and `@spellkave/bindings`

@@ -1,3 +1,12 @@
+---
+title: "ADR: Authoring corpus — single source per edge, drift guarded mechanically"
+summary: "Keep authoring documentation sources single and guard generated edges against drift."
+kind: decision
+audience: [maintainer]
+quality: unverified
+tags: [architecture]
+---
+
 # ADR: Authoring corpus — single source per edge, drift guarded mechanically
 
 **Status:** Active

@@ -1,3 +1,12 @@
+---
+title: "Start a player or DM in pi"
+summary: "Start player and DM agents in pi using normal sk profiles."
+kind: guide
+audience: [author, player]
+quality: unverified
+tags: [agents]
+---
+
 # Start a player or DM in pi
 
 The host package provides two ready-to-load pi extensions:

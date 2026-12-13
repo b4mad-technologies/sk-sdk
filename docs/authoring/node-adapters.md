@@ -1,3 +1,12 @@
+---
+title: "@spellkave/author-tools/node"
+summary: "Compose Node filesystem, credential, raster and telemetry adapters for authoring tools."
+kind: guide
+audience: [developer]
+quality: unverified
+tags: [authoring]
+---
+
 # `@spellkave/author-tools/node`
 
 Node-only implementations of the narrow filesystem/path, local credential,

@@ -1,3 +1,12 @@
+---
+title: "Decision records"
+summary: "Find architecture decision records and understand their historical scope."
+kind: overview
+audience: [maintainer]
+quality: unverified
+tags: [architecture]
+---
+
 # Decision records
 
 Architecture decisions about the subject of this repository. Source
