@@ -44,12 +44,6 @@ See the official [mise upgrade](https://mise.jdx.dev/cli/upgrade.html) and
   `@spellkave/cli@X.Y.Z`) to the [minimumReleaseAgeExclude](https://pnpm.io/settings/dependency-resolution#minimumreleaseageexclude)
   list in `pnpm-workspace.yaml`. Add a separate entry for any dependency version
   named in the error. These exceptions affect the age gate only.
-- **Trust downgrade:** the mise npm backend's default
-  [no-downgrade policy](https://mise.jdx.dev/dev-tools/backends/npm.html#trust-policy)
-  currently refuses `@spellkave/cli`: earlier versions of the dependencies
-  `@spellkave/authoring-wasm` and `@spellkave/validate-wasm` were published with
-  provenance, while current versions lack it. This is a known publishing issue
-  being fixed. Use `npm install -g @spellkave/cli` meanwhile.
 
 ### Update notices
 
