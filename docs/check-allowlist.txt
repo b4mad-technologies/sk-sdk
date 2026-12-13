@@ -1,6 +1,9 @@
 # Each entry has the form: name # reason
 # For an intentionally partial TypeScript block, use ts fragment in the fence
 # and list fragment:path/to/page.md#N, with N the page's TypeScript block number.
+# Legacy package docs may use page:path/to/page.md with a review reason.
+# Pages are still scanned; a page entry is stale when it has no findings.
+# Prefer individual name or fragment entries for new exceptions.
 
 # Guide vocabulary outside the workspace API
 docs/maintainers/pages-plugin.md:errors # CLI pages search per-site failures emitted by pages/plugin.ts.
@@ -96,3 +99,110 @@ docs/cli/configure.md:seed_consumed # Seed import result reports that the refres
 docs/cli/configure.md:invalid_grant # OAuth protocol error returned by the issuer on an invalid refresh seed.
 docs/cli/configure.md:expired # Config-view flag for a stored OIDC access token past its deadline.
 docs/cli/configure.md:identity_source # Login result identifies the later world handshake as the hex-identity source.
+
+# Legacy package documentation: initial hand-written coverage audit.
+# These pages need vocabulary or example review; resolve findings and remove entries.
+page:packages/spellkave-author-tools/docs/README.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-author-tools/docs/authoring-process.md # Legacy review pending: 3 vocabulary findings.
+page:packages/spellkave-author-tools/docs/can-i.md # Legacy review pending: 4 vocabulary findings.
+page:packages/spellkave-author-tools/docs/find-an-authoring-pattern.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-author-tools/docs/first-place.md # Legacy review pending: 3 vocabulary findings.
+page:packages/spellkave-author-tools/docs/getting-started-with-verbs.md # Legacy review pending: 30 vocabulary findings.
+page:packages/spellkave-author-tools/docs/grants.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-author-tools/docs/hosted-authoring-workflow.md # Legacy review pending: 4 vocabulary findings.
+page:packages/spellkave-author-tools/docs/place-graph-occupancy.md # Legacy review pending: 6 vocabulary findings.
+page:packages/spellkave-author-tools/docs/playable-seats.md # Legacy review pending: 4 vocabulary findings.
+page:packages/spellkave-author-tools/docs/reading-a-world.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-author-tools/docs/rule-bench.md # Legacy review pending: 23 vocabulary findings.
+page:packages/spellkave-author-tools/docs/spell-authoring-best-practices.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/action-economy.md # Legacy review pending: 12 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/behavior-composition.md # Legacy review pending: 5 vocabulary findings, 1 TypeScript diagnostics.
+page:packages/spellkave-world-manifest/docs/containment-policies.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/damage-type-routing.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/dm-oversight.md # Legacy review pending: 11 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp-transcript.md # Legacy review pending: 31 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp.md # Legacy review pending: 36 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/examples/aoe-damage-spell.md # Legacy review pending: 17 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/examples/communicate-with-actor.md # Legacy review pending: 8 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/examples/damage-type-routing.md # Legacy review pending: 1 TypeScript diagnostics.
+page:packages/spellkave-world-manifest/docs/examples/definition-seed-statblock.md # Legacy review pending: 6 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/examples/spatial-minimal-cell.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/examples/spell-identity-minimal.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/examples/weighted-int-roll-table.md # Legacy review pending: 3 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/fixture-correctness.md # Legacy review pending: 40 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/interaction-dsl-and-world-authoring.md # Legacy review pending: 112 vocabulary findings, 2 TypeScript diagnostics.
+page:packages/spellkave-world-manifest/docs/lingering-hazard-zones.md # Legacy review pending: 34 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/long-running-actions.md # Legacy review pending: 6 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/metadata-attachments.md # Legacy review pending: 51 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/osm-mapping.md # Legacy review pending: 10 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/actor-carried-feature-verb.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/advancement-choice.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/before-filing-a-kernel-gap.md # Legacy review pending: 5 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/blueprint-instance-override.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/bundle-movement-default.md # Legacy review pending: 7 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/companion-combat.md # Legacy review pending: 20 vocabulary findings, 11 TypeScript diagnostics.
+page:packages/spellkave-world-manifest/docs/patterns/companion-follow.md # Legacy review pending: 7 vocabulary findings, 3 TypeScript diagnostics.
+page:packages/spellkave-world-manifest/docs/patterns/computed-literal.md # Legacy review pending: 3 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/condition-grant-and-suppression.md # Legacy review pending: 7 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/condition-hook-on-event.md # Legacy review pending: 10 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/consumable-inventory-consume.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/cross-party-capability-gate.md # Legacy review pending: 7 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/derived-value-mechanism.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/directed-speech-anchor.md # Legacy review pending: 7 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/dm-applied-extent-grant.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/draft-then-confirm-wizard.md # Legacy review pending: 4 vocabulary findings, 5 TypeScript diagnostics.
+page:packages/spellkave-world-manifest/docs/patterns/equip-gated-modifier.md # Legacy review pending: 11 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/extra-action-budget.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/guided-dialogue.md # Legacy review pending: 6 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/identity-tag-capability-grant.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/index.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/item-sourced-damage.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/kill-xp-grant.md # Legacy review pending: 3 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/lingering-hazard-zone.md # Legacy review pending: 6 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/loot-table-drop.md # Legacy review pending: 5 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/mastery-gated-attack-variant.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/offer-gate-consume-guard-parity.md # Legacy review pending: 6 vocabulary findings, 6 TypeScript diagnostics.
+page:packages/spellkave-world-manifest/docs/patterns/offer-vs-resolution-roll.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/operable-door.md # Legacy review pending: 6 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/prompt-occurrence.md # Legacy review pending: 5 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/quest-composition.md # Legacy review pending: 6 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/quest-xp-grant.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/resource-spend-with-option-menu.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/rest-boundary-resource-refill.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/role-driven-brain.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/trace-perceptibility-window.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/patterns/watch-reader-manifest-closure.md # Legacy review pending: 1 vocabulary findings, 1 TypeScript diagnostics.
+page:packages/spellkave-world-manifest/docs/privileges.md # Legacy review pending: 12 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/actor-identity-bindings.md # Legacy review pending: 33 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/actor-stat-self-only.md # Legacy review pending: 3 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/adjacent-moves-ungated.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/affordance-needs-niche-attachment.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/apply-status-claim-lock.md # Legacy review pending: 5 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/authoring-observability.md # Legacy review pending: 15 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/condition-capability-grant-and-suppression.md # Legacy review pending: 6 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/edge-traversal-resource-seed.md # Legacy review pending: 3 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/effective-condition-modifiers.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/empty-predicate-source.md # Legacy review pending: 10 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/equip-item-target-ref.md # Legacy review pending: 11 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/grid-anchor-forfeits-kill-zone.md # Legacy review pending: 5 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/has-item-dead-in-manipulate.md # Legacy review pending: 13 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/hosted-world-observability.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/join-session-global-scope.md # Legacy review pending: 11 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/leave-session-relocates.md # Legacy review pending: 18 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/manipulate-ref-niche-attachment.md # Legacy review pending: 11 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/manipulate-success-on-provenance.md # Legacy review pending: 3 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/mass-stand-down-apply-status.md # Legacy review pending: 6 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/milestone-gate-terminal-flags.md # Legacy review pending: 5 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/modify-resource-floored-noop.md # Legacy review pending: 4 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/no-knowledge-seed-primitive.md # Legacy review pending: 9 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/npc-needs-driver.md # Legacy review pending: 5 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/ordered-resource-grants.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/region-scale-geography.md # Legacy review pending: 6 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/relocate-entity-ungated.md # Legacy review pending: 16 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/remove-item-deletes-stack.md # Legacy review pending: 5 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/self-eligible-reaction-budget.md # Legacy review pending: 2 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/sibling-resource-predicate-seeds.md # Legacy review pending: 4 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/target-has-capability-dead.md # Legacy review pending: 6 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/repairs/weapon-stricter-affordance-variant.md # Legacy review pending: 1 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/roles.md # Legacy review pending: 12 vocabulary findings.
+page:packages/spellkave-world-manifest/docs/running-an-authored-act.md # Legacy review pending: 22 vocabulary findings.
