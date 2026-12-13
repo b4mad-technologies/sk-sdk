@@ -16,6 +16,7 @@ import { checkAdjacentDocBlocks, checkExportCoverage } from "./lib/docs-coverage
 import { checkHandwritten } from "./lib/docs-handwritten.mjs";
 import { bindingsPage, packagesPage, referencePages } from "./lib/docs-reference.mjs";
 import { checkDocsVocabulary } from "./lib/docs-vocabulary.mjs";
+import { privateLinkDefects } from "./lib/docs-private-links.mjs";
 import { checkTutorials } from "./lib/docs-tutorials.mjs";
 import { TUTORIAL_IDS } from "../packages/spellkave-cli/src/tutorial-operations.ts";
 import { DOCS_PAGES } from "../packages/spellkave-author-tools/src/docs-pages.generated.ts";
@@ -96,6 +97,7 @@ const served = new Set(DOCS_PAGES.map((page) => page.source_path));
 const owned = new Set([...pages].filter((file) =>
   served.has(file) ||
   file.startsWith("packages/spellkave-world-manifest/docs/examples/")));
+problems.push(...privateLinkDefects(root, markdown));
 problems.push(...checkLinks(root, pages, markdown, kindListedPages(pages), served, owned));
 problems.push(...checkTutorials(root, pages, TUTORIAL_IDS));
 problems.push(...checkDocsVocabulary(root, pages, DOCS_PAGES));
@@ -112,7 +114,7 @@ if (problems.length) {
       "Last recorded command": "node --import tsx scripts/docs-check.mjs",
       Result: "passed", Revision: readGit(root, ["rev-parse", "HEAD"]),
       "Checked (UTC)": new Date().toISOString(),
-      Checks: "generated reference, export coverage, links, sidebar, tutorials, vocabulary, hand-written examples",
+      Checks: "generated reference, export coverage, links, sidebar, private repository links, tutorials, vocabulary, hand-written examples",
     }, null, 2) + "\n");
   }
   console.log(update
