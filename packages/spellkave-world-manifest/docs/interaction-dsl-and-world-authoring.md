@@ -431,8 +431,7 @@ location_ref = "ActorIncidentEdges"
 payload_json = '{"state_id":"my_bundle/darkness","value":true,"visibility":"Public"}'
 ```
 
-The DSL grammar in the [server reference docs](https://server.docs.spellkave.com/)
-(also available with `sk docs dsl-grammar`) defines operator precedence. In the
+The packaged DSL grammar (`sk docs dsl-grammar`) defines operator precedence. In the
 predicate below, `||` binds tighter than `&&`, so either the darkness check or
 darkvision satisfies the final guard; the walk and passable-portal checks still
 apply to both alternatives.
