@@ -1,3 +1,12 @@
+---
+title: "Writing tool descriptions"
+summary: "Write tool descriptions, examples, schema fields and CLI guidance."
+kind: guide
+audience: [maintainer]
+quality: unverified
+tags: [tools]
+---
+
 # Writing tool descriptions
 
 Rules for the text that comes with each Spellkave tool: the tool description,

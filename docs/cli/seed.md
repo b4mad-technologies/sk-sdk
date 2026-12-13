@@ -1,3 +1,12 @@
+---
+title: "Seed a running world: sk seed"
+summary: "Load compiled manifest bundles into a running world with sk seed."
+kind: guide
+audience: [author]
+quality: unverified
+tags: [cli]
+---
+
 # Seed a running world: `sk seed`
 
 `sk seed` loads compiled world manifests into a running world module. Use it

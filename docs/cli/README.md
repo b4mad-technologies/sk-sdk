@@ -1,3 +1,12 @@
+---
+title: "CLI"
+summary: "Find CLI installation, authoring, play and configuration guides."
+kind: overview
+audience: [author, player, developer]
+quality: unverified
+tags: [cli]
+---
+
 # CLI
 
 For authors and players using the `sk` command, and developers integrating it

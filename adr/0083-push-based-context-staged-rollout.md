@@ -1,3 +1,12 @@
+---
+title: "ADR-0083: Push-Based Context for Companion Agents — Staged Rollout from Poll Tool to Genuine Push"
+summary: "Archive the staged rollout decision for companion-agent push context."
+kind: decision
+audience: [developer]
+quality: historical
+tags: [architecture]
+---
+
 # ADR-0083: Push-Based Context for Companion Agents — Staged Rollout from Poll Tool to Genuine Push
 
 **Status:** History

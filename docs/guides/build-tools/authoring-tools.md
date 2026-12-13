@@ -1,3 +1,12 @@
+---
+title: "Shared authoring tools"
+summary: "Bind shared authoring tools to host capabilities and apply manifest payloads."
+kind: guide
+audience: [developer]
+quality: unverified
+tags: [authoring]
+---
+
 # Shared authoring tools
 
 `spellkave_applyset_apply` accepts exactly one input mode: `dir` for a local host

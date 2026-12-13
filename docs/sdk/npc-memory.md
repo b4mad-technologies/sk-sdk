@@ -1,3 +1,12 @@
+---
+title: "NPC host memory diagnosis"
+summary: "Diagnose NPC host memory using independent worker samples and metrics."
+kind: repair
+audience: [operator]
+quality: unverified
+tags: [observability]
+---
+
 # NPC host memory diagnosis
 
 The worker-thread host samples memory independently of gameplay completion.

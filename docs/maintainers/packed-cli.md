@@ -1,3 +1,12 @@
+---
+title: "Consume packed CLI and player MCP programs"
+summary: "Install and verify packed CLI and player MCP program candidates."
+kind: guide
+audience: [maintainer]
+quality: unverified
+tags: [packaging]
+---
+
 # Consume packed CLI and player MCP programs
 
 The public release set includes `@spellkave/cli` and `@spellkave/player-mcp`.

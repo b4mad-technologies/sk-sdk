@@ -1,3 +1,12 @@
+---
+title: "ADR: sk command structure — one CLI with a Kubernetes-shaped mental model and TypeScript plugins"
+summary: "Define one registry-driven CLI with TypeScript plugins and a consistent command structure."
+kind: decision
+audience: [developer]
+quality: unverified
+tags: [architecture]
+---
+
 # ADR: `sk` command structure — one CLI with a Kubernetes-shaped mental model and TypeScript plugins
 
 **Status:** Active

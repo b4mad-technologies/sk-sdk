@@ -4,6 +4,7 @@ summary: "Historical partial installed-candidate capture; exact artifact, assert
 kind: reference
 tags: [evidence, installed-cli]
 audience: author
+quality: historical
 content_status: historical
 ---
 

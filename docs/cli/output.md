@@ -1,3 +1,12 @@
+---
+title: "Read CLI output and exit codes"
+summary: "Read text and structured CLI output, errors and exit codes."
+kind: reference
+audience: [developer]
+quality: unverified
+tags: [cli]
+---
+
 # Read CLI output and exit codes
 
 Every `sk` command defaults to text on terminals and pipes alike. Tool verbs keep

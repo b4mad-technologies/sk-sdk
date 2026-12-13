@@ -1,3 +1,12 @@
+---
+title: "ADR: Live tests own time and waits"
+summary: "Assign time control and waits to live tests."
+kind: decision
+audience: [developer]
+quality: unverified
+tags: [architecture]
+---
+
 # ADR: Live tests own time and waits
 
 **Status:** Active

@@ -1,3 +1,12 @@
+---
+title: "Writing operations and plugins"
+summary: "Define typed operations and expose them through CLI plugins."
+kind: guide
+audience: [developer]
+quality: unverified
+tags: [plugins]
+---
+
 # Writing operations and plugins
 
 An operation is a library function with TypeBox parameters and a typed outcome.

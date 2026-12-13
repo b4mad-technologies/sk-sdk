@@ -1,3 +1,12 @@
+---
+title: "Spellkave SDK"
+summary: "Build, test and use the TypeScript clients, authoring tools, CLI and player gateway."
+kind: overview
+audience: [developer]
+quality: unverified
+tags: [sdk]
+---
+
 # Spellkave SDK
 
 TypeScript clients, world authoring tools, the `sk` CLI, and the player MCP

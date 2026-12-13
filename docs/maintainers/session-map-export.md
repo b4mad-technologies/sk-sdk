@@ -1,3 +1,12 @@
+---
+title: "Actorless session map export"
+summary: "Explain actorless map export through authenticated session bindings."
+kind: concept
+audience: [developer]
+quality: unverified
+tags: [maps]
+---
+
 # Actorless session map export
 
 The session registry owns map projection per authenticated credential channel.

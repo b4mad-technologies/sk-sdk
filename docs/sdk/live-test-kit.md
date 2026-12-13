@@ -1,3 +1,12 @@
+---
+title: "@spellkave/live-test-kit"
+summary: "Use test connections, prefixed scenes and before-and-after world assertions."
+kind: guide
+audience: [developer]
+quality: unverified
+tags: [testing]
+---
+
 # @spellkave/live-test-kit
 
 Test helpers for TypeScript clients that exercise the Spellkave world API.

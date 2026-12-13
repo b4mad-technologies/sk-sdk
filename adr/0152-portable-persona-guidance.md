@@ -1,3 +1,12 @@
+---
+title: "ADR-0152: Portable, versioned guidance across product surfaces"
+summary: "Deliver versioned persona guidance across installed and hosted product surfaces."
+kind: decision
+audience: [developer]
+quality: unverified
+tags: [architecture]
+---
+
 # ADR-0152: Portable, versioned guidance across product surfaces
 
 **Status:** Active

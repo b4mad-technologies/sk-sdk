@@ -1,3 +1,12 @@
+---
+title: "Tool contract compatibility"
+summary: "Check tool and world-event contract compatibility against the merge base."
+kind: guide
+audience: [maintainer]
+quality: unverified
+tags: [contracts]
+---
+
 # Tool contract compatibility
 
 `@spellkave/tool-contracts` has a compatibility gate. CI compares the current
