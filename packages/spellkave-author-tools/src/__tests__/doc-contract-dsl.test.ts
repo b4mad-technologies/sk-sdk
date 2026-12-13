@@ -27,17 +27,14 @@
 // explanation; the `doc-promises` gate is the other half of this
 // honesty contract.
 //
-// SCOPE NOTE on `dsl-grammar.md`: that whole file is machine-generated
-// top-to-bottom from `spellkave_dsl::dsl_reference()`
-// (`scripts/generate-authoring-reference-docs.ts`) — every word in it,
-// including the per-operator prose notes, is Rust-sourced. This pass is
-// docs+tests only (server/crate Rust is off-limits), so this file tests the
-// GENERATED doc's claims exactly as written rather than editing them; one
-// genuine gap surfaced below (bare Int/Text/Bool-literal-return examples are
-// not independently pastable as complete `predicate_source` text — see the
-// "operand fragments" describe block) is reported in the PR/report rather
-// than hand-edited into a file the generator will silently overwrite on its
-// next run.
+// SCOPE NOTE: the DSL grammar and manifest format are published in the
+// server reference docs, reachable from the documentation index, and shipped
+// in `@spellkave/validate-wasm/docs/` for the authoring corpus. Their generator
+// is maintained outside this repository. This suite does not read those files:
+// it checks the documented examples below against `validateManifestToml`.
+// Bare Int/Text/Bool-literal-return examples are operand fragments rather than
+// complete `predicate_source` text; the corresponding describe block makes
+// that distinction explicit.
 // ci-allow(embedded-manifest-schema): DSL documentation counterexamples - the TOML here is what the docs tell authors NOT to write
 import { validateManifestToml } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
