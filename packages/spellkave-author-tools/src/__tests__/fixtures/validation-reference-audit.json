@@ -1,6 +1,6 @@
 {
-  "validator_version": "3.3.0",
-  "validator_wasm_sha256": "214eccc81ae79280d9dddf07519288291a3d4c94f2609f72f7f4d1e9e183e665",
+  "validator_version": "3.3.3",
+  "validator_wasm_sha256": "298ad360af59a19b3ce60c6005eb8e3c651fb640c7741e5ea59000ba73ca4853",
   "diagnostic_codes": [
     "MF-VAL-001",
     "MF-VAL-101",
