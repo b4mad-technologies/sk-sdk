@@ -17,7 +17,7 @@ export function publicBindingsLinks(files: readonly BindingsDocsFile[]): Binding
       const target = posix.join(posix.dirname(file.path), path);
       if (!paths.has(target) || served.has(target)) return link;
       const route = target.replace(/\.md$/, "");
-      return `](https://sdk-docs.spellkave.com/docs/server/client/${route}${suffix})`;
+      return `](https://sdk.docs.spellkave.com/docs/server/client/${route}${suffix})`;
     });
     return { ...file, text };
   });

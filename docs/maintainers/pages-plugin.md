@@ -23,10 +23,9 @@ has no plugin loader; use the installed CLI launcher for plugins.
 `sk help config` lists `pages.<site>.url` and `pages.<site>.checkout`. Site IDs are
 sdk, content, sites, games (public) and server, npc-host, operations,
 meta (private). Default URLs are `https://<site>.docs.spellkave.com/`. URL config
-overrides this default; private remote URL settings require global user config. During the SDK hostname migration, for example:
+overrides this default; private remote URL settings require global user config.
 
 ```sh
-sk config set --project pages.sdk.url https://sdk-docs.spellkave.com/
 sk pages list --site sdk
 sk pages list --site sdk --group guides --kind guide --quality verified
 sk pages search 'manifest validation' --site sdk

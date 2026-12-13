@@ -121,4 +121,4 @@ dynamic resistance or vulnerability belongs in a future condition/modifier
 mechanism with its own proof.
 
 See the complete worked bundle at
-[`examples/damage-type-routing.md`](https://sdk-docs.spellkave.com/packages/spellkave-world-manifest/docs/examples/damage-type-routing).
+[`examples/damage-type-routing.md`](https://sdk.docs.spellkave.com/packages/spellkave-world-manifest/docs/examples/damage-type-routing).

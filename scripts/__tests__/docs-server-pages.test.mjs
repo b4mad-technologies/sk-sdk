@@ -25,7 +25,7 @@ test("bindings page links outside the served corpus use public destinations", ()
     { path: "topics/examples/first.toml", text: "manifest" },
   ];
   const linked = publicBindingsLinks(files);
-  assert.equal(linked[0].text, page("[Topic](other.md#next) [Manifest](https://sdk-docs.spellkave.com/docs/server/client/manifests#format) [Example](https://sdk-docs.spellkave.com/docs/server/client/topics/examples/first.toml) [Missing](missing.md) [Self](#first)"));
+  assert.equal(linked[0].text, page("[Topic](other.md#next) [Manifest](https://sdk.docs.spellkave.com/docs/server/client/manifests#format) [Example](https://sdk.docs.spellkave.com/docs/server/client/topics/examples/first.toml) [Missing](missing.md) [Self](#first)"));
   assert.equal(files[0].text.includes("https:"), false, "package input stays unchanged");
   assert.deepEqual(linked.slice(1), files.slice(1));
 });
@@ -39,6 +39,6 @@ test("bindings guides and references preserve relative links to served package p
     { path: "reference/raw.md", text: "# Raw" },
   ];
   const linked = publicBindingsLinks(files);
-  assert.equal(linked[0].text, page("[Reference](reference/new.md#fields) [Topic](topics/first.md) [Raw](https://sdk-docs.spellkave.com/docs/server/client/reference/raw)"));
+  assert.equal(linked[0].text, page("[Reference](reference/new.md#fields) [Topic](topics/first.md) [Raw](https://sdk.docs.spellkave.com/docs/server/client/reference/raw)"));
   assert.deepEqual(linked.slice(1), files.slice(1));
 });

@@ -13,9 +13,15 @@ import { sdkNpmPackages } from "../lib/sdk-npm-packages.mjs";
 test("documentation sites have exactly the shared shape and include the configured current site", async () => {
   const { default: config } = await import("../../.vitepress/config.mjs");
   const sites = config.themeConfig.docsSites.sites;
-  assert.deepEqual(sites.map(({ id, url }) => [id, url]), [["sdk", "https://sdk-docs.spellkave.com/"]]);
+  assert.deepEqual(sites.map(({ id, url }) => [id, url]), [
+    ["sdk", "https://sdk.docs.spellkave.com/"],
+    ["content", "https://content.docs.spellkave.com/"],
+    ["sites", "https://sites.docs.spellkave.com/"],
+    ["games", "https://games.docs.spellkave.com/"],
+  ]);
   assert.ok(Array.isArray(sites) && sites.length > 0);
   for (const site of sites) {
+    assert.equal(site.public, true);
     assert.deepEqual(Object.keys(site).sort(), ["id", "label", "public", "url"]);
     for (const value of [site.id, site.label, site.url]) assert.ok(typeof value === "string" && value.trim());
     assert.equal(new URL(site.url).protocol, "https:");
