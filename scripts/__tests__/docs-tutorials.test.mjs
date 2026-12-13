@@ -34,10 +34,11 @@ test("the repository's tutorial pages satisfy the contract", () => {
 
 for (const id of ["first-world", "first-place"]) {
   test(`${id} stays a tutorial`, () => {
-    const pages = [...markdownPages(process.cwd())].map(file => readFileSync(file, "utf8"));
-    const matches = pages.filter(text => new RegExp(`^---\\n(?:.*\\n)*?tutorial_id: ${id}\\n`).test(text));
+    const headers = [...markdownPages(process.cwd())].map(file =>
+      /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(readFileSync(file, "utf8"))?.[1] ?? "");
+    const matches = headers.filter(header => new RegExp(`^tutorial_id: ${id}$`, "m").test(header));
     assert.equal(matches.length, 1);
-    assert.match(matches[0], /^---\n(?:.*\n)*?kind: tutorial\n/);
+    assert.match(matches[0], /^kind: tutorial$/m);
   });
 }
 

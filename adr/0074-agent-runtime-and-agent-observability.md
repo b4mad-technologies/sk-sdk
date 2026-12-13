@@ -1,3 +1,12 @@
+---
+title: "ADR: Layered Agent Runtime and Unified Agent Observability"
+summary: "Record the layered agent runtime and shared observability contract."
+kind: decision
+audience: [developer]
+quality: unverified
+tags: [architecture]
+---
+
 # ADR: Layered Agent Runtime and Unified Agent Observability
 
 **Status:** Active

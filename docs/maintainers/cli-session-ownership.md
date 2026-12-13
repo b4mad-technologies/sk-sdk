@@ -1,3 +1,12 @@
+---
+title: "CLI author and seed session ownership"
+summary: "Explain connection and actor ownership for CLI author and seed commands."
+kind: concept
+audience: [maintainer]
+quality: unverified
+tags: [cli]
+---
+
 # CLI author and seed session ownership
 
 Live AUTHOR commands, vocabulary inspection and `sk seed` open an authenticated

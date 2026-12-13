@@ -1,3 +1,12 @@
+---
+title: "MCP server"
+summary: "Find player MCP gateway integration and reference documentation."
+kind: overview
+audience: [developer]
+quality: unverified
+tags: [mcp]
+---
+
 # MCP server
 
 For developers integrating a player client with the Spellkave Model Context

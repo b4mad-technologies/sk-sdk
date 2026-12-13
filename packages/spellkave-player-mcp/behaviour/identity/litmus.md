@@ -1,3 +1,12 @@
+---
+title: "Guide litmus"
+summary: "Check whether the identity guide answers expected operational questions."
+kind: reference
+audience: [maintainer]
+quality: unverified
+tags: [testing]
+---
+
 # Guide litmus
 
 A fresh agent gets only `docs/guide.md` (and `docs/scenarios.md` if the guide

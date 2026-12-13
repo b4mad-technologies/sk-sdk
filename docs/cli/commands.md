@@ -1,3 +1,12 @@
+---
+title: "sk — the registry-driven Spellkave CLI"
+summary: "Install the CLI and discover registry-driven commands and flags."
+kind: overview
+audience: [author, player, developer]
+quality: unverified
+tags: [cli]
+---
+
 # `sk` — the registry-driven Spellkave CLI
 
 The CLI is published on npm. Install it as a project dependency:

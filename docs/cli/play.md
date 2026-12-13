@@ -1,3 +1,12 @@
+---
+title: "Play through a CLI session"
+summary: "Inspect and act through an authenticated CLI player session."
+kind: guide
+audience: [player]
+quality: unverified
+tags: [cli]
+---
+
 # Play through a CLI session
 
 Configure an admitted world, bearer credential and controlled body or alias

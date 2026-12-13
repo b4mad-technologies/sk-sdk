@@ -1,3 +1,12 @@
+---
+title: "npm releases"
+summary: "Pack and validate the shared-version SDK npm release set."
+kind: guide
+audience: [maintainer]
+quality: unverified
+tags: [releases]
+---
+
 # npm releases
 
 ## Version and release

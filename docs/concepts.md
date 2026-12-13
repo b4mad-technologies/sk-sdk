@@ -1,3 +1,12 @@
+---
+title: "Concepts"
+summary: "Look up the shared concepts used by SDK clients and tool hosts."
+kind: concept
+audience: [developer]
+quality: unverified
+tags: [vocabulary]
+---
+
 # Concepts
 
 - [World](reference/world-client/readers.md#export-worldstatus) — a running

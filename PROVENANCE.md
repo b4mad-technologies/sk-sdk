@@ -1,3 +1,12 @@
+---
+title: "Source and dependency provenance"
+summary: "Source history and published dependency provenance for the SDK workspace."
+kind: record
+audience: [maintainer]
+quality: unverified
+tags: [provenance]
+---
+
 # Source and dependency provenance
 
 The initial SDK source was copied with Git archive from Spellkave

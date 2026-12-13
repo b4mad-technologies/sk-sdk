@@ -15,10 +15,14 @@ import { buildInfo, readGit, createCorpus, docsConfig } from "@spellkave/docs-th
 const root = fileURLToPath(new URL("../", import.meta.url));
 // The served corpus imports workspace packages as TypeScript; the config
 // loader runs them natively, so read publication facts through tsx.
-const authoringDocs = JSON.parse(execFileSync(process.execPath, [
+const { served: authoringDocs, metadata: sitePageMetadata } = JSON.parse(execFileSync(process.execPath, [
   "--import", "tsx", "--input-type=module", "-e",
   `import { sdkCorpusMetadata } from "./.vitepress/corpus-metadata.mjs";
-   console.log(JSON.stringify(sdkCorpusMetadata(process.cwd())));`,
+   import { siteMetadata } from "./.vitepress/site-metadata.mjs";
+   import { pinnedMarkdown } from "./scripts/lib/docs-site-inventory.mjs";
+   const root = process.cwd();
+   const served = sdkCorpusMetadata(root);
+   console.log(JSON.stringify({ served, metadata: siteMetadata(root, served, pinnedMarkdown(root)) }));`,
 ], { cwd: root, encoding: "utf8" }));
 const unverifiedSources = new Set(authoringDocs.filter((doc) => doc.publication?.content_status === "unverified").map((doc) => doc.source_path));
 
@@ -113,9 +117,7 @@ const sidebars = documentationSidebars(root, pages, (file) =>
 
 const corpus = createCorpus({
   root, site: "sdk", repository, build, additional: pinnedMarkdown(root),
-  metadata: Object.fromEntries(authoringDocs.map((doc) => [doc.source_path, {
-    ...doc, group: doc.source_path.split("/").slice(0, -1).join("/"),
-  }])),
+  metadata: sitePageMetadata,
   route: (source) => "/" + readmeRoute(source).replace(/\.md$/, "").replace(/(^|\/)index$/, "$1"),
 });
 const lastTag = readGit(root, ["describe", "--tags", "--abbrev=0"]);

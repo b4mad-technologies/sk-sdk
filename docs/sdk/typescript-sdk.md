@@ -1,3 +1,12 @@
+---
+title: "@spellkave/world-client"
+summary: "Read snapshots and invoke typed actor reducers through the TypeScript SDK."
+kind: guide
+audience: [developer]
+quality: unverified
+tags: [sdk]
+---
+
 # @spellkave/world-client
 
 Host-neutral TypeScript SDK over generated Spellkave bindings. Runtime reads use

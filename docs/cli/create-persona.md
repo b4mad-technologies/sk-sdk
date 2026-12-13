@@ -1,3 +1,12 @@
+---
+title: "Create a player persona"
+summary: "Create a player persona for an authored actor body."
+kind: guide
+audience: [author]
+quality: unverified
+tags: [cli]
+---
+
 # Create a player persona
 
 Once the DM has authored an actor body, create its PLAYER persona in one command:

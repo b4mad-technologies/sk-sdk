@@ -1,3 +1,12 @@
+---
+title: "ADR-0125: Tool Package Graph and Migration Contract for Epic sk-jay0.5.1.21"
+summary: "Record package responsibilities and compatibility constraints for the tool graph migration."
+kind: decision
+audience: [developer]
+quality: unverified
+tags: [architecture]
+---
+
 # ADR-0125: Tool Package Graph and Migration Contract for Epic sk-jay0.5.1.21
 
 **Status:** Active

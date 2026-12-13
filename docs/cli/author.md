@@ -1,3 +1,12 @@
+---
+title: "Author content with the CLI"
+summary: "Inspect and edit content through CLI file commands and connected author tools."
+kind: guide
+audience: [author]
+quality: unverified
+tags: [cli]
+---
+
 # Author content with the CLI
 
 Use a local manifest target and scratch workspace for file edits. Connected

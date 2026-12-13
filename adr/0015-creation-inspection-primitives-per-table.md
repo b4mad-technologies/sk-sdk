@@ -1,3 +1,12 @@
+---
+title: "ADR-0015: Creation + Inspection Primitives Per Persistent Table"
+summary: "Require creation and inspection primitives for persistent tables."
+kind: decision
+audience: [developer]
+quality: unverified
+tags: [architecture]
+---
+
 # ADR-0015: Creation + Inspection Primitives Per Persistent Table
 
 **Status:** Active

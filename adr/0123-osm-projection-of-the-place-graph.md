@@ -1,3 +1,12 @@
+---
+title: "ADR-0123: OSM Projection of the Place Graph"
+summary: "Project the place graph into shared OSM geometry for map consumers."
+kind: decision
+audience: [developer]
+quality: unverified
+tags: [architecture]
+---
+
 # ADR-0123: OSM Projection of the Place Graph
 
 **Status:** Active

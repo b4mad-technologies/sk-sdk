@@ -1,3 +1,12 @@
+---
+title: "SDK"
+summary: "Find TypeScript client, NPC host and integration guides."
+kind: overview
+audience: [developer]
+quality: unverified
+tags: [sdk]
+---
+
 # SDK
 
 For developers building TypeScript clients, NPC hosts, or integrations that run

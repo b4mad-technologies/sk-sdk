@@ -1,3 +1,12 @@
+---
+title: "ADR-0111: Explicit Gateway Trust Boundary"
+summary: "Make the hosted player gateway trust boundary explicit."
+kind: decision
+audience: [developer]
+quality: unverified
+tags: [architecture]
+---
+
 # ADR-0111: Explicit Gateway Trust Boundary
 
 **Status:** Active
