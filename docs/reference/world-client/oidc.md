@@ -154,7 +154,10 @@ class OidcValidationError extends Error {
     readonly name = "OidcValidationError";
     readonly description: string;
     readonly reason: OidcValidationReason;
-    constructor(reason: OidcValidationReason, grantedScopes?: string);
+    constructor(reason: OidcValidationReason, grantedScopes?: string, mismatch?: {
+        actual: string;
+        expected: string;
+    });
 }
 ```
 

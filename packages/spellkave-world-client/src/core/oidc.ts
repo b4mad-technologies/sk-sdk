@@ -65,8 +65,10 @@ export class OidcValidationError extends Error {
 	override readonly name = "OidcValidationError";
 	readonly description: string;
 	readonly reason: OidcValidationReason;
-	constructor(reason: OidcValidationReason, grantedScopes?: string) {
+	constructor(reason: OidcValidationReason, grantedScopes?: string, mismatch?: { actual: string; expected: string }) {
+		const label = reason === "issuer_mismatch" ? "issuer" : reason === "audience_mismatch" ? "audience" : undefined;
 		const description = `${reason}: ${validationReasons[reason]}` +
+			(label && mismatch ? `; token ${label} ${mismatch.actual}, expected ${mismatch.expected}` : "") +
 			(reason === "missing_refresh_token" && grantedScopes !== undefined ? `; granted scopes: ${grantedScopes || "(no displayable scope names)"}` : "");
 		super(description);
 		this.description = description;
@@ -83,6 +85,31 @@ function tokenIdentity(token: string) {
 		if (error instanceof WorldIdentityError && error.reason) throw new OidcValidationError(error.reason);
 		throw error;
 	}
+}
+// Display only bounded public configuration labels, never arbitrary claim objects or private values.
+function publicOidcValue(value: unknown, privateValues: readonly string[]): string {
+	const hidden = "(not displayable)";
+	const display = (item: unknown): string => {
+		if (typeof item !== "string" || !item || item.length > 200 || /[^\x21-\x7e]/.test(item)
+			|| privateValues.some(secret => item.includes(secret))) return hidden;
+		// Encoded claim payloads can resemble simple identifiers; they are never public labels.
+		try {
+			const parts = item.split(".");
+			const decoded = JSON.parse(Buffer.from(parts.length === 3 ? parts[1]! : item, "base64url").toString("utf8"));
+			if (decoded && typeof decoded === "object") return hidden;
+		} catch {}
+		if (/^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$/.test(item)) return item;
+		try {
+			const url = new URL(item);
+			if (/^https?:\/\//.test(item) && !url.username && !url.password) return item;
+		} catch {}
+		return hidden;
+	};
+	// Bound the entire list as well as each member. Do not recurse into claim objects.
+	if (!Array.isArray(value)) return display(value);
+	if (!value.length || value.length > 10) return hidden;
+	const list = `[${value.map(display).join(", ")}]`;
+	return list.length <= 200 ? list : hidden;
 }
 function required(data: Record<string, unknown>, key: string): string {
 	const value = data[key];
@@ -110,19 +137,22 @@ export function credentialFromTokens(settings: OidcSettings, data: Record<string
 	const access_token = data.access_token;
 	if (typeof access_token !== "string" || !access_token) throw new OidcValidationError("missing_access_token");
 	const identity = tokenIdentity(access_token);
-	if (identity.iss !== settings.issuer) throw new OidcValidationError("issuer_mismatch");
-	if (previous && tokenIdentity(previous.access_token).key !== identity.key) throw new OidcValidationError("identity_changed");
 	const claims = JSON.parse(Buffer.from(access_token.split(".")[1]!, "base64url").toString("utf8"));
+	const privateValues = [access_token, ...access_token.split("."), data.refresh_token, previous?.refresh_token,
+		previous?.access_token, ...(previous?.access_token.split(".") ?? []),
+		...Object.entries(claims).filter(([key]) => !["iss", "aud", "exp"].includes(key)).map(([, value]) => value)]
+		.filter((value): value is string => typeof value === "string" && value.length > 0);
+	if (identity.iss !== settings.issuer) throw new OidcValidationError("issuer_mismatch", undefined,
+		{ actual: publicOidcValue(claims.iss, privateValues), expected: publicOidcValue(settings.issuer, privateValues) });
+	if (previous && tokenIdentity(previous.access_token).key !== identity.key) throw new OidcValidationError("identity_changed");
 	if (!(claims.aud === settings.resource || (Array.isArray(claims.aud) && claims.aud.includes(settings.resource))))
-		throw new OidcValidationError("audience_mismatch");
+		throw new OidcValidationError("audience_mismatch", undefined,
+			{ actual: publicOidcValue(claims.aud, privateValues), expected: publicOidcValue(settings.resource, privateValues) });
 	if (typeof claims.exp !== "number" || !Number.isFinite(claims.exp)) throw new OidcValidationError("missing_expiry");
 	if (claims.exp * 1000 <= Date.now()) throw new OidcValidationError("expired");
 	const refresh_token = data.refresh_token === undefined && previous ? previous.refresh_token : data.refresh_token;
 	if (typeof refresh_token !== "string" || !refresh_token) {
 		// Scope names only: omit malformed values and private values echoed by a provider.
-		const privateValues = [access_token, ...access_token.split("."), data.refresh_token, previous?.refresh_token,
-			...Object.entries(claims).filter(([key]) => !["iss", "aud", "exp"].includes(key)).map(([, value]) => value)]
-			.filter((value): value is string => typeof value === "string" && value.length > 0);
 		const scopes = typeof data.scope === "string" ? data.scope.split(/\s+/).filter(scope =>
 			/^[a-zA-Z][a-zA-Z0-9:_/-]{0,79}$/.test(scope) && !privateValues.some(value => value.includes(scope) || scope.includes(value))).join(" ") : undefined;
 		throw new OidcValidationError("missing_refresh_token", scopes);

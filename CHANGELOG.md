@@ -17,9 +17,10 @@ are recorded by `check-compat` (see
 
 ### Fixes
 
-- Name the failed OIDC response check in login and refresh errors, including an
-  `offline_access` hint and granted scope names when a refresh token is missing.
-  Existing credentials and CLI exit codes are preserved; token values stay private.
+- Name the failed OIDC response check in login and refresh errors, showing
+  sanitized expected and actual issuer/audience values. Include an `offline_access`
+  hint and granted scope names when a refresh token is missing. Existing
+  credentials and CLI exit codes are preserved; token values stay private.
 
 ## 0.6.0 — 2026-12-14
 
