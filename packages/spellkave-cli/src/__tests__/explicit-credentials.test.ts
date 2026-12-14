@@ -27,7 +27,8 @@ describe("production AUTHOR/seed authentication boundary", () => {
 	it("refuses an AUTHOR read before SDK connect when no explicit credential was resolved", async () => {
 		const captured = collect();
 		expect(await runCli(["--live", "apply_manifest_delta", "--toml", "irrelevant"], captured.io)).not.toBe(0);
-		expect(captured.out.join("\n")).toContain("explicit authenticated world credential");
+		expect(captured.err.join("\n")).toContain("explicit authenticated world credential");
+		expect(captured.out).toEqual([]);
 		expect(connect).not.toHaveBeenCalled();
 	});
 	it("refuses a seed connection without credentials or with an expired bearer", async () => {

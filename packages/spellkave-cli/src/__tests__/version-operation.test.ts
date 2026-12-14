@@ -95,7 +95,8 @@ it("reads detached, loose and packed worktree HEADs and omits unavailable commit
 
 it.each([["version", "extra"], ["--version", "extra"]].map(argv => ({ argv })))("rejects extra arguments for $argv", async ({ argv }) => {
 	const capture = collect(); expect(await runCli(argv, capture.io, undefined, undefined, { plugins: { entries: [], load: vi.fn() } })).toBe(1);
-	expect(capture.out.join("\n")).toContain("takes no arguments");
+	expect(capture.err.join("\n")).toContain("takes no arguments");
+	expect(capture.out).toEqual([]);
 });
 
 it.each(["version", "--version"])("renders installed metadata as text for %s without connecting", async command => {

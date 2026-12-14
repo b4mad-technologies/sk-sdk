@@ -51,13 +51,13 @@ it("puts an offline tool refusal first and mirrors it to stderr", async () => {
 	expect(connect).not.toHaveBeenCalled();
 });
 
-it("puts a file failure first and mirrors it to stderr", async () => {
+it("prints a file failure once on stderr", async () => {
 	const { host, connect } = fixture(), capture = collect();
 	expect(await runCli(["validate", "missing.toml"], capture.io, connect, undefined, { host,
 		fileServices: { validate: async () => { throw new Error("Cannot read missing.toml"); } } as never,
 	})).toBe(1);
-	expect(capture.out[0]).toBe("Error: Cannot read missing.toml");
-	expect(capture.err).toContain(capture.out[0]);
+	expect(capture.out).toEqual([]);
+	expect(capture.err).toEqual(["Error: Cannot read missing.toml"]);
 	expect(connect).not.toHaveBeenCalled();
 });
 
@@ -104,5 +104,5 @@ it("keeps long summaries on one line and still reports an error after refusal de
 	sink.record({ kind: "error", message: "Cleanup\nfailed" });
 	expect(capture.out[0]).toBe(`Refused: destination_exists: ${message}`);
 	expect(capture.err).toEqual([capture.out[0], "Error: Cleanup failed"]);
-	expect(capture.out).toContain("Error: Cleanup failed");
+	expect(capture.out).not.toContain("Error: Cleanup failed");
 });
