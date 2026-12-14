@@ -13,7 +13,7 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.5.0 — 2026-12-14
 
 - **Breaking:** `@spellkave/world-manifest` replaces `STANDING_GROUPS`,
   `COMBAT_TERMINATION_PREDICATE` and `COMBAT_WINNER_PREDICATE` with
@@ -44,6 +44,22 @@ are recorded by `check-compat` (see
   their stored identifiers; condition-definition deletion now rejects live
   references, including expired conditions awaiting cleanup, and whole-world
   clears use the existing MF-APPLY-024 refusal unless the definition is rewritten.
+
+- CLI help identifies positional alternatives to required flags, including
+  `sk eval`'s positional expression. Tool schemas and argument parsing are unchanged.
+
+- Add `pnpm docs:release-corpus` to report new, removed and changed documentation
+  page IDs between the released CLI corpus and the checkout. Differences exit 0;
+  unreadable, empty or duplicate corpora fail.
+
+- Add `contract/npm-publish-packages.json`, a versioned, ordered list of the
+  15 SDK npm packages for release tooling.
+
+- Expand the first-world walking readbacks and publisher profile instructions,
+  clarify the packaged DSL grammar and applyset comparison workflow, and record
+  an epoch-3 seed verification. Make the fireball walkthrough runnable in an
+  empty world, add a runnable parameterized-scenes recipe, and clarify the
+  rule-bench eval trace example.
 
 ## 0.4.1 — 2026-12-13
 
