@@ -10,7 +10,7 @@ tags: [validation]
 # Author validation reference audit
 
 Audited against the pinned `@spellkave/validate-wasm` and `@spellkave/bindings`
-3.3.5 packages. The validator exposes a schema and validation entry points, but
+4.0.0 packages. The validator exposes a schema and validation entry points, but
 no complete machine-readable reference-kind catalog. The inventory below covers
 manifest-reference rules, including checks older than 3.1.0. Shape, duplicate,
 locality, ownership-takeover and document-only checks do not require borrowed
@@ -88,8 +88,20 @@ to definition removal (retraction or clear), reflecting the live-condition delet
 guard. This is a server apply refusal, not an offline reference check. No borrowed
 kinds or diagnostic exceptions were added.
 
-The 3.3.5 validator Wasm SHA-256 is
-`972c7ad3220608ae840d8a0656c09fac142fc2276450a8eeb588dd8570b81927`.
+The 3.3.5 → 4.0.0 re-audit compared the published packages with the
+[public release source comparison](https://github.com/b4mad-technologies/sk-crates/compare/v3.3.5...v4.0.0).
+Validator, DSL, format, schema and Wasm wrapper logic is unchanged; their package
+versions advance. The rebuilt Node and browser binaries are byte-identical to
+each other. All 217 embedded MF-VAL codes remain unchanged, with no codes added
+or removed. All 13 repository TOML fixtures and examples produce identical
+validation results across both versions. The exported manifest schema, DSL
+reference, language pages and JavaScript entry points are unchanged, as are the
+bindings diagnostic and refusal catalogs. No borrowed kinds or diagnostic
+exceptions were added. The event-detail view migration changes runtime visibility,
+not offline reference validation.
+
+The 4.0.0 validator Wasm SHA-256 is
+`321826cc6a105cb1bfd1e69756ba7fe077524cc0846a27becc05ed84df26ca52`.
 
 vocabulary: shared catalog references (local and live when served).
 closure: named definitions and their transitive references, local and live

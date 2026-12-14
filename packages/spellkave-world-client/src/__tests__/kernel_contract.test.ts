@@ -227,8 +227,27 @@ describe("KERNEL_CONTRACT", () => {
 		expect(KERNEL_CONTRACT_EPOCH).toBe(epochs.world);
 		for (const [name, table] of Object.entries(KERNEL_CONTRACT.tables))
 			expect(WORLD.tables[name]).toEqual(table);
+		for (const [name, view] of Object.entries(KERNEL_CONTRACT.views))
+			expect(WORLD.views[name]).toEqual(view);
 		for (const [name, reducer] of Object.entries(KERNEL_CONTRACT.reducers))
 			expect(WORLD.reducers[name]).toEqual(reducer);
+	});
+});
+
+describe("epoch 4 event detail contract", () => {
+	it("requires caller-scoped views with unchanged payloads and no public detail tables", () => {
+		const details = [
+			"action_recharge_fired", "boundary_fired", "channel_spend",
+			"channel_window_refresh", "frame", "session_close", "session_move",
+			"session_open", "turn_end", "turn_start",
+		];
+		for (const detail of details) {
+			const name = `event_${detail}`;
+			expect(WORLD.tables[name]).toBeUndefined();
+			expect(WORLD.tables[`raw_${name}`]?.access).toBe("private");
+			expect(WORLD.views[name]).toMatchObject({ public: true, anonymous: false, params: [] });
+			expect(WORLD.views[name]?.columns).toEqual(WORLD.tables[`raw_${name}`]?.columns);
+		}
 	});
 });
 

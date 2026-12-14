@@ -99,6 +99,8 @@ export type EventConditionDeltaRow = IterRow<DbConnection["db"]["event_condition
 export type EventActorBodySwappedRow = IterRow<
 	DbConnection["db"]["event_actor_body_swapped"]
 >;
+// Epoch 4 detail views retain the payload columns but have no table primary key.
+// Their rows exist only while the caller can see the matching world_event header.
 export type EventChannelSpendRow = IterRow<DbConnection["db"]["event_channel_spend"]>;
 export type EventBoundaryFiredRow = IterRow<DbConnection["db"]["event_boundary_fired"]>;
 export type EventChannelWindowRefreshRow = IterRow<

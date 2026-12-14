@@ -40,28 +40,15 @@ export interface CompactSelfEconomySpend {
 	 * (current-window standing, `economy_channel_spend`). */
 	spent_ms: string;
 	window_start_ms: string;
-	/** The most recent same-window `event_channel_spend` line for this
-	 * channel — the exact `cost_ms` an action drew and the `remaining_ms`
-	 * left afterward (#2096: "how much of my turn is left"). Absent when no
-	 * matching event is present in the reader's scan window (should not
-	 * happen for a live connection: every `consume()` call writes both rows
-	 * in the same reducer transaction). Sourced from a table the server does
-	 * NOT scope per caller (see the `RECENT_EVENT_SCAN_CAP` comment above) —
-	 * client-side filtering only, tracked for a proper view in #2110. */
+	/** The most recent same-window `event_channel_spend` detail admitted
+	 * by the caller-scoped view. Absent when the matching header is no
+	 * longer visible in `world_event` or falls outside the scan window. */
 	last_spend?: CompactSelfEconomyLastSpend;
 }
 
-/** Full authorized self-economy projection: the connected actor's OWN
- * `economy_channel_spend` current-window standing (owner-body-bounded
- * by the server view, ADR-0120, #915), one row per channel the actor has
- * touched, joined against the latest same-window `event_channel_spend` row
- * for that channel's exact `cost_ms`/`remaining_ms` (#2083's typed-reader-home
- * ask plus #2096's quantitative budget projection, in one place). Gated
- * behind `isDirectlyControlled`, matching `readSelfCapabilities`/
- * `readSelfRecentEvaluations`'s own posture for the `spent_ms`/`window_start_ms`
- * half — but see `last_spend`'s own doc comment and the `RECENT_EVENT_SCAN_CAP`
- * comment above: that half's actor scoping is this reader's own filter, not a
- * server-enforced boundary (#2110). */
+/** The connected actor's current-window spend standing, joined with any
+ * visible same-window spend detail. Both views are scoped by the server;
+ * the actor filter keeps this self projection focused on the requested body. */
 export function readSelfEconomyChannelSpends(
 	db: SnapshotDb,
 	actorId: EntityRef,

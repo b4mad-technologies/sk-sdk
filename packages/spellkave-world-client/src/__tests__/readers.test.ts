@@ -766,6 +766,14 @@ describe("action-economy event readers", () => {
 		],
 	});
 
+	it("allows visible headers with no admitted economy detail", () => {
+		const db = makeDb({ world_event: [{ id: 21n, tick: 1n, kind: { tag: "Layer2", value: { tag: "ChannelSpend" } } }] });
+		expect(readRecentChannelSpends(db, 5)).toEqual([]);
+		expect(readRecentBoundaryFirings(db, 5)).toEqual([]);
+		expect(readRecentChannelWindowRefreshes(db, 5)).toEqual([]);
+		expect(readRecentActionRechargeFirings(db, 5)).toEqual([]);
+	});
+
 	it("decodes exact spend deltas newest-first without lossy bigint coercion", () => {
 		expect(readRecentChannelSpends(db, 1)).toEqual([
 			{
@@ -791,7 +799,7 @@ describe("action-economy event readers", () => {
 		]);
 	});
 
-	it("decodes refreshes and recharge firings from their own detail tables", () => {
+	it("decodes refreshes and recharge firings from their own detail views", () => {
 		expect(readRecentChannelWindowRefreshes(db, 5)).toEqual([
 			{ event_id: "13", actor: "42", boundary: "turn_start", window: "12000" },
 		]);

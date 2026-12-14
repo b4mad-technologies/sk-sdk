@@ -282,12 +282,8 @@ const db = snapshotDbFromFixture({
 			window: 0n,
 		},
 		{
-			// A remote body's spend event — must never leak into actor "1"'s
-			// listing. Unlike `capability`/`evaluation_provenance`
-			// above, `event_channel_spend` is NOT a server-scoped view (it is
-			// declared `public` directly — see `self_economy.ts`'s own doc
-			// comment, #2110): this exclusion is `readSelfEconomyChannelSpends`'s
-			// own client-side filter, not a boundary the server enforces.
+			// An admitted remote body's detail can be visible through a grant.
+			// The self projection still filters to the requested actor.
 			eventId: 2n,
 			actor: 2n,
 			channel: "core/action_class/primary",
@@ -528,6 +524,15 @@ describe("queryable self tools", () => {
 		});
 		// A remote body's spend row (spent_ms "1000") is excluded — see the
 		// parameterized "excludes a remote body's grant" block below.
+	});
+
+	it("keeps economy standing when its spend detail is no longer admitted", async () => {
+		const withoutDetail = { ...context, db: { ...db, event_channel_spend: { iter: () => [] } } };
+		const tool = bindPlayerTool("spellkave_self_states", singleInvocation(withoutDetail));
+		const result = await tool.execute("economy-no-detail", { kind: "economy" });
+		expect((result.details as { items: unknown[] }).items).toEqual([
+			{ channel_id: "core/action_class/primary", spent_ms: "500", window_start_ms: "0" },
+		]);
 	});
 
 	// finding #4 (04-suite-audit §4): the same exclusion rule — a remote body's

@@ -170,7 +170,10 @@ bundle offline, run `sk validate <root> --bundle --dep <dependency>...`.
 
 ## World API epoch
 
-This SDK uses `@spellkave/bindings` **3.3.5**, describing world API **epoch 3**.
+This SDK uses `@spellkave/bindings` **4.0.0**, describing world API **epoch 4**.
+Server 4.0.0 requires a fresh world and reapplied manifests. Event details are
+caller-scoped views with unchanged subscription names and payload columns; a
+detail is available only while its header is admitted in `world_event`.
 Before opening the websocket, the SDK checks the served module against its
 binding contract. A missing required table or reducer, or a changed row or
 argument shape, stops the connection with a binding drift or shape error before
@@ -181,7 +184,8 @@ runtime behaviour.
 
 Verified locally with npm CLI **0.4.1** (its pinned bindings **3.3.3**),
 server release **3.3.4**, SpacetimeDB **2.16.3**, and Node **24.22.1**.
-This proof covers world API **epoch 3** only; the epoch-2 procedure is obsolete.
+This proof covers world API **epoch 3** only; it has not verified epoch 4.
+The epoch-2 procedure is obsolete.
 The CLI, plugin, configuration, credentials and world state used a fresh
 temporary root. The packed world plugin started and published the release
 modules without a source checkout or Cargo.
