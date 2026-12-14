@@ -34,7 +34,9 @@ a plugin's root group (`packages/spellkave-cli/src/plugins.ts`,
    - `sk world add <database> [--profile <name>]`: writes a profile with the
      hosted URL of the login's audience and the database, using the current
      `sk login` credential; connects once and reports whether the caller is
-     world admin.
+     world admin. The profile name defaults to the database name;
+     `--profile` overrides it. An existing profile of that name pointing to
+     another URL or database is refused, not overwritten.
    - `sk world list`: lists profiles and, for each reachable world, whether
      the caller is its owner, publisher or neither.
    - `sk world reset <profile> --confirm <database>`: checks the
@@ -42,9 +44,8 @@ a plugin's root group (`packages/spellkave-cli/src/plugins.ts`,
      `r_reset_world()`. Works on local and hosted worlds.
    There is no `create` or `delete`; asked for them on a hosted profile,
    `sk` says that the operator creates and deletes hosted worlds.
-2. **The local lifecycle moves.** world-node mounts its verbs under a new
-   root group (proposal: `node`). This is a coordinated change with
-   sk-server.
+2. **The local lifecycle moves.** world-node mounts its local lifecycle
+   verbs under `sk node`. This is a coordinated change with sk-server.
 3. **Owner mode.** `sk agent dm <profile> --owner` unlocks the same author
    roster as publisher mode when the world reports the caller as world
    admin (publisher or owner; ADR-0179 D-2). It needs no loopback check,
@@ -63,4 +64,4 @@ a plugin's root group (`packages/spellkave-cli/src/plugins.ts`,
 Local and hosted worlds share `sk world list` and `sk world reset`. A world
 owner authors on a hosted world with public `sk` and an `sk login` identity, with
 no credential file from the operator. Maintainers relearn the local verbs
-under the new noun. One flag is retired.
+under `sk node`. One flag is retired.
