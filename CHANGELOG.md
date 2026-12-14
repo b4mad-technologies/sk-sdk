@@ -13,16 +13,19 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## 0.4.1 — 2026-12-13
+## Unreleased
 
 - Pin the three server packages to 3.3.4. Newly declared client reference pages
   appear in `spellkave_docs` / `sk docs` with canonical IDs: README becomes
   `index`, letters become lowercase and underscores become hyphens. Existing
-  topic IDs and source paths stay unchanged. These new IDs are agent-visible
-  and require owner review before landing. The validator now reports fatal
+  topic IDs and source paths stay unchanged. With the corpus expanded to 486
+  pages, the default `spellkave_docs` index now uses grouped form
+  (`index_form: groups`). The validator now reports fatal
   MF-VAL-281 for combat-grid blueprints exceeding 1,024 cells; the diagnostic
   code set and binding API are unchanged. Remove the temporary SDK rewrite
   of language-reference pages now that the package documents an empty world itself.
+
+## 0.4.1 — 2026-12-13
 
 - Add `@spellkave/docs-theme/index-page` for static public and protected
   documentation indexes with audience filtering and a public output privacy check.
