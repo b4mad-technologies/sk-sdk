@@ -9,7 +9,7 @@ tags: [architecture]
 
 # ADR: Owner mode and the core `sk world` noun
 
-**Status:** Proposed
+**Status:** Accepted (owner, 2026-12-14)
 **Date:** 2026-12-14
 **Relates to:** [ADR-0144](0144-sk-command-structure.md) (`sk` command structure);
 ADR-0178 and ADR-0179 (sk-server)
