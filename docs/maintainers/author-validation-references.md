@@ -10,7 +10,7 @@ tags: [validation]
 # Author validation reference audit
 
 Audited against the pinned `@spellkave/validate-wasm` and `@spellkave/bindings`
-3.3.4 packages. The validator exposes a schema and validation entry points, but
+3.3.5 packages. The validator exposes a schema and validation entry points, but
 no complete machine-readable reference-kind catalog. The inventory below covers
 manifest-reference rules, including checks older than 3.1.0. Shape, duplicate,
 locality, ownership-takeover and document-only checks do not require borrowed
@@ -74,8 +74,22 @@ now use authored IDs, and schema descriptions clarify that vocabulary is not
 preloaded. The rebuilt Node and browser binaries are byte-identical to each
 other. No borrowed kinds or diagnostic exceptions were added.
 
-The 3.3.4 validator Wasm SHA-256 is
-`36bce63dc849c9819e7f59bfcfb37630b19b3611073e230e948e5c777dfb2e11`.
+The 3.3.4 → 3.3.5 re-audit compared the published bindings and validator
+packages with the [public release source comparison](https://github.com/b4mad-technologies/sk-crates/compare/v3.3.4...v3.3.5).
+The validator, DSL, format, schema and Wasm wrapper sources are unchanged;
+the release advances their package versions. The rebuilt Node and browser
+binaries are byte-identical to each other. All 217 embedded MF-VAL codes remain
+unchanged, with no codes added or removed. All 13 repository TOML fixtures and
+examples produce identical results across both versions; the exported manifest
+schema, DSL reference and JavaScript entry points are unchanged. Bindings source,
+compiled code and world schema are byte-identical. The diagnostic catalog adds
+or removes no codes: the existing MF-APPLY-024 description widens from retraction
+to definition removal (retraction or clear), reflecting the live-condition delete
+guard. This is a server apply refusal, not an offline reference check. No borrowed
+kinds or diagnostic exceptions were added.
+
+The 3.3.5 validator Wasm SHA-256 is
+`972c7ad3220608ae840d8a0656c09fac142fc2276450a8eeb588dd8570b81927`.
 
 vocabulary: shared catalog references (local and live when served).
 closure: named definitions and their transitive references, local and live
