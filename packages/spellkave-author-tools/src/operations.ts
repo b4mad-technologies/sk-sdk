@@ -54,7 +54,7 @@ export function createAuthorFacingOperations<W extends "none" | "per-call", Clie
 				outcome: result => authorOutcome(definition.name, result),
 			},
 		);
-		return { ...operation, async run(params: Parameters<typeof operation.run>[0], ctx: OperationContext<W, Client>) {
+		return { ...operation, roster: definition, async run(params: Parameters<typeof operation.run>[0], ctx: OperationContext<W, Client>) {
 			try { return await operation.run(params, ctx); }
 			catch (error) {
 				if (error instanceof WorkspaceLockError) {
