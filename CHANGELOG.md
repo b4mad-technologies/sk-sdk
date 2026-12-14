@@ -15,6 +15,10 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Docs: default CLI installs and updates to a user-owned npm prefix, report the
+  missing CLI Node minimum, and explain npm install-script warnings with isolated
+  CLI 0.6.0 installation checks.
+
 - **Breaking:** Pin the three server packages to 4.0.0 (world contract epoch 4).
   Deploy to a fresh world and reapply manifests. Ten event-detail tables become
   caller-scoped views with unchanged subscription names and payload columns:

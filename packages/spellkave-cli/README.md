@@ -1,15 +1,20 @@
 # `sk` — the registry-driven Spellkave CLI
 
-The CLI is part of the public npm release set. Install a project copy:
+The CLI is part of the public npm release set. It declares no Node minimum
+(`engines.node` is absent); use the tested Node.js 24.22.1. On Linux and macOS,
+install for your user without root access:
 
 ```sh
-npm install --save-exact @spellkave/cli
-npm exec -- sk --help
+npm install --global --prefix "$HOME/.local" @spellkave/cli@latest
+export PATH="$HOME/.local/bin:$PATH"
+sk --help
 ```
 
-Commit the lockfile and use a dependency bot to propose updates. For host use,
-keep a global `sk` current through a tool manager, or run
-`npx @spellkave/cli@latest`. Checkout launchers are for SDK development only.
+Add the PATH line to `~/.bashrc` (Bash) or `~/.zshrc` (Zsh); repeat the same
+install command to update. See [Install sk](../../docs/cli/configure.md#install-sk)
+for the mise alternative, project installs pinned in a lockfile, and
+[npm install-script warnings](../../docs/cli/configure.md#npm-install-script-warnings).
+Checkout launchers are for SDK development only.
 Installed text-mode runs check for updates daily in the background and can
 notify on stderr on a later run. Set `SPELLKAVE_NO_UPDATE_CHECK=1` to opt out;
 CI, structured output, non-TTY stderr and checkouts disable checks and notices.
