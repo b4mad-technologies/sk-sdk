@@ -40,6 +40,7 @@ export const READER_SCOPED_TABLES = [
 	// event_resource_delta above).
 	"event_condition_delta",
 	"event_actor_body_swapped",
+	// Epoch 4: caller-scoped detail views, admitted through world_event.
 	"event_channel_spend",
 	"event_boundary_fired",
 	"event_channel_window_refresh",

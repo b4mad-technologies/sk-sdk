@@ -1,3 +1,5 @@
+// Event-detail views contain only caller-admitted observations. Empty views are valid;
+// no reader requires a detail for every world_event header or uses a table key.
 import type {
 	ConditionBoundaryExpiryRow as DbConditionBoundaryExpiryRow,
 	EventActionRechargeFiredRow as DbEventActionRechargeFiredRow,
