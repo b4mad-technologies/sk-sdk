@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { sdkNpmPublishPackages } from "../lib/sdk-npm-packages.mjs";
 import { isSdkNpmVersion, sdkNpmCiVersion, sdkNpmDryRunArguments } from "../lib/sdk-npm-version.mjs";
+
+test("npm publish package contract matches the ordered SDK publish list", () => {
+	const contract = JSON.parse(readFileSync(new URL("../../contract/npm-publish-packages.json", import.meta.url), "utf8"));
+	assert.equal(contract.schemaVersion, 1);
+	assert.deepEqual(contract.packages, sdkNpmPublishPackages);
+});
 
 test("PRs and main pushes use a prerelease of the root version", () => {
 	for (const env of [
