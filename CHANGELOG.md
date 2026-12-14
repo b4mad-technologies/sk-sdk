@@ -19,6 +19,13 @@ are recorded by `check-compat` (see
   CLI Node requirement, and explain npm install-script warnings with isolated
   CLI 0.6.0 installation checks.
 
+### Fixes
+
+- Name the failed OIDC response check in login and refresh errors, showing
+  sanitized expected and actual issuer/audience values. Include an `offline_access`
+  hint and granted scope names when a refresh token is missing. Existing
+  credentials and CLI exit codes are preserved; token values stay private.
+
 ## 0.6.0 — 2026-12-14
 
 - **Breaking:** Pin the three server packages to 4.0.0 (world contract epoch 4).

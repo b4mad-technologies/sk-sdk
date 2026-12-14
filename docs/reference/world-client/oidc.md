@@ -14,12 +14,15 @@ Entry point: `packages/spellkave-world-client/src/core/oidc.ts`
 - [`OidcError`](#export-oidcerror)
 - [`OidcLoginPorts`](#export-oidcloginports)
 - [`OidcSettings`](#export-oidcsettings)
+- [`OidcValidationError`](#export-oidcvalidationerror)
+- [`OidcValidationReason`](#export-oidcvalidationreason)
 - [`authorizeOidc`](#export-authorizeoidc)
 - [`credentialFromTokens`](#export-credentialfromtokens)
 - [`discardOidcPending`](#export-discardoidcpending)
 - [`discoverOidc`](#export-discoveroidc)
 - [`oidcPendingFile`](#export-oidcpendingfile)
 - [`oidcUrl`](#export-oidcurl)
+- [`oidcValidationDescription`](#export-oidcvalidationdescription)
 - [`persistOidcResponse`](#export-persistoidcresponse)
 - [`readOidcCredential`](#export-readoidccredential)
 - [`recoverOidcPending`](#export-recoveroidcpending)
@@ -138,6 +141,38 @@ interface OidcSettings {
 }
 ```
 
+<a id="export-oidcvalidationerror"></a>
+
+### `OidcValidationError`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Redacted validation error shared by login and refresh callers.
+
+```ts
+class OidcValidationError extends Error {
+    readonly name = "OidcValidationError";
+    readonly description: string;
+    readonly reason: OidcValidationReason;
+    constructor(reason: OidcValidationReason, grantedScopes?: string, mismatch?: {
+        actual: string;
+        expected: string;
+    });
+}
+```
+
+<a id="export-oidcvalidationreason"></a>
+
+### `OidcValidationReason`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Fixed reasons describe only existing validation checks, never private token values.
+
+```ts
+type OidcValidationReason = keyof typeof validationReasons;
+```
+
 <a id="export-authorizeoidc"></a>
 
 ### `authorizeOidc`
@@ -208,6 +243,18 @@ Require TLS except for explicitly selected loopback development providers.
 
 ```ts
 function oidcUrl(value: string): string;
+```
+
+<a id="export-oidcvalidationdescription"></a>
+
+### `oidcValidationDescription`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Only typed, redacted diagnostics may cross the operation boundary.
+
+```ts
+function oidcValidationDescription(error: unknown): string;
 ```
 
 <a id="export-persistoidcresponse"></a>

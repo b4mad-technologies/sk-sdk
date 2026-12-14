@@ -390,7 +390,8 @@ A token cannot supply an OIDC world identity preimage.
 
 ```ts
 class WorldIdentityError extends Error {
-    constructor(message: string);
+    readonly reason?: "access_token_not_jwt" | "missing_issuer" | "missing_subject";
+    constructor(message: string, reason?: WorldIdentityError["reason"]);
 }
 ```
 

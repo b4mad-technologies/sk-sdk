@@ -6,9 +6,11 @@
 
 /** A token cannot supply an OIDC world identity preimage. */
 export class WorldIdentityError extends Error {
-	constructor(message: string) {
+	readonly reason?: "access_token_not_jwt" | "missing_issuer" | "missing_subject";
+	constructor(message: string, reason?: WorldIdentityError["reason"]) {
 		super(message);
 		this.name = "WorldIdentityError";
+		this.reason = reason;
 	}
 }
 
@@ -29,13 +31,12 @@ export function worldIdentityFromAccessToken(token: string): WorldIdentity {
 		payload = JSON.parse(Buffer.from(parts[1]!, "base64url").toString("utf8"));
 		if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error();
 	} catch {
-		throw new WorldIdentityError("access token is not a JWT");
+		throw new WorldIdentityError("access token is not a JWT", "access_token_not_jwt");
 	}
 	const iss = typeof payload.iss === "string" ? payload.iss.trim() : "";
 	const sub = typeof payload.sub === "string" ? payload.sub.trim() : "";
-	if (iss === "" || sub === "") {
-		throw new WorldIdentityError("access token missing iss or sub");
-	}
+	if (iss === "") throw new WorldIdentityError("access token missing iss", "missing_issuer");
+	if (sub === "") throw new WorldIdentityError("access token missing sub", "missing_subject");
 	return { iss, sub, key: `${iss}|${sub}` };
 }
 
