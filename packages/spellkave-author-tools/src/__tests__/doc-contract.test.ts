@@ -1,4 +1,5 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "manifest-format documentation test requires an exact bundle-name counterexample"}
+// embedded-manifest: {"category": "dynamic_authoring_proof", "rationale": "Executes the fireball guide snippets from an empty workspace to prove its authoring and validation promises."}
 // Doc-contract test suite (#1968 "docs as testable promises"). Offline only
 // (workspace/validator layer, no fs, no live node, no model) — the OPERATOR
 // RULE for this suite (2026-07-23) is that any test needing genuine WORLD
@@ -24,8 +25,9 @@
 // as-a-testable-claim in the classic prose docs (manifest-format.md,
 // fixture-correctness.md).
 // ci-allow(embedded-manifest-schema): manifest-format naming counterexample - deliberately wrong field naming
+import { readFileSync } from "node:fs";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
-import { createSpatialFixtureBoundTools } from "./helpers/authoring";
+import { createAuthorFacingBoundTools, createSpatialFixtureBoundTools } from "./helpers/authoring";
 import { validateManifestToml } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 
@@ -81,7 +83,7 @@ async function inspectManifestOf(workspace: ReturnType<typeof fakeWorkspace>) {
 
 describe("getting-started-with-verbs.md — the fireball flow", () => {
 	// DOC-PROMISE: getting-started-with-verbs#the-fireball-flow
-	it("the doc's own 4 write calls + apply produce a manifest that validates with ZERO diagnostics", async () => {
+	it("runs the guide's prerequisites and fireball calls from an empty workspace with zero diagnostics", async () => {
 		const workspace = fakeWorkspace(null);
 		let applied: string | undefined;
 		const context = contextWith({
@@ -91,67 +93,28 @@ describe("getting-started-with-verbs.md — the fireball flow", () => {
 				return { ok: true };
 			},
 		});
-
-		// Step 1 — author_place, exactly the doc's own params.
-		await toolByName(context, "spellkave_author_place").execute("call-1", {
-			bundle: "aoe_blast",
-			nodes: [
-				{ id: "aoe_blast/center", name: "Arena Center" },
-				{ id: "aoe_blast/fringe", name: "Arena Fringe" },
-			],
-			edges: [],
-		});
-
-		// Step 2 — define_resource, exactly the doc's own params.
-		await toolByName(context, "spellkave_define_resource").execute("call-2", {
-			bundle: "aoe_blast",
-			id: "hp",
-			display_name: "Hit Points",
-			min_value: 0,
-			max_value: 30,
-			recovery_rule: "long_rest",
-			initial_value: 30,
-		});
-
-		// Step 3 — place actors, exactly the doc's own params.
-		const spawnResult = await toolByName(context, "spellkave_place").execute("call-3", {
-			as: "actor",
-			bundle: "aoe_blast",
-			kind: "npc",
-			at: "aoe_blast/center",
-			count: 3,
-		});
-		const fringeResult = await toolByName(context, "spellkave_place").execute("call-3b", {
-			as: "actor",
-			bundle: "aoe_blast",
-			kind: "npc",
-			at: "aoe_blast/fringe",
-		});
-		const entityKeys = (spawnResult.details as VerbResult).entity_keys as string[];
-		expect((fringeResult.details as VerbResult).entity_keys).toEqual(["aoe_blast/npc_4"]);
-		// The doc's own worked example names this literal key — if the placement
-		// slug/numbering scheme ever changes, this promise (and the doc's own
-		// `grant_to` example) goes red here, not silently in prose.
-		expect(entityKeys[0]).toBe("aoe_blast/npc_1");
-
-		// Step 4 — define_behavior, exactly the doc's own params (grant_to is the
-		// doc's literal 'aoe_blast/npc_1').
-		await toolByName(context, "spellkave_define_behavior").execute("call-4", {
-			bundle: "aoe_blast",
-			id: "firebloom",
-			grant_to: ["aoe_blast/npc_1"],
-			action_class: "spell",
-			effect: {
-				primitive: "ModifyResource",
-				resource: "aoe_blast/hp",
-				delta: "-d6",
-				shape: { id: "aoe_blast/area/node_ball", radius: 0 },
-				per_target_gate: "d20 < 13",
-			},
-		});
+		// Use the real binding: spatial fixtures would conceal missing prerequisites.
+		const tools = createAuthorFacingBoundTools(context, authorInvocation());
+		const page = readFileSync(new URL("../../docs/getting-started-with-verbs.md", import.meta.url), "utf8");
+		const flow = page.split("## The fireball flow")[1]!.split("## Choosing an effect primitive")[0]!;
+		const blocks = [...flow.matchAll(/^[ \t]*```(jsonc?)\n([\s\S]*?)^[ \t]*```/gm)];
+		expect(blocks).toHaveLength(10);
+		const stepTools = ["spellkave_author_place", "spellkave_define_resource", "spellkave_place", "spellkave_place", "spellkave_define_behavior"];
+		for (const [index, block] of blocks.entries()) {
+			const parsed = JSON.parse(block[2]!) as Record<string, unknown>;
+			const name = index < 5 ? parsed.tool as string : stepTools[index - 5]!;
+			const params = index < 5 ? parsed.params as Record<string, unknown> : parsed;
+			const tool = tools.find(t => t.name === name)!;
+			const result = await tool.execute(`call-${index}`, params);
+			expect(result.details, `call ${index + 1}: ${name}`).toMatchObject({ ok: true });
+			if (index === 7) expect((result.details as VerbResult).entity_keys).toEqual([
+				"aoe_blast/npc_1", "aoe_blast/npc_2", "aoe_blast/npc_3",
+			]);
+			if (index === 8) expect((result.details as VerbResult).entity_keys).toEqual(["aoe_blast/npc_4"]);
+		}
 
 		const finalToml = workspace.current();
-		expect(finalToml, "expected a persisted manifest after the 4 write calls").not.toBeNull();
+		expect(finalToml, "expected a persisted manifest after all guide calls").not.toBeNull();
 		expect(validateManifestToml(finalToml as string)).toEqual([]);
 
 		// Cheap equivalent of doctor `node_id_well_formed`: split on the last
@@ -169,9 +132,7 @@ describe("getting-started-with-verbs.md — the fireball flow", () => {
 
 		// Step 5 — apply_manifest_delta, exactly the doc's own claim: flushes the
 		// finished workspace TOML to the wired port.
-		await toolByName(context, "spellkave_apply_manifest_delta").execute("call-5", {
-			toml: finalToml as string,
-		});
+		await tools.find(t => t.name === "spellkave_apply_manifest_delta")!.execute("apply", {});
 		expect(applied).toBe(finalToml);
 	});
 });
