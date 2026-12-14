@@ -6,7 +6,7 @@ import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { createServer } from "node:http";
 import { privateWriterDead, syncPrivateDirectory, writePrivateFileAtomically } from "./private-file.ts";
-import { worldIdentityFromAccessToken } from "./world-identity.ts";
+import { WorldIdentityError, worldIdentityFromAccessToken } from "./world-identity.ts";
 
 /** Managed credential discriminator; ordinary bearer files remain unchanged. */
 export const OIDC_FILE_PREFIX = '{"format":"spellkave-oidc-v1",';
@@ -46,6 +46,44 @@ export class OidcError extends Error {
 	readonly code: string;
 	constructor(code: string) { super(`OIDC provider refused the request (${code}).`); this.code = code; }
 }
+const validationReasons = {
+	missing_access_token: "the response has no access token",
+	access_token_not_jwt: "the access token is not a readable JWT",
+	missing_issuer: "the access token has no issuer",
+	missing_subject: "the access token has no subject",
+	issuer_mismatch: "the access token issuer does not match the configured issuer",
+	identity_changed: "the refreshed access token identity differs from the previous identity",
+	audience_mismatch: "the access token audience does not match the configured audience",
+	missing_expiry: "the access token has no finite numeric expiry",
+	expired: "the access token has expired",
+	missing_refresh_token: "the response has no refresh token; check that offline_access was granted",
+} as const;
+/** Fixed reasons describe only existing validation checks, never private token values. */
+export type OidcValidationReason = keyof typeof validationReasons;
+/** Redacted validation error shared by login and refresh callers. */
+export class OidcValidationError extends Error {
+	override readonly name = "OidcValidationError";
+	readonly description: string;
+	readonly reason: OidcValidationReason;
+	constructor(reason: OidcValidationReason, grantedScopes?: string) {
+		const description = `${reason}: ${validationReasons[reason]}` +
+			(reason === "missing_refresh_token" && grantedScopes !== undefined ? `; granted scopes: ${grantedScopes || "(no displayable scope names)"}` : "");
+		super(description);
+		this.description = description;
+		this.reason = reason;
+	}
+}
+/** Only typed, redacted diagnostics may cross the operation boundary. */
+export function oidcValidationDescription(error: unknown): string {
+	return error instanceof OidcValidationError ? ` (${error.description})` : "";
+}
+function tokenIdentity(token: string) {
+	try { return worldIdentityFromAccessToken(token); }
+	catch (error) {
+		if (error instanceof WorldIdentityError && error.reason) throw new OidcValidationError(error.reason);
+		throw error;
+	}
+}
 function required(data: Record<string, unknown>, key: string): string {
 	const value = data[key];
 	if (typeof value !== "string" || !value) throw new Error(`OIDC response missing ${key}.`);
@@ -69,16 +107,26 @@ async function requestJson(url: string, form?: URLSearchParams, signal?: AbortSi
 }
 /** Validate a saved grant before its access token can be returned to a caller. */
 export function credentialFromTokens(settings: OidcSettings, data: Record<string, unknown>, previous?: OidcCredential): OidcCredential {
-	const access_token = required(data, "access_token");
-	const identity = worldIdentityFromAccessToken(access_token);
-	if (identity.iss !== settings.issuer || (previous && worldIdentityFromAccessToken(previous.access_token).key !== identity.key))
-		throw new Error("OIDC token identity changed or issuer mismatched.");
+	const access_token = data.access_token;
+	if (typeof access_token !== "string" || !access_token) throw new OidcValidationError("missing_access_token");
+	const identity = tokenIdentity(access_token);
+	if (identity.iss !== settings.issuer) throw new OidcValidationError("issuer_mismatch");
+	if (previous && tokenIdentity(previous.access_token).key !== identity.key) throw new OidcValidationError("identity_changed");
 	const claims = JSON.parse(Buffer.from(access_token.split(".")[1]!, "base64url").toString("utf8"));
 	if (!(claims.aud === settings.resource || (Array.isArray(claims.aud) && claims.aud.includes(settings.resource))))
-		throw new Error("OIDC access token audience does not match the requested resource.");
-	if (typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp * 1000 <= Date.now())
-		throw new Error("OIDC access token has no valid future expiry.");
-	const refresh_token = data.refresh_token === undefined && previous ? previous.refresh_token : required(data, "refresh_token");
+		throw new OidcValidationError("audience_mismatch");
+	if (typeof claims.exp !== "number" || !Number.isFinite(claims.exp)) throw new OidcValidationError("missing_expiry");
+	if (claims.exp * 1000 <= Date.now()) throw new OidcValidationError("expired");
+	const refresh_token = data.refresh_token === undefined && previous ? previous.refresh_token : data.refresh_token;
+	if (typeof refresh_token !== "string" || !refresh_token) {
+		// Scope names only: omit malformed values and private values echoed by a provider.
+		const privateValues = [access_token, ...access_token.split("."), data.refresh_token, previous?.refresh_token,
+			...Object.entries(claims).filter(([key]) => !["iss", "aud", "exp"].includes(key)).map(([, value]) => value)]
+			.filter((value): value is string => typeof value === "string" && value.length > 0);
+		const scopes = typeof data.scope === "string" ? data.scope.split(/\s+/).filter(scope =>
+			/^[a-zA-Z][a-zA-Z0-9:_/-]{0,79}$/.test(scope) && !privateValues.some(value => value.includes(scope) || scope.includes(value))).join(" ") : undefined;
+		throw new OidcValidationError("missing_refresh_token", scopes);
+	}
 	return { format: "spellkave-oidc-v1", issuer: settings.issuer, client_id: settings.client_id, resource: settings.resource, access_token, refresh_token, expires_at: claims.exp * 1000 };
 }
 /** Read a managed private record, reporting no file contents on failure. */
@@ -125,7 +173,14 @@ export function validateOidcResponse(path: string, pending: OidcCredential, prev
 		writeOidcCredential(path, validated);
 		discardOidcPending(path);
 		return validated;
-	} catch { throw new Error("OIDC response validation failed; newest refresh token retained privately. Resolve the pending grant or use another --profile."); }
+	} catch (error) {
+		const message = `OIDC response validation failed${oidcValidationDescription(error)}; newest refresh token retained privately. Resolve the pending grant or use another --profile.`;
+		if (error instanceof OidcValidationError) {
+			error.message = message;
+			throw error;
+		}
+		throw new Error(message);
+	}
 }
 /** Under the profile lock, recover only a refresh rotation of the current credential. Login journals are ignored. */
 export function recoverOidcPending(path: string, refuseStale = false): OidcCredential | undefined {

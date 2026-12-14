@@ -5,7 +5,7 @@ import { Type } from "typebox";
 import { isOperationError, defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
 import { checkedPersonaStateDir, checkedProfileFile, serializePersonaProfile, worldIdentityFromAccessToken, type PersonaProfile } from "@spellkave/world-client";
 import { loadProfileFromDisk, resolveCliPaths, writePrivateFileAtomically } from "@spellkave/world-client/node";
-import { authorizeOidc, OidcError, recoverOidcPending, credentialFromTokens, requestOidcRefresh, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, oidcPendingFile, type OidcLoginPorts } from "@spellkave/world-client/oidc";
+import { authorizeOidc, OidcError, oidcValidationDescription, recoverOidcPending, credentialFromTokens, requestOidcRefresh, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, oidcPendingFile, type OidcLoginPorts } from "@spellkave/world-client/oidc";
 
 // Default the public hosted client and resource only for this exact issuer.
 const DEFAULT_LOGIN = {
@@ -103,7 +103,7 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 						catch (error) {
 							discardOidcPending(paths.credential);
 							if (isOperationError(error)) throw error;
-							throw new OperationError("configuration", "OIDC login response validation failed; previous login kept. Retry sk login." + (seed ? " The seed grant was consumed; obtain a new grant before retrying." : ""));
+							throw new OperationError("configuration", `OIDC login response validation failed${oidcValidationDescription(error)}; previous login kept. Retry sk login.` + (seed ? " The seed grant was consumed; obtain a new grant before retrying." : ""));
 						}
 						try { writeProfile(paths.profile, profile); }
 						catch { throw new OperationError("filesystem", "Tokens saved privately, but profile writing failed. Retry sk login to finish configuration." + (seed ? " The seed grant was consumed; obtain a new grant before retrying." : "")); }
