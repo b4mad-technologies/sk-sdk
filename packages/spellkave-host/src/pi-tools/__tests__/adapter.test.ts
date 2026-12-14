@@ -77,6 +77,13 @@ describe("caller Pi delivery (offline)", () => {
 		expect(json).not.toContain("secret"); expect(json).not.toContain("private result");
 		expect(f.measurements[0]!.input.estimatedTokens).toBe(Math.ceil(f.measurements[0]!.input.characters / 4));
 	});
+	it("delivers scratch lock refusals as Pi tool errors", async () => {
+		const f = fixture();
+		const message = "Scratch workspace write refused: another writer holds the lock '/tmp/scratch/manifest.toml.lock'. Timed out waiting for exclusive access; nothing was written.";
+		const tool = { ...f.tool, execute: async () => ({ content: [{ type: "text" as const, text: message }], details: { ok: false, code: "workspace_locked", message } }) };
+		registerCallerPiTools(f.pi, { tools: () => [tool], close() {} }, { role: "PLAYER" }).refresh();
+		await expect(f.tools.get("spellkave_scene")!.execute("locked", {})).rejects.toThrow(message);
+	});
 	it("closes idempotently and rejects retained definitions", async () => {
 		const f = fixture(); f.adapter.refresh(); f.adapter.close(); f.adapter.close();
 		expect(f.binding.close).toHaveBeenCalledTimes(1);

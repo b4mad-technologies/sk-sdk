@@ -40,7 +40,7 @@ it.each(["rejected", "usage", "malformed_args"])("keeps the complete %s result w
 	expect(await find(createAuthorFacingBoundTools(h.author, h.invocation)).execute("receipt", params)).toBe(result);
 });
 
-it("keeps concurrent call IDs independent and forwards explicit capabilities", async () => {
+it("keeps serialized write call IDs independent and forwards explicit capabilities", async () => {
 	const h = fixture();
 	const finishes: (() => void)[] = [];
 	const run = vi.spyOn(definition(), "run").mockImplementation(async (author, _params, id, caps) => {
@@ -51,9 +51,11 @@ it("keeps concurrent call IDs independent and forwards explicit capabilities", a
 	const capabilities = {};
 	const tool = find(createAuthorFacingBoundTools(h.author, h.invocation, capabilities));
 	const first = tool.execute("first", params), second = tool.execute("second", params);
-	expect(run).toHaveBeenCalledTimes(2);
-	finishes[1]!(); finishes[0]!();
+	await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+	finishes[0]!();
 	expect(await first).toMatchObject({ details: { id: "first" } });
+	await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(2));
+	finishes[1]!();
 	expect(await second).toMatchObject({ details: { id: "second" } });
 });
 

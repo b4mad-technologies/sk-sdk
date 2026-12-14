@@ -1,3 +1,4 @@
+import { withWorkspaceWriteLock, WorkspaceLockError, writesScratchWorkspace } from "./workspace-write-lock.ts";
 import type { TSchema } from "typebox";
 import { APPLYSET_APPLY_TOOL } from "@spellkave/tool-contracts";
 import type { OperationContext } from "@spellkave/tool-contracts/operation";
@@ -38,9 +39,14 @@ export function createAuthorFacingOperations<W extends "none" | "per-call", Clie
 	},
 ): RosterOperation<TSchema, AuthorToolResult<unknown>, W, Client>[] {
 	return authorFacingToolDefinitions.map(definition => {
+		// The registry is heterogeneous; execution still validates each canonical schema.
+		const body = definition as ToolDefinition<AuthorToolContext, TSchema, AuthorToolResult<unknown>, NodeToolCapabilities>;
+		const locked: typeof body = { ...body, run: (context, params, id, capabilities) => {
+			const run = () => body.run(context, params, id, capabilities);
+			return writesScratchWorkspace(body.name) ? withWorkspaceWriteLock(context.workspace, run) : run();
+		} };
 		const operation = operationFromTool(
-			// The registry is heterogeneous; execution still validates each canonical schema.
-			definition as ToolDefinition<AuthorToolContext, TSchema, AuthorToolResult<unknown>, NodeToolCapabilities>,
+			locked,
 			{
 				world: options.world,
 				ports: ctx => ({ context: options.context(ctx), capabilities: options.capabilities?.(ctx) ?? {} }),
@@ -48,9 +54,13 @@ export function createAuthorFacingOperations<W extends "none" | "per-call", Clie
 				outcome: result => authorOutcome(definition.name, result),
 			},
 		);
-		return { ...operation, async run(params: Parameters<typeof operation.run>[0], ctx: OperationContext<W, Client>) {
+		return { ...operation, roster: definition, async run(params: Parameters<typeof operation.run>[0], ctx: OperationContext<W, Client>) {
 			try { return await operation.run(params, ctx); }
 			catch (error) {
+				if (error instanceof WorkspaceLockError) {
+					return { kind: "rejected" as const, code: "rejected" as const, message: error.message,
+						result: { content: [{ type: "text" as const, text: error.message }], details: { ok: false, code: "workspace_locked", message: error.message } } };
+				}
 				const failure = projectRosterFailure(error, refusal => ({
 					content: [{ type: "text" as const, text: refusal.message }], details: { ok: false, ...refusal },
 				}));

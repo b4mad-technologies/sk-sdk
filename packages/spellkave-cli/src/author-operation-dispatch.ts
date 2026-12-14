@@ -44,7 +44,8 @@ export async function runAuthorOperation<Resource extends AuthorOperationResourc
 }) {
 	const host = options.ports?.host ?? createNodeOperationHost(process.env, process.cwd());
 	let resource: Resource | undefined, signal: AbortSignal | undefined, executionFailure = false;
-	return projectOperationCli({ name: options.name }, { out: options.io }, (async () => {
+	let workspaceLocked = false;
+	const status = await projectOperationCli({ name: options.name }, { out: options.io }, (async () => {
 		try {
 			return await withOperationInvocation({
 				...options.ports, stderr: line => options.io.err(line),
@@ -71,6 +72,7 @@ export async function runAuthorOperation<Resource extends AuthorOperationResourc
 					else options.onFailure?.(error, resource);
 					throw error;
 				}
+				workspaceLocked = outcome.kind === "rejected" && (outcome.result.details as { code?: string } | undefined)?.code === "workspace_locked";
 				options.onResult?.(outcome.kind === "ok" ? outcome.value : outcome.result, outcome.kind === "rejected", resource);
 				return outcome;
 			});
@@ -87,4 +89,6 @@ export async function runAuthorOperation<Resource extends AuthorOperationResourc
 		},
 		renderError: error => options.renderError(error, resource, executionFailure),
 	});
+	// Lock contention is a failed write (exit 1), retaining the shared refusal envelope.
+	return workspaceLocked && status === 2 ? 1 : status;
 }

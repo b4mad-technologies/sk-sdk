@@ -92,6 +92,8 @@ export function registerCallerPiTools(pi: CallerPiApi, binding: CallerPiBinding,
 			if (!tool) throw new Error("authority_unavailable: current authority no longer offers this tool");
 			result = await tool.execute(id, args as never);
 			failed = isFailure(result);
+			const details = result.details as { code?: string; message?: string } | undefined;
+			if (details?.code === "workspace_locked") throw new Error(details.message);
 			return result;
 		} catch (error) {
 			// Pi understands thrown tool errors; do not turn refusals into successful calls.

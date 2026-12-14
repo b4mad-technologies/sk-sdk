@@ -1127,6 +1127,8 @@ export interface ManifestExportRow {
  * results and owns the host’s persistence policy.
  */
 export interface AuthorWorkspace {
+	/** Serialize a complete author read-modify-write, before the first read. */
+	withWriteLock?<T>(write: () => Promise<T>): Promise<T>;
 	/** Current scratch-bundle TOML, or `null` if nothing has been written yet. */
 	readToml(): string | null;
 	/**

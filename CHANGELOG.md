@@ -30,6 +30,11 @@ are recorded by `check-compat` (see
   manipulation context during a binding hand-over, and fixes whitespace-only
   boolean sources in scoped applies and ordered resource writes under entity bounds.
 
+- Serialize concurrent scratch workspace author writes across CLI, MCP and Pi so
+  acknowledged rows are retained. A writer that cannot acquire the workspace lock
+  within five seconds is refused with `ok: false`, `code: "workspace_locked"`,
+  CLI exit 1 and an MCP/Pi tool error; it writes nothing.
+
 - Clarify the parameterized-scenes recipe’s optional exercise and cleanup
   prerequisites, including a player seat, authored actions and a surviving
   cleanup anchor.

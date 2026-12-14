@@ -198,6 +198,7 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`createAuthorFacingBoundTools`](#export-createauthorfacingboundtools)
 - [`createAuthorFacingOperations`](#export-createauthorfacingoperations)
 - [`createDocsTool`](#export-createdocstool)
+- [`createFileAuthorWorkspace`](#export-createfileauthorworkspace)
 - [`createFileExplorationPort`](#export-createfileexplorationport)
 - [`createFileExplorationReaders`](#export-createfileexplorationreaders)
 - [`createLocalAuthorTarget`](#export-createlocalauthortarget)
@@ -899,6 +900,8 @@ results and owns the host’s persistence policy.
 
 ```ts
 interface AuthorWorkspace {
+    /** Serialize a complete author read-modify-write, before the first read. */
+    withWriteLock?<T>(write: () => Promise<T>): Promise<T>;
     /** Current scratch-bundle TOML, or `null` if nothing has been written yet. */
     readToml(): string | null;
     /**
@@ -4270,6 +4273,20 @@ Reads ONLY the packaged `@spellkave/world-manifest` corpus.
 
 ```ts
 function createDocsTool(root?: string): BoundTool<typeof DOCS_PARAMS, AuthorToolResult<DocsResult>>;
+```
+
+<a id="export-createfileauthorworkspace"></a>
+
+### `createFileAuthorWorkspace`
+
+[Source](../../../packages/spellkave-author-tools/src/node/workspace.ts)
+
+A Node scratch store shared by every transport; reads happen inside the tool's transaction.
+
+```ts
+function createFileAuthorWorkspace(dir: string, options?: {
+    timeoutMs?: number;
+}): AuthorWorkspace;
 ```
 
 <a id="export-createfileexplorationport"></a>
