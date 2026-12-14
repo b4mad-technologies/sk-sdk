@@ -15,6 +15,21 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- **Breaking:** Pin the three server packages to 4.0.0 (world contract epoch 4).
+  Deploy to a fresh world and reapply manifests. Ten event-detail tables become
+  caller-scoped views with unchanged subscription names and payload columns:
+  `event_session_open`, `event_session_move`, `event_session_close`, `event_frame`,
+  `event_turn_start`, `event_turn_end`, `event_channel_spend`, `event_boundary_fired`,
+  `event_channel_window_refresh` and `event_action_recharge_fired`. Direct bindings
+  accessors lose table primary-key metadata; use view iteration or SDK readers.
+  Details are available only while their headers are admitted in `world_event`. SDK reader
+  APIs and CLI, MCP and Pi result fields stay unchanged; `last_spend` remains
+  optional when no admitted detail is available.
+- Server 4.0.0 repairs missing entity placement on an applied move, completes
+  disconnect cleanup at maximum control generation, preserves unrelated bodies'
+  manipulation context during a binding hand-over, and fixes whitespace-only
+  boolean sources in scoped applies and ordered resource writes under entity bounds.
+
 - Serialize concurrent scratch workspace author writes across CLI, MCP and Pi so
   acknowledged rows are retained. A writer that cannot acquire the workspace lock
   within five seconds is refused with `ok: false`, `code: "workspace_locked"`,
