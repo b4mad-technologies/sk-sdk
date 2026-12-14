@@ -1660,7 +1660,7 @@ function renderHelp(
 	io.err("");
 	io.err(def.description);
 	io.err("");
-	if (!renderFlags(io, def.parameters as TSchema)) return;
+	if (!renderFlags(io, def.parameters as TSchema, [], def.cli?.positionals)) return;
 	const examples = toolCliExamples(def);
 	if (examples.length > 0) {
 		io.err("");
@@ -1673,7 +1673,12 @@ function renderHelp(
 }
 
 /** Schema-derived flag help, shared by registry tools and plugin verbs. False when there are no flags. */
-function renderFlags(io: Pick<RecordIo, "err">, schema: TSchema, positionals: readonly string[] = []): boolean {
+function renderFlags(
+	io: Pick<RecordIo, "err">,
+	schema: TSchema,
+	positionals: readonly string[] = [],
+	alternativePositionals: readonly string[] = [],
+): boolean {
 	const flags = deriveFlags(schema).filter((flag) => !positionals.includes(flag.name));
 	if (flags.length === 0) {
 		io.err("Takes no parameters.");
@@ -1682,7 +1687,12 @@ function renderFlags(io: Pick<RecordIo, "err">, schema: TSchema, positionals: re
 	io.err("Flags:");
 	for (const spec of flags) {
 		const suffix = spec.kind === "boolean" ? "" : ` <${spec.choices?.join("|") ?? spec.kind}>`;
-		io.err(`  ${spec.flag}${suffix}${spec.required ? "  (required)" : ""}`);
+		const requirement = spec.required
+			? alternativePositionals.includes(spec.name)
+				? `  (required positionally or with ${spec.flag})`
+				: "  (required)"
+			: "";
+		io.err(`  ${spec.flag}${suffix}${requirement}`);
 		if (spec.description !== undefined) io.err(`      ${spec.description}`);
 		if (spec.kind === "json") {
 			io.err("      Structured — pass JSON, or supply the whole payload with --json.");
@@ -3052,7 +3062,7 @@ export function cliReference() {
 			if (def.cli?.positionals?.length) {
 				lines.push(`Positional parameters: ${def.cli.positionals.join(", ")}`, "");
 			}
-			renderFlags(io, def.parameters as TSchema, applyset ? ["dir"] : []);
+			renderFlags(io, def.parameters as TSchema, applyset ? ["dir"] : [], def.cli?.positionals);
 			for (const example of toolCliExamples(def)) lines.push("", example.command, example.description);
 		}
 		if (lines.length === 0) throw new Error(`Missing reference help for sk ${title}`);
