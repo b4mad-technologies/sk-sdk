@@ -432,11 +432,11 @@ Ask the connected world's admission probe whether body `as` may perform `action`
 Positional parameters: action, as, target
 
 Flags:
-  --action <string>  (required)
+  --action <string>  (required positionally or with --action)
       Action id, e.g. 'garden/cast_mark'.
-  --as <string>  (required)
+  --as <string>  (required positionally or with --as)
       Authored entity_key or numeric entity id of the body, e.g. 'garden/hero'.
-  --target <string-or-json>  (required)
+  --target <string-or-json>  (required positionally or with --target)
       'world', a numeric entity id or an authored entity_key; or an object for a place node, edge, location, the world, or an entity by numeric id.
   --args <json>
       Manipulation arguments sent as given, default {}; supply the selected items and fresh expected_participants or participant_context as the real act would (spellkave_docs doc=can-i).
@@ -490,7 +490,7 @@ Explain authored vocabulary, tools (verb), personas, or a public world table, vi
 Positional parameters: kind, id
 
 Flags:
-  --kind <verb|persona|role|binding|capability|extent-kind|place|table|view|reducer>  (required)
+  --kind <verb|persona|role|binding|capability|extent-kind|place|table|view|reducer>  (required positionally or with --kind)
       What `id` names. role: merged capability_ids, capabilities, contributing bundles, bound_to bindings. binding: state (planned in files, inert or realised live), capability_ids, derived_elevation_class. capability: roles, affordance_templates, action_definitions using it. place: seal_state. verb: a tool's description and admission; persona: its documented roles. table, view, reducer: description, columns or params, and a reducer's authority and errors.
   --id <string>
       Name to explain; required except for table, view and reducer lists. Verb names may omit spellkave_; persona names ignore case and accept spaces or underscores for hyphens.
@@ -721,13 +721,13 @@ Bind `subject` to role `role` over one extent; calling again with the same argum
 Positional parameters: role, subject, extent
 
 Flags:
-  --role <string>  (required)
+  --role <string>  (required positionally or with --role)
       Role id, e.g. 'dm'.
-  --subject <string>  (required)
+  --subject <string>  (required positionally or with --subject)
       A 64-hex identity, an NPC key, or '$sender' for you (live only).
   --extent-kind <string>  (required)
       Extent kind, e.g. 'place_graph' or 'bundle'.
-  --extent <string>  (required)
+  --extent <string>  (required positionally or with --extent)
       Extent id, e.g. 'kavemouth/inn'. Live only: '*' binds every extent of the role's whole-world expansion in your grant inventory, of any kind, and needs that inventory complete and bindable.
   --expires-at-tick <string>
       Expiry tick stored on the binding, e.g. '1200'.
@@ -765,9 +765,9 @@ Show what handing one role binding to a new holder involves, changing nothing: t
 Positional parameters: binding_id, subject
 
 Flags:
-  --binding-id <string>  (required)
+  --binding-id <string>  (required positionally or with --binding-id)
       Binding id, from spellkave_list_grants.
-  --subject <string>  (required)
+  --subject <string>  (required positionally or with --subject)
       New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '$sender' for you.
 ```
 
@@ -779,9 +779,9 @@ Give one role binding a new holder in the connected world at once, as you; role,
 Positional parameters: binding_id, subject
 
 Flags:
-  --binding-id <string>  (required)
+  --binding-id <string>  (required positionally or with --binding-id)
       Binding id, as prepared.
-  --subject <string>  (required)
+  --subject <string>  (required positionally or with --subject)
       New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '$sender' for you.
   --expected-digest <string>  (required)
       From the spellkave_prepare_hand_over answer.
@@ -825,7 +825,7 @@ Remove one role binding from the connected world at once, as you; it throws when
 Positional parameters: binding_id
 
 Flags:
-  --binding-id <string>  (required)
+  --binding-id <string>  (required positionally or with --binding-id)
       Binding id, from spellkave_list_grants or spellkave_grant_role.
 
 sk revoke
@@ -1229,11 +1229,11 @@ Ask the connected world's admission probe whether body `as` may perform `action`
 Positional parameters: action, as, target
 
 Flags:
-  --action <string>  (required)
+  --action <string>  (required positionally or with --action)
       Action id, e.g. 'garden/cast_mark'.
-  --as <string>  (required)
+  --as <string>  (required positionally or with --as)
       Authored entity_key or numeric entity id of the body, e.g. 'garden/hero'.
-  --target <string-or-json>  (required)
+  --target <string-or-json>  (required positionally or with --target)
       'world', a numeric entity id or an authored entity_key; or an object for a place node, edge, location, the world, or an entity by numeric id.
   --args <json>
       Manipulation arguments sent as given, default {}; supply the selected items and fresh expected_participants or participant_context as the real act would (spellkave_docs doc=can-i).
@@ -1804,7 +1804,7 @@ Describe one authored entity of the connected world: its row, the instance rows 
 Positional parameters: key
 
 Flags:
-  --key <string>  (required)
+  --key <string>  (required positionally or with --key)
       Authored entity_key or numeric id, e.g. 'kavemouth/adventure/item/loft_chest_1'.
   --bundle <string>
       Bundle the authored key belongs to, e.g. 'kavemouth'; needed when the key is recorded in more than one bundle.
@@ -1823,9 +1823,9 @@ Compare two manifest TOML files, matching rows by identity and ignoring order: g
 Positional parameters: left, right
 
 Flags:
-  --left <string>  (required)
+  --left <string>  (required positionally or with --left)
       Path of the reference manifest TOML file.
-  --right <string>  (required)
+  --right <string>  (required positionally or with --right)
       Path of the compared manifest TOML file, such as an export.
   --ignore-fields <string>
       Comma-separated field names to ignore on every kind as well, e.g. 'name,description'.
@@ -1914,7 +1914,7 @@ Evaluate one DSL expression offline against the facts and dice you supply, not w
 Positional parameters: expression
 
 Flags:
-  --expression <string>  (required)
+  --expression <string>  (required positionally or with --expression)
       DSL source text to evaluate.
   --kind <predicate|int|text>  (required)
       Result type expected; a predicate gives a Bool.
@@ -1942,7 +1942,7 @@ Explain authored vocabulary, tools (verb), personas, or a public world table, vi
 Positional parameters: kind, id
 
 Flags:
-  --kind <verb|persona|role|binding|capability|extent-kind|place|table|view|reducer>  (required)
+  --kind <verb|persona|role|binding|capability|extent-kind|place|table|view|reducer>  (required positionally or with --kind)
       What `id` names. role: merged capability_ids, capabilities, contributing bundles, bound_to bindings. binding: state (planned in files, inert or realised live), capability_ids, derived_elevation_class. capability: roles, affordance_templates, action_definitions using it. place: seal_state. verb: a tool's description and admission; persona: its documented roles. table, view, reducer: description, columns or params, and a reducer's authority and errors.
   --id <string>
       Name to explain; required except for table, view and reducer lists. Verb names may omit spellkave_; persona names ignore case and accept spaces or underscores for hyphens.
@@ -1968,7 +1968,7 @@ Write one bundle of the connected world to a manifest TOML file; the world build
 Positional parameters: bundle
 
 Flags:
-  --bundle <string>  (required)
+  --bundle <string>  (required positionally or with --bundle)
       Bundle to export, e.g. 'kavemouth'.
   --actor <string>
       entity_key of one actor, e.g. 'kavemouth/adventure/hero_1'; the file keeps only its instance rows and those of what it contains, owns or equips. An unknown key answers ok false.
@@ -2002,7 +2002,7 @@ Read authored instance rows of the connected world: one whole row by `key`, or a
 Positional parameters: kind, key
 
 Flags:
-  --kind <string>  (required)
+  --kind <string>  (required positionally or with --kind)
       Instance row kind: entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag or object_state.
   --key <string>
       Key fields joined with '::' in key order, e.g. the authored entity_key for entities or '<entity_key>::<state_id>' for object_state. Omit to list.
@@ -2030,13 +2030,13 @@ Bind `subject` to role `role` over one extent; calling again with the same argum
 Positional parameters: role, subject, extent
 
 Flags:
-  --role <string>  (required)
+  --role <string>  (required positionally or with --role)
       Role id, e.g. 'dm'.
-  --subject <string>  (required)
+  --subject <string>  (required positionally or with --subject)
       A 64-hex identity, an NPC key, or '$sender' for you (live only).
   --extent-kind <string>  (required)
       Extent kind, e.g. 'place_graph' or 'bundle'.
-  --extent <string>  (required)
+  --extent <string>  (required positionally or with --extent)
       Extent id, e.g. 'kavemouth/inn'. Live only: '*' binds every extent of the role's whole-world expansion in your grant inventory, of any kind, and needs that inventory complete and bindable.
   --expires-at-tick <string>
       Expiry tick stored on the binding, e.g. '1200'.
@@ -2057,9 +2057,9 @@ Give one role binding a new holder in the connected world at once, as you; role,
 Positional parameters: binding_id, subject
 
 Flags:
-  --binding-id <string>  (required)
+  --binding-id <string>  (required positionally or with --binding-id)
       Binding id, as prepared.
-  --subject <string>  (required)
+  --subject <string>  (required positionally or with --subject)
       New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '$sender' for you.
   --expected-digest <string>  (required)
       From the spellkave_prepare_hand_over answer.
@@ -2205,9 +2205,9 @@ Show what handing one role binding to a new holder involves, changing nothing: t
 Positional parameters: binding_id, subject
 
 Flags:
-  --binding-id <string>  (required)
+  --binding-id <string>  (required positionally or with --binding-id)
       Binding id, from spellkave_list_grants.
-  --subject <string>  (required)
+  --subject <string>  (required positionally or with --subject)
       New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '$sender' for you.
 ```
 
@@ -2278,7 +2278,7 @@ Remove one role binding from the connected world at once, as you; it throws when
 Positional parameters: binding_id
 
 Flags:
-  --binding-id <string>  (required)
+  --binding-id <string>  (required positionally or with --binding-id)
       Binding id, from spellkave_list_grants or spellkave_grant_role.
 
 sk revoke
