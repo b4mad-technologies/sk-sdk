@@ -1,4 +1,5 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "manifest-format documentation test requires an exact bundle-name counterexample"}
+// embedded-manifest: {"category": "dynamic_authoring_proof", "rationale": "Executes the fireball guide snippets from an empty workspace to prove its authoring and validation promises."}
 // Doc-contract test suite (#1968 "docs as testable promises"). Offline only
 // (workspace/validator layer, no fs, no live node, no model) — the OPERATOR
 // RULE for this suite (2026-07-23) is that any test needing genuine WORLD
