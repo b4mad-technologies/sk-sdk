@@ -5,7 +5,7 @@
 // rather than dropped. A wrong parse would send the world a different
 // request than the author typed. Pure parsing; no node.
 import { authorFacingToolDefinitions } from "@spellkave/author-tools";
-import { DIFF_MANIFEST_TOOL, EXPORT_MANIFEST_TOOL } from "@spellkave/tool-contracts";
+import { DIFF_MANIFEST_TOOL, EVAL_TOOL, EXPORT_MANIFEST_TOOL } from "@spellkave/tool-contracts";
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
 
@@ -105,6 +105,16 @@ describe("parseToolArgs", () => {
 	it("rejects unknown flags and positionals rather than ignoring them", () => {
 		expect(() => parse(["--nope", "x"])).toThrow(UsageError);
 		expect(() => parse(["bare"])).toThrow(UsageError);
+	});
+
+	it("parses sk eval expression positionally or with --expression", () => {
+		const def = authorFacingToolDefinitions.find((tool) => tool.name === EVAL_TOOL);
+		if (def === undefined) throw new Error("missing spellkave_eval");
+		const flags = deriveFlags(def.parameters);
+		for (const expressionArgs of [["1 + 1"], ["--expression", "1 + 1"]]) {
+			expect(parseToolArgs(flags, [...expressionArgs, "--kind", "int"], def.cli?.positionals ?? []))
+				.toEqual({ expression: "1 + 1", kind: "int" });
+		}
 	});
 
 	it("parses sk diff positionals and flags from the registry schema", () => {

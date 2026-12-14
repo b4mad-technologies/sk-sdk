@@ -23,6 +23,28 @@ are recorded by `check-compat` (see
   namespaced IDs; it does not check whether the condition exists. `PRESENT_GROUPS`
   remains available.
 
+- **Breaking:** `spellkave_define_condition` requires `stacking_rule` or inline
+  `stacking`, and `remove_time_policy` or inline `remove_policy`. Calls omitting
+  either pair are refused across CLI, MCP and Pi. Supply ids from your own bundle
+  or define the rows inline; the unresolved legacy defaults have been removed.
+  Successful result fields are unchanged.
+
+- Pin the three server packages to 3.3.5. Newly declared client reference pages
+  appear in `spellkave_docs` / `sk docs` with canonical IDs: README becomes
+  `index`, letters become lowercase and underscores become hyphens. Existing
+  topic IDs and source paths stay unchanged. With the corpus expanded to 486
+  pages, the default `spellkave_docs` index now uses grouped form
+  (`index_form: groups`). The validator now reports fatal
+  MF-VAL-281 for combat-grid blueprints exceeding 1,024 cells; the diagnostic
+  code set and binding API are unchanged. Remove the temporary SDK rewrite
+  of language-reference pages now that the package documents an empty world itself.
+  Hidden, Internal and Discoverable place facts now require a place-graph grant
+  reaching an uncontrolled entity (Internal and Discoverable also require internal
+  read access); redacted runtime jobs now expose `job_id: runtime-job` rather than
+  their stored identifiers; condition-definition deletion now rejects live
+  references, including expired conditions awaiting cleanup, and whole-world
+  clears use the existing MF-APPLY-024 refusal unless the definition is rewritten.
+
 ## 0.4.1 — 2026-12-13
 
 - Add `@spellkave/docs-theme/index-page` for static public and protected

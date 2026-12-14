@@ -127,6 +127,8 @@ The `dice` parameter provides predetermined numbers for stochastic operations:
 
 In default text mode (also `--format text`), `sk eval` displays a tabular AST:
 
+Trace from `sk eval "(d20 + 3) >=15" --kind predicate --dice 12`:
+
 ```
 ┌────┬───────┬────────────┬───────┬─────────────┬─────────────────────┬────────┐
 │ #  │ Depth │ Operator   │ Scope │ Value       │ Table entries / Span│ Status │

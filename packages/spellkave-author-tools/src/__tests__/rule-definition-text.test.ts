@@ -138,7 +138,7 @@ describe("spellkave_define_entity_type writes what its text states", () => {
 	it("stores the documented seed defaults", async () => {
 		const { call, rows } = setup();
 		await call("spellkave_define_resource", { bundle: "w", id: "hp", min_value: 0, max_value: 1 });
-		await call("spellkave_define_condition", { bundle: "w", id: "prone" });
+		await call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "prone" });
 		await call("spellkave_define_entity_type", { bundle: "w", id: "coin" });
 		expect(
 			await call("spellkave_define_entity_type", {
@@ -265,20 +265,30 @@ describe("spellkave_define_modifier_target writes what its text states", () => {
 		});
 		expect(rows("modifier_target_definitions")[0]).toMatchObject({ display_name: "W Attack Roll" });
 		const plus = { id: "m", applies_to: "w/attack_roll", modifier_expression_source: "let bonus = 1; bonus", delta_kind: "Plus" };
-		expect(await call("spellkave_define_condition", { bundle: "w", id: "c", modifiers: [plus] })).toMatchObject({ ok: true, diagnostics: [] });
+		expect(await call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "c", modifiers: [plus] })).toMatchObject({ ok: true, diagnostics: [] });
 	});
 });
 
 describe("spellkave_define_condition writes what its text states", () => {
+	it.each([
+		{},
+		{ stacking_rule: "w/stacking/single" },
+		{ remove_time_policy: "w/remove_policy/lifetime" },
+	])("refuses an omitted reference pair on bound tools: %j", async (references) => {
+		const { call, rows } = setup();
+		await expect(call("spellkave_define_condition", { bundle: "w", id: "missing", ...references })).rejects.toThrow(/own bundle.*inline/);
+		expect(rows("condition_definitions")).toEqual([]);
+	});
+
 	const modifier = { id: "m", applies_to: "", modifier_expression_source: "let bonus = 2; bonus" };
 
-	it("writes the row with its defaults and names condition_definition_id", async () => {
+	it("writes explicit references with the remaining defaults and names condition_definition_id", async () => {
 		const { call, rows } = setup();
-		expect(await call("spellkave_define_condition", { bundle: "w", id: "on_fire" })).toMatchObject({ ok: true, condition_definition_id: "w/on_fire" });
+		expect(await call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "on_fire" })).toMatchObject({ ok: true, condition_definition_id: "w/on_fire" });
 		expect(rows("condition_definitions")[0]).toMatchObject({
 			display_name: "On Fire",
-			stacking_rule: "core/stacking/single",
-			remove_time_policy: "core/remove_policy/independent_lifetime",
+			stacking_rule: "w/stacking/single",
+			remove_time_policy: "w/remove_policy/lifetime",
 			gate_predicate_source: "",
 			modifier_template_id: "",
 			observable: true,
@@ -287,7 +297,7 @@ describe("spellkave_define_condition writes what its text states", () => {
 
 	it("parses gates and modifier expressions: Bool gates, let-bound values (MF-VAL-201, MF-VAL-204)", async () => {
 		const { call, codes } = setup();
-		const condition = (args: object) => call("spellkave_define_condition", { bundle: "w", id: "c", ...args });
+		const condition = (args: object) => call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "c", ...args });
 		expect(codes(await condition({ gate_predicate_source: "1" }))).toContain("fatal:MF-VAL-201");
 		expect(await condition({ gate_predicate_source: "actor.has_capability('w/sight') == false" })).toMatchObject({ ok: true });
 		expect(codes(await condition({ modifiers: [{ ...modifier, modifier_expression_source: "2" }] }))).toContain("fatal:MF-VAL-204");
@@ -297,19 +307,19 @@ describe("spellkave_define_condition writes what its text states", () => {
 
 	it("checks capability, implied-condition and modifier references, not policy or stacking ids", async () => {
 		const { call, codes } = setup();
-		const condition = (args: object) => call("spellkave_define_condition", { bundle: "w", id: "c", ...args });
+		const condition = (args: object) => call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "c", ...args });
 		expect(codes(await condition({ grants_capability_while_active: ["w/none"] }))).toContain("fatal:MF-VAL-316");
 		expect(codes(await condition({ suppresses_capability_while_active: ["w/none"] }))).toContain("fatal:MF-VAL-316");
 		expect(codes(await condition({ implies: ["w/none"] }))).toContain("fatal:MF-VAL-226");
 		expect(codes(await condition({ modifier_template_id: "w/none" }))).toContain("fatal:MF-VAL-101");
 		expect(await condition({ remove_time_policy: "w/none", stacking_rule: "w/none" })).toMatchObject({ ok: true, diagnostics: [] });
 		const targeted = setup(emptyTarget());
-		expect(await targeted.call("spellkave_define_condition", { bundle: "w", id: "c", implies: ["w/none"] })).toMatchObject({ ok: true });
+		expect(await targeted.call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "c", implies: ["w/none"] })).toMatchObject({ ok: true });
 	});
 
 	it("hooks need a known event_kind and an expression_source, which is stored unparsed (MF-VAL-206, MF-VAL-209)", async () => {
 		const { call, codes } = setup();
-		const hook = (h: object) => call("spellkave_define_condition", { bundle: "w", id: "c", hooks: [h] });
+		const hook = (h: object) => call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "c", hooks: [h] });
 		expect(codes(await hook({ event_kind: "none", expression_source: "1" }))).toContain("fatal:MF-VAL-206");
 		expect(codes(await hook({ event_kind: "Layer2.ResourceDelta" }))).toContain("fatal:MF-VAL-209");
 		expect(await hook({ event_kind: "Layer2.ResourceDelta", expression_source: "((", detail_filter_source: "((" })).toMatchObject({ ok: true });
@@ -332,10 +342,11 @@ describe("spellkave_define_condition writes what its text states", () => {
 		expect(rows("condition_remove_policy_definitions")[0]).toMatchObject({ bundle_id: "w", display_name: "W Remove Policy On Save" });
 		expect(rows("stacking_discipline_definitions")[0]).toMatchObject({ bundle_id: "w" });
 		await expect(
-			call("spellkave_define_condition", { bundle: "w", id: "d", remove_time_policy: "a", remove_policy: { id: "b", remove_predicate_source: "1 == 1" } }),
+			call("spellkave_define_condition", { stacking_rule: "w/stacking/single", bundle: "w", id: "d", remove_time_policy: "a", remove_policy: { id: "b", remove_predicate_source: "1 == 1" } }),
 		).rejects.toThrow(/`remove_time_policy`/);
 		await expect(
 			call("spellkave_define_condition", {
+				remove_time_policy: "w/remove_policy/lifetime",
 				bundle: "w",
 				id: "d",
 				stacking_rule: "a",
@@ -346,12 +357,13 @@ describe("spellkave_define_condition writes what its text states", () => {
 
 	it("names its single modifier, needs modifier_template_id for several, and keeps omitted rows on a re-run", async () => {
 		const { call, rows } = setup();
-		expect(await call("spellkave_define_condition", { bundle: "w", id: "one", modifiers: [modifier] })).toMatchObject({ ok: true });
+		expect(await call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "one", modifiers: [modifier] })).toMatchObject({ ok: true });
 		expect(rows("condition_definitions")[0]).toMatchObject({ modifier_template_id: "w/m" });
 		const two = [{ ...modifier, id: "x" }, { ...modifier, id: "y" }];
-		await expect(call("spellkave_define_condition", { bundle: "w", id: "two", modifiers: two })).rejects.toThrow(/`modifier_template_id`/);
+		await expect(call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "two", modifiers: two })).rejects.toThrow(/`modifier_template_id`/);
 		expect(
 			await call("spellkave_define_condition", {
+				stacking_rule: "w/stacking/single",
 				bundle: "w",
 				id: "two",
 				tags: ["w.a"],
@@ -360,12 +372,12 @@ describe("spellkave_define_condition writes what its text states", () => {
 				remove_policy: { id: "w/rp", remove_predicate_source: "1 == 1" },
 			}),
 		).toMatchObject({ ok: true });
-		expect(await call("spellkave_define_condition", { bundle: "w", id: "two", modifiers: [two[0]] })).toMatchObject({ ok: true });
+		expect(await call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "two", modifiers: [two[0]] })).toMatchObject({ ok: true });
 		expect(rows("condition_definition_tag")).toEqual([]);
 		expect(rows("modifier_templates").map((row) => row.modifier_template_id).sort()).toEqual(["w/m", "w/x", "w/y"]);
 		expect(rows("condition_remove_policy_definitions")).toHaveLength(1);
 		expect(rows("condition_definitions").find((row) => row.condition_definition_id === "w/two")).toMatchObject({
-			remove_time_policy: "core/remove_policy/independent_lifetime",
+			remove_time_policy: "w/remove_policy/lifetime",
 			modifier_template_id: "w/x",
 		});
 	});
@@ -506,7 +518,7 @@ describe("shared texts of the rule-definition tools", () => {
 
 	it("a tag whose namespace the header does not declare gets MF-VAL-298, without a '.' also MF-VAL-297", async () => {
 		const { call, codes } = setup();
-		const tagged = (tags: string[]) => call("spellkave_define_condition", { bundle: "w", id: "c", tags });
+		const tagged = (tags: string[]) => call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "c", tags });
 		expect(await tagged(["w.x"])).toMatchObject({ ok: true, diagnostics: [] });
 		const foreign = await tagged(["zz.x"]);
 		expect(foreign.ok).toBe(true);
@@ -517,7 +529,7 @@ describe("shared texts of the rule-definition tools", () => {
 	it("a header from spellkave_define_bundle declares no tag namespace", async () => {
 		const { call, codes } = setup();
 		await call("spellkave_define_bundle", { bundle_id: "w", depends_on: [] });
-		const own = await call("spellkave_define_condition", { bundle: "w", id: "c", tags: ["w.x"] });
+		const own = await call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "c", tags: ["w.x"] });
 		expect(own.ok).toBe(true);
 		expect(codes(own)).toEqual(["warning:MF-VAL-298"]);
 		expect(await call("spellkave_define_resource", { bundle: "w", id: "hp", min_value: 0, max_value: 1, tags: ["w.x"] })).toMatchObject({ ok: false });
@@ -541,12 +553,12 @@ describe("what the rule-definition texts state about re-runs and ids", () => {
 
 	it("a remove policy id outside the bundle's namespace gets the warning MF-VAL-291", async () => {
 		const { call, codes } = setup();
-		const written = await call("spellkave_define_condition", { bundle: "w", id: "c", remove_policy: { id: "zz/rp", remove_predicate_source: "1 == 1" } });
+		const written = await call("spellkave_define_condition", { stacking_rule: "w/stacking/single", bundle: "w", id: "c", remove_policy: { id: "zz/rp", remove_predicate_source: "1 == 1" } });
 		expect(written.ok).toBe(true);
 		expect(codes(written)).toEqual(["warning:MF-VAL-291"]);
 	});
 
-	it("a condition re-run without remove_policy and stacking resets both references and keeps the rows", async () => {
+	it("a condition re-run with explicit references keeps the inline vocabulary rows", async () => {
 		const { call, rows } = setup();
 		await call("spellkave_define_condition", {
 			bundle: "w",
@@ -554,10 +566,13 @@ describe("what the rule-definition texts state about re-runs and ids", () => {
 			remove_policy: { id: "w/rp", remove_predicate_source: "1 == 1" },
 			stacking: { id: "w/st", stack_count_outcome_source: "1", expires_at_tick_outcome_source: "1" },
 		});
-		expect(await call("spellkave_define_condition", { bundle: "w", id: "c", tags: ["w.x"] })).toMatchObject({ ok: true });
+		const before = rows("condition_definitions");
+		await expect(call("spellkave_define_condition", { bundle: "w", id: "c" })).rejects.toThrow(/stacking_rule.*inline.*stacking/);
+		expect(rows("condition_definitions")).toEqual(before);
+		expect(await call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "c", tags: ["w.x"] })).toMatchObject({ ok: true });
 		expect(rows("condition_definitions")[0]).toMatchObject({
-			remove_time_policy: "core/remove_policy/independent_lifetime",
-			stacking_rule: "core/stacking/single",
+			remove_time_policy: "w/remove_policy/lifetime",
+			stacking_rule: "w/stacking/single",
 		});
 		expect(rows("condition_remove_policy_definitions")).toHaveLength(1);
 		expect(rows("stacking_discipline_definitions")).toHaveLength(1);
@@ -565,8 +580,9 @@ describe("what the rule-definition texts state about re-runs and ids", () => {
 
 	it("modifier ids are per bundle: a second condition's modifier with the same id replaces the first", async () => {
 		const { call, rows } = setup();
-		await call("spellkave_define_condition", { bundle: "w", id: "a", modifiers: [modifier] });
+		await call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "a", modifiers: [modifier] });
 		const second = await call("spellkave_define_condition", {
+			stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime",
 			bundle: "w",
 			id: "b",
 			modifiers: [{ ...modifier, modifier_expression_source: "let bonus = 5; bonus" }],
@@ -637,7 +653,7 @@ describe("references that exist only in the active target", () => {
 				kind: "turn_scheduler",
 				rows: [{ id: "w/initiative", bundle_id: "w", active: true, scheduler_kind: "round_robin" }],
 			});
-			await source.call("spellkave_define_condition", { bundle: "w", id: "src", modifiers: [{ id: "m", applies_to: "", modifier_expression_source: "let bonus = 2; bonus" }] });
+			await source.call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "src", modifiers: [{ id: "m", applies_to: "", modifier_expression_source: "let bonus = 2; bonus" }] });
 			await source.call("spellkave_write_rows", {
 				bundle: "w",
 				kind: "outcome_templates",
@@ -647,7 +663,7 @@ describe("references that exist only in the active target", () => {
 			expect(await session.call("spellkave_define_session", { bundle: "w", id: "s", turn_scheduler_id: "w/initiative" })).toMatchObject({ ok: true });
 			expect(session.rows("turn_scheduler")).toEqual([]);
 			const condition = setup(targetHolding(source, kind));
-			expect(await condition.call("spellkave_define_condition", { bundle: "w", id: "c", modifier_template_id: "w/m" })).toMatchObject({ ok: true });
+			expect(await condition.call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime", bundle: "w", id: "c", modifier_template_id: "w/m" })).toMatchObject({ ok: true });
 			expect(condition.rows("modifier_templates")).toEqual([]);
 			const table = setup(targetHolding(source, kind));
 			expect(

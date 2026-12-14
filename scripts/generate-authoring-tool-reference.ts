@@ -1,12 +1,12 @@
 // Generates `packages/spellkave-world-manifest/docs/tool-reference.md` from the
 // ACTUAL AUTHOR tool registry (#1968 "docs as testable promises",
 // layer 3a) — `authorFacingToolDefinitions` in
-// `@spellkave/author-tools`. Same pattern as
-// `generate-authoring-reference-docs.ts` (manifest-format.md/dsl-grammar.md
-// from the Rust schema): a schema-derived doc can never lie about a tool's
-// name/label/description/parameter shape, because it IS the tool's own
-// TypeBox schema, walked structurally — never hand-copied prose that can
-// drift the moment a verb's params change under it.
+// `@spellkave/author-tools`. The DSL grammar and manifest format are
+// published in the server reference docs, reachable from the documentation
+// index; packaged copies ship in `@spellkave/validate-wasm/docs/`.
+// This tool reference comes from the tool's own TypeBox schema, walked
+// structurally, so names, labels, descriptions and parameter shapes do not
+// drift as they would with hand-copied prose.
 //
 // `authoring-verbs.ts` (the tool bodies) is owned by a parallel #1968 track —
 // this script only ever IMPORTS from it (read-only), never edits it.
@@ -273,11 +273,9 @@ function renderDoc(examples: ReadonlyMap<string, readonly ToolExampleRender[]>):
 		.map((def) => toolSection(
 			def.name === DEFINE_CONDITION_TOOL ? {
 				...def,
-				description: def.description + "\n\n**Known limit:** omitting `stacking_rule` writes `core/stacking/single`; " +
-					"omitting `remove_time_policy` writes `core/remove_policy/independent_lifetime`, unless the matching " +
-					"`stacking` or `remove_policy` object supplies an id. These legacy ids are not preloaded definitions. " +
-					"In a world without those rows, pass explicit ids for rows " +
-					"defined in your bundle, or define rows with exactly the default ids. Use `spellkave_write_rows` for " +
+				description: def.description + "\n\nSupply an explicit `stacking_rule` id or inline `stacking` definition, " +
+					"and an explicit `remove_time_policy` id or inline `remove_policy` definition. Omitting either pair is refused; " +
+					"there are no defaults. Use ids for rows defined in your own bundle. Use `spellkave_write_rows` for " +
 					"`stacking_discipline_definitions` and `condition_remove_policy_definitions`, or supply them here in " +
 					"`stacking` and `remove_policy`. See [the complete condition example](patterns/cross-party-capability-gate.md#toml-example).",
 			} : def,

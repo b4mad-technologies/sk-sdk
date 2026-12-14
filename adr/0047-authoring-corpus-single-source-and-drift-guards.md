@@ -394,3 +394,12 @@ wasm diagnostics differ; accepting a golden change requires an explicit update
 and review. Inline packaged/browser delivery and D-1's single write direction
 remain unchanged. This postscript does not supersede the ADR. The output and
 consumer inventory is in `docs/generated-artifacts.md`.
+
+## Update — 2026-12-14 — Reference generation moved out
+
+The DSL grammar and manifest format generator is no longer maintained in this
+repository. The references now live in the server reference docs, reachable
+from the documentation index; packaged copies ship in
+`@spellkave/validate-wasm/docs/` and feed the SDK authoring corpus. The generator
+and drift-check paths above describe the historical arrangement. This update
+does not change the original decision.

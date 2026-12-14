@@ -230,16 +230,19 @@ export function isServerPage(file: BindingsDocsFile): boolean {
  */
 export function serverPageId(path: string): string {
 	const stem = path.slice(0, -".md".length);
-	return path.startsWith("topics/") ? stem : `client/${stem}`;
+	// Match the site's README -> index convention; only the served id changes.
+	const canonical = stem.replace(/(^|\/)README$/, "$1index").toLowerCase().replaceAll("_", "-");
+	return path.startsWith("topics/") ? stem : `client/${canonical}`;
 }
 
 /**
- * The front-mattered Markdown pages from the package's docs/client tree. Ids are the
- * package path without `.md`, e.g. `client/manifests`; established topic
+ * The front-mattered Markdown pages from the package's docs/client tree. Ids use
+ * lowercase paths without `.md`, README as index and underscores as hyphens; established topic
  * ids keep their `topics/` prefix, e.g. `topics/first-place`.
  */
 export function readServerPages(client: readonly BindingsDocsFile[], version = "unknown"): DocsPageRecord[] {
 	const byPath = new Map(client.map((file) => [file.path, file.text]));
+	const pathsById = new Map<string, string>();
 	return client
 		.filter(isServerPage)
 		.sort((a, b) => a.path.localeCompare(b.path))
@@ -247,9 +250,13 @@ export function readServerPages(client: readonly BindingsDocsFile[], version = "
 			// A broken page names its path and the bindings version that shipped it.
 			const where = `server page docs/client/${file.path} (bindings package ${version})`;
 			const { meta, body } = parseDocsPage(file.text, where, "server");
-			checkServedPage(serverPageId(file.path), meta.title, where);
+			const id = serverPageId(file.path);
+			checkServedPage(id, meta.title, where);
+			const previous = pathsById.get(id);
+			if (previous !== undefined) throw new Error(`${where}: derived id "${id}" collides with docs/client/${previous}`);
+			pathsById.set(id, file.path);
 			const record: DocsPageRecord = {
-				id: serverPageId(file.path),
+				id,
 				source: "server",
 				source_path: `${SERVER_VIEWER_DIR}/${file.path}`,
 				provenance: { package: "@spellkave/bindings", version, path: `docs/client/${file.path}` },
