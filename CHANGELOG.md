@@ -13,6 +13,12 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Clarify the parameterized-scenes recipe’s optional exercise and cleanup
+  prerequisites, including a player seat, authored actions and a surviving
+  cleanup anchor.
+
 ## 0.5.0 — 2026-12-14
 
 - **Breaking:** `@spellkave/world-manifest` replaces `STANDING_GROUPS`,
