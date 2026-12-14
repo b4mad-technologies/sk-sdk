@@ -11,9 +11,7 @@ tags: [cli]
 
 ## Install sk
 
-The CLI package currently has no `engines.node` field, so it declares no Node
-minimum. Use Node.js 24.22.1 for this guide, matching the tested checkout
-version; this is not a declared minimum for the published CLI.
+Requires Node.js 24.22.1 or later in the Node 24 series.
 
 ### Default: install for your user
 
@@ -85,9 +83,9 @@ resolved these paths (`npm ls @google/genai esbuild protobufjs`):
 
 | Package | Why it is installed | Install script |
 | --- | --- | --- |
-| `@google/genai@2.21.0` | CLI peer `@earendil-works/pi-agent-core@1.5.2` → `@earendil-works/pi-ai@1.5.2` → Google provider SDK | A no-op `preinstall` message. |
-| `protobufjs@7.6.6` | `@google/genai` → Protocol Buffers support | A dependency version-scheme check; no code generation. |
-| `esbuild@0.28.2` | CLI → `tsx@4.23.16` → TypeScript loader | Sets up and validates the platform executable. npm's optional platform package supplied it in the tested install. |
+| `@google/genai` | CLI peer `@earendil-works/pi-agent-core` → `@earendil-works/pi-ai` → Google provider SDK | A no-op `preinstall` message. |
+| `protobufjs` | `@google/genai` → Protocol Buffers support | A dependency version-scheme check; no code generation. |
+| `esbuild` | CLI → `tsx` → TypeScript loader | Sets up and validates the platform executable. npm's optional platform package supplied it in the tested install. |
 
 With all lifecycle scripts disabled using `--ignore-scripts`, the installed CLI
 passed `sk --help`, offline manifest validation and a TypeScript plugin load on

@@ -1,8 +1,8 @@
 # `sk` — the registry-driven Spellkave CLI
 
-The CLI is part of the public npm release set. It declares no Node minimum
-(`engines.node` is absent); use the tested Node.js 24.22.1. On Linux and macOS,
-install for your user without root access:
+The CLI is part of the public npm release set.
+Requires Node.js 24.22.1 or later in the Node 24 series.
+On Linux and macOS, install for your user without root access:
 
 ```sh
 npm install --global --prefix "$HOME/.local" @spellkave/cli@latest

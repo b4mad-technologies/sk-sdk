@@ -11,8 +11,7 @@ tutorial_check: sk tutorial check first-world <author-profile>
 
 # From an empty world to DM and player agents
 
-The CLI package has no `engines.node` field and declares no Node minimum. Use
-Node.js 24.22.1 for this walkthrough, matching the tested checkout version.
+Requires Node.js 24.22.1 or later in the Node 24 series.
 
 Use a local or hosted world; the same profiles and agent commands work with
 both. This walkthrough uses “workshop” for the content bundle and

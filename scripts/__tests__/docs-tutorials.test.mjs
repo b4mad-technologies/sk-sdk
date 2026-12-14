@@ -105,7 +105,7 @@ test("first-world covers project setup, headless prompts, count verification and
   assert.doesNotMatch(text, /workshop-player|sk agent[^\n]* -- --headless/);
 });
 
-test("install guides default to a user prefix and report the CLI engine declaration", () => {
+test("install guides default to a user prefix and state the Node requirement", () => {
   const paths = [
     "README.md",
     "packages/spellkave-cli/README.md",
@@ -122,17 +122,11 @@ test("install guides default to a user prefix and report the CLI engine declarat
     assert.match(text, /[Uu]pdate/, path);
     assert.doesNotMatch(text, /sudo|npm install -g @spellkave\/cli/, path);
   }
-  const cli = JSON.parse(readFileSync("packages/spellkave-cli/package.json", "utf8"));
-  for (const path of ["docs/cli/configure.md", "docs/guides/run-and-test/first-world.md"]) {
+  for (const path of ["README.md", "docs/cli/configure.md", "docs/guides/run-and-test/first-world.md"]) {
     const text = readFileSync(path, "utf8");
-    const firstInstall = text.indexOf("npm install");
-    const introduction = text.slice(0, firstInstall);
-    if (cli.engines?.node) {
-      assert.ok(introduction.includes(cli.engines.node), `${path}: document engines.node`);
-    } else {
-      assert.match(introduction, /no Node\s+minimum/, path);
-      assert.ok(introduction.includes("engines.node"), path);
-    }
+    const introduction = text.slice(0, text.indexOf("npm install"));
+    assert.ok(introduction.includes("Requires Node.js 24.22.1 or later in the Node 24 series."), path);
+    assert.doesNotMatch(text, /engines\.node|no Node\s+minimum/, path);
   }
   const install = readFileSync("docs/cli/configure.md", "utf8");
   assert.ok(install.indexOf('npm install --global --prefix') < install.indexOf("mise use"));

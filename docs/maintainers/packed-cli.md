@@ -21,8 +21,8 @@ spellkave-player-mcp --help
 ```
 
 Add the PATH line to `~/.bashrc` (Bash) or `~/.zshrc` (Zsh); repeat the same
-install command to update. The CLI declares no Node minimum (`engines.node`
-is absent); use the tested Node.js 24.22.1. See
+install command to update.
+Requires Node.js 24.22.1 or later in the Node 24 series. See
 [Install sk](../cli/configure.md#install-sk) for the mise alternative,
 project installs pinned in a lockfile, and
 [npm install-script warnings](../cli/configure.md#npm-install-script-warnings).

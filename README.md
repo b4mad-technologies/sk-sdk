@@ -17,9 +17,8 @@ offline authoring.
 
 ## Install sk
 
-The CLI package declares no Node minimum (`engines.node` is absent). Use
-Node.js 24.22.1, the tested checkout version. On Linux and macOS, install for
-your user without root access:
+Requires Node.js 24.22.1 or later in the Node 24 series.
+On Linux and macOS, install for your user without root access:
 
 ```sh
 npm install --global --prefix "$HOME/.local" @spellkave/cli@latest
