@@ -150,7 +150,7 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | all 2 tests in the file | [`attached-gateway.test.ts`](src/__tests__/attached-gateway.test.ts) | K2: option seam of createAttachedPlayerMcpGateway with injected attach, env and fetch |
 | all 12 tests in the file | [`authority-tools.live.test.ts`](src/__tests__/authority-tools.live.test.ts) | K2: live caller-authenticated journeys against a staged world; the offline behaviour suite has no world |
 | all 1 tests in the file | [`correlation-integration.test.ts`](src/__tests__/correlation-integration.test.ts) | K2: injected session and reducer evidence |
-| all 25 tests in the file | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K2: injected daemon frames, timeouts and socket loss |
+| all 26 tests in the file | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K2: injected daemon frames, timeouts and socket loss |
 | normalizeMapsBaseUrl strips trailing slashes and treats blank as unset | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K1: pure URL normalizer |
 | withMapDeepLink is a no-op for other tools, missing URL/slug, or errors | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K1: pure result decorator |
 | README, guide and @code tags match the .feature files and the source | [`docs.test.ts`](src/__tests__/docs.test.ts) | K4: README, guide and code-link drift gate |
