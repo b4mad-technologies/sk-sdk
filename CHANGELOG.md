@@ -21,6 +21,9 @@ are recorded by `check-compat` (see
 
 ### Fixes
 
+- Print CLI error diagnostics once in human output, including failed OIDC login
+  validation. JSON error records and exit codes are unchanged.
+
 - Name the failed OIDC response check in login and refresh errors, showing
   sanitized expected and actual issuer/audience values. Include an `offline_access`
   hint and granted scope names when a refresh token is missing. Existing

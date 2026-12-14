@@ -753,15 +753,18 @@ export function createRecordIo(
 				wroteToonRecord = true;
 				return;
 			}
-			if (wroteHumanRecord) io.out("");
 			const suppressSummary = failureReported && value.kind !== "error";
 			const summary = suppressSummary ? undefined : failureSummary(value);
 			if (summary) io.err(summary);
 			const lines = renderHumanRecord(value, {
-				failureReported: suppressSummary,
+				// Error summaries already went to stderr. Keep recovery guidance
+				// on stdout without repeating the diagnostic there.
+				failureReported: suppressSummary || value.kind === "error",
 				width: io.stdoutColumns ?? 100,
 				color: io.stdoutIsTTY === true && process.env[cliEnvironment.noColor.name] === undefined,
 			});
+			if (lines.length === 0) return;
+			if (wroteHumanRecord) io.out("");
 			for (const line of lines) io.out(line);
 			wroteHumanRecord = true;
 		},
