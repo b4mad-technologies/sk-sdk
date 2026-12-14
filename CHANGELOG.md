@@ -15,6 +15,10 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Docs: default CLI installs and updates to a user-owned npm prefix, report the
+  CLI Node requirement, and explain npm install-script warnings with isolated
+  CLI 0.6.0 installation checks.
+
 ### Fixes
 
 - Name the failed OIDC response check in login and refresh errors, showing

@@ -6,6 +6,13 @@
 # Prefer individual name or fragment entries for new exceptions.
 
 # Guide vocabulary outside the workspace API
+docs/cli/configure.md:allowScripts # External npm lifecycle-script policy field, not a Spellkave API name.
+docs/cli/configure.md:preinstall # npm lifecycle event shown in the isolated CLI dependency install.
+docs/cli/configure.md:protobufjs # Transitive Protocol Buffers package verified by npm ls for CLI 0.6.0.
+docs/cli/configure.md:esbuild # External transpiler package used by the CLI TypeScript loader.
+docs/cli/configure.md:tsx # External TypeScript loader used by the installed CLI launcher.
+docs/cli/configure.md:@google/genai # Transitive provider dependency verified by npm ls for CLI 0.6.0.
+docs/cli/configure.md:@earendil-works/pi-ai # Transitive dependency of the auto-installed Pi peer, verified by npm ls.
 docs/maintainers/pages-plugin.md:errors # CLI pages search per-site failures emitted by pages/plugin.ts.
 docs/maintainers/pages-plugin.md:integrity # CLI pages SHA-256/encoding error code, outside the roster rejection codes.
 docs/maintainers/pages-plugin.md:invalid_corpus # CLI pages transport/contract error code, outside the roster rejection codes.

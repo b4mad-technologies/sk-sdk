@@ -15,6 +15,22 @@ gateway for building against the Spellkave world API. Use the world-only
 `@spellkave/validate-wasm` and `@spellkave/authoring-wasm` packages for
 offline authoring.
 
+## Install sk
+
+Requires Node.js 24.22.1 or later in the Node 24 series.
+On Linux and macOS, install for your user without root access:
+
+```sh
+npm install --global --prefix "$HOME/.local" @spellkave/cli@latest
+export PATH="$HOME/.local/bin:$PATH"
+sk --help
+```
+
+Add the PATH line to `~/.bashrc` (Bash) or `~/.zshrc` (Zsh). Run the same install
+command to update. See [Install sk](docs/cli/configure.md#install-sk) for the
+mise alternative, project installs and [npm install-script warnings](docs/cli/configure.md#npm-install-script-warnings).
+Continue with [your first world](docs/guides/run-and-test/first-world.md).
+
 ## Build and test
 
 Use Node 24.22.1 or later within Node 24 and pnpm 11.13.1.

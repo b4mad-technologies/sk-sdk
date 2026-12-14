@@ -9,12 +9,17 @@ tags: [cli]
 
 # `sk` — the registry-driven Spellkave CLI
 
-The CLI is published on npm. Install it as a project dependency:
+The CLI is published on npm. Install for your user on Linux or macOS:
 
 ```sh
-npm install @spellkave/cli
-npm exec -- sk --help
+npm install --global --prefix "$HOME/.local" @spellkave/cli@latest
+export PATH="$HOME/.local/bin:$PATH"
+sk --help
 ```
+
+Add the PATH line to `~/.bashrc` (Bash) or `~/.zshrc` (Zsh); repeat the install
+command to update. See [Install sk](configure.md#install-sk) for Node guidance,
+the mise alternative, project installs and npm install-script warnings.
 
 For an unreleased revision, use the [packed program install guide](../maintainers/packed-cli.md).
 

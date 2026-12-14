@@ -11,6 +11,8 @@ tutorial_check: sk tutorial check first-world <author-profile>
 
 # From an empty world to DM and player agents
 
+Requires Node.js 24.22.1 or later in the Node 24 series.
+
 Use a local or hosted world; the same profiles and agent commands work with
 both. This walkthrough uses “workshop” for the content bundle and
 `workshop/hero` for the player's authored body. Replace `<author-profile>`
@@ -21,11 +23,21 @@ run's player profile.
 
 ## 1. Install sk
 
-Follow [Install sk](https://sdk.docs.spellkave.com/docs/cli/configure#install-sk)
-for a project dependency or a host installation kept current by a tool manager
-or `npx @spellkave/cli@latest`. With a project dependency, replace `sk` below
-with `npm exec -- sk`; for the npx option, use `npx @spellkave/cli@latest`
-in its place. Install pi and configure model authentication as described in [Start a player or DM in pi](https://sdk.docs.spellkave.com/docs/guides/run-and-test/pi-roles).
+Install for your user on Linux or macOS; no root access is needed:
+
+```sh
+npm install --global --prefix "$HOME/.local" @spellkave/cli@latest
+export PATH="$HOME/.local/bin:$PATH"
+sk --help
+```
+
+Add the PATH line to `~/.bashrc` (Bash) or `~/.zshrc` (Zsh) for future terminals.
+Use the same install command to update. [Install sk](https://sdk.docs.spellkave.com/docs/cli/configure#install-sk)
+also covers mise, project installs and npm's
+[install-script warnings](https://sdk.docs.spellkave.com/docs/cli/configure#npm-install-script-warnings).
+For a project dependency, replace `sk` below with `npm exec -- sk`.
+Install pi and configure model authentication as described in
+[Start a player or DM in pi](https://sdk.docs.spellkave.com/docs/guides/run-and-test/pi-roles).
 Replace `provider/model` below with your configured model.
 
 ## 2. Get a world and an operator/author profile
