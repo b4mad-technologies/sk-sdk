@@ -22,8 +22,6 @@ Entry point: `packages/spellkave-world-manifest/src/index.ts`
 - [`BehaviorConfig`](#export-behaviorconfig)
 - [`BundleHeader`](#export-bundleheader)
 - [`BundleManifestSource`](#export-bundlemanifestsource)
-- [`COMBAT_TERMINATION_PREDICATE`](#export-combat_termination_predicate)
-- [`COMBAT_WINNER_PREDICATE`](#export-combat_winner_predicate)
 - [`CapabilityDefinitionRow`](#export-capabilitydefinitionrow)
 - [`ClockTally`](#export-clocktally)
 - [`ClockThreshold`](#export-clockthreshold)
@@ -104,7 +102,6 @@ Entry point: `packages/spellkave-world-manifest/src/index.ts`
 - [`RouteDamageOptions`](#export-routedamageoptions)
 - [`RowIdentity`](#export-rowidentity)
 - [`SERVICE_ONLY_AUDIENCE_TAG`](#export-service_only_audience_tag)
-- [`STANDING_GROUPS`](#export-standing_groups)
 - [`SURROGATE_ID_FIELDS`](#export-surrogate_id_fields)
 - [`ScenarioCapture`](#export-scenariocapture)
 - [`SchemaManifest`](#export-schemamanifest)
@@ -132,6 +129,8 @@ Entry point: `packages/spellkave-world-manifest/src/index.ts`
 - [`checkOrWrite`](#export-checkorwrite)
 - [`clearValidateManifestTomlCache`](#export-clearvalidatemanifesttomlcache)
 - [`clusterRows`](#export-clusterrows)
+- [`combatTerminationPredicate`](#export-combatterminationpredicate)
+- [`combatWinnerPredicate`](#export-combatwinnerpredicate)
 - [`compileNpcQuestLegacySource`](#export-compilenpcquestlegacysource)
 - [`compileNpcQuestSource`](#export-compilenpcquestsource)
 - [`composeGrant`](#export-composegrant)
@@ -207,6 +206,7 @@ Entry point: `packages/spellkave-world-manifest/src/index.ts`
 - [`scopedInlineDeltaPreflight`](#export-scopedinlinedeltapreflight)
 - [`semanticEqual`](#export-semanticequal)
 - [`splitIncludedManifestMetadata`](#export-splitincludedmanifestmetadata)
+- [`standingGroupsPredicate`](#export-standinggroupspredicate)
 - [`stripHeader`](#export-stripheader)
 - [`stripManifestHeaders`](#export-stripmanifestheaders)
 - [`toSchemaManifest`](#export-toschemamanifest)
@@ -577,26 +577,6 @@ interface BundleManifestSource {
         metadata: Record<string, unknown>;
     }>;
 }
-```
-
-<a id="export-combat_termination_predicate"></a>
-
-### `COMBAT_TERMINATION_PREDICATE`
-
-[Source](../../../packages/spellkave-world-manifest/src/session-predicates.ts)
-
-```ts
-const COMBAT_TERMINATION_PREDICATE = "participant_tag_group_count(\"faction:\") >= 2 && participant_tag_group_count(\"faction:\", \"core/condition/incapacitated\") <= 1";
-```
-
-<a id="export-combat_winner_predicate"></a>
-
-### `COMBAT_WINNER_PREDICATE`
-
-[Source](../../../packages/spellkave-world-manifest/src/session-predicates.ts)
-
-```ts
-const COMBAT_WINNER_PREDICATE = "participant_tag_group_count(\"faction:\", \"core/condition/incapacitated\") == 1";
 ```
 
 <a id="export-capabilitydefinitionrow"></a>
@@ -1917,16 +1897,6 @@ configuration carries it. A test reads the Rust constant.
 const SERVICE_ONLY_AUDIENCE_TAG = "core.service_only_audience";
 ```
 
-<a id="export-standing_groups"></a>
-
-### `STANDING_GROUPS`
-
-[Source](../../../packages/spellkave-world-manifest/src/session-predicates.ts)
-
-```ts
-const STANDING_GROUPS = "participant_tag_group_count(\"faction:\", \"core/condition/incapacitated\")";
-```
-
 <a id="export-surrogate_id_fields"></a>
 
 ### `SURROGATE_ID_FIELDS`
@@ -2424,6 +2394,36 @@ function clearValidateManifestTomlCache(): void;
 
 ```ts
 function clusterRows(behaviors: ActorBehavior[], cfg: BehaviorConfig): Record<string, unknown>;
+```
+
+<a id="export-combatterminationpredicate"></a>
+
+### `combatTerminationPredicate`
+
+[Source](../../../packages/spellkave-world-manifest/src/session-predicates.ts)
+
+End combat when at least two factions are present and at most one remains standing.
+
+- `@param` incapacitatedConditionId A condition ID from the world's bundles; see `standingGroupsPredicate` for ID syntax.
+- `@throws` If the ID is empty or is not namespaced.
+
+```ts
+function combatTerminationPredicate(incapacitatedConditionId: string): string;
+```
+
+<a id="export-combatwinnerpredicate"></a>
+
+### `combatWinnerPredicate`
+
+[Source](../../../packages/spellkave-world-manifest/src/session-predicates.ts)
+
+Detect a combat winner when exactly one faction remains standing.
+
+- `@param` incapacitatedConditionId A condition ID from the world's bundles; see `standingGroupsPredicate` for ID syntax.
+- `@throws` If the ID is empty or is not namespaced.
+
+```ts
+function combatWinnerPredicate(incapacitatedConditionId: string): string;
 ```
 
 <a id="export-compilenpcquestlegacysource"></a>
@@ -3490,6 +3490,22 @@ function semanticEqual(oldDir: string, newDir: string, opts?: {
 
 ```ts
 function splitIncludedManifestMetadata(fragmentToml: string): import("./included-manifest-metadata-core").IncludedManifestMetadata;
+```
+
+<a id="export-standinggroupspredicate"></a>
+
+### `standingGroupsPredicate`
+
+[Source](../../../packages/spellkave-world-manifest/src/session-predicates.ts)
+
+Count faction groups with participants lacking the supplied incapacitating condition.
+The condition must exist in the world's content bundles; this checks ID syntax only.
+
+- `@param` incapacitatedConditionId A namespaced condition ID, such as `rules/condition/incapacitated` or `rules/defeated`, with slash-separated letters, digits, underscores, dots or hyphens.
+- `@throws` If the ID is empty or is not namespaced.
+
+```ts
+function standingGroupsPredicate(incapacitatedConditionId: string): string;
 ```
 
 <a id="export-stripheader"></a>

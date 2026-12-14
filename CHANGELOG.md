@@ -13,6 +13,16 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- **Breaking:** `@spellkave/world-manifest` replaces `STANDING_GROUPS`,
+  `COMBAT_TERMINATION_PREDICATE` and `COMBAT_WINNER_PREDICATE` with
+  `standingGroupsPredicate(id)`, `combatTerminationPredicate(id)` and
+  `combatWinnerPredicate(id)`. Pass the incapacitating condition ID defined by
+  your world's content bundle. Each function rejects empty or malformed
+  namespaced IDs; it does not check whether the condition exists. `PRESENT_GROUPS`
+  remains available.
+
 ## 0.4.1 — 2026-12-13
 
 - Add `@spellkave/docs-theme/index-page` for static public and protected
