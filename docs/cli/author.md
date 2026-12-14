@@ -9,6 +9,9 @@ tags: [cli]
 
 # Author content with the CLI
 
+Concurrent scratch workspace writers are serialized across CLI, MCP and Pi. A writer
+that cannot acquire the workspace lock within five seconds is refused; nothing is written.
+
 Use a local manifest target and scratch workspace for file edits. Connected
 inspection, admission questions, applyset operations and live flushes use the
 authenticated AUTHOR connection described in [Configuration](configure.md).

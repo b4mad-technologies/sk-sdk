@@ -13,6 +13,13 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Serialize concurrent scratch workspace author writes across CLI, MCP and Pi so
+  acknowledged rows are retained. A writer that cannot acquire the workspace lock
+  within five seconds is refused with `ok: false`, `code: "workspace_locked"`,
+  CLI exit 1 and an MCP/Pi tool error; it writes nothing.
+
 ## 0.5.0 — 2026-12-14
 
 - **Breaking:** `@spellkave/world-manifest` replaces `STANDING_GROUPS`,

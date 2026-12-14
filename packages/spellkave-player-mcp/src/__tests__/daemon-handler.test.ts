@@ -129,6 +129,14 @@ describe("PLAYER session daemon MCP handler", () => {
 		expect(result.structuredContent).toMatchObject({ error: { category: "domain", code: "tool_error", message: expect.stringContaining("broken pin") } });
 	});
 
+	it("marks a scratch workspace lock refusal as an MCP tool error", async () => {
+		const message = "Scratch workspace write refused: another writer holds the lock '/tmp/scratch/manifest.toml.lock'. Timed out waiting for exclusive access; nothing was written.";
+		const details = { ok: false, code: "workspace_locked", message };
+		const handler = createSessionToolHandler({ invoke: async () => ({ id: 1, ok: true,
+			result: { content: [{ type: "text", text: message }], details } }) });
+		await expect(handler("spellkave_write_rows", { bundle: "raceproof", kind: "coordinate_kind_definitions", rows: [] }))
+			.resolves.toMatchObject({ isError: true, structuredContent: details, content: [{ type: "text", text: message }] });
+	});
 	it("maps daemon domain failures to compliant MCP tool errors", async () => {
 		const handler = createSessionToolHandler({
 			invoke: async () => ({
