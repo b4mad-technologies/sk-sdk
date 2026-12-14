@@ -15,14 +15,18 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+### Fixes
+
+- Print CLI error diagnostics once in human output, including failed OIDC login
+  validation. JSON error records and exit codes are unchanged.
+
+## 0.6.1 — 2026-12-14
+
 - Docs: default CLI installs and updates to a user-owned npm prefix, report the
   CLI Node requirement, and explain npm install-script warnings with isolated
   CLI 0.6.0 installation checks.
 
 ### Fixes
-
-- Print CLI error diagnostics once in human output, including failed OIDC login
-  validation. JSON error records and exit codes are unchanged.
 
 - Name the failed OIDC response check in login and refresh errors, showing
   sanitized expected and actual issuer/audience values. Include an `offline_access`
