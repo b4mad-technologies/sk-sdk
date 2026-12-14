@@ -15,6 +15,14 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+### Fixes
+
+- Name the failed OIDC response check in login and refresh errors, including an
+  `offline_access` hint and granted scope names when a refresh token is missing.
+  Existing credentials and CLI exit codes are preserved; token values stay private.
+
+## 0.6.0 — 2026-12-14
+
 - **Breaking:** Pin the three server packages to 4.0.0 (world contract epoch 4).
   Deploy to a fresh world and reapply manifests. Ten event-detail tables become
   caller-scoped views with unchanged subscription names and payload columns:
@@ -38,12 +46,6 @@ are recorded by `check-compat` (see
 - Clarify the parameterized-scenes recipe’s optional exercise and cleanup
   prerequisites, including a player seat, authored actions and a surviving
   cleanup anchor.
-
-### Fixes
-
-- Name the failed OIDC response check in login and refresh errors, including an
-  `offline_access` hint and granted scope names when a refresh token is missing.
-  Existing credentials and CLI exit codes are preserved; token values stay private.
 
 ## 0.5.0 — 2026-12-14
 
