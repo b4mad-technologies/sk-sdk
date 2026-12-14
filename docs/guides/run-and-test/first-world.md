@@ -69,7 +69,24 @@ for the modules. Continue after publish succeeds and status reports
 If publish immediately after start fails with a connection error, wait until
 `sk world status <world-name>` reports ready, then retry
 `sk world publish <world-name>`.
-Use the AUTHOR profile reported by publish as `<author-profile>` below.
+Find **Profile → Name** in the publish output and copy its **Value** as
+`<author-profile>` below. For example, publishing a placeholder world named
+`example` can report this table (paths omitted):
+
+```text
+Profile
+
+Field           | Value
+Name            | world-example
+Path            | …
+Credential File | …
+Publisher Ready | true
+```
+
+In this example, copy `world-example`, not the world name, a file path or
+`true`. Always use the name your plugin actually reports; other plugins may
+choose different profile names. You do not need to scan `sk config get-contexts`
+to find it.
 
 Hosted profile (replace the URL, database and credential path):
 
@@ -131,7 +148,9 @@ Give the DM this entire request:
 >
 > Apply everything to the live world. Read back the body's start location, claim
 > tag and walk capability, the exits, their niche attachments and the movement
-> default's affordance/outcome chain. Fix missing pieces before reporting success.
+> default's affordance/outcome chain. Distinguish live readbacks from authored
+> evidence where live fields are missing; report unavailable live checks explicitly.
+> Fix missing pieces before reporting success.
 > Tell me the body key and which exit the player should walk.
 
 `spellkave_write_rows` supports the ordinary `actor_capabilities` grant without
@@ -202,9 +221,81 @@ Expect an entry in `items` with `ref.kind` equal to “movement_defaults” and
 An empty result does not confirm the policy was applied; ask the DM to repair it.
 Together with the tag count above, this checks the authored offer and walking
 policy before player creation. It does not prove current seat claimability or
-that traversal will succeed: no single existing explore/get/describe/can-i
-command checks that whole chain. The DM must verify its readbacks above; the
-player's accepted walk in step 6 is the end-to-end check.
+that traversal will succeed.
+
+### Read back the walking chain
+
+In the DM's authoring session, call `spellkave_query` with these **arguments**
+(one call per JSON object). Flat queries use `kind` and optionally `id`;
+`operation` belongs inside `explore`, never at the top level:
+
+```json
+{"explore":{"operation":"search","kind":"affordance_templates","bundle":"workshop","fields":["niche_id","capability_id","outcome_template_id","predicate_source"],"source":"live"}}
+```
+
+Find `workshop/step` in `items`. Its `fields` should name the traversable niche,
+`workshop/walk`, the outcome template and a predicate requiring that capability.
+For a detail follow-up, use the returned `next` request with its `ref` and
+`source_id`; the CLI prints the equivalent command under `next`.
+
+Read the outcome with a **flat** query, replacing the id with the one just
+returned:
+
+```json
+{"kind":"outcome_templates","id":"<outcome-template-id>","source":"live","refs":"none"}
+```
+
+Require `found: true`, `source: "live"` and `row.movement_descriptor: "move"`.
+Flat mode includes scratch rows even with `source: "live"`; if the answer says
+`source: "workspace"`, it is authored evidence, not a live readback.
+Explore outcome detail omits movement fields, so use this flat form.
+
+Current focused live readers cannot report the niche attachment on each edge,
+`place_edges.inherit_movement_default`, or the outcome's authored
+`outcome_bool = true` shorthand.
+`spellkave_explain` explains vocabulary and API schemas, not these stored values.
+Do not treat an omitted field or an empty attachment query as proof of absence.
+Use the DM's authored manifest rows or write-call payloads for these checks:
+
+| Check | Authored evidence to read |
+| --- | --- |
+| Niche on both exits | `spatial_niche_attachments` naming the affordance's `niche_id`, with an attachment for each edge or `place_edge_id = 0` (all edges), as in first-place. A node-only attachment is insufficient. |
+| Both exits inherit | Each `place_edges` row has `inherit_movement_default = true`, or omits it to use the default. Neither may set it to false. |
+| Successful movement outcome | The referenced `outcome_templates` row has `movement_descriptor = "move"` and `outcome_bool = true`. |
+
+While still in the same DM session, these flat queries read the scratch rows
+for the last two checks; inspect each returned `row`:
+
+```json
+{"kind":"place_edges","id":"workshop/start->workshop/path","source":"workspace","refs":"none"}
+{"kind":"place_edges","id":"workshop/path->workshop/start","source":"workspace","refs":"none"}
+{"kind":"outcome_templates","id":"<outcome-template-id>","source":"workspace","refs":"none"}
+```
+
+Use the actual edge keys returned by authoring if they differ. Scratch evidence
+survives apply within that session, but is not proof of the published state.
+For a **publisher** live readback of edge inheritance, export the bundle before
+play (use a new output filename on repeat runs):
+
+```sh
+sk --profile <author-profile> --live export workshop --out walking-readback.toml
+```
+
+Check the export status and diagnostics, then find both `[[place_edges]]` rows
+and require `inherit_movement_default = true` on each. Ordinary hosted author
+grants cannot export. Export is not a substitute for the other authored checks:
+it does not reconstruct `spatial_niche_attachments`, and `outcome_bool = true` is not
+round-tripped. Keep the original attachment payloads and outcome row as evidence;
+report these unavailable live readbacks explicitly. The player's accepted walk
+in step 6 remains the end-to-end check.
+
+The [query argument schema](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-tool-contracts/schemas/spellkave_query.json)
+and [live row mappings](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-host/src/authoring/live-author-target.ts)
+define these readback limits. The
+[first-place contract test](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-author-tools/src/__tests__/first-place.test.ts)
+checks the authored niche/default/outcome chain, and the
+[edge rewrite test](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-author-tools/src/__tests__/place-actor-text.test.ts)
+checks the inheritance flag.
 
 ## 5. Create the player
 
