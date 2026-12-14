@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { inspectManifest, memoryWorkspace, ROW_KIND_NATURAL_KEY, ROW_KIND_STORAGE_KEY, validateManifestToml } from "@spellkave/world-manifest";
-import { queryAuthoringDocs } from "../docs-corpus";
+import { selectDocsPages } from "../docs-answer";
+import { listAuthoringDocs, queryAuthoringDocs } from "../docs-corpus";
 import { expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
 import { answerDocs, resolveDocsResult } from "../authoring";
@@ -143,7 +144,7 @@ it("ranks the empty-world recipe first for first place", () => {
 it("serves first-place in the author index with its recipe and sections", () => {
 	const index = resolveDocsResult({});
 	if (index.shape !== "index") throw new Error("expected author index");
-	expect(index.ids).toContain("first-place");
+	expect([...index.ids, ...selectDocsPages(listAuthoringDocs(), index.groups ?? []).map((doc) => doc.id)]).toContain("first-place");
 	const result = answerDocs({ doc: "first-place", full: true });
 	expect(result.details).toMatchObject({ shape: "doc", doc: { rel: "first-place" }, metadata: { document_id: "first-place" } });
 	expect(result.text).toContain("# Your first place with AUTHOR tools");

@@ -4,6 +4,7 @@
 // The load-bearing property: the Author's reference doc set comes from the
 // packaged @spellkave/world-manifest corpus, not from filesystem globbing.
 
+import { selectDocsPages } from "../docs-answer";
 import { getToolContract, TOOL_GROUPS, toolContractsForRole } from "@spellkave/tool-contracts";
 import { describe, expect, it } from "vitest";
 import {
@@ -350,8 +351,10 @@ describe("spellkave_docs — one dual-shape tool exposed from the one companion 
 		const result = await tool.execute("id", {});
 		expect(result.details.shape).toBe("index");
 		if (result.details.shape === "index") {
-			expect([...result.details.ids].sort()).toEqual(listAuthoringDocs().filter((doc) => ["tested", "origin"].includes(doc.quality ?? "")).map((doc) => doc.id).sort());
-			// The text carries one line per page; the details carry only the ids.
+			const named = new Set([...result.details.ids, ...selectDocsPages(listAuthoringDocs(), result.details.groups ?? []).map((doc) => doc.id)]);
+			for (const doc of listAuthoringDocs().filter((doc) => ["tested", "origin"].includes(doc.quality ?? "")))
+				expect(named.has(doc.id), doc.id).toBe(true);
+			// The text carries page or group lines; details carry their selectors.
 			const text = result.content[0]?.type === "text" ? result.content[0].text : "";
 			for (const id of result.details.ids) expect(text).toContain(id);
 		}
@@ -728,17 +731,17 @@ describe("PG-4 additive discovery and refusal provenance", () => {
 			expect(result.details.metadata?.links).toBeUndefined();
 			expect(JSON.stringify(result.details.metadata).length).toBeLessThan(2000);
 		}
-		// Index, hits and an unknown id carry ids only: no per-page metadata or text.
+		// Index, hits and an unknown id carry selectors only: no per-page metadata or text.
 		for (const result of [results[0]!, results[1]!, results[3]!]) {
-			const details = result.details as { ids?: string[] };
-			expect(details.ids?.length ?? 0).toBeGreaterThan(0);
-			expect(Object.keys(result.details).sort()).toEqual(
-				result === results[3]
-					? ["doc", "error", "ids", "index_form", "metadata", "ok", "shape", "total"]
-					: result === results[0]
-						? ["ids", "index_form", "metadata", "shape", "total"]
-						: ["ids", "metadata", "shape"],
-			);
+			const details = result.details as { ids?: string[]; groups?: string[] };
+			expect((details.ids?.length ?? 0) + (details.groups?.length ?? 0)).toBeGreaterThan(0);
+			const expectedKeys = result === results[3]
+				? ["doc", "error", "ids", "index_form", "metadata", "ok", "shape", "total"]
+				: result === results[0]
+					? ["ids", "index_form", "metadata", "shape", "total"]
+					: ["ids", "metadata", "shape"];
+			if (details.groups) expectedKeys.push("groups");
+			expect(Object.keys(result.details).sort()).toEqual(expectedKeys.sort());
 		}
 		expect(results[3]!.details).toMatchObject({
 			ok: false,
