@@ -13,7 +13,7 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.6.0 — 2026-12-14
 
 - **Breaking:** Pin the three server packages to 4.0.0 (world contract epoch 4).
   Deploy to a fresh world and reapply manifests. Ten event-detail tables become
