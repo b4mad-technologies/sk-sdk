@@ -1,12 +1,12 @@
 // Generates `packages/spellkave-world-manifest/docs/tool-reference.md` from the
 // ACTUAL AUTHOR tool registry (#1968 "docs as testable promises",
 // layer 3a) — `authorFacingToolDefinitions` in
-// `@spellkave/author-tools`. Same pattern as
-// `generate-authoring-reference-docs.ts` (manifest-format.md/dsl-grammar.md
-// from the Rust schema): a schema-derived doc can never lie about a tool's
-// name/label/description/parameter shape, because it IS the tool's own
-// TypeBox schema, walked structurally — never hand-copied prose that can
-// drift the moment a verb's params change under it.
+// `@spellkave/author-tools`. The DSL grammar and manifest format are
+// published in the server reference docs, reachable from the documentation
+// index; packaged copies ship in `@spellkave/validate-wasm/docs/`.
+// This tool reference comes from the tool's own TypeBox schema, walked
+// structurally, so names, labels, descriptions and parameter shapes do not
+// drift as they would with hand-copied prose.
 //
 // `authoring-verbs.ts` (the tool bodies) is owned by a parallel #1968 track —
 // this script only ever IMPORTS from it (read-only), never edits it.

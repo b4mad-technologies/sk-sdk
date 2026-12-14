@@ -84,8 +84,23 @@ surviving references are refused without changing the files. See
 
 ## Compare and apply an applyset
 
-The root names an applyset. Apply compares its rows and includes with the
-world's applyset memory and current readable observations:
+To compare a candidate manifest with a saved live-world export, use the
+candidate as the left file and the export as the right file:
+
+```sh
+sk diff ./candidate.toml ./live-export.toml
+```
+
+This offline comparison matches rows by identity and ignores row order. Rows
+only on the left are candidate additions; rows only on the right exist only in
+the export. `--only changed` focuses on differing fields of shared rows, and
+`--map-key old/prefix=new/prefix` aligns renamed keys on both sides. A saved
+export may be stale; preview against the connected world before applying.
+
+For apply, put `applyset = "my-content"` at the top level of the root manifest,
+before any table headers. Only the root declares `applyset`; included fragments
+must omit it or the include loader rejects them. Apply compares the root's rows
+and includes with the world's applyset memory and current readable observations:
 
 ```sh
 sk apply -k ./content --dry-run
