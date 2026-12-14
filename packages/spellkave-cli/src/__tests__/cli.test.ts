@@ -550,6 +550,7 @@ describe("sk output formats", () => {
 
 		expect(code).toBe(EXIT_USAGE);
 		expect(connected).toBe(false);
-		expect(io.out.join("\n")).toContain("text, json, jsonl, or toon");
+		expect(io.err.join("\n")).toContain("text, json, jsonl, or toon");
+		expect(io.out).toEqual([]);
 	});
 });

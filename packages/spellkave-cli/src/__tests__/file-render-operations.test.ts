@@ -88,7 +88,7 @@ it("keeps renderer failures at exit 1 without a preceding success or leaked list
 	});
 	await starting; expect(io.out).toEqual([]); expect(process.listenerCount("SIGINT")).toBe(listeners);
 	fail(new Error("image backend failed")); expect(await running).toBe(1);
-	expect(io.out.join("\n")).toContain("image backend failed"); expect(io.out.join("\n")).not.toContain("2 places");
+	expect(io.err).toEqual(["Error: image backend failed"]); expect(io.out).toEqual([]);
 	expect(process.listenerCount("SIGINT")).toBe(listeners);
 });
 

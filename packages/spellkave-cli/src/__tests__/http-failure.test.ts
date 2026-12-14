@@ -27,8 +27,8 @@ it.each(["text", "json", "jsonl"])("projects shared HTTP connection failures in 
 	})).toBe(1);
 	const message = "HTTP POST http://localhost:3000 failed (ECONNREFUSED).";
 	if (format === "text") {
-		expect(capture.out.join("\n")).toContain(`Error: ${message}`);
-		expect(capture.err).toContain(`Error: ${message}`);
+		expect(capture.out.join("\n")).not.toContain(message);
+		expect(capture.err).toEqual([`Error: ${message}`]);
 		expect(capture.out.filter(line => line === "The server may be unreachable or still starting; retry. For a local world, check `sk world status <name>`.")).toHaveLength(1);
 	} else {
 		expect(capture.out.map(line => JSON.parse(line))).toEqual([{
