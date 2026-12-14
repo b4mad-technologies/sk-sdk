@@ -16,7 +16,7 @@ afterEach(() => vi.unstubAllEnvs());
 // Only these generated hints may differ. Everything else must match byte for byte.
 function toolSyntax(text: string): string {
 	return text.split("\n").map(line => {
-		if (!/^(?:Docs in |List group members with |\d+ docs\.|\d+ hits for |Reference \(|Sections \(|--full gives |Run sk docs |For world API names,|World API name:|No hits for |\d+ tools by group\.|Page metadata:|_Part )/.test(line)) return line;
+		if (!/^(?:Docs in |List group members with |\d+ docs[.,]|\d+ hits for |Reference \(|Sections \(|--full gives |Run sk docs |For world API names,|World API name:|No hits for |\d+ tools by group\.|Page metadata:|_Part )/.test(line)) return line;
 		return line
 			.replaceAll('sk docs <id>', 'doc "<id>"')
 			.replaceAll('--query <text>', 'query')
@@ -45,7 +45,7 @@ it("serves identical docs content and structure through CLI, MCP and Pi with hos
 	const cases = [
 		{ params: { query: "door" }, args: ["--query", "door"], hints: ["patterns/operable-door |", " | unverified"] },
 		{ params: { doc_paths: ["patterns/operable-door"] }, args: ["--doc-paths", "patterns/operable-door"], hints: ["patterns/operable-door |", " | unverified"] },
-		{ params: {}, args: [], hints: ['Open one with doc "<id>"; search with query.', 'patterns/ |', 'List group members with doc_paths'] },
+		{ params: {}, args: [], hints: ['too many to list. List a group with doc_paths', 'patterns/ |', 'List group members with doc_paths'] },
 		{ params: { doc: "client/manifests", meta: true }, args: ["client/manifests", "--meta"], hints: ["Quality:", "Updated:", "Provenance:"] },
 		{ params: { doc: "client/changelog", meta: true }, args: ["client/changelog", "--meta"], hints: ["Quality:", "Updated:", "Provenance:", "Unverified:"] },
 		{ params: { query: "dm oversight" }, args: ["--query", "dm oversight"], hints: ['Open one with doc "<id>".'] },
@@ -60,7 +60,7 @@ it("serves identical docs content and structure through CLI, MCP and Pi with hos
 		{ params: { doc: "dm-oversight", full: true }, args: ["dm-oversight", "--full"], hints: [] },
 		{ params: { doc: "no-such-doc" }, args: ["no-such-doc"], hints: ['Call without doc or query to list docs, or pass query to search.', 'spellkave_explain kind:"table"'] },
 		{ params: { doc: "tool-reference" }, args: ["tool-reference"], hints: ['section "spellkave_define_session"; full:true'] },
-		{ params: { query: "r_manipulate" }, args: ["--query", "r_manipulate"], hints: ['spellkave_explain kind:"reducer" id:"r_manipulate"'] },
+		{ params: { query: "r_manipulate" }, args: ["--query", "r_manipulate"], hints: ['client/reference/reducers/r-manipulate |'] },
 		{ params: { query: "zzzz-no-hits-zzzz" }, args: ["--query", "zzzz-no-hits-zzzz"], hints: ['Call without query for the index.'] },
 	];
 	try {
