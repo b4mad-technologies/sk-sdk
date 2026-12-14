@@ -15,6 +15,14 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- **Breaking:** `@spellkave/world-manifest` replaces `STANDING_GROUPS`,
+  `COMBAT_TERMINATION_PREDICATE` and `COMBAT_WINNER_PREDICATE` with
+  `standingGroupsPredicate(id)`, `combatTerminationPredicate(id)` and
+  `combatWinnerPredicate(id)`. Pass the incapacitating condition ID defined by
+  your world's content bundle. Each function rejects empty or malformed
+  namespaced IDs; it does not check whether the condition exists. `PRESENT_GROUPS`
+  remains available.
+
 - **Breaking:** `spellkave_define_condition` requires `stacking_rule` or inline
   `stacking`, and `remove_time_policy` or inline `remove_policy`. Calls omitting
   either pair are refused across CLI, MCP and Pi. Supply ids from your own bundle
