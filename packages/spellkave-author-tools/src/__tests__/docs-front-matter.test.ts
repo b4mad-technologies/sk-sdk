@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDocsPage, readServerPages } from "../docs-front-matter";
+import { parseDocsPage, readServerPages, serverPageId } from "../docs-front-matter";
 
 const page = (lines: string[], body = "# Title\n\nText.\n") => `---\n${lines.join("\n")}\n---\n\n${body}`;
 const SERVER = [
@@ -171,6 +171,23 @@ describe("server topic pages", () => {
 		expect(pages.find((entry) => entry.id === "client/reference/new")?.meta).toMatchObject({
 			kind: "reference", audience: ["developer", "author"],
 		});
+	});
+
+	it("canonicalizes README and generated reference ids while preserving topic ids", () => {
+		expect(serverPageId("README.md")).toBe("client/index");
+		expect(serverPageId("reference/README.md")).toBe("client/reference/index");
+		expect(serverPageId("reference/reducers/actor_spatial_location_set.md")).toBe("client/reference/reducers/actor-spatial-location-set");
+		expect(serverPageId("topics/first-place.md")).toBe("topics/first-place");
+	});
+
+	it.each([
+		["README.md", "index.md"],
+		["reference/entity_type.md", "reference/entity-type.md"],
+	])("rejects colliding derived ids for %s and %s", (first, second) => {
+		const fields = SERVER.filter((line) => !line.startsWith("example:"));
+		expect(() => readServerPages([
+			{ path: first, text: page(fields) }, { path: second, text: page(fields) },
+		], "3.3.4")).toThrow(/derived id .* collides with docs\/client\//);
 	});
 
 	it("names the page and the bindings version when a server page is broken", () => {

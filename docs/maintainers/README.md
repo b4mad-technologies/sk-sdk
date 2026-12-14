@@ -109,6 +109,16 @@ For `first-world`:
 
 ## Corpus verification
 
+The server-page reader derives non-topic `spellkave_docs` / `sk docs` IDs from
+package paths: `README.md` becomes `index` (the site rewrite convention), other
+`.md` suffixes are removed, letters become lowercase and underscores become
+hyphens. For example, `reference/reducers/actor_spatial_location_set.md` is
+`client/reference/reducers/actor-spatial-location-set`. Existing `topics/` IDs
+stay unchanged. A collision between derived IDs fails corpus generation.
+Source paths, links, titles and upstream page bytes stay intact, so searches
+for exact reducer or table names with underscores still find their pages.
+
+
 Pages in `packages/spellkave-world-manifest/docs` and `packages/spellkave-author-tools/docs` are verified when they are generated tool documentation or their examples run in a test; `packages/spellkave-author-tools/src/docs-verification.ts` records the prose evidence, and corpus tests validate every packaged TOML example. Server topic pages from the pinned `@spellkave/bindings` package count as verified, because the server tests them. Preserve existing `planned` and `historical` statuses; otherwise pages without executable evidence receive `publication.content_status: "unverified"` and are excluded from agent search and indexes while remaining directly accessible and visible in the viewer with a warning. The unverified-page baseline in the author-tools tests may only shrink as pages gain executable evidence; do not delete pages without an owner decision.
 - [Docs theme](../../packages/spellkave-docs-theme/README.md) shares VitePress chrome and build artifacts.
 

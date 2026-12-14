@@ -15,6 +15,15 @@ are recorded by `check-compat` (see
 
 ## 0.4.1 — 2026-12-13
 
+- Pin the three server packages to 3.3.4. Newly declared client reference pages
+  appear in `spellkave_docs` / `sk docs` with canonical IDs: README becomes
+  `index`, letters become lowercase and underscores become hyphens. Existing
+  topic IDs and source paths stay unchanged. These new IDs are agent-visible
+  and require owner review before landing. The validator now reports fatal
+  MF-VAL-281 for combat-grid blueprints exceeding 1,024 cells; the diagnostic
+  code set and binding API are unchanged. Remove the temporary SDK rewrite
+  of language-reference pages now that the package documents an empty world itself.
+
 - Add `@spellkave/docs-theme/index-page` for static public and protected
   documentation indexes with audience filtering and a public output privacy check.
 

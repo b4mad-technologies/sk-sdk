@@ -10,7 +10,7 @@ tags: [validation]
 # Author validation reference audit
 
 Audited against the pinned `@spellkave/validate-wasm` and `@spellkave/bindings`
-3.3.3 packages. The validator exposes a schema and validation entry points, but
+3.3.4 packages. The validator exposes a schema and validation entry points, but
 no complete machine-readable reference-kind catalog. The inventory below covers
 manifest-reference rules, including checks older than 3.1.0. Shape, duplicate,
 locality, ownership-takeover and document-only checks do not require borrowed
@@ -59,8 +59,23 @@ validator JavaScript entry points are unchanged. Direct validation of all 14
 repository TOML fixtures and examples produces identical results with both
 versions. No borrowed kinds or diagnostic exceptions were added.
 
-The 3.3.3 validator Wasm SHA-256 is
-`298ad360af59a19b3ce60c6005eb8e3c651fb640c7741e5ea59000ba73ca4853`.
+The 3.3.3 → 3.3.4 re-audit compared the published bindings and validator
+packages with the [public release source comparison](https://github.com/b4mad-technologies/sk-crates/compare/v3.3.3...v3.3.4).
+The validator adds one shape check: combat-grid blueprint width times height
+must not exceed 1,024 cells. It reports fatal MF-VAL-281 and widens both u32
+extents to u64 before multiplication. This is a local shape constraint, with
+no new reference targets or borrowed kinds. Direct probes against both versions
+confirm unchanged diagnostics at 32 × 32, and the added MF-VAL-281 at 33 × 32
+and at maximum u32 extents. All 13 repository TOML fixtures and examples
+(excluding the Rust package manifest) produce identical validation results.
+All 217 embedded MF-VAL codes, the bindings diagnostic catalog, bindings code
+and validator JavaScript entry points are unchanged. DSL reference examples
+now use authored IDs, and schema descriptions clarify that vocabulary is not
+preloaded. The rebuilt Node and browser binaries are byte-identical to each
+other. No borrowed kinds or diagnostic exceptions were added.
+
+The 3.3.4 validator Wasm SHA-256 is
+`36bce63dc849c9819e7f59bfcfb37630b19b3611073e230e948e5c777dfb2e11`.
 
 vocabulary: shared catalog references (local and live when served).
 closure: named definitions and their transitive references, local and live

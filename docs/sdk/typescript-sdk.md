@@ -73,7 +73,7 @@ host applications.
 `@spellkave/world-client/snapshot` provides the host-neutral snapshot core: `SnapshotDb`,
 `SnapshotFixtureTables`, `snapshotDbFromFixture`, `readRecentEvents`, and
 `WorldEventRow`. It has no live connection or reducer surface. Snapshot rows use
-the generated 3.3.3 binding representation, including bigint IDs and ticks,
+the generated 3.3.4 binding representation, including bigint IDs and ticks,
 tagged enums and tagged DSL values. Use `snapshotDbFromRows` from
 `@spellkave/world-client/testing` to check fixture rows against those types.
 
