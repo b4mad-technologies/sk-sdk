@@ -15,6 +15,12 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- **Breaking:** `spellkave_define_condition` requires `stacking_rule` or inline
+  `stacking`, and `remove_time_policy` or inline `remove_policy`. Calls omitting
+  either pair are refused across CLI, MCP and Pi. Supply ids from your own bundle
+  or define the rows inline; the unresolved legacy defaults have been removed.
+  Successful result fields are unchanged.
+
 - Pin the three server packages to 3.3.5. Newly declared client reference pages
   appear in `spellkave_docs` / `sk docs` with canonical IDs: README becomes
   `index`, letters become lowercase and underscores become hyphens. Existing

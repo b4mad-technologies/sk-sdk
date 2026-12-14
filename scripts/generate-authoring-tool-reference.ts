@@ -273,11 +273,9 @@ function renderDoc(examples: ReadonlyMap<string, readonly ToolExampleRender[]>):
 		.map((def) => toolSection(
 			def.name === DEFINE_CONDITION_TOOL ? {
 				...def,
-				description: def.description + "\n\n**Known limit:** omitting `stacking_rule` writes `core/stacking/single`; " +
-					"omitting `remove_time_policy` writes `core/remove_policy/independent_lifetime`, unless the matching " +
-					"`stacking` or `remove_policy` object supplies an id. These legacy ids are not preloaded definitions. " +
-					"In a world without those rows, pass explicit ids for rows " +
-					"defined in your bundle, or define rows with exactly the default ids. Use `spellkave_write_rows` for " +
+				description: def.description + "\n\nSupply an explicit `stacking_rule` id or inline `stacking` definition, " +
+					"and an explicit `remove_time_policy` id or inline `remove_policy` definition. Omitting either pair is refused; " +
+					"there are no defaults. Use ids for rows defined in your own bundle. Use `spellkave_write_rows` for " +
 					"`stacking_discipline_definitions` and `condition_remove_policy_definitions`, or supply them here in " +
 					"`stacking` and `remove_policy`. See [the complete condition example](patterns/cross-party-capability-gate.md#toml-example).",
 			} : def,

@@ -1518,7 +1518,7 @@ Flags:
 ### `sk spellkave_define_condition`
 
 ```text
-Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before anything names it, such as spellkave_define_behavior's ApplyStatus effect or an entity type's `initial_conditions`, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write condition '<bundle>/<id>', tags and inline vocabulary to the scratch workspace. Write before ApplyStatus or initial_conditions uses it; define modifier targets with spellkave_define_modifier_target. Repeating bundle/id replaces the condition/tags; vocabulary is replaced by its own ids, and omitted rows remain. Returns condition_definition_id, rows_added and nonzero rows_replaced. Diagnostics cover the whole scratch workspace; fatal ones block saving. Apply with spellkave_apply_manifest_delta.
 
 Flags:
   --bundle <string>
@@ -1545,14 +1545,14 @@ Flags:
       Event hooks of the condition; spellkave_docs doc=patterns/condition-hook-on-event shows one.
       Structured — pass JSON, or supply the whole payload with --json.
   --remove-time-policy <string>
-      Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime', a legacy id that no bundle preloads; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused.
+      Remove policy id from your own bundle; required unless inline `remove_policy` supplies it. Omitting both is refused; no default. With `remove_policy`, omit this id or match its id. Reference existence is not validated.
   --remove-policy <json>
-      Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row but resets `remove_time_policy` to its default, so pass it on every call.
+      Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that omits it keeps the row; supply `remove_time_policy` explicitly on that call.
       Structured — pass JSON, or supply the whole payload with --json.
   --stacking-rule <string>
-      Stacking rule id stored on the condition, default 'core/stacking/single', a legacy id that no bundle preloads; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused.
+      Stacking rule id from your own bundle; required unless inline `stacking` supplies it. Omitting both is refused; no default. With `stacking`, omit this id or match its id. Reference existence is not validated.
   --stacking <json>
-      Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row but resets `stacking_rule` to its default, so pass it on every call.
+      Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that omits it keeps the row; supply `stacking_rule` explicitly on that call.
       Structured — pass JSON, or supply the whole payload with --json.
   --modifier-template-id <string>
       Modifier template the condition names, default ''. Omit it with exactly one `modifiers` entry, which it then names; with several, set it or the call is refused. Validation refuses an id it cannot find (MF-VAL-101) and looks for it in the scratch workspace only, not in the active target.
@@ -1560,8 +1560,8 @@ Flags:
       Modifier templates written with the condition, each '<bundle>/<id>' with its tags.
       Structured — pass JSON, or supply the whole payload with --json.
 
-sk define_condition --bundle aoe_blast --id blinded --modifiers '[{"id":"blinded/attack_penalty","applies_to":"aoe_blast/attack_roll","modifier_expression_source":"let bonus = 0; bonus","delta_kind":"Disadvantage"}]'
-Writes condition aoe_blast/blinded and modifier aoe_blast/blinded/attack_penalty, a Disadvantage on the target aoe_blast/attack_roll, which spellkave_define_modifier_target writes first.
+sk define_condition --bundle aoe_blast --id blinded --stacking '{"id":"aoe_blast/single","stack_count_outcome_source":"1","expires_at_tick_outcome_source":"-1"}' --remove-policy '{"id":"aoe_blast/lifetime","remove_predicate_source":"false"}' --modifiers '[{"id":"blinded/attack_penalty","applies_to":"aoe_blast/attack_roll","modifier_expression_source":"let x = 0; x","delta_kind":"Disadvantage"}]'
+Writes aoe_blast/blinded and aoe_blast/blinded/attack_penalty (Disadvantage on aoe_blast/attack_roll); target first.
 ```
 
 ### `sk spellkave_define_consequence`

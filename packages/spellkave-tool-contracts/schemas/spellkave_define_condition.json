@@ -104,7 +104,7 @@
 		},
 		"remove_time_policy": {
 			"type": "string",
-			"description": "Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime', a legacy id that no bundle preloads; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused.",
+			"description": "Remove policy id from your own bundle; required unless inline `remove_policy` supplies it. Omitting both is refused; no default. With `remove_policy`, omit this id or match its id. Reference existence is not validated.",
 			"x-source": "derived"
 		},
 		"remove_policy": {
@@ -131,12 +131,12 @@
 				}
 			},
 			"additionalProperties": false,
-			"description": "Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row but resets `remove_time_policy` to its default, so pass it on every call.",
+			"description": "Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that omits it keeps the row; supply `remove_time_policy` explicitly on that call.",
 			"x-source": "derived"
 		},
 		"stacking_rule": {
 			"type": "string",
-			"description": "Stacking rule id stored on the condition, default 'core/stacking/single', a legacy id that no bundle preloads; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused.",
+			"description": "Stacking rule id from your own bundle; required unless inline `stacking` supplies it. Omitting both is refused; no default. With `stacking`, omit this id or match its id. Reference existence is not validated.",
 			"x-source": "derived"
 		},
 		"stacking": {
@@ -169,7 +169,7 @@
 				}
 			},
 			"additionalProperties": false,
-			"description": "Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row but resets `stacking_rule` to its default, so pass it on every call.",
+			"description": "Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that omits it keeps the row; supply `stacking_rule` explicitly on that call.",
 			"x-source": "derived"
 		},
 		"modifier_template_id": {

@@ -37,6 +37,16 @@ describe("explicit local publisher mode", () => {
 		await expect(tool.execute("mana", { id: "mana", min_value: 0, max_value: 10 }))
 			.rejects.toThrow(`spellkave_define_resource: ${NO_WRITE_BUNDLE_MESSAGE}`);
 	});
+	it("passes condition vocabulary refusals through the publisher wrapper", async () => {
+		const f = fixture(); createLocalPublisherPiTools(f.pi, { ...f, enabled: true }).refresh();
+		const tool = f.tools.get("spellkave_define_condition")!;
+		await expect(tool.execute("missing", { bundle: "pi_pack", id: "held" }))
+			.rejects.toThrow(/stacking_rule.*own bundle.*inline.*stacking/);
+		await expect(tool.execute("missing-policy", { bundle: "pi_pack", id: "held", stacking_rule: "pi_pack/single" }))
+			.rejects.toThrow(/remove_time_policy.*own bundle.*inline.*remove_policy/);
+		expect(f.author.workspace.readToml()).toBeNull();
+	});
+
 	it("runs canonical author schemas and denies a cached definition after revocation", async () => {
 		const f = fixture(); const adapter = createLocalPublisherPiTools(f.pi, { ...f, enabled: true });
 		const names = adapter.refresh(); expect(names).toContain("spellkave_define_bundle"); expect(names).not.toContain("spellkave_move");
