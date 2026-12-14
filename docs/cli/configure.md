@@ -242,9 +242,9 @@ sk login --profile alternate --issuer https://identity.example.com \
 ```
 
 For these exact hosted defaults, login and refresh also accept the WorkOS environment
-audience `client_01M0CQH3F54VM7SK19JP97N2DP`: device authorization issues that
+audience "client_01M0CQH3F54VM7SK19JP97N2DP": device authorization issues that
 audience even when the world resource is requested. This exception requires the
-token's `client_id` to equal the pinned CLI client `client_01M9NBEWJH5S2K199EMY2NFKMP`;
+token's `client_id` to equal the pinned CLI client "client_01M9NBEWJH5S2K199EMY2NFKMP";
 a missing or different client is refused. Custom login settings do not inherit it.
 
 Both device authorization and browser PKCE request `openid profile email

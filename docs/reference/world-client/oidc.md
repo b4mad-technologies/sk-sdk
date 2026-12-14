@@ -9,6 +9,7 @@
 Entry point: `packages/spellkave-world-client/src/core/oidc.ts`
 
 - [`Discovery`](#export-discovery)
+- [`HOSTED_OIDC_LOGIN`](#export-hosted_oidc_login)
 - [`OIDC_FILE_PREFIX`](#export-oidc_file_prefix)
 - [`OidcCredential`](#export-oidccredential)
 - [`OidcError`](#export-oidcerror)
@@ -49,6 +50,26 @@ interface Discovery {
     authorization_endpoint?: string;
     device_authorization_endpoint?: string;
 }
+```
+
+<a id="export-hosted_oidc_login"></a>
+
+### `HOSTED_OIDC_LOGIN`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Hosted login policy; issuer, requesting client and resource must all match.
+
+```ts
+const HOSTED_OIDC_LOGIN: {
+    readonly issuer: "https://faithful-century-17.authkit.app";
+    readonly client_id: "client_01M9NBEWJH5S2K199EMY2NFKMP";
+    readonly resource: "https://world.spellkave.com";
+    readonly audience_client_pairs: readonly [{
+        readonly audience: "client_01M0CQH3F54VM7SK19JP97N2DP";
+        readonly client_id: "client_01M9NBEWJH5S2K199EMY2NFKMP";
+    }];
+};
 ```
 
 <a id="export-oidc_file_prefix"></a>
@@ -138,6 +159,11 @@ interface OidcSettings {
     issuer: string;
     client_id: string;
     resource: string;
+    /** Additional audiences accepted only together with their exact token client_id. */
+    audience_client_pairs?: readonly {
+        audience: string;
+        client_id: string;
+    }[];
 }
 ```
 
@@ -157,6 +183,8 @@ class OidcValidationError extends Error {
     constructor(reason: OidcValidationReason, grantedScopes?: string, mismatch?: {
         actual: string;
         expected: string;
+        client_id?: string;
+        expected_client_id?: string;
     });
 }
 ```
