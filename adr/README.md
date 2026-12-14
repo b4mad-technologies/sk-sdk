@@ -38,6 +38,7 @@ access to that repository.
 | [0144](0144-sk-command-structure.md) | `sk` command structure — one CLI with a Kubernetes-shaped mental model and TypeScript plugins | Active |
 | [0152](0152-portable-persona-guidance.md) | Portable, versioned guidance across product surfaces | Active |
 | [0158](0158-live-tests-own-time-and-waits.md) | Live tests own time and waits | Active |
+| [0180](0180-owner-mode-and-core-world-noun.md) | Owner mode and the core sk world noun | Proposed |
 
 ## Links to private repositories
 
