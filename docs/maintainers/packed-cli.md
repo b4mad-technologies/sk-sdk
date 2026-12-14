@@ -10,19 +10,24 @@ tags: [packaging]
 # Consume packed CLI and player MCP programs
 
 The public release set includes `@spellkave/cli` and `@spellkave/player-mcp`.
-Install released packages with:
+For regular use on Linux and macOS, install released programs for your user
+without root access:
 
 ```sh
-npm install --save-exact @spellkave/cli @spellkave/player-mcp
-npm exec -- sk --help
-npm exec -- spellkave-player-mcp --help
+npm install --global --prefix "$HOME/.local" @spellkave/cli@latest @spellkave/player-mcp@latest
+export PATH="$HOME/.local/bin:$PATH"
+sk --help
+spellkave-player-mcp --help
 ```
 
-For regular use, choose either a project installation with `@spellkave/cli`
-pinned in its lockfile and a dependency bot proposing updates, or a global `sk`
-managed and updated by a tool manager. `npx @spellkave/cli@latest` is also
-supported for running the latest release. Launchers pointing at an SDK checkout
-are for SDK development only; they do not follow npm releases.
+Add the PATH line to `~/.bashrc` (Bash) or `~/.zshrc` (Zsh); repeat the same
+install command to update.
+Requires Node.js 24.22.1 or later in the Node 24 series. See
+[Install sk](../cli/configure.md#install-sk) for the mise alternative,
+project installs pinned in a lockfile, and
+[npm install-script warnings](../cli/configure.md#npm-install-script-warnings).
+`npx @spellkave/cli@latest` also runs the latest release. Launchers pointing
+at an SDK checkout are for SDK development only; they do not follow npm releases.
 
 Installed text-mode CLI runs check for updates at most once per 24 hours without
 waiting for a registry result. A later run may print a one-line notice on stderr,

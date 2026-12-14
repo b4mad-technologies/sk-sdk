@@ -104,3 +104,35 @@ test("first-world covers project setup, headless prompts, count verification and
   assert.match(text, /Spellkave tools unavailable/);
   assert.doesNotMatch(text, /workshop-player|sk agent[^\n]* -- --headless/);
 });
+
+test("install guides default to a user prefix and state the Node requirement", () => {
+  const paths = [
+    "README.md",
+    "packages/spellkave-cli/README.md",
+    "docs/cli/commands.md",
+    "docs/cli/configure.md",
+    "docs/maintainers/packed-cli.md",
+    "docs/guides/run-and-test/first-world.md",
+  ];
+  for (const path of paths) {
+    const text = readFileSync(path, "utf8");
+    assert.ok(text.includes('npm install --global --prefix "$HOME/.local" @spellkave/cli@latest'), path);
+    assert.ok(text.includes('export PATH="$HOME/.local/bin:$PATH"'), path);
+    assert.ok(text.includes("~/.bashrc") && text.includes("~/.zshrc"), path);
+    assert.match(text, /[Uu]pdate/, path);
+    assert.doesNotMatch(text, /sudo|npm install -g @spellkave\/cli/, path);
+  }
+  for (const path of ["README.md", "docs/cli/configure.md", "docs/guides/run-and-test/first-world.md"]) {
+    const text = readFileSync(path, "utf8");
+    const introduction = text.slice(0, text.indexOf("npm install"));
+    assert.ok(introduction.includes("Requires Node.js 24.22.1 or later in the Node 24 series."), path);
+    assert.doesNotMatch(text, /engines\.node|no Node\s+minimum/, path);
+  }
+  const install = readFileSync("docs/cli/configure.md", "utf8");
+  assert.ok(install.indexOf('npm install --global --prefix') < install.indexOf("mise use"));
+  assert.ok(install.includes("mise use -g node@24.22.1 npm:@spellkave/cli@latest"));
+  assert.ok(install.includes("mise upgrade npm:@spellkave/cli"));
+  for (const term of ["allowScripts", "@google/genai", "protobufjs", "esbuild", "--ignore-scripts", "optional dependencies"]) {
+    assert.ok(install.includes(term), `missing script-policy guidance: ${term}`);
+  }
+});

@@ -13,6 +13,12 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Docs: default CLI installs and updates to a user-owned npm prefix, report the
+  CLI Node requirement, and explain npm install-script warnings with isolated
+  CLI 0.6.0 installation checks.
+
 ## 0.6.0 — 2026-12-14
 
 - **Breaking:** Pin the three server packages to 4.0.0 (world contract epoch 4).

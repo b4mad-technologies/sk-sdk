@@ -11,35 +11,88 @@ tags: [cli]
 
 ## Install sk
 
-Use Node.js 24.22.1 or later in the Node 24 series. Two supported installation
-patterns keep CLI hosts current:
+Requires Node.js 24.22.1 or later in the Node 24 series.
 
-- **Project installation:** pin `@spellkave/cli` in the project's lockfile and
-  configure a dependency bot such as Dependabot or Renovate to propose updates.
-  Commit the manifest and lockfile, review the bot's updates, and invoke the
-  project's CLI with `npm exec -- sk`.
-- **Host installation:** choose one manager below to install a global `sk`, then
-  use its update command when a newer release is available. For a one-off run,
-  use `npx @spellkave/cli@latest`, for example `npx @spellkave/cli@latest --help`.
+### Default: install for your user
+
+On Linux and macOS, install into your own npm prefix. No root access is needed,
+and these commands do not change npm configuration:
+
+```sh
+npm install --global --prefix "$HOME/.local" @spellkave/cli@latest
+export PATH="$HOME/.local/bin:$PATH"
+sk --help
+```
+
+Add the `export PATH` line to your shell startup file (`~/.bashrc` for Bash or
+`~/.zshrc` for Zsh) so new terminals can find `sk`. npm calls this a global
+installation because the command is available outside a project; the explicit
+prefix keeps all installed files under your home directory.
+
+Use the same prefix to update:
+
+```sh
+npm install --global --prefix "$HOME/.local" @spellkave/cli@latest
+sk --version
+```
+
+Run the update command when sk's daily [update notice](#update-notices) reports
+a newer release.
+
+### Alternative: mise
+
+If you already use [mise](https://mise.jdx.dev/), let it manage Node and the CLI
+in your user account instead of using the explicit npm prefix above. With mise
+installed and activated in your shell:
+
+```sh
+mise use -g node@24.22.1 npm:@spellkave/cli@latest
+mise upgrade npm:@spellkave/cli
+```
+
+The first command installs; the second updates the CLI. See the
+[mise npm backend](https://mise.jdx.dev/dev-tools/backends/npm.html) and
+[mise upgrade](https://mise.jdx.dev/cli/upgrade.html) references.
+
+### Project installations and one-off runs
+
+For a project, pin `@spellkave/cli` in its lockfile and configure a dependency
+bot such as Dependabot or Renovate to propose updates. Commit the manifest and
+lockfile, review updates, and invoke the project's CLI with `npm exec -- sk`:
 
 ```sh
 npm install --save-exact @spellkave/cli
 npm exec -- sk --help
 ```
 
-For a host installation, run the install command once. Updates are installed by
-your manager when you run the update command; sk's daily
-[update notice](#update-notices) tells you when a newer version is available.
+For a one-off run, use `npx @spellkave/cli@latest --help`.
 
-| Manager | Install | Update to latest |
+### npm install-script warnings
+
+npm 11 can print `install-scripts` warnings about packages not yet covered by
+`allowScripts`. This is a dependency lifecycle-script policy notice, not an sk
+installation failure. In the tested npm 11.19.1 default install,
+unreviewed scripts still ran and npm printed the warning afterward.
+`--ignore-scripts` explicitly skips them; other npm versions or policies may
+block them. Review npm's
+[install-script policy](https://docs.npmjs.com/cli/v11/commands/npm-install/#allow-scripts)
+for your npm version.
+
+An isolated install of `@spellkave/cli@0.6.0` with Node 24.22.1 and npm 11.19.1
+resolved these paths (`npm ls @google/genai esbuild protobufjs`):
+
+| Package | Why it is installed | Install script |
 | --- | --- | --- |
-| [npm](https://docs.npmjs.com/cli/v11/commands/npm-install/) | `npm install -g @spellkave/cli` | `npm install -g @spellkave/cli@latest` |
-| [mise npm backend](https://mise.jdx.dev/dev-tools/backends/npm.html) | `mise use -g npm:@spellkave/cli@latest` | `mise upgrade npm:@spellkave/cli` |
-| [Bun](https://bun.sh/docs/pm/cli/add#global) | `bun add -g @spellkave/cli` | `bun update -g --latest @spellkave/cli` |
+| `@google/genai` | CLI peer `@earendil-works/pi-agent-core` → `@earendil-works/pi-ai` → Google provider SDK | A no-op `preinstall` message. |
+| `protobufjs` | `@google/genai` → Protocol Buffers support | A dependency version-scheme check; no code generation. |
+| `esbuild` | CLI → `tsx` → TypeScript loader | Sets up and validates the platform executable. npm's optional platform package supplied it in the tested install. |
 
-See the official [mise upgrade](https://mise.jdx.dev/cli/upgrade.html) and
-[Bun update](https://bun.sh/docs/pm/cli/update#global) references. Bun's
-`--latest` also allows updates beyond the installed version range.
+With all lifecycle scripts disabled using `--ignore-scripts`, the installed CLI
+passed `sk --help`, offline manifest validation and a TypeScript plugin load on
+Linux x64. These checks require no script approval. Keep optional dependencies
+installed so esbuild has its platform executable. This does not verify every
+provider, platform or live-world flow; dependency versions may differ in later
+installs. No dependency is removed by this documentation change.
 
 ### If the install is refused
 
