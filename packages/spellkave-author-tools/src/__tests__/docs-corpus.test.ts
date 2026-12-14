@@ -586,12 +586,8 @@ describe("language reference pages from @spellkave/validate-wasm", () => {
 			readFileSync(createRequire(import.meta.url).resolve(`@spellkave/validate-wasm/docs/${id}.md`), "utf8");
 		for (const id of ["manifest-format", "dsl-grammar"]) {
 			const doc = listAuthoringDocs().find((entry) => entry.id === id);
-			// The package text, rewritten line by line for an empty world
-			// (scripts/lib/empty-world-reference.ts, tested there).
-			const raw = wasmDocs(id).split("\n");
-			const body = doc?.body.split("\n") ?? [];
-			expect(body.length, id).toBe(raw.length);
-			expect(body[0], id).toBe(raw[0]);
+			// The package now documents an empty world without SDK rewrites.
+			expect(doc?.body, id).toBe(wasmDocs(id));
 			expect(doc?.body, id).not.toMatch(/`core` bootstrap ships|`core` bundle supplies|core\/poisoned/);
 			expect(doc?.kind).toBe("reference");
 			expect(doc?.publication?.content_status).toBeUndefined();

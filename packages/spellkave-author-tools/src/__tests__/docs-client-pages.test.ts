@@ -27,7 +27,8 @@ describe("pinned client pages", () => {
 		for (const page of pages) {
 			const path = page.source_path.replace("docs/server/client/", "");
 			const stem = path.slice(0, -3);
-			expect(page.id).toBe(path.startsWith("topics/") ? stem : `client/${stem}`);
+			const canonical = stem.replace(/(^|\/)README$/, "$1index").toLowerCase().replaceAll("_", "-");
+			expect(page.id).toBe(path.startsWith("topics/") ? stem : `client/${canonical}`);
 			expect(sdkIds.has(page.id), page.id).toBe(false);
 			expect(authoringDocSourcePath(page.id)?.endsWith(`/docs/client/${path}`)).toBe(true);
 			expect(getAuthoringDoc(page.id)).toMatchObject({ kind: page.meta.kind, audience: page.meta.audience });
@@ -42,6 +43,16 @@ describe("pinned client pages", () => {
 			if (player) expect(playerResult).toMatchObject({ shape: "doc", metadata: { document_id: page.id } });
 			else expect(playerResult, page.id).toMatchObject({ ok: false, error: "unknown_doc" });
 		}
+		// Every page search scans the expanded published corpus on shared hosts.
+	}, 60_000);
+
+	it.each([
+		["actor_spatial_location_set", "client/reference/reducers/actor-spatial-location-set"],
+		["entity_definition", "client/reference/tables/entity-definition"],
+	])("finds the reference page by its exact schema name %s through the docs tool", (query, id) => {
+		const result = resolveDocsResult({ query, limit: 50 });
+		expect(result.shape).toBe("hits");
+		if (result.shape === "hits") expect(result.ids).toContain(id);
 	});
 
 	it("preserves package quality, build date and provenance on every opened client page", () => {

@@ -25,6 +25,12 @@ afterEach(() => {
 });
 
 describe("sk eval CLI projection", () => {
+	it("help explains both ways to supply the required expression", async () => {
+		const io = collect();
+		expect(await runCli(["--format", "json", "help", "eval"], io.io)).toBe(EXIT_OK);
+		expect(io.out.join("\n")).toContain("--expression <string>  (required positionally or with --expression)");
+	});
+
 	it("Scenario: No node is needed", async () => {
 		const io = collect();
 		const code = await runCli(["--format", "jsonl", "eval", "1 + 1", "--kind", "int"], io.io);

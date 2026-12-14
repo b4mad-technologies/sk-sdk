@@ -1,6 +1,7 @@
 // The docs tool's host-fixed audience: one implementation behind index, query,
 // fetch and section lookup. The author view follows the corpus publication policy.
 
+import { selectDocsPages } from "../docs-answer";
 import { DOCS_TOOL, toolContractsForRole } from "@spellkave/tool-contracts";
 import { describe, expect, it } from "vitest";
 import { listAuthoringDocs, queryAuthoringDocs, PLAYER_DOCS_COLLECTION_ID } from "../docs-corpus";
@@ -28,7 +29,11 @@ describe("docs audience", () => {
 	it("keeps the author index complete and known pages searchable as the corpus grows", () => {
 		const index = resolveDocsResult({});
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(new Set(index.ids)).toEqual(new Set(listAuthoringDocs().filter((doc) => ["tested", "origin"].includes(doc.quality ?? "")).map((doc) => doc.id)));
+		const docs = docIndex().map((doc) => ({ ...doc, id: doc.rel }));
+		expect(index.total).toBe(docs.length);
+		const named = new Set([...index.ids, ...selectDocsPages(docs, index.groups ?? []).map((doc) => doc.id)]);
+		for (const doc of listAuthoringDocs().filter((doc) => ["tested", "origin"].includes(doc.quality ?? "")))
+			expect(named.has(doc.id), doc.id).toBe(true);
 		expect(index.metadata?.document_id).toBe("index");
 		for (const [query, id] of [
 			["manifest format schema version", "manifest-format"],
