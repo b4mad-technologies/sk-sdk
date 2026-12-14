@@ -5525,6 +5525,17 @@ export const defineConditionToolDef = defineTool({
 	schema: DEFINE_CONDITION_PARAMS,
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_CONDITION_PARAMS>) => {
 		const bundle = requireWriteBundle(context, params.bundle, DEFINE_CONDITION_TOOL);
+		for (const [reference, inline] of [
+			["stacking_rule", "stacking"],
+			["remove_time_policy", "remove_policy"],
+		] as const) {
+			if (params[reference] === undefined && params[inline] === undefined) {
+				throw new Error(
+					`${DEFINE_CONDITION_TOOL}: supply \`${reference}\` with an id from your own bundle, ` +
+						`or supply the inline \`${inline}\` definition. No default is provided.`,
+				);
+			}
+		}
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		const conditionId = qualifyId(bundle, params.id);
@@ -5669,8 +5680,8 @@ export const defineConditionToolDef = defineTool({
 			condition_definition_id: conditionId,
 			bundle_id: bundle,
 			display_name: resolveDisplayName(params.display_name, params.id),
-			stacking_rule: stackingRule ?? "core/stacking/single",
-			remove_time_policy: removeTimePolicy ?? "core/remove_policy/independent_lifetime",
+			stacking_rule: stackingRule,
+			remove_time_policy: removeTimePolicy,
 			gate_predicate_source: params.gate_predicate_source ?? "",
 			modifier_template_id: modifierTemplateId ?? "",
 			hooks: (params.hooks ?? []).map((h) => ({

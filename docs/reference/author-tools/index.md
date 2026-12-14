@@ -1111,7 +1111,7 @@ const DEFINE_CAPABILITY_TOOL = "spellkave_define_capability";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before anything names it, such as spellkave_define_behavior's ApplyStatus effect or an entity type's `initial_conditions`, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write condition '<bundle>/<id>', tags and inline vocabulary to the scratch workspace. Write before ApplyStatus or initial_conditions uses it; define modifier targets with spellkave_define_modifier_target. Repeating bundle/id replaces the condition/tags; vocabulary is replaced by its own ids, and omitted rows remain. Returns condition_definition_id, rows_added and nonzero rows_replaced. Diagnostics cover the whole scratch workspace; fatal ones block saving. Apply with spellkave_apply_manifest_delta.
 
 ```ts
 const DEFINE_CONDITION_TOOL = "spellkave_define_condition";

@@ -2511,7 +2511,7 @@ export const REMOVE_POLICY_PARAMS = Type.Object({
 	additionalProperties: false,
 	description:
 		"Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that " +
-		"leaves it out keeps the row but resets `remove_time_policy` to its default, so pass it on every call.",
+		"omits it keeps the row; supply `remove_time_policy` explicitly on that call.",
 });
 
 export const STACKING_PARAMS = Type.Object({
@@ -2531,7 +2531,7 @@ export const STACKING_PARAMS = Type.Object({
 	additionalProperties: false,
 	description:
 		"Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that " +
-		"leaves it out keeps the row but resets `stacking_rule` to its default, so pass it on every call.",
+		"omits it keeps the row; supply `stacking_rule` explicitly on that call.",
 });
 
 export const DEFINE_MODIFIER_TARGET_PARAMS = Type.Object({
@@ -2639,9 +2639,9 @@ export const MODIFIER_PARAMS = Type.Object({
 }, { additionalProperties: false });
 
 /** remove_time_policy and stacking_rule: a reference by id, or the id of the row written alongside. */
-const conditionReferenceText = (row: string, field: string, fallback: string): string =>
-	`${row} id stored on the condition, default '${fallback}', a legacy id that no bundle preloads; not checked by validation. With \`${field}\` set, omit it or give ` +
-	`the same id, as another id is refused.`;
+const conditionReferenceText = (row: string, field: string): string =>
+	`${row} id from your own bundle; required unless inline \`${field}\` supplies it. Omitting both is refused; ` +
+	`no default. With \`${field}\`, omit this id or match its id. Reference existence is not validated.`;
 
 export const DEFINE_CONDITION_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
@@ -2688,16 +2688,12 @@ export const DEFINE_CONDITION_PARAMS = Type.Object({
 	),
 	remove_time_policy: Type.Optional(
 		Type.String({
-			description: conditionReferenceText(
-				"Remove policy",
-				"remove_policy",
-				"core/remove_policy/independent_lifetime",
-			),
+			description: conditionReferenceText("Remove policy", "remove_policy"),
 		}),
 	),
 	remove_policy: Type.Optional(REMOVE_POLICY_PARAMS),
 	stacking_rule: Type.Optional(
-		Type.String({ description: conditionReferenceText("Stacking rule", "stacking", "core/stacking/single") }),
+		Type.String({ description: conditionReferenceText("Stacking rule", "stacking") }),
 	),
 	stacking: Type.Optional(STACKING_PARAMS),
 	modifier_template_id: Type.Optional(
@@ -2720,13 +2716,12 @@ declareTool({
 	group: "catalog",
 	label: "Define Condition (verb)",
 	description:
-		"Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier " +
-		"templates, remove policy and stacking rule it uses. Write it before anything names it, such as " +
-		"spellkave_define_behavior's ApplyStatus effect or an entity type's `initial_conditions`, and write a " +
-		"modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same " +
-		"`bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule " +
-		"are replaced by their own ids, and those a call leaves out stay in the scratch workspace. " +
-		chainWriteTail("`condition_definition_id`", RULE_COUNT_NOTE),
+		"Write condition '<bundle>/<id>', tags and inline vocabulary to the scratch workspace. " +
+		"Write before ApplyStatus or initial_conditions uses it; define modifier targets with " +
+		"spellkave_define_modifier_target. Repeating bundle/id replaces the condition/tags; vocabulary " +
+		"is replaced by its own ids, and omitted rows remain. " +
+		"Returns condition_definition_id, rows_added and nonzero rows_replaced. Diagnostics cover the whole " +
+		"scratch workspace; fatal ones block saving. Apply with spellkave_apply_manifest_delta.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2743,16 +2738,17 @@ declareTool({
 	examples: [
 		{
 			description:
-				"Writes condition aoe_blast/blinded and modifier aoe_blast/blinded/attack_penalty, a Disadvantage on " +
-				"the target aoe_blast/attack_roll, which spellkave_define_modifier_target writes first.",
+				"Writes aoe_blast/blinded and aoe_blast/blinded/attack_penalty (Disadvantage on aoe_blast/attack_roll); target first.",
 			args: {
 				bundle: "aoe_blast",
 				id: "blinded",
+				stacking: { id: "aoe_blast/single", stack_count_outcome_source: "1", expires_at_tick_outcome_source: "-1" },
+				remove_policy: { id: "aoe_blast/lifetime", remove_predicate_source: "false" },
 				modifiers: [
 					{
 						id: "blinded/attack_penalty",
 						applies_to: "aoe_blast/attack_roll",
-						modifier_expression_source: "let bonus = 0; bonus",
+						modifier_expression_source: "let x = 0; x",
 						delta_kind: "Disadvantage",
 					},
 				],

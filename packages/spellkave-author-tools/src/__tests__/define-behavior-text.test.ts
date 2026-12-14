@@ -16,7 +16,7 @@ async function setup(bundle = "w") {
 		(await tools.find((tool) => tool.name === name)!.execute(`call-${name}`, args as never)).details as { ok?: boolean; diagnostics?: { code: string }[] };
 	await call("spellkave_author_place", { bundle, nodes: [{ id: `${bundle}/yard/a` }], edges: [] });
 	await call("spellkave_define_resource", { bundle, id: "hp", min_value: 0, max_value: 30 });
-	await call("spellkave_define_condition", { bundle, id: "held" });
+	await call("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime",  bundle, id: "held" });
 	await call("spellkave_place", { as: "actor", bundle, kind: "npc", at: `${bundle}/yard/a`, entity_key: `${bundle}/hero` });
 	const rows = (kind: string) => ((inspectManifest(toml ?? "").manifest as Record<string, unknown>)[kind] ?? []) as Record<string, unknown>[];
 	return { call, rows, toml: () => toml ?? "" };

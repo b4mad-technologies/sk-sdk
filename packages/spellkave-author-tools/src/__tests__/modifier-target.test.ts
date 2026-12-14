@@ -52,6 +52,8 @@ function harness(manifest: Record<string, unknown>, target?: AuthorTarget) {
 }
 const condition = (applies_to = "custom/roll") => ({
 	id: "penalty",
+	stacking_rule: "house/stacking/single",
+	remove_time_policy: "house/remove_policy/lifetime",
 	modifiers: [{ id: "penalty", applies_to, modifier_expression_source: "let bonus = 1; bonus" }],
 });
 

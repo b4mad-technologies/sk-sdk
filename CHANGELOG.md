@@ -13,6 +13,14 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- **Breaking:** `spellkave_define_condition` requires `stacking_rule` or inline
+  `stacking`, and `remove_time_policy` or inline `remove_policy`. Calls omitting
+  either pair are refused across CLI, MCP and Pi. Supply ids from your own bundle
+  or define the rows inline; the unresolved legacy defaults have been removed.
+  Successful result fields are unchanged.
+
 ## 0.4.1 — 2026-12-13
 
 - Add `@spellkave/docs-theme/index-page` for static public and protected

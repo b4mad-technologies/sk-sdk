@@ -3368,7 +3368,7 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 	async function seedCondition(workspace: AuthorWorkspace, id: string) {
 		const result = await defineConditionToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "aoe_blast", id },
+			{ stacking_rule: "aoe_blast/stacking/single", remove_time_policy: "aoe_blast/remove_policy/lifetime", bundle: "aoe_blast", id },
 			"condition",
 		);
 		expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
@@ -4197,7 +4197,7 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 		const workspace = fakeWorkspace(finalToml);
 		await defineConditionToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "aoe_blast", id: "condition/poisoned" },
+			{ stacking_rule: "aoe_blast/stacking/single", remove_time_policy: "aoe_blast/remove_policy/lifetime", bundle: "aoe_blast", id: "condition/poisoned" },
 			"condition",
 		);
 		const result = await defineBehaviorToolDef.run(
@@ -4599,7 +4599,7 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 		for (const id of ["srd/stable", "srd/dead"]) {
 			const result = await defineConditionToolDef.run(
 				contextWith({ workspace }),
-				{ bundle: "srd", id: id.replace("srd/", "") },
+				{ stacking_rule: "srd/stacking/single", remove_time_policy: "srd/remove_policy/lifetime", bundle: "srd", id: id.replace("srd/", "") },
 				`condition-${id}`,
 			);
 			expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
@@ -4793,7 +4793,7 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 		await seedDeathSaveConditions(workspace);
 		await defineConditionToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "srd", id: "petrified_by_fear" },
+			{ stacking_rule: "srd/stacking/single", remove_time_policy: "srd/remove_policy/lifetime", bundle: "srd", id: "petrified_by_fear" },
 			"condition-petrified",
 		);
 		const full = deathSaveParams(entityKeys[0] as string);
@@ -5910,6 +5910,20 @@ describe("spellkave_define_roll_table", () => {
 });
 
 describe("spellkave_define_condition", () => {
+	it.each([
+		[{}, "stacking_rule", "stacking"],
+		[{ remove_time_policy: "kernel_pack/remove_policy/lifetime" }, "stacking_rule", "stacking"],
+		[{ stacking_rule: "kernel_pack/stacking/single" }, "remove_time_policy", "remove_policy"],
+	] as const)("refuses missing vocabulary %j before writing", async (references, id, inline) => {
+		const workspace = fakeWorkspace(null);
+		await expect(defineConditionToolDef.run(contextWith({ workspace }), {
+			bundle: "kernel_pack", id: "condition/missing", ...references,
+		}, "condition")).rejects.toThrow(
+			new RegExp("supply `" + id + "`.*own bundle.*inline `" + inline + "`"),
+		);
+		expect(workspace.current()).toBeNull();
+	});
+
 	it("authors a condition_definitions row + tag satellites, inline remove_policy/stacking/modifiers, in one call", async () => {
 		const workspace = fakeWorkspace(null);
 		await defineModifierTargetToolDef.run(contextWith({ workspace }), {
@@ -6038,6 +6052,7 @@ describe("spellkave_define_condition", () => {
 			defineConditionToolDef.run(
 				contextWith({ workspace }),
 				{
+					stacking_rule: "kernel_pack/stacking/single", remove_time_policy: "kernel_pack/remove_policy/lifetime",
 					bundle: "kernel_pack",
 					id: "condition/ambiguous",
 					display_name: "Ambiguous",
@@ -6067,6 +6082,7 @@ describe("spellkave_define_condition", () => {
 			defineConditionToolDef.run(
 				contextWith({ workspace }),
 				{
+					stacking_rule: "kernel_pack/stacking/single",
 					bundle: "kernel_pack",
 					id: "condition/mismatch",
 					display_name: "Mismatch",
@@ -6087,6 +6103,7 @@ describe("spellkave_define_condition", () => {
 		const result = await defineConditionToolDef.run(
 			contextWith({ workspace }),
 			{
+				stacking_rule: "kernel_pack/stacking/single", remove_time_policy: "kernel_pack/remove_policy/lifetime",
 				bundle: "kernel_pack",
 				id: "condition/cascade",
 				display_name: "Cascade",
@@ -7165,6 +7182,7 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 		await defineConditionToolDef.run(
 			contextWith({ workspace }),
 			{
+				stacking_rule: "kernel_pack/stacking/single",
 				bundle: "kernel_pack",
 				id: "condition/hexed",
 				display_name: "Hexed",
@@ -7184,6 +7202,7 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 		const second = await defineConditionToolDef.run(
 			contextWith({ workspace }),
 			{
+				stacking_rule: "kernel_pack/stacking/single",
 				bundle: "kernel_pack",
 				id: "condition/hexed",
 				display_name: "Hexed (rebalanced)",

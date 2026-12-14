@@ -21,11 +21,11 @@ export const EMPTY_WORLD_REWRITES: ReadonlyArray<readonly [string, string]> = [
 	],
 	[
 		'| `remove_time_policy` | no | `string` | `"core/remove_policy/independent_lifetime"` |  |',
-		'| `remove_time_policy` | no | `string` | `"core/remove_policy/independent_lifetime"` | Legacy default, also used by spellkave_define_condition; no policy row is preloaded. Pass an explicit bundle-owned id or define a policy with exactly the default id. |',
+		'| `remove_time_policy` | no | `string` | `"core/remove_policy/independent_lifetime"` | Legacy manifest-parser default; no policy row is preloaded. spellkave_define_condition requires an explicit bundle-owned `remove_time_policy` id or inline `remove_policy` definition. |',
 	],
 	[
 		'| `stacking_rule` | no | `string` | `"core/stacking/single"` |  |',
-		'| `stacking_rule` | no | `string` | `"core/stacking/single"` | Legacy default, also used by spellkave_define_condition; no discipline row is preloaded. Pass an explicit bundle-owned id or define a discipline with exactly the default id. |',
+		'| `stacking_rule` | no | `string` | `"core/stacking/single"` | Legacy manifest-parser default; no discipline row is preloaded. spellkave_define_condition requires an explicit bundle-owned `stacking_rule` id or inline `stacking` definition. |',
 	],
 	["authored or core field id", "authored field id"],
 	[
@@ -34,7 +34,7 @@ export const EMPTY_WORLD_REWRITES: ReadonlyArray<readonly [string, string]> = [
 	],
 ];
 
-/** Ids the kernel or the runtime defines; every other `core/` example id becomes an authored `garden/` id. */
+/** Kernel/runtime ids and pinned parser defaults; other `core/` examples become authored `garden/` ids. */
 const KERNEL_OR_RUNTIME = [
 	"core/remove_policy/",
 	"core/stacking/",

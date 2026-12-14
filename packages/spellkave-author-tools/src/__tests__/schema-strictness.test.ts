@@ -256,7 +256,7 @@ describe("define_behavior takes one shape per effect primitive", () => {
 
 	it("enforces the ModifyResource and Clock field rules the schema cannot state", async () => {
 		const { call: run, toml } = await withCaster();
-		await run("spellkave_define_condition", { bundle: "w", id: "down" });
+		await run("spellkave_define_condition", { stacking_rule: "w/stacking/single", remove_time_policy: "w/remove_policy/lifetime",  bundle: "w", id: "down" });
 		const before = toml();
 		await expect(run("spellkave_define_behavior", { ...call, effect: { primitive: "ModifyResource", delta: "0 - 1" } }))
 			.rejects.toThrow(/the offending param is `effect\.resource`/);

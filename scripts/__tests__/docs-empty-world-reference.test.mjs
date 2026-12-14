@@ -23,11 +23,12 @@ test("rewrites core bootstrap statements and example ids for an empty world", ()
 	);
 });
 
-test("describes the legacy condition defaults as ids no world preloads", () => {
+test("distinguishes legacy manifest-parser defaults from required tool references", () => {
   const served = emptyWorldReference(pinned);
   for (const field of ["remove_time_policy", "stacking_rule"]) {
     const row = served.split("\n").find((line) => line.startsWith(`| \`${field}\` |`));
-    assert.match(row ?? "", /Legacy default, also used by spellkave_define_condition; no (policy|discipline) row is preloaded\./, field);
+    assert.match(row ?? "", /Legacy manifest-parser default; no (policy|discipline) row is preloaded\./, field);
+    assert.match(row ?? "", /spellkave_define_condition requires an explicit bundle-owned .* id or inline .* definition\./, field);
   }
 });
 
