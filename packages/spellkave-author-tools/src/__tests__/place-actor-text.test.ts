@@ -557,7 +557,7 @@ describe("spellkave_tag_entity writes what its text states", () => {
 		expect(s.rows("entity_tag")).toEqual([expect.objectContaining({ tag: "w.new", bundle_id: "w" })]);
 	});
 
-	it("without a target a warning blocks the save; with one it does not", async () => {
+	it("an authored warning blocks the save with or without a target", async () => {
 		const s = setup();
 		await placed(s);
 		const blocked = await s.call("spellkave_tag_entity", { bundle: "v", entity_key: "v/lamp", tags: ["flat"] });
@@ -566,17 +566,25 @@ describe("spellkave_tag_entity writes what its text states", () => {
 		const withTarget = setup({ target: target() });
 		await placed(withTarget);
 		const saved = await withTarget.call("spellkave_tag_entity", { bundle: "v", entity_key: "v/lamp", tags: ["flat"] });
-		expect(saved).toMatchObject({ ok: true, rows_added: 1 });
+		expect(saved).toMatchObject({ ok: false });
+		expect(withTarget.codes(saved)).toContain("warning:MF-VAL-297");
 	});
 
 	it("finds the entity in a local target's root but not in a live world", async () => {
 		const s = setup({ target: liveTarget() });
 		await expect(s.call("spellkave_tag_entity", { bundle: "v", entity_key: "v/lamp", tags: ["v.lit"] })).rejects.toThrow(/`entity_key`/);
-		const root = localRoot({ entities: [rootEntity("v/lamp")] });
+		const root = localRoot({
+			entities: [rootEntity("v/lamp")],
+			tag_value_definitions: [{ tag: "v.lit", prefix: "v", bundle_id: "v", description: "Lit" }],
+			bundles: [{
+				bundle_id: "v", display_name: "V", author: "test", version: "1", depends_on: [],
+				tag_prefixes: [{ prefix: "v", target_kind: "tag_value_definitions", natural_key_field: "tag" }],
+			}],
+		});
 		try {
 			const local = setup({ target: root.target });
 			const saved = await local.call("spellkave_tag_entity", { bundle: "v", entity_key: "v/lamp", tags: ["v.lit"] });
-			expect(saved.ok).toBe(true);
+			expect(saved.ok, JSON.stringify(saved)).toBe(true);
 		} finally {
 			root.done();
 		}
@@ -907,7 +915,8 @@ describe("spellkave_remove_entity", () => {
 		expect(s.rows("entities").map((row) => row.entity_key)).toEqual(["w/npc"]);
 		expect(s.rows("role_bindings")).toHaveLength(1);
 		const valid = await s.call("spellkave_tag_entity", { bundle: "w", entity_key: "w/npc", tags: ["w.calm"] });
-		expect(valid, JSON.stringify(valid)).toMatchObject({ ok: true });
+		expect(valid, JSON.stringify(valid)).toMatchObject({ ok: false });
+		expect(s.codes(valid)).toContain("warning:MF-VAL-379");
 	});
 
 	it("each entry of the reference table refuses; free text and a same-named capability do not", () => {

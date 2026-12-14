@@ -72,7 +72,7 @@ describe("spellkave_define_resource writes what its text states", () => {
 		expect(await call("spellkave_define_resource", odd)).toMatchObject({ ok: true, diagnostics: [] });
 	});
 
-	it("without a target a tag outside the bundle namespace blocks the save; with one it does not", async () => {
+	it("an authored tag warning blocks the save with or without a target", async () => {
 		const offline = setup();
 		const flat = await offline.call("spellkave_define_resource", { bundle: "w", id: "hp", min_value: 0, max_value: 1, tags: ["x"] });
 		expect(flat.ok).toBe(false);
@@ -83,7 +83,7 @@ describe("spellkave_define_resource writes what its text states", () => {
 		expect(offline.rows("resource_definitions")).toEqual([]);
 		expect(await offline.call("spellkave_define_resource", { bundle: "w", id: "hp", min_value: 0, max_value: 1, tags: ["w.x"] })).toMatchObject({ ok: true });
 		const targeted = setup(emptyTarget());
-		expect(await targeted.call("spellkave_define_resource", { bundle: "w", id: "hp", min_value: 0, max_value: 1, tags: ["x"] })).toMatchObject({ ok: true });
+		expect(await targeted.call("spellkave_define_resource", { bundle: "w", id: "hp", min_value: 0, max_value: 1, tags: ["x"] })).toMatchObject({ ok: false });
 	});
 
 	it("a re-run replaces the row and all its tags", async () => {

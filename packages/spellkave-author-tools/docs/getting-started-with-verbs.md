@@ -201,7 +201,7 @@ for each actor the write reaches.
 **srd/hp.** `attacks`, a `ScheduledZone` damage pulse, and an
 `OutcomeGraph` branch without `resource` write `srd/hp`. The calling
 bundle must be `srd` or depend on it; otherwise validation reports
-MF-VAL-217 or MF-VAL-214 and, without a target, nothing is saved.
+MF-VAL-217 or MF-VAL-214 and nothing is saved.
 
 **Callers.** Every `grant_to` actor needs an `actor_spatial_locations` row
 with a nonblank place node; a workspace row wins over the active target.
@@ -327,9 +327,10 @@ row as well, by default binding the caller as `primary`; a
 These five verbs write to the scratch workspace and leave the rows for
 `spellkave_apply_manifest_delta`. They block the save only on fatal
 diagnostics; `spellkave_define_behavior` and `spellkave_bind_actor` block on
-any diagnostic when no target is set. The `diagnostics` of an answer cover
-the whole scratch workspace, so a warning or a fatal from an earlier call's
-rows shows up, and blocks, here too.
+warnings on authored rows and fatal diagnostics, even with a target set.
+Borrowed-only warnings remain visible in `diagnostics` as non-blocking info.
+The `diagnostics` of an answer cover the whole scratch workspace, so an
+authored warning or a fatal from an earlier call's rows shows up here too.
 
 | Tool | Rows it writes | Ids |
 | --- | --- | --- |

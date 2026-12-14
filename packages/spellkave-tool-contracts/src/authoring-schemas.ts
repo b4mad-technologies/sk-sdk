@@ -838,12 +838,12 @@ declareTool({
 // host's authoring-verbs tests. A live target has no accessor for entities,
 // entity_containment or actor_equipment_slots, so those lookups reach the scratch
 // workspace and a local target only. All of them save through the same commit step:
-// without a target any diagnostic blocks the save, with one only fatal ones.
+// Authored warnings and fatals block; borrowed-only warnings are reported as info.
 const CHAIN_LOOKUP_TEXT = "the scratch workspace, the live world or the active target";
 /** Last sentence of a place or actor tool's description: where rows go and what blocks them. */
 const PLACE_SAVE_TEXT =
-	"Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers " +
-	"the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.";
+	"Rows go to scratch; spellkave_apply_manifest_delta applies them. Validation covers all scratch rows; " +
+	"authored warnings and fatals block saving, borrowed-only warnings are info.";
 /** `bundle` of a tool whose row has no bundle column: the bundle only gets a header. */
 const headerBundleText = (row: string): string =>
 	`Bundle whose header the call adds when the scratch workspace has none; the ${row} row has no bundle. ` +
@@ -1131,7 +1131,7 @@ declareTool({
 		"spellkave_equip_item or spellkave_define_behavior `grant_to`. Re-placing a key replaces its rows and clears " +
 		"the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys skip keys in the " +
 		"scratch and of actors the target shows; name keys if it may hold others. Rows are saved to the " +
-		"scratch workspace only; without a target any diagnostic blocks the save, with one only fatal diagnostics do, " +
+		"scratch workspace only; authored warnings and fatal diagnostics block, borrowed-only warnings are reported as info, " +
 		"and spellkave_apply_manifest_delta later writes the scratch to the target.",
 	// Run against an offline workspace in @spellkave/author-tools' contract-examples test,
 	// which also checks the keys each description names. The generated AUTHOR tool
@@ -1744,7 +1744,7 @@ export const DEFINE_RESOURCE_PARAMS = Type.Object({
 	tags: Type.Optional(
 		Type.Array(Type.String(), {
 			description:
-				"One tag row per tag, stored as given, e.g. 'aoe_blast.pool'. Without a target, a tag whose namespace " +
+				"One tag row per tag, stored as given, e.g. 'aoe_blast.pool'. A tag whose namespace " +
 				"the bundle header does not declare blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it " +
 				`has no '.'; ${TAG_NAMESPACE_SOURCE_TEXT}.`,
 		}),
@@ -1762,8 +1762,8 @@ declareTool({
 		"created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the " +
 		"row and all its tags. Rows go to the scratch workspace, the only place a repeat call replaces them; a " +
 		"successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` " +
-		`when above zero)${RULE_COUNT_NOTE}. Without ` +
-		"a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; " +
+		`when above zero)${RULE_COUNT_NOTE}. ` +
+		"Authored warnings and fatal diagnostics block the save; borrowed-only warnings are reported as info. " +
 		"spellkave_apply_manifest_delta applies the rows.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
@@ -2197,8 +2197,8 @@ declareTool({
 		"`id` and `action_prefix`; calling again replaces the earlier rows only while `action_prefix`, " +
 		"`capability_id`, `bind_to_definition`, `def_instance.entity_key` and `effect.primitive` stay the " +
 		"same. Resources, conditions and entity definitions the effect names must already exist. Rows go to " +
-		"the scratch workspace and the result counts them; without a target any diagnostic blocks the save, " +
-		"with one only fatal diagnostics do, and spellkave_apply_manifest_delta applies them.",
+		"the scratch workspace and the result counts them; authored warnings and fatal diagnostics block the save, " +
+		"borrowed-only warnings are reported as info, and spellkave_apply_manifest_delta applies them.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {

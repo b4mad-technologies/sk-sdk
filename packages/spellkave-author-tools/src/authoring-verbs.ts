@@ -655,7 +655,7 @@ export interface VerbResult {
  * TOML line numbers to find what it authored wrong).
  *
  * `blockOn` (default `"any"`, unchanged for the four PoC content verbs):
- * `"any"` rejects on ANY diagnostic including warnings (the PoC's stricter
+ * `"any"` rejects on warnings and fatals (the PoC's stricter
  * new-content ergonomics bar); `"fatal"` matches the REAL admission boundary
  * `r_apply_world_manifest` enforces (only `severity: "fatal"` blocks) — used
  * by `spellkave_write_rows` (#1968), whose job is reproducing EXISTING
@@ -1145,7 +1145,7 @@ function setNamespaceRow(
  * Their own DSL and secondary refs were already admitted by the target. A
  * narrowed live projection can omit those secondary catalogs (e.g. a grid's
  * step spends a channel whose boundary vocabulary has no live table).
- * Keep every diagnostic for a kind authored in this delta; only kinds made
+ * Keep every fatal for a kind authored in this delta; only kinds made
  * entirely of borrowed rows are trusted here.
  */
 function authoredReferenceDiagnostics(
@@ -1153,11 +1153,61 @@ function authoredReferenceDiagnostics(
 ): Diagnostic[] {
 	const borrowedOnly = VALIDATION_REFERENCE_KINDS.filter(kind =>
 		stringRows(manifest, kind).length === 0 && stringRows(augmented, kind).length > 0);
-	return diagnostics.filter(diagnostic => !borrowedOnly.some(kind => {
+	return diagnostics.filter(diagnostic => diagnostic.severity !== "fatal" || !borrowedOnly.some(kind => {
 		const singular = kind.endsWith("ies") ? `${kind.slice(0, -3)}y` : kind.endsWith("s") ? kind.slice(0, -1) : kind;
 		return [kind, singular].some(name => diagnostic.path === name
 			|| diagnostic.path.startsWith(`${name}.`) || diagnostic.path.startsWith(`${name}[`));
 	}));
+}
+
+/** Only warnings independently reproduced by the borrowed view can become info.
+ * Fatal admission and ambiguous/global findings retain their existing severity.
+ * Augmentation appends rows, so indexed paths retain their delta provenance.
+ */
+function dependencyWarningDiagnostics(
+	diagnostics: Diagnostic[], manifest: Record<string, unknown>, augmented: Record<string, unknown>,
+): Diagnostic[] {
+	if (augmented === manifest || !diagnostics.some(d => d.severity === "warning")) return diagnostics;
+	const borrowed: Record<string, unknown> = { ...augmented };
+	for (const [kind, value] of Object.entries(augmented)) {
+		if (Array.isArray(value)) borrowed[kind] = value.slice(stringRows(manifest, kind).length);
+	}
+	const kinds = new Map<string, string>();
+	for (const kind of Object.keys(augmented)) {
+		const singular = kind.endsWith("ies") ? `${kind.slice(0, -3)}y` : kind.endsWith("s") ? kind.slice(0, -1) : kind;
+		kinds.set(kind, kind);
+		kinds.set(singular, kind);
+	}
+	const signature = (d: Diagnostic, augmentedPath = false) => JSON.stringify([
+		d.code,
+		augmentedPath ? d.path.replace(/^([a-z_]+)\[(\d+)\]/, (_, kind: string, index: string) =>
+			`${kind}[${Number(index) - stringRows(manifest, kinds.get(kind) ?? kind).length}]`) : d.path,
+		d.message, d.details,
+	]);
+	const independent = new Set(validateManifestToml(renderSchemaManifest(borrowed))
+		.filter(d => d.severity === "warning").map(d => signature(d)));
+	return diagnostics.map(d => {
+		if (d.severity !== "warning" || !independent.has(signature(d, true))) return d;
+		const path = /^([a-z_]+)(?:\[(\d+)\])?(?:\.|$)/.exec(d.path);
+		if (!path) return d;
+		const kind = kinds.get(path[1]!) ?? path[1]!;
+		const index = path[2];
+		const authored = stringRows(manifest, kind);
+		let borrowedOnly = stringRows(borrowed, kind).length > 0 && authored.length === 0;
+		if (index !== undefined) borrowedOnly = Number(index) >= authored.length;
+		// MF-VAL-291 is row-local, but its path is a column without an index.
+		// Match its exact id + owner, including when both views hold this kind.
+		if (d.code === "MF-VAL-291") {
+			const identity = / id '([^']+)' is defined in bundle '([^']+)'/.exec(d.message);
+			const field = d.path.split(".")[1];
+			if (identity && field) {
+				const matches = (row: Record<string, unknown>) =>
+					row[field] === identity[1] && row.bundle_id === identity[2];
+				borrowedOnly = stringRows(borrowed, kind).some(matches) && !authored.some(matches);
+			}
+		}
+		return borrowedOnly ? { ...d, severity: "info" } : d;
+	});
 }
 
 /**
@@ -1206,7 +1256,9 @@ export function validateScratchAgainstTarget(
 		containmentValidationContext(manifest, target),
 	);
 	return target !== undefined
-		? dropTargetDeferredDiagnostics(authoredReferenceDiagnostics(diagnostics, manifest, referenceView), manifest, target)
+		? dropTargetDeferredDiagnostics(authoredReferenceDiagnostics(
+			dependencyWarningDiagnostics(diagnostics, manifest, referenceView), manifest, referenceView,
+		), manifest, target)
 		: diagnostics;
 }
 
@@ -1239,21 +1291,10 @@ function commitOrReport(
 		const detail = `${toolName}: the target could not be read, so nothing was saved: ${error.message}`;
 		return { content: [{ type: "text", text: detail }], details: { ok: false, detail } as VerbResult };
 	}
-	// A target's own already-committed content may carry pre-existing, accepted
-	// WARNINGS (the SAME "empirically confirmed... every one of them" posture
-	// `spellkave_write_rows`'s own `blockOn: "fatal"` doc comment names for
-	// `world-fixtures/core`) — once augmented in for validation, a caller's
-	// stricter `blockOn: "any"` bar would block on warnings that have NOTHING
-	// to do with this call's own rows. With a target active, block on `fatal`
-	// only, REGARDLESS of the verb's own `blockOn` — the real admission
-	// boundary `r_apply_world_manifest` enforces (matches how the server's own
-	// world-aware admission treats live-world-augmented warnings:
-	// logged, never blocking). No target: `blockOn` is UNCHANGED (closed-world
-	// verbs keep their own stricter bar).
-	const blocking =
-		blockOn === "fatal" || target !== undefined
-			? diagnostics.filter((d) => d.severity === "fatal")
-			: diagnostics;
+	// Strict verbs still reject warnings on authored rows with a target active.
+	// Borrowed-only warnings have already become info in the shared validator.
+	const blocking = diagnostics.filter(d => d.severity === "fatal"
+		|| (blockOn === "any" && d.severity === "warning"));
 	const mapped: MappedDiagnostic[] = diagnostics.map((d) => {
 		const param = mapParam(d);
 		return param === undefined ? { ...d } : { ...d, param };
@@ -1294,7 +1335,7 @@ function commitOrReport(
 		};
 	}
 	const warningNote =
-		mapped.length > 0 ? ` (${mapped.length} non-blocking warning(s) — see diagnostics)` : "";
+		mapped.length > 0 ? ` (${mapped.length} non-blocking diagnostic(s) — see diagnostics)` : "";
 	// Writes name the bundle they wrote to (`extra.bundle`, or `extra.bundles`
 	// when write_rows wrote rows of several) in the text too, since some hosts
 	// show the model only the text.
