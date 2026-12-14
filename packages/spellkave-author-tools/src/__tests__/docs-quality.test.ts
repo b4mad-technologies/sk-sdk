@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DOCS_PAGES } from "../docs-pages.generated";
 import { authoringDocMetadata, getAuthoringDoc, listAuthoringDocs, queryAuthoringDocs } from "../docs-corpus";
 import { answerDocs } from "../authoring";
-import { docsIndexAnswer, docsLine, docsEnvelopeChars, DOCS_LIST_ENVELOPE_CHARS } from "../docs-answer";
+import { docsIndexAnswer, docsLine, selectDocsPages, docsEnvelopeChars, DOCS_LIST_ENVELOPE_CHARS } from "../docs-answer";
 import { servedDoc } from "../docs-served";
 import type { DocsPageRecord } from "../docs-front-matter";
 
@@ -85,10 +85,11 @@ it("groups non-verified pages by directory and quality and lists members with ex
 	expect(index.text).toContain(`patterns/ | ${patterns.length} | unverified`);
 	expect(index.text).toContain("List group members with doc_paths");
 	expect(docsEnvelopeChars(index)).toBeLessThanOrEqual(DOCS_LIST_ENVELOPE_CHARS);
-	const ids = (index.details as { ids: string[] }).ids;
+	const details = index.details as { ids: string[]; groups?: string[] };
+	const named = new Set([...details.ids, ...selectDocsPages(listAuthoringDocs(), details.groups ?? []).map((doc) => doc.id)]);
 	for (const doc of listAuthoringDocs().filter((doc) => ["tested", "origin"].includes(doc.quality ?? ""))) {
-		expect(ids).toContain(doc.id);
-		expect(index.text.split("\n").some((line) => line.startsWith(`${doc.id} | `))).toBe(true);
+		expect(named.has(doc.id), doc.id).toBe(true);
+		if (details.ids.includes(doc.id)) expect(index.text.split("\n").some((line) => line.startsWith(`${doc.id} | `))).toBe(true);
 	}
 	const selected = answerDocs({ doc_paths: ["patterns/"] });
 	expect((selected.details as { ids: string[] }).ids).toEqual(expect.arrayContaining(patterns.map((doc) => doc.id)));

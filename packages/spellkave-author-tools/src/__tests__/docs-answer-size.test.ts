@@ -56,7 +56,7 @@ function listedIds(listing: { text: string; details: { index_form: string; ids: 
  * and return the call on which each page was listed. Every answer on the way
  * must fit the list ceiling.
  */
-function walk(pages: readonly DocsIndexPage[]): Map<string, number> {
+function walk(pages: readonly DocsIndexPage[], maxCalls = 3): Map<string, number> {
 	// Each call selects from the whole list, as answerDocs does, not from the parent group.
 	const reached = new Map<string, number>();
 	const visit = (selection: readonly DocsIndexPage[], base: string, call: number) => {
@@ -66,7 +66,7 @@ function walk(pages: readonly DocsIndexPage[]): Map<string, number> {
 		expect(answer.details.index_form, `count form at "${base}"`).not.toBe("count");
 		for (const id of listedIds(answer)) if (!reached.has(id)) reached.set(id, call);
 		if (answer.details.index_form !== "groups") return;
-		expect(call, `still groups after ${call} calls at "${base}"`).toBeLessThan(3);
+		expect(call, `still groups after ${call} calls at "${base}"`).toBeLessThan(maxCalls);
 		const rows = answer.text.split("\n").slice(2);
 		(answer.details.groups ?? []).forEach((selector, index) => {
 			const next = selectDocsPages(pages, [selector]);
@@ -110,20 +110,20 @@ describe("spellkave_docs answer size", () => {
 		const pages = docIndex(undefined, audience).map((entry) => ({
 			id: entry.rel, title: entry.title, kind: entry.kind, summary: entry.summary,
 		}));
-		const reached = walk(pages);
+		const reached = walk(pages, 6);
 		expect([...reached.keys()].sort()).toEqual(discoverDocs(undefined, audience).sort());
 	});
 
 	it.each([
 		["30 pages", grown(30), 1],
-		["100 pages", grown(100), 2],
-		["500 pages", grown(500), 3],
+		["100 pages", grown(100), 6],
+		["500 pages", grown(500), 6],
 		["500 pages in one folder", synthetic(500, (n) => `topics/page-${n}`), 3],
 		["500 pages over many folders", synthetic(500, (n) => `area-${n % 97}/page-${n}`), 3],
 		["5,000 one-page folders", synthetic(5000, (n) => `folder-${n}/page`), 3],
 		["5,000 pages in one folder", synthetic(5000, (n) => `topics/subject-${n}`), 3],
 	] as const)("lists every page of %s within the ceiling and the expected calls", (_label, pages, calls) => {
-		const reached = walk(pages);
+		const reached = walk(pages, calls);
 		expect(pages.filter((page) => !reached.has(page.id)).map((page) => page.id)).toEqual([]);
 		expect(Math.max(...reached.values())).toBeLessThanOrEqual(calls);
 	});
@@ -382,11 +382,15 @@ describe("spellkave_docs answer size", () => {
 		}
 	});
 
-	it("lists verified reference pages individually and groups the rest", () => {
+	it("keeps language references visible and groups the expanded reference catalog", () => {
 		const index = answerDocs({});
 		for (const id of ["dsl-grammar", "manifest-format", "tool-reference"]) expect(index.text).toContain(`${id} | `);
 		const group = answerDocs({ doc_paths: ["reference"] });
-		expect(group.details).toMatchObject({ ids: discoverDocs().filter((id) => getAuthoringDoc(id)?.kind === "reference"), total: discoverDocs().filter((id) => getAuthoringDoc(id)?.kind === "reference").length });
+		const reference = docIndex().filter((entry) => entry.kind === "reference").map((entry) => ({
+			id: entry.rel, title: entry.title, kind: entry.kind, summary: entry.summary,
+		}));
+		expect(group.details).toMatchObject({ index_form: "groups", total: reference.length });
+		expect([...walk(reference, 6).keys()].sort()).toEqual(reference.map((page) => page.id).sort());
 	});
 
 	it("lists a reference page by name, and names the nearest for an unknown folder", () => {

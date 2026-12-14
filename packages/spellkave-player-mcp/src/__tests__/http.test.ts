@@ -112,8 +112,9 @@ describe("PLAYER MCP HTTP service", () => {
 			});
 			expect(result.metadata.links).toBeUndefined();
 		}
-		// Index, hits and an unknown id list ids; their lines are the text.
-		for (const result of [index, hits, unknown]) expect(result.ids.length).toBeGreaterThan(0);
+		// Index, hits and an unknown id list selectors; their lines are the text.
+		for (const result of [index, hits, unknown])
+			expect(result.ids.length + (result.groups?.length ?? 0)).toBeGreaterThan(0);
 		expect(envelopes[2]!.isError).toBe(true);
 		expect(section).toMatchObject({
 			error: "unknown_section",

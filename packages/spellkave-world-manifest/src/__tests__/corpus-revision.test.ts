@@ -29,7 +29,6 @@ function createFixture(history = true): string {
 		"package.json",
 		"packages/spellkave-world-manifest/package.json",
 		"scripts/generate-authoring-corpus.ts",
-		"scripts/lib/empty-world-reference.ts",
 		"scripts/lib/docs-bindings-links.ts",
 		"scripts/lib/docs-maintainer-records.ts",
 		"docs/guides",
