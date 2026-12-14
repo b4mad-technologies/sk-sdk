@@ -1,6 +1,7 @@
 export const docsThemePublishEnabled = true;
 
-// Release tooling reads this list as text; keep it a literal JSON-style array.
+// Keep this literal list in sync with contract/npm-publish-packages.json (enforced by a test).
+// Release tooling reads the JSON file.
 export const sdkNpmPublishPackages = [
 	"docs-theme",
 	"agent-observability",
