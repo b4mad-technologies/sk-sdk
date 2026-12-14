@@ -29,6 +29,9 @@ after each call. These are staged authoring writes; the apply command below
 installs them together.
 The spatial vocabulary follows [first-place](first-place.md#build-it-all-author-calls),
 without walking rules or a player: the source must stay empty.
+The recipe is complete when both stage phases commit. The optional
+[Exercise and cleanup](#exercise-and-cleanup) require additional live player
+and action setup; this seed creates neither a controlled actor nor an action.
 
 ```json
 {"tool":"spellkave_define_bundle","params":{"bundle_id":"catalog","depends_on":[],"default_extent_shape_id":"catalog/node","default_extent_params_json":"{\"ball_radius\":0}"}}
@@ -214,21 +217,46 @@ are unsafe even when its response was lost.
 
 ## Exercise and cleanup
 
-Select your existing actor normally, inspect its available actions, and act
-against the observed typed target using `sk manipulate`. Inspect its act record
-with `sk self_states --kind evaluation`, as described in [rule-bench](rule-bench.md).
+**Optional; requires additional live setup.** Stop after staging if you followed
+only this recipe from an empty world. A publisher AUTHOR profile and scene
+figures do not provide a player seat or playable actions.
+
+For exercise, first prepare a body outside `catalog/room` and claim it with a
+separate player profile on this running published world. Follow
+[first-world steps 4–5](../../../docs/guides/run-and-test/first-world.md#4-ask-the-dm-to-author-a-body)
+for body authoring and seat creation. [First-place](first-place.md#build-it-all-author-calls)
+shows a complete capability, niche, action and player setup. Its mark action
+targets a place node; it is not an attack against the scene's entities. To
+exercise a scene target, additionally author and apply an action accepting that
+target kind, grant its required capability to your body, and attach its niche
+at the intended location. Arrange admitted positioning/range for that body and
+target without inhabiting the source blueprint before staging.
+
+Use the **player profile** for player calls. Select its controlled actor,
+inspect its available actions, and use an observed action ID and typed target
+with `sk --profile <player-profile> manipulate`. Inspect the returned
+`provenance_id` with `sk --profile <player-profile> self_states --kind evaluation --provenance-id <id>`,
+as described in [rule-bench](rule-bench.md).
 Scene tools do not heal, respawn or monitor defeated figures. A new setup name
 starts a new run; it does not change a previous figure's runtime state.
 
-Cleanup needs current authority and inspection of references and occupants.
-Existing graph Despawn, where its surviving anchor and authorization admit it,
+**Cleanup also requires additional setup.** This recipe creates no Despawn
+action, so the seed alone cannot perform the graph cleanup described here.
+Only proceed with an authored, applied and currently admitted action/effect
+using [graph Despawn](../../spellkave-world-manifest/docs/interaction-dsl-and-world-authoring.md#spawn-and-despawn-effects)
+with a literal `place_graph` target ref naming `trials/trial-b`, plus a controlled
+actor able to invoke it. Cleanup needs current authority and inspection of
+references and occupants. Keep `catalog/room/entry` as a surviving external
+anchor; do not remove the catalog bundle as part of this graph cleanup.
+Graph Despawn, where its surviving anchor and authorization admit it,
 updates occupants' entity locations to that anchor. Inspect those entities afterward and report
 them as survivors; graph absence is not body absence. Before removing a scene
 graph, inspect its current anchor: a cloned entry node belongs to the graph and
 will be removed with it. An admitted ordinary author edit can select a surviving
-external node first. The cleanup proof explicitly makes that choice, executes
-the existing authored Despawn primitive and checks the surviving bodies. The
-live proof also found that an occupant's `actor_spatial_location` can retain its
+external node first. Separate live cleanup evidence made that choice, executed
+an additionally authored Despawn primitive and checked the surviving bodies;
+those extra authoring steps are not part of this seed. That evidence also found
+that an occupant's `actor_spatial_location` can retain its
 deleted node after this entity-location update. That existing cleanup defect is
 open; spatial cleanup is incomplete, so inspect both
 location components and avoid treating graph removal as a coherent reset.

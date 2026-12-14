@@ -20,6 +20,10 @@ are recorded by `check-compat` (see
   within five seconds is refused with `ok: false`, `code: "workspace_locked"`,
   CLI exit 1 and an MCP/Pi tool error; it writes nothing.
 
+- Clarify the parameterized-scenes recipe’s optional exercise and cleanup
+  prerequisites, including a player seat, authored actions and a surviving
+  cleanup anchor.
+
 ## 0.5.0 — 2026-12-14
 
 - **Breaking:** `@spellkave/world-manifest` replaces `STANDING_GROUPS`,

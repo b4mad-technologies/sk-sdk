@@ -41,7 +41,7 @@ describe("parameterized-scenes.md — starting recipe", () => {
 		expect(source.place_nodes).toMatchObject([{ node_id: "catalog/room/entry", local_id: "entry" }]);
 		expect(source.anchor_kind_definitions).toMatchObject([{ kind_id: "place_node", resolution_shape: "PlaceNode" }]);
 		expect(source.entity_definitions).toMatchObject([{ entity_def_id: "catalog/target" }]);
-		for (const kind of ["entities", "actors", "actor_identities"]) expect(source[kind] ?? []).toEqual([]);
+		for (const kind of ["entities", "actors", "actor_identities", "action_definitions", "effect_definitions"]) expect(source[kind] ?? []).toEqual([]);
 
 		const seed = workspace.readToml()!;
 		expect(validateManifestToml(seed)).toEqual([]);
@@ -68,7 +68,20 @@ describe("parameterized-scenes.md — starting recipe", () => {
 			const header = (inspectManifest(phase.toml).manifest as { bundles: Record<string, unknown>[] }).bundles[0]!;
 			expect(owner).toMatchObject(header);
 		}
-		// This contract proves construction/validation, not server admission or live staging.
+		// Exercise and cleanup are excluded: they require a running published world,
+		// a separately claimed player seat and additional admitted actions (including
+		// graph Despawn). The page's seed creates none of these. This contract
+		// proves construction/validation, not server admission or live staging.
 		expect(plan).not.toHaveProperty("source_review");
+
+		// Keep the live-only boundary visible alongside the executable seed.
+		const optional = page.split("## Exercise and cleanup\n")[1]!;
+		expect(optional).toContain("Optional; requires additional live setup.");
+		expect(optional).toContain("first-world.md#4-ask-the-dm-to-author-a-body");
+		expect(optional).toContain("first-place.md#build-it-all-author-calls");
+		expect(optional).toContain("This recipe creates no Despawn");
+		expect(optional).toContain("catalog/room/entry");
+		expect(optional).toContain("trials/trial-b");
+		expect(optional).not.toContain("```");
 	});
 });
