@@ -770,6 +770,8 @@ const LIVE_ID_FIELD: Readonly<Record<string, string>> = {
 
 export interface LiveAuthorTargetDeps {
 	readsAsPublisher?: () => boolean;
+	/** Authoring authority only; lookups continue to use readsAsPublisher. */
+	readsAsWorldAdmin?: () => boolean;
 	scopedSnapshot?: ScopedSnapshotPort;
 	/** A value or a thunk (mirrors `SpellkaveToolContext.db`/`AuthorToolContext.db`). */
 	db: AuthorSnapshotDb | (() => AuthorSnapshotDb | undefined) | undefined;
@@ -1034,7 +1036,7 @@ export function createLiveAuthorTarget(deps: LiveAuthorTargetDeps): AuthorTarget
 					detail: "live target has no applyDelta port wired — not connected.",
 				};
 			}
-			if (deps.readsAsPublisher?.() === false) {
+			if (deps.readsAsPublisher?.() === false && deps.readsAsWorldAdmin?.() !== true) {
 				let captured: ScopedInstanceSnapshot | undefined;
 				try {
 					captured = await deps.scopedSnapshot?.read();

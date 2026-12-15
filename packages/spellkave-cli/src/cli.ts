@@ -938,6 +938,7 @@ async function defaultConnectLive(resolved: {
 					applyDelta,
 					scopedSnapshot,
 					readsAsPublisher: () => session.readsAsPublisher,
+					readsAsWorldAdmin: () => session.readsAsWorldAdmin,
 				}),
 				scenes: createLiveScenesPort({
 					session: () => world.session,
@@ -2984,7 +2985,7 @@ Usage:
   sk [global options] <tool> [--flag value ...]
   sk [global options] <tool> --json '{"param": "value"}'
   sk <file command> <manifest.toml> [...]
-  sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
+  sk agent <dm|player> [<profile>] [--model <provider/model>] [--owner] [--print-command] [-- <extra pi args>]
   sk agent tester [--cut <strict|wide>] [--headless --brief <file>]   a fresh agent that only knows sk
   sk explain <role|binding|capability|extent-kind|place|verb|persona|table|view|reducer> <id> [--source files|live] [--full]
   sk explore <search|detail|neighbors|references|field> ...   find and inspect world rows

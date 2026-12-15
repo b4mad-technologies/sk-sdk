@@ -6,7 +6,7 @@ it("keeps the dm argv", () => {
 	expect(buildAgentArgv({ role: "dm", extension: "/dm.ts", profile: "p", model: "a/b", localPublisher: true, toolLoading: "all", extraArgs: ["--thinking", "high"] })).toEqual([
 		"-e", "/dm.ts", "--no-approve", "--no-builtin-tools", "--no-extensions", "--no-mcp",
 		"--no-skills", "--no-context-files", "--no-prompt-templates", "--tools", "spellkave_*",
-		"--sk-profile", "p", "--model", "a/b", "--sk-local-publisher", "--sk-tool-loading", "all", "--thinking", "high",
+		"--sk-profile", "p", "--model", "a/b", "--sk-owner", "--sk-tool-loading", "all", "--thinking", "high",
 	]);
 });
 

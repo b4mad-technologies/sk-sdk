@@ -6,7 +6,7 @@ import { openPiConnection, type PiConnection, type PiConnectionOptions } from ".
 import { PiConnectionError } from "./renewable-connection.ts";
 import { SessionAuthenticationError } from "../world-binding.ts";
 import { OpenSessionTimeoutError } from "../session-errors.ts";
-import { resolvePiProfile, resolvePiProfileAsync, type PiProfile, PiProfileError, SeatUnavailable, type PiRole } from "./profile.ts";
+import { resolvePiProfile, resolvePiProfileAsync, type PiProfile, PiProfileError, SeatUnavailable, WorldOwnerRequired, type PiRole } from "./profile.ts";
 
 /** Pi 1.9 structured prompt port; kept structural to avoid a Pi runtime dependency. */
 interface RolePromptOptions {
@@ -61,7 +61,10 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 }) {
 	pi.registerFlag("sk-profile", { description: "Select a normal sk persona profile", type: "string" });
 	pi.registerFlag("sk-metrics", { description: "Opt-in private sizes-only metrics JSONL destination", type: "string" });
-	if (role === "AUTHOR") pi.registerFlag("sk-local-publisher", { description: "Opt in to publisher tools on loopback HTTP only", type: "boolean", default: false });
+	if (role === "AUTHOR") {
+		pi.registerFlag("sk-owner", { description: "Opt in to author tools as publisher or assigned world owner", type: "boolean", default: false });
+		pi.registerFlag("sk-local-publisher", { description: "Deprecated alias of sk-owner; removed next release", type: "boolean", default: false });
+	}
 	if (role === "AUTHOR") pi.registerFlag("sk-tool-loading", { description: `AUTHOR tool loading: all (default) or on-demand; else ${AUTHOR_TOOL_LOADING_ENV}`, type: "string" });
 	const lifetime = new AbortController();
 	let connection: PiConnection | undefined;
@@ -69,6 +72,7 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 	let pending: Promise<string | undefined> | undefined;
 	let lastStatus: string | undefined;
 	let profileName: string | undefined;
+	let aliasNoticeShown = false;
 	// Fixed once per Pi session and kept across reconnects and lease renewals.
 	let loadout: ToolLoadout | undefined;
 	// Names the transport last offered, before the loadout hides unloaded groups.
@@ -132,7 +136,12 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 				const profile = await dependencies.resolve(role, profileName);
 				profileName = profile.profileName ?? profileName;
 				const metrics = stringFlag("sk-metrics");
+				if (!aliasNoticeShown && role === "AUTHOR" && pi.getFlag("sk-local-publisher") === true) {
+					console.error("--sk-local-publisher is deprecated; use --sk-owner. The alias will be removed next release.");
+					aliasNoticeShown = true;
+				}
 				const options: PiConnectionOptions = { role, profile, signal: lifetime.signal,
+					owner: role === "AUTHOR" && (pi.getFlag("sk-owner") === true || pi.getFlag("sk-local-publisher") === true),
 					localPublisher: role === "AUTHOR" && pi.getFlag("sk-local-publisher") === true,
 					measure: metrics ? createLocalPiMetricsSink(metrics) : undefined };
 				connection = await dependencies.open(delivery(loadout), options);
@@ -148,7 +157,7 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 			connection?.close(); connection = undefined;
 			allowed = []; pi.setActiveTools([]);
 			// SDK/transport errors can contain private config: never forward their text.
-			if (error instanceof SeatUnavailable || error instanceof PiProfileError) return error.message;
+			if (error instanceof SeatUnavailable || error instanceof PiProfileError || error instanceof WorldOwnerRequired) return error.message;
 			const reason = error instanceof PiConnectionError
 				? { credential_expired: "the selected credential expired", lease_reconnect_failed: "the connection lease expired and reconnecting failed" }[error.reason]
 				: error instanceof SessionAuthenticationError ? "the selected credential is missing or invalid"

@@ -227,6 +227,7 @@ describe("connect() drift gate", () => {
 		expect(subscribedQueries).toEqual([
 			// ci-allow-start(raw-sql): asserts the OUTPUT shape of connect()'s own derivation - expected values, not subscription calls
 			"SELECT * FROM config",
+			"SELECT * FROM world_owner",
 			"SELECT * FROM world_time",
 			"SELECT * FROM directly_controlled_actor_spatial_location",
 			"SELECT * FROM actor",

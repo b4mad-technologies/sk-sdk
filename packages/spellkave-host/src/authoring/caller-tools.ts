@@ -126,6 +126,7 @@ function createCallerTools(
 		target: createLiveAuthorTarget({
 			db: () => callerDb,
 			readsAsPublisher: () => false,
+			readsAsWorldAdmin: () => session.readsAsWorldAdmin,
 			scopedSnapshot: scoped,
 			applyDelta: apply,
 		}),

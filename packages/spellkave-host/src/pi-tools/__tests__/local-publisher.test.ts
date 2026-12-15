@@ -7,7 +7,7 @@ import { createLocalPublisherPiTools, type PiToolDefinition } from "../index.ts"
 function fixture(url = "http://127.0.0.1:14385") {
 	let publisher = true;
 	const world = { binding: { url, db: "empty" }, signal: new AbortController().signal,
-		assertOpen: vi.fn(), session: { get readsAsPublisher() { return publisher; } },
+		assertOpen: vi.fn(), session: { readsAsPublisher: false, get readsAsWorldAdmin() { return publisher; } },
 		run: async <T>(work: () => Promise<T>) => work() } as unknown as WorldBinding;
 	const tools = new Map<string, PiToolDefinition>();
 	const pi = { registerTool: (tool: PiToolDefinition) => { tools.set(tool.name, tool); }, setActiveTools: vi.fn() };
@@ -18,16 +18,17 @@ function fixture(url = "http://127.0.0.1:14385") {
 }
 
 describe("explicit local publisher mode", () => {
-	it.each(["https://example.com", "http://example.com", "http://127.0.0.1.evil.test", "http://user:pass@localhost", "http://localhost/proxy", "https://localhost"])("refuses nonlocal or proxied target %s", url => {
-		const f = fixture(url);
-		expect(() => createLocalPublisherPiTools(f.pi, { ...f, enabled: true })).toThrow("local_publisher_only");
-		expect(f.tools.size).toBe(0);
+	it("unlocks the full author roster for a hosted owner with scoped reads", () => {
+		const f = fixture("https://example.com");
+		const names = createLocalPublisherPiTools(f.pi, { ...f, enabled: true }).refresh();
+		expect(names).toContain("spellkave_define_bundle");
+		expect(f.world.session.readsAsPublisher).toBe(false);
 	});
 	it("requires opt-in and authenticated publisher status", () => {
 		const f = fixture();
 		expect(() => createLocalPublisherPiTools(f.pi, { ...f, enabled: false as never })).toThrow("local_publisher_disabled");
 		f.revoke();
-		expect(() => createLocalPublisherPiTools(f.pi, { ...f, enabled: true })).toThrow("publisher_required");
+		expect(() => createLocalPublisherPiTools(f.pi, { ...f, enabled: true })).toThrow("you do not own this world; ask the operator to assign you as owner");
 	});
 	it("names the bundle a write went to and refuses a write without one", async () => {
 		const f = fixture(); createLocalPublisherPiTools(f.pi, { ...f, enabled: true }).refresh();
@@ -55,7 +56,7 @@ describe("explicit local publisher mode", () => {
 		expect(result.content.length).toBeGreaterThan(0);
 		expect(f.author.workspace.readToml()).toContain("genesis");
 		f.revoke();
-		await expect(tool.execute("two", {})).rejects.toThrow("publisher_required");
+		await expect(tool.execute("two", {})).rejects.toThrow("you do not own this world; ask the operator to assign you as owner");
 	});
 	it.each([
 		["spellkave_explain", { kind: "table", id: "entity" }],

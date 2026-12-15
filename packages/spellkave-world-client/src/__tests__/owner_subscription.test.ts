@@ -19,6 +19,7 @@ const subscriptionOnError: Array<(ctx: unknown, err?: unknown) => void> = [];
 const reducerCalls: string[] = [];
 const subscriptionQueries: string[][] = [];
 let ownerIdentity = "publisher";
+let assignedOwners: unknown[] = [];
 let holdReaderApply = false;
 let holdConnect = false;
 let failBeforeConnect = false;
@@ -41,6 +42,7 @@ vi.mock("@spellkave/bindings", () => {
 	};
 	const conn = {
 		db: {
+			worldOwner: { iter: () => assignedOwners },
 			config: {
 				iter: () => [{ operatorIdentity: ownerIdentity }],
 			},
@@ -107,6 +109,7 @@ const callbacks = { onError: () => {}, onDisconnect: () => {}, onUpdate: () => {
 afterEach(() => {
 	subscriptionQueries.length = 0;
 	ownerIdentity = "publisher";
+	assignedOwners = [];
 	holdReaderApply = false;
 	holdConnect = false;
 	failBeforeConnect = false;
@@ -203,4 +206,35 @@ it("filters every raw table from reader profiles", () => {
 	const manifests = [{ requiredTables: ["raw_entity_containment", "raw_future_table", "actor"] }] as unknown as ReaderManifest[];
 	expect(buildSubscribeSet(manifests)).toContain("actor");
 	expect(buildSubscribeSet(manifests).some((name) => name.startsWith("raw_"))).toBe(false);
+});
+
+
+describe("world admin identity", () => {
+	it.each([
+		["publisher", [], true],
+		["other", [{ identity: "publisher" }], true],
+		["other", [{ identity: { toHexString: () => "0xPUBLISHER" } }], true],
+		["other", [{ identity: "someone-else" }], false],
+		["other", [], false],
+	])("derives admin independently of publisher (%s, %j)", async (publisher, owners, expected) => {
+		assignedOwners = owners;
+		const session = await connectAs(publisher);
+		await session.ready;
+		expect(session.readsAsPublisher).toBe(publisher === "publisher");
+		expect(session.readsAsWorldAdmin).toBe(expected);
+		expect(subscriptionQueries.flat()).toContain("SELECT * FROM world_owner");
+		if (publisher !== "publisher") {
+			assignedOwners = [];
+			expect(session.readsAsWorldAdmin).toBe(false);
+		}
+	});
+	it("does not report admin before hydration", async () => {
+		holdReaderApply = true;
+		assignedOwners = [{ identity: "publisher" }];
+		const session = await connectAs();
+		expect(session.readsAsWorldAdmin).toBe(false);
+		ownerApplied?.();
+		await session.ready;
+		expect(session.readsAsWorldAdmin).toBe(true);
+	});
 });

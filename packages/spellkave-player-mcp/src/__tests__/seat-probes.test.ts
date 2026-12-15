@@ -145,6 +145,7 @@ describe("retained caller-scoped routing connections", () => {
 			const args = required(host.connectFn.mock.calls[0])[0];
 			expect(buildSubscribeSet(args.readerManifests)).toEqual([
 				"config",
+				"world_owner",
 				"world_time",
 				"directly_controlled_actor_spatial_location",
 				"actor",

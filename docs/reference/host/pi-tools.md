@@ -17,6 +17,7 @@ Entry point: `packages/spellkave-host/src/pi-tools/index.ts`
 - [`createLocalPiMetricsSink`](#export-createlocalpimetricssink)
 - [`createLocalPublisherPiTools`](#export-createlocalpublisherpitools)
 - [`registerCallerPiTools`](#export-registercallerpitools)
+- [`verifyPiOwner`](#export-verifypiowner)
 
 ## Export declarations
 
@@ -163,7 +164,7 @@ function createLocalPiMetricsSink(path: string): (row: PiToolMeasurement) => voi
 
 [Source](../../../packages/spellkave-host/src/pi-tools/local-publisher.ts)
 
-Driver-owned publisher context, e.g. createWorldAuthorManifestPort and
+Driver-owned world-admin context, e.g. createWorldAuthorManifestPort and
 createLiveAuthorTarget. This adds delivery only, never publisher credentials.
 Host owns the world and supplied ports; closing this adapter aborts its binding.
 
@@ -195,4 +196,21 @@ function registerCallerPiTools(pi: CallerPiApi, binding: CallerPiBinding, option
     refresh: () => string[];
     close(): void;
 };
+```
+
+<a id="export-verifypiowner"></a>
+
+### `verifyPiOwner`
+
+[Source](../../../packages/spellkave-host/src/pi-tools/owner.ts)
+
+Check the selected profile's world-admin authority without a presence or writes.
+Closes the connection before returning; the agent must recheck its own lease.
+
+```ts
+function verifyPiOwner(options: {
+    profile?: string;
+    env: NodeJS.ProcessEnv;
+    signal: AbortSignal;
+}): Promise<void>;
 ```

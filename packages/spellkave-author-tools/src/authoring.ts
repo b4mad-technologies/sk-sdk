@@ -1491,7 +1491,7 @@ const applyManifestDeltaToolDef = defineTool<
 					`Connect to a world or select a local target, or keep authoring into the scratch workspace with a write tool such as ${PLACE_TOOL}, ${AUTHOR_PLACE_TOOL} or ${WRITE_ROWS_TOOL}.`,
 			);
 		}
-		if (context.applyset?.readsAsPublisher?.() === false) {
+		if (context.applyset?.readsAsPublisher?.() === false && context.applyset.readsAsWorldAdmin?.() !== true) {
 			try {
 				// Binding-only D-6 operations need no instance read capability.
 				let refusal = scopedInlineDeltaPreflight(toml);

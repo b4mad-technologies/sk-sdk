@@ -65,8 +65,8 @@ describe("snapshotFromDb live-binding adapter", () => {
 		).toBe(true);
 	});
 
-	it("contains exactly 76 entries including public session definitions, factored manipulation facts, and paired authored mapping coverage", () => {
-		expect(SUBSCRIBED_TABLES.length).toBe(76);
+	it("contains exactly 77 entries including public session definitions, factored manipulation facts, and paired authored mapping coverage", () => {
+		expect(SUBSCRIBED_TABLES.length).toBe(77);
 		const tables = SUBSCRIBED_TABLES as readonly string[];
 		expect(tables).toContain("manifest_authored_entity");
 		expect(tables).toContain("prompt_occurrence");
@@ -125,8 +125,8 @@ describe("snapshotFromDb live-binding adapter", () => {
 		expect(tables).toContain("niche_definition");
 	});
 
-	it("CONNECTION_BASELINE has 3 entries and READER_SCOPED_TABLES has 73; sets are disjoint", () => {
-		expect(CONNECTION_BASELINE.length).toBe(3);
+	it("CONNECTION_BASELINE has 4 entries and READER_SCOPED_TABLES has 73; sets are disjoint", () => {
+		expect(CONNECTION_BASELINE.length).toBe(4);
 		expect(READER_SCOPED_TABLES.length).toBe(73);
 		const baseline = new Set<string>(CONNECTION_BASELINE);
 		const scoped = new Set<string>(READER_SCOPED_TABLES);
@@ -487,6 +487,7 @@ describe("buildSubscribeSet", () => {
 		]);
 		expect(set).toEqual([
 			"config",
+			"world_owner",
 			"world_time",
 			"directly_controlled_actor_spatial_location",
 			"place_edge",

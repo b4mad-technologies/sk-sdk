@@ -164,3 +164,5 @@ export function createCallerPiTools(pi: CallerPiApi, options: CallerPiOptions & 
 }
 
 export { createLocalPublisherPiTools } from "./local-publisher.ts";
+
+export { verifyPiOwner } from "./owner.ts";
