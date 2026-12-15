@@ -109,7 +109,10 @@ export function resolveCliPaths(opts: CliPathsEnv = {}): CliPaths {
 function resolveManagedCredential(path: string): string {
 	let record = existsSync(path) ? readOidcCredential(path) : undefined;
 	if (!record || record.pending_response || record.expires_at <= Date.now() + 60_000) {
-		const worker = fileURLToPath(new URL(import.meta.url.endsWith(".js") ? "./oidc-refresh-worker.js" : "./oidc-refresh-worker.mjs", import.meta.url));
+		// The normal CLI's TS loader adds a namespace query to emitted JS URLs.
+		// Inspect the pathname so that URL metadata cannot select the source worker.
+		const emitted = new URL(import.meta.url).pathname.endsWith(".js");
+		const worker = fileURLToPath(new URL(emitted ? "./oidc-refresh-worker.js" : "./oidc-refresh-worker.mjs", import.meta.url));
 		const result = spawnSync(process.execPath, [worker, path], { stdio: "ignore", timeout: 75_000 });
 		if (result.status !== 0) throw new Error("OIDC credential refresh failed; latest private token response retained. Retry or run sk login.");
 		record = readOidcCredential(path);

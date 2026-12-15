@@ -340,6 +340,15 @@ personas. Hosted access tokens may last only five minutes; the shared host
 credential resolver silently refreshes and rotates them for CLI, MCP and Pi.
 Login alone grants no world role or seat.
 
+Access-token expiry is different from ending the login grant. After a day or
+more without running a command, the next credential-using command refreshes on
+demand while the provider still accepts the stored refresh token. A login
+profile and a world profile created from it share that managed credential;
+direct live queries and world listing renew the same file. No periodic
+keepalive is required, and sk does not extend the provider's token lifetimes.
+If the refresh grant has expired or been revoked, sign in again with
+`sk login --profile <login-profile>`.
+
 The profile is `config/profiles/<name>.toml` under `SPELLKAVE_HOME` (or the
 XDG Spellkave configuration directory). Tokens are in the managed private
 `state/personas/<name>/oidc.json` under `SPELLKAVE_HOME` (or the XDG Spellkave
@@ -396,6 +405,8 @@ it (10-second discovery and 15-second token-request timeouts), within a
 cross worker output streams. Packed SDKs ship a JavaScript worker in dist;
 the bundled CLI ships its JavaScript worker beside sk.cjs. The source
 compatibility worker uses Node's own type stripper without a new dependency.
+The installed launcher also selects the emitted JavaScript worker when its
+module loader adds a namespace query to a module URL.
 
 Logout removes the managed `oidc.json` and `oidc.pending.json` token files and keeps the profile, connection,
 labels and public client settings. It is local logout; it does not revoke the
