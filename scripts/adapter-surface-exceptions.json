@@ -1,0 +1,392 @@
+[
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#conditional command === \"grants\"",
+    "fingerprint": "b1e9936e9f523acde6e44d768798f8b6ec8c33ae39f22c7e105965768387f5d8",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#conditional command === \"help\"",
+    "fingerprint": "728a9935ee674c342c8cf6a4ee399acb869b1f0ebd9eb5dd22e834c3a9b6501d",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#conditional command === \"player\"",
+    "fingerprint": "e6063f3a5a33fd0d343f84fd56d28c4b753f75937faf29b71cebf03850c20b17",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#conditional toolName === \"get\"",
+    "fingerprint": "9e54abc1281ba50d50b49c0608e387a4016b004fc444118bf654dafa9b4019da",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#conditional toolName === \"grants\" && registryName !== \"list_grants\"",
+    "fingerprint": "a13353441abbf370bb1a496a06460b28da15ff997d4f2659dcce00a6a4b3ff83",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if argv.length !== 1 || argv[0] !== \"prepare\"",
+    "fingerprint": "8185bf5c87e972efd55834d02ae7041d78fa6f85b2c4410c52b8187371f17d67",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if argv[0] !== \"--drain\" || argv.length !== 1",
+    "fingerprint": "efcb3396c3ad762774069b90ed563e047693126d611ba639f6d940c160c9a1cc",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if argv[0] !== \"inspect\" || !argv[1] || argv[1].startsWith(\"-\")",
+    "fingerprint": "9a7aed64ebd880914ba7dd6d04a5c58b028adc82a9e237bf2df73923cc190f6e",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if argv[0] !== \"path\"",
+    "fingerprint": "5a52b61ee3ac089c93f4f9404bb20a4f9f3ec70265ab305e20bb806e9a6c238f",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"agent\"",
+    "fingerprint": "0eb45cc10274ce1016cf1ffd6f42fe04b84d511776bcb89094e65ff922e651ed",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"apply\"",
+    "fingerprint": "bc261cd0212fea2b0be9d36b7e59ef351903bb90bde6685b4c6216652d5e183e",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"can-i\"",
+    "fingerprint": "be05c31106b66007e1f7e1b6d9be9495171018e4cf01400c60ba257eff8bd8e5",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"config\" || command === \"player\"",
+    "fingerprint": "b5356401a72dcda4c9fe38500718df4f7fea8ab0797b04c8f08ed63f837812e4",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"describe\"",
+    "fingerprint": "ff18b789001dd0509ed7c7266371c3b1030124172afdde9c7be2bf0c0612adec",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"events\"",
+    "fingerprint": "2fba73bcbc0dd5bf0f49d4541c3da30cec3ee8d7f95611517fc5a4caf469ba98",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"explain\"",
+    "fingerprint": "96a061cb6aeb8bf2505909e6d316dba5719795f6e1f6dde23e96f6038d87674f",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"explore\"",
+    "fingerprint": "a9a2294582bf84661dcb6b61120fb2254e971f2f2296c13316faf9966c3f1c66",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"get\"",
+    "fingerprint": "d4b12b544c9abc5243420c611269c7de905b3bfb26c31700873adf2d74bce3fe",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"grant\"",
+    "fingerprint": "023a4877380909240b5181f581f4a2fe7a2331ce54dc2f6f64a8dd7b1db09ec6",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"grant\" || command === \"revoke\" || command === \"grants\"",
+    "fingerprint": "6098d59f98fa23cff15476dc9510c12bde5a4da92b0ccd6adccdab5896ee9982",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"grants\"",
+    "fingerprint": "608dcbfa5424d48ef92aac017922ff9b9ed370564df8bc942b1670731b60bc21",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"grants\" && rest[1] === \"restore\"",
+    "fingerprint": "ba62c8f92e5805ab24abc73f16844406050de3aa2751b671fb4cde1e76ecfa4f",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"help\"",
+    "fingerprint": "98ad6b7ae0a70b37830525f25c3f369d410ba007ed0d5680eac5bf89c1a3bdb5",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"inspect\" && hasInspectQueryArgs(rest.slice(1))",
+    "fingerprint": "e4eace3b660e63dc45cafe8126c12103c6519efea6454236abc6dfcc814adf77",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"list\" || command === \"tools\"",
+    "fingerprint": "8e02f89d5607e35d61f15d6820f44cbcc2af8c36c07ec578ad7e297cf9c7c246",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"login\" || command === \"logout\"",
+    "fingerprint": "78b2a0ad5ea2651def98a8aba8c27e80ac0e1c49528ccfe5f8d7d29078eacb48",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"player\" && rest[1] !== \"create\"",
+    "fingerprint": "7a04244c65ce106f3436b0a0f865c4bb96db0c89cb65c9e1e9edc3ed7c1c4a11",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"player\" || rest[1] === \"create-player\" || rest[1] === \"create-author\"",
+    "fingerprint": "ffb1d49f1e7ef56552a477acab08b7f275f6832b9b82c32a62c0a1171fedd006",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"plugin\"",
+    "fingerprint": "19113098184dd39fdf38012078072a249e4d6cc91575a44091ac577221c24a56",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"revoke\"",
+    "fingerprint": "0ab31ad72d3ec64eab8d5bc3804811ca3faa8dc4a6164aec2a45d11067ddcaa1",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"session\"",
+    "fingerprint": "017f0c1978ab6657aaeb6328d73eef05690ccecc24ac8e1dfbe26993a1b14893",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"tool\"",
+    "fingerprint": "b2255c45db91c7bcc1f87de8e51dc2c99872a7e565fadd7393b960e5313ddfde",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"tutorial\"",
+    "fingerprint": "b1652caf6c37ba66e0292b42fb6f89a93a54a9c27f2d4b72134e5bb8906293e3",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"version\"",
+    "fingerprint": "65b40090456d56e305233237d391a95c9fdebe8700eb0912d4d90dca364fd839",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if command === \"world\"",
+    "fingerprint": "88f5406ec0c6a9fd21543f66f91c4bde89d988bbb6969ac9b6d3c0a30d9bb1d6",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if name === \"explore\" && subcommand !== undefined",
+    "fingerprint": "d344a5a88e965c3ea1401e710a46e9df591958808fca8c979f4d3b241526f192",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if rest[1] !== \"list\" || rest.length !== 2",
+    "fingerprint": "75dcc0faf589ec54742f29b3396c2153b0cbaf12ddf9e302dd92508a540eda4c",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if rest[1] === undefined || rest[1] === \"help\"",
+    "fingerprint": "34fc0d2180eb4db34dd678392c232aeb9cdacf5067a5aab526a6adb4175ba510",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand !== \"list\"",
+    "fingerprint": "62857b1311da032799c52cc138e0ca5abffb0dc96a6c41bd3664bfe8be1c3823",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand !== \"list\":1",
+    "fingerprint": "6ad548f80e9d6a120b2363299c006c12cd4ad6e358e111753667907750f98e23",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand !== \"stop\"",
+    "fingerprint": "ee2e6d24841bf3d852ff9393c62e30e3a90ecd2f155c871f8073def07db83b2c",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand !== undefined && subcommand !== \"list\" && subcommand !== \"stop\"",
+    "fingerprint": "4378627180d2523c2aed386b8b4e8636f5b55a77873f7f8693f9d1932ef1a185",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand === \"current-context\"",
+    "fingerprint": "84045ffbb78b009211f5fd059dba93714e0f798987f1c28840821d87cdbcc28c",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand === \"export\"",
+    "fingerprint": "2617bcc07288c0ffdcf442958c0d06d9b747c18004e93a5f982b2ae2ba207d13",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand === \"get-contexts\"",
+    "fingerprint": "1add56ef2414fe563a09e8506c878d4876b86046b75f929c2022ff92bef5ddb9",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand === \"hand-over\"",
+    "fingerprint": "5102fa0e261f47f0d5808ca50be0ce88741b738b8495297d862b413e125f3ff2",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand === \"path\"",
+    "fingerprint": "596836f9bf99e0751f197d410523b64ffa1fa6b35b154f471f1e9507240791a2",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand === \"prepare-hand-over\"",
+    "fingerprint": "d8a6a3cddebf8011c18c4d5ed45e39efdc52b21d493cea000846c4c9e134449c",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand === \"set\"",
+    "fingerprint": "e0e88a15b9d3ca4fb45e27414908548908581c085c5da9520834b4cbc9fa1c06",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand === \"unset\"",
+    "fingerprint": "08b076e27100a8ba85b7c1fd6ea6527427a9f3e00df12e5eb9b59f4acc1e9839",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand === \"use-context\"",
+    "fingerprint": "4c75cb19872f633ffd445c0ee2c248b73dfddb4d876bf96cea05c8f9ab685b7f",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand === \"view\"",
+    "fingerprint": "9c74b348ff976953645b244ab5f0f77571125d4b07c41717607893d5d9b0bd03",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if subcommand === undefined || subcommand === \"show\"",
+    "fingerprint": "599354ed2c9639b738de09fdd81daee75923c6d5e9bc3434b010b1685575c86f",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if token === \"--format\" && argv[i + 1] !== undefined",
+    "fingerprint": "381ea839d8ebfb321addf5d294e0c159ad92f766aeb75de4047924cb98a3395e",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if toolName === \"agent\"",
+    "fingerprint": "b030d63a72ef36b83d85a2e52cbb09fc06a97f7a43b7d3c974493c693864c93f",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if toolName === \"config\"",
+    "fingerprint": "6061accd750515009f5383eeaec7900a03d66cbca1bd806ef285793cc7838dc6",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if toolName === \"events\"",
+    "fingerprint": "a723633db43336bfd716bf2ac455cb02e8e552e9642bc271d1118376f9f61ada",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if toolName === \"explore\"",
+    "fingerprint": "dd58b1e3813f74491022425470fbbe264ca5d24d8bd4017d7db10766f526f641",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if toolName === \"get\" || toolName === \"describe\"",
+    "fingerprint": "99cc4c3aa78013266e00a257c08906793de7df89eb9ad7f2ba0c8e351094a41c",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if toolName === \"grants\" && subcommand === \"restore\"",
+    "fingerprint": "b8caae800476e47a02c291d034d0906fb31b47d6d43289147b3093f596157ad0",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if toolName === \"login\" || toolName === \"logout\"",
+    "fingerprint": "58564fae1da8fa7efefbd8d1084f97a9f1b469e9c727a3f1531df3ed5aac5f87",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if toolName === \"player\"",
+    "fingerprint": "e9362f29df9aca38ac8973d0aafdca0158af278963be1e2f9215710521bf1ae3",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if toolName === \"session\"",
+    "fingerprint": "042f254f4e5c3c3ea2317d59c9963f8631310f3b67c3ceb80100e299f86c4949",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if toolName === \"tutorial\"",
+    "fingerprint": "417b3701219faa2d912dd2ee968c6299ff535ab03e61dfe59b6baf2ba9f609c4",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if toolName === \"version\"",
+    "fingerprint": "e96ef70af382f5b0fda4fc62716146c3216d3636c8dc72c20ac214d0e044013e",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#if toolName === \"world\"",
+    "fingerprint": "bee72172698e412b98eed6d26a9ef39ce090bdfc002948e6ace98cdd44fc1931",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#table PREPARATION_FILE_COMMANDS",
+    "fingerprint": "6820688492d274be62274a2be139a0258922724b6c6a57a815742f4ff8782669",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#table RENDERING_FILE_COMMANDS",
+    "fingerprint": "f12ee574b45461d1702e0af2a618b3f9f37dee52a33b6e003de0350a2e119a55",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/cli.ts#table VALIDATION_FILE_COMMANDS",
+    "fingerprint": "3383180f6788ee5df2167e3485e0913227eae2467dc00403113b49c5ebd54044",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/login-command.ts#if command === \"login\"",
+    "fingerprint": "88ac6a021f6f615e895e53d4d816b7f64dbc3a10fd5d7cc50876ca40e963452a",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-cli/src/tutorial-command.ts#if subcommand !== \"check\" || tutorial === undefined || extra.length > 0 || argv.some(token => token.startsWith(\"-\"))",
+    "fingerprint": "a0c7b248e76f3bd505016713cee9a5bcd18837427694e4cb600974fc526f0002",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-player-mcp/src/daemon-handler.ts#if baseResult.isError !== true && mapsBaseUrl !== undefined && toolName === SPELLKAVE_MAP_TOOL",
+    "fingerprint": "42aa3db8d74ecf0c475f76162fc4f506b38f12b5442ecb172e3450845799c138",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-player-mcp/src/daemon-handler.ts#if isInvokeTimeout(error) && toolName === COMMUNICATE_TOOL",
+    "fingerprint": "cbea9ccc1b94f4ae183b789876111cb27df223867874bbf8d298a8789e437d56",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-player-mcp/src/daemon-handler.ts#if toolName !== SPELLKAVE_MAP_TOOL",
+    "fingerprint": "9f9b480a449d454b3b1f88a969a75995994fb4b2e69e884734c143e76ca9a37d",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "packages/spellkave-player-mcp/src/daemon-handler.ts#if toolName === SPELLKAVE_FEEDBACK_TOOL",
+    "fingerprint": "4f7c78e59a7a299ef04cc7886597fc4206de3e1df2dd84c04990686d2c61727c",
+    "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
+  },
+  {
+    "id": "mcp-wire:progress",
+    "fingerprint": "unsupported",
+    "reason": "The MCP tool callback and session client have no progress notification port; session/native progress remains separate from results."
+  },
+  {
+    "id": "mcp-wire:cancellation",
+    "fingerprint": "unsupported",
+    "reason": "The MCP tool callback and session client have no invocation AbortSignal; native/session cancellation remains supported."
+  },
+  {
+    "id": "mcp-wire:tuple",
+    "fingerprint": "unsupported",
+    "reason": "TypeBox tuple array-valued items fail MCP wire schema compilation with JSON-RPC -32603 Internal server error; no canonical roster schema currently contains tuples."
+  }
+]
