@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
 import { OperationError } from "@spellkave/tool-contracts/operation";
-import { authorizeOidc, credentialFromTokens, oidcPendingFile, writeOidcCredential } from "@spellkave/world-client/oidc";
+import { HOSTED_OIDC_LOGIN, authorizeOidc, credentialFromTokens, oidcPendingFile, writeOidcCredential } from "@spellkave/world-client/oidc";
 import { createLoginOperations, loginProfilePaths } from "../login-profile.ts";
 
 vi.mock("@spellkave/world-client/oidc", async importOriginal => ({ ...await importOriginal<typeof import("@spellkave/world-client/oidc")>(), authorizeOidc: vi.fn() }));
@@ -26,4 +26,22 @@ it.each([false, true])("shared login reports a safe reason and preserves previou
 	expect(existsSync(oidcPendingFile(paths.credential))).toBe(false); expect(existsSync(paths.profile)).toBe(false);
 	if (existing) expect(readFileSync(paths.credential, "utf8")).toBe(original);
 	else expect(existsSync(paths.credential)).toBe(false);
+});
+
+it.each([
+	{ name: "hosted defaults", params: {}, client_id: HOSTED_OIDC_LOGIN.client_id, accepted: true },
+	{ name: "wrong token client", params: {}, client_id: "other-client", accepted: false },
+	{ name: "missing token client", params: {}, client_id: undefined, accepted: false },
+	{ name: "custom client flag", params: { client_id: "custom-client" }, client_id: HOSTED_OIDC_LOGIN.client_id, accepted: false },
+	{ name: "custom resource flag", params: { audience: "https://custom.example" }, client_id: HOSTED_OIDC_LOGIN.client_id, accepted: false },
+])("shared login applies the hosted audience policy: $name", async ({ params, client_id, accepted }) => {
+	const root = mkdtempSync(join(tmpdir(), "login-audience-")); roots.push(root);
+	const env = { SPELLKAVE_HOME: root }, paths = loginProfilePaths("default", env);
+	const access_token = `private-header.${Buffer.from(JSON.stringify({ iss: HOSTED_OIDC_LOGIN.issuer, sub: "private-subject", aud: HOSTED_OIDC_LOGIN.audience_client_pairs[0].audience, client_id, exp: 2_000_000_000 })).toString("base64url")}.private-signature`;
+	vi.mocked(authorizeOidc).mockImplementation(async (_settings, ports) => ports.persistResponse!({ access_token, refresh_token: "private-refresh" }));
+	const result = createLoginOperations({ notice() {} }).login.run({ profile: "default", ...params }, { host: createNodeOperationHost(env, root), config: {}, signal: new AbortController().signal });
+	if (accepted) await expect(result).resolves.toMatchObject({ kind: "ok", value: { signed_in: true } });
+	else await expect(result).rejects.toMatchObject({ reason: "configuration", message: expect.stringContaining(Object.keys(params).length ? "audience_mismatch" : "audience_client_mismatch") });
+	expect(existsSync(paths.credential)).toBe(accepted);
+	expect(existsSync(paths.profile)).toBe(accepted);
 });

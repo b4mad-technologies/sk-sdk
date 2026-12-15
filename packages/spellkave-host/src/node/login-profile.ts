@@ -5,14 +5,10 @@ import { Type } from "typebox";
 import { isOperationError, defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
 import { checkedPersonaStateDir, checkedProfileFile, serializePersonaProfile, worldIdentityFromAccessToken, type PersonaProfile } from "@spellkave/world-client";
 import { loadProfileFromDisk, resolveCliPaths, writePrivateFileAtomically } from "@spellkave/world-client/node";
-import { authorizeOidc, OidcError, oidcValidationDescription, recoverOidcPending, credentialFromTokens, requestOidcRefresh, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, oidcPendingFile, type OidcLoginPorts } from "@spellkave/world-client/oidc";
+import { HOSTED_OIDC_LOGIN, authorizeOidc, OidcError, oidcValidationDescription, recoverOidcPending, credentialFromTokens, requestOidcRefresh, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, oidcPendingFile, type OidcLoginPorts } from "@spellkave/world-client/oidc";
 
 // Default the public hosted client and resource only for this exact issuer.
-const DEFAULT_LOGIN = {
-	issuer: "https://faithful-century-17.authkit.app",
-	client_id: "client_01M9NBEWJH5S2K199EMY2NFKMP",
-	resource: "https://world.spellkave.com",
-};
+const DEFAULT_LOGIN = HOSTED_OIDC_LOGIN;
 
 /** Stable destinations shared by login, logout, status and credential refresh. */
 export function loginProfilePaths(name: string, env: NodeJS.ProcessEnv) {

@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 // keep-file(K1): the one normaliser against the real encodings, and one case per connect-time rule and direction
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -16,7 +17,7 @@ import {
 } from "../core/world-contract/index.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compareServedShape, fetchServerSchema, parseServerSurface } from "../core/binding_drift";
-import { KERNEL_CONTRACT, KERNEL_CONTRACT_EPOCH } from "../core/kernel_contract.generated";
+import { BINDINGS_VERSION, KERNEL_CONTRACT, KERNEL_CONTRACT_EPOCH } from "../core/kernel_contract.generated";
 
 const fixture = (name: string) =>
 	JSON.parse(
@@ -217,6 +218,12 @@ describe("restrictSnapshot", () => {
 });
 
 describe("KERNEL_CONTRACT", () => {
+	it("records the installed bindings package version", () => {
+		const snapshot = createRequire(import.meta.url).resolve("@spellkave/bindings/world.schema.json");
+		const manifest = JSON.parse(readFileSync(new URL("./package.json", pathToFileURL(snapshot)), "utf8"));
+		expect(BINDINGS_VERSION).toBe(manifest.version);
+	});
+
 	it("is the world snapshot restricted to what the SDK uses, at the current epoch", () => {
 		const epochs = JSON.parse(
 			readFileSync(

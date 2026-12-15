@@ -14,6 +14,7 @@ Entry point: `packages/spellkave-world-client/src/core/binding_drift.ts`
 - [`SchemaSurface`](#export-schemasurface)
 - [`ShapeComparison`](#export-shapecomparison)
 - [`compareServedShape`](#export-compareservedshape)
+- [`fetchModuleVersion`](#export-fetchmoduleversion)
 - [`fetchServerSchema`](#export-fetchserverschema)
 - [`fetchServerSurface`](#export-fetchserversurface)
 - [`parseServerSurface`](#export-parseserversurface)
@@ -55,7 +56,7 @@ class BindingShapeError extends BindingDriftError {
     readonly changes: readonly RuntimeChange[];
     /** The world contract epoch this client was built for (build side only). */
     readonly clientEpoch: number;
-    constructor(expected: SchemaSurface, actual: SchemaSurface, changes: readonly RuntimeChange[], clientEpoch: number);
+    constructor(expected: SchemaSurface, actual: SchemaSurface, changes: readonly RuntimeChange[], clientEpoch: number, moduleVersion?: string);
 }
 ```
 
@@ -114,6 +115,18 @@ refusal: the check adds no fail-closed surface beyond the consumed shapes.
 
 ```ts
 function compareServedShape(served: unknown, contract: SchemaSnapshot): ShapeComparison;
+```
+
+<a id="export-fetchmoduleversion"></a>
+
+### `fetchModuleVersion`
+
+[Source](../../../packages/spellkave-world-client/src/core/binding_drift.ts)
+
+Best-effort version metadata, read only after a strict shape refusal.
+
+```ts
+function fetchModuleVersion(serverUrl: string, dbName: string, token?: string): Promise<string | undefined>;
 ```
 
 <a id="export-fetchserverschema"></a>
