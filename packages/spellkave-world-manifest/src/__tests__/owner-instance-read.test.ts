@@ -382,7 +382,7 @@ describe("createOwnerInstanceRead", () => {
 		});
 		expect(hit.ok).toBe(true);
 		if (hit.ok) {
-			expect(hit.row?.quantity).toBe(2n);
+			expect(hit.row?.quantity).toBe("2");
 			expect(hit.row?.description).toBe("plain chest");
 			expect(hit.row?.entity_def_id).toBe("srd/item/chest");
 		}

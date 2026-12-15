@@ -31,6 +31,16 @@ The supported instance kinds are `entities`, `actors`,
 `entity_containment`, `entity_tag` and `object_state`. `object_state` listings
 keep `value_int`/`value_bool`. Unsupported kinds return a usage error.
 
+Binding-backed u64 entity `quantity` values are exact decimal strings in
+package results, CLI JSONL and MCP text/structured content, including
+`"18446744073709551615"` (maximum u64). Keyed `get` and `describe` include
+quantity; compact entity listings include it when selected with
+`--fields entity_key,quantity` (MCP: `fields: ["entity_key", "quantity"]`).
+Do not convert these strings to JavaScript `Number` when exact digits matter;
+use `BigInt` for integer arithmetic. Existing numeric snapshot values and the
+missing-quantity default of `1` remain numeric. This display representation is
+separate from manifest integer fields, which retain their schema types.
+
 Keys retain `{bundle_id}:{entity_key}` in private storage. Publisher reads use
 `raw_manifest_authored_entity` through HTTP SQL; scoped authoring reads use
 `authoring_manifest_authored_entity`. Gameplay uses

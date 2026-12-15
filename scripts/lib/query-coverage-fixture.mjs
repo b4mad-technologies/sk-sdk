@@ -45,7 +45,7 @@ async function sharedRead(target, params, readsAsPublisher = false, exploration)
 }
 
 const scenario = process.argv[2] ?? "all";
-assert.ok(["all", "availability", "owner", "publisher", "player", "tags"].includes(scenario));
+assert.ok(["all", "availability", "owner", "publisher", "player", "tags", "quantities"].includes(scenario));
 if (scenario === "all" || scenario === "availability") {
 	for (const owner of [true, false]) {
 		const target = createLiveAuthorTarget({ db: {
@@ -147,4 +147,93 @@ if (scenario === "all" || scenario === "tags") {
 		} else assert.deepEqual(details.items, []);
 	}
 }
-console.log(`Query read coverage and authored actor inventory (${scenario}): package, CLI and MCP parity passed offline`);
+
+if (scenario === "all" || scenario === "quantities") {
+	const { authorFacingToolDefinitions } = await import("@spellkave/author-tools");
+	const { createScopedInstanceRead, createOwnerInstanceRead } = await import("@spellkave/world-manifest");
+	const { SessionDispatcher, encodeFrame, JsonlFrameDecoder } = await import("@spellkave/host/node");
+	const kinds = ["entities", "actors", "actor_spatial_locations", "actor_capabilities", "actor_equipment_slots", "entity_containment", "entity_tag", "object_state"];
+	for (const quantity of [0n, 1n, 9007199254740991n, 9007199254740992n, 18446744073709551615n, "18446744073709551615", 2, undefined]) {
+		const tables = {
+			manifest_authored_entity: [{ manifestKey: "fixture:cell", bundleId: "fixture", entityId: 10n }],
+			entity: [{ entityId: 10n, quantity, kind: "npc", name: "Cell", entityDefId: "fixture/cell", ownedByEntityId: 0n }],
+		};
+		const snapshot = Object.fromEntries(Object.entries(tables).map(([name, rows]) => [name, { iter: () => rows }]));
+		const source = { reads_as_publisher: false, identity: "fixture", world: "fixture", connection_epoch: 1,
+			source_epoch: 1, tick: "7", projection_version: 1, authorized_scopes: ["fixture"],
+			authorized_bundles: ["fixture"], labels: ["authored_entities_only"], coverage: Object.fromEntries(kinds.map(kind => [kind, "complete"])) };
+		const scoped = createScopedInstanceRead({ read: async () => ({ snapshot, source }), close() {} });
+		// Publisher SQL uses raw_* table names for private inputs. Both paths use the same projector.
+		const publisherSnapshot = Object.fromEntries(["manifest_authored_entity", "entity", "actor", "entity_description", "actor_spatial_location", "capability", "entity_equipment_slot", "entity_containment", "entity_tag", "object_state", "entity_location"]
+			.map(name => [name === "entity" || name === "actor" || name === "entity_description" ? name : `raw_${name}`, snapshot[name] ?? { iter: () => [] }]));
+		const publisher = createOwnerInstanceRead({ snapshot: () => publisherSnapshot, worldTick: () => 7n, readsAsPublisher: true });
+		for (const [readInstance, readsAsPublisher] of [[scoped, false], [publisher, true]]) {
+			for (const [verb, params, args] of [
+				["get", { kind: "entities", key: "cell", bundle: "fixture" }, ["get", "entities", "cell", "--bundle", "fixture"]],
+				["get", { kind: "entities", bundle: "fixture" }, ["get", "entities", "--bundle", "fixture"]],
+				["get", { kind: "entities", bundle: "fixture", fields: ["entity_key", "quantity"] }, ["get", "entities", "--bundle", "fixture", "--fields", "entity_key,quantity"]],
+				["describe", { key: "cell", bundle: "fixture" }, ["describe", "cell", "--bundle", "fixture"]],
+				["get", { kind: "entities", key: "missing", bundle: "fixture" }, ["get", "entities", "missing", "--bundle", "fixture"]],
+				["describe", { key: "missing", bundle: "fixture" }, ["describe", "missing", "--bundle", "fixture"]],
+			]) {
+				const definition = authorFacingToolDefinitions.find(tool => tool.name === `spellkave_${verb}`);
+				assert.ok(definition);
+				const bound = bindTool(definition, { context: { workspace, readInstance }, capabilities: {} });
+				const direct = await bound.execute("quantity", params);
+				const dispatcher = new SessionDispatcher({ binding: { url: "http://offline.invalid", db: "fixture", identity: "fixture", actorId: "" }, tools: [bound] });
+				const invoke = async (name, args) => {
+					const response = await dispatcher.handle({ id: 1, op: "invoke", tool: name, args });
+					assert.equal(response.ok, true);
+					const frame = encodeFrame(response);
+					const decoder = new JsonlFrameDecoder();
+					assert.deepEqual(decoder.push(frame.slice(0, 9)), []);
+					const [decoded] = decoder.push(frame.slice(9));
+					assert.deepEqual(decoded.result, JSON.parse(JSON.stringify(direct)), "daemon frame must retain the package result");
+					return decoded;
+				};
+				await invoke(bound.name, params);
+				// JSON omits optional undefined properties; compare the wire-visible shape.
+				const jsonDirect = JSON.parse(JSON.stringify(direct));
+				assert.deepEqual(JSON.parse(direct.content[0].text), jsonDirect.details, "text and structured details must agree");
+				const expected = typeof quantity === "bigint" ? quantity.toString() : quantity ?? 1;
+				if (params.key === "missing") {
+					assert.equal(direct.details.ok, false);
+					assert.equal(direct.details.code, readsAsPublisher ? "unknown_key" : "not_found_in_scope");
+				} else {
+					assert.equal(direct.details.ok, true);
+					if (params.key || params.fields) assert.equal(direct.details.row?.quantity ?? direct.details.rows?.[0]?.quantity, expected);
+					else assert.equal("quantity" in direct.details.rows[0], false, "compact listing fields remain unchanged");
+					if (verb === "describe") assert.equal(direct.details.slices.entities[0].quantity, expected);
+				}
+				const records = [];
+				const status = await runCli(["--format", "jsonl", ...args], { out: line => records.push(JSON.parse(line)), err: () => {} },
+					async () => ({ readInstance, readsAsPublisher, connectedIdentity: "fixture", close() {} }), undefined,
+					{ plugins: { entries: [], load: async () => { throw Error("no plugins"); } } });
+				assert.equal(status, direct.details.ok ? 0 : 2);
+				const { kind, instance_kind, reads_as_publisher, connected_identity, ...payload } = records.at(-1);
+				assert.equal(kind, `${verb}_result`);
+				assert.equal(instance_kind, direct.details.kind);
+				assert.deepEqual(payload, Object.fromEntries(Object.entries(jsonDirect.details).filter(([key]) => key !== "kind")), "CLI must retain exact instance details");
+				const handler = createSessionToolHandler({ invoke });
+				const mcp = createMcpHandler(() => createPlayerMcpServer(handler, undefined, [bound.name]), { legacy: "stateless" });
+				try {
+					const response = await mcp.fetch(new Request("http://localhost/mcp", { method: "POST",
+						headers: { accept: "application/json, text/event-stream", "content-type": "application/json" },
+						body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: bound.name, arguments: params } }) }));
+					assert.equal(response.status, 200);
+					const text = await response.text();
+					const messages = response.headers.get("content-type")?.includes("application/json") ? [JSON.parse(text)]
+						: text.split("\n").filter(line => line.startsWith("data: ")).map(line => JSON.parse(line.slice(6)));
+					const reply = messages.find(message => message.id === 1);
+					assert.ok(reply?.result, "MCP must deliver a tools/call reply");
+					assert.deepEqual(reply.result.structuredContent, jsonDirect.details);
+					assert.deepEqual(JSON.parse(reply.result.content[0].text), jsonDirect.details);
+					assert.equal(reply.result.isError === true, direct.details.ok === false);
+				} finally { await mcp.close(); }
+			}
+		}
+	}
+	console.log("Entity quantity: package, CLI, daemon codec and MCP wire parity passed offline");
+}
+
+console.log(`Instance reads and query coverage (${scenario}): offline package, CLI and MCP parity passed`);
