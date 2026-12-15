@@ -29,6 +29,8 @@ For contributors who build, test, package, and review the Spellkave SDK workspac
 - [Writing tool descriptions](tool-descriptions.md)
 - [Author reference audit](author-validation-references.md)
 - [Contract compatibility](contract-compatibility.md)
+- [Adapter conformance gate](adapter-conformance.md)
+
 - [CLI session ownership](cli-session-ownership.md)
 - [Session map export](session-map-export.md)
 - [Player-scoped map design](player-scoped-map-view.md)
@@ -106,6 +108,29 @@ For `first-world`:
 | --- | --- |
 | `seated_player` | `raw_actor_identity` has a `primary` row with `Person` provenance whose identity is not the checking profile's. |
 | `accepted_move` | `raw_evaluation_provenance` has a `Succeeded` `Affordance` row (move, manipulate or sense) for that player's current body (`actor.current_body`), made by that player's identity. |
+
+## Page history and checks
+
+The SDK viewer links to file history and line attribution at the displayed
+revision. Imported pages have no SDK file history. A shallow checkout can
+omit the source date. **Built** dates the HTML. **Docs checked** dates a
+successful documentation check at that revision. **Reference checked**
+also means that the generated API text matched the generator output.
+These checks do not play through a tutorial.
+
+After an independent walkthrough, append its public result to
+[the run list](../../.vitepress/tutorial-runs.json). Use only these fields:
+
+| Field | Value |
+| --- | --- |
+| source and sha256 | Exact tutorial path and page digest from the tested site's corpus.json |
+| date | UTC day of the run as YYYY-MM-DD |
+| version | Released CLI version, for example 0.7.1 |
+| result | pass only after the walkthrough and its end-state check succeed, otherwise fail |
+
+Keep credentials, personal information and transcripts out of this file.
+The newest passing run for the same text supplies the date and CLI version.
+A source edit requires a new run. Malformed records fail the build.
 
 ## Corpus verification
 

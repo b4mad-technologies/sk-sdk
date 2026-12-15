@@ -14,14 +14,15 @@
     "prepare:corpus": "node scripts/generate-authoring-corpus.ts --prepare",
     "build": "pnpm prepare:corpus && pnpm -r --if-present run build",
     "typecheck": "pnpm prepare:corpus && pnpm -r --if-present run typecheck && tsc -p tsconfig.tooling.json",
-    "test": "pnpm prepare:corpus && pnpm -r --workspace-concurrency=2 run test",
-    "docs:build": "pnpm prepare:corpus && vitepress build",
+    "test": "pnpm prepare:corpus && pnpm adapters:check && pnpm -r --workspace-concurrency=2 run test",
+    "docs:build": "pnpm prepare:corpus && node --import tsx scripts/docs-check.mjs && vitepress build && node scripts/check-docs-page-history.mjs",
     "docs:generate": "pnpm prepare:corpus && node --import tsx scripts/docs-check.mjs --update",
     "docs:release-corpus": "pnpm prepare:corpus && node scripts/docs-release-corpus.mjs",
     "docs:check": "node scripts/lib/docs-check-evidence.mjs && pnpm docs:index && pnpm graph:check && pnpm schema:check && pnpm prepare:corpus && node --import tsx --test scripts/__tests__/docs-*.test.mjs scripts/__tests__/authoring-example-findings.test.ts && node --import tsx scripts/docs-check.mjs",
     "schema:check": "node --import tsx --test scripts/__tests__/schema-contract.test.ts scripts/__tests__/contract-drift.test.ts scripts/__tests__/mcp-connect-seam.test.ts scripts/__tests__/bindings-bump.test.mjs && tsx scripts/check-schema-contract.ts && tsx scripts/check-bindings-seam.ts && tsx scripts/check-contract-drift.ts",
     "graph:check": "node --test scripts/__tests__/package-graph.test.mjs && node scripts/check-package-graph.mjs",
-    "docs:index": "node scripts/docs-index.mjs"
+    "docs:index": "node scripts/docs-index.mjs",
+    "adapters:check": "vitest run --config scripts/adapter-conformance.vitest.config.ts"
   },
   "devDependencies": {
     "@spellkave/validate-wasm": "4.3.0",
@@ -32,6 +33,8 @@
     "vitepress": "1.6.4",
     "vitepress-plugin-mermaid": "2.0.17",
     "vitest": "^3.2.6",
-    "@spellkave/docs-theme": "workspace:*"
+    "@spellkave/docs-theme": "workspace:*",
+    "typebox": "1.1.38",
+    "@modelcontextprotocol/server": "2.3.0"
   }
 }

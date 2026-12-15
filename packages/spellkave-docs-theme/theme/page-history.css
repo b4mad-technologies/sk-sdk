@@ -1,0 +1,16 @@
+.vp-doc .page-history {
+  margin: 12px 0;
+  padding: 8px 0;
+  border-block: 1px solid var(--vp-c-divider);
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.vp-doc .page-history-verdict { margin: 0 0 4px; font-weight: 600; }
+.vp-doc .page-history-details { margin: 0; }
+.vp-doc .page-history-details summary { cursor: pointer; width: fit-content; max-width: 100%; }
+.vp-doc .page-history-details summary:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; border-radius: 2px; }
+.vp-doc .page-history-details ul, .vp-doc .page-history-details ol { padding-left: 20px; }
+.vp-doc .page-history-details li + li { margin-top: 6px; }
+.vp-doc .page-history-links { margin-bottom: 0; }
