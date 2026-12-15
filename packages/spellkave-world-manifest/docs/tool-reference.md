@@ -142,6 +142,7 @@ Result:
     "client/",
     "damage-type-routing",
     "dm-oversight",
+    "empty-player-scene",
     "fixture-correctness",
     "getting-started-with-verbs",
     "interaction-dsl-and-world-authoring",
