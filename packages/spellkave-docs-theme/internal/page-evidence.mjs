@@ -3,7 +3,10 @@
  * This is not a public evidence format or a replacement for the existing reader.
  *
  * Version 1 records bind a method and outcome to a source, exact raw-byte SHA-256
- * and a complete map of tested component versions. Sequence is the collector's
+ * and a complete map of tested component versions. Edits may omit versions:
+ * a commit does not establish tested versions. Optional exact source revisions
+ * must match on both sides; a revision-bound target gives no credit to records
+ * without that revision. Sequence is the collector's
  * durable event order, not an inferred date; dates may be unknown. Run IDs and
  * independent context IDs must come from a trusted collector. An end-state proof
  * is an opaque reference to that collector's assertion, never a pasted log.
@@ -42,21 +45,22 @@ function requireValid(condition) {
   if (!condition) throw new TypeError("Invalid internal page evidence");
 }
 
-function target(value) {
+function target(value, requireVersions = true) {
   requireValid(object(value) && text(value.source) && typeof value.sha256 === "string" && /^[a-f0-9]{64}$/.test(value.sha256)
-    && object(value.versions) && Object.keys(value.versions).length > 0
-    && Object.entries(value.versions).every(([key, version]) => text(key) && exactVersion(version)));
+    && ((!requireVersions && value.versions === undefined) || (object(value.versions) && Object.keys(value.versions).length > 0
+    && Object.entries(value.versions).every(([key, version]) => text(key) && exactVersion(version)))));
+  if (value.revision !== undefined) requireValid(typeof value.revision === "string" && /^[a-f0-9]{40}$/.test(value.revision));
 }
 
 function record(value) {
   requireValid(object(value));
-  const allowed = ["schemaVersion", "id", "sequence", "method", "source", "sha256", "versions", "outcome", "scope", "date", "actor", "runId", "walkthrough"];
+  const allowed = ["schemaVersion", "id", "sequence", "method", "source", "sha256", "versions", "revision", "outcome", "scope", "date", "actor", "runId", "walkthrough"];
   requireValid(Object.keys(value).every(key => allowed.includes(key))
     && value.schemaVersion === 1 && text(value.id)
     && Number.isSafeInteger(value.sequence) && value.sequence >= 0
     && methods.includes(value.method) && outcomes.includes(value.outcome)
     && ["page", "steps"].includes(value.scope));
-  target(value);
+  target(value, value.method !== "edit");
   if (value.date !== undefined) requireValid(typeof value.date === "string"
     && Number.isFinite(Date.parse(value.date)) && new Date(value.date).toISOString() === value.date);
   if (value.actor !== undefined) requireValid(["human", "agent", "unknown"].includes(value.actor));
@@ -116,8 +120,8 @@ export function evaluatePageEvidence(current, records = []) {
   const versions = canonical(current.versions);
   const entries = history.map(item => {
     const currentText = item.source === current.source && item.sha256 === current.sha256;
-    const currentVersions = canonical(item.versions) === versions;
-    return { ...item, current: currentText && currentVersions };
+    const currentVersions = (item.method === "edit" && item.versions === undefined) || canonical(item.versions) === versions;
+    return { ...item, current: currentText && currentVersions && item.revision === current.revision };
   });
   for (const item of entries) {
     if (!item.current || item.method === "edit") continue;

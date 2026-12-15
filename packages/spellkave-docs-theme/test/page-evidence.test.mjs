@@ -30,6 +30,29 @@ test("missing evidence cannot verify a page", () => {
   assert.deepEqual(evaluatePageEvidence(current), { status: "unverified", streak: 0, history: [] });
 });
 
+test("revision-bound targets require the exact revision in addition to bytes and versions", () => {
+  const revision = "a".repeat(40);
+  const target = { ...current, revision };
+  for (const binding of [undefined, "b".repeat(40)]) {
+    const result = evaluatePageEvidence(target, [1, 2, 3].map(i => run(i, { revision: binding })));
+    assert.equal(result.status, "unverified");
+    assert.ok(result.history.every(item => !item.current));
+  }
+  assert.equal(evaluatePageEvidence(target, [1, 2, 3].map(i => run(i, { revision }))).status, "verified");
+  assert.throws(() => evaluatePageEvidence({ ...current, revision: "HEAD" }), TypeError);
+  assert.throws(() => evaluate([run(1, { revision: "invalid" })]), TypeError);
+});
+
+test("edits can omit unknown tested versions without implying execution", () => {
+  const edit = event(1, "edit");
+  delete edit.versions;
+  const result = evaluate([edit]);
+  assert.equal(result.history[0].versions, undefined);
+  assert.equal(result.history[0].current, true);
+  assert.equal(result.status, "unverified");
+  assert.throws(() => evaluate([{ ...event(1, "review"), versions: undefined }]), TypeError);
+});
+
 for (const method of ["edit", "review", "build", "example"]) {
   test(`${method} passes remain distinct history and never grant verification`, () => {
     const result = evaluate([event(1, method), event(2, method), event(3, method)]);
@@ -200,7 +223,7 @@ test("the actual staged npm tarball excludes internal model/tests and public dec
     assert.ok(!entries.some(path => /internal|page-evidence|\/test\//.test(path)));
     for (const entry of entries.filter(path => /\.(mjs|vue|ts|json)$/.test(path))) {
       const content = execFileSync("tar", ["-xOzf", tarball, entry], { encoding: "utf8" });
-      assert.doesNotMatch(content, /evaluatePageEvidence|internal\/page-evidence/);
+      assert.doesNotMatch(content, /evaluatePageEvidence|collectPageEvidence|internal\/(?:collect-)?page-evidence/);
     }
     const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
     assert.doesNotMatch(JSON.stringify(manifest.exports), /evidence|internal/);
