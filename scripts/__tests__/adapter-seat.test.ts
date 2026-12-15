@@ -1,5 +1,8 @@
 // Real seat ports and operations over contract-derived rows. Only transport is fake.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { connect as defaultConnect } from "../../packages/spellkave-world-client/src/index.ts";
 import type { connect, SpellkaveSession } from "../../packages/spellkave-world-client/src/index.ts";
 import { snapshotDbFromRows, refusalError, type FixtureRow } from "../../packages/spellkave-world-client/src/testing.ts";
@@ -51,7 +54,15 @@ function fixture(options: { occupied?: boolean; missing?: "seat" | "actor" | "ac
 	}
 	return { ports, client, context, claim, close, disconnect, connectFn, cli, registry };
 }
-afterEach(() => vi.unstubAllEnvs());
+let seatHome: string;
+beforeEach(() => {
+	seatHome = mkdtempSync(join(tmpdir(), "sk-seat-contract-"));
+	vi.stubEnv("SPELLKAVE_HOME", seatHome);
+	vi.stubEnv("SPACETIME_CONFIG_PATH", join(seatHome, "missing-spacetime.toml"));
+	vi.stubEnv("SPELLKAVE_CONNECT_TOKEN", token);
+	vi.stubEnv("SPELLKAVE_ACTOR", "");
+});
+afterEach(() => { vi.unstubAllEnvs(); rmSync(seatHome, { recursive: true, force: true }); });
 
 describe.each(["package", "CLI", "MCP"] as const)("seat contract parity: %s", adapter => {
 	it("lists a public offer, claims only as self, then reads a distinct controlled body", async () => {
