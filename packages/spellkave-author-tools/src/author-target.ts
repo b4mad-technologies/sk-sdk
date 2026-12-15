@@ -42,6 +42,13 @@ export interface AuthorTarget {
 	readSnapshot?(refresh?: boolean): AuthorTarget;
 	resolveRef(rowKind: string, id: string): boolean;
 	lookup(rowKind: string, filter?: AuthorTargetLookupFilter): ManifestRow[];
+	/**
+	 * Live read-tool lookup with explicit availability: throw AuthorTargetUnreadableError
+	 * when this kind cannot be read, rather than returning an unproven empty set.
+	 * Rows remain caller-scoped; availability never establishes world-wide coverage.
+	 * Absent: read tools use lookup. Validation and mutation paths keep using lookup.
+	 */
+	readRows?(rowKind: string, filter?: AuthorTargetLookupFilter): ManifestRow[];
 	applyBatch(toml: string): Promise<AuthorTargetApplyResult>;
 	/**
 	 * Apply a scratch workspace: drop the scaffold headers of bundles the target defines, judged
@@ -66,7 +73,7 @@ export interface AuthorTarget {
 	): Promise<AuthorTargetRemoveResult>;
 }
 /**
- * Thrown by a target's `lookup` or `resolveRef` when it cannot be read at all. A write tool
+ * Thrown by a target's `lookup`, `readRows` or `resolveRef` when it cannot be read. A write tool
  * answers it with ok false and a detail; any other error keeps its own path.
  */
 export class AuthorTargetUnreadableError extends Error {

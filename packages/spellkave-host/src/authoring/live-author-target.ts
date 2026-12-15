@@ -21,6 +21,7 @@
 // one for a row kind nothing currently queries would be untested guesswork.
 
 import type { AuthorSnapshotDb, AuthorTarget, ManifestRow } from "@spellkave/author-tools";
+import { AuthorTargetUnreadableError } from "@spellkave/author-tools";
 import {
 	type ScopedInstanceSnapshot,
 	type ScopedSnapshotPort,
@@ -962,8 +963,82 @@ function overlaySessionTurnEligibility(db: AuthorSnapshotDb, rows: ManifestRow[]
 
 export function createLiveAuthorTarget(deps: LiveAuthorTargetDeps): AuthorTarget {
 	const rowCache = deps.cacheRows === true ? new Map<string, ManifestRow[]>() : undefined;
+	function lookupRows(db: AuthorSnapshotDb, rowKind: string, filter?: { bundle?: string }): ManifestRow[] {
+		// Check before the request-local row cache, including a changed seat.
+		if (rowKind === "containment_policy_definition" && deps.readsAsPublisher?.() === false)
+			return [];
+		if (rowKind === "actor_spatial_locations") {
+			return lookupLiveActorSpatialLocations(db, filter, deps.readsAsPublisher?.() === true);
+		}
+		if (rowKind === "metadata_attachments") {
+			return lookupLiveMetadataAttachments(db, filter);
+		}
+		const accessor = LIVE_TABLE_ACCESSORS[rowKind];
+		if (accessor === undefined) return [];
+		const cacheKey = `${rowKind}\u0000${filter?.bundle ?? ""}`;
+		const cached = rowCache?.get(cacheKey);
+		if (cached !== undefined) return cached;
+		const sourceRows =
+			rowKind === "containment_policy_definition"
+				? liveTableRowsOptional(db, accessor.table)
+				: liveTableRows(db, accessor.table, rowKind);
+		const rows = sourceRows
+			.map(accessor.toManifestRow)
+			.filter((row) => filter?.bundle === undefined || row.bundle_id === filter.bundle);
+		if (rowKind === "place_seals") {
+			const breaks = liveTableRowsOptional(db, "place_seal_break");
+			for (const row of rows) {
+				const broken = breaks.find(
+					(b) => (b.placeGraphId ?? b.place_graph_id) === row.place_graph_id,
+				);
+				if (broken !== undefined) {
+					row.broken = true;
+					row.break_reason = broken.breakReason ?? broken.break_reason;
+				}
+			}
+		}
+		if (rowKind === "condition_definitions") {
+			overlayConditionDefinitionDescriptions(db, rows);
+		}
+		if (rowKind === "session_definitions") {
+			overlaySessionTurnEligibility(db, rows);
+		}
+		rowCache?.set(cacheKey, rows);
+		return rows;
+	}
 	return {
 		kind: "live",
+		readRows(rowKind, filter) {
+			const message = `reader_unavailable: no readable live manifest rows for '${rowKind}'. This is not evidence that the kind is empty.`;
+			const db = resolveDb(deps.db);
+			if (db === undefined ||
+				(rowKind === "containment_policy_definition" && deps.readsAsPublisher?.() === false) ||
+				(LIVE_TABLE_ACCESSORS[rowKind] === undefined && rowKind !== "actor_spatial_locations" && rowKind !== "metadata_attachments"))
+				throw new AuthorTargetUnreadableError(message);
+			try {
+				// Every required component must exist, even if an older validation
+				// lookup treats an optional component as an empty set.
+				let required: string[];
+				if (rowKind === "metadata_attachments") {
+					required = ["public_metadata_attachment", "metadata_attachment", "public_reference_metadata"];
+				} else if (rowKind === "actor_spatial_locations") {
+					const publisher = deps.readsAsPublisher?.() === true;
+					required = ["entity", "actor_spatial_location",
+						publisher ? "operator_manifest_authored_entity" : "manifest_authored_entity"];
+					if (!publisher) required.push("manifest_authored_entity_coverage");
+				} else {
+					required = [LIVE_TABLE_ACCESSORS[rowKind]!.table];
+				}
+				for (const table of required) {
+					const camel = table.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+					const handle = (db[table] ?? db[camel]) as Partial<TableHandleLike> | undefined;
+					if (typeof handle?.iter !== "function") throw new AuthorTargetUnreadableError(message);
+				}
+				return lookupRows(db, rowKind, filter);
+			} catch (cause) {
+				throw new AuthorTargetUnreadableError(message, { cause });
+			}
+		},
 		resolveRef(rowKind, id) {
 			const db = resolveDb(deps.db);
 			if (db !== undefined && rowKind === "actor_spatial_locations") {
@@ -986,48 +1061,7 @@ export function createLiveAuthorTarget(deps: LiveAuthorTargetDeps): AuthorTarget
 		},
 		lookup(rowKind, filter) {
 			const db = resolveDb(deps.db);
-			if (db === undefined) return [];
-			// Check before the request-local row cache, including a changed seat.
-			if (rowKind === "containment_policy_definition" && deps.readsAsPublisher?.() === false)
-				return [];
-			if (rowKind === "actor_spatial_locations") {
-				return lookupLiveActorSpatialLocations(db, filter, deps.readsAsPublisher?.() === true);
-			}
-			if (rowKind === "metadata_attachments") {
-				return lookupLiveMetadataAttachments(db, filter);
-			}
-			const accessor = LIVE_TABLE_ACCESSORS[rowKind];
-			if (accessor === undefined) return [];
-			const cacheKey = `${rowKind}\u0000${filter?.bundle ?? ""}`;
-			const cached = rowCache?.get(cacheKey);
-			if (cached !== undefined) return cached;
-			const sourceRows =
-				rowKind === "containment_policy_definition"
-					? liveTableRowsOptional(db, accessor.table)
-					: liveTableRows(db, accessor.table, rowKind);
-			const rows = sourceRows
-				.map(accessor.toManifestRow)
-				.filter((row) => filter?.bundle === undefined || row.bundle_id === filter.bundle);
-			if (rowKind === "place_seals") {
-				const breaks = liveTableRowsOptional(db, "place_seal_break");
-				for (const row of rows) {
-					const broken = breaks.find(
-						(b) => (b.placeGraphId ?? b.place_graph_id) === row.place_graph_id,
-					);
-					if (broken !== undefined) {
-						row.broken = true;
-						row.break_reason = broken.breakReason ?? broken.break_reason;
-					}
-				}
-			}
-			if (rowKind === "condition_definitions") {
-				overlayConditionDefinitionDescriptions(db, rows);
-			}
-			if (rowKind === "session_definitions") {
-				overlaySessionTurnEligibility(db, rows);
-			}
-			rowCache?.set(cacheKey, rows);
-			return rows;
+			return db === undefined ? [] : lookupRows(db, rowKind, filter);
 		},
 		async applyBatch(toml) {
 			if (deps.applyDelta === undefined) {

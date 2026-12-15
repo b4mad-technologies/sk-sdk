@@ -58,6 +58,16 @@ function session(supported = true) {
 	return { value, row, subscribe };
 }
 describe("caller grant port", () => {
+	it.each([true, false])("requires an inventory projection even for an owner=%s with no bindings", async owner => {
+		const current = session();
+		const value = current.value as unknown as { readsAsWorldAdmin: boolean; conn: { db: Record<string, { iter(): unknown[] }> } };
+		value.readsAsWorldAdmin = owner;
+		value.conn.db.role_binding = { iter: () => [] };
+		const port = createLiveGrantsPort({ session: () => current.value, endpoint: () => "offline", apply: vi.fn() });
+		expect(await port.snapshot()).toMatchObject({ completeInventory: true, bindings: [] });
+		value.conn.db.grant_inventory = { iter: () => [] };
+		await expect(port.snapshot()).rejects.toThrow("grant inventory unavailable; no complete snapshot");
+	});
 	it("uses only the current caller views, normalizes permanent expiry and caches a session subscription", async () => {
 		let current = session();
 		const apply = vi.fn(async () => ({ ok: true }));

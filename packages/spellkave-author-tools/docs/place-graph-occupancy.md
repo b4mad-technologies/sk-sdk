@@ -20,10 +20,17 @@ optional third call, fixture quirks. The default path is already on the tools:
 Then **group** entities by `place_node_id` and match to map places. That is
 usually **two calls**. Do **not** N× detail each entity.
 
-A live author target does not list `entities` through `spellkave_query`, so a
-flat query of a connected world shows only scratch entities. `spellkave_get`
+A live author target does not map `entities` or `actors` through
+`spellkave_query`. A live list reports `reader_unavailable`, rather than proving
+those kinds empty. Use `source: "workspace"` to list scratch entities alone.
+`spellkave_get`
 lists the world's authored entities with `name` and `place_node_id` by default;
 it needs `frontier.read_hidden`, `frontier.read_internal` or a publisher.
+Owner status does not supply these scoped read grants. Exploration reports
+unavailable or incomplete coverage when its reader cannot establish the view;
+a grant inventory without its completeness projection is unavailable, rather
+than a successful empty inventory. None of these responses prove that a stored
+actor is absent or that a scene has been populated.
 
 ## Optional third call
 
