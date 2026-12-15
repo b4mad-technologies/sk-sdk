@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { evaluatePageEvidence } from "./page-evidence.mjs";
 
 /**
- * Unpublished, offline collector experiment; no runtime/UI integration.
+ * Unpublished, offline collector used by the SDK's private build bridge.
  * The caller supplies trusted public repository page paths and current versions.
  * Additional publicVersions are complete historical version maps approved by
  * the caller. Imported versions participate in exact matching, but are omitted
@@ -102,9 +102,12 @@ export function collectPageEvidence({ root, source, publicSources, versions: tes
   if (!ownRepository || !sha(head) || !sha(selected) || !ancestor(selected)) {
     return { ...unavailable, target, rejected: records.length };
   }
-  const blob = (ref) => read(["cat-file", "blob", `${ref}:${source}`]);
+  // The inventory adapter hashes public blobs once in a bounded batch. The
+  // ordinary path reader retains its original behavior and exact binding.
+  const blob = ref => typeof git.blobHash === 'function' ? git.blobHash(ref, source)
+    : (() => { const bytes = read(["cat-file", "blob", `${ref}:${source}`]); return bytes === undefined ? undefined : hash(bytes); })();
   const selectedContent = blob(selected);
-  const page = selectedContent?.equals(bytes) ? "revision-bound" : "unbound";
+  const page = selectedContent === target.sha256 ? "revision-bound" : "unbound";
   // Working bytes, including new/dirty pages, must not acquire a commit binding
   // from HEAD alone. Historical imports remain visible but cannot be current.
   if (page === "revision-bound") target.revision = selected;
@@ -123,9 +126,9 @@ export function collectPageEvidence({ root, source, publicSources, versions: tes
     // A missing file differs from a refused blob read. Require an empty tree
     // lookup before treating an absent parent blob as a newly introduced page.
     if (previous.some((value, i) => value === undefined && text(["ls-tree", "-z", parentRefs[i], "--", source]) !== "")
-      || previous.some(value => value?.equals(content))) continue;
+      || previous.some(value => value !== undefined && value === content)) continue;
     const item = { schemaVersion: 1, id: opaque("edit", commit), sequence: edits.length, method: "edit",
-      source, revision: commit, sha256: hash(content), outcome: "unknown", scope: "page" };
+      source, revision: commit, sha256: content, outcome: "unknown", scope: "page" };
     const date = text(["show", "-s", "--format=%cI", commit]);
     if (typeof date === "string" && Number.isFinite(Date.parse(date))) item.date = new Date(date).toISOString();
     edits.push(item);
@@ -146,7 +149,7 @@ export function collectPageEvidence({ root, source, publicSources, versions: tes
         || (input.kind === "ci" && ["build", "example"].includes(input.method))
         || (input.kind === "run" && ["example", "walkthrough"].includes(input.method)));
       const content = blob(input.revision);
-      requireValid(content !== undefined && hash(content) === input.sha256);
+      requireValid(content !== undefined && content === input.sha256);
       const item = { schemaVersion: 1, id: opaque("event", input.id), sequence: edits.length + input.sequence,
         method: input.method, source, revision: input.revision, sha256: input.sha256,
         versions: versions(input.versions), outcome: input.outcome, scope: input.scope };

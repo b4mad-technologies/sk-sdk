@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { withMermaid } from "vitepress-plugin-mermaid";
 import { createDeclarationLineLookup, sourceLineLinks } from "../scripts/lib/docs-source-lines.mjs";
-import { checkDate, pageEvidence, tutorialHistory } from "../scripts/lib/docs-page-evidence.mjs";
+import { checkDate, tutorialHistory } from "../scripts/lib/docs-page-evidence.mjs";
+import { createPageEvidenceBridge } from "../scripts/lib/docs-page-evidence-inventory.mjs";
 import { generatedEvidence, revisionSnapshot, sourceDates } from "../scripts/lib/docs-generated-evidence.mjs";
 import { createProvenanceNote } from "../scripts/lib/docs-provenance.mjs";
 import { documentationSidebars } from "../scripts/lib/docs-sidebar.mjs";
@@ -107,8 +108,8 @@ function provenance(markdown) {
     // Some generators put their provenance in a visible paragraph.
     generated ||= state.tokens.some((token) => token.type === "inline" && generatedLead.test(token.content));
     const heading = state.tokens.findIndex((token) => token.type === "heading_close");
-    const evidence = pageEvidence({ page: pageBySource.get(source), repository, build, checked, checkedAt: checks?.["Checked (UTC)"],
-      tracked: sourceKinds.get(source) === "blob", runs: runs.get(source), snapshot,
+    const evidence = evidenceForPage(source, { checked, checkedAt: checks?.["Checked (UTC)"],
+      tracked: sourceKinds.get(source) === "blob", runs: runs.get(source),
       generated: generatedEvidence({ root, page: pageBySource.get(source), checks, build, snapshot, tracked: sourceKinds.get(source) === "blob" }), sourceKinds });
     if (evidence) {
       const row = new state.Token("html_block", "", 0);
@@ -150,6 +151,7 @@ const checks = existsSync(checksPath) ? JSON.parse(readFileSync(checksPath, "utf
 const checked = checkDate(checks, build);
 const pageBySource = new Map(corpus.pages.map(page => [page.source, page]));
 const runs = tutorialHistory(JSON.parse(readFileSync(join(root, ".vitepress/tutorial-runs.json"), "utf8")), corpus.pages);
+const evidenceForPage = createPageEvidenceBridge({ root, pages: corpus.pages, build, snapshot, repository });
 const shared = docsConfig({
   root, site: "sdk", name: "SDK", isPublic: true, repository, build, sidebar: sidebars,
   status: {
