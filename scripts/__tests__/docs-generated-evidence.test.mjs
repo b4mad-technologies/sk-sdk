@@ -118,6 +118,12 @@ test("snapshot and batched source dates use bounded Git invocations independent 
   run(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "Fixture"]);
   let calls = 0;
   const read = (_root, args) => { calls++; return run(args); };
+  // VitePress's transient config bundle is build output, not a source input.
+  mkdirSync(join(temp, ".vitepress"));
+  writeFileSync(join(temp, ".gitignore"), readFileSync(join(root, ".gitignore")));
+  run(["add", ".gitignore"]);
+  run(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "Ignore transient config bundle"]);
+  writeFileSync(join(temp, ".vitepress/config.mjs.timestamp-123-abcd.mjs"), "// transient bundle\n");
   const snapshot = revisionSnapshot(temp, read);
   const dates = sourceDates(temp, read);
   assert.match(snapshot, /^[a-f0-9]{40}$/);
