@@ -1,4 +1,4 @@
-import type { JsonSchemaType, jsonSchemaValidator } from "@modelcontextprotocol/server";
+import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
 import { AjvJsonSchemaValidator } from "@modelcontextprotocol/server/validators/ajv";
 
 // Schema positions only: examples, defaults and property names are data, even
@@ -84,7 +84,10 @@ function validationSchema(schema: JsonSchemaType): JsonSchemaType {
 }
 
 const validator = new AjvJsonSchemaValidator();
-/** Private validation projection; fromJsonSchema still advertises the original schema. */
-export const tupleValidator: jsonSchemaValidator = {
-	getValidator: schema => validator.getValidator(validationSchema(schema)),
-};
+/** Keep the SDK's default provider unless a private tuple projection is needed. */
+export function tupleInputSchema(schema: JsonSchemaType) {
+	const normalized = validationSchema(schema);
+	return normalized === schema
+		? fromJsonSchema(schema)
+		: fromJsonSchema(schema, { getValidator: () => validator.getValidator(normalized) });
+}
