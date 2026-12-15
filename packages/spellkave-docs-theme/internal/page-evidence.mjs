@@ -8,6 +8,21 @@
  * independent context IDs must come from a trusted collector. An end-state proof
  * is an opaque reference to that collector's assertion, never a pasted log.
  *
+ * A whole-page walkthrough needs successful text and end-state assertions,
+ * independent context and proof IDs. Partial/unknown walkthroughs interrupt
+ * the streak. Current failed checks clear it; three new passes recover it.
+ * Reviews, builds and examples never add walkthrough credit. Old targets stay
+ * in detached history without contributing to the current summary. Missing
+ * records are unverified; invalid/conflicting records throw and callers must
+ * treat that as no usable verification evidence. Reimports collapse to the
+ * earliest event; disagreement about the original run is invalid.
+ *
+ * Component versions are exact releases or source digests, never floating
+ * selectors. The complete version map must match the evaluation target.
+ * Unknown actor/date fields remain absent. Edits never imply explicit review.
+ * Generated provenance collection, Git/CI ingestion and presentation are future
+ * consumers; none of them gain verification by inference from this model.
+ *
  * Validation cannot authenticate forged records, prove independence or sanitize
  * arbitrary strings for publication. Consumers must authenticate provenance and
  * separately allowlist public-safe metadata; never render these records directly.
