@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { dirname, extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createMcpHandler } from "@modelcontextprotocol/server";
-import { queryToolDef } from "@spellkave/author-tools";
+import { queryToolDef, projectExplorationManifest } from "@spellkave/author-tools";
 import { bindTool } from "@spellkave/tool-contracts/runtime";
 import { createLiveAuthorTarget } from "@spellkave/host/authoring";
 import { runCli } from "@spellkave/cli";
@@ -16,8 +16,8 @@ const { createPlayerMcpServer } = await privateModule("tools");
 const { createSessionToolHandler } = await privateModule("daemon-handler");
 const workspace = { readToml: () => null, writeToml: () => { throw Error("read only"); } };
 
-async function sharedRead(target, params, readsAsPublisher = false) {
-	const bound = bindTool(queryToolDef, { context: { workspace, target }, capabilities: {} });
+async function sharedRead(target, params, readsAsPublisher = false, exploration) {
+	const bound = bindTool(queryToolDef, { context: { workspace, target, ...(exploration ? { exploration } : {}) }, capabilities: {} });
 	const handler = createSessionToolHandler({ async invoke(_name, params) {
 		return { id: 1, ok: true, result: await bound.execute("query", params) };
 	} });
@@ -25,7 +25,7 @@ async function sharedRead(target, params, readsAsPublisher = false) {
 	const records = [];
 	const status = await runCli(["--workspace", process.cwd(), "--live", "--format", "jsonl", "query", "--json", JSON.stringify(params)],
 		{ out: line => records.push(JSON.parse(line)), err: () => {} },
-		async () => ({ target, readsAsPublisher, connectedIdentity: "fixture", close() {} }),
+		async () => ({ target, ...(exploration ? { exploration } : {}), readsAsPublisher, connectedIdentity: "fixture", close() {} }),
 		undefined, { plugins: { entries: [], load: async () => { throw Error("no plugins"); } } });
 	assert.deepEqual(records.at(-1)?.details, direct.details, "CLI must retain query coverage");
 	assert.equal(status, direct.details.ok === false ? 2 : 0);
@@ -45,7 +45,7 @@ async function sharedRead(target, params, readsAsPublisher = false) {
 }
 
 const scenario = process.argv[2] ?? "all";
-assert.ok(["all", "availability", "owner", "publisher", "player"].includes(scenario));
+assert.ok(["all", "availability", "owner", "publisher", "player", "tags"].includes(scenario));
 if (scenario === "all" || scenario === "availability") {
 	for (const owner of [true, false]) {
 		const target = createLiveAuthorTarget({ db: {
@@ -71,7 +71,7 @@ if (scenario === "all" || scenario === "availability") {
 	}
 }
 const personas = scenario === "all" ? ["owner", "publisher", "player"]
-	: scenario === "availability" ? [] : [scenario];
+	: ["owner", "publisher", "player"].includes(scenario) ? [scenario] : [];
 for (const persona of personas) {
 	for (const state of ["empty", "populated", "incomplete", "unmapped"]) {
 		const populated = state !== "empty";
@@ -103,6 +103,42 @@ for (const persona of personas) {
 				}
 			}
 		}
+	}
+}
+if (scenario === "all" || scenario === "tags") {
+	const marker = "demo.playable";
+	const snapshot = await projectExplorationManifest({
+		entities: [{ entity_key: "demo/hero", name: "Hero", bundle_id: "demo" }],
+		actors: [{ entity_key: "demo/hero", name: "Hero", bundle_id: "demo" }],
+		entity_tag: [{ entity_key: "demo/hero", tag: marker, bundle_id: "demo", source: "manifest" }],
+	}, { source: "live", source_id: "tag-fixture", world: null, world_instance: null, connection_epoch: "fixture-v1" });
+	const exploration = { snapshot: async () => snapshot };
+	const target = createLiveAuthorTarget({ db: {} });
+	for (const request of [{ operation: "summary", tags: [marker] },
+		{ operation: "search", kind: "entities", tags: [marker] },
+		{ operation: "search", kind: "actors", tags: [marker] },
+		{ operation: "search", collection: "instances", tags: [marker] },
+		{ operation: "search", tags: [marker] }]) {
+		const details = await sharedRead(target, { explore: request }, false, exploration);
+		const records = [];
+		const flags = [...(request.kind ? ["--kind", request.kind] : []),
+			...(request.collection ? ["--collection", request.collection] : []), "--tag", marker];
+		const nativeStatus = await runCli(["--workspace", process.cwd(), "--live", "--format", "jsonl",
+			"explore", request.operation, "--source", "live", ...flags],
+			{ out: line => records.push(JSON.parse(line)), err: () => {} },
+			async () => ({ target, exploration, readsAsPublisher: false, connectedIdentity: "fixture", close() {} }),
+			undefined, { plugins: { entries: [], load: async () => { throw Error("no plugins"); } } });
+		const native = records.at(-1);
+		assert.equal(nativeStatus, details.ok === false ? 2 : 0);
+		assert.equal(native.kind, "explore_result");
+		for (const key of ["items", "summary", "source", "page", "completeness"])
+			assert.deepEqual(native[key], details[key], `sk explore must retain ${key}`);
+		assert.equal(details.completeness, "complete");
+		if (request.operation === "summary") {
+			assert.deepEqual(details.summary.find(row => row.collection === "instances").tag_counts, [{ tag: marker, count: 1 }]);
+		} else if (request.kind || request.collection) {
+			assert.deepEqual(details.items.map(row => row.ref), [{ kind: request.kind ?? "entities", id: "demo/hero", bundle: "demo" }]);
+		} else assert.deepEqual(details.items, []);
 	}
 }
 console.log(`Query read coverage and authored actor inventory (${scenario}): package, CLI and MCP parity passed offline`);

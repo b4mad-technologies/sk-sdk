@@ -42,6 +42,19 @@ sk explore search --collection definitions --tag srd.player_character --source l
 sk explore search --kind entities --tag srd.player_character --source local
 ```
 
+To match the summary's distinct-object tag count, use
+`sk explore search --collection instances --tag srd.player_character --source local`.
+An actor and its entity body share literal instance-tag membership when their
+authored key and bundle identify one unambiguous admitted endpoint. An explicit
+`--kind entities` or `--kind actors` searches that facet; the object view still
+returns the body once, while `--view rows` can return both technical facets.
+This does not inherit tags from the entity's definition.
+
+Choose the collection or kind when searching instance tags. A tag-only search
+without either still defaults to places; a nonempty unrestricted text search
+spans all collections. Summary counts all collections, so a zero in a default
+places search does not contradict a positive instance tag count.
+
 Keep the coverage stated by each answer: definitions can hit a fixed reader
 bound, and local authored rows do not prove a runtime body exists. Creation
 Candidate is a reusable definition; opening a creation seat can create its
