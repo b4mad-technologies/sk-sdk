@@ -13,7 +13,14 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.7.0 — 2026-12-15
+
+- **Breaking:** SDK 0.7.0 requires `@spellkave/world-node` >= 4.3.0 registered
+  under `node`. Local lifecycle verbs moved from `sk world` to `sk node`;
+  older plugins claiming `world` make `sk` refuse with upgrade instructions.
+- **Breaking:** `--local-publisher` is a deprecated alias of `--owner`,
+  without the former loopback restriction. It prints a notice and will be
+  removed next release, along with Pi's `--sk-local-publisher` alias.
 
 - Feature (owner-tier): core `sk world add <database> [--profile <name>]`
   creates a hosted profile using the current login audience and credential,
@@ -28,19 +35,21 @@ are recorded by `check-compat` (see
   World reset refusals exit 2 with canonical operation rejection records; usage,
   local, and infrastructure failures exit 1; success exits 0.
   These are CLI management operations, with no new MCP/Pi roster tools.
-- **Breaking:** local lifecycle verbs moved from `sk world` to `sk node` and
-  require `@spellkave/world-node` >= 4.3.0 registered under `node`. Older plugins
-  claiming `world` are refused with upgrade instructions.
-
 - Feature (owner-tier): `sk agent dm <profile> --owner` unlocks the author roster
   for the publisher or assigned world owner on local and hosted worlds. Startup
   refusal exits 1 before launching Pi. The
   world client adds `readsAsWorldAdmin`; `readsAsPublisher` and caller-scoped
   read semantics remain unchanged. Shared authoring writes recognize world
   admins across CLI, MCP and Pi.
-- Behaviour change: `--local-publisher` is a deprecated alias of `--owner`,
-  without the former loopback restriction. It prints a notice and will be
-  removed next release, along with Pi's `--sk-local-publisher` alias.
+
+- Docs: explain owner mode and the deprecated publisher aliases in CLI help,
+  the Pi roles guide and the first-world walkthrough; align local lifecycle
+  guides and tutorial assertions with the external `sk node` plugin.
+
+### Fixes
+
+- Report a saved world profile with an unreachable world as a successful add,
+  with `reachable: false` and a plain next step; cancellation remains an error.
 
 ## 0.6.2 — 2026-12-15
 
