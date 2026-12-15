@@ -42,8 +42,16 @@ world readback. A player's restricted view cannot certify an empty world.
 
 ## 2. Check the authored offer and initial position
 
-Inspect the manifest offline with `sk validate <manifest.toml> --bundle` and
-`sk inspect <manifest.toml> --bundle`. For a player body, require:
+Save the linked manifest as `<manifest.toml>` and inspect it offline:
+
+```sh
+sk --format json validate <manifest.toml> --bundle
+sk --format json inspect <manifest.toml> --bundle
+```
+
+Require zero validation diagnostics. Inspection of this fixture reports one
+entity, one actor, one entity-tag row and one actor spatial-location row.
+For a player body, require:
 
 - An `entities` row and an `actors` row for the same authored entity key.
 - The exact tag value `"srd.player_character"` on the entity or its definition.
@@ -114,6 +122,8 @@ The linked First Cell guide gives the action sequence: require stored energy
 clamped value after a successful second action does not prove refusal. A
 connection error does not prove a game rule either.
 
+The offline regression executes the two manifest commands against a copy of
+the linked public revision and checks its marker and matching positions.
 These are diagnostic expectations, not hosted execution evidence. Offline
 validation and adapter tests do not establish durable player onboarding,
 scene discovery or stored action outcomes. Keep those checks unverified until
