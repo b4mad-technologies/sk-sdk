@@ -52,9 +52,12 @@ to accommodate new handwritten dispatch: move it to the shared registry path.
 The inventory is a regression guard, not a proof against arbitrary computed or
 renamed dispatch. Runtime callback and metadata checks complement it.
 
-Three MCP limitations remain explicit: the wire callback has no progress or
-cancellation port, and TypeBox tuples with array-valued `items` fail wire schema
-compilation with JSON-RPC `-32603` before invoking the operation. Current
-canonical schemas contain no tuples. Negative fixtures preserve those limits;
-they do not establish wire progress, wire cancellation or successful tuple
-conformance. Changing those behaviors requires a separate transport decision.
+MCP tuple validation translates array-valued `items` to prefixItems only in
+an internal validation copy. Advertised schemas retain their original shape,
+and the validator keeps the default JSON Schema 2020-12 dialect and keywords.
+Nested tuples and mixed schemas are exercised through real in-memory calls.
+
+Two MCP limitations remain explicit: the wire callback has no progress or
+cancellation port. Negative fixtures preserve those limits; they do not
+establish wire progress or cancellation conformance. Changing those behaviors
+requires a separate transport decision.

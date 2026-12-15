@@ -383,10 +383,5 @@
     "id": "mcp-wire:cancellation",
     "fingerprint": "unsupported",
     "reason": "The MCP tool callback and session client have no invocation AbortSignal; native/session cancellation remains supported."
-  },
-  {
-    "id": "mcp-wire:tuple",
-    "fingerprint": "unsupported",
-    "reason": "TypeBox tuple array-valued items fail MCP wire schema compilation with JSON-RPC -32603 Internal server error; no canonical roster schema currently contains tuples."
   }
 ]

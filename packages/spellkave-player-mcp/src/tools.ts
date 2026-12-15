@@ -28,6 +28,7 @@ import {
 	SPELLKAVE_FEEDBACK_TOOL,
 } from "./feedback-constants.ts";
 import { gatewayEnvironment } from "./program-config.ts";
+import { tupleInputSchema } from "./tuple-validator.ts";
 
 // GHSA-46jr-4wx8-v453: count array entries and object members before schema validation.
 // PLAYER/feedback: twice the 32 KiB diagnostic section's maximum JSON element density.
@@ -89,7 +90,7 @@ export function mcpToolDescriptors(contracts: readonly ToolContract[]) {
 		name: definition.name,
 		title: definition.label,
 		description: modelToolDescription(definition),
-		inputSchema: fromJsonSchema(definition.parameters as JsonSchemaType),
+		inputSchema: tupleInputSchema(definition.parameters as JsonSchemaType),
 		_meta: {
 			...(definition.promptSnippet === undefined
 				? {}
