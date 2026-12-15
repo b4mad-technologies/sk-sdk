@@ -83,7 +83,9 @@ for (const persona of personas) {
 			manifest_authored_entity_coverage: { iter: () => [{ status: state === "incomplete" ? "incomplete" : "complete", projectionVersion: 1 }] },
 		};
 		const target = createLiveAuthorTarget({ db, readsAsPublisher: () => persona === "publisher", readsAsWorldAdmin: () => persona === "owner" });
-		for (const params of [{}, { kind: "actors", fields: "preferred" }, { kind: "actors", id: "fixture/actor", refs: "none" }]) {
+		for (const params of [{}, { kind: "actors", fields: "preferred" }, { kind: "actors", id: "fixture/actor", refs: "none" },
+			// The empty-scene guide's owner fallback: an empty scratch plus admitted live inventory.
+			...(persona === "owner" ? [{ source: "live", kind: "actors", fields: "preferred" }] : [])]) {
 			const details = await sharedRead(target, params, persona === "publisher");
 			if (state === "incomplete" || state === "unmapped") {
 				assert.equal(details.ok, false);
@@ -93,6 +95,10 @@ for (const persona of personas) {
 				assert.equal("found" in details, false);
 				assert.equal(JSON.stringify(details).includes("Fixture actor"), false);
 			} else {
+				if (params.source === "live") {
+					assert.equal(details.source, "workspace+live");
+					assert.deepEqual(details.read_coverage.unavailable_kinds, []);
+				}
 				assert.equal(details.read_coverage.row_counts.actors, populated ? 1 : 0);
 				assert.ok(details.read_coverage.readable_kinds.includes("actors"));
 				if (params.id) {

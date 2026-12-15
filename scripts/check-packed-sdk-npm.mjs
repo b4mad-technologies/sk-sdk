@@ -355,11 +355,16 @@ async function checkInstalledPrograms(fixture, { allPackagesInstall, installLabe
 		assert.ok(text.includes(versions.cli.commit));
 		assert.ok(text.includes(versions.docs.revision));
 		assert.ok(text.includes(versions.bindings.version));
-		for (const query of ["empty scene", "player sees nothing"]) {
+		for (const query of ["empty scene", "player sees nothing", "empty actors", "cannot choose my cell"]) {
 			const answer = JSON.parse(execFileSync(bin, ["--no-target", "--format", "json", "docs", "--query", query, "--limit", "3"], options));
 			assert.equal(answer.ok, true);
 			assert.equal(answer.details.shape, "hits");
 			assert.ok(answer.details.ids.slice(0, 3).includes("empty-player-scene"), query + ": missing player diagnosis");
+		}
+		const diagnosis = JSON.parse(execFileSync(bin, ["--no-target", "--format", "json", "docs", "empty-player-scene", "--full"], options));
+		assert.equal(diagnosis.ok, true);
+		for (const text of ["query --source live --kind actors", "workspace+live", "read_coverage.row_counts.actors", "actor inventory only", "stop and retain the world"]) {
+			assert.ok(JSON.stringify(diagnosis).includes(text), `Installed diagnosis missing ${text}`);
 		}
 	}
 
