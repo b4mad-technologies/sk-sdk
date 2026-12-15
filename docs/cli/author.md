@@ -232,6 +232,10 @@ sk --profile staging get entities
 sk --profile staging describe <authored-key>
 ```
 
+Binding-backed entity `quantity` values use decimal strings in JSONL to keep
+all u64 digits. Select `--fields entity_key,quantity` to include quantity in
+compact `get entities` listings; keyed `get` and `describe` include it directly.
+
 `sk query --kind entities` reads the local workspace/target without connecting
 unless `--live` is selected. `sk get` presents authored keys with the
 `{bundle}:` prefix stripped; use the entity key and `--bundle` to disambiguate.
