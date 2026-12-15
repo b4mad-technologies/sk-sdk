@@ -1,4 +1,5 @@
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { DOCS_PAGES } from "../docs-pages.generated";
 import { authoringDocMetadata, getAuthoringDoc, listAuthoringDocs, queryAuthoringDocs } from "../docs-corpus";
@@ -11,6 +12,8 @@ const record: DocsPageRecord = {
 	id: "probe", source: "sdk", source_path: "docs/probe.md", body: "# Probe",
 	meta: { title: "Probe", summary: "Summary", kind: "guide", tags: [], audience: ["author"] },
 };
+
+const git = promisify(execFile);
 
 describe("one quality verdict and its evidence", () => {
 	it("honors every server verdict even when the SDK has manifest evidence", () => {
@@ -29,7 +32,17 @@ describe("one quality verdict and its evidence", () => {
 		for (const content_status of ["planned", "historical"] as const)
 			expect(servedDoc({ ...record, expectedDiagnostics: [], meta: { ...record.meta, content_status } }, new Set()).quality).toBe(content_status);
 	});
-	it("ships derived facts on every opened page and stores SDK commit dates in the prepared corpus", () => {
+	it("ships derived facts on every opened page and stores SDK commit dates in the prepared corpus", async () => {
+		const sdkPages = DOCS_PAGES.filter((page) => page.source === "sdk");
+		const dates = new Map<string, string>();
+		// Keep the independent per-path history query (including Git's merge
+		// simplification), but overlap a bounded number of process waits.
+		for (let start = 0; start < sdkPages.length; start += 4) {
+			await Promise.all(sdkPages.slice(start, start + 4).map(async (page) => {
+				const { stdout } = await git("git", ["log", "-1", "--format=%cI", "--", page.source_path], { cwd: new URL("../../../..", import.meta.url), encoding: "utf8" });
+				dates.set(page.source_path, stdout.trim());
+			}));
+		}
 		for (const page of DOCS_PAGES) {
 			const metadata = authoringDocMetadata(page.id)!;
 			expect(metadata.quality).toBe(getAuthoringDoc(page.id)?.quality);
@@ -37,7 +50,7 @@ describe("one quality verdict and its evidence", () => {
 			expect(metadata.provenance?.version).not.toBe("unknown");
 			expect(metadata.provenance?.path).not.toMatch(/^\/|^packages\//);
 			if (page.source === "sdk") {
-				const expected = execFileSync("git", ["log", "-1", "--format=%cI", "--", page.source_path], { cwd: new URL("../../../..", import.meta.url), encoding: "utf8" }).trim();
+				const expected = dates.get(page.source_path);
 				expect(page.updated).toBe(expected);
 				expect(metadata.updated).toBe(expected);
 			} else if (page.meta.updated) expect(metadata.updated).toBe(page.meta.updated);
