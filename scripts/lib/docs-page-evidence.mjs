@@ -35,7 +35,7 @@ export function checkDate(checks, build) {
 
 /** SDK-only bridge to the internal model and shared HTML component. No Git calls.
  * Generated receipts already passed the exact snapshot/hash/provenance checks. */
-export function pageEvidence({ page, repository, build, checked, tracked, runs = [], generated, sourceKinds, snapshot, checkedAt }) {
+export function pageEvidence({ page, repository, build, checked, tracked, runs = [], generated, sourceKinds, snapshot, checkedAt, collected }) {
   if (!page || !(page.generated || page.kind === 'tutorial' || page.kind === 'guide')) return '';
   const facts = [];
   const links = [];
@@ -92,10 +92,8 @@ export function pageEvidence({ page, repository, build, checked, tracked, runs =
       add('offline-examples', 'example', 'Executed examples', generated.comparison?.date, {}, `${generated.example.calls} offline author tool calls; live connection examples excluded`);
       if (annotations['offline-examples']) annotations['offline-examples'].summary = 'Offline examples passed';
       fact(`Examples executed: ${generated.example.calls} offline author tool calls (live connection examples excluded)`);
-    } else fact('Example execution unverified for this text and revision');
+    } else if (!collected?.history.some(item => item.current && item.method === 'example' && item.outcome === 'pass')) fact('Example execution unverified for this text and revision');
   }
-  if (page.kind === 'tutorial') fact('Independent walkthrough proof unverified for this text');
-  fact('Explicit review and typecheck evidence not recorded for this page.');
   if (tracked && revision(build.revision)) {
     const path = page.source.split('/').map(encodeURIComponent).join('/');
     links.push({ text: 'Source', href: `${repository}/blob/${build.revision}/${path}` },
@@ -106,6 +104,23 @@ export function pageEvidence({ page, repository, build, checked, tracked, runs =
   // instant retain their insertion order; no unknown date is fabricated.
   records.sort((a, b) => (a.date ?? annotations[a.id]?.day ?? '').localeCompare(b.date ?? annotations[b.id]?.day ?? ''));
   records.forEach((item, index) => { item.sequence = index; });
-  const evidence = target ? evaluatePageEvidence(target, records) : undefined;
+  let evidence = target ? evaluatePageEvidence(target, records) : undefined;
+  if (collected) {
+    // The collector's result is already a safe display projection. Replaying it
+    // would lose deliberately redacted historical versions and its fail-closed
+    // rejected-record verdict. Preserve its trusted sequence, never sort by an
+    // optional/asserted date or invent another execution receipt.
+    evidence = { ...collected, history: [...collected.history, ...(evidence?.history ?? [])] };
+    for (const { id, assistance } of collected.attribution) annotations[id] = {
+      detail: 'Edit assistance: ' + assistance.join(', ') + '; not an explicit review or execution check',
+    };
+    if (collected.target?.versions?.sdk) fact('Checkout SDK ' + collected.target.versions.sdk + ' (package.json; release artifact unproven)');
+    if (collected.target?.revision) fact('Page source revision ' + collected.target.revision);
+    if (collected.git.availability === 'available') fact('Git history: ' + collected.git.depth + ', this path only; renames not followed');
+    else fact('Git edit history unavailable');
+    if (collected.rejected) fact('Some evidence records were unusable; verification withheld.');
+  }
+  if (page.kind === 'tutorial' && evidence?.status !== 'verified' && evidence?.status !== 'failed') fact('Independent walkthrough proof unverified for this text');
+  if (!evidence?.history.some(item => item.current && item.method === 'review')) fact('Explicit review not recorded for this text and versions.');
   return renderPageHistory({ evidence, tutorial: page.kind === 'tutorial', generated: page.generated, facts, links, annotations });
 }

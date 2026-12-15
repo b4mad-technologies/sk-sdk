@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { evaluatePageEvidence } from "./page-evidence.mjs";
 
 /**
- * Unpublished, offline collector experiment; no runtime/UI integration.
+ * Unpublished, offline collector used by the SDK's private build bridge.
  * The caller supplies trusted public repository page paths and current versions.
  * Additional publicVersions are complete historical version maps approved by
  * the caller. Imported versions participate in exact matching, but are omitted

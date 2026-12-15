@@ -55,6 +55,6 @@ test('unknown metadata and hostile text never become markup or invented facts', 
   const runs = tutorialHistory([{ ...record, privateLog: '<script>private</script>' }], [page]).get(page.source);
   const html = pageEvidence({ ...input, runs, page: { ...page, source: 'pages/a<script>.md' } });
   assert.doesNotMatch(html, /<script>|privateLog|private<|Reviewed passed|Typechecked passed/);
-  assert.match(html, /Explicit review and typecheck evidence not recorded/);
+  assert.match(html, /Explicit review not recorded/);
   assert.match(pageEvidence({ page: { kind: 'tutorial' }, build: {} }), /No recorded checks/);
 });

@@ -32,7 +32,7 @@ for (const source of sources) {
   assert.match(row, new RegExp(`/commits/${head}/${source}`));
   assert.match(row, new RegExp(`/blame/${head}/${source}`));
   assert.match(row, /Source updated \d{4}-\d{2}-\d{2}/);
-  assert.match(row, /Explicit review and typecheck evidence not recorded/);
+  assert.match(row, /Explicit review not recorded/);
   assert.doesNotMatch(row, /Verified/);
   if (source.includes('first-')) {
     assert.match(visible, /Walkthrough unverified/);
