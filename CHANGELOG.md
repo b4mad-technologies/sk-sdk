@@ -13,7 +13,7 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.7.2 — 2026-12-15
 
 - Fix: installed CLI commands select the emitted OIDC refresh worker even when
   their module loader adds a namespace query to the JavaScript module URL.
@@ -24,6 +24,26 @@ are recorded by `check-compat` (see
   use peer ranges within a compatible minor series, with one runtime copy.
   Explain the npm bundling trap that can leave exact nested SDK pins empty,
   and verify a packed peer plugin offline in the existing consumer check.
+
+- Feature: `sk seat list` discovers playable seats visible to the caller, and
+  `sk seat claim <seat>` claims a primary seat only for the caller. Publisher and
+  owner authority still governs provisioning; discovery grants no additional rights.
+- Fix: read authored actor inventory through admitted public snapshots and
+  report unavailable live query reads instead of presenting them as empty results.
+  Literal instance tags are searchable on both actor and entity facets.
+- Fix: accept legacy tuple schemas in the MCP adapter's private validator while
+  preserving the advertised schemas and default validation for other shapes.
+- Fix: preserve trailing Markdown whitespace in CLI prose, matching MCP and Pi.
+- Docs: diagnose missing player seats and empty scenes from symptom searches,
+  with offline commands checked against a pinned public First Cell manifest.
+  Show page source history, documentation checks and tutorial verification as
+  separate evidence, and bind generated references to their source inputs.
+- Tests: gate CLI, MCP and TypeScript adapter conformance and registry drift,
+  including authorized success, world rejection and infrastructure errors.
+
+SDK 0.7.2 retains the 0.7 plugin contract and server/bindings 4.3.0 requirement.
+Existing compatible plugin peer ranges remain valid; no plugin upgrade is
+required solely for this patch. Hosted walkthroughs remain unverified.
 
 ## 0.7.1 — 2026-12-15
 
