@@ -242,6 +242,14 @@ describe("authoring corpus", () => {
 		);
 	});
 
+	it.each(["empty scene", "player sees nothing"])("finds a player diagnosis among the first three hits for %s", (query) => {
+		const hits = queryAuthoringDocs(query, 3);
+		expect(hits.map(({ item }) => item.id)).toContain("empty-player-scene");
+		const links = authoringDocMetadata("empty-player-scene")?.links ?? [];
+		for (const id of ["first-place", "first-world", "playable-seats", "reading-a-world"])
+			expect(links.map((link) => link.document_id)).toContain(id);
+	});
+
 	it("validates every packaged TOML example through wasm", () => {
 		for (const example of listAuthoringExamples()) {
 			expect(validateManifestToml(example.toml), example.id).toEqual(

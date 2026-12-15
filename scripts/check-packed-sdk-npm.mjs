@@ -355,6 +355,12 @@ async function checkInstalledPrograms(fixture, { allPackagesInstall, installLabe
 		assert.ok(text.includes(versions.cli.commit));
 		assert.ok(text.includes(versions.docs.revision));
 		assert.ok(text.includes(versions.bindings.version));
+		for (const query of ["empty scene", "player sees nothing"]) {
+			const answer = JSON.parse(execFileSync(bin, ["--no-target", "--format", "json", "docs", "--query", query, "--limit", "3"], options));
+			assert.equal(answer.ok, true);
+			assert.equal(answer.details.shape, "hits");
+			assert.ok(answer.details.ids.slice(0, 3).includes("empty-player-scene"), query + ": missing player diagnosis");
+		}
 	}
 
 	writeFileSync(join(consumer, "manifest.toml"), '#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\nschema_version = "1.0.0"\n');

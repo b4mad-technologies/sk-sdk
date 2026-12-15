@@ -13,6 +13,9 @@ tutorial_check: sk tutorial check first-place <author-profile>
 
 Have a published empty world and an author profile from [first-world](../../../docs/guides/run-and-test/first-world.md) steps 1–2.
 
+If content exists but the player sees nothing, follow
+[the empty scene diagnosis](empty-player-scene.md) before repeating authoring.
+
 ## Build it: all AUTHOR calls
 
 Complete every call below; geometry alone does not provide walking.
