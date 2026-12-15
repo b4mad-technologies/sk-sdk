@@ -134,12 +134,14 @@ Entry point: `packages/spellkave-host/src/authoring/index.ts`
 - [`QueryListItem`](#export-querylistitem)
 - [`QueryListResult`](#export-querylistresult)
 - [`QueryNotFoundResult`](#export-querynotfoundresult)
+- [`QueryReadCoverage`](#export-queryreadcoverage)
 - [`QueryResult`](#export-queryresult)
 - [`QuerySchemaIndexResult`](#export-queryschemaindexresult)
 - [`QuerySchemaKindResult`](#export-queryschemakindresult)
 - [`QuerySchemaManyResult`](#export-queryschemamanyresult)
 - [`QuerySchemaNotFoundResult`](#export-queryschemanotfoundresult)
 - [`QuerySummaryResult`](#export-querysummaryresult)
+- [`QueryUnavailableResult`](#export-queryunavailableresult)
 - [`RefTagFamily`](#export-reftagfamily)
 - [`RestorePreview`](#export-restorepreview)
 - [`ReviewedScenePlan`](#export-reviewedsceneplan)
@@ -665,6 +667,13 @@ interface AuthorTarget {
     readSnapshot?(refresh?: boolean): AuthorTarget;
     resolveRef(rowKind: string, id: string): boolean;
     lookup(rowKind: string, filter?: AuthorTargetLookupFilter): ManifestRow[];
+    /**
+     * Live read-tool lookup with explicit availability: throw AuthorTargetUnreadableError
+     * when this kind cannot be read, rather than returning an unproven empty set.
+     * Rows remain caller-scoped; availability never establishes world-wide coverage.
+     * Absent: read tools use lookup. Validation and mutation paths keep using lookup.
+     */
+    readRows?(rowKind: string, filter?: AuthorTargetLookupFilter): ManifestRow[];
     applyBatch(toml: string): Promise<AuthorTargetApplyResult>;
     /**
      * Apply a scratch workspace: drop the scaffold headers of bundles the target defines, judged
@@ -754,7 +763,7 @@ interface AuthorTargetRemoveResult extends AuthorTargetApplyResult {
 
 [Source](../../../packages/spellkave-author-tools/src/author-target.ts)
 
-Thrown by a target's `lookup` or `resolveRef` when it cannot be read at all. A write tool
+Thrown by a target's `lookup`, `readRows` or `resolveRef` when it cannot be read. A write tool
 answers it with ok false and a detail; any other error keeps its own path.
 
 ```ts
@@ -2348,7 +2357,7 @@ const QUERY_TOOL = "spellkave_query";
 [Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
-interface QueryDetailResult {
+interface QueryDetailResult extends QueryReadStatus {
     shape: "detail";
     kind: string;
     id: string;
@@ -2384,7 +2393,7 @@ interface QueryListItem {
 [Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
-interface QueryListResult {
+interface QueryListResult extends QueryReadStatus {
     shape: "list";
     kind: string;
     source: "workspace" | "workspace+live" | "workspace+local";
@@ -2406,11 +2415,27 @@ interface QueryListResult {
 [Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
-interface QueryNotFoundResult {
+interface QueryNotFoundResult extends QueryReadStatus {
     shape: "detail";
     kind: string;
     id: string;
     found: false;
+}
+```
+
+<a id="export-queryreadcoverage"></a>
+
+### `QueryReadCoverage`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
+
+Readable means this caller's admitted rows, never a world-wide inventory.
+
+```ts
+interface QueryReadCoverage {
+    scope: "caller";
+    readable_kinds: string[];
+    unavailable_kinds: string[];
 }
 ```
 
@@ -2421,7 +2446,7 @@ interface QueryNotFoundResult {
 [Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
-type QueryResult = QuerySummaryResult | QueryListResult | QueryDetailResult | QueryNotFoundResult | QuerySchemaIndexResult | QuerySchemaKindResult | QuerySchemaNotFoundResult | QuerySchemaManyResult;
+type QueryResult = QueryUnavailableResult | QuerySummaryResult | QueryListResult | QueryDetailResult | QueryNotFoundResult | QuerySchemaIndexResult | QuerySchemaKindResult | QuerySchemaNotFoundResult | QuerySchemaManyResult;
 ```
 
 <a id="export-queryschemaindexresult"></a>
@@ -2519,7 +2544,7 @@ interface QuerySchemaNotFoundResult {
 [Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
-interface QuerySummaryResult {
+interface QuerySummaryResult extends QueryReadStatus {
     shape: "summary";
     /** "workspace" offline; "workspace+live"/"workspace+local" reflect whichever extra source was consulted (#1968 connection-level target) — same vocabulary as the former LookupResult.source. */
     source: "workspace" | "workspace+live" | "workspace+local";
@@ -2530,6 +2555,25 @@ interface QuerySummaryResult {
      * explicit `source: "workspace"` override was requested.
      */
     guidance?: string;
+}
+```
+
+<a id="export-queryunavailableresult"></a>
+
+### `QueryUnavailableResult`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
+
+A live list/detail refusal: unavailable rows do not establish empty or absent.
+
+```ts
+interface QueryUnavailableResult extends QueryReadStatus {
+    shape: "list" | "detail";
+    kind: string;
+    id?: string;
+    source: "workspace+live";
+    ok: false;
+    reason: "reader_unavailable";
 }
 ```
 

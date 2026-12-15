@@ -284,6 +284,16 @@ Other defaults worth knowing before you pass a value you don't need to:
   live db is configured — `result.source` always says which sources were
   actually consulted (`"workspace"`, `"workspace+local"`, or
   `"workspace+live"`).
+- Live queries include `read_coverage`: `readable_kinds` and
+  `unavailable_kinds`, with `scope: "caller"`. A summary with unavailable kinds
+  returns `ok: false`, `reason: "reader_unavailable"` alongside the counts it
+  could read. An omitted count for an unavailable kind does not prove it empty.
+  An unavailable list or detail returns that refusal without `items` or `found`;
+  an accessible empty list still returns `items: []`. Detail can retain a found
+  row while reporting incomplete reference discovery; unavailable inbound
+  discovery omits `inbound_refs`. Use `refs: "none"` or `"outbound"` when that
+  broader scan is unnecessary. Readable rows and empty results cover only the
+  caller's admitted view, even for an owner; they are not a world inventory.
 - `spellkave_query`'s detail shape (`kind` + `id`) defaults `refs` to
   `"both"` — the row plus its outbound AND inbound refs — since a bounded
   single-row detail call is exactly where the ref payload earns its keep;

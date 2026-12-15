@@ -1,5 +1,6 @@
 import { checkPackedOidc } from "./lib/check-packed-oidc.mjs";
 import { checkPackedCliPlugin } from "./lib/check-packed-cli-plugin.mjs";
+import { checkQueryCoverage } from "./lib/check-query-coverage.mjs";
 import assert from "node:assert/strict";
 import { checkInstalledOperations } from "./check-installed-operations.mjs";
 import { execFile, execFileSync, spawnSync } from "node:child_process";
@@ -371,6 +372,7 @@ async function checkInstalledPrograms(fixture, { allPackagesInstall, installLabe
 	checkPackedCliPlugin(consumer, bin, options);
 	await checkPackedOidc(consumer, "programs");
 	checkInstalledOperations(consumer, bin, options);
+	if (target.mode === "packed") checkQueryCoverage(consumer);
 	const incompleteBin = join(fixture, "sk-incomplete.mjs");
 	writeFileSync(incompleteBin, readFileSync(join(consumer, "node_modules/@spellkave/cli/bin/sk.js")));
 	const incomplete = spawnSync(process.execPath, [incompleteBin, "--help"], options);

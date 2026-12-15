@@ -1329,7 +1329,30 @@ export interface QueryListItem {
 	[field: string]: unknown;
 }
 
-export interface QuerySummaryResult {
+/** Readable means this caller's admitted rows, never a world-wide inventory. */
+export interface QueryReadCoverage {
+	scope: "caller";
+	readable_kinds: string[];
+	unavailable_kinds: string[];
+}
+
+interface QueryReadStatus {
+	ok?: false;
+	reason?: "reader_unavailable";
+	read_coverage?: QueryReadCoverage;
+}
+
+/** A live list/detail refusal: unavailable rows do not establish empty or absent. */
+export interface QueryUnavailableResult extends QueryReadStatus {
+	shape: "list" | "detail";
+	kind: string;
+	id?: string;
+	source: "workspace+live";
+	ok: false;
+	reason: "reader_unavailable";
+}
+
+export interface QuerySummaryResult extends QueryReadStatus {
 	shape: "summary";
 	/** "workspace" offline; "workspace+live"/"workspace+local" reflect whichever extra source was consulted (#1968 connection-level target) — same vocabulary as the former LookupResult.source. */
 	source: "workspace" | "workspace+live" | "workspace+local";
@@ -1342,7 +1365,7 @@ export interface QuerySummaryResult {
 	guidance?: string;
 }
 
-export interface QueryListResult {
+export interface QueryListResult extends QueryReadStatus {
 	shape: "list";
 	kind: string;
 	source: "workspace" | "workspace+live" | "workspace+local";
@@ -1356,7 +1379,7 @@ export interface QueryListResult {
 	guidance?: string;
 }
 
-export interface QueryDetailResult {
+export interface QueryDetailResult extends QueryReadStatus {
 	shape: "detail";
 	kind: string;
 	id: string;
@@ -1369,7 +1392,7 @@ export interface QueryDetailResult {
 	inbound_refs?: InboundRowRef[];
 }
 
-export interface QueryNotFoundResult {
+export interface QueryNotFoundResult extends QueryReadStatus {
 	shape: "detail";
 	kind: string;
 	id: string;
@@ -1435,6 +1458,7 @@ export interface QuerySchemaManyResult {
 export const QUERY_SCHEMA_MAX_KINDS = 32;
 
 export type QueryResult =
+	| QueryUnavailableResult
 	| QuerySummaryResult
 	| QueryListResult
 	| QueryDetailResult
@@ -1528,9 +1552,64 @@ function summaryAugmentableRowKinds(): string[] {
 /** One resolved extra-rows source for this `spellkave_query` call — either the active `AuthorTarget` or (back-compat) a bare `context.db` wrapped as an ephemeral live target. */
 interface QueryExtraSource {
 	label: "live" | "local";
+	readCoverage?(): QueryReadCoverage;
 	rows(rowKind: string): Record<string, unknown>[];
 	/** Assemble a manifest-shaped object (every known row kind this source answers) — feeds `inspectRowReferences`'s generic graph walk, the same one the workspace manifest already uses (#1968 §3). */
 	fullManifest(): Record<string, unknown>;
+}
+
+/** Record each synchronous live read once, retaining unavailable separately from []. */
+function liveQuerySource(read: (kind: string) => Record<string, unknown>[]): QueryExtraSource {
+	const cache = new Map<string, Record<string, unknown>[]>();
+	const unavailable = new Set<string>();
+	const rows = (kind: string): Record<string, unknown>[] => {
+		if (unavailable.has(kind)) return [];
+		const cached = cache.get(kind);
+		if (cached !== undefined) return cached;
+		try {
+			const result = read(kind);
+			const key = ROW_KIND_NATURAL_KEY[kind];
+			const composite = ROW_KIND_COMPOSITE_KEY[kind];
+			const lacksIdentity = result.some(row => key !== undefined
+				? typeof row[key] !== "string"
+				: composite !== undefined && compositeQueryId(row, composite) === undefined);
+			if (lacksIdentity)
+				throw new AuthorTargetUnreadableError(`reader_unavailable: '${kind}' rows lack manifest identities.`);
+			cache.set(kind, result);
+			return result;
+		} catch (error) {
+			if (!(error instanceof AuthorTargetUnreadableError)) throw error;
+			unavailable.add(kind);
+			return [];
+		}
+	};
+	return {
+		label: "live",
+		rows,
+		fullManifest: () => fullManifestFrom(rows),
+		readCoverage: () => ({
+			scope: "caller", readable_kinds: [...cache.keys()].sort(), unavailable_kinds: [...unavailable].sort(),
+		}),
+	};
+}
+
+function queryReadStatus(extra: QueryExtraSource | undefined): QueryReadStatus {
+	const read_coverage = extra?.readCoverage?.();
+	return read_coverage === undefined ? {} : {
+		read_coverage,
+		...(read_coverage.unavailable_kinds.length > 0 ? { ok: false as const, reason: "reader_unavailable" as const } : {}),
+	};
+}
+
+function unavailableQueryKind(extra: QueryExtraSource | undefined, kind: string): boolean {
+	return extra?.readCoverage?.().unavailable_kinds.includes(kind) === true;
+}
+
+function unavailableQueryResult(extra: QueryExtraSource, kind: string, id?: string): QueryUnavailableResult {
+	return {
+		shape: id === undefined ? "list" : "detail", kind, ...(id === undefined ? {} : { id }),
+		source: "workspace+live", ...queryReadStatus(extra), ok: false, reason: "reader_unavailable",
+	};
 }
 
 // The embedded bootstrap is immutable for this loaded module. Cache each kind across
@@ -1542,9 +1621,9 @@ const queryBootstrapRows = new Map<string, Record<string, unknown>[]>();
  */
 function queryTargetSource(target: AuthorTarget): QueryExtraSource {
 	target = target.readSnapshot?.() ?? target;
+	if (target.kind === "live") return liveQuerySource(kind => target.readRows?.(kind) ?? target.lookup(kind));
 	const cache = new Map<string, Record<string, unknown>[]>();
 	const rows = (kind: string): Record<string, unknown>[] => {
-		if (target.kind === "live") return target.lookup(kind);
 		const cached = cache.get(kind);
 		if (cached !== undefined) return cached;
 		const fields =
@@ -1633,8 +1712,7 @@ function resolveQueryExtraSource(
 			return queryTargetSource(target);
 		}
 		if (db !== undefined) {
-			const rows = (rowKind: string) => legacyLiveRows(db, rowKind);
-			return { label: "live", rows, fullManifest: () => fullManifestFrom(rows) };
+			return liveQuerySource(rowKind => legacyLiveRows(db, rowKind));
 		}
 		throw new Error(
 			`${QUERY_TOOL}: source: "live" requested but not connected — the offending param is \`source\`.`,
@@ -1644,8 +1722,7 @@ function resolveQueryExtraSource(
 		return queryTargetSource(target);
 	}
 	if (db !== undefined) {
-		const rows = (rowKind: string) => legacyLiveRows(db, rowKind);
-		return { label: "live", rows, fullManifest: () => fullManifestFrom(rows) };
+		return liveQuerySource(rowKind => legacyLiveRows(db, rowKind));
 	}
 	return undefined;
 }
@@ -1660,7 +1737,7 @@ function legacyLiveRows(db: AuthorSnapshotDb, rowKind: string): Record<string, u
 	const singular = rowKind.endsWith("s") ? rowKind.slice(0, -1) : rowKind;
 	const singularCamel = singular.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
 	const table = tables[rowKind] ?? tables[camel] ?? tables[singular] ?? tables[singularCamel];
-	if (table?.iter === undefined) return [];
+	if (table?.iter === undefined) throw new AuthorTargetUnreadableError(`reader_unavailable: no live table for '${rowKind}'.`);
 	return Array.from(table.iter(), (row) =>
 		Object.fromEntries(
 			Object.entries(row).map(([key, value]) => [
@@ -1748,6 +1825,7 @@ function resolveQuerySummary(
 		source: querySourceLabel(extra),
 		bundle_ids: bundleIds,
 		row_kinds: rowKinds,
+		...queryReadStatus(extra),
 	};
 }
 
@@ -1846,7 +1924,7 @@ function resolveQueryList(
 	bundle: string | undefined,
 	pattern: string | undefined,
 	fields?: QueryListFieldsParam,
-): QueryListResult {
+): QueryListResult | QueryUnavailableResult {
 	const keyField = ROW_KIND_NATURAL_KEY[kind];
 	const compositeFields = keyField === undefined ? ROW_KIND_COMPOSITE_KEY[kind] : undefined;
 	if (keyField === undefined && compositeFields === undefined) {
@@ -1870,6 +1948,7 @@ function resolveQueryList(
 		(extra ? extra.rows(kind) : []).filter(hasId),
 	);
 	const projection = resolveListProjectionFields(kind, fields);
+	if (extra !== undefined && unavailableQueryKind(extra, kind)) return unavailableQueryResult(extra, kind);
 	const items: QueryListItem[] = merged
 		.map((row) => projectQueryListItem(row, idOf(row) as string, projection.columns))
 		.filter(
@@ -1883,6 +1962,7 @@ function resolveQueryList(
 		kind,
 		source: querySourceLabel(extra),
 		items,
+		...queryReadStatus(extra),
 		...(projection.mode === undefined ? {} : { fields: projection.mode }),
 	};
 }
@@ -2058,7 +2138,7 @@ function resolveQueryDetail(
 	kind: string,
 	id: string,
 	refsMode: "none" | "outbound" | "both",
-): QueryDetailResult | QueryNotFoundResult {
+): QueryDetailResult | QueryNotFoundResult | QueryUnavailableResult {
 	const keyField = ROW_KIND_NATURAL_KEY[kind];
 	const compositeFields = keyField === undefined ? ROW_KIND_COMPOSITE_KEY[kind] : undefined;
 	if (keyField === undefined && compositeFields === undefined) {
@@ -2096,7 +2176,8 @@ function resolveQueryDetail(
 		}
 	}
 	if (row === undefined || source === undefined) {
-		return { shape: "detail", kind, id, found: false };
+		if (extra !== undefined && unavailableQueryKind(extra, kind)) return unavailableQueryResult(extra, kind, id);
+		return { shape: "detail", kind, id, found: false, ...queryReadStatus(extra) };
 	}
 	const result: QueryDetailResult = { shape: "detail", kind, id, found: true, source, row };
 	if (refsMode !== "none") {
@@ -2135,7 +2216,10 @@ function resolveQueryDetail(
 			if (refsMode === "both") result.inbound_refs = refs.inbound;
 		}
 	}
-	return result;
+	const status = queryReadStatus(extra);
+	// An incomplete graph walk cannot prove there are no inbound references.
+	if (status.ok === false) delete result.inbound_refs;
+	return { ...result, ...status };
 }
 
 export const queryToolDef = defineTool({
@@ -2211,7 +2295,7 @@ export const queryToolDef = defineTool({
 			params.pattern,
 			params.fields,
 		);
-		if (shouldAttachGuide(params.source, extra !== undefined, workspaceHasRows(manifest))) {
+		if ("items" in list && shouldAttachGuide(params.source, extra !== undefined, workspaceHasRows(manifest))) {
 			list.guidance = readOnlyGuidance();
 		}
 		return toolResult(list);
