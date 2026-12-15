@@ -24,7 +24,7 @@
     "docs:index": "node scripts/docs-index.mjs"
   },
   "devDependencies": {
-    "@spellkave/validate-wasm": "4.0.0",
+    "@spellkave/validate-wasm": "4.3.0",
     "@types/node": "^24.12.4",
     "mermaid": "11.17.2",
     "tsx": "^4.19.2",
