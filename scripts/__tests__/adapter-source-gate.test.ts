@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { sourceExceptions, type SurfaceException } from "../lib/adapter-source-inventory.ts";
-import { assertShrinkingExceptions } from "../lib/adapter-surface-gate.ts";
+import { assertShrinkingExceptions, surfaceComparisonBase } from "../lib/adapter-surface-gate.ts";
 
 const root = resolve(import.meta.dirname, "../.."), file = "scripts/adapter-surface-exceptions.json";
 const exceptions = JSON.parse(readFileSync(resolve(root, file), "utf8")) as SurfaceException[];
@@ -14,7 +14,7 @@ it("allows the exception list only to shrink against the PR base", () => {
 	// CI supplies its exact target base. Local runs compare the branch point;
 	// the initial introduction has no old file, so an empty historical file is
 	// not mistaken for an existing ratchet.
-	const base = process.env.BASE_SHA ?? "origin/main";
+	const base = surfaceComparisonBase(process.env.BASE_SHA);
 	const ancestor = execFileSync("git", ["merge-base", "HEAD", base], { cwd: root, encoding: "utf8" }).trim();
 	const exists = execFileSync("git", ["ls-tree", ancestor, "--", file], { cwd: root, encoding: "utf8" }).trim();
 	if (exists) assertShrinkingExceptions(exceptions, JSON.parse(execFileSync("git", ["show", `${ancestor}:${file}`], { cwd: root, encoding: "utf8" })));
@@ -37,4 +37,14 @@ it("finds bypass branches and registrations in new files, arrows and methods", a
 		expect(found, source).not.toEqual([]);
 		expect(() => assertShrinkingExceptions(found, exceptions)).toThrow("added or widened");
 	}
+});
+
+it.each([undefined, "", "  ", "0".repeat(40)])("uses fetched main for a missing/new-tag push base: %s", value => {
+	const expected = execFileSync("git", ["merge-base", "HEAD", "origin/main"], { cwd: root, encoding: "utf8" }).trim();
+	const actual = execFileSync("git", ["merge-base", "HEAD", surfaceComparisonBase(value)], { cwd: root, encoding: "utf8" }).trim();
+	expect(actual).toBe(expected);
+});
+it("retains an explicit PR base commit", () => {
+	const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+	expect(surfaceComparisonBase(head)).toBe(head);
 });

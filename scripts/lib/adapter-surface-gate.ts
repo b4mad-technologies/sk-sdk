@@ -42,3 +42,9 @@ export function assertShrinkingExceptions(current: readonly { id: string }[], ba
 export function assertMcpDelegation(calls: readonly unknown[], name: string, args: unknown): void {
 	if (JSON.stringify(calls) !== JSON.stringify([[name, args]])) throw new Error(`MCP callback bypasses operation registry: ${name}`);
 }
+
+/** A new branch/tag push has no previous commit; use fetched main history. */
+export function surfaceComparisonBase(value: string | undefined): string {
+	const candidate = value?.trim();
+	return !candidate || /^0+$/.test(candidate) ? "origin/main" : candidate;
+}
