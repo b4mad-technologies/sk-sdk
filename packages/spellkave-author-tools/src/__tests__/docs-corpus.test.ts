@@ -242,7 +242,7 @@ describe("authoring corpus", () => {
 		);
 	});
 
-	it.each(["empty scene", "player sees nothing"])("finds a player diagnosis among the first three hits for %s", (query) => {
+	it.each(["empty scene", "player sees nothing", "empty actors", "cannot choose my cell"])("finds a player diagnosis among the first three hits for %s", (query) => {
 		const hits = queryAuthoringDocs(query, 3);
 		expect(hits.map(({ item }) => item.id)).toContain("empty-player-scene");
 		const links = authoringDocMetadata("empty-player-scene")?.links ?? [];

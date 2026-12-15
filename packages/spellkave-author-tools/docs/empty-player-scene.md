@@ -1,6 +1,6 @@
 ---
 title: "When a player sees nothing in an empty scene"
-summary: "Diagnose missing player seats, body bindings and actor positions before retrying authoring."
+summary: "Cannot choose a cell, see a scene or find actors? Check seats, body bindings and the owner inventory fallback before changing content."
 kind: guide
 tags: [player, scene, seats, placement, troubleshooting]
 audience: author
@@ -36,9 +36,50 @@ sk --profile <author-profile> get entity_tag
 
 Keep the returned source and coverage. An empty complete inventory establishes
 absence within its admitted scope. `reader_unavailable`, masked or incomplete
-coverage does not prove that the cell or its position is missing. Resolve the
-read limitation before changing content; a local scratch row is not a stored
-world readback. A player's restricted view cannot certify an empty world.
+coverage does not prove that the cell or its position is missing. A player's
+restricted view cannot certify an empty world.
+
+### Owner fallback when get reports reader_unavailable
+
+A hosted owner can have admitted actor inventory without an instance reader
+for `get`. If `get actors` returns `reader_unavailable`, use the same world's
+owner author profile with a **new, empty workspace**:
+
+```sh
+SCRATCH=$(mktemp -d)
+sk --format json --live --profile <author-profile> --workspace "$SCRATCH" query --source live --kind actors --fields '"preferred"'
+```
+
+Keep the JSON result's `details`, including `source`, `items` and
+`read_coverage`. This flat query merges scratch and live rows, so it reports
+`source: "workspace+live"` even with `--source live`. The empty workspace keeps
+authored local rows from being mistaken for stored actors. Do not reuse a
+workspace containing a draft.
+
+Require a successful result, `actors` in `read_coverage.readable_kinds`, no
+unavailable requested kind, and `read_coverage.row_counts.actors` matching the
+returned list. A count of one with the expected authored ID establishes an
+admitted stored actor; a count of zero and an empty list establish no actors
+within that readable scope. A refusal, missing mapping or incomplete coverage
+establishes neither. Preserve the error and stop rather than interpreting it
+as zero. Ownership alone does not guarantee this reader is available.
+
+This fallback is **actor inventory only**. Flat `query` refuses
+`actor_spatial_locations` as an unknown kind. A query for `entity_tag` can
+itself return `reader_unavailable`; the successful actors query supplies no
+coverage for tags. Do not infer the offer marker or position from the actor
+list. The actor's `current_body` identifies its body; it is not a
+spatial-location readback.
+
+If either corresponding `get` remains unavailable, continue only with offline
+input inspection and the authorized seat/player observations below. An offered
+seat is runtime offer evidence; an embodied seat reports a body binding, not
+its position. Neither proves the exact stored tag or spatial row. If those
+stored rows are needed to distinguish the cause, stop and retain the world,
+profile, CLI version, failed commands and coverage for an authorized maintainer
+with an already supported reader. Do not change access, substitute the owner's
+identity for the player, reapply content or relocate the body to resolve a read
+limitation. Offline input is intent, not stored world readback.
 
 ## 2. Check the authored offer and initial position
 
@@ -123,7 +164,9 @@ clamped value after a successful second action does not prove refusal. A
 connection error does not prove a game rule either.
 
 The offline regression executes the two manifest commands against a copy of
-the linked public revision and checks its marker and matching positions.
+the linked public revision and checks its marker and matching positions. It
+also exercises the owner fallback with readable empty and populated actor
+fixtures, incomplete coverage and unavailable instance reads.
 These are diagnostic expectations, not hosted execution evidence. Offline
 validation and adapter tests do not establish durable player onboarding,
 scene discovery or stored action outcomes. Keep those checks unverified until

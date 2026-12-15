@@ -45,7 +45,9 @@ it("serves identical docs content and structure through CLI, MCP and Pi with hos
 	const cases = [
 		{ params: { query: "empty scene", limit: 3 }, args: ["--query", "empty scene", "--limit", "3"], hints: ["empty-player-scene |"] },
 		{ params: { query: "player sees nothing", limit: 3 }, args: ["--query", "player sees nothing", "--limit", "3"], hints: ["empty-player-scene |"] },
-		{ params: { doc: "empty-player-scene", full: true }, args: ["empty-player-scene", "--full"], hints: ["actor_spatial_locations", "seat held", "CLI 0.7.1 does not provide"] },
+		{ params: { query: "empty actors", limit: 3 }, args: ["--query", "empty actors", "--limit", "3"], hints: ["empty-player-scene |"] },
+		{ params: { query: "cannot choose my cell", limit: 3 }, args: ["--query", "cannot choose my cell", "--limit", "3"], hints: ["empty-player-scene |"] },
+		{ params: { doc: "empty-player-scene", full: true }, args: ["empty-player-scene", "--full"], hints: ["actor_spatial_locations", "seat held", "CLI 0.7.1 does not provide", "query --source live --kind actors", "actor inventory only", "stop and retain the world"] },
 		{ params: { query: "door" }, args: ["--query", "door"], hints: ["patterns/operable-door |", " | unverified"] },
 		{ params: { doc_paths: ["patterns/operable-door"] }, args: ["--doc-paths", "patterns/operable-door"], hints: ["patterns/operable-door |", " | unverified"] },
 		{ params: {}, args: [], hints: ['too many to list. List a group with doc_paths', 'patterns/ |', 'List group members with doc_paths'] },
