@@ -134,6 +134,30 @@ and extensionless imports of sibling TypeScript modules. Plain JavaScript
 plugins are also supported. The loader transpiles TypeScript; run the sibling's
 own typecheck separately.
 
+## Local nodes and the core world noun
+
+`sk world add <database> [--profile <name>]`, `sk world list`, and
+`sk world reset <profile> --confirm <database>` are core commands. Hosted users
+sign in with `sk login` before adding the operator's exact database name. Add
+uses the login audience as its hosted URL and shares its private credential file;
+an existing profile pointing elsewhere is refused. Reset works on local and
+hosted worlds, requires world admin authority, and reports the previous and new
+reset counters plus the last reset time. Existing connections remain open;
+clients must re-seat after content is loaded again.
+
+Local lifecycle commands require external `@spellkave/world-node` >= 4.3.0,
+registered under root group `node` in the installation's plugin manifest:
+
+```json config
+{ "sk": { "plugins": [{ "package": "@spellkave/world-node", "group": "node" }] } }
+```
+
+Keep the installation's other plugin entries. Then use `sk help node`,
+`sk node start <name>`, `sk node publish <name>`, `sk node status <name>`,
+and `sk node stop <name>`. Older world-node releases still claim `sk world` and
+are refused with upgrade instructions. Profile management and reset are CLI
+management operations; they are not advertised as MCP or Pi agent tools.
+
 ## Pack and publish boundaries
 
 [sdkNpmPublishPackages](../../scripts/lib/sdk-npm-packages.mjs) is the single

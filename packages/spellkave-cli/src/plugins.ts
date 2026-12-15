@@ -85,11 +85,16 @@ export function cachePluginSource(source: PluginSource): PluginSource {
 export function checkRootCollisions(
 	entries: readonly PluginEntry[],
 	reserved: ReadonlyMap<string, string>,
+	packageVersion?: (name: string) => PackageVersion,
 ): void {
 	const seen = new Map<string, string>();
 	for (const entry of entries) {
 		const owner = reserved.get(entry.group) ?? seen.get(entry.group);
 		if (owner !== undefined) {
+			if (entry.package === "@spellkave/world-node" && entry.group === "world" && reserved.has("world")) {
+				const version = packageVersion?.(entry.package).version ?? "unknown";
+				throw new UsageError(`@spellkave/world-node ${version} still uses 'sk world'; upgrade to >= 4.3.0 (local verbs moved to sk node)`);
+			}
 			throw new UsageError(
 				`sk plugin ${entry.package}: group ${JSON.stringify(entry.group)} collides with ${owner}.`,
 			);

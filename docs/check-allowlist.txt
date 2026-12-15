@@ -6,6 +6,8 @@
 # Prefer individual name or fragment entries for new exceptions.
 
 # Guide vocabulary outside the workspace API
+docs/guides/run-and-test/pi-roles.md:@spellkave/world-node # External local-lifecycle CLI plugin registered under node, not an SDK workspace export.
+docs/maintainers/packed-cli.md:@spellkave/world-node # External local-lifecycle CLI plugin named in installation and manifest examples.
 docs/cli/configure.md:allowScripts # External npm lifecycle-script policy field, not a Spellkave API name.
 docs/cli/configure.md:preinstall # npm lifecycle event shown in the isolated CLI dependency install.
 docs/cli/configure.md:protobufjs # Transitive Protocol Buffers package verified by npm ls for CLI 0.6.0.
