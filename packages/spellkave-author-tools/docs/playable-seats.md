@@ -47,15 +47,39 @@ is server behavior.
 
 ## Current live seats
 
-The existing public `seat` table carries `actor_id`, `entity_id`, `name`,
-`embodied` and `claimed`, without occupant identity. The existing Rust CLI
-reads it with `spellkave seat list`; use that CLI's connection configuration
-for the intended world. The SDK equivalent is `readSeats`.
+The public `seat` table carries `actor_id`, `entity_id`, `name`, `embodied`
+and `claimed`, without occupant identity. With a signed-in profile for the
+intended world, use the pre-actor commands:
 
-`sk explore` currently has no equivalent seat-status query. Its authored
-inventory cannot answer whether a particular body is currently claimable,
-claimed, online, or human-controlled. Read the live seat surface for the
-first two facts; a seat row alone does not establish online or human control.
+```sh
+sk --profile player seat list
+sk --profile player seat claim 7
+sk --profile player seat held
+```
+
+Replace `7` with an offered `actor_id`, not its `entity_id`. The world decides
+whether the caller may claim primary control; listing or selecting a seat
+grants no authority. `seat held` reads the caller's primary bindings, including
+`seatActorId` and `bodyId`. Use the returned nonzero body ID for `--actor` on
+PLAYER commands. These IDs can differ. A claim acknowledgement alone does not
+confirm the controlled body. On uncertain delivery, inspect held seats before
+retrying; the CLI never retries a claim automatically.
+
+Missing readers fail instead of reporting an empty catalog. `claimed` is an
+identity binding, not online status. The SDK's `readSeats` remains available;
+`@spellkave/host` exports `seatOperations` and `createSeatOperationClient` for
+typed caller-scoped list, claim and held readback. Exit codes are 0 for success,
+2 for world refusal and 1 for usage or infrastructure failure. Check
+`sk help seat` on older installations. Offline tests cover the adapters;
+hosted onboarding and live play outcomes remain unverified.
+
+Each command closes its world connection. Connection-scoped claims end at
+disconnect; only bindings the server makes durable survive for subsequent
+PLAYER calls. Use an admitted signed-in human credential for durable claims.
+The commands do not change claim lifetime, issuer trust or account roles.
+
+`sk explore` describes authored inventory rather than live seat availability.
+Use the seat commands to inspect current offered and claimed state.
 
 The detailed existing contract is in
 [actor identity bindings](../../spellkave-world-manifest/docs/repairs/actor-identity-bindings.md), including claim

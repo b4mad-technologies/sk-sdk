@@ -38,7 +38,9 @@ Entry point: `packages/spellkave-host/src/index.ts`
 - [`PUBLISHER_MAP_TTL_MS`](#export-publisher_map_ttl_ms)
 - [`SEAT_READER_MANIFEST`](#export-seat_reader_manifest)
 - [`SEED_READ_PATH_PREFIX_REASON`](#export-seed_read_path_prefix_reason)
+- [`SeatClaimOutcome`](#export-seatclaimoutcome)
 - [`SeatClaimRefusedError`](#export-seatclaimrefusederror)
+- [`SeatOperationClient`](#export-seatoperationclient)
 - [`SeatReadOptions`](#export-seatreadoptions)
 - [`SessionAuthenticationError`](#export-sessionauthenticationerror)
 - [`SessionBinding`](#export-sessionbinding)
@@ -67,6 +69,7 @@ Entry point: `packages/spellkave-host/src/index.ts`
 - [`createActingContextTool`](#export-createactingcontexttool)
 - [`createActorlessMapPorts`](#export-createactorlessmapports)
 - [`createActorlessSeatPorts`](#export-createactorlessseatports)
+- [`createSeatOperationClient`](#export-createseatoperationclient)
 - [`createWorldAuthorManifestPort`](#export-createworldauthormanifestport)
 - [`createWorldBindingRegistry`](#export-createworldbindingregistry)
 - [`createWorldDisclosurePort`](#export-createworlddisclosureport)
@@ -84,6 +87,7 @@ Entry point: `packages/spellkave-host/src/index.ts`
 - [`openWorldBinding`](#export-openworldbinding)
 - [`readAuthoredEntityKeys`](#export-readauthoredentitykeys)
 - [`requireSessionCredential`](#export-requiresessioncredential)
+- [`seatOperations`](#export-seatoperations)
 - [`webCryptoSha256Hex`](#export-webcryptosha256hex)
 
 ## Export declarations
@@ -676,6 +680,25 @@ Read refusal when the world URL has a path the SQL route may not share with the 
 const SEED_READ_PATH_PREFIX_REASON = "the world URL has a path prefix; the entity check cannot be sure it reads the same world";
 ```
 
+<a id="export-seatclaimoutcome"></a>
+
+### `SeatClaimOutcome`
+
+[Source](../../../packages/spellkave-host/src/seat-operations.ts)
+
+A world refusal retains its code without exposing arbitrary server diagnostic text.
+
+```ts
+type SeatClaimOutcome = Extract<OperationOutcome<ClaimValue>, {
+    kind: "ok";
+}> | {
+    kind: "rejected";
+    code: "seat_claim_refused";
+    message: string;
+    refusal_code: string;
+};
+```
+
 <a id="export-seatclaimrefusederror"></a>
 
 ### `SeatClaimRefusedError`
@@ -688,6 +711,21 @@ A server refusal of a seat claim, distinct from an uncertain transport failure.
 class SeatClaimRefusedError extends Error {
     readonly refusalCode: string;
     constructor(refusalCode: string, cause: unknown);
+}
+```
+
+<a id="export-seatoperationclient"></a>
+
+### `SeatOperationClient`
+
+[Source](../../../packages/spellkave-host/src/seat-operations.ts)
+
+Caller-bound seat port. Credentials and connection lifetime belong to the adapter.
+
+```ts
+interface SeatOperationClient {
+    snapshot(): ReturnType<ActorlessSeatPorts["snapshot"]>;
+    claim(actorId: string): Promise<void>;
 }
 ```
 
@@ -1274,6 +1312,18 @@ function createActorlessSeatPorts(registry: WorldBindingRegistry): {
 };
 ```
 
+<a id="export-createseatoperationclient"></a>
+
+### `createSeatOperationClient`
+
+[Source](../../../packages/spellkave-host/src/seat-operations.ts)
+
+Bind the existing seat contract to one explicit caller and world, without an actor client.
+
+```ts
+function createSeatOperationClient(ports: ActorlessSeatPorts, target: WorldTarget, credential: WorldCredential): SeatOperationClient;
+```
+
 <a id="export-createworldauthormanifestport"></a>
 
 ### `createWorldAuthorManifestPort`
@@ -1555,6 +1605,39 @@ No environment/SDK fallback: hosts resolve credentials before crossing the sessi
 
 ```ts
 function requireSessionCredential(token: string | undefined): string;
+```
+
+<a id="export-seatoperations"></a>
+
+### `seatOperations`
+
+[Source](../../../packages/spellkave-host/src/seat-operations.ts)
+
+Shared pre-actor operations. Claim acknowledgement is followed by a separate held readback.
+
+```ts
+const seatOperations: {
+    list: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{}>, {
+        seats: import("@spellkave/world-client").SeatRow[];
+        held_seats: {
+            seatActorId: string;
+            bodyId: string | import("@spellkave/world-client").EntityId;
+            boundAtTick: number;
+        }[];
+    }, "per-call", SeatOperationClient, never>;
+    held: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{}>, {
+        held_seats: {
+            seatActorId: string;
+            bodyId: string | import("@spellkave/world-client").EntityId;
+            boundAtTick: number;
+        }[];
+    }, "per-call", SeatOperationClient, never>;
+    claim: Omit<typeof claim, "run"> & {
+        run(params: {
+            actor_id: string;
+        }, context: SeatContext): Promise<SeatClaimOutcome>;
+    };
+};
 ```
 
 <a id="export-webcryptosha256hex"></a>

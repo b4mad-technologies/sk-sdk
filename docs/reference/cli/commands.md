@@ -84,6 +84,22 @@ Plugin groups and their flags depend on the active manifest's `sk.plugins`. Regi
 
 ## Core commands
 
+### `sk seat`
+
+```text
+sk seat list
+sk seat claim <actor-id>
+sk seat held
+Use --profile <player-world-profile> before seat. These commands connect as that signed-in caller without an actor or author privileges.
+List shows public offered seats and caller-held primary seats. claimed means a binding exists, not a live connection; occupant identities are private.
+Claim uses the seat's actor_id, not entity_id, and requests primary control only for the caller. The world enforces admission and occupied-seat refusal.
+After a claim, use seat held to read seatActorId and bodyId; pass bodyId to --actor for PLAYER operations. A bodyId of 0 is unembodied.
+A claim acknowledgement alone does not confirm the controlled body. On interruption or connection failure, inspect held seats before retrying; claims are never retried automatically.
+Missing readers fail instead of reporting an empty list. No seat release, provisioning, delegation or role grants are provided.
+Each command closes its connection. Connection-scoped claims end at disconnect; subsequent PLAYER calls require a server-durable binding from an admitted signed-in human credential.
+Exits: success 0; world refusal 2; usage, unavailable reader or connection error 1.
+```
+
 ### `sk agent`
 
 ```text
