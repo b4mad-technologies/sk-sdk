@@ -19,17 +19,17 @@ it.each(["text", "json", "jsonl"])("projects shared HTTP connection failures in 
 			return { kind: "ok" as const, value: true };
 		},
 	});
-	const plugin = definePlugin({ package: "@example/world", root: defineGroup({ name: "world", description: "World", children: [operationVerb(operation)] }) });
+	const plugin = definePlugin({ package: "@example/node", root: defineGroup({ name: "node", description: "Node", children: [operationVerb(operation)] }) });
 	const capture = collect();
-	expect(await runCli(["--format", format, "world", "publish"], capture.io, undefined, undefined, {
+	expect(await runCli(["--format", format, "node", "publish"], capture.io, undefined, undefined, {
 		host: createNodeOperationHost({}, process.cwd()),
-		plugins: { entries: [{ package: plugin.package, group: "world" }], load: async () => ({ default: plugin }) },
+		plugins: { entries: [{ package: plugin.package, group: "node" }], load: async () => ({ default: plugin }) },
 	})).toBe(1);
 	const message = "HTTP POST http://localhost:3000 failed (ECONNREFUSED).";
 	if (format === "text") {
 		expect(capture.out.join("\n")).not.toContain(message);
 		expect(capture.err).toEqual([`Error: ${message}`]);
-		expect(capture.out.filter(line => line === "The server may be unreachable or still starting; retry. For a local world, check `sk world status <name>`.")).toHaveLength(1);
+		expect(capture.out.filter(line => line === "The server may be unreachable or still starting; retry. For a local world, check `sk node status <name>`.")).toHaveLength(1);
 	} else {
 		expect(capture.out.map(line => JSON.parse(line))).toEqual([{
 			kind: "error", scope: "infra", command: "publish", message, reason: "connection",

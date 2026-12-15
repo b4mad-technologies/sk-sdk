@@ -46,10 +46,10 @@ Choose one backend:
 
 | Local world | Hosted world |
 | --- | --- |
-| Register @spellkave/world-node using the commands below, then start and publish an empty world. Publishing creates an AUTHOR profile; use the name reported by your world plugin. List profiles with `sk config get-contexts`. | Ask the operator for the server URL, database name and an operator credential in a private file, then record them with `create-author` below. No local world plugin is required. |
+| Register @spellkave/world-node using the commands below, then start and publish an empty world. Publishing creates an AUTHOR profile; use the name reported by your world plugin. List profiles with `sk config get-contexts`. | Ask the operator for the exact database name and owner assignment. Run `sk login`, then `sk world add <database>`; use the resulting profile with `--owner`. No local world plugin is required. An explicit publisher credential can still use `create-author` below. |
 
 Local plugin registration: use a manifest that registers the installed
-@spellkave/world-node plugin under the `world` group. The CLI does not bundle
+@spellkave/world-node plugin (version >= 4.3.0) under the `node` group. The CLI does not bundle
 this external plugin. Obtain its manifest and prerequisites from your world
 plugin's installation instructions; see also
 [Register a sibling plugin](https://sdk.docs.spellkave.com/docs/maintainers/packed-cli#register-a-sibling-plugin).
@@ -59,10 +59,10 @@ this walkthrough, register it for **this project** first:
 ```sh
 sk config set --project plugins.manifest /absolute/path/to/package.json
 sk plugin list
-sk help world
-sk world start <world-name>
-sk world publish <world-name>
-sk world status <world-name>
+sk help node
+sk node start <world-name>
+sk node publish <world-name>
+sk node status <world-name>
 ```
 
 Run later commands from the same project directory. For an intentional
@@ -79,8 +79,8 @@ Publish reports `Built ... module` and `Published ... module; SQL ready (HTTP 20
 for the modules. Continue after publish succeeds and status reports
 `state: ready` and `ready: true` (shown as State and Ready in text output).
 If publish immediately after start fails with a connection error, wait until
-`sk world status <world-name>` reports ready, then retry
-`sk world publish <world-name>`.
+`sk node status <world-name>` reports ready, then retry
+`sk node publish <world-name>`.
 Find **Profile → Name** in the publish output and copy its **Value** as
 `<author-profile>` below. For example, publishing a placeholder world named
 `example` can report this table (paths omitted):
@@ -100,7 +100,21 @@ In this example, copy `world-example`, not the world name, a file path or
 choose different profile names. You do not need to scan `sk config get-contexts`
 to find it.
 
-Hosted profile (replace the URL, database and credential path):
+For a hosted owner profile, ask the operator for the exact database name and
+owner assignment, then choose the author profile name:
+
+```sh
+sk login
+sk world add <database> --profile <author-profile>
+sk world list
+```
+
+The add output reports owner / publisher / neither. If it reports neither,
+ask the operator to assign your signed-in identity as the owner. Use `--owner`
+when starting the DM below.
+
+If the operator instead supplied an explicit publisher credential, record it
+as a profile (replace the URL, database and credential path):
 
 ```sh
 sk config create-author <author-profile> \
@@ -377,7 +391,7 @@ Finally, stop only the local world you created in step 2, using the same project
 configuration and world root:
 
 ```sh
-sk world stop <world-name>
+sk node stop <world-name>
 ```
 
 For a hosted world, follow the operator's shutdown policy.

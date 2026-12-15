@@ -1,0 +1,92 @@
+import { Type } from "typebox";
+import { defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
+import { validateProfileName, type PersonaProfile } from "@spellkave/world-client/profiles";
+
+/** Authority reported by the authenticated world, independent of profile role labels. */
+export type WorldRole = "owner" | "publisher" | "neither";
+/** Public world target without credentials. */
+export interface WorldAddress { url: string; db: string }
+/** Observed reset metadata; counters remain exact decimal strings in every output format. */
+export interface WorldResetResult { previous_reset_count: string; reset_count: string; last_reset_at: string | null; reset_count_matches_expected: boolean; message?: string }
+/** A world refusal returned as an operation rejection, separate from usage and transport failures. */
+export class WorldResetRefused extends Error {
+	constructor(readonly code: "not_world_admin" | "reset_transaction_aborted" | "reset_refused", message: string) {
+		super(message);
+		this.name = "WorldResetRefused";
+	}
+}
+/** Host effects own private credentials and each short-lived connection. No bearer enters a result. */
+export interface WorldManagementServices {
+	login(): { url: string; identity: PersonaProfile["identity"]; login: NonNullable<PersonaProfile["login"]> } | undefined;
+	names(): string[];
+	read(name: string): PersonaProfile | undefined;
+	/** Rechecks the destination before an exclusive create or atomic update. */
+	write(name: string, profile: PersonaProfile): void;
+	inspect(name: string, signal: AbortSignal): Promise<WorldRole>;
+	reset(name: string, expected: WorldAddress, signal: AbortSignal): Promise<WorldResetResult>;
+}
+function validName(name: string) {
+	try { validateProfileName(name); } catch { throw new OperationError("configuration", "Invalid profile name; choose a name without path separators or '..'."); }
+}
+/** Refuse a conflicting profile before persistence or reset acquisition. */
+export function assertWorldDestination(name: string, current: PersonaProfile | undefined, target: WorldAddress) {
+	if (current && (current.connection.url !== target.url || current.connection.db !== target.db))
+		throw new OperationError("configuration", `Profile '${name}' points to another URL or database; choose another --profile name.`);
+}
+/** Profile management follows login/config: operations shared by hosts, with no agent roster entry. */
+export function createWorldOperations(services: WorldManagementServices) {
+	return {
+		add: defineOperation({ name: "world-add", description: "Add a hosted world using the current login", world: "none",
+			parameters: Type.Object({ database: Type.String({ minLength: 1 }), profile: Type.Optional(Type.String({ minLength: 1 })) }, { additionalProperties: false }),
+			async run({ database, profile }, { signal }) {
+				const name = profile ?? database;
+				validName(name);
+				const login = services.login();
+				if (!login) throw new OperationError("configuration", "sign in first: sk login");
+				const connection = { url: login.url, db: database };
+				const current = services.read(name);
+				assertWorldDestination(name, current, connection);
+				services.write(name, { connection, identity: { ...current?.identity, credential: login.identity.credential }, defaults: current?.defaults ?? {}, login: login.login });
+				const role = await services.inspect(name, signal);
+				return { kind: "ok", value: { profile: name, ...connection, reachable: true, role, world_admin: role !== "neither" } };
+			},
+		}),
+		list: defineOperation({ name: "world-list", description: "List world profiles and caller authority", world: "none", parameters: Type.Object({}, { additionalProperties: false }),
+			async run(_params, { signal }) {
+				const worlds: ({ profile: string; url?: string; db?: string; reachable: boolean; role?: WorldRole; world_admin?: boolean; message?: string })[] = [];
+				for (const profile of services.names()) {
+					if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
+					let address: WorldAddress | undefined;
+					try {
+						const current = services.read(profile);
+						if (!current?.connection.url || !current.connection.db) throw new Error();
+						address = current.connection;
+						const role = await services.inspect(profile, signal);
+						worlds.push({ profile, url: address.url, db: address.db, reachable: true, role, world_admin: role !== "neither" });
+					} catch {
+						if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
+						worlds.push({ profile, ...(address ? { url: address.url, db: address.db } : {}), reachable: false, message: "unreachable world; check the profile and connection" });
+					}
+				}
+				return { kind: "ok", value: { worlds } };
+			},
+		}),
+		reset: defineOperation({ name: "world-reset", description: "Reset a world after confirming its exact database name", world: "none",
+			rejections: ["not_world_admin", "reset_transaction_aborted", "reset_refused"] as const,
+			parameters: Type.Object({ profile: Type.String({ minLength: 1 }), confirm: Type.String({ minLength: 1 }) }, { additionalProperties: false }),
+			async run({ profile, confirm }, { signal }) {
+				validName(profile);
+				const current = services.read(profile);
+				if (!current) throw new OperationError("configuration", `No profile named '${profile}'; run sk world list.`);
+				if (confirm !== current.connection.db) throw new OperationError("configuration", "--confirm must equal the profile's database exactly; ask the operator for the exact name.");
+				try {
+					const result = await services.reset(profile, current.connection, signal);
+					return { kind: "ok", value: { profile, url: current.connection.url, db: current.connection.db, ...result } };
+				} catch (error) {
+					if (error instanceof WorldResetRefused) return { kind: "rejected", code: error.code, message: error.message };
+					throw error;
+				}
+			},
+		}),
+	};
+}

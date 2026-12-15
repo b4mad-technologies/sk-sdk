@@ -1,3 +1,5 @@
+import { WORLD_HELP, runWorldCommand } from "./world-command.ts";
+import type { WorldManagementServices } from "@spellkave/host/node";
 import { LOGIN_HELP, runLoginCommand } from "./login-command.ts";
 import { createVersionOperation, renderVersionText } from "./version-operation.ts";
 import { cliPackageVersion, installationVersions } from "./package-version.ts";
@@ -1454,6 +1456,7 @@ function renderBuiltinHelp(
 	subcommand?: string,
 	registry: PluginConfigRegistry = NO_PLUGIN_CONFIG,
 ): boolean {
+	if (toolName === "world") { io.err(WORLD_HELP); return true; }
 	if (toolName === "login" || toolName === "logout") { io.err(LOGIN_HELP); return true; }
 	if (toolName === "version") {
 		io.err("sk version — print installed CLI, source, docs, bindings and plugin versions (alias: sk --version).");
@@ -1711,6 +1714,7 @@ function renderFlags(
  */
 export const CORE_COMMANDS: readonly string[] = [
 	"agent",
+	"world",
 	"version",
 	"login",
 	"logout",
@@ -2997,6 +3001,7 @@ Usage:
   sk config set --project <key> <value>
   sk config get-contexts        profiles to author against; use-context <name> selects one
   sk config view                the world --live / apply would use, and why
+  sk world add|list|reset        connect profiles, inspect authority, reset a world
   sk version                    CLI and loaded plugin versions (also --version)
   sk list                       tool registry
   sk help [<tool|command>]      this text, or one tool's schema-derived flags
@@ -3193,6 +3198,7 @@ export interface CliExtras {
 	metadataServices?: MetadataServices;
 	/** Profile/file services use the resolved config snapshot; no second configuration load. */
 	configManagement?: (config: ResolvedSkConfig) => ConfigManagementServices;
+	worldManagement?: WorldManagementServices;
 	/** Read-only inventory and explicit status/shutdown request ports. */
 	sessionManagement?: SessionManagementServices;
 	/** Acquire a local events attachment; closing it must leave the daemon alive. */
@@ -3456,7 +3462,7 @@ async function runCliDispatch(
 		output = createRecordIo(io, extracted.format ?? "text");
 		// Discover declarations before reading their values. Cached imports also serve help/dispatch.
 		const plugins = cachePluginSource(extras.plugins ?? defaultPluginSource());
-		checkRootCollisions(plugins.entries, rootReservations());
+		checkRootCollisions(plugins.entries, rootReservations(), plugins.packageVersion);
 		const inspections = await inspectPlugins(plugins);
 		const loadedPlugins = inspections.flatMap(info => info.plugin ? [info.plugin] : []);
 		const registry = pluginConfigRegistry(loadedPlugins);
@@ -3479,6 +3485,9 @@ async function runCliDispatch(
 		const pluginEntry = (name: string | undefined): PluginEntry | undefined =>
 			plugins.entries.find((entry) => entry.group === name);
 		const command = rest[0];
+		if (command === "world") {
+			return await runWorldCommand(rest.slice(1), { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) }, options.profileName, extras.worldManagement);
+		}
 		if (command === "login" || command === "logout") {
 			return await runLoginCommand(command, rest.slice(1), options.profileName, { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) });
 		}

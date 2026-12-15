@@ -48,6 +48,6 @@ it.each(["configuration", "connection", "filesystem"] as const)("prints shared %
 	expect(await projectOperationCli({ name: "probe" }, { out }, Promise.reject(new OperationError(reason, "Cannot continue")))).toBe(1);
 	expect(collected.err).toEqual(["Error: Cannot continue"]);
 	expect(collected.out.join("\n")).not.toContain("Cannot continue");
-	if (reason === "connection") expect(collected.out.join("\n")).toContain("sk world status <name>");
+	if (reason === "connection") expect(collected.out.join("\n")).toContain("sk node status <name>");
 	else expect(collected.out).toEqual([]);
 });

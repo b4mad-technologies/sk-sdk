@@ -15,6 +15,21 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Feature (owner-tier): core `sk world add <database> [--profile <name>]`
+  creates a hosted profile using the current login audience and credential,
+  refuses conflicting destinations, and reports owner / publisher / neither.
+  `sk world list` reports each profile independently, including unreachable worlds.
+- Feature (owner-tier): `sk world reset <profile> --confirm <database>` resets
+  local or hosted content with world admin authority and exact confirmation.
+  JSON results add `world_add`, `world_list`, and `world_reset` records, decimal
+  reset counters, ISO reset time, and an exact-increment verification flag.
+  World reset refusals exit 2 with canonical operation rejection records; usage,
+  local, and infrastructure failures exit 1; success exits 0.
+  These are CLI management operations, with no new MCP/Pi roster tools.
+- **Breaking:** local lifecycle verbs moved from `sk world` to `sk node` and
+  require `@spellkave/world-node` >= 4.3.0 registered under `node`. Older plugins
+  claiming `world` are refused with upgrade instructions.
+
 - Feature (owner-tier): `sk agent dm <profile> --owner` unlocks the author roster
   for the publisher or assigned world owner on local and hosted worlds. Startup
   refusal exits 1 before launching Pi. The

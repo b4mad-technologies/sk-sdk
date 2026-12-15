@@ -26,8 +26,9 @@ a development launcher over copying `sk.js`; its package dependencies must remai
 available. Installation and external plugin registration are documented in
 [the packed CLI guide](docs/maintainers/packed-cli.md).
 
-`sk world` comes from the external `@spellkave/world-node` plugin, not the SDK's
-default plugin list. If it is missing, inspect the launcher and plugin registration
+`sk node` comes from the external `@spellkave/world-node` plugin, not the SDK's
+default plugin list. Use world-node >= 4.3.0; older releases collide with the core
+`sk world` noun. If it is missing, inspect the launcher and plugin registration
 before proceeding. Plugin registration belongs to the CLI installation, not an
 ad hoc agent session. Follow the packed CLI guide rather than depending on a
 launcher or plugin path that only exists on another developer’s machine.
@@ -35,10 +36,10 @@ launcher or plugin path that only exists on another developer’s machine.
 Once the plugin is registered, its lifecycle commands are:
 
 ```sh
-sk world start <name>
-sk world publish <name>
-sk world status <name>
-sk world stop <name>
+sk node start <name>
+sk node publish <name>
+sk node status <name>
+sk node stop <name>
 ```
 
 Use `sk config path` to locate configuration files and `sk help config` to discover

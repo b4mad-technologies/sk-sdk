@@ -233,6 +233,7 @@ Entry point: `packages/spellkave-world-client/src/index.ts`
 - [`WorldEventRow`](#export-worldeventrow)
 - [`WorldIdentity`](#export-worldidentity)
 - [`WorldIdentityError`](#export-worldidentityerror)
+- [`WorldResetTransactionError`](#export-worldresettransactionerror)
 - [`WorldStatus`](#export-worldstatus)
 - [`actorEntityId`](#export-actorentityid)
 - [`advanceScene`](#export-advancescene)
@@ -379,6 +380,7 @@ Entry point: `packages/spellkave-world-client/src/index.ts`
 - [`registerReaderManifest`](#export-registerreadermanifest)
 - [`requiredTables`](#export-requiredtables-2)
 - [`resetReportedShapeMismatches`](#export-resetreportedshapemismatches)
+- [`resetWorld`](#export-resetworld)
 - [`resolveActor`](#export-resolveactor)
 - [`resolveCliPaths`](#export-resolveclipaths)
 - [`resolveConnection`](#export-resolveconnection)
@@ -4542,6 +4544,20 @@ class WorldIdentityError extends Error {
 }
 ```
 
+<a id="export-worldresettransactionerror"></a>
+
+### `WorldResetTransactionError`
+
+[Source](../../../packages/spellkave-world-client/src/core/reducers/reset.ts)
+
+A host-aborted reducer transaction rolled back all of the reset's writes.
+
+```ts
+class WorldResetTransactionError extends Error {
+    constructor(cause: unknown);
+}
+```
+
 <a id="export-worldstatus"></a>
 
 ### `WorldStatus`
@@ -6567,6 +6583,18 @@ Test seam: forget what this process reported.
 
 ```ts
 function resetReportedShapeMismatches(): void;
+```
+
+<a id="export-resetworld"></a>
+
+### `resetWorld`
+
+[Source](../../../packages/spellkave-world-client/src/core/reducers/reset.ts)
+
+Invoke once. Never infer a host abort from transport errors or server prose.
+
+```ts
+function resetWorld(session: SpellkaveSession): Promise<void>;
 ```
 
 <a id="export-resolveactor"></a>

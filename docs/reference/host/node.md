@@ -92,6 +92,11 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`SpawnedProcessLike`](#export-spawnedprocesslike)
 - [`StartDaemonOptions`](#export-startdaemonoptions)
 - [`StatusRequest`](#export-statusrequest)
+- [`WorldAddress`](#export-worldaddress)
+- [`WorldManagementServices`](#export-worldmanagementservices)
+- [`WorldResetRefused`](#export-worldresetrefused)
+- [`WorldResetResult`](#export-worldresetresult)
+- [`WorldRole`](#export-worldrole)
 - [`appendFindingLine`](#export-appendfindingline)
 - [`applyLiveDelta`](#export-applylivedelta)
 - [`attachLocalSessionDaemon`](#export-attachlocalsessiondaemon)
@@ -104,12 +109,14 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`createAuthorProfile`](#export-createauthorprofile)
 - [`createConnectionController`](#export-createconnectioncontroller)
 - [`createLoginOperations`](#export-createloginoperations)
+- [`createNodeWorldServices`](#export-createnodeworldservices)
 - [`createPlayerProfile`](#export-createplayerprofile)
 - [`createPlayerRunObserver`](#export-createplayerrunobserver)
 - [`createSdkConnectionController`](#export-createsdkconnectioncontroller)
 - [`createSessionCausalTelemetry`](#export-createsessioncausaltelemetry)
 - [`createSessionRunObserver`](#export-createsessionrunobserver)
 - [`createSessionWorldEventFeed`](#export-createsessionworldeventfeed)
+- [`createWorldOperations`](#export-createworldoperations)
 - [`encodeFrame`](#export-encodeframe)
 - [`ensureDaemon`](#export-ensuredaemon-2)
 - [`ensureParentDir`](#export-ensureparentdir)
@@ -1688,6 +1695,90 @@ interface StatusRequest {
 }
 ```
 
+<a id="export-worldaddress"></a>
+
+### `WorldAddress`
+
+[Source](../../../packages/spellkave-host/src/world-operations.ts)
+
+Public world target without credentials.
+
+```ts
+interface WorldAddress {
+    url: string;
+    db: string;
+}
+```
+
+<a id="export-worldmanagementservices"></a>
+
+### `WorldManagementServices`
+
+[Source](../../../packages/spellkave-host/src/world-operations.ts)
+
+Host effects own private credentials and each short-lived connection. No bearer enters a result.
+
+```ts
+interface WorldManagementServices {
+    login(): {
+        url: string;
+        identity: PersonaProfile["identity"];
+        login: NonNullable<PersonaProfile["login"]>;
+    } | undefined;
+    names(): string[];
+    read(name: string): PersonaProfile | undefined;
+    /** Rechecks the destination before an exclusive create or atomic update. */
+    write(name: string, profile: PersonaProfile): void;
+    inspect(name: string, signal: AbortSignal): Promise<WorldRole>;
+    reset(name: string, expected: WorldAddress, signal: AbortSignal): Promise<WorldResetResult>;
+}
+```
+
+<a id="export-worldresetrefused"></a>
+
+### `WorldResetRefused`
+
+[Source](../../../packages/spellkave-host/src/world-operations.ts)
+
+A world refusal returned as an operation rejection, separate from usage and transport failures.
+
+```ts
+class WorldResetRefused extends Error {
+    readonly code: "not_world_admin" | "reset_transaction_aborted" | "reset_refused";
+    constructor(code: "not_world_admin" | "reset_transaction_aborted" | "reset_refused", message: string);
+}
+```
+
+<a id="export-worldresetresult"></a>
+
+### `WorldResetResult`
+
+[Source](../../../packages/spellkave-host/src/world-operations.ts)
+
+Observed reset metadata; counters remain exact decimal strings in every output format.
+
+```ts
+interface WorldResetResult {
+    previous_reset_count: string;
+    reset_count: string;
+    last_reset_at: string | null;
+    reset_count_matches_expected: boolean;
+    message?: string;
+}
+```
+
+<a id="export-worldrole"></a>
+
+### `WorldRole`
+
+[Source](../../../packages/spellkave-host/src/world-operations.ts)
+
+Authority reported by the authenticated world, independent of profile role labels.
+
+```ts
+type WorldRole = "owner" | "publisher" | "neither";
+```
+
 <a id="export-appendfindingline"></a>
 
 ### `appendFindingLine`
@@ -1906,6 +1997,18 @@ function createLoginOperations(ports: OidcLoginPorts): {
 };
 ```
 
+<a id="export-createnodeworldservices"></a>
+
+### `createNodeWorldServices`
+
+[Source](../../../packages/spellkave-host/src/node/world-management.ts)
+
+Node effects for personal world management; tests inject the connection factory.
+
+```ts
+function createNodeWorldServices(host: OperationHost, loginName?: string, open?: typeof openWorldBinding): WorldManagementServices;
+```
+
 <a id="export-createplayerprofile"></a>
 
 ### `createPlayerProfile`
@@ -2001,6 +2104,54 @@ never call `createWorldEventBuilder` again for the same live actor.
 
 ```ts
 function createSessionWorldEventFeed(deps: SessionWorldEventFeedDeps): SessionWorldEventFeed;
+```
+
+<a id="export-createworldoperations"></a>
+
+### `createWorldOperations`
+
+[Source](../../../packages/spellkave-host/src/world-operations.ts)
+
+Profile management follows login/config: operations shared by hosts, with no agent roster entry.
+
+```ts
+function createWorldOperations(services: WorldManagementServices): {
+    add: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
+        database: Type.TString;
+        profile: Type.TOptional<Type.TString>;
+    }>, {
+        reachable: boolean;
+        role: WorldRole;
+        world_admin: boolean;
+        url: string;
+        db: string;
+        profile: string;
+    }, "none", unknown, never>;
+    list: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{}>, {
+        worlds: {
+            profile: string;
+            url?: string;
+            db?: string;
+            reachable: boolean;
+            role?: WorldRole;
+            world_admin?: boolean;
+            message?: string;
+        }[];
+    }, "none", unknown, never>;
+    reset: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
+        profile: Type.TString;
+        confirm: Type.TString;
+    }>, {
+        previous_reset_count: string;
+        reset_count: string;
+        last_reset_at: string | null;
+        reset_count_matches_expected: boolean;
+        message?: string;
+        profile: string;
+        url: string;
+        db: string;
+    }, "none", unknown, "not_world_admin" | "reset_transaction_aborted" | "reset_refused">;
+};
 ```
 
 <a id="export-encodeframe"></a>

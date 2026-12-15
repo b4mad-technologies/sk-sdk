@@ -17,6 +17,12 @@ embedded SDK path, or bearer in a prompt is needed.
 
 ## Start with sk agent
 
+For a hosted owner profile, run `sk login` and `sk world add <database>` using
+the operator's exact database name, then `sk agent dm <database> --owner`.
+`sk world list` reports your authority. Local lifecycle verbs are `sk node start|publish|status|stop` and require `@spellkave/world-node` >= 4.3.0 registered
+under `node`. World add/list/reset are CLI management commands, outside the
+MCP/Pi agent tool roster.
+
 Install the Spellkave CLI with its matching host package, and install
 **@earendil-works/pi-coding-agent** with the flags listed below. Keep model
 authentication in pi's normal credential store or environment. Existing normal
@@ -291,7 +297,7 @@ directories through `SPELLKAVE_HOME` and pi's agent directory setting. It redire
 XDG config, state and cache roots, and preserves XDG_DATA_HOME so SpacetimeDB
 can locate its installed runtime. It starts a uniquely named world with
 `--backend local`, publishes it, and wipes it through
-`sk world wipe <name> --confirm <name>`. It uses that
+`sk node wipe <name> --confirm <name>`. It uses that
 world's managed publisher profile, owner mode, on-demand tools, and
 `--sk-metrics`. It queries `place_node` before the prompts to confirm zero places,
 and again afterwards to check whether a place is live. It then stops its node

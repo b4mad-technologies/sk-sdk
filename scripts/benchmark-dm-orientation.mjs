@@ -46,7 +46,7 @@ async function main() {
   // No shell interpolation or raw argv/stderr; only structured CLI error messages.
   let interrupted = false;
   function command(binary, args, cwd = temporary) {
-    if (interrupted && !(args[0] === "world" && args[1] === "stop")) throw new Error("Benchmark interrupted");
+    if (interrupted && !(args[0] === "node" && args[1] === "stop")) throw new Error("Benchmark interrupted");
     const result = spawnSync(binary, args, { cwd, env, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
     if (result.status !== 0) {
       const messages = binary === "sk" ? skErrorMessages(result.stdout ?? "") : [];
@@ -64,15 +64,15 @@ async function main() {
   try {
     command("sk", ["plugin", "list"]);
     command("sk", ["help", "config"]);
-    command("sk", ["help", "world"]);
+    command("sk", ["help", "node"]);
     const repoCommit = command("git", ["rev-parse", "HEAD"], root);
     const dirty = Boolean(command("git", ["status", "--porcelain"], root));
     const bindingsVersion = JSON.parse(readFileSync(join(root, "packages/spellkave-world-client/package.json"), "utf8")).dependencies["@spellkave/bindings"];
     console.error("Starting, publishing and wiping an isolated local benchmark world...");
     startAttempted = true;
-    command("sk", ["world", "start", name, "--backend", "local"]);
-    command("sk", ["world", "publish", name]);
-    command("sk", ["world", "wipe", name, "--confirm", name]);
+    command("sk", ["node", "start", name, "--backend", "local"]);
+    command("sk", ["node", "publish", name]);
+    command("sk", ["node", "wipe", name, "--confirm", name]);
     const { resolvePiProfile, assertLocalPublisherTarget } = await import("../packages/spellkave-host/src/pi-tools/profile.ts");
     const profile = resolvePiProfile("AUTHOR", `world-${name}`, env);
     assertLocalPublisherTarget(profile.url);
@@ -98,7 +98,7 @@ async function main() {
       console.error(table);
     }
     if (values.preflight) {
-      command("sk", ["world", "stop", name]);
+      command("sk", ["node", "stop", name]);
       stopped = true;
       output({ format: "dm-orientation-preflight/v1", date: new Date().toISOString(),
         repoCommit, dirty, bindingsVersion, modelCalled: false,
@@ -161,13 +161,13 @@ async function main() {
       world: { backend: "local", placeLive: count > 0, placeCount: count, verification: "SELECT node_id FROM place_node" },
       baseline,
     };
-    command("sk", ["world", "stop", name]);
+    command("sk", ["node", "stop", name]);
     stopped = true;
     output(result, humanTable(result));
   } finally {
     await pi?.close();
     if (startAttempted && !stopped) {
-      try { command("sk", ["world", "stop", name]); stopped = true; }
+      try { command("sk", ["node", "stop", name]); stopped = true; }
       catch (error) {
         console.error(error.message);
         console.error(`Could not stop the benchmark world; retained private state at ${temporary}. Stop through the world plugin using this isolated root.`);
