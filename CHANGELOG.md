@@ -17,6 +17,9 @@ are recorded by `check-compat` (see
 
 ### Fixes
 
+- Name the bundled bindings version and, when available, the world module version
+  in BindingShapeError, with the sk upgrade command across CLI, MCP and Pi.
+
 - Accept the hosted identity environment audience during login and refresh only
   for tokens issued to the pinned sk CLI client.
 - Print CLI error diagnostics once in human output, including failed OIDC login

@@ -1,5 +1,7 @@
 // D6 binding-drift types + runtime schema surface fetch.
 
+import { BINDINGS_VERSION } from "./kernel_contract.generated.ts";
+
 import {
 	classifyRuntimeChange,
 	foldCollisions,
@@ -261,18 +263,52 @@ export class BindingShapeError extends BindingDriftError {
 		actual: SchemaSurface,
 		changes: readonly RuntimeChange[],
 		clientEpoch: number,
+		moduleVersion?: string,
 	) {
 		super(expected, actual, "row-shape");
 		this.name = "BindingShapeError";
 		this.changes = changes;
 		this.clientEpoch = clientEpoch;
 		this.message = [
-			"BindingShapeError: this client cannot decode or call the world module it reached " +
-				`(built for contract epoch ${clientEpoch}; the module publishes no epoch, so connect compares shapes). ` +
-				"Use a client built from the deployed module, or roll the module back; " +
-				'hosted apps run shapeCheck "warn" (SPELLKAVE_SHAPE_CHECK=warn) to log instead of refusing. Each line reads client -> server:',
+			`This sk build cannot read this world: its server bindings are ${BINDINGS_VERSION}, ` +
+				`and the world's tables or calls changed${moduleVersion ? ` (world module ${moduleVersion})` : ""}. ` +
+				'Upgrade sk (npm install --global --prefix "$HOME/.local" @spellkave/cli@latest) ' +
+				"or use a client built for the world's version.",
+			'Hosted apps can use shapeCheck "warn" (SPELLKAVE_SHAPE_CHECK=warn) to log instead of refusing. Each line reads client -> server:',
 			...changes.map((c) => `  ${c.item}: ${c.detail}`),
 		].join("\n");
+	}
+}
+
+/** Best-effort version metadata, read only after a strict shape refusal. */
+export async function fetchModuleVersion(
+	serverUrl: string,
+	dbName: string,
+	token?: string,
+): Promise<string | undefined> {
+	try {
+		const url = new URL(serverUrl.replace(/^ws:/, "http:").replace(/^wss:/, "https:"));
+		url.pathname = `/v1/database/${encodeURIComponent(dbName)}/sql`;
+		url.search = "";
+		url.hash = "";
+		const response = await fetch(url.toString(), {
+			method: "POST",
+			headers: { "Content-Type": "text/plain", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+			body: "SELECT version FROM schema_version",
+			signal: AbortSignal.timeout(2_000),
+		});
+		if (!response.ok) return undefined;
+		const statements: unknown = await response.json();
+		if (!Array.isArray(statements) || statements.length !== 1) return undefined;
+		const rows: unknown = statements[0]?.rows;
+		if (!Array.isArray(rows) || rows.length !== 1 || !Array.isArray(rows[0]) || rows[0].length !== 1)
+			return undefined;
+		const version: unknown = rows[0][0];
+		// Only render version text, never arbitrary server response content.
+		return typeof version === "string" && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)
+			? version : undefined;
+	} catch {
+		return undefined;
 	}
 }
 

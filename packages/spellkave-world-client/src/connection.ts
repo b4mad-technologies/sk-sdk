@@ -34,6 +34,7 @@ import {
 	BindingDriftError,
 	BindingShapeError,
 	compareServedShape,
+	fetchModuleVersion,
 	fetchServerSchema,
 } from "./core/binding_drift";
 import { CONNECT_TOKEN_ENV } from "./core/credential.ts";
@@ -358,7 +359,14 @@ export async function connect(
 	const line = (c: { item: string; detail: string }) => `${c.item}: ${c.detail}`;
 	if (shape.breaking.length > 0) {
 		if (shapeMode === "strict") {
-			throw new BindingShapeError(expected, actualStrict, shape.breaking, KERNEL_CONTRACT_EPOCH);
+			const moduleVersion = await fetchModuleVersion(
+				args.url,
+				args.db,
+				args.token === null ? undefined : (args.token ?? resolveConnectTokenFromEnv()),
+			);
+			throw new BindingShapeError(
+				expected, actualStrict, shape.breaking, KERNEL_CONTRACT_EPOCH, moduleVersion,
+			);
 		}
 		const mismatches = unreportedShapeMismatches(
 			shapeMismatchFields(shape.breaking, args.db, KERNEL_CONTRACT_EPOCH),
