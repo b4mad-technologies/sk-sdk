@@ -125,11 +125,11 @@ sk agent dm <author-profile> --model provider/model --print-command
 sk agent dm <author-profile> --model provider/model
 ```
 
-For an **empty local world**, use its publisher profile and add
-`--local-publisher` to both lines; this bootstraps authoring without an existing
-author presence. Also add it to the headless DM command below. This mode accepts
-only loopback HTTP URLs without credentials,
-paths, queries or fragments; it refuses hosted servers.
+For an **empty world**, use its publisher or assigned-owner profile and add
+`--owner` to both lines; this bootstraps authoring without an existing author
+presence. Also add it to the headless DM command below. Local and hosted worlds
+both work; the world decides authority. `--local-publisher` is a deprecated
+alias with the same semantics, removed next release.
 
 In interactive pi, you can type the next prompt as soon as the input box is
 available, even if the last log line still says “INFO Connecting to SpacetimeDB
@@ -184,7 +184,7 @@ For an automated reader, put the entire DM request above in a UTF-8 file named
 sk agent dm <author-profile> --model provider/model --headless --brief dm-brief.md --transcript dm-run.jsonl
 ```
 
-For an empty local world, add `--local-publisher`. These are `sk agent` flags,
+For an empty world, add `--owner`. These are `sk agent` flags,
 so keep them before any `--` separator. The brief must be non-empty and the
 transcript must be a new file in an existing directory; choose new filenames
 on a repeat run. The command returns after one pi run. Check the transcript

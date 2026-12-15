@@ -2,11 +2,12 @@ import { reportConnectionDiagnostic } from "../node/connection-diagnostics.ts";
 /** Concrete lifecycle composition; canonical tool logic stays in the host adapters. */
 import { liveReducerPorts, snapshotDb } from "@spellkave/world-client";
 import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
-import { createOwnerInstanceRead, readPublisherSnapshot } from "@spellkave/world-manifest";
+import { createOwnerInstanceRead, createScopedInstanceRead, readPublisherSnapshot } from "@spellkave/world-manifest";
 import { openSession } from "../session.ts";
 import { openWorldAuthorBinding, createWorldAuthorManifestPort } from "../world-author-ports.ts";
 import { observeWorldManifestApply } from "../world-manifest.ts";
 import { createWorldPublisherSqlReader } from "../world-publisher.ts";
+import { createLiveScopedSnapshotPort } from "../authoring/live-scoped-instance-port.ts";
 import { createLiveAuthorTarget } from "../authoring/live-author-target.ts";
 import { createLiveExplorationPort } from "../authoring/live-exploration-port.ts";
 import { createSessionScratch, type SessionScratch } from "../authoring/session-scratch.ts";
@@ -18,12 +19,14 @@ import { createCallerPiTools, createLocalPublisherPiTools, type CallerPiApi, typ
 import { credentialDeadline, credentialExpiry } from "../world-binding.ts";
 import { createRenewablePiConnection, PiConnectionError, type PiTransport } from "./renewable-connection.ts";
 export type { PiConnection } from "./renewable-connection.ts";
-import { assertLocalPublisherTarget, type PiProfile, type PiRole, SeatUnavailable } from "./profile.ts";
+import { type PiProfile, type PiRole, SeatUnavailable, WorldOwnerRequired } from "./profile.ts";
 
 export interface PiConnectionOptions {
 	role: PiRole;
 	profile: PiProfile;
-	localPublisher: boolean;
+	owner?: boolean;
+	/** Deprecated alias of owner, removed next release. */
+	localPublisher?: boolean;
 	signal: AbortSignal;
 	measure?: CallerPiOptions["measure"];
 }
@@ -31,7 +34,7 @@ export async function openPiConnection(pi: CallerPiApi, options: PiConnectionOpt
 	// Author scratch belongs to the Pi session, not a particular transport lease.
 	const scratch = createSessionScratch();
 	// So are its findings: one local log, whichever lease records them.
-	const onFinding = createAuthorFindingRecorder({ surface: options.localPublisher ? "pi-local-publisher" : "pi-caller" });
+	const onFinding = createAuthorFindingRecorder({ surface: options.owner || options.localPublisher ? "pi-local-publisher" : "pi-caller" });
 	let call = 0;
 	const measure: CallerPiOptions["measure"] = options.measure
 		? row => options.measure!({ ...row, call: ++call }) : undefined;
@@ -50,22 +53,29 @@ async function openPiTransport(pi: CallerPiApi, options: PiConnectionOptions, sc
 	if (expiry !== undefined && expiry <= Date.now()) throw new PiConnectionError("credential_expired");
 	const deps = { token: profile.token, leaseExpiresAt: localCredentialLeaseDeadline(profile.token), readyTimeoutMs: 20_000, onDiagnostic: reportConnectionDiagnostic };
 	const lease = { expiresAt: credentialDeadline(profile.token, deps.leaseExpiresAt), renewable: expiry === undefined };
-	if (options.localPublisher) {
-		if (role !== "AUTHOR") throw new Error("Publisher mode is only available to dm.");
-		assertLocalPublisherTarget(profile.url);
+	if (options.owner || options.localPublisher) {
+		if (role !== "AUTHOR") throw new Error("Owner mode is only available to dm.");
 		const world = await openWorldAuthorBinding(target, deps);
 		let exploration: ReturnType<typeof createLiveExplorationPort> | undefined;
+		let scoped: ReturnType<typeof createLiveScopedSnapshotPort> | undefined;
 		const abort = () => world.close();
 		signal.addEventListener("abort", abort, { once: true });
 		try {
 			signal.throwIfAborted();
+			if (world.session.readsAsWorldAdmin !== true)
+				throw new WorldOwnerRequired();
 			await observeWorldManifestApply(world);
 			const ports = createWorldAuthorManifestPort(world);
-			const sql = createWorldPublisherSqlReader(world, { ...target, token: profile.token });
-			let snapshot = await readPublisherSnapshot(sql);
-			const refresh = async () => { snapshot = await readPublisherSnapshot(sql); };
-			const read = createOwnerInstanceRead({ snapshot: () => snapshot, worldTick: () => world.session.currentWorldTick(), readsAsPublisher: true });
-			exploration = createLiveExplorationPort({ session: () => world.session, world: target, publisher: { snapshot: () => snapshot, query: sql } });
+			// Admin authority does not imply publisher SQL access. Owners keep scoped reads.
+			const sql = world.session.readsAsPublisher
+				? createWorldPublisherSqlReader(world, { ...target, token: profile.token }) : undefined;
+			let snapshot = sql ? await readPublisherSnapshot(sql) : {};
+			const refresh = async () => { if (sql) snapshot = await readPublisherSnapshot(sql); };
+			scoped = sql ? undefined : createLiveScopedSnapshotPort({ session: () => world.session, world: target });
+			const read = scoped ? createScopedInstanceRead(scoped)
+				: createOwnerInstanceRead({ snapshot: () => snapshot, worldTick: () => world.session.currentWorldTick(), readsAsPublisher: true });
+			exploration = createLiveExplorationPort({ session: () => world.session, world: target,
+				...(sql ? { publisher: { snapshot: () => snapshot, query: sql } } : {}) });
 			// Each live explore reads current instances, like its catalog and place queries.
 			const freshLive = (port: ExplorationPort): ExplorationPort => ({
 				get readsAsPublisher() { return port.readsAsPublisher; },
@@ -74,13 +84,14 @@ async function openPiTransport(pi: CallerPiApi, options: PiConnectionOptions, sc
 			const adapter = createLocalPublisherPiTools(pi, { enabled: true, world, invocation, measure, author: {
 				workspace: scratch.workspace, onFinding,
 				target: createLiveAuthorTarget({ db: () => world.snapshot(), readsAsPublisher: () => world.session.readsAsPublisher,
+					readsAsWorldAdmin: () => world.session.readsAsWorldAdmin,
 					applyDelta: async toml => { const result = await ports.applyDelta(toml); await refresh(); return result; } }),
 				db: () => world.snapshot(), exportManifest: ports.exportManifest,
 				readInstance: { get: async input => { await refresh(); return read.get(input); }, describe: async input => { await refresh(); return read.describe(input); } },
 				exploration: composeExplorationPort({ live: freshLive(exploration), workspace: scratch.exploration }), canI: createLiveCanIPort({ conn: world.session.conn as never, db: () => world.snapshot() }),
 			} });
-			return { ...lease, refresh: adapter.refresh, close() { adapter.close(); exploration?.close(); signal.removeEventListener("abort", abort); world.close(); } };
-		} catch (error) { exploration?.close(); signal.removeEventListener("abort", abort); world.close(); throw error; }
+			return { ...lease, refresh: adapter.refresh, close() { adapter.close(); exploration?.close(); scoped?.close(); signal.removeEventListener("abort", abort); world.close(); } };
+		} catch (error) { exploration?.close(); scoped?.close(); signal.removeEventListener("abort", abort); world.close(); throw error; }
 	}
 	if (!profile.actorId || profile.actorId === "0") {
 		if (role === "PLAYER") throw new SeatUnavailable(profile.profileName);

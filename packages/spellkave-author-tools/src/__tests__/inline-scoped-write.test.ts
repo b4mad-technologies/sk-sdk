@@ -4,7 +4,7 @@ import { grantDelta } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it, vi } from "vitest";
 import { type AuthorToolContext, } from "../authoring";
 
-function harness(reads = false) {
+function harness(reads = false, admin = false) {
 	const sent = vi.fn(async () => ({ ok: true as const }));
 	const read = vi.fn(async () => {
 		throw new Error("scoped reader unavailable");
@@ -17,6 +17,7 @@ function harness(reads = false) {
 		applyDelta: sent,
 		applyset: {
 			readsAsPublisher: () => false,
+			readsAsWorldAdmin: () => admin,
 			readApplyset: async () => null,
 			applyBundle: async () => {
 				throw new Error("unexpected applyset enqueue");
@@ -35,6 +36,12 @@ const bindingOnly = grantDelta([], ["demo/owned-binding"]);
 const entity = `\n[[entities]]\nentity_key="demo/chest"\nbundle_id="demo"\nname="Chest"\nkind="item"\nplace_node_id=""\n`;
 
 describe("shared inline scoped write guard", () => {
+	it("lets an owner send authoring writes without publisher read coverage on every surface", async () => {
+		const h = harness(true, true);
+		expect((await h.call(bindingOnly + entity)).details).toMatchObject({ ok: true });
+		expect(h.sent).toHaveBeenCalledExactlyOnceWith(bindingOnly + entity);
+		expect(h.read).not.toHaveBeenCalled();
+	});
 	it("retains D-6 binding-only transport without an instance reader", async () => {
 		const h = harness(true);
 		const result = await h.call(bindingOnly);

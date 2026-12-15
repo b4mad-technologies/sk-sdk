@@ -10,7 +10,7 @@ import { UsageError } from "./args.ts";
 export type AgentRole = "dm" | "player" | "tester";
 export type AgentCut = "strict" | "wide";
 
-export const AGENT_HELP = `sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
+export const AGENT_HELP = `sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--owner] [--print-command] [-- <extra pi args>]
 sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
 sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
 
@@ -21,7 +21,8 @@ dm and player act in a world. The profile is a normal sk persona name;
 profile resolution. Publishing a local world creates an AUTHOR profile; use the
 name reported by your world plugin. List profiles with sk config get-contexts,
 then run: sk agent dm <author-profile>.
---local-publisher is DM-only and still requires the extension's loopback checks.
+--owner is DM-only: the world must report you as publisher or assigned owner.
+--local-publisher is a deprecated alias of --owner, removed next release; hosted worlds work too.
 DM starts with core tools and a loader (on-demand). Override with --tool-loading,
 author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
 are passed explicitly to pi. Player always uses its full authorized roster.
@@ -47,7 +48,7 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 const ISOLATION = ["--no-extensions", "--no-mcp", "--no-skills", "--no-context-files", "--no-prompt-templates"] as const;
 const LOCKDOWN = ["--no-approve", "--no-builtin-tools", ...ISOLATION] as const;
 
-type RoleOption = "profile" | "local-publisher" | "tool-loading" | "cut";
+type RoleOption = "profile" | "owner" | "local-publisher" | "tool-loading" | "cut";
 
 /** A role is data. The extension is the host export \`@spellkave/host/pi-tools/<role>\`. */
 interface RoleSpec {
@@ -66,7 +67,7 @@ const TESTER_REPORT = "Do not ask for help; nobody can answer. When you are done
 export const AGENT_ROLES: Readonly<Record<AgentRole, RoleSpec>> = {
 	dm: {
 		cuts: { strict: [...LOCKDOWN, "--tools", "spellkave_*"] },
-		options: ["profile", "local-publisher", "tool-loading"],
+		options: ["profile", "owner", "local-publisher", "tool-loading"],
 	},
 	player: {
 		cuts: { strict: [...LOCKDOWN, "--tools", "spellkave_*"] },
@@ -95,7 +96,7 @@ const REFUSED = new Set([
 	"-e", "--extension", "-t", "--tools", "-a", "--approve",
 	"--builtin-tools", "--extensions", "--mcp", "--skills", "--skill",
 	"--context-files", "--prompt-templates", "--prompt-template",
-	"--sk-local-publisher", "--sk-profile", "--profile", "--sk-tool-loading", "--sk-cli",
+	"--sk-owner", "--sk-local-publisher", "--sk-profile", "--profile", "--sk-tool-loading", "--sk-cli",
 	// An exact command preview must never disclose command-line credentials.
 	"--api-key", "--token", "--bearer-token", "--connect-token",
 ]);
@@ -113,6 +114,8 @@ export interface AgentArgvOptions {
 	readonly headless?: { readonly brief: string };
 	readonly profile?: string;
 	readonly model?: string;
+	readonly owner?: boolean;
+	/** Deprecated alias of owner, removed next release. */
 	readonly localPublisher?: boolean;
 	/** DM mode, passed explicitly to Pi; defaults to on-demand for this launcher. */
 	readonly toolLoading?: ToolLoadingMode;
@@ -126,6 +129,7 @@ export function buildAgentArgv(options: AgentArgvOptions): string[] {
 	const need = (given: boolean, option: RoleOption) => {
 		if (given && !spec.options.includes(option)) throw new UsageError(`sk agent: --${option} requires ${rolesWith(option)}.`);
 	};
+	need(options.owner === true, "owner");
 	need(options.localPublisher === true, "local-publisher");
 	need(options.profile !== undefined, "profile");
 	need(options.cut !== undefined, "cut");
@@ -147,7 +151,7 @@ export function buildAgentArgv(options: AgentArgvOptions): string[] {
 		...(brief ? ["--system-prompt", brief.system, "--append-system-prompt", brief.rules] : []),
 		...(options.profile === undefined ? [] : ["--sk-profile", options.profile]),
 		...(options.model === undefined ? [] : ["--model", options.model]),
-		...(options.localPublisher ? ["--sk-local-publisher"] : []),
+		...(options.owner || options.localPublisher ? ["--sk-owner"] : []),
 		...(spec.options.includes("tool-loading") ? ["--sk-tool-loading", options.toolLoading ?? "on-demand"] : []),
 		...(spec.runsSk && options.skCommand ? ["--sk-cli", JSON.stringify(options.skCommand)] : []),
 		...(options.headless ? ["--print", "--mode", "json", "--no-session", `@${options.headless.brief}`] : []),
@@ -166,6 +170,7 @@ interface AgentCommandOptions {
 	cut?: AgentCut;
 	profile?: string;
 	model?: string;
+	owner?: boolean;
 	localPublisher?: boolean;
 	printCommand?: boolean;
 	toolLoading?: ToolLoadingMode;
@@ -206,7 +211,8 @@ function parseAgentArgs(args: readonly string[], profile?: string): AgentCommand
 				if (value !== "all" && value !== "on-demand") throw new UsageError("sk agent: --tool-loading must be all or on-demand.");
 				result.toolLoading = value;
 			}
-		} else if (token === "--local-publisher") result.localPublisher = true;
+		} else if (token === "--owner") result.owner = true;
+		else if (token === "--local-publisher") result.localPublisher = true;
 		else if (token === "--print-command") result.printCommand = true;
 		else if (token === "--headless") result.headless = true;
 		else if (!token.startsWith("-") && result.profile === undefined) result.profile = token;
@@ -224,8 +230,10 @@ const WORLD_ENV = [
 	"SPELLKAVE_SESSION_BINDING", "SPELLKAVE_SESSION_SOCKET", "SPELLKAVE_SESSION_TOKEN", "SPELLKAVE_SESSION_LEASE_EXPIRES_AT",
 ];
 
-/** Only the process boundary is injected; tests never need a real pi executable. */
+/** Host preflight and the process boundary are injectable; tests need no world or pi executable. */
 export interface AgentLaunchPorts {
+	/** Shared host check; command previews never invoke it. */
+	readonly verifyOwner?: (options: { profile?: string; env: NodeJS.ProcessEnv; signal: AbortSignal }) => Promise<void>;
 	readonly spawn?: (binary: string, args: readonly string[], options: { stdio: StdioOptions; env?: NodeJS.ProcessEnv }) => ChildProcess;
 	readonly resolveExtension?: (role: AgentRole) => string;
 	/** How to start this same sk again; defaults to the running Node and CLI entry. */
@@ -263,6 +271,7 @@ export async function runAgentCommand(
 ): Promise<number> {
 	const args0 = parseAgentArgs(args, options.profile);
 	const spec = AGENT_ROLES[args0.role];
+	if (args0.localPublisher) io.err("--local-publisher is deprecated; use --owner. The alias will be removed next release.");
 	const parsed = {
 		...args0,
 		toolLoading: spec.options.includes("tool-loading") ? args0.toolLoading ?? options.toolLoading?.() ?? "on-demand" : undefined,
@@ -276,28 +285,37 @@ export async function runAgentCommand(
 	const binary = options.env.SK_PI_BINARY || "pi";
 	if (parsed.printCommand) { io.out([binary, ...argv].map(shellQuote).join(" ")); return 0; }
 	if (parsed.headless) checkBrief(parsed.headless.brief);
-	const transcript = args0.transcript === undefined ? undefined : createTranscript(args0.transcript);
-	// Headless: no stdin, because pi would prepend it to the brief.
-	const stdio: StdioOptions = parsed.headless ? ["ignore", transcript ?? "inherit", "inherit"] : "inherit";
+	let transcript: number | undefined;
 	const env = spec.options.includes("profile") ? undefined
 		: Object.fromEntries(Object.entries(options.env).filter(([name]) => !WORLD_ENV.includes(name)));
 	try {
 		return await withOperationInvocation({
 			...options.invocation, stderr: line => io.err(line),
 			open: () => undefined, close: () => {},
-		}, async () => new Promise<number>((resolve, reject) => {
-			const failure = () => {
-				if (args0.transcript !== undefined) try { unlinkSync(args0.transcript); } catch { /* keep the start error */ }
-				reject(new OperationError("process", "sk agent: could not start pi. Install @earendil-works/pi-coding-agent or set SK_PI_BINARY to its executable."));
-			};
-			try {
-				// No abort signal or explicit kill: terminal SIGINT reaches pi naturally.
-				const start: NonNullable<AgentLaunchPorts["spawn"]> = options.ports?.spawn ?? ((command, argv, spawnOptions) => spawn(command, argv, spawnOptions));
-				const child = start(binary, argv, { stdio, ...(env ? { env } : {}) });
-				child.once("error", failure);
-				child.once("close", (code, signal) => resolve(code ?? (signal ? 128 + constants.signals[signal] : 1)));
-			} catch { failure(); }
-		}));
+		}, async (_resource, signal) => {
+			if (parsed.owner || parsed.localPublisher) {
+				const verify = options.ports?.verifyOwner ?? (await import("@spellkave/host/pi-tools")).verifyPiOwner;
+				try { await verify({ profile: parsed.profile, env: options.env, signal }); }
+				catch (error) { if (signal.aborted) throw new OperationError("aborted", "Operation cancelled."); throw error; }
+			}
+			if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
+			transcript = args0.transcript === undefined ? undefined : createTranscript(args0.transcript);
+			// Headless: no stdin, because pi would prepend it to the brief.
+			const stdio: StdioOptions = parsed.headless ? ["ignore", transcript ?? "inherit", "inherit"] : "inherit";
+			return new Promise<number>((resolve, reject) => {
+				const failure = () => {
+					if (args0.transcript !== undefined) try { unlinkSync(args0.transcript); } catch { /* keep the start error */ }
+					reject(new OperationError("process", "sk agent: could not start pi. Install @earendil-works/pi-coding-agent or set SK_PI_BINARY to its executable."));
+				};
+				try {
+					// No abort signal or explicit kill: terminal SIGINT reaches pi naturally.
+					const start: NonNullable<AgentLaunchPorts["spawn"]> = options.ports?.spawn ?? ((command, argv, spawnOptions) => spawn(command, argv, spawnOptions));
+					const child = start(binary, argv, { stdio, ...(env ? { env } : {}) });
+					child.once("error", failure);
+					child.once("close", (code, signal) => resolve(code ?? (signal ? 128 + constants.signals[signal] : 1)));
+				} catch { failure(); }
+			});
+		});
 	} finally {
 		if (transcript !== undefined) closeSync(transcript);
 	}

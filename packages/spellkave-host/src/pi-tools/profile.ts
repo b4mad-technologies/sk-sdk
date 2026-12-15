@@ -14,6 +14,12 @@ export class PiProfileError extends Error {
 		super(`${name === undefined ? "The selected sk configuration" : `Profile ${JSON.stringify(name)}`}: ${reason}. Run sk config get-contexts to list profiles, then select or repair the intended profile and send another message.`);
 	}
 }
+export class WorldOwnerRequired extends Error {
+	constructor() {
+		super("you do not own this world; ask the operator to assign you as owner");
+		this.name = "WorldOwnerRequired";
+	}
+}
 export class SeatUnavailable extends Error {
 	constructor(name?: string, reason?: string) {
 		super(`${name === undefined ? "" : `Profile ${JSON.stringify(name)}: ${reason ?? "no player body"}. `}No player seat exists. Ask the owner to provision the selected sk player profile and body, then send another message; tools will be retried without restarting pi. Run sk config get-contexts to list profiles.`);

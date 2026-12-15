@@ -6,8 +6,10 @@ import { join } from "node:path";
 import { openPiConnection } from "../connection.ts";
 import { openSession } from "../../session.ts";
 import { openWorldAuthorBinding } from "../../world-author-ports.ts";
-import { readPublisherSnapshot } from "@spellkave/world-manifest";
+import { createScopedInstanceRead, readPublisherSnapshot } from "@spellkave/world-manifest";
 import { createCallerPiTools, createLocalPublisherPiTools } from "../index.ts";
+import { createWorldPublisherSqlReader } from "../../world-publisher.ts";
+import { createLiveScopedSnapshotPort } from "../../authoring/live-scoped-instance-port.ts";
 import { SeatUnavailable } from "../profile.ts";
 import { createAuthorFacingBoundTools, explore } from "@spellkave/author-tools";
 import { AUTHOR_FINDINGS_WHERE, readAuthorFindings } from "../../node/author-findings.ts";
@@ -15,14 +17,15 @@ import { AUTHOR_FINDINGS_WHERE, readAuthorFindings } from "../../node/author-fin
 vi.mock("../../session.ts", () => ({ openSession: vi.fn() }));
 vi.mock("../../world-author-ports.ts", () => ({ openWorldAuthorBinding: vi.fn(), createWorldAuthorManifestPort: () => ({ applyDelta: vi.fn(), exportManifest: vi.fn() }) }));
 vi.mock("../../world-manifest.ts", () => ({ observeWorldManifestApply: vi.fn() }));
-vi.mock("../../world-publisher.ts", () => ({ createWorldPublisherSqlReader: () => vi.fn() }));
-vi.mock("@spellkave/world-manifest", () => ({ readPublisherSnapshot: vi.fn(async () => ({})), createOwnerInstanceRead: () => ({ get: vi.fn(), describe: vi.fn() }) }));
+vi.mock("../../world-publisher.ts", () => ({ createWorldPublisherSqlReader: vi.fn(() => vi.fn()) }));
+vi.mock("@spellkave/world-manifest", () => ({ readPublisherSnapshot: vi.fn(async () => ({})), createOwnerInstanceRead: () => ({ get: vi.fn(), describe: vi.fn() }), createScopedInstanceRead: vi.fn(() => ({ get: vi.fn(), describe: vi.fn() })) }));
 // A live reader that answers like a fresh world: a snapshot without rows.
 vi.mock("../../authoring/live-exploration-port.ts", async () => {
 	const { projectExplorationManifest } = await import("@spellkave/author-tools");
 	return { createLiveExplorationPort: () => ({ close: vi.fn(), readsAsPublisher: true,
 		snapshot: async () => projectExplorationManifest({}, { source: "live", source_id: "world", world: "offline", world_instance: "w", connection_epoch: "1" }) }) };
 });
+vi.mock("../../authoring/live-scoped-instance-port.ts", () => ({ createLiveScopedSnapshotPort: vi.fn(() => ({ read: vi.fn(), close: vi.fn() })) }));
 vi.mock("../../authoring/live-author-target.ts", () => ({ createLiveAuthorTarget: vi.fn() }));
 vi.mock("../../authoring/live-can-i-port.ts", () => ({ createLiveCanIPort: vi.fn() }));
 vi.mock("@spellkave/world-client", () => ({ liveReducerPorts: vi.fn(), snapshotDb: vi.fn() }));
@@ -31,7 +34,7 @@ vi.mock("../index.ts", () => ({ createCallerPiTools: vi.fn(), createLocalPublish
 beforeEach(() => vi.resetAllMocks());
 function fixture() {
 	const close = vi.fn();
-	const session = { conn: {}, worldEvents: {}, currentWorldTick: () => 0 };
+	const session = { readsAsPublisher: true, readsAsWorldAdmin: true, conn: {}, worldEvents: {}, currentWorldTick: () => 0 };
 	const live = { session, actorId: "hero", onUpdate: vi.fn(), close };
 	vi.mocked(openSession).mockResolvedValue(live as never);
 	const world = { session, snapshot: () => ({}), close };
@@ -43,7 +46,7 @@ function fixture() {
 	const lifetime = new AbortController();
 	const options = { role: "PLAYER" as const, localPublisher: false, signal: lifetime.signal,
 		profile: { url: "http://127.0.0.1:3000", db: "offline", actorId: "hero", token: "opaque-private-token" } };
-	return { pi, options, adapter, close, lifetime };
+	return { pi, options, adapter, close, lifetime, session };
 }
 describe("host connection composition (offline fakes)", () => {
 	it("opens exactly one caller with authority tools, caps replies at 8s and closes both owners", async () => {
@@ -62,11 +65,30 @@ describe("host connection composition (offline fakes)", () => {
 		expect(createCallerPiTools).toHaveBeenCalledWith(expect.objectContaining({ registerTool: expect.any(Function) }), expect.objectContaining({ role: "AUTHOR" }));
 		expect(createLocalPublisherPiTools).not.toHaveBeenCalled();
 	});
-	it("refuses hosted publisher targets and player publisher requests before opening any connection", async () => {
+	it("refuses player owner requests before opening any connection", async () => {
 		const f = fixture();
-		await expect(openPiConnection(f.pi, { ...f.options, role: "AUTHOR", localPublisher: true, profile: { ...f.options.profile, url: "https://hosted.invalid" } })).rejects.toThrow("loopback");
-		await expect(openPiConnection(f.pi, { ...f.options, localPublisher: true })).rejects.toThrow("only available to dm");
+		await expect(openPiConnection(f.pi, { ...f.options, owner: true })).rejects.toThrow("only available to dm");
 		expect(openWorldAuthorBinding).not.toHaveBeenCalled(); expect(openSession).not.toHaveBeenCalled();
+	});
+	it("refuses a non-admin with the next step before constructing tools or inspection", async () => {
+		const f = fixture(); f.session.readsAsPublisher = false; f.session.readsAsWorldAdmin = false;
+		await expect(openPiConnection(f.pi, { ...f.options, role: "AUTHOR", owner: true }))
+			.rejects.toThrow("you do not own this world; ask the operator to assign you as owner");
+		expect(createLocalPublisherPiTools).not.toHaveBeenCalled();
+		expect(createWorldPublisherSqlReader).not.toHaveBeenCalled();
+		expect(f.close).toHaveBeenCalled();
+	});
+	it.each(["owner", "localPublisher"])("opens a hosted owner through %s with scoped readers and no publisher SQL", async flag => {
+		const f = fixture(); f.session.readsAsPublisher = false;
+		const connection = await openPiConnection(f.pi, { ...f.options, role: "AUTHOR", [flag]: true,
+			profile: { ...f.options.profile, url: "https://hosted.invalid" } });
+		expect(createWorldPublisherSqlReader).not.toHaveBeenCalled();
+		expect(readPublisherSnapshot).not.toHaveBeenCalled();
+		expect(createLiveScopedSnapshotPort).toHaveBeenCalled();
+		expect(createScopedInstanceRead).toHaveBeenCalled();
+		expect(createLocalPublisherPiTools).toHaveBeenCalled();
+		connection.close();
+		expect(vi.mocked(createLiveScopedSnapshotPort).mock.results[0]!.value.close).toHaveBeenCalled();
 	});
 	it("composes local publisher via the existing adapter and closes on setup failure", async () => {
 		const f = fixture();

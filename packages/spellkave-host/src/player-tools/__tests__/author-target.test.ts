@@ -46,6 +46,22 @@ function fakeDb(tables: Record<string, Record<string, unknown>[]>): SnapshotDb {
 }
 
 describe("createLiveAuthorTarget", () => {
+	it("lets an assigned owner write through reducers while retaining scoped lookups", async () => {
+		let admin = true;
+		const sent: string[] = [];
+		const target = createLiveAuthorTarget({ db: fakeDb({}),
+			readsAsPublisher: () => false, readsAsWorldAdmin: () => admin,
+			applyDelta: async toml => { sent.push(toml); return { ok: true }; },
+		});
+		const toml = renderSchemaManifest({ schema_version: "1.0.0" }) +
+			"[[entities]]\nentity_key='chest'\nbundle_id='owner'\nname='Chest'\nkind='item'\nplace_node_id=''\n";
+		expect(target.lookup("containment_policy_definition")).toEqual([]);
+		expect(await target.applyBatch(toml)).toEqual({ ok: true });
+		expect(sent).toHaveLength(1);
+		admin = false;
+		expect((await target.applyBatch(toml)).ok).toBe(false);
+		expect(sent).toHaveLength(1);
+	});
 	it("authors a fresh bundle beside unrelated live vocabulary without copying it into the delta", async () => {
 		const target = createLiveAuthorTarget({ db: fakeDb({
 			resource_definition: [], object_state_definition: [], tag_value_definition: [],

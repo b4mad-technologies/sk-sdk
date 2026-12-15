@@ -15,6 +15,8 @@ export type { SnapshotDb } from "./snapshot";
  */
 export const CONNECTION_BASELINE = [
 	"config",
+	// Publisher/assigned-owner visibility; session authoring authority.
+	"world_owner",
 	"world_time",
 	"directly_controlled_actor_spatial_location",
 ] as const;

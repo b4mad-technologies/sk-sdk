@@ -524,6 +524,8 @@ interface ApplysetPort {
     rootPathFor(absoluteRootFile: string): string;
     /** True when the authenticated identity matches the configured publisher. */
     readsAsPublisher?(): boolean;
+    /** Publisher or assigned world owner; authoring authority, not read scope. */
+    readsAsWorldAdmin?(): boolean;
     /** Rows on one retracted entity from the publisher HTTP SQL snapshot, or
      * `"not_subscribed"` when publisher access, that snapshot or the five
      * subscribed definition-seed catalogs are unavailable. */

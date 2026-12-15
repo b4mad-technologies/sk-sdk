@@ -24,7 +24,7 @@ it.each(["dm", "player"] as const)("builds the complete %s lock-down with no amb
 });
 
 it("enables publisher only for DM", () => {
-	expect(buildAgentArgv({ role: "dm", extension: "/dm.ts", profile: "demo", localPublisher: true })).toEqual(["-e", "/dm.ts", ...lockdown, "--sk-profile", "demo", "--sk-local-publisher", "--sk-tool-loading", "on-demand"]);
+	expect(buildAgentArgv({ role: "dm", extension: "/dm.ts", profile: "demo", localPublisher: true })).toEqual(["-e", "/dm.ts", ...lockdown, "--sk-profile", "demo", "--sk-owner", "--sk-tool-loading", "on-demand"]);
 	expect(() => buildAgentArgv({ role: "player", extension: "/player.ts", localPublisher: true })).toThrow("requires dm");
 });
 
@@ -39,7 +39,7 @@ const refused = [
 	"-e", "--extension", "--extension=foreign.ts", "-t", "--tools", "--tools=*", "-a", "--approve", "--approve=true",
 	"--builtin-tools", "--extensions", "--mcp", "--skills", "--skill", "--context-files", "--prompt-templates", "--prompt-template",
 	"--no-approve=false", "--no-builtin-tools=false", "--no-extensions=false", "--no-mcp=false", "--no-skills=false", "--no-context-files=false", "--no-prompt-templates=false",
-	"--sk-local-publisher", "--sk-profile", "--profile", "--sk-tool-loading", "--sk-tool-loading=all", "--api-key=private-value", "--api-key", "--token", "--bearer-token", "--connect-token",
+	"--sk-owner", "--sk-local-publisher", "--sk-profile", "--profile", "--sk-tool-loading", "--sk-tool-loading=all", "--api-key=private-value", "--api-key", "--token", "--bearer-token", "--connect-token",
 ];
 it.each(refused)("refuses unsafe extra %s even after a nested separator", flag => {
 	expect(() => buildAgentArgv({ role: "player", extension: "/role.ts", extraArgs: ["--", flag] })).toThrow("cannot override");
@@ -57,7 +57,7 @@ function fakeChild() {
 const noPlugins = { entries: [], load: vi.fn() };
 function invoke(args: string[], ports: AgentLaunchPorts, invocation?: Parameters<typeof runAgentCommand>[2]["invocation"]) {
 	const capture = collect();
-	const running = runCli(args, capture.io, undefined, undefined, { plugins: noPlugins, agentLaunch: ports, invocation });
+	const running = runCli(args, capture.io, undefined, undefined, { plugins: noPlugins, agentLaunch: { verifyOwner: async () => {}, ...ports }, invocation });
 	return { ...capture, running };
 }
 
@@ -67,7 +67,7 @@ it.each([0, 7, 42])("forwards child exit %s through CLI dispatch with inherited 
 	fake.spawn.mockImplementationOnce((..._args) => { queueMicrotask(() => fake.child.emit("close", code, null)); return fake.child as unknown as ChildProcess; });
 	const capture = invoke(["agent", "dm", "demo", "--local-publisher", "--model", "provider/model", "--", "--thinking", "high"], { spawn: fake.spawn, resolveExtension: () => "/installed/dm.ts" });
 	expect(await capture.running).toBe(code);
-	expect(fake.spawn).toHaveBeenCalledExactlyOnceWith("/custom/pi", ["-e", "/installed/dm.ts", ...lockdown, "--sk-profile", "demo", "--model", "provider/model", "--sk-local-publisher", "--sk-tool-loading", "on-demand", "--thinking", "high"], { stdio: "inherit" });
+	expect(fake.spawn).toHaveBeenCalledExactlyOnceWith("/custom/pi", ["-e", "/installed/dm.ts", ...lockdown, "--sk-profile", "demo", "--model", "provider/model", "--sk-owner", "--sk-tool-loading", "on-demand", "--thinking", "high"], { stdio: "inherit" });
 	expect(capture.out).toEqual([]);
 });
 
@@ -107,7 +107,7 @@ it.each(["event", "throw"])("reports a fixed missing-pi infrastructure error (%s
 });
 
 it.each([
-	["agent"], ["agent", "author"], ["agent", "player", "--local-publisher"],
+	["agent"], ["agent", "author"], ["agent", "player", "--local-publisher"], ["agent", "player", "--owner"],
 	["agent", "dm", "--model"], ["agent", "dm", "one", "two"], ["agent", "dm", "--profile", "one", "two"],
 	["--profile", "one", "agent", "dm", "two"], ["agent", "dm", "--unknown"],
 	...refused.map(flag => ["agent", "player", "--print-command", "--", flag]),
@@ -204,4 +204,31 @@ it.each(["all", "on-demand"])("honors an explicit global author.tool-loading %s"
 	const dm = invoke(["agent", "dm", "--print-command"], { resolveExtension: () => "/dm.ts" });
 	expect(await dm.running).toBe(0);
 	expect(dm.out.join("")).toContain(`'--sk-tool-loading' '${mode}'`);
+});
+
+
+it("owner and the deprecated alias launch the same mode, with an alias notice", async () => {
+	for (const flag of ["--owner", "--local-publisher"]) {
+		const capture = invoke(["agent", "dm", "demo", flag, "--print-command"], { resolveExtension: () => "/dm.ts" });
+		expect(await capture.running).toBe(0);
+		expect(capture.out.join("")).toContain("'--sk-owner'");
+		expect(capture.err.join("").includes("deprecated; use --owner")).toBe(flag === "--local-publisher");
+	}
+});
+
+
+it.each(["--owner", "--local-publisher"])("refuses %s before starting pi and preserves the next step", async flag => {
+	const fake = fakeChild();
+	const verifyOwner = vi.fn(async () => { throw new Error("you do not own this world; ask the operator to assign you as owner"); });
+	const capture = invoke(["agent", "dm", "demo", flag], { ...fake, verifyOwner, resolveExtension: () => "/dm.ts" });
+	expect(await capture.running).toBe(1);
+	expect(capture.err.join("")).toContain("you do not own this world; ask the operator to assign you as owner");
+	expect(verifyOwner).toHaveBeenCalledWith(expect.objectContaining({ profile: "demo", signal: expect.any(AbortSignal) }));
+	expect(fake.spawn).not.toHaveBeenCalled();
+});
+it("owner command preview does not check credentials or world authority", async () => {
+	const verifyOwner = vi.fn();
+	const capture = invoke(["agent", "dm", "demo", "--owner", "--print-command"], { verifyOwner, resolveExtension: () => "/dm.ts" });
+	expect(await capture.running).toBe(0);
+	expect(verifyOwner).not.toHaveBeenCalled();
 });

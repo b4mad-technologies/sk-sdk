@@ -28,10 +28,10 @@ sk agent player player --model "$MODEL"
 sk agent dm dm --model "$MODEL"
 # Use the AUTHOR profile name reported by your world plugin after publishing.
 # List profiles with: sk config get-contexts
-sk agent dm <author-profile> --model "$MODEL" --local-publisher
+sk agent dm <author-profile> --model "$MODEL" --owner
 ```
 
-`sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher]
+`sk agent <dm|player> [<profile>] [--model <provider/model>] [--owner]
 [--print-command] [-- <extra pi args>]` resolves the extension from the installed
 `@spellkave/host` package. `--profile <name>` is equivalent to the positional
 profile. Omit the profile to keep the extension's normal resolution below;
@@ -105,12 +105,27 @@ direnv exec . pi -e "$DM_EXTENSION" --sk-profile dm --no-approve --no-builtin-to
 ```
 
 The DM line uses an existing caller-owned author presence and its live grants.
-For an empty local world, explicitly add `--sk-local-publisher` to the DM line
-and choose a publisher credential profile. This mode refuses hosted targets
-before connecting: only loopback HTTP (127.0.0.1, localhost, or ::1) without
-URL credentials, paths, query strings, or fragments is accepted. The adapter
-also checks authenticated publisher authority on refresh and each invocation.
-Player never enables publisher mode.
+For authoring without a presence, explicitly add `--sk-owner` to the DM line
+and choose a publisher or assigned-owner credential profile. Local and hosted
+worlds both work: the world decides authority, with no loopback check. The
+launcher checks authority before starting Pi and exits 1 on refusal. The Pi
+adapter rechecks world-admin authority on refresh and each invocation. Player
+never enables owner mode.
+
+`sk agent dm <profile> --owner` unlocks the full author roster for the publisher
+or assigned world owner. If refused, the next step is: "you do not own this
+world; ask the operator to assign you as owner". `--local-publisher` (and the
+underlying `--sk-local-publisher`) is a deprecated alias with the same semantics,
+including hosted worlds; it prints a notice and will be removed next release.
+
+An owner who is not the publisher still reads caller-scoped views. Authoring
+writes use the same server-admitted reducers across CLI, MCP and Pi. Inspection
+and exploration keep their scope and coverage markers; an author roster does
+not promise complete world visibility. Applyset comparisons use scoped snapshots
+for owners, and still refuse unchecked writes or entity prune that requires
+publisher closure. Applyset memory comes from the server's operator views; if
+those views do not admit the identity, it remains unavailable. Inline authoring
+can proceed without that memory. These limits apply on all three surfaces.
 
 The flags above were checked against `pi --help` and the installed
 **@earendil-works/pi-coding-agent 1.6.0** docs (`docs/cli.md`, resource and tool
@@ -139,7 +154,7 @@ direnv exec . vega mux spawn pi-player --kind pi --headed --no-parent --cwd "$PW
 direnv exec . vega mux spawn pi-dm --kind pi --headed --no-parent --cwd "$PWD" --prompt-file "$DM_BRIEF" -- --model "$MODEL" -e "$DM_EXTENSION" --sk-profile dm --no-approve --no-builtin-tools --no-extensions --no-mcp --no-skills --no-context-files --no-prompt-templates --tools 'spellkave_*'
 ```
 
-For explicit local publisher mode, add `--sk-local-publisher` after `--` on the
+For explicit owner mode, add `--sk-owner` after `--` on the
 DM spawn line. Headed mode leaves the owner in control of the conversation.
 
 ## Profiles, refusal, and measurements
@@ -219,7 +234,7 @@ session starts with `core` again.
 ## Package and validation
 
 Other launchers can import the pure `buildAgentArgv` from `@spellkave/cli`.
-It accepts a role, resolved extension path, optional profile/model/local publisher
+It accepts a role, resolved extension path, optional profile/model/owner mode
 mode, and extra arguments; it returns pi arguments and applies the same refusal
 rules without reading profiles, credentials, or environment. The companion
 `resolveAgentExtension` resolves host package exports from the CLI installation.
@@ -277,7 +292,7 @@ XDG config, state and cache roots, and preserves XDG_DATA_HOME so SpacetimeDB
 can locate its installed runtime. It starts a uniquely named world with
 `--backend local`, publishes it, and wipes it through
 `sk world wipe <name> --confirm <name>`. It uses that
-world's managed publisher profile, local publisher mode, on-demand tools, and
+world's managed publisher profile, owner mode, on-demand tools, and
 `--sk-metrics`. It queries `place_node` before the prompts to confirm zero places,
 and again afterwards to check whether a place is live. It then stops its node
 through the plugin and removes its temporary files. It does not reuse any other

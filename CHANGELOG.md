@@ -13,6 +13,18 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Feature (owner-tier): `sk agent dm <profile> --owner` unlocks the author roster
+  for the publisher or assigned world owner on local and hosted worlds. Startup
+  refusal exits 1 before launching Pi. The
+  world client adds `readsAsWorldAdmin`; `readsAsPublisher` and caller-scoped
+  read semantics remain unchanged. Shared authoring writes recognize world
+  admins across CLI, MCP and Pi.
+- Behaviour change: `--local-publisher` is a deprecated alias of `--owner`,
+  without the former loopback restriction. It prints a notice and will be
+  removed next release, along with Pi's `--sk-local-publisher` alias.
+
 ## 0.6.2 — 2026-12-15
 
 - **Breaking:** Pin the three server packages to 4.3.0 (world contract epoch 4).

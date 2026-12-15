@@ -135,6 +135,14 @@ describe("publisher exploration admission", () => {
 		expect(JSON.stringify(answer)).not.toContain("secret");
 	});
 
+	it("keeps an assigned owner's exploration scoped and refuses absent read coverage", async () => {
+		scoped.read.mockResolvedValueOnce({ snapshot: {}, source: { authorized_scopes: [], identity: "owner" } });
+		const port = createLiveExplorationPort({ session: { ...session, readsAsPublisher: false, readsAsWorldAdmin: true } as SpellkaveSession, world });
+		expect(port.readsAsPublisher).toBe(false);
+		await expect(port.snapshot("live")).rejects.toThrow("no authorized scope");
+		expect(scoped.read).toHaveBeenCalled();
+	});
+
 	it("reads a publisher session through the scoped views when callerScoped", async () => {
 		scoped.read.mockResolvedValueOnce({ snapshot: {}, source: { authorized_scopes: [], identity: "caller" } });
 		const port = createLiveExplorationPort({ session, world, callerScoped: true });

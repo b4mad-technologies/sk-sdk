@@ -87,7 +87,7 @@ Plugin groups and their flags depend on the active manifest's `sk.plugins`. Regi
 ### `sk agent`
 
 ```text
-sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
+sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--owner] [--print-command] [-- <extra pi args>]
 sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
 sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
 
@@ -98,7 +98,8 @@ dm and player act in a world. The profile is a normal sk persona name;
 profile resolution. Publishing a local world creates an AUTHOR profile; use the
 name reported by your world plugin. List profiles with sk config get-contexts,
 then run: sk agent dm <author-profile>.
---local-publisher is DM-only and still requires the extension's loopback checks.
+--owner is DM-only: the world must report you as publisher or assigned owner.
+--local-publisher is a deprecated alias of --owner, removed next release; hosted worlds work too.
 DM starts with core tools and a loader (on-demand). Override with --tool-loading,
 author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
 are passed explicitly to pi. Player always uses its full authorized roster.
@@ -124,7 +125,7 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 ### `sk agent dm`
 
 ```text
-sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
+sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--owner] [--print-command] [-- <extra pi args>]
 sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
 sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
 
@@ -135,7 +136,8 @@ dm and player act in a world. The profile is a normal sk persona name;
 profile resolution. Publishing a local world creates an AUTHOR profile; use the
 name reported by your world plugin. List profiles with sk config get-contexts,
 then run: sk agent dm <author-profile>.
---local-publisher is DM-only and still requires the extension's loopback checks.
+--owner is DM-only: the world must report you as publisher or assigned owner.
+--local-publisher is a deprecated alias of --owner, removed next release; hosted worlds work too.
 DM starts with core tools and a loader (on-demand). Override with --tool-loading,
 author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
 are passed explicitly to pi. Player always uses its full authorized roster.
@@ -161,7 +163,7 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 ### `sk agent player`
 
 ```text
-sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
+sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--owner] [--print-command] [-- <extra pi args>]
 sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
 sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
 
@@ -172,7 +174,8 @@ dm and player act in a world. The profile is a normal sk persona name;
 profile resolution. Publishing a local world creates an AUTHOR profile; use the
 name reported by your world plugin. List profiles with sk config get-contexts,
 then run: sk agent dm <author-profile>.
---local-publisher is DM-only and still requires the extension's loopback checks.
+--owner is DM-only: the world must report you as publisher or assigned owner.
+--local-publisher is a deprecated alias of --owner, removed next release; hosted worlds work too.
 DM starts with core tools and a loader (on-demand). Override with --tool-loading,
 author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
 are passed explicitly to pi. Player always uses its full authorized roster.
@@ -198,7 +201,7 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 ### `sk agent tester`
 
 ```text
-sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--local-publisher] [--print-command] [-- <extra pi args>]
+sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--owner] [--print-command] [-- <extra pi args>]
 sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
 sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
 
@@ -209,7 +212,8 @@ dm and player act in a world. The profile is a normal sk persona name;
 profile resolution. Publishing a local world creates an AUTHOR profile; use the
 name reported by your world plugin. List profiles with sk config get-contexts,
 then run: sk agent dm <author-profile>.
---local-publisher is DM-only and still requires the extension's loopback checks.
+--owner is DM-only: the world must report you as publisher or assigned owner.
+--local-publisher is a deprecated alias of --owner, removed next release; hosted worlds work too.
 DM starts with core tools and a loader (on-demand). Override with --tool-loading,
 author.tool-loading, or SPELLKAVE_AUTHOR_TOOL_LOADING; the flag wins. Both modes
 are passed explicitly to pi. Player always uses its full authorized roster.

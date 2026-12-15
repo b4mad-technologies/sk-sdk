@@ -6,7 +6,7 @@ import { registerCallerPiTools, type CallerPiApi, type PiToolDefinition } from "
 import { createRenewablePiConnection, PiConnectionError } from "../renewable-connection.ts";
 import { SessionAuthenticationError } from "../../world-binding.ts";
 import { OpenSessionTimeoutError } from "../../session-errors.ts";
-import { SeatUnavailable, type PiRole } from "../profile.ts";
+import { SeatUnavailable, WorldOwnerRequired, type PiRole } from "../profile.ts";
 import type { PiConnectionOptions } from "../connection.ts";
 
 const DEFAULT_TOOLS = ["spellkave_scene", "spellkave_define_entity_type"];
@@ -53,6 +53,25 @@ function fixture(role: PiRole = "PLAYER", { names = DEFAULT_TOOLS, env = {} as R
 }
 
 describe("role extension lifecycle (offline)", () => {
+	it("reports the owner refusal and leaves no tools active before the first turn", async () => {
+		const f = fixture("AUTHOR");
+		f.flags.set("sk-owner", true);
+		f.open.mockRejectedValue(new WorldOwnerRequired());
+		await f.fire("session_start");
+		expect(f.open.mock.calls[0]![1].owner).toBe(true);
+		expect(f.api.getActiveTools()).toEqual([]);
+		expect(f.sendMessage.mock.calls[0]![0].content).toBe("you do not own this world; ask the operator to assign you as owner");
+		expect(await f.fire("before_agent_start")).toMatchObject({ message: { content: "you do not own this world; ask the operator to assign you as owner" } });
+	});
+	it("notices the direct Pi alias once and enables owner semantics", async () => {
+		const notice = vi.spyOn(console, "error").mockImplementation(() => {});
+		try {
+			const f = fixture("AUTHOR"); f.flags.set("sk-local-publisher", true);
+			await f.fire("session_start"); await f.fire("before_agent_start");
+			expect(f.open.mock.calls[0]![1].owner).toBe(true);
+			expect(notice).toHaveBeenCalledExactlyOnceWith("--sk-local-publisher is deprecated; use --sk-owner. The alias will be removed next release.");
+		} finally { notice.mockRestore(); }
+	});
 	it("refuses first without a seat, tells the model, then loads tools on the next message", async () => {
 		const f = fixture();
 		f.resolve.mockImplementationOnce(() => { throw new SeatUnavailable(); });

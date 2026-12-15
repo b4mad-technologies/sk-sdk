@@ -1,5 +1,5 @@
 import { type SnapshotLike } from "@spellkave/author-tools";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	type ApplysetPortSession,
 	createLiveApplysetPort,
@@ -236,6 +236,22 @@ describe("applyset comparable memory subscription", () => {
 		});
 		return { value, queries };
 	}
+	it("admits owner baseline and reducer writes without publisher inspection", async () => {
+		const { value } = subscribedSession();
+		Object.assign(value, { readsAsPublisher: false, readsAsWorldAdmin: true });
+		const enqueue = vi.spyOn(value.conn.reducers, "rApplyBundle");
+		const port = createLiveApplysetPort({ session: value, rootPathFor: file => file,
+			enqueueAndWait: async args => { await args.enqueue(); return { ok: true }; },
+		});
+		expect(port.readsAsPublisher?.()).toBe(false);
+		expect(port.readsAsWorldAdmin?.()).toBe(true);
+		expect((await port.readApplyset("demo"))?.generation).toBe(1);
+		expect((await port.readExtentScope?.())?.publisher).toBe(true); // validator write authority
+		expect((await port.readAuthoritySnapshot?.())?.publisher).toBe(true);
+		expect(await port.applyBundle({ deltaToml: "", applyset: "demo", rootPath: "manifest.toml", partsJson: "[]", expectedGeneration: 1, force: false })).toEqual({ ok: true });
+		expect(enqueue).toHaveBeenCalledOnce();
+		expect(port.worldRows?.("10")).toBe("not_subscribed");
+	});
 	it("reads all baseline families from one coherent subscription group", async () => {
 		const { value, queries } = subscribedSession();
 		const port = createLiveApplysetPort({ session: value, rootPathFor: (f) => f });

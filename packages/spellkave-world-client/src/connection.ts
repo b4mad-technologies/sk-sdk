@@ -306,6 +306,9 @@ export interface SpellkaveSession {
 	/** Authenticated identity matches config.operatorIdentity after `ready`.
 	 * This identifies the publisher; cached views still have per-caller scope. */
 	readonly readsAsPublisher: boolean;
+	/** Publisher or assigned world owner after the initial subscription applies.
+	 * Authoring authority only; does not widen caller-scoped reads. */
+	readonly readsAsWorldAdmin: boolean;
 }
 
 /**
@@ -592,6 +595,10 @@ export async function connect(
 		get readsAsPublisher(): boolean {
 			return applied && isPublisherIdentity(conn ?? built, authenticatedIdentity);
 		},
+		get readsAsWorldAdmin(): boolean {
+			return applied && (isPublisherIdentity(conn ?? built, authenticatedIdentity) ||
+				isWorldOwnerIdentity(conn ?? built, authenticatedIdentity));
+		},
 		get worldEvents(): WorldEventFanout {
 			// CONSTRUCTS only — never primes. Priming is a host decision (see
 			// the doc comment on `SpellkaveSession.worldEvents`).
@@ -616,6 +623,16 @@ function identityHex(value: unknown): string {
 		if (typeof hex === "function") return hex.call(value).replace(/^0x/i, "").toLowerCase();
 	}
 	return "";
+}
+
+function isWorldOwnerIdentity(live: DbConnection, authenticated: unknown): boolean {
+	const mine = identityHex(authenticated);
+	if (!mine) return false;
+	const db = live.db as unknown as Record<string, { iter(): Iterable<{ identity?: unknown }> } | undefined>;
+	for (const row of (db.worldOwner ?? db.world_owner)?.iter() ?? []) {
+		if (identityHex(row.identity) === mine) return true;
+	}
+	return false;
 }
 
 function isPublisherIdentity(live: DbConnection, authenticated: unknown): boolean {

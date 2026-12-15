@@ -43,6 +43,7 @@ const AUTHORITY_QUERIES = [
 
 type Session = Parameters<typeof snapshotDb>[0] & {
 	readsAsPublisher?: boolean;
+	readsAsWorldAdmin?: boolean;
 	authenticatedIdentity?: unknown;
 	conn: {
 		isActive?: boolean;
@@ -137,8 +138,9 @@ export function createLiveApplysetPort(deps: {
 	const baselines = new WeakMap<Session, Promise<void>>();
 	const authority = new WeakMap<Session, Promise<void>>();
 	const failed = new WeakSet<Session>();
-	const publisher = (session: Session): void => {
-		if (session.readsAsPublisher !== true)
+	const worldAdmin = (session: Session) => session.readsAsWorldAdmin === true || session.readsAsPublisher === true;
+	const requireWorldAdmin = (session: Session): void => {
+		if (!worldAdmin(session))
 			throw Object.assign(new Error("baseline_unavailable: publisher baseline access required"), {
 				code: "baseline_unavailable",
 			});
@@ -168,7 +170,7 @@ export function createLiveApplysetPort(deps: {
 		return pending;
 	};
 	const readBaseline = async (session: Session) => {
-		publisher(session);
+		requireWorldAdmin(session);
 		await subscribe(session, baselines, BASELINE_QUERIES);
 		if (failed.has(session) || current() !== session || connectionIsActive(session.conn) === false)
 			throw new Error("reader_unavailable: connection changed");
@@ -248,10 +250,10 @@ export function createLiveApplysetPort(deps: {
 			);
 			// A caller with no apply grant reaches the existing server authority refusal.
 			// This preserves prune visibility/force diagnostics without granting admission.
-			if (session.readsAsPublisher !== true && grants.length === 0) return undefined;
+			if (!worldAdmin(session) && grants.length === 0) return undefined;
 			// The server retains this adapter for the deployed direct-grant catalog until .67.
 			if (
-				session.readsAsPublisher !== true &&
+				!worldAdmin(session) &&
 				grants.some((row) => !presenceBodies.has(String(row.entityId)))
 			)
 				return undefined;
@@ -275,7 +277,8 @@ export function createLiveApplysetPort(deps: {
 				.filter((reference) => reference.length > 0);
 			const parts = baselineParts;
 			return {
-				publisher: session.readsAsPublisher === true,
+				// The validator's legacy publisher field denotes unrestricted write authority.
+				publisher: worldAdmin(session),
 				bundle_extents: bundleExtents,
 				memory: roots.map((root) => ({
 					applyset: String(root.applyset),
@@ -327,7 +330,8 @@ export function createLiveApplysetPort(deps: {
 						)),
 			);
 			return {
-				publisher: session.readsAsPublisher === true,
+				// The validator's legacy publisher field denotes unrestricted write authority.
+				publisher: worldAdmin(session),
 				scoped: !grants.some(
 					(row) =>
 						row.capabilityId === "frontier.apply_manifest" && !presences.has(String(row.entityId)),
@@ -394,7 +398,7 @@ export function createLiveApplysetPort(deps: {
 		},
 		applyBundle: async (call: ApplyBundleCall) => {
 			const session = current();
-			publisher(session);
+			requireWorldAdmin(session);
 			const db = snapshotDb(session);
 			const result = await (deps.enqueueAndWait ?? enqueueAndWaitManifestApply)({
 				digestHandle: db.manifest_apply_digest,
@@ -416,6 +420,7 @@ export function createLiveApplysetPort(deps: {
 		},
 		rootPathFor: deps.rootPathFor,
 		readsAsPublisher: () => current().readsAsPublisher === true,
+		readsAsWorldAdmin: () => current().readsAsWorldAdmin === true || current().readsAsPublisher === true,
 		worldRows: (entityId) => {
 			const session = current();
 			if (session.readsAsPublisher === true && deps.publisherInspectionError)
