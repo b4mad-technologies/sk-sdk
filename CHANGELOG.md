@@ -13,7 +13,10 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.6.2 — 2026-12-15
+
+- Docs: explain hosted login audience validation and document the planned
+  owner-mode commands and local lifecycle naming.
 
 ### Fixes
 
