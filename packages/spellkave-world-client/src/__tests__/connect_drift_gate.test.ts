@@ -91,7 +91,7 @@ vi.mock("@spellkave/bindings", () => {
 import type { SchemaSnapshot } from "../core/world-contract/index.ts";
 import { connect, ShapeCheckConfigError, STRICT_TABLES } from "../connection";
 import { BindingDriftError, BindingShapeError, SchemaInventoryError } from "../core/binding_drift";
-import { KERNEL_CONTRACT_EPOCH } from "../core/kernel_contract.generated";
+import { BINDINGS_VERSION, KERNEL_CONTRACT_EPOCH } from "../core/kernel_contract.generated";
 import { resetReportedShapeMismatches } from "../core/shape_telemetry";
 import { servedSchema } from "./served_schema_fixture";
 
@@ -305,7 +305,7 @@ describe("connect() drift gate", () => {
 		]);
 	});
 
-	it("throws BindingShapeError and never calls .build() when a consumed row shape breaks", async () => {
+	it.each(["4.3.0", undefined])("throws BindingShapeError before .build(), with module version %s when available", async (moduleVersion) => {
 		globalThis.fetch = stubFetch(
 			schema(STRICT_TABLES, STRICT_REDUCERS, [], (s) => {
 				const actor = s.tables.actor;
@@ -316,6 +316,12 @@ describe("connect() drift gate", () => {
 			}),
 		) as unknown as typeof fetch;
 
+		const schemaFetch = globalThis.fetch;
+		globalThis.fetch = vi.fn().mockImplementation((url, init) =>
+			init?.method === "POST"
+				? Promise.resolve({ ok: true, json: async () => [{ rows: moduleVersion ? [[moduleVersion]] : [] }] })
+				: schemaFetch(url, init),
+		);
 		let caught: unknown;
 		try {
 			await connect(BASE_ARGS, BASE_CALLBACKS);
@@ -324,6 +330,7 @@ describe("connect() drift gate", () => {
 		}
 
 		expect(buildCalled).toBe(false);
+		expect((caught as Error).message.includes("world module 4.3.0")).toBe(Boolean(moduleVersion));
 		expect(caught).toBeInstanceOf(BindingShapeError);
 		expect(caught).toBeInstanceOf(BindingDriftError);
 		expect(caught).toMatchObject({ mismatchKind: "row-shape", clientEpoch: KERNEL_CONTRACT_EPOCH });
@@ -331,8 +338,12 @@ describe("connect() drift gate", () => {
 			"table actor: column 2 changed: name: String -> name: U32",
 		);
 		expect((caught as Error).message).toContain(
-			`built for contract epoch ${KERNEL_CONTRACT_EPOCH}`,
+			`server bindings are ${BINDINGS_VERSION}`,
 		);
+		expect((caught as Error).message).toContain('npm install --global --prefix "$HOME/.local" @spellkave/cli@latest');
+		expect((caught as Error).message).toContain("SPELLKAVE_SHAPE_CHECK=warn");
+		expect((caught as Error).message).not.toContain("publishes no epoch");
+		expect((caught as Error).message).not.toContain("epoch");
 	});
 
 	it("throws BindingShapeError when a strict reducer's arguments change", async () => {

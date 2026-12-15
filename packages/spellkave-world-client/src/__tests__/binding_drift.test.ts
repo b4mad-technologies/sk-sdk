@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	BindingDriftError,
 	fetchServerSurface,
+	fetchModuleVersion,
 	parseServerSurface,
 	SchemaInventoryError,
 } from "../core/binding_drift";
@@ -353,5 +354,41 @@ describe("BindingDriftError", () => {
 			mismatchKind: "table",
 			scope: "consumed",
 		});
+	});
+});
+
+
+describe("fetchModuleVersion", () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it.each([undefined, "test-token"])("reads the public version view with optional authentication", async (token) => {
+		const request = vi.fn().mockResolvedValue({ ok: true, json: async () => [{ rows: [["4.3.0"]] }] });
+		vi.stubGlobal("fetch", request);
+		await expect(fetchModuleVersion("https://node.test", "world", token)).resolves.toBe("4.3.0");
+		expect(request).toHaveBeenCalledWith("https://node.test/v1/database/world/sql", expect.objectContaining({
+			method: "POST",
+			body: "SELECT version FROM schema_version",
+			headers: { "Content-Type": "text/plain", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+			signal: expect.any(AbortSignal),
+		}));
+	});
+
+	it.each([
+		[], [{ rows: [] }], [{ rows: [[42]] }], [{ rows: [["unexpected response\ncontent"]] }],
+		[{ rows: [["4.3.0"], ["4.4.0"]] }], { error: "not a SQL result" },
+	])("ignores unavailable or malformed version metadata: %j", async (body) => {
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => body }));
+		await expect(fetchModuleVersion("https://node.test", "world")).resolves.toBeUndefined();
+	});
+
+	it.each(["http", "transport", "json", "timeout"])("preserves the shape refusal on %s failure", async (failure) => {
+		vi.stubGlobal("fetch", vi.fn().mockImplementation(async (_url, init) => {
+			if (failure === "timeout") {
+				return new Promise((_resolve, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)));
+			}
+			if (failure === "transport") throw new Error("offline");
+			return { ok: failure !== "http", json: async () => { throw new SyntaxError("invalid JSON"); } };
+		}));
+		await expect(fetchModuleVersion("https://node.test", "world")).resolves.toBeUndefined();
 	});
 });
