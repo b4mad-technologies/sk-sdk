@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { createRequire } from "node:module";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildInfo, trackedPages } from "@spellkave/docs-theme/build";
@@ -50,6 +51,13 @@ test("built pages and 404 put the site bar before the nav, preserving title and 
   // any stale dist output. docs:check also runs before docs:build in CI.
   const root = mkdtempSync(new URL("../../node_modules/.docs-chrome-test-", import.meta.url));
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  const fromVitepress = createRequire(import.meta.resolve("vitepress/package.json"));
+  // Bind VitePress's declared Vue dependency explicitly: strict pnpm installs
+  // need not expose vue/server-renderer to Markdown in this isolated site.
+  mkdirSync(join(root, "node_modules"));
+  symlinkSync(dirname(fromVitepress.resolve("vue/package.json")), join(root, "node_modules/vue"), "dir");
+  const fromSite = createRequire(join(root, "package.json"));
+  assert.equal(fromSite.resolve("vue/server-renderer"), fromVitepress.resolve("vue/server-renderer"));
   mkdirSync(join(root, ".vitepress/theme"), { recursive: true });
   writeFileSync(join(root, "README.md"), "# Chrome test\n");
   for (const local of ["untracked.md", ".notes/local.md", "allure-results/local.md", "allure-report/local.md"]) {
