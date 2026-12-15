@@ -83,8 +83,10 @@ test("first-world covers project setup, headless prompts, count verification and
   const text = readFileSync("docs/guides/run-and-test/first-world.md", "utf8");
   assert.ok(text.indexOf("sk config set --project plugins.manifest") < text.indexOf("sk config set --global plugins.manifest"));
   for (const verb of ["start", "publish", "status", "stop"]) {
-    assert.ok(text.includes(`sk world ${verb} <world-name>`));
+    assert.ok(text.includes(`sk node ${verb} <world-name>`));
   }
+  assert.ok(text.includes("sk world add <database> --profile <author-profile>"));
+  assert.ok(text.includes("version >= 4.3.0"));
   for (const role of ["dm", "player"]) {
     const profile = role === "dm" ? "author" : "player";
     assert.ok(text.includes(`sk agent ${role} <${profile}-profile> --model provider/model --headless --brief ${role}-brief.md --transcript ${role}-run.jsonl`));
