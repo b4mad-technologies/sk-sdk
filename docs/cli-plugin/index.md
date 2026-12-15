@@ -44,12 +44,13 @@ different constructor identities: an error created by one copy can fail an
 need consistent SDK definitions. Matching package versions alone do not prove
 module identity when packages are installed in different directories.
 
-The SDK promises compatible public plugin descriptors, operation APIs and
-runtime contracts across patch releases within a minor series. A plugin using
-the 0.7.0 API can therefore run on a 0.7.1 host with `>=0.7.0 <0.8.0` peers.
+For the pre-1.0 SDK, patch releases preserve public CLI plugin descriptors,
+operation APIs and their runtime expectations within a minor series. A plugin
+using the 0.7.0 API can therefore run on a 0.7.1 host with `>=0.7.0 <0.8.0` peers.
 If the plugin uses an API added in 0.7.1, raise the lower bound to 0.7.1. Test
-against that lower bound and the latest supported patch. A new minor series can
-break compatibility; test and update the peer range before opting in.
+against that lower bound and the latest supported patch. Before 1.0, a new minor
+series can break plugin compatibility; test and update the peer range before
+opting in.
 
 `PLUGIN_CONTRACT_VERSION` is an independent integer revision stamped by
 `definePlugin`. Breaking descriptor or operation changes require a revision

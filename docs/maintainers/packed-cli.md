@@ -117,8 +117,8 @@ with a compatible minor range, never exact SDK pins or regular dependencies:
 }
 ```
 
-Install the plugin beside a CLI whose SDK satisfies those peers. Patch releases
-within a minor series preserve the public plugin/operation contract; raise the
+Install the plugin beside a CLI whose SDK satisfies those peers. Pre-1.0 patch
+releases within a minor series preserve the public plugin/operation contract; raise the
 lower bound when using an API introduced in a later patch. Development-only SDK
 pins are fine. Keep SDK packages out of `bundledDependencies` and external to
 JavaScript bundles so the host and plugin use one runtime copy for `instanceof`

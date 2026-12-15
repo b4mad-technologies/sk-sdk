@@ -6,7 +6,7 @@ compatible minor range, for example `>=0.7.0 <0.8.0`, rather than exact pins or
 regular dependencies. The host and plugin need one runtime copy for constructor
 identity and contract checks. See the
 [plugin dependency contract](../../docs/cli-plugin/index.md) for the manifest,
-patch compatibility promise, and npm bundling trap.
+pre-1.0 patch compatibility promise, and npm bundling trap.
 
 This example declares an empty group to populate with verbs:
 
