@@ -139,6 +139,7 @@ Result:
     "topics/",
     "weighted-int-roll-table",
     "behavior-composition",
+    "cli/",
     "client/",
     "damage-type-routing",
     "dm-oversight",
@@ -160,7 +161,7 @@ Result:
     "tool-reference"
   ],
   "index_form": "groups",
-  "total": 492
+  "total": 493
 }
 ```
 

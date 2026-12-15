@@ -24,6 +24,7 @@ export const SDK_DOCS_DIR = "packages/spellkave-author-tools/docs";
 export const MANIFEST_DOCS_DIR = "packages/spellkave-world-manifest/docs";
 /** Guides elsewhere in the repository that are also index pages, with their ids. */
 const SDK_EXTRA_PAGES: ReadonlyMap<string, string> = new Map([
+	["docs/cli/configure.md", "cli/configure"],
 	["docs/guides/run-and-test/first-world.md", "first-world"],
 	["docs/guides/run-and-test/cli-workflows.md", "cli/workflows"],
 	["docs/guides/player-and-npc/persona-routes.md", "personas/access"],

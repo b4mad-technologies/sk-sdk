@@ -32,7 +32,8 @@ describe("readPublicDocs", () => {
 		expect(readPublicDocs({}, undefined, "author")).toEqual(answer);
 
 		const player = details(readPublicDocs({}, undefined, "player"));
-		expect(player.ids).toEqual(["player/workflows"]);
+		expect(player.ids).toEqual(["cli/configure", "player/workflows"]);
+		expect(readPublicDocs({ doc: "cli/configure" }, undefined, "player").isError).toBe(false);
 	});
 
 	it("answers a player's fetch of an author-only page as an unknown id", () => {

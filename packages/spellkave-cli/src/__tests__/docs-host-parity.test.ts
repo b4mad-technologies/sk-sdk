@@ -43,6 +43,8 @@ it("serves identical docs content and structure through CLI, MCP and Pi with hos
 		{ tools: () => tools as ReturnType<CallerPiBinding["tools"]>, close: () => {} }, { role: "AUTHOR" });
 	pi.refresh();
 	const cases = [
+		...["multiple accounts", "switch profiles", "login expired"].map(query => ({ params: { query }, args: ["--query", query], hints: ["cli/configure |"] })),
+		{ params: { doc: "cli/configure", full: true }, args: ["cli/configure", "--full"], hints: ["owner-login world add example-world --profile owner-world", "player-login world add example-world --profile player-world", "replaced_identity", "remembered last-used profile", "60 seconds", "login.expired"] },
 		{ params: { query: "empty scene", limit: 3 }, args: ["--query", "empty scene", "--limit", "3"], hints: ["empty-player-scene |"] },
 		{ params: { query: "player sees nothing", limit: 3 }, args: ["--query", "player sees nothing", "--limit", "3"], hints: ["empty-player-scene |"] },
 		{ params: { query: "empty actors", limit: 3 }, args: ["--query", "empty actors", "--limit", "3"], hints: ["empty-player-scene |"] },

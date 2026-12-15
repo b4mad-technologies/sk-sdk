@@ -32,6 +32,7 @@ function createFixture(history = true): string {
 		"scripts/lib/docs-bindings-links.ts",
 		"scripts/lib/docs-maintainer-records.ts",
 		"docs/guides",
+		"docs/cli/configure.md",
 		"docs/maintainers",
 		"packages/spellkave-world-manifest/docs",
 		"packages/spellkave-author-tools/docs",
@@ -69,7 +70,7 @@ function createFixture(history = true): string {
 	});
 	if (history) {
 		git("init", "--quiet");
-		git("add", "--", "docs/guides", "packages/spellkave-world-manifest/docs", "packages/spellkave-author-tools/docs");
+		git("add", "--", "docs/guides", "docs/cli/configure.md", "packages/spellkave-world-manifest/docs", "packages/spellkave-author-tools/docs");
 		git("-c", "user.name=Corpus fixture", "-c", "user.email=corpus@example.invalid", "-c", "commit.gpgsign=false",
 			"commit", "--quiet", "-m", "Seed deterministic page history", "--trailer", "Assisted-by: codex");
 	}

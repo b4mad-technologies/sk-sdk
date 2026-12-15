@@ -222,7 +222,7 @@ describe("createLocalPlayerMcp", () => {
 			description: docsToolPresentation("player").description,
 		});
 		const noRoster = await docs(undefined, {});
-		expect(noRoster.details.ids).toEqual(["player/workflows"]);
+		expect(noRoster.details.ids).toEqual(["cli/configure", "player/workflows"]);
 		expect((await docs(undefined, { doc: "tool-reference" })).details).toMatchObject({
 			error: "unknown_doc",
 		});
@@ -235,13 +235,26 @@ describe("createLocalPlayerMcp", () => {
 		expect(forgedFetch.text).not.toContain("AUTHOR verbs");
 
 		const playerIndex = await docs(player, {});
-		expect(playerIndex.details.ids).toEqual(["player/workflows"]);
+		expect(playerIndex.details.ids).toEqual(["cli/configure", "player/workflows"]);
 		const hidden = await docs(player, { doc: "tool-reference" });
 		expect(hidden.isError).toBe(true);
 		expect(hidden.details).toMatchObject({ error: "unknown_doc", doc: null });
 		expect((await docs(player, { doc: "player/workflows", section: "Orient" })).details.doc.section).toBe("Orient");
 		for (const id of (await docs(player, { query: "manifest tool reference", limit: 20 })).details.ids) {
-			expect(id).toBe("player/workflows");
+			expect(["cli/configure", "player/workflows"]).toContain(id);
+		}
+
+		for (const [roster, audience] of [[undefined, "player"], [player, "player"], [author, "author"]] as const) {
+			for (const query of ["multiple accounts", "switch profiles", "login expired"]) {
+				const answer = await docs(roster, { query });
+				expect(answer.isError).toBe(false);
+				expect(answer.details.ids.slice(0, 5)).toContain("cli/configure");
+			}
+			const params = { doc: "cli/configure", full: true };
+			const opened = await docs(roster, params);
+			expect(opened.isError).toBe(false);
+			expect(opened.details).toEqual(readPublicDocs(params, undefined, audience).structuredContent);
+			expect(opened.text).toContain("simulated provider");
 		}
 
 		const authorIndex = await docs(author, {});
