@@ -18,7 +18,9 @@ are recorded by `check-compat` (see
 - Fix: preserve entity quantities across package, daemon, CLI, MCP and Pi
   instance reads. Binding bigint values become exact decimal strings; existing
   number and string inputs keep their representation. Direct package callers
-  now receive strings for bigint quantities instead of raw bigint values.
+  now receive strings for bigint quantities instead of raw bigint values; use
+  `BigInt(quantity)` when integer arithmetic is needed, avoiding `Number` for
+  values beyond the safe integer range.
 - Docs: ship account and profile configuration guidance in the searchable corpus
   for players and authors. Explain browser account reuse, separate login and
   world profiles, deliberate identity replacement, and access-token renewal
