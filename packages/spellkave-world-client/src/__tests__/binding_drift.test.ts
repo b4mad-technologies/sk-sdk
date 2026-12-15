@@ -376,7 +376,7 @@ describe("fetchModuleVersion", () => {
 	it.each([
 		[], [{ rows: [] }], [{ rows: [[42]] }], [{ rows: [["unexpected response\ncontent"]] }],
 		[{ rows: [["4.3.0"], ["4.4.0"]] }], { error: "not a SQL result" },
-	])("ignores unavailable or malformed version metadata: %j", async (body) => {
+	].map((body) => ({ body })))("ignores unavailable or malformed version metadata: %j", async ({ body }) => {
 		vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => body }));
 		await expect(fetchModuleVersion("https://node.test", "world")).resolves.toBeUndefined();
 	});
