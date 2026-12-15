@@ -13,7 +13,7 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.6.2 — 2026-12-15
 
 - **Breaking:** Pin the three server packages to 4.3.0 (world contract epoch 4).
   SDK 0.6.2 requires worlds on server 4.3.0; older worlds are refused by the
@@ -24,6 +24,9 @@ are recorded by `check-compat` (see
   clears content, seats and pending work; retained generated IDs must also be
   keyed on `config.reset_count`. SDK APIs and CLI, MCP and Pi result fields and
   exit codes are unchanged.
+
+- Docs: explain hosted login audience validation and document the planned
+  owner-mode commands and local lifecycle naming.
 
 ### Fixes
 
