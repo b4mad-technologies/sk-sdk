@@ -13,6 +13,13 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Docs: define the external CLI plugin dependency contract: shared SDK packages
+  use peer ranges within a compatible minor series, with one runtime copy.
+  Explain the npm bundling trap that can leave exact nested SDK pins empty,
+  and verify a packed peer plugin offline in the existing consumer check.
+
 ## 0.7.1 — 2026-12-15
 
 - Feature (owner-tier): `sk world add --url` adds a hosted-identity

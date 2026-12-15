@@ -6,6 +6,13 @@
 # Prefer individual name or fragment entries for new exceptions.
 
 # Guide vocabulary outside the workspace API
+docs/cli-plugin/index.md:peerDependencies # npm package manifest field for host-provided SDK packages.
+docs/cli-plugin/index.md:instanceof # JavaScript operator whose constructor identity depends on module instances.
+docs/cli-plugin/index.md:inBundle # npm lockfile marker involved in the bundled peer dependency trap.
+docs/maintainers/packed-cli.md:peerDependencies # npm package manifest field for host-provided SDK packages.
+docs/maintainers/packed-cli.md:bundledDependencies # npm package manifest field controlling bundled package files.
+docs/maintainers/packed-cli.md:instanceof # JavaScript operator whose constructor identity depends on module instances.
+docs/maintainers/packed-cli.md:inBundle # npm lockfile marker involved in the bundled peer dependency trap.
 docs/guides/run-and-test/pi-roles.md:@spellkave/world-node # External local-lifecycle CLI plugin registered under node, not an SDK workspace export.
 docs/maintainers/packed-cli.md:@spellkave/world-node # External local-lifecycle CLI plugin named in installation and manifest examples.
 docs/cli/configure.md:allowScripts # External npm lifecycle-script policy field, not a Spellkave API name.

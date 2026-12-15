@@ -99,8 +99,39 @@ and runs the installed `sk --help` and validates a
 minimal manifest through the installed bin, without a world or a server. It
 also invokes sibling JavaScript and unbuilt TypeScript plugins outside
 node_modules, including a TypeScript helper imported without its extension.
+An additional offline check packs a fake plugin with SDK peer ranges, installs
+it beside the already installed CLI, and asserts host/plugin runtime identity
+while loading it. This reuses the consumer install without registry access.
 
 ## Register a sibling plugin
+
+Published external plugins declare shared SDK packages as `peerDependencies`
+with a compatible minor range, never exact SDK pins or regular dependencies:
+
+```json config
+{
+  "peerDependencies": {
+    "@spellkave/cli-plugin": ">=0.7.0 <0.8.0",
+    "@spellkave/tool-contracts": ">=0.7.0 <0.8.0"
+  }
+}
+```
+
+Install the plugin beside a CLI whose SDK satisfies those peers. Pre-1.0 patch
+releases within a minor series preserve the public plugin/operation contract; raise the
+lower bound when using an API introduced in a later patch. Development-only SDK
+pins are fine. Keep SDK packages out of `bundledDependencies` and external to
+JavaScript bundles so the host and plugin use one runtime copy for `instanceof`
+and contract checks. See the [plugin dependency contract](../cli-plugin/index.md).
+
+In particular, bundling another package with SDK peers while pinning SDK regular
+dependencies can make npm mark missing nested SDK copies `inBundle: true`.
+With a different host patch version, npm can leave empty package directories
+instead of fetching them. A missing `@spellkave/tool-contracts/operation` import
+then reflects the absent nested package, even when the SDK tarball's export map
+is correct. Equal versions or a different install order can hide this through
+deduplication. Repack with SDK peer ranges and test the tarball after installing
+the CLI first; do not bypass the export map with `dist/` imports.
 
 In the sibling's own `package.json`, register a plugin directory relative to
 that manifest and choose its root command group:
@@ -121,8 +152,10 @@ The `tools/plugin/package.json` entry can point directly at TypeScript:
 
 Its default export uses the `@spellkave/cli-plugin` contract, with the plugin's
 package field set to "./tools/plugin" and its root group name set to "example".
-The contract package and other runtime dependencies, such as typebox, must
-be installed in the sibling. Set the manifest override when invoking the
+The host-provided SDK peers and other runtime dependencies, such as typebox,
+must be resolvable from the sibling. A packaged plugin can use its npm package
+name instead of `./tools/plugin` in both registration and its exported package
+field. Set the manifest override when invoking the
 installed bin; otherwise the CLI reads its own manifest:
 
 ```sh

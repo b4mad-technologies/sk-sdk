@@ -23,6 +23,7 @@ is generated from the source and ordered by package.
 
 - [SDK](sdk/README.md) helps developers build TypeScript clients and NPC hosts.
 - [CLI](cli/README.md) helps authors and players work from a terminal with `sk`.
+- [CLI plugins](cli-plugin/index.md) explains shared SDK dependencies and compatibility for external plugins.
 - [MCP server](mcp/README.md) helps client developers integrate with the player gateway over Model Context Protocol.
 - [World authoring](authoring/README.md) helps authors and tool developers create, validate, and visualize world content.
 
