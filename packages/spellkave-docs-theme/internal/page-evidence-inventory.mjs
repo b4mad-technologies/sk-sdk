@@ -1,23 +1,62 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { closeSync, fstatSync, mkdtempSync, openSync, readSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const sha = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 export const collectableSource = value => typeof value === 'string'
   && /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.md$/.test(value);
 
-function readGit(root, args, input) {
+function readGit(root, args, input, output) {
   try {
-    return execFileSync('git', ['--no-optional-locks', '--no-replace-objects', '--literal-pathspecs',
+    const result = execFileSync('git', ['--no-optional-locks', '--no-replace-objects', '--literal-pathspecs',
       '-c', 'core.fsmonitor=false', ...args], {
-      cwd: root, input, stdio: ['pipe', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024,
+      cwd: root, input, stdio: ['pipe', output ?? 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024,
     });
+    return output === undefined ? result : true;
   } catch { return undefined; }
 }
 
-/** Private adapter for the existing path collector. Six subprocesses per source
+function blobHashes(root, objects, run) {
+  const directory = mkdtempSync(join(tmpdir(), 'page-evidence-blobs-'));
+  const file = openSync(join(directory, 'batch'), 'w+', 0o600);
+  try {
+    if (!run(root, ['cat-file', '--batch'], Buffer.from([...objects.keys()].join('\n') + '\n'), file)) return;
+    const expected = [...objects].reduce((sum, [id, size]) => sum + `${id} blob ${size}\n`.length + size + 1, 0);
+    if (fstatSync(file).size !== expected) return;
+    const hashes = new Map();
+    let offset = 0;
+    for (const [id, size] of objects) {
+      const header = Buffer.from(`${id} blob ${size}\n`);
+      const actual = Buffer.alloc(header.length);
+      if (readSync(file, actual, 0, actual.length, offset) !== actual.length || !actual.equals(header)) return;
+      offset += actual.length;
+      // Only a fixed-size chunk is kept in memory, even for large public pages.
+      const buffer = Buffer.alloc(Math.min(size + 1, 64 * 1024));
+      const hash = createHash('sha256');
+      let remaining = size;
+      while (remaining) {
+        const length = Math.min(buffer.length, remaining);
+        if (readSync(file, buffer, 0, length, offset) !== length) return;
+        hash.update(buffer.subarray(0, length));
+        offset += length;
+        remaining -= length;
+      }
+      if (readSync(file, buffer, 0, 1, offset++) !== 1 || buffer[0] !== 10) return;
+      hashes.set(id, hash.digest('hex'));
+    }
+    return hashes;
+  } finally { closeSync(file); rmSync(directory, { recursive: true, force: true }); }
+}
+
+/** Private adapter for the existing path collector. Seven subprocesses per source
  * inventory, zero subprocesses in its per-page reader. Git parses trailers;
  * only requested public Markdown blobs are read. Full reachable path history,
  * no rename following. Refuse the whole inventory on a failed/truncated read or
- * more than 50,000 blob requests; never present a partial history as complete.
+ * more than 50,000 blob requests, 8 MiB per blob or 512 MiB of unique blobs;
+ * never present a partial history as complete. Batch bytes are hashed in chunks
+ * from a private temporary file, removed even on failure, not kept in memory.
  * No names, emails, subjects or raw commit messages are requested.
  */
 export function pageEvidenceInventory({ root, publicSources, records = [] }, run = readGit) {
@@ -76,32 +115,34 @@ export function pageEvidenceInventory({ root, publicSources, records = [] }, run
     }
     if (requests.size > 50_000) return unavailable;
     const keys = [...requests];
-    const batch = run(root, ['cat-file', '--batch'], Buffer.from(keys.join('\n') + '\n'));
-    if (!batch) return unavailable;
-    const blobs = new Map();
+    // Resolve expressions in one batch, then read each distinct object once.
+    // Source-only commits and parents often share large generated blobs; reading
+    // the same bytes for every expression would exceed the memory budget.
+    const checked = run(root, ['cat-file', '--batch-check'], Buffer.from(keys.join('\n') + '\n'));
+    if (!checked) return unavailable;
+    const checks = checked.toString('utf8').split('\n');
+    if (checks.pop() !== '' || checks.length !== keys.length) return unavailable;
+    const objectIds = new Map();
+    const objects = new Map();
     const missing = new Set();
-    let offset = 0;
-    for (const key of keys) {
-      const end = batch.indexOf(10, offset);
-      if (end < 0) return unavailable;
-      const header = batch.subarray(offset, end).toString('utf8');
-      offset = end + 1;
-      if (header === `${key} missing`) { missing.add(key); continue; }
-      const match = /^([a-f0-9]{40}) blob (\d+)$/.exec(header);
-      if (!match) return unavailable;
-      const size = Number(match[2]);
-      if (!Number.isSafeInteger(size) || offset + size >= batch.length || batch[offset + size] !== 10) return unavailable;
-      blobs.set(key, batch.subarray(offset, offset + size));
-      offset += size + 1;
+    for (let i = 0; i < keys.length; i++) {
+      if (checks[i] === `${keys[i]} missing`) { missing.add(keys[i]); continue; }
+      const match = /^([a-f0-9]{40}) blob (\d+)$/.exec(checks[i]);
+      if (!match || !Number.isSafeInteger(Number(match[2])) || Number(match[2]) > 8 * 1024 * 1024) return unavailable;
+      objectIds.set(keys[i], match[1]);
+      objects.set(match[1], Number(match[2]));
     }
-    if (offset !== batch.length) return unavailable;
+    if ([...objects.values()].reduce((sum, size) => sum + size, 0) > 512 * 1024 * 1024) return unavailable;
+    const contents = blobHashes(root, objects, run);
+    if (!contents) return unavailable;
+    const blobs = new Map([...objectIds].map(([key, id]) => [key, contents.get(id)]));
     const sourceRevisions = new Map();
     for (const [source, ids] of history) {
       for (const id of [...ids].reverse()) {
         const parents = commits.get(id).parents.split(' ').filter(sha);
         const content = blobs.get(`${id}:${source}`);
-        if (!content || (shallow === 'true' && !parents.length)
-          || parents.some(parent => blobs.get(`${parent}:${source}`)?.equals(content))) continue;
+        if (!content || content !== blobs.get(`${head}:${source}`) || (shallow === 'true' && !parents.length)
+          || parents.some(parent => blobs.get(`${parent}:${source}`) === content)) continue;
         sourceRevisions.set(source, id);
         break;
       }
@@ -113,7 +154,6 @@ export function pageEvidenceInventory({ root, publicSources, records = [] }, run
         if (args[1] === '--is-shallow-repository') return shallow;
       }
       if (args[0] === 'merge-base') return ancestors(args[3]).has(args[2]) ? '' : undefined;
-      if (args[0] === 'cat-file') return blobs.get(args[2]);
       if (args[0] === 'ls-tree') return missing.has(`${args[2]}:${args[4]}`) ? '' : undefined;
       if (args[0] === 'log') return (history.get(args.at(-1)) ?? []).filter(id => ancestors(args[4]).has(id)).join('\n');
       if (args[0] === 'show') {
@@ -124,6 +164,7 @@ export function pageEvidenceInventory({ root, publicSources, records = [] }, run
       }
       return undefined;
     };
+    reader.blobHash = (ref, source) => blobs.get(`${ref}:${source}`);
     reader.sourceRevisions = sourceRevisions;
     return reader;
   } catch { return unavailable; }

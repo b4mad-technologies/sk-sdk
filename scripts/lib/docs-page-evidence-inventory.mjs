@@ -29,6 +29,9 @@ export function collectSitePageEvidence({ root, pages, build, snapshot }, run) {
     if (lstatSync(join(root, '.vitepress')).isSymbolicLink() || lstatSync(path).isSymbolicLink()) throw Error();
     records = JSON.parse(readFileSync(path, 'utf8'));
     if (!Array.isArray(records)) throw Error();
+    // An unassignable event could be a failed check for any page. Do not ignore
+    // it and verify an earlier streak. Known other pages are partitioned below.
+    if (records.some(record => !record || typeof record !== 'object' || !publicSources.includes(record.source))) invalid = true;
   } catch { records = []; invalid = true; }
   // Root package metadata is the fixed public version policy, never an imported
   // record's map. This names checkout source, not a released package artifact.
@@ -47,6 +50,7 @@ export function collectSitePageEvidence({ root, pages, build, snapshot }, run) {
       // Conflicting records must not turn a failed/unknown import into Verified.
       evidence = collectPageEvidence({ root, source: page.source, publicSources, versions: { sdk },
         revision: reader.sourceRevisions?.get(page.source) }, reader);
+      evidence.rejected = records.filter(record => record?.source === page.source).length;
       conflict = true;
     }
     if (!clean || invalid || conflict || !reader.sourceRevisions?.has(page.source) || evidence.target?.sha256 !== page.sha256) {
