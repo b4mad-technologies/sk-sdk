@@ -15,7 +15,7 @@
     "build": "pnpm prepare:corpus && pnpm -r --if-present run build",
     "typecheck": "pnpm prepare:corpus && pnpm -r --if-present run typecheck && tsc -p tsconfig.tooling.json",
     "test": "pnpm prepare:corpus && pnpm -r --workspace-concurrency=2 run test",
-    "docs:build": "pnpm prepare:corpus && vitepress build",
+    "docs:build": "pnpm prepare:corpus && node --import tsx scripts/docs-check.mjs && vitepress build",
     "docs:generate": "pnpm prepare:corpus && node --import tsx scripts/docs-check.mjs --update",
     "docs:release-corpus": "pnpm prepare:corpus && node scripts/docs-release-corpus.mjs",
     "docs:check": "node scripts/lib/docs-check-evidence.mjs && pnpm docs:index && pnpm graph:check && pnpm schema:check && pnpm prepare:corpus && node --import tsx --test scripts/__tests__/docs-*.test.mjs scripts/__tests__/authoring-example-findings.test.ts && node --import tsx scripts/docs-check.mjs",

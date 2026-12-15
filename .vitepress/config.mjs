@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { withMermaid } from "vitepress-plugin-mermaid";
 import { createDeclarationLineLookup, sourceLineLinks } from "../scripts/lib/docs-source-lines.mjs";
+import { checkDate, pageEvidence, tutorialPasses } from "../scripts/lib/docs-page-evidence.mjs";
 import { createProvenanceNote } from "../scripts/lib/docs-provenance.mjs";
 import { documentationSidebars } from "../scripts/lib/docs-sidebar.mjs";
 import { githubSlug, localLink, markdownPages, serverDocsPrefix } from "../scripts/lib/docs-links.mjs";
@@ -102,6 +103,14 @@ function provenance(markdown) {
     // Some generators put their provenance in a visible paragraph.
     generated ||= state.tokens.some((token) => token.type === "inline" && generatedLead.test(token.content));
     const heading = state.tokens.findIndex((token) => token.type === "heading_close");
+    const source = readmeSources.get(state.env.relativePath) ?? state.env.relativePath;
+    const evidence = pageEvidence({ page: pageBySource.get(source), repository, build, checked,
+      tracked: sourceKinds.get(source) === "blob", pass: passes.get(source) });
+    if (evidence) {
+      const row = new state.Token("html_block", "", 0);
+      row.content = evidence;
+      state.tokens.splice(heading + 1, 0, row);
+    }
     if (!generated && heading !== -1) {
       const token = new state.Token("html_block", "", 0);
       const file = readmeSources.get(state.env.relativePath) ?? state.env.relativePath;
@@ -115,6 +124,14 @@ function provenance(markdown) {
 const sidebars = documentationSidebars(root, pages, (file) =>
   "/" + readmeRoute(file).replace(/\.md$/, "").replace(/(^|\/)index$/, "$1"));
 
+// A shallow checkout can mistake its boundary commit for the last edit.
+if (readGit(root, ["rev-parse", "--is-shallow-repository"]) === "false") {
+  for (const [source, meta] of Object.entries(sitePageMetadata)) {
+    if (!meta.updated && (meta.generated || meta.kind === "guide" || meta.kind === "tutorial")
+        && sourceKinds.get(source) === "blob")
+      meta.updated = readGit(root, ["log", "-1", "--format=%cI", "--", source]) || undefined;
+  }
+}
 const corpus = createCorpus({
   root, site: "sdk", repository, build, additional: pinnedMarkdown(root),
   metadata: sitePageMetadata,
@@ -127,6 +144,9 @@ const units = Object.fromEntries(readGit(root, ["ls-files", "--", "packages/*/pa
 }));
 const checksPath = join(root, ".vitepress/cache/docs-check.json");
 const checks = existsSync(checksPath) ? JSON.parse(readFileSync(checksPath, "utf8")) : undefined;
+const checked = checkDate(checks, build);
+const pageBySource = new Map(corpus.pages.map(page => [page.source, page]));
+const passes = tutorialPasses(JSON.parse(readFileSync(join(root, ".vitepress/tutorial-runs.json"), "utf8")), corpus.pages);
 const shared = docsConfig({
   root, site: "sdk", name: "SDK", isPublic: true, repository, build, sidebar: sidebars,
   status: {
