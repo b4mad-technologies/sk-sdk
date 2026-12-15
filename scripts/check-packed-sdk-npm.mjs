@@ -361,6 +361,19 @@ async function checkInstalledPrograms(fixture, { allPackagesInstall, installLabe
 			assert.equal(answer.details.shape, "hits");
 			assert.ok(answer.details.ids.slice(0, 3).includes("empty-player-scene"), query + ": missing player diagnosis");
 		}
+		for (const query of ["multiple accounts", "switch profiles", "login expired"]) {
+			const answer = JSON.parse(execFileSync(bin, ["--no-target", "--format", "json", "docs", "--query", query], options));
+			assert.equal(answer.ok, true);
+			assert.equal(answer.details.shape, "hits");
+			assert.ok(answer.details.ids.slice(0, 5).includes("cli/configure"), query + ": missing account guide");
+		}
+		const configuration = JSON.parse(execFileSync(bin, ["--no-target", "--format", "json", "docs", "cli/configure", "--full"], options));
+		assert.equal(configuration.ok, true);
+		const publicDocs = await run(process.execPath, ["--input-type=module", "-e", 'import { readPublicDocs } from "@spellkave/host/public-docs"; console.log(JSON.stringify(readPublicDocs({ doc: "cli/configure", full: true }).structuredContent));'], options);
+		assert.deepEqual(configuration.details, JSON.parse(publicDocs.stdout));
+		for (const text of ["owner-login world add example-world --profile owner-world", "player-login world add example-world --profile player-world", "login.expired", "replaced_identity", "remembered last-used profile"]) {
+			assert.ok(JSON.stringify(configuration).includes(text), "Installed account guide missing " + text);
+		}
 		const diagnosis = JSON.parse(execFileSync(bin, ["--no-target", "--format", "json", "docs", "empty-player-scene", "--full"], options));
 		assert.equal(diagnosis.ok, true);
 		for (const text of ["query --source live --kind actors", "workspace+live", "read_coverage.row_counts.actors", "actor inventory only", "stop and retain the world"]) {

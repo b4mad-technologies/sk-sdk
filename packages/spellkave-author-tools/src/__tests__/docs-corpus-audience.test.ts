@@ -4,16 +4,21 @@ import { authoringCollectionMetadata, authoringDocMetadata, listAuthoringDocs } 
 
 // The pages a reader without AUTHOR tools is served. A change here is a
 // deliberate decision about what players read, so the list is pinned.
-const PLAYER_DOC_IDS = ["player/workflows"];
+const PLAYER_DOC_IDS = ["cli/configure", "player/workflows"];
 
 const playerDocs = () =>
 	listAuthoringDocs().filter((doc) => isAuthoringDocForAudience(doc, "player"));
 
 describe("corpus audience", () => {
-	it("tags exactly the pinned player pages, each a supported page", () => {
+	it("tags exactly the pinned player pages, with explicit verification status", () => {
 		const docs = playerDocs();
 		expect(docs.map((doc) => doc.id).sort()).toEqual(PLAYER_DOC_IDS);
-		for (const doc of docs) expect(isSupportedAuthoringDoc(doc), doc.id).toBe(true);
+		for (const doc of docs) {
+			if (doc.id === "cli/configure") {
+				expect(doc.quality).toBe("unverified");
+				expect(isSupportedAuthoringDoc(doc)).toBe(false);
+			} else expect(isSupportedAuthoringDoc(doc), doc.id).toBe(true);
+		}
 	});
 
 	it("uses only known audience values and never an empty list", () => {

@@ -1,13 +1,158 @@
 ---
 title: "Configure the CLI and select a world"
-summary: "Install sk and configure authenticated world profiles and credentials."
+summary: "Configure multiple accounts, switch profiles and recover an expired login; select authenticated worlds and verify permissions."
 kind: guide
 audience: [author, player]
 quality: unverified
-tags: [cli]
+tags: [cli, accounts, profiles, login, expired, renewal]
 ---
 
 # Configure the CLI and select a world
+
+For multiple accounts, switch profiles explicitly with the
+[two-account walkthrough](#two-accounts-and-explicit-profile-selection). For a
+login expired message, check [expiry and renewal](#login-expiry-and-renewal).
+From installed help, use `sk help login`, `sk help world` and `sk help config`;
+open this guide with `sk docs cli/configure` (add `--full` for the whole page).
+
+## Two accounts and explicit profile selection
+
+Use separate login profiles for an owner account and a player account on the
+same host. A profile name is a local label: naming it `player-login` does not
+select a different browser account or grant a PLAYER role. These examples use
+public placeholders. Replace `example-world` and `https://world.example.com`
+with the database and URL supplied by the operator. They assume an existing
+world; they do not create an account, world, role or seat.
+
+Sign in to each account and inspect the safe JSON login result locally:
+
+```sh
+sk --format json login --profile owner-login
+sk --format json login --profile player-login --no-browser
+```
+
+The provider may reuse the account already signed in to your browser. For the
+second login, open the printed verification or authorization URL in a separate
+browser profile or private window, and select the intended player account.
+`--no-browser` only suppresses automatic browser launch; it does not select an
+account or clear cookies. Check the provider's account choice before approving.
+Keep device codes and authorization URLs private.
+
+Compare the returned `issuer` and `subject` pairs locally. With the same issuer,
+two accounts must have different subjects. Stop if both logins identify the
+owner: use the intended browser account and repeat login for `player-login`.
+Changing a stored issuer/subject is refused without explicit approval; see
+[deliberate identity replacement](#deliberate-identity-replacement). These labels
+are decoded from the token; the world verifies the token on connection and
+supplies its own hex identity. Do not copy tokens or identity output into reports.
+
+List all local profiles, including login-only profiles, then add two world
+profiles backed by the two logins:
+
+```sh
+sk config get-contexts
+sk --profile owner-login world add example-world --profile owner-world --url https://world.example.com
+sk --profile player-login world add example-world --profile player-world --url https://world.example.com
+sk config get-contexts
+sk world list
+```
+
+The two `--profile` positions have different meanings around `world add`:
+
+| Position | Meaning |
+| --- | --- |
+| Before `world` | Select the source login profile; omitted means `default`. |
+| After `world add <database>` | Name the destination world profile; omitted means the database name. |
+
+Use distinct destination names for two accounts in the same database. Adding
+again to the same URL/database can replace that destination's credential
+reference with the selected login's reference. A different URL/database is
+refused. `world add` saves a connection profile; it grants no world permissions.
+The destination shares the source login's managed credential file, rather than
+receiving a separate copy or a separate login lifetime.
+
+`config get-contexts` includes login profiles with empty world settings.
+`world list` tries every profile: login-only profiles may appear unreachable
+because they have no URL/database. For connected profiles, check `reachable`
+and the world-reported `role` (`owner`, `publisher` or `neither`); `world_admin`
+is true for owner or publisher. Expect owner authority on `owner-world` and
+`neither` on a player account without administrative grants. A zero exit status
+alone proves neither connectivity nor permission: `world add` can save an
+unreachable profile and `world list` can report unreachable entries successfully.
+If the supposed player has owner/publisher authority, stop and check the account
+choice and actual world grants before testing player behavior. `neither` does
+not establish a playable seat; use [persona setup](create-persona.md) and
+[seat guidance](../guides/player-and-npc/persona-routes.md) for the authorized
+body and seat flow.
+
+For subsequent calls put the selected world profile before the command:
+
+```sh
+sk --profile owner-world config view
+sk --profile player-world config view
+sk --profile player-world seat held
+```
+
+Keep selecting explicitly when switching accounts. Shared login credentials
+renew authentication; PLAYER's remembered last-used profile is a separate local
+selection convenience. A successful explicit PLAYER selection updates that
+pointer. Without `--profile`, a complete environment connection wins before
+the remembered profile; AUTHOR uses explicit profile, environment, then current
+context and never that PLAYER pointer. A profile role label or an `--actor`
+override grants no additional authority.
+
+### Login expiry and renewal
+
+Inspect login status on the source login profile:
+
+```sh
+sk --profile owner-login config view
+sk --profile player-login config view
+```
+
+`login.signed_in` means managed tokens are stored. `login.expires_at` and
+`login.expired` describe the access token, not the remaining refresh-grant
+lifetime. Login status itself does not renew tokens. A login-only profile can
+show a missing-world-settings error alongside valid login status. A derived
+world profile points at the source's credential file; its `login.signed_in`
+is not a reliable status check for that source login.
+
+CLI, MCP and Pi Node hosts refresh on demand when at most 60 seconds of access
+token validity remain. A short access-token lifetime does not mean you must
+log in every few minutes. The next credential-using call, including live
+queries and `world list`, can renew after idle time while the provider accepts
+the refresh grant. No keepalive is needed. The provider controls expiry and
+revocation; sk does not promise a fixed login lifetime or extend it.
+
+If renewal is refused because the grant expired or was revoked, sign in again
+to the source login profile using the intended browser account:
+
+```sh
+sk login --profile player-login --no-browser
+sk --profile player-login config view
+sk --profile player-world seat held
+```
+
+Existing world profiles sharing that credential use the renewed file. Recheck
+the returned identity and the world's permissions. Never print or edit the
+managed credential file to diagnose expiry. Local logout removes the shared
+credential and affects world profiles that reference it; it does not end the
+provider's browser session.
+
+### Deliberate identity replacement
+
+Prefer another login profile for another account. If replacing an incorrectly
+signed-in account is intentional, first check every world profile sharing its
+credential. Then explicitly approve the identity replacement:
+
+```sh
+sk --format json login --profile player-login --no-browser --force
+```
+
+`--force` permits a changed issuer/subject and reports `replaced_identity`; it
+does not select the browser account, grant permissions or bypass token
+validation. Compare the new identity locally before using any dependent world
+profile. Same-account re-login after expiry normally needs no `--force`.
 
 ## Install sk
 

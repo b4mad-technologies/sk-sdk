@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { listAuthoringDocs, queryAuthoringDocs, PLAYER_DOCS_COLLECTION_ID } from "../docs-corpus";
 import { discoverDocs, docIndex, fetchDoc, queryDocs, resolveDocsResult } from "../authoring";
 
-const PLAYER_DOC_IDS = ["player/workflows"];
+const PLAYER_DOC_IDS = ["cli/configure", "player/workflows"];
 
 describe("docs audience", () => {
 	it("serves authors the same answers with or without an explicit audience", () => {
@@ -57,7 +57,7 @@ describe("docs audience", () => {
 		const forged = { audience: "author" } as Record<string, unknown>;
 		const index = resolveDocsResult(forged as never, undefined, "player");
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(index.ids).toEqual(PLAYER_DOC_IDS);
+		expect(index.ids).toEqual(["player/workflows"]);
 		const hidden = resolveDocsResult({ doc: "tool-reference", ...forged } as never, undefined, "player");
 		expect(hidden).toMatchObject({ ok: false, error: "unknown_doc" });
 	});
@@ -66,7 +66,7 @@ describe("docs audience", () => {
 		const result = resolveDocsResult({}, undefined, "player");
 		expect(result.shape).toBe("index");
 		if (result.shape !== "index") return;
-		expect(result.ids.sort()).toEqual(PLAYER_DOC_IDS);
+		expect(result.ids.sort()).toEqual(["player/workflows"]);
 		expect(discoverDocs(undefined, "player")).toEqual(PLAYER_DOC_IDS);
 	});
 
