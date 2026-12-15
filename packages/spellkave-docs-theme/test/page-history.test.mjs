@@ -26,7 +26,7 @@ test('builds, explicit reviews, examples and stale proof keep distinct scope/out
     return item;
   });
   const html = render(records);
-  for (const label of ['Built passed', 'Reviewed passed', 'Examples executed passed', 'selected steps', 'agent review']) expect(html).toContain(label);
+  for (const label of ['Build passed', 'Review passed', 'Executed examples passed', 'selected steps', 'agent review']) expect(html).toContain(label);
   expect(html).not.toContain('Verified');
   const stale = render([1, 2, 3].map(i => ({ ...run(i), sha256: 'c'.repeat(64) })));
   expect(stale).not.toContain('Verified');
@@ -52,4 +52,25 @@ test('public rendering escapes text and attributes, rejects unsafe evidence URLs
   expect(html).not.toMatch(/<img|javascript:|user:password|href="[^"]*"onclick/);
   expect(html).toContain('&lt;img');
   expect(html).toContain('&quot;');
+});
+
+
+test('known text/end-state failure stays visible even when the overall result is unknown', () => {
+  const item = { ...run(4), outcome: 'unknown', walkthrough: { ...run(4).walkthrough, endState: 'fail' } };
+  const html = render([run(1), run(2), run(3), item]);
+  expect(html).toContain('Walkthrough failed');
+  expect(html).toContain('text passed · end state failed');
+});
+
+test('verified date comes from proof even if a later build is dated, in every renderer mode', () => {
+  const build = { ...run(4), method: 'build', date: '2026-12-20T12:00:00.000Z' };
+  delete build.walkthrough;
+  const evidence = evaluatePageEvidence(target, [run(1), run(2), run(3), build]);
+  for (const tutorial of [true, false]) {
+    const html = renderPageHistory({ evidence, tutorial });
+    const verdict = html.slice(0, html.indexOf('<details'));
+    expect(verdict).toContain('Verified');
+    expect(verdict).toContain('2026-12-13');
+    expect(verdict).not.toContain('2026-12-20');
+  }
 });

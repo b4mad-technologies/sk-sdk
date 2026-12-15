@@ -1,14 +1,15 @@
-// Run after pnpm docs:build on a clean committed checkout. This probes actual
+// Runs after every SDK docs build; --require-current enforces a clean checkout. Probes actual
 // SSR output, rather than assuming a green build means its receipts rendered.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-assert.equal(execFileSync('git', ['status', '--porcelain=v1'], { encoding: 'utf8' }).trim(), '', 'probe requires clean source inputs');
+const clean = execFileSync('git', ['status', '--porcelain=v1'], { encoding: 'utf8' }).trim() === '';
+if (process.argv.includes('--require-current')) assert.ok(clean, 'strict probe requires clean source inputs');
 const checks = JSON.parse(readFileSync('.vitepress/cache/docs-check.json', 'utf8'));
 const corpus = JSON.parse(readFileSync('.vitepress/dist/corpus.json', 'utf8'));
-assert.equal(checks.Revision, head);
+if (clean) assert.equal(checks.Revision, head);
 assert.equal(checks.Result, 'passed');
 assert.equal(corpus.revision, head);
 const sources = [
@@ -34,9 +35,18 @@ for (const source of sources) {
   assert.doesNotMatch(row, /Verified/);
   if (source.includes('first-')) {
     assert.match(visible, /Walkthrough unverified/);
-    assert.match(row, new RegExp(`datetime="${checks['Checked (UTC)']}"`));
-    assert.match(row, /Docs checks passed/);
+    assert.doesNotMatch(visible, /Docs checks|Built|Reference checked/);
+    if (clean) {
+      assert.match(row, new RegExp(`datetime="${checks['Checked (UTC)']}"`));
+      assert.match(row, /Docs checks passed/);
+    } else assert.doesNotMatch(row, /Docs checks passed/);
   } else {
+    if (!clean) {
+      assert.match(row, /Output comparison unverified for this text and revision/);
+      assert.match(row, /Example execution unverified for this text and revision/);
+      assert.doesNotMatch(row, /Drift comparison passed|Executed examples passed/);
+      continue;
+    }
     const receipt = checks['Generated references'][source];
     assert.match(row, new RegExp(`Source/generator checkout revision ${head}`));
     assert.ok(row.includes(receipt.sha256));
@@ -56,4 +66,4 @@ for (const source of sources) {
   assert.match(html, /aria-label="Documentation build"/);
 }
 console.log(JSON.stringify({ result: 'PASS', head, pages: sources.length, generatedReferences: Object.keys(checks['Generated references']).length,
-  scope: 'Exact clean-head SSR: one closed disclosure per title, dated current receipts, source/history/blame, generated execution scope and existing chrome.' }));
+  clean, scope: 'Built SSR: one closed disclosure per title, dated current receipts, source/history/blame, generated execution scope and existing chrome.' }));
