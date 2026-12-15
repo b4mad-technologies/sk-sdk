@@ -28,21 +28,16 @@ export function probe(parameters: TSchema, world: OperationWorldNeed, body: (par
 }
 export interface Observation { status: "ok" | "rejected" | "error"; value?: unknown; error?: unknown }
 export interface Harness {
-	readonly unsupportedShapes?: readonly string[];
 	call(operation: Probe, params: unknown, options?: { argv?: readonly string[]; signal?: AbortSignal; progress?: (event: { message: string }) => void }): Promise<Observation>;
 }
 export function adapterConformance(name: string, harness: Harness) {
 	describe(`${name} generic adapter conformance`, () => {
 		for (const shape of schemaCases) {
 			const parameters = Type.Object(shape.properties, { additionalProperties: false });
-			it(`${harness.unsupportedShapes?.includes(shape.name) ? "bounds unsupported" : "preserves"} ${shape.name} from schema to body`, async () => {
+			it(`preserves ${shape.name} from schema to body`, async () => {
 				let received: unknown;
 				const operation = probe(parameters, "none", async params => { received = params; return { kind: "ok", value }; });
 				const result = await harness.call(operation, shape.valid, { argv: shape.argv });
-				if (harness.unsupportedShapes?.includes(shape.name)) {
-					expect(result).toMatchObject({ status: "error", error: { code: -32603, message: "Internal server error" } });
-					expect(received).toBeUndefined(); return;
-				}
 				expect(result).toMatchObject({ status: "ok", value });
 				expect(received).toEqual(shape.valid);
 			});

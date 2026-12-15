@@ -23,7 +23,6 @@ vi.mock("../../packages/spellkave-tool-contracts/src/index.ts", async original =
 });
 
 adapterConformance("MCP descriptor, wire and session delivery", {
-	unsupportedShapes: ["tuple"],
 	async call(operation, params, options = {}) {
 		const invocation = { ...context(options.signal), ...(options.progress ? { progress: options.progress } : {}),
 			...(operation.world === "none" ? {} : { world: { kind: operation.world, connection: { url: "memory", db: "test", profile: undefined }, client: {} } }) };
@@ -76,6 +75,9 @@ describe("MCP runtime registry gate", () => {
 			const actual = await listed(contracts.map(tool => tool.name));
 			assertMcpSurfaces(normalized(actual), normalized(expected(contracts).filter(tool => tool.name !== feedback)));
 			expect(actual.filter(tool => tool.name === feedback)).toHaveLength(1);
+			for (const contract of contracts.filter(tool => tool.name !== DOCS_TOOL)) {
+				expect(JSON.stringify(actual.find(tool => tool.name === contract.name)!.inputSchema)).toBe(JSON.stringify(contract.parameters));
+			}
 		}
 		const player = (await listed()).map(tool => tool.name);
 		expect(player).toEqual([DOCS_TOOL, ...toolContractsForRole("PLAYER").map(tool => tool.name), feedback]);
@@ -124,4 +126,51 @@ describe("bounded MCP transport exceptions", () => {
 		expect(controller.signal.aborted).toBe(true);
 		expect(messages.some(message => message.method === "notifications/progress")).toBe(false);
 	});
+});
+
+describe("MCP private tuple validation", () => {
+	const pair = Type.Tuple([Type.String({ minLength: 1 }), Type.Integer({ minimum: 1 })]);
+	const cases = [
+		{ name: "tuple", parameters: Type.Object({ pair }), valid: { pair: ["x", 2] }, invalid: [{ pair: [] }, { pair: ["x"] }, { pair: ["x", 2, true] }, { pair: [2, "x"] }, { pair: ["", 0] }] },
+		{ name: "nested", parameters: Type.Object({ rows: Type.Array(Type.Object({ pair: Type.Tuple([pair, Type.Boolean()]) })) }), valid: { rows: [{ pair: [["x", 2], true] }] }, invalid: [{ rows: [{ pair: [["x"], true] }] }, { rows: [{ pair: [["x", 2], 1] }] }] },
+		{ name: "union", parameters: Type.Object({ choice: Type.Union([pair, Type.Object({ label: Type.String() }, { additionalProperties: false })]) }), valid: { choice: { label: "alternate" } }, invalid: [{ choice: ["x", false] }, { choice: { label: 1 } }, { choice: { label: "x", extra: true } }] },
+		{ name: "empty tuple", parameters: Type.Object({ pair: Type.Tuple([]) }), valid: { pair: [] }, invalid: [{ pair: ["x"] }] },
+		{ name: "modern keywords", parameters: Type.Unsafe({ type: "object", properties: { pair, modern: { type: "array", prefixItems: [{ type: "boolean" }], items: false }, counts: { type: "array", contains: { type: "integer" }, minContains: 2, maxContains: 2 } }, required: ["pair", "modern", "counts"], unevaluatedProperties: false }), valid: { pair: ["x", 2], modern: [true], counts: [1, 2, "x"] }, invalid: [{ pair: ["x", 2], modern: [1], counts: [1, 2] }, { pair: ["x", 2], modern: [true, false], counts: [1, 2] }, { pair: ["x", 2], modern: [true], counts: [1] }, { pair: ["x", 2], modern: [true], counts: [1, 2, 3] }, { pair: ["x", 2], modern: [true], counts: [1, 2], extra: true }] },
+		{ name: "references", parameters: Type.Unsafe({ type: "object", $defs: { pair }, properties: { pair: { $ref: "#/$defs/pair" }, first: { $ref: "#/$defs/pair/items/0" } }, required: ["pair", "first"] }), valid: { pair: ["x", 2], first: "y" }, invalid: [{ pair: ["x", 2], first: 1 }, { pair: ["x"], first: "y" }] },
+		{ name: "URI-encoded reference", parameters: Type.Unsafe({ type: "object", $defs: { pair }, properties: { first: { $ref: "#/%24defs/pair/items/0" } }, required: ["first"] }), valid: { first: "x" }, invalid: [{ first: 1 }] },
+		{ name: "relative resource IDs", parameters: Type.Unsafe({ type: "object", $id: "https://example.invalid/root/", $defs: { resource: { $id: "nested", $defs: { pair } } }, properties: { first: { $ref: "https://example.invalid/root/nested#/$defs/pair/items/0" } }, required: ["first"] }), valid: { first: "x" }, invalid: [{ first: 1 }] },
+		{ name: "definitions", parameters: Type.Unsafe({ type: "object", definitions: { pair }, properties: { pair: { $ref: "#/definitions/pair" } }, required: ["pair"] }), valid: { pair: ["x", 2] }, invalid: [{ pair: ["x", 2, false] }, { pair: ["x"] }] },
+		{ name: "nested item references", parameters: Type.Unsafe({ type: "object", $defs: { nested: Type.Tuple([pair]) }, properties: { first: { $ref: "#/$defs/nested/items/0/items/0" } }, required: ["first"] }), valid: { first: "x" }, invalid: [{ first: 1 }, { first: "" }] },
+		{ name: "annotation data", parameters: Type.Object({ items: pair, value: Type.Unsafe({ const: { items: [{ type: "string" }] }, default: { items: [{ type: "string" }] } }) }, { examples: [{ items: ["x", 2], value: { items: [{ type: "string" }] } }] }), valid: { items: ["x", 2], value: { items: [{ type: "string" }] } }, invalid: [{ items: ["x", 2], value: { prefixItems: [{ type: "string" }] } }] },
+		{ name: "tuple rest", parameters: Type.Unsafe({ type: "object", properties: { pair: { type: "array", items: [{ type: "string" }], additionalItems: { type: "integer" } } } }), valid: { pair: ["x", 2, 3] }, invalid: [{ pair: ["x", "bad"] }, { pair: [1] }] },
+		{ name: "embedded resource references", parameters: Type.Unsafe({ type: "object", $defs: { resource: { $id: "urn:tuple:resource", type: "object", $defs: { pair }, properties: { first: { $ref: "#/$defs/pair/items/0" } }, required: ["first"] } }, properties: { nested: { $ref: "urn:tuple:resource" }, first: { $ref: "urn:tuple:resource#/$defs/pair/items/0" } }, required: ["nested", "first"] }), valid: { nested: { first: "x" }, first: "y" }, invalid: [{ nested: { first: 1 }, first: "y" }, { nested: { first: "x" }, first: 1 }] },
+		{ name: "declared 2020-12", parameters: Type.Object({ pair }, { $schema: "https://json-schema.org/draft/2020-12/schema" }), valid: { pair: ["x", 2] }, invalid: [{ pair: ["x", "bad"] }] },
+		{ name: "declared 2019-09", parameters: Type.Object({ pair }, { $schema: "https://json-schema.org/draft/2019-09/schema" }), valid: { pair: ["x", 2] }, invalid: [{ pair: ["x", "bad"] }] },
+		{ name: "declared draft-07", parameters: Type.Object({ pair }, { $schema: "http://json-schema.org/draft-07/schema#" }), valid: { pair: ["x", 2] }, invalid: [{ pair: ["x", "bad"] }] },
+	] as const;
+	for (const fixture of cases) {
+		it(`${fixture.name}: preserves wire schema, delegates valid input and refuses invalid input before invocation`, async () => {
+			const contract = { ...getToolContract(DOCS_TOOL), name: "spellkave_tuple_probe", parameters: fixture.parameters };
+			const before = JSON.stringify(contract.parameters);
+			probes.set(contract.name, contract);
+			const tools = await listed([contract.name]);
+			const advertised = tools.find(tool => tool.name === contract.name)!.inputSchema;
+			expect(JSON.stringify(advertised)).toBe(before);
+			const invoke = vi.fn(handler);
+			const call = (args: unknown) => mcpRequest(() => createPlayerMcpServer(invoke, undefined, [contract.name]), "tools/call", { name: contract.name, arguments: args });
+			const { reply } = await call(fixture.valid);
+			expect(reply.error).toBeUndefined();
+			expect(reply.result).toEqual(await handler(contract.name, fixture.valid));
+			expect(invoke).toHaveBeenCalledExactlyOnceWith(contract.name, fixture.valid);
+			invoke.mockClear();
+			for (const args of fixture.invalid) {
+				const { reply } = await call(args);
+				expect(reply.error).toBeUndefined();
+				expect(reply.result).toMatchObject({ isError: true });
+				expect(reply.result.content[0].text).toMatch(/validation|invalid/i);
+				expect(invoke).not.toHaveBeenCalled();
+			}
+			expect(JSON.stringify(contract.parameters)).toBe(before);
+		});
+	}
 });
