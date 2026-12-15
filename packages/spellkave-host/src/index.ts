@@ -62,3 +62,5 @@ export { openWorldAuthorBinding, createWorldAuthorManifestPort, createWorldDiscl
 export { WORLD_CREDENTIAL_EXPIRED_MESSAGE } from "./world-binding";
 
 export { emitShapeMismatchTelemetry } from "./shape-telemetry";
+
+export { seatOperations, createSeatOperationClient, type SeatOperationClient, type SeatClaimOutcome } from "./seat-operations.ts";

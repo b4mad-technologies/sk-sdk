@@ -11,7 +11,9 @@ import { isDecimalId } from "@spellkave/tool-contracts";
  * every write of that connection to the pinned actor (seat_pin.rs).
  */
 
-import { type ActorlessSeatPorts, SeatClaimRefusedError } from "@spellkave/host";
+import { type ActorlessSeatPorts, SeatClaimRefusedError, createSeatOperationClient, seatOperations } from "@spellkave/host";
+import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
+
 import { decodeJwtUnverified } from "./jwt.ts";
 import {
 	type CatalogWorld,
@@ -20,6 +22,12 @@ import {
 	worldsToProbeForSeat,
 } from "./world-catalog.ts";
 import type { WorldRoute, WorldSeatHit, WorldSelfCapability } from "./world-router.ts";
+
+function seatContext(ports: ActorlessSeatPorts, url: string, db: string, token: string) {
+	return { host: createNodeOperationHost({}, "."), config: {}, signal: new AbortController().signal,
+		world: { kind: "per-call" as const, connection: { url, db, profile: undefined },
+			client: createSeatOperationClient(ports, { url, db }, { token }) } };
+}
 
 export const SEAT_CLAIM = "urn:spellkave:seat";
 
@@ -173,8 +181,9 @@ export async function isOfferedFreeSeatInWorld(
 	token: string,
 	actorId: string,
 ): Promise<boolean> {
-	const state = await ports.snapshot({ url, db }, { token });
-	return state.seats.some((seat) => String(seat.actor_id) === actorId && !seat.claimed && seat.embodied);
+	const outcome = await seatOperations.list.run({}, seatContext(ports, url, db, token));
+	if (outcome.kind !== "ok") return false;
+	return outcome.value.seats.some((seat) => String(seat.actor_id) === actorId && !seat.claimed && seat.embodied);
 }
 
 /** Claim once on the exact caller channel; a post-dispatch rejection may already have applied. */
@@ -185,5 +194,6 @@ export async function claimSeatAsCaller(
 	token: string,
 	actorId: string,
 ): Promise<void> {
-	await ports.claim({ url, db }, { token }, actorId);
+	const outcome = await seatOperations.claim.run({ actor_id: actorId }, seatContext(ports, url, db, token));
+	if (outcome.kind === "rejected") throw new SeatClaimRefusedError(outcome.refusal_code, new Error(outcome.message));
 }

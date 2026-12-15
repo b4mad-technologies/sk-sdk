@@ -11,7 +11,7 @@ import type { OperationHost } from "@spellkave/tool-contracts/operation";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { describe, expect, it } from "vitest";
 
-import { CORE_COMMANDS, FILE_COMMAND_NAMES, EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";
+import { CORE_COMMANDS, CORE_OPERATION_GROUPS, FILE_COMMAND_NAMES, EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";
 import { type PluginSource, readPluginEntries } from "../plugins.ts";
 import demoPlugin from "./fixtures/demo-plugin.ts";
 import { collect } from "./helpers.ts";
@@ -119,8 +119,8 @@ describe("root namespace", () => {
 		expect(String(records[0]?.message)).toMatch(owner);
 	});
 
-	it("reserves every root name the core dispatch branches on", () => {
-		// The reservation list is hand-kept; this ties it to the dispatch code so
+	it("reserves every root name from core dispatch branches and native groups", () => {
+		// Tie reservations to both legacy dispatch branches and native operation groups so
 		// a new core command cannot silently lose its name to a plugin group.
 		const source = readFileSync(new URL("../cli.ts", import.meta.url), "utf8");
 		const start = source.indexOf("async function runCliDispatch(");
@@ -135,7 +135,7 @@ describe("root namespace", () => {
 		);
 		expect(dispatched.length).toBeGreaterThan(0);
 		// File-command aliases remain reserved by the file metadata table.
-		const core = dispatched.filter(name => !FILE_COMMAND_NAMES.includes(name!));
+		const core = [...dispatched.filter(name => !FILE_COMMAND_NAMES.includes(name!)), ...CORE_OPERATION_GROUPS.map(group => group.name)];
 		expect([...new Set(core)].sort()).toEqual([...CORE_COMMANDS].sort());
 	});
 

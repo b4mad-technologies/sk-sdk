@@ -1,3 +1,4 @@
+import { seatCommand, type OpenSeat } from "./seat-command.ts";
 import { WORLD_HELP, runWorldCommand } from "./world-command.ts";
 import type { WorldManagementServices } from "@spellkave/host/node";
 import { LOGIN_HELP, runLoginCommand } from "./login-command.ts";
@@ -1456,6 +1457,8 @@ function renderBuiltinHelp(
 	subcommand?: string,
 	registry: PluginConfigRegistry = NO_PLUGIN_CONFIG,
 ): boolean {
+	const coreGroup = CORE_OPERATION_GROUPS.find(group => group.name === toolName);
+	if (coreGroup) { io.err(coreGroup.help); return true; }
 	if (toolName === "world") { io.err(WORLD_HELP); return true; }
 	if (toolName === "login" || toolName === "logout") { io.err(LOGIN_HELP); return true; }
 	if (toolName === "version") {
@@ -1707,12 +1710,16 @@ function renderFlags(
 
 // --- Plugins (ADR-0144 D-3): one root namespace, groups mounted from `sk.plugins`. ---
 
+/** Native built-in command trees use the same operation dispatcher as plugins. */
+export const CORE_OPERATION_GROUPS = [seatCommand] as const;
+
 /**
  * Commands the core itself owns at the root. `runCliDispatch` may only branch
  * on names listed here; a test holds the two in step, so a new core command
  * cannot be shadowed by a plugin group without a load error.
  */
 export const CORE_COMMANDS: readonly string[] = [
+	...CORE_OPERATION_GROUPS.map(group => group.name),
 	"agent",
 	"world",
 	"version",
@@ -3001,6 +3008,7 @@ Usage:
   sk config set --project <key> <value>
   sk config get-contexts        profiles to author against; use-context <name> selects one
   sk config view                the world --live / apply would use, and why
+  sk seat list|claim|held        discover and claim your own playable seat
   sk world add|list|reset        connect profiles, inspect authority, reset a world
   sk version                    CLI and loaded plugin versions (also --version)
   sk list                       tool registry
@@ -3199,6 +3207,8 @@ export interface CliExtras {
 	/** Profile/file services use the resolved config snapshot; no second configuration load. */
 	configManagement?: (config: ResolvedSkConfig) => ConfigManagementServices;
 	worldManagement?: WorldManagementServices;
+	/** Caller-scoped pre-actor seat connection; offline tests supply a fixture. */
+	openSeat?: OpenSeat;
 	/** Read-only inventory and explicit status/shutdown request ports. */
 	sessionManagement?: SessionManagementServices;
 	/** Acquire a local events attachment; closing it must leave the daemon alive. */
@@ -3485,6 +3495,11 @@ async function runCliDispatch(
 		const pluginEntry = (name: string | undefined): PluginEntry | undefined =>
 			plugins.entries.find((entry) => entry.group === name);
 		const command = rest[0];
+		const nativeGroup = CORE_OPERATION_GROUPS.find(group => group.name === command);
+		if (nativeGroup) {
+			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create(extras.openSeat) }, rest,
+				extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
+		}
 		if (command === "world") {
 			return await runWorldCommand(rest.slice(1), { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) }, options.profileName, extras.worldManagement);
 		}
