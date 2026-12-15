@@ -13,6 +13,30 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## 0.7.3 — 2026-12-16
+
+- Fix: preserve entity quantities across package, daemon, CLI, MCP and Pi
+  instance reads. Binding bigint values become exact decimal strings; existing
+  number and string inputs keep their representation. Direct package callers
+  now receive strings for bigint quantities instead of raw bigint values; use
+  `BigInt(quantity)` when integer arithmetic is needed, avoiding `Number` for
+  values beyond the safe integer range.
+- Docs: ship account and profile configuration guidance in the searchable corpus
+  for players and authors. Explain browser account reuse, separate login and
+  world profiles, deliberate identity replacement, and access-token renewal
+  versus a revoked refresh grant. Offline simulated checks cover these steps;
+  hosted account walkthroughs remain unverified.
+- Docs: diagnose a missing character with the owner's authored-actor query when
+  instance reads are unavailable. Distinguish an empty inventory from incomplete
+  coverage, and explain that this fallback cannot establish tags or placement.
+- Tests: isolate docs host parity cases and resolve Vue explicitly in the docs
+  chrome fixture. Extend packed consumer and adapter checks for lossless entity
+  quantities without changing tool parameters or role boundaries.
+
+SDK 0.7.3 retains the 0.7 plugin contract and server/bindings 4.3.0 requirement.
+Existing compatible plugin peer ranges remain valid; no plugin upgrade is
+required solely for this patch.
+
 ## 0.7.2 — 2026-12-15
 
 - Fix: installed CLI commands select the emitted OIDC refresh worker even when
