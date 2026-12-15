@@ -9,21 +9,37 @@ const lists = new Set(["allOf", "anyOf", "oneOf", "prefixItems"]);
 const pointer = (part: string) => part.replaceAll("~", "~0").replaceAll("/", "~1");
 const modern = (dialect: unknown) => dialect === undefined || (typeof dialect === "string" && /^https?:\/\/json-schema.org\/draft\/2020-12\/schema#?$/.test(dialect));
 
-type Scope = { moves: Map<string, string>; path: string };
+function hasLegacyTuple(value: unknown): boolean {
+	if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+	const node = value as Record<string, unknown>;
+	if (!modern(node.$schema)) return false;
+	if (Array.isArray(node.items)) return true;
+	return Object.entries(node).some(([key, child]) => {
+		if (maps.has(key) && child && typeof child === "object" && !Array.isArray(child)) return Object.values(child).some(hasLegacyTuple);
+		if (lists.has(key) && Array.isArray(child)) return child.some(hasLegacyTuple);
+		return singles.has(key) && hasLegacyTuple(child);
+	});
+}
+
+type Scope = { moves: Map<string, string>; path: string; base: string };
+// A stable anonymous base is used only to resolve relative resource identities
+// inside this validation copy. It is never added to or emitted in a schema.
+const anonymousBase = "https://mcp-schema.invalid/";
+const resolve = (uri: string, base: string) => new URL(uri, base).href;
 function validationSchema(schema: JsonSchemaType): JsonSchemaType {
 	// Let the SDK select the declared dialect. Draft-07/2019-09 already
 	// understand array-valued items; never switch the entire schema to draft-07.
-	if (!modern(schema.$schema)) return schema;
-	const root: Scope = { moves: new Map(), path: "#" };
+	if (!hasLegacyTuple(schema)) return schema;
+	const root: Scope = { moves: new Map(), path: "#", base: anonymousBase };
 	const references: { node: Record<string, unknown>; scope: Scope }[] = [];
-	const resources = new Map<string, Scope>();
+	const resources = new Map<string, Scope>([[anonymousBase, root]]);
 	function visit(value: unknown, scopes: Scope[]): unknown {
 		if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
 		const node = value as Record<string, unknown>;
 		if (!modern(node.$schema)) return value;
 		if (typeof node.$id === "string") {
-			const resource: Scope = { moves: new Map(), path: "#" };
-			resources.set(node.$id, resource);
+			const resource: Scope = { moves: new Map(), path: "#", base: resolve(node.$id, scopes.at(-1)!.base) };
+			resources.set(resource.base, resource);
 			scopes = [...scopes, resource];
 		}
 		const scope = scopes.at(-1)!;
@@ -69,15 +85,19 @@ function validationSchema(schema: JsonSchemaType): JsonSchemaType {
 			const hash = ref.indexOf("#");
 			if (hash < 0) continue;
 			const resource = ref.slice(0, hash);
-			const target = resource === "" ? scope : resources.get(resource);
+			const target = resource === "" ? scope : resources.get(resolve(resource, scope.base));
 			if (!target) continue;
-			const fragment = ref.slice(hash);
+			const fragment = decodeURIComponent(ref.slice(hash));
 			const parts = fragment.split("/");
+			let changed = false;
 			// Match against original paths so nested tuple moves compose.
 			for (const [path, replacement] of target.moves) {
-				if (fragment === path || fragment.startsWith(`${path}/`)) parts[path.split("/").length - 1] = replacement;
+				if (fragment === path || fragment.startsWith(`${path}/`)) {
+					parts[path.split("/").length - 1] = replacement;
+					changed = true;
+				}
 			}
-			node[key] = resource + parts.join("/");
+			if (changed) node[key] = resource + "#/" + parts.slice(1).map(encodeURIComponent).join("/");
 		}
 	}
 	return normalized;

@@ -52,7 +52,7 @@ to accommodate new handwritten dispatch: move it to the shared registry path.
 The inventory is a regression guard, not a proof against arbitrary computed or
 renamed dispatch. Runtime callback and metadata checks complement it.
 
-MCP tuple validation translates array-valued `items` to `prefixItems` only in
+MCP tuple validation translates array-valued `items` to prefixItems only in
 an internal validation copy. Advertised schemas retain their original shape,
 and the validator keeps the default JSON Schema 2020-12 dialect and keywords.
 Nested tuples and mixed schemas are exercised through real in-memory calls.
