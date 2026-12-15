@@ -406,7 +406,9 @@ function projectKind(
 						name: raw.name,
 						kind: raw.kind,
 						entity_def_id: raw.entityDefId ?? raw.entity_def_id,
-						quantity: raw.quantity ?? 1,
+						// Bindings expose u64 as bigint. Normalize before returning details,
+						// so package, daemon and MCP share the lossless display value.
+						quantity: typeof raw.quantity === "bigint" ? jsonInt(raw.quantity) : raw.quantity ?? 1,
 						description: descriptionFor(snap, id),
 						owned_by_entity_key: byId.get(ownerId)?.entityKey ?? "",
 						place_node_id: ownPlace(snap, id) ?? "",

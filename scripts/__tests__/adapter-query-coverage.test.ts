@@ -9,3 +9,7 @@ it.each(["availability", "owner", "publisher", "player", "tags"] as const)(
 		checkQueryCoverage(fileURLToPath(new URL("../..", import.meta.url)), { workspace: true, scenario });
 	},
 );
+
+it("delivers exact u64 entity quantities through package, CLI, daemon codec and MCP wire", () => {
+	checkQueryCoverage(fileURLToPath(new URL("../..", import.meta.url)), { workspace: true, scenario: "quantities" });
+});
