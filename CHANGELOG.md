@@ -13,7 +13,7 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.7.1 — 2026-12-15
 
 - Feature (owner-tier): `sk world add --url` adds a hosted-identity
   world reachable at another HTTPS or loopback URL.
