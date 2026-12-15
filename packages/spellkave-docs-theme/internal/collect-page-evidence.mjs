@@ -69,7 +69,7 @@ export function collectPageEvidence({ root, source, publicSources, versions: tes
   const versionKey = value => JSON.stringify(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
   const safeVersions = new Set([currentVersions, ...publicVersions.map(versions)].map(versionKey));
   requireValid(revision === undefined || sha(revision));
-  const unavailable = { status: "unverified", streak: 0, history: [], attribution: [], rejected: 0, git: { availability: "unavailable", scope: "path" } };
+  const unavailable = { status: "unverified", streak: 0, history: [], attribution: [], rejected: 0, page: "unbound", git: { availability: "unavailable", scope: "path" } };
   let bytes;
   try {
     // Reject every symlink component, including links that stay inside the tree.
@@ -102,13 +102,17 @@ export function collectPageEvidence({ root, source, publicSources, versions: tes
   if (!ownRepository || !sha(head) || !sha(selected) || !ancestor(selected)) {
     return { ...unavailable, target, rejected: records.length };
   }
-  target.revision = selected;
+  const blob = (ref) => read(["cat-file", "blob", `${ref}:${source}`]);
+  const selectedContent = blob(selected);
+  const page = selectedContent?.equals(bytes) ? "revision-bound" : "unbound";
+  // Working bytes, including new/dirty pages, must not acquire a commit binding
+  // from HEAD alone. Historical imports remain visible but cannot be current.
+  if (page === "revision-bound") target.revision = selected;
   const shallow = text(["rev-parse", "--is-shallow-repository"]);
   const commits = text(["log", "--reverse", "--topo-order", "--format=%H", selected, "--", source]);
   const historyAvailable = ["true", "false"].includes(shallow) && commits !== undefined;
   const edits = [];
   const attribution = [];
-  const blob = (ref) => read(["cat-file", "blob", `${ref}:${source}`]);
   for (const commit of historyAvailable ? commits.split("\n").filter(sha) : []) {
     const parents = text(["show", "-s", "--format=%P", commit]);
     if (parents === undefined || (shallow === "true" && parents === "")) continue;
@@ -171,6 +175,6 @@ export function collectPageEvidence({ root, source, publicSources, versions: tes
   for (const item of evaluation.history) {
     if (item.versions && !safeVersions.has(versionKey(item.versions))) delete item.versions;
   }
-  return { target, ...evaluation, attribution, rejected,
+  return { target, ...evaluation, attribution, rejected, page,
     git: { availability: historyAvailable ? "available" : "unavailable", scope: "path", ...(historyAvailable ? { depth: shallow === "true" ? "shallow" : "full" } : {}) } };
 }

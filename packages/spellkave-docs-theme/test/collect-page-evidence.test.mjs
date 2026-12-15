@@ -49,6 +49,7 @@ test("real Git edits expose exact blobs and safe assistance, never inferred revi
   const second = f.commit("# Changed\r\n", "Edit page\n\nDiscussion of Assisted-by: claude in prose.\n\nOrdinary final paragraph.");
   const result = f.collect();
   assert.equal(result.target.revision, second);
+  assert.equal(result.page, "revision-bound");
   assert.equal(result.target.sha256, digest("# Changed\r\n"));
   assert.deepEqual(result.git, { availability: "available", depth: "full", scope: "path" });
   assert.deepEqual(result.history.map(item => [item.method, item.revision, item.current]), [["edit", f.revision, false], ["edit", second, true]]);
@@ -123,6 +124,17 @@ test("dirty bytes, including newline-only changes, cannot borrow committed attri
   assert.equal(result.status, "unverified");
   assert.ok(result.history.every(item => !item.current));
   assert.notEqual(result.target.sha256, result.history[0].sha256);
+  assert.equal(result.page, "unbound");
+  assert.equal(result.target.revision, undefined);
+});
+
+test("an explicitly selected older revision cannot bind different current working bytes", () => {
+  const f = fixture();
+  f.commit("# Later committed page\n");
+  const result = f.collect({ revision: f.revision, records: [f.record(0)] });
+  assert.equal(result.page, "unbound");
+  assert.equal(result.target.revision, undefined);
+  assert.equal(result.history.at(-1).current, false);
 });
 
 test("a claimed digest must match the exact blob at its revision", () => {
@@ -260,9 +272,12 @@ test("untracked, missing and newly committed pages have honest attribution", () 
   const untracked = f.collect(options);
   assert.equal(untracked.history.length, 0);
   assert.equal(untracked.status, "unverified");
+  assert.equal(untracked.target.revision, undefined);
+  assert.equal(untracked.page, "unbound");
   git(f.root, "add", "--", "docs/new.md");
   git(f.root, "commit", "-m", "Add another page");
   assert.equal(f.collect(options).history.length, 1);
+  assert.equal(f.collect(options).page, "revision-bound");
   rmSync(join(f.root, source));
   const missing = f.collect();
   assert.equal(missing.page, "unavailable");
