@@ -45,7 +45,7 @@ describe("spellkave_explain table, view and reducer", () => {
 		if (kind === "view") {
 			expect(answer.columns.length).toBeGreaterThan(0);
 			expect(answer.visibility).toMatch(/operator/i);
-			expect(answer.visibility).toMatch(/(other callers receive none|No other caller)/i);
+			expect(answer.visibility).toMatch(/(other callers(?:, including\s+the assigned world owner,)? receive none|No other caller)/i);
 		} else if (kind === "reducer") {
 			expect(answer.authority).toMatch(/Only the operator/);
 			expect(answer.errors).toContain("IDENTITY-ERROR-001");
