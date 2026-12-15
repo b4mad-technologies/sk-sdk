@@ -139,6 +139,7 @@ Result:
     "topics/",
     "weighted-int-roll-table",
     "behavior-composition",
+    "cli/",
     "client/",
     "damage-type-routing",
     "dm-oversight",

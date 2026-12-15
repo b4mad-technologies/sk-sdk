@@ -3,7 +3,6 @@ title: "Configure the CLI and select a world"
 summary: "Configure multiple accounts, switch profiles and recover an expired login; select authenticated worlds and verify permissions."
 kind: guide
 audience: [author, player]
-quality: unverified
 tags: [cli, accounts, profiles, login, expired, renewal]
 ---
 
@@ -14,6 +13,11 @@ For multiple accounts, switch profiles explicitly with the
 login expired message, check [expiry and renewal](#login-expiry-and-renewal).
 From installed help, use `sk help login`, `sk help world` and `sk help config`;
 open this guide with `sk docs cli/configure` (add `--full` for the whole page).
+
+Selected commands below have an offline regression using simulated provider and
+world responses. It does not verify real browser account selection, provider
+login lifetimes or released availability; check those in your own authorized
+session before relying on them.
 
 ## Two accounts and explicit profile selection
 

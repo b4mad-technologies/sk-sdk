@@ -10,15 +10,10 @@ const playerDocs = () =>
 	listAuthoringDocs().filter((doc) => isAuthoringDocForAudience(doc, "player"));
 
 describe("corpus audience", () => {
-	it("tags exactly the pinned player pages, with explicit verification status", () => {
+	it("tags exactly the pinned player pages, each a supported page", () => {
 		const docs = playerDocs();
 		expect(docs.map((doc) => doc.id).sort()).toEqual(PLAYER_DOC_IDS);
-		for (const doc of docs) {
-			if (doc.id === "cli/configure") {
-				expect(doc.quality).toBe("unverified");
-				expect(isSupportedAuthoringDoc(doc)).toBe(false);
-			} else expect(isSupportedAuthoringDoc(doc), doc.id).toBe(true);
-		}
+		for (const doc of docs) expect(isSupportedAuthoringDoc(doc), doc.id).toBe(true);
 	});
 
 	it("uses only known audience values and never an empty list", () => {

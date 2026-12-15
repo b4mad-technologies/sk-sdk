@@ -57,7 +57,7 @@ describe("docs audience", () => {
 		const forged = { audience: "author" } as Record<string, unknown>;
 		const index = resolveDocsResult(forged as never, undefined, "player");
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(index.ids).toEqual(["player/workflows"]);
+		expect(index.ids).toEqual(PLAYER_DOC_IDS);
 		const hidden = resolveDocsResult({ doc: "tool-reference", ...forged } as never, undefined, "player");
 		expect(hidden).toMatchObject({ ok: false, error: "unknown_doc" });
 	});
@@ -66,7 +66,7 @@ describe("docs audience", () => {
 		const result = resolveDocsResult({}, undefined, "player");
 		expect(result.shape).toBe("index");
 		if (result.shape !== "index") return;
-		expect(result.ids.sort()).toEqual(["player/workflows"]);
+		expect(result.ids.sort()).toEqual(PLAYER_DOC_IDS);
 		expect(discoverDocs(undefined, "player")).toEqual(PLAYER_DOC_IDS);
 	});
 

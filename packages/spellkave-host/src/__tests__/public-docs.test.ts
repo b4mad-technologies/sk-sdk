@@ -32,8 +32,7 @@ describe("readPublicDocs", () => {
 		expect(readPublicDocs({}, undefined, "author")).toEqual(answer);
 
 		const player = details(readPublicDocs({}, undefined, "player"));
-		expect(player.ids).toEqual(["player/workflows"]);
-		// Unverified configuration guidance is searchable and fetchable, outside the verified overview.
+		expect(player.ids).toEqual(["cli/configure", "player/workflows"]);
 		expect(readPublicDocs({ doc: "cli/configure" }, undefined, "player").isError).toBe(false);
 	});
 
