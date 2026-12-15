@@ -41,6 +41,8 @@
 // A tool that declares contract `examples` runs every example's `args` here, in
 // order; `exampleParams` remains only for tools without contract examples.
 import { readFile, writeFile } from "node:fs/promises";
+import { writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import {
 	AUTHOR_FINDINGS_STATE_WHERE,
 	AUTHOR_PLACE_TOOL,
@@ -353,6 +355,12 @@ async function main(): Promise<void> {
 	if (check) {
 		const ok = await checkFile(OUTPUT_PATH, doc);
 		process.exitCode = ok ? 0 : 1;
+		// Internal receipt: only after execution assertions AND exact output comparison.
+		// The parent binds this scope to its checkout revision and check date.
+		if (ok && process.argv.includes("--evidence-fd=3")) {
+			const calls = [...examples.values()].flat().filter(example => example.kind === "executed").length;
+			writeFileSync(3, JSON.stringify({ source: OUTPUT_PATH, sha256: createHash("sha256").update(doc).digest("hex"), scope: "offline-author-calls", calls }));
+		}
 		return;
 	}
 

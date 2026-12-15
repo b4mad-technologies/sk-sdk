@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMarkdownRenderer } from "vitepress";
 import { beginDocsCheck } from "./lib/docs-check-evidence.mjs";
-import { readGit } from "@spellkave/docs-theme/build";
+import { referenceComparisons, revisionSnapshot } from "./lib/docs-generated-evidence.mjs";
 import { documentationSidebars, kindListedPages } from "./lib/docs-sidebar.mjs";
 import { checkLinks, githubSlug, markdownPages } from "./lib/docs-links.mjs";
 import { contractReferencePages } from "./lib/docs-contract-reference.mjs";
@@ -24,6 +24,7 @@ import { DOCS_PAGES } from "../packages/spellkave-author-tools/src/docs-pages.ge
 const root = fileURLToPath(new URL("../", import.meta.url));
 // Invalidate evidence before any check can fail, including generator failures.
 beginDocsCheck(root);
+const snapshot = revisionSnapshot(root);
 const args = process.argv.slice(2);
 const update = args.length === 1 && args[0] === "--update";
 if (!update && args.length) throw new Error("Usage: node scripts/docs-check.mjs [--update]");
@@ -32,10 +33,12 @@ if (!update && args.length) throw new Error("Usage: node scripts/docs-check.mjs 
 // This also makes the existing CI docs:check step gate authoring reference drift.
 const authoringReference = spawnSync(process.execPath, [
   "--import", "tsx", "scripts/generate-authoring-tool-reference.ts",
-  ...(update ? [] : ["--check"]),
-], { cwd: root, stdio: "inherit" });
+  ...(update ? [] : ["--check", "--evidence-fd=3"]),
+], { cwd: root, stdio: ["inherit", "inherit", "inherit", "pipe"] });
 if (authoringReference.error) throw authoringReference.error;
 if (authoringReference.status !== 0) process.exit(authoringReference.status ?? 1);
+const authorExample = !update && authoringReference.output[3]?.length
+  ? JSON.parse(authoringReference.output[3].toString("utf8")) : undefined;
 if (update) {
   // tool-reference.md is a corpus input. Refresh its digest before rendering
   // API pages that expose authoringCorpusRevision, so one generation is enough.
@@ -112,7 +115,10 @@ if (problems.length) {
     mkdirSync(directory, { recursive: true });
     writeFileSync(join(directory, "docs-check.json"), JSON.stringify({
       "Last recorded command": "node --import tsx scripts/docs-check.mjs",
-      Result: "passed", Revision: readGit(root, ["rev-parse", "HEAD"]),
+      Result: "passed", Revision: snapshot === revisionSnapshot(root) ? snapshot : undefined,
+      "Generated references": referenceComparisons(root, new Map([...expected,
+        ["packages/spellkave-world-manifest/docs/tool-reference.md", readFileSync(join(root, "packages/spellkave-world-manifest/docs/tool-reference.md"), "utf8")],
+      ]), authorExample),
       "Checked (UTC)": new Date().toISOString(),
       Checks: "generated reference, export coverage, links, sidebar, private repository links, tutorials, vocabulary, hand-written examples",
     }, null, 2) + "\n");
