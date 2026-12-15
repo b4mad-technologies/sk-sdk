@@ -1,5 +1,5 @@
 import { Type } from "typebox";
-import { defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
+import { defineOperation, isOperationError, OperationError, type OperationOutcome } from "@spellkave/tool-contracts/operation";
 import { validateProfileName, type PersonaProfile } from "@spellkave/world-client/profiles";
 
 /** Authority reported by the authenticated world, independent of profile role labels. */
@@ -38,7 +38,9 @@ export function createWorldOperations(services: WorldManagementServices) {
 	return {
 		add: defineOperation({ name: "world-add", description: "Add a hosted world using the current login", world: "none",
 			parameters: Type.Object({ database: Type.String({ minLength: 1 }), profile: Type.Optional(Type.String({ minLength: 1 })) }, { additionalProperties: false }),
-			async run({ database, profile }, { signal }) {
+			async run({ database, profile }, { signal }): Promise<OperationOutcome<WorldAddress & { profile: string } & (
+				{ reachable: true; role: WorldRole; world_admin: boolean } | { reachable: false; message: string }
+			)>> {
 				const name = profile ?? database;
 				validName(name);
 				const login = services.login();
@@ -47,8 +49,15 @@ export function createWorldOperations(services: WorldManagementServices) {
 				const current = services.read(name);
 				assertWorldDestination(name, current, connection);
 				services.write(name, { connection, identity: { ...current?.identity, credential: login.identity.credential }, defaults: current?.defaults ?? {}, login: login.login });
-				const role = await services.inspect(name, signal);
-				return { kind: "ok", value: { profile: name, ...connection, reachable: true, role, world_admin: role !== "neither" } };
+				try {
+					const role = await services.inspect(name, signal);
+					return { kind: "ok", value: { profile: name, ...connection, reachable: true, role, world_admin: role !== "neither" } };
+				} catch (error) {
+					if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
+					if (!isOperationError(error) || error.reason !== "connection") throw error;
+					return { kind: "ok", value: { profile: name, ...connection, reachable: false,
+						message: "profile saved; world unreachable: check the database name with the operator" } };
+				}
 			},
 		}),
 		list: defineOperation({ name: "world-list", description: "List world profiles and caller authority", world: "none", parameters: Type.Object({}, { additionalProperties: false }),

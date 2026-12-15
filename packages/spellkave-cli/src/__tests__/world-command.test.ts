@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { OperationError } from "@spellkave/tool-contracts/operation";
 import { WorldResetRefused } from "@spellkave/host/node";
 import type { WorldManagementServices } from "@spellkave/host/node";
 import { runCli } from "../cli.ts";
@@ -56,4 +57,21 @@ it("allows world-node >= 4.3.0 under node alongside the core noun", async () => 
 		worldManagement: services(), plugins: { entries: [{ package: plugin.package, group: "node" }], load: async () => ({ default: plugin }), packageVersion: name => ({ name, version: "4.3.0", source: null }) },
 	})).toBe(0);
 	expect(JSON.parse(io.out[0]!)).toMatchObject({ kind: "world_list" });
+});
+
+it("reports a saved profile as unreachable with exit 0 while preserving cancellation errors", async () => {
+	const source = services();
+	const saved = new Map<string, unknown>();
+	source.write = vi.fn((name, profile) => { saved.set(name, profile); });
+	source.inspect = vi.fn(async name => {
+		expect(saved.has(name)).toBe(true);
+		throw new OperationError("connection", "private transport diagnostic");
+	});
+	const result = await sk(["add", "garden", "--profile", "home"], source);
+	expect(result.code).toBe(0);
+	expect(saved.has("home")).toBe(true);
+	expect(result.records).toEqual([{ kind: "world_add", profile: "home", url: "https://world.example", db: "garden", reachable: false,
+		message: "profile saved; world unreachable: check the database name with the operator" }]);
+	source.inspect = vi.fn(async () => { throw new OperationError("aborted", "Operation cancelled."); });
+	expect(await sk(["add", "garden"], source)).toMatchObject({ code: 1, records: [{ kind: "error", reason: "aborted" }] });
 });

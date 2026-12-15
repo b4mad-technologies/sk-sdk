@@ -18,6 +18,8 @@ are recorded by `check-compat` (see
 - Feature (owner-tier): core `sk world add <database> [--profile <name>]`
   creates a hosted profile using the current login audience and credential,
   refuses conflicting destinations, and reports owner / publisher / neither.
+  A saved profile with an unreachable world succeeds with `reachable: false`
+  and a plain next step; cancellation remains an error.
   `sk world list` reports each profile independently, including unreachable worlds.
 - Feature (owner-tier): `sk world reset <profile> --confirm <database>` resets
   local or hosted content with world admin authority and exact confirmation.

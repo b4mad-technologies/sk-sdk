@@ -9,13 +9,14 @@ export const WORLD_HELP = [
 	"sk world list",
 	"sk world reset <profile> --confirm <database>",
 	"Add uses the current sk login audience and credential; sign in first with sk login.",
+	"After saving, an unreachable world is reported with reachable: false and exit 0; cancellation remains an error.",
 	"The profile name defaults to the database name. Another URL or database is never overwritten.",
 	"--profile before world selects the login profile (default: default); after add it names the destination.",
 	"List reports owner / publisher / neither for reachable profiles and marks unreachable worlds.",
 	"Reset requires world admin authority and the profile's exact database name; local and hosted worlds are supported.",
 	"Reset clears content and seats; existing connections stay open and clients must re-seat after content is loaded.",
 	"The operator creates and deletes hosted worlds. Local lifecycle: sk node (world-node >= 4.3.0).",
-	"Exits: add/list status 0 (including neither and unreachable list entries); reset success 0, world refusal 2; usage/local/connection errors and create/delete 1.",
+	"Exits: add/list status 0 (including neither and unreachable worlds after saving); reset success 0, world refusal 2; usage/local/connection errors and create/delete 1.",
 	"--format json emits world_add / world_list / world_reset records; reset counters are decimal strings, timestamps are ISO dates or null.",
 ].join("\n");
 

@@ -2119,14 +2119,16 @@ function createWorldOperations(services: WorldManagementServices): {
     add: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
         database: Type.TString;
         profile: Type.TOptional<Type.TString>;
-    }>, {
-        reachable: boolean;
+    }>, WorldAddress & ({
+        profile: string;
+    } & ({
+        reachable: true;
         role: WorldRole;
         world_admin: boolean;
-        url: string;
-        db: string;
-        profile: string;
-    }, "none", unknown, never>;
+    } | {
+        reachable: false;
+        message: string;
+    })), "none", unknown, never>;
     list: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{}>, {
         worlds: {
             profile: string;
