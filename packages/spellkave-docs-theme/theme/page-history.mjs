@@ -21,15 +21,18 @@ export function renderPageHistory({ evidence, tutorial = false, generated = fals
   const failure = current.find(item => item.outcome === 'fail' || (item.method === 'walkthrough'
     && [item.walkthrough?.text, item.walkthrough?.endState].includes('fail')));
   let verdict = tutorial ? 'Walkthrough unverified' : 'Checks unverified';
-  if (evidence?.status === 'failed') verdict = `${methods[failure?.method] ?? 'Check'} failed`;
+  if (evidence?.status === 'failed') verdict = tutorial && failure?.method !== 'walkthrough'
+    ? `Walkthrough unverified · ${annotations[failure?.id]?.label ?? methods[failure?.method] ?? 'check'} failed`
+    : `${methods[failure?.method] ?? 'Check'} failed`;
   else if (evidence?.status === 'verified') verdict = 'Verified · three independent walkthrough passes';
   else if (latest) {
     const check = `${annotations[latest.id]?.label ?? methods[latest.method] ?? 'Check'} ${outcomes[latest.outcome] ?? 'outcome unknown'}`;
-    verdict = tutorial ? `Walkthrough unverified · ${check.toLowerCase()}`
+    verdict = tutorial ? `Walkthrough unverified${evidence.streak ? ` · ${evidence.streak}/3 independent passes` : ''}`
       : generated ? `${check} · ${latest.method === 'example' ? 'selected steps' : 'execution unverified'}` : check;
   }
   if (evidence?.status === 'unverified' && history.some(item => !item.current && item.outcome === 'fail')) verdict += ' · historical failure recorded';
-  const verdictDate = evidence?.status === 'failed' ? failure?.date : latest?.date;
+  const verdictDate = evidence?.status === 'failed' ? failure?.date
+    : tutorial ? current.find(item => item.method === 'walkthrough')?.date : latest?.date;
   const events = history.map(item => {
     const label = annotations[item.id]?.label ?? methods[item.method] ?? 'Check';
     const detail = annotations[item.id]?.detail;
