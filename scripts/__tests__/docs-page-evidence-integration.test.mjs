@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -71,6 +72,12 @@ test('real fixture build preserves evidence under a symlinked temporary director
     assert.equal(f.root, realpathSync(f.root));
     assert.equal(dirname(f.root), realpathSync(physical));
     assert.match(f.root, /physical temp directory/);
+    // This build cannot inherit checkout-root Vue through node_modules. The
+    // site's public SSR import must resolve from VitePress's dependency context.
+    assert.equal(lstatSync(join(f.root, 'node_modules')).isSymbolicLink(), false);
+    const fromSite = createRequire(join(f.root, 'package.json'));
+    const fromVitepress = createRequire(fromSite.resolve('vitepress/package.json'));
+    assert.equal(fromSite.resolve('vue/server-renderer'), fromVitepress.resolve('vue/server-renderer'));
     assert.match(buildFixtureSite(f), /build complete/);
     for (const [name, expected] of [['current', '>Verified'], ['failed', 'Walkthrough failed'],
       ['stale', 'Walkthrough unverified'], ['empty', 'Walkthrough unverified']]) {

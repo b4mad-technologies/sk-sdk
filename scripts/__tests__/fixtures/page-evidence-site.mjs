@@ -2,12 +2,16 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createPageEvidenceBridge } from '../../lib/docs-page-evidence-inventory.mjs';
 import { revisionSnapshot } from '../../lib/docs-generated-evidence.mjs';
 
 export const checkout = fileURLToPath(new URL('../../../', import.meta.url));
+const require = createRequire(import.meta.url);
+const vitepressPackage = require.resolve('vitepress/package.json');
+const vitepressRequire = createRequire(vitepressPackage);
 export const hash = value => createHash('sha256').update(value).digest('hex');
 export function fixtureSite(temporaryRoot = tmpdir()) {
   // Vite resolves config files physically. Use the same root for Git, corpus
@@ -23,7 +27,14 @@ export function fixtureSite(temporaryRoot = tmpdir()) {
   mkdirSync(join(root, 'docs'));
   write('.gitignore', 'node_modules\n.vitepress/cache\n.vitepress/dist\n.vitepress/config.mjs.timestamp-*.mjs\n');
   write('package.json', JSON.stringify({ type: 'module', version: '0.7.1' }));
-  symlinkSync(join(checkout, 'node_modules'), join(root, 'node_modules'));
+  // Use VitePress's declared Vue dependency, including vue/server-renderer.
+  // A pnpm workspace need not expose transitive Vue at its root. Give this
+  // isolated site its own explicit package bindings instead of inheriting the
+  // checkout's hoisting layout via a whole-node_modules symlink.
+  mkdirSync(join(root, 'node_modules/@spellkave'), { recursive: true });
+  symlinkSync(dirname(vitepressPackage), join(root, 'node_modules/vitepress'), 'dir');
+  symlinkSync(dirname(vitepressRequire.resolve('vue/package.json')), join(root, 'node_modules/vue'), 'dir');
+  symlinkSync(join(checkout, 'packages/spellkave-docs-theme'), join(root, 'node_modules/@spellkave/docs-theme'), 'dir');
   const names = ['current', 'failed', 'stale', 'empty', 'scoped', 'unknown', 'version', 'review', 'conflict'];
   for (const name of names) write(`docs/${name}.md`, `# ${name}\n\nControlled fixture only.\n`);
   const pages = () => names.map(name => ({ source: `docs/${name}.md`, kind: 'tutorial', sha256: hash(readFileSync(join(root, `docs/${name}.md`))) }));
