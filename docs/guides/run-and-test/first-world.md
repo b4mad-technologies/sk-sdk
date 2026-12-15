@@ -11,6 +11,10 @@ tutorial_check: sk tutorial check first-world <author-profile>
 
 # From an empty world to DM and player agents
 
+If the world has content but the player sees nothing, use
+[the empty scene diagnosis](https://sdk.docs.spellkave.com/packages/spellkave-author-tools/docs/empty-player-scene)
+to distinguish missing seats, unreadable inventory and missing actor positions.
+
 Requires Node.js 24.22.1 or later in the Node 24 series.
 
 Use a local or hosted world; the same profiles and agent commands work with

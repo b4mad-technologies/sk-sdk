@@ -28,7 +28,8 @@ export async function renderAuthorResult(result: AuthorToolResult<unknown>, reje
 	};
 	// Keep real tool prose; JSON dumps of details use the existing readable projection.
 	if (io.format === "human" && !options.renderToolRecords && !dumpsDetails) {
-		io.rawHuman(text.trimEnd());
+		// Docs share their Markdown bytes with MCP and Pi, including trailing whitespace.
+		io.rawHuman(def.name === "spellkave_docs" ? text : text.trimEnd());
 		emitNext();
 		return;
 	}

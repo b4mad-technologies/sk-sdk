@@ -18,6 +18,19 @@ import {
 import { collect } from "./helpers.ts";
 
 describe("output selection", () => {
+	it.each(["Text with two spaces  ", "Text with two spaces  \n", "Text\r\n", "Text\n\n"])("preserves raw text without duplicating its terminal newline: %j", (text) => {
+		let stdout = "";
+		const output = createRecordIo({
+			out: line => { stdout += `${line}\n`; },
+			err: () => {},
+			writeBytes: data => { stdout += new TextDecoder().decode(data); },
+		}, "text");
+		output.rawHuman(text);
+		expect(stdout).toBe(text.endsWith("\n") ? text : `${text}\n`);
+		output.hint("Next: sk docs");
+		expect(stdout).toBe(`${text.endsWith("\n") ? text : `${text}\n`}\nNext: sk docs\n`);
+	});
+
 	it("uses text output on terminals and pipes", () => {
 		expect(resolveOutputFormat("auto", true)).toBe("human");
 		expect(resolveOutputFormat("auto", false)).toBe("human");

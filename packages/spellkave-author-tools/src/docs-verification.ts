@@ -1,6 +1,7 @@
 // Evidence for prose without a packaged TOML payload. Mere source parity,
 // link checks and search assertions do not execute a page's examples.
 export const TEST_BACKED_DOCS: Record<string, string> = {
+	"empty-player-scene": "spellkave-cli/src/__tests__/empty-player-scene.test.ts",
 	"first-place": "spellkave-author-tools/src/__tests__/first-place.test.ts",
 	"first-world": "spellkave-cli/src/__tests__/tutorial-check.test.ts",
 	"personas/access": "spellkave-author-tools/src/__tests__/portable-task-sources.test.ts",

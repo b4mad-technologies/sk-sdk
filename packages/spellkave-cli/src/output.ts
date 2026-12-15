@@ -728,7 +728,9 @@ export function createRecordIo(
 		rawHuman: (line) => {
 			if (format !== "human") return;
 			if (wroteHumanRecord) io.out("");
-			io.out(line);
+			// A complete text block already supplies its final line ending.
+			if (line.endsWith("\n") && io.writeBytes !== undefined) io.writeBytes(new TextEncoder().encode(line));
+			else io.out(line);
 			wroteHumanRecord = true;
 		},
 		rawBytes: (data) => {

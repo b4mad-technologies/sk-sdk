@@ -1,0 +1,169 @@
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
+schema_version = "1.0.0"
+applyset = "first_cell"
+
+[[bundles]]
+bundle_id = "first_cell"
+author = "Spellkave contributors"
+display_name = "First Cell"
+version = "1.0.0"
+description = "One cell gathers food from the water until its energy reserve is full."
+depends_on = []
+default_extent_shape_id = "first_cell/pool_extent"
+default_extent_params_json = '{"extent_m": 1.0}'
+
+# Declare only the runtime's seat marker, without importing the SRD bundle.
+[[bundles.tag_prefixes]]
+prefix = "srd.player_character"
+
+[[coordinate_kind_definitions]]
+bundle_id = "first_cell"
+coordinate_kind_id = "first_cell/local"
+encoding = "GraphLocal"
+
+[[substrate_definitions]]
+bundle_id = "first_cell"
+substrate_id = "first_cell/water"
+coordinate_kind_id = "first_cell/local"
+
+[[area_shape_definitions]]
+bundle_id = "first_cell"
+shape_id = "first_cell/pool_extent"
+geometry = "Cube"
+parameter_schema_json = '{"extent_m":"f32"}'
+
+[[place_graphs]]
+bundle_id = "first_cell"
+place_graph_id = "first_cell/pool_graph"
+display_name = "Still Water"
+substrate_id = "first_cell/water"
+anchor_node_id = "first_cell/pool_graph/pool"
+
+[[place_nodes]]
+bundle_id = "first_cell"
+node_id = "first_cell/pool_graph/pool"
+local_id = "pool"
+place_graph_id = "first_cell/pool_graph"
+display_name = "Pool"
+description = "A quiet pool holds a single cell. Food is always available in the water."
+substrate_id = "first_cell/water"
+pos_x = 0
+pos_y = 0
+
+[[entities]]
+bundle_id = "first_cell"
+entity_key = "first_cell/cell"
+kind = "player"
+name = "Cell"
+description = "A small cell with an empty energy reserve. Feed yourself from the surrounding water."
+place_node_id = "first_cell/pool_graph/pool"
+
+[[actors]]
+bundle_id = "first_cell"
+entity_key = "first_cell/cell"
+name = "Cell"
+
+# Entity placement alone does not establish an actor's scene position.
+[[actor_spatial_locations]]
+bundle_id = "first_cell"
+entity_key = "first_cell/cell"
+place_node_id = "first_cell/pool_graph/pool"
+selection_path = "manifest:first_cell/cell"
+
+# Runtime seat admission requires this exact tag; it does not load SRD rules.
+[[entity_tag]]
+bundle_id = "first_cell"
+entity_key = "first_cell/cell"
+tag = "srd.player_character"
+source = "manifest"
+
+[[resource_definitions]]
+bundle_id = "first_cell"
+resource_definition_id = "first_cell/energy"
+display_name = "Energy"
+description = "An integer reserve: empty at zero, full at one."
+value_kind = "int"
+min_value = 0
+max_value = 1
+initial_value = 0
+recovery_rule = "persistent"
+
+[[object_state_definitions]]
+bundle_id = "first_cell"
+state_id = "first_cell/energy"
+display_name = "Energy"
+target_kind = "player"
+default_visibility = "Public"
+
+[[object_state]]
+bundle_id = "first_cell"
+entity_key = "first_cell/cell"
+state_id = "first_cell/energy"
+source_template_id = ""
+value_int = 0
+
+[[capability_definitions]]
+bundle_id = "first_cell"
+capability_id = "first_cell/feed"
+actor_kind = "player"
+display_name = "Feed Self"
+description = "Gather ambient food for your own cell."
+default_visibility = "Public"
+
+[[actor_capabilities]]
+bundle_id = "first_cell"
+actor_entity_key = "first_cell/cell"
+capability_id = "first_cell/feed"
+source = "manifest"
+
+[[niche_definitions]]
+bundle_id = "first_cell"
+niche_id = "first_cell/self"
+display_name = "Self"
+description = "The acting cell supplies its own feeding target."
+provider = "actor"
+
+[[affordance_templates]]
+bundle_id = "first_cell"
+template_id = "first_cell/feed/affordance"
+display_name = "Feed Self"
+capability_id = "first_cell/feed"
+niche_id = "first_cell/self"
+outcome_template_id = "first_cell/feed/outcome"
+predicate_source = "actor.has_capability('first_cell/feed') && actor.stat('first_cell/energy') < 1"
+range_m = 0.0
+
+[[outcome_templates]]
+bundle_id = "first_cell"
+outcome_template_id = "first_cell/feed/outcome"
+display_name = "Feed Self"
+manipulation_action_id = "first_cell/feed"
+outcome_expression_source = "1 == 1"
+
+[[action_definitions]]
+bundle_id = "first_cell"
+action_id = "first_cell/feed"
+display_name = "Feed Self"
+description = "Draw food from the water into your own cell. A full cell cannot feed again."
+required_capability = "first_cell/feed"
+self_eligible = true
+self_only = true
+cost_time_ms = 0
+resolution_mode = "Deterministic"
+resolution_predicate_source = "actor.has_capability('first_cell/feed') && actor.stat('first_cell/energy') < 1"
+on_success = "first_cell/feed/success"
+
+[[consequence_templates]]
+bundle_id = "first_cell"
+template_id = "first_cell/feed/success"
+description = "The cell absorbs food and gains one energy."
+effect_refs_csv = ""
+traces_json = "[]"
+
+[[consequence_frame_writes]]
+template_id = "first_cell/feed/success"
+ordinal = 0
+[consequence_frame_writes.frame_write.ModifyResource]
+actor = "Actor"
+resource = "first_cell/energy"
+delta_source = "1"

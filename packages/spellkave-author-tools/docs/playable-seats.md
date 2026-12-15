@@ -8,6 +8,10 @@ audience: author
 
 # Discovering playable seats
 
+For a missing player seat or an empty scene, follow
+[When a player sees nothing](empty-player-scene.md) to check readable inventory,
+the authored marker, actor position and controlled body together.
+
 An Explorer inventory describes rows admitted by its chosen source. An authored
 body kind such as `player`, an actor row, or an arbitrary `playable` tag does
 not establish current seat availability or human control. The Explorer does
