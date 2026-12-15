@@ -59,6 +59,9 @@ export function createActorlessSeatPorts(registry: WorldBindingRegistry) {
 		const lease = await registry.acquire(target, credential, manifests);
 		try {
 			return lease.read((db) => {
+				for (const table of ["seat", "actor", "actor_identity"] as const) {
+					if (!db[table]) throw new Error(`reader_unavailable: ${table} reader missing`);
+				}
 				const principals = readActorPrincipals(db);
 				const bindings = readActorIdentityBindings(db);
 				const claims = bindings.flatMap((binding) => {
