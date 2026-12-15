@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,8 +9,10 @@ import { revisionSnapshot } from '../../lib/docs-generated-evidence.mjs';
 
 export const checkout = fileURLToPath(new URL('../../../', import.meta.url));
 export const hash = value => createHash('sha256').update(value).digest('hex');
-export function fixtureSite() {
-  const root = mkdtempSync(join(tmpdir(), 'sdk-evidence-site-'));
+export function fixtureSite(temporaryRoot = tmpdir()) {
+  // Vite resolves config files physically. Use the same root for Git, corpus
+  // sources and the CLI even when the OS temporary directory is a symlink.
+  const root = realpathSync(mkdtempSync(join(temporaryRoot, 'sdk-evidence-site-')));
   const git = (...args) => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args], {
     cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env,
       GIT_AUTHOR_NAME: 'Fixture', GIT_AUTHOR_EMAIL: 'fixture@example.invalid', GIT_COMMITTER_NAME: 'Fixture', GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
@@ -60,9 +62,10 @@ export function buildFixtureSite(f) {
   f.write('.vitepress/config.mjs', `import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { createPageEvidenceBridge } from ${JSON.stringify(bridge)};
 import { revisionSnapshot } from ${JSON.stringify(snapshot)};
-const root = new URL('../', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../', import.meta.url));
 const pages = ${JSON.stringify(f.names)}.map(name => ({ source: 'docs/'+name+'.md', kind: 'tutorial', sha256: createHash('sha256').update(readFileSync(root+'docs/'+name+'.md')).digest('hex') }));
 const build = { ...${JSON.stringify(f.build)}, revision: execFileSync('git', ['rev-parse','HEAD'], {cwd:root,encoding:'utf8'}).trim() };
 const evidence = createPageEvidenceBridge({root,pages,build,snapshot:revisionSnapshot(root),repository:'https://example.org/fixture'});

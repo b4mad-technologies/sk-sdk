@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, rmSync, symlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { collectSitePageEvidence } from '../lib/docs-page-evidence-inventory.mjs';
@@ -17,6 +18,7 @@ const absent = /Explicit review not recorded|Independent walkthrough proof unver
 test('real SDK startup bridge builds current, failed, stale, scoped, unknown and empty evidence from a separately committed source', () => {
   const f = fixtureSite();
   try {
+    assert.equal(f.root, realpathSync(f.root));
     const render = f.bridge();
     const current = render('docs/current.md', { tracked: true });
     assert.match(verdict(current), />Verified <time datetime="2026-01-04T00:00:00.000Z"/);
@@ -56,6 +58,37 @@ test('real SDK startup bridge builds current, failed, stale, scoped, unknown and
       else assert.match(verdict(row), /Walkthrough unverified/);
     }
   } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test('real fixture build preserves evidence under a symlinked temporary directory with physical spaces', () => {
+  const parent = mkdtempSync(join(tmpdir(), 'sdk-evidence-paths-'));
+  try {
+    const physical = join(parent, 'physical temp directory');
+    const alias = join(parent, 'linked temp directory');
+    mkdirSync(physical);
+    symlinkSync(physical, alias, 'dir');
+    const f = fixtureSite(alias);
+    assert.equal(f.root, realpathSync(f.root));
+    assert.equal(dirname(f.root), realpathSync(physical));
+    assert.match(f.root, /physical temp directory/);
+    assert.match(buildFixtureSite(f), /build complete/);
+    for (const [name, expected] of [['current', '>Verified'], ['failed', 'Walkthrough failed'],
+      ['stale', 'Walkthrough unverified'], ['empty', 'Walkthrough unverified']]) {
+      const html = readFileSync(join(f.root, `.vitepress/dist/docs/${name}.html`), 'utf8');
+      const row = html.match(/<div class="page-history"[\s\S]*?<\/div>/)?.[0];
+      assert.ok(row, name);
+      assert.equal((html.match(/class="page-history"/g) ?? []).length, 1);
+      assert.match(row, /<details class="page-history-details"><summary>/);
+      assert.ok(verdict(row).includes(expected), name);
+      assert.doesNotMatch(row, /<details[^>]*\bopen\b|FIXTURE-PRIVATE-IDENTITY|private\/fixture|private.fixture/);
+      if (name === 'current') {
+        assert.doesNotMatch(row, absent);
+        assert.match(row, /Review passed.*agent review/);
+        assert.match(row, /Edit assistance: codex/);
+      } else if (name === 'failed') assert.match(row, /end state failed/);
+      else if (name === 'stale') assert.match(row, /Walkthrough passed.*historical \/ not bound/);
+    }
+  } finally { rmSync(parent, { recursive: true, force: true }); }
 });
 
 test('batch collector performs seven Git calls independent of pages and matches the original path collector', () => {
