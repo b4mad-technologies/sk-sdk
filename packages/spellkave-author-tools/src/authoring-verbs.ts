@@ -1334,6 +1334,8 @@ export interface QueryReadCoverage {
 	scope: "caller";
 	readable_kinds: string[];
 	unavailable_kinds: string[];
+	/** Counts from the live reader before workspace merge or list filters; unavailable kinds have no count. */
+	row_counts: Record<string, number>;
 }
 
 interface QueryReadStatus {
@@ -1589,6 +1591,7 @@ function liveQuerySource(read: (kind: string) => Record<string, unknown>[]): Que
 		fullManifest: () => fullManifestFrom(rows),
 		readCoverage: () => ({
 			scope: "caller", readable_kinds: [...cache.keys()].sort(), unavailable_kinds: [...unavailable].sort(),
+			row_counts: Object.fromEntries([...cache].map(([kind, rows]) => [kind, rows.length])),
 		}),
 	};
 }
@@ -1837,7 +1840,7 @@ function resolveQuerySummary(
 export const QUERY_LIST_PREFERRED_FIELDS: Readonly<Record<string, readonly string[]>> =
 	Object.freeze({
 		entities: Object.freeze(["name", "place_node_id", "kind", "entity_def_id"]),
-		actors: Object.freeze(["name"]),
+		actors: Object.freeze(["name", "actor_id", "current_body"]),
 		place_nodes: Object.freeze([
 			"display_name",
 			"place_graph_id",

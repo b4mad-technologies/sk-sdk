@@ -22,6 +22,7 @@
 
 import type { AuthorSnapshotDb, AuthorTarget, ManifestRow } from "@spellkave/author-tools";
 import { AuthorTargetUnreadableError } from "@spellkave/author-tools";
+import { createInstanceProjector, type OwnerSnapshot } from "@spellkave/world-manifest";
 import {
 	type ScopedInstanceSnapshot,
 	type ScopedSnapshotPort,
@@ -813,6 +814,62 @@ function authoredEntityKey(manifestKey: unknown): string {
 	return colon >= 0 ? key.slice(colon + 1) : key;
 }
 
+/** Read-only actor inventory. Use admitted mapping for every caller, including publishers;
+ * raw/operator tables and scene positions are neither required nor fallback sources.
+ */
+function readLiveAuthoredActors(db: AuthorSnapshotDb, filter?: { bundle?: string }): ManifestRow[] {
+	const coverage = liveTableRows(db, "manifest_authored_entity_coverage", "actors");
+	if (coverage.length !== 1 || coverage[0]?.status !== "complete" ||
+		(coverage[0]?.projectionVersion ?? coverage[0]?.projection_version) !== 1)
+		throw new AuthorTargetUnreadableError("reader_unavailable: authored actor mapping is not complete");
+	const mapping = liveTableRows(db, "manifest_authored_entity", "actors");
+	const actors = liveTableRows(db, "actor", "actors");
+	const entities = liveTableRows(db, "entity", "actors");
+	const byEntityId = (rows: Record<string, unknown>[]) => {
+		const index = new Map<string, Record<string, unknown>[]>();
+		for (const row of rows) {
+			const id = String(row.entityId ?? row.entity_id ?? "");
+			const group = index.get(id) ?? [];
+			group.push(row);
+			index.set(id, group);
+		}
+		return index;
+	};
+	const mappingByBody = byEntityId(mapping);
+	const entityByBody = byEntityId(entities);
+	const bodies = new Set<string>();
+	const keys = new Set<string>();
+	const principals = new Set<string>();
+	for (const actor of actors) {
+		const body = String(actor.currentBody ?? actor.current_body ?? "");
+		const principal = String(actor.actorId ?? actor.actor_id ?? "");
+		const admitted = mappingByBody.get(body) ?? [];
+		const entity = entityByBody.get(body) ?? [];
+		const match = admitted[0];
+		const bundle = String(match?.bundleId ?? match?.bundle_id ?? "");
+		const key = String(match?.manifestKey ?? match?.manifest_key ?? "");
+		// A partial join cannot prove absence. Multiple principals per body also
+		// cannot be represented by the manifest's entity_key identity without loss.
+		if (!/^\d+$/.test(body) || !/^\d+$/.test(principal) || admitted.length !== 1 || entity.length !== 1 ||
+			bundle === "" || !key.startsWith(`${bundle}:`) || key.length === bundle.length + 1 ||
+			bodies.has(body) || keys.has(key.slice(bundle.length + 1)) || principals.has(principal))
+			throw new AuthorTargetUnreadableError("reader_unavailable: authored actor inventory join is incomplete or ambiguous");
+		bodies.add(body);
+		keys.add(key.slice(bundle.length + 1));
+		principals.add(principal);
+	}
+	const snapshot: OwnerSnapshot = {
+		manifest_authored_entity: { iter: () => mapping }, actor: { iter: () => actors },
+	};
+	// Reuse the existing neutral actor projection, never the publisher admission
+	// wrapper. Query emits rows only; the projector envelope's clock is unused.
+	const result = createInstanceProjector({ snapshot: () => snapshot, worldTick: () => 0n })
+		.get({ kind: "actors", bundle: filter?.bundle, limit: actors.length });
+	if (!result.ok || result.left_out !== 0 || !result.rows)
+		throw new AuthorTargetUnreadableError("reader_unavailable: authored actor projection is incomplete");
+	return result.rows;
+}
+
 /**
  * Live `actor_spatial_location` is id-keyed (`entity_id`) and the public view
  * is visibility-filtered — an operator snapshot often has no `entity_key` and
@@ -1013,9 +1070,10 @@ export function createLiveAuthorTarget(deps: LiveAuthorTargetDeps): AuthorTarget
 			const db = resolveDb(deps.db);
 			if (db === undefined ||
 				(rowKind === "containment_policy_definition" && deps.readsAsPublisher?.() === false) ||
-				(LIVE_TABLE_ACCESSORS[rowKind] === undefined && rowKind !== "actor_spatial_locations" && rowKind !== "metadata_attachments"))
+				(LIVE_TABLE_ACCESSORS[rowKind] === undefined && rowKind !== "actors" && rowKind !== "actor_spatial_locations" && rowKind !== "metadata_attachments"))
 				throw new AuthorTargetUnreadableError(message);
 			try {
+				if (rowKind === "actors") return readLiveAuthoredActors(db, filter);
 				// Every required component must exist, even if an older validation
 				// lookup treats an optional component as an empty set.
 				let required: string[];
