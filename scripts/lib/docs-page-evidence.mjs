@@ -1,58 +1,111 @@
-/** A recorded pass belongs to the exact tutorial bytes the tester read. */
-export function tutorialPasses(records, pages) {
-  if (!Array.isArray(records)) throw Error("Expected an array of tutorial runs");
-  const tutorials = new Map(pages.filter(p => p.kind === "tutorial").map(p => [p.source, p.sha256]));
-  const passes = new Map();
+import { evaluatePageEvidence } from '../../packages/spellkave-docs-theme/internal/page-evidence.mjs';
+import { renderPageHistory } from '../../packages/spellkave-docs-theme/theme/page-history.mjs';
+
+const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const revision = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
+const version = value => typeof value === 'string' && /^\d+\.\d+\.\d+$/.test(value);
+const day = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+  && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+const instant = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+
+/** Retain every legacy outcome, including stale text and failures. These records
+ * contain no run/context/end-state proof or revision: never infer independence. */
+export function tutorialHistory(records, pages) {
+  if (!Array.isArray(records)) throw Error('Expected an array of tutorial runs');
+  const tutorials = new Set(pages.filter(p => p.kind === 'tutorial').map(p => p.source));
+  const history = new Map();
   for (const record of records) {
-    const { source, sha256, version, date, result } = record ?? {};
-    if (!tutorials.has(source) || typeof sha256 !== "string" || !/^[a-f0-9]{64}$/.test(sha256)
-      || typeof version !== "string" || !/^\d+\.\d+\.\d+$/.test(version)
-      || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)
-      || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date
-      || !["pass", "fail"].includes(result)) throw Error("Invalid tutorial run record");
-    if (result === "pass" && tutorials.get(source) === sha256 && (!passes.has(source) || passes.get(source).date <= date))
-      passes.set(source, { date, version });
+    const { source, sha256, version: cli, date, result } = record ?? {};
+    if (!tutorials.has(source) || !digest(sha256) || !version(cli) || !day(date)
+      || !['pass', 'fail'].includes(result)) throw Error('Invalid tutorial run record');
+    if (!history.has(source)) history.set(source, []);
+    // Fixed projection only; never copy unknown record metadata to public HTML.
+    const safe = { source, sha256, version: cli, date, result };
+    if (!history.get(source).some(item => JSON.stringify(item) === JSON.stringify(safe))) history.get(source).push(safe);
   }
-  return passes;
+  return history;
 }
 
 export function checkDate(checks, build) {
-  const date = checks?.["Checked (UTC)"];
-  if (!build.revision || checks?.Revision !== build.revision || checks.Result !== "passed"
-    || typeof date !== "string" || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString() !== date
-    || date > build.dateTime) return undefined;
-  return date.slice(0, 16).replace("T", " ") + " UTC";
+  const date = checks?.['Checked (UTC)'];
+  if (!build.revision || checks?.Revision !== build.revision || checks.Result !== 'passed'
+    || !instant(date) || date > build.dateTime) return undefined;
+  return date.slice(0, 16).replace('T', ' ') + ' UTC';
 }
 
-export function pageEvidence({ page, repository, build, checked, tracked, pass, generated, sourceKinds }) {
-  if (!page || !(page.generated || page.kind === "tutorial" || page.kind === "guide")) return "";
-  const parts = [];
-  if (page.generated) parts.push("Generated");
-  if (tracked && page.updated && /^\d{4}-\d{2}-\d{2}/.test(page.updated))
-    parts.push("Source updated " + page.updated.slice(0, 10));
-  parts.push("Built " + build.dateLabel);
+/** SDK-only bridge to the internal model and shared HTML component. No Git calls.
+ * Generated receipts already passed the exact snapshot/hash/provenance checks. */
+export function pageEvidence({ page, repository, build, checked, tracked, runs = [], generated, sourceKinds, snapshot, checkedAt }) {
+  if (!page || !(page.generated || page.kind === 'tutorial' || page.kind === 'guide')) return '';
+  const facts = [];
+  const links = [];
+  const annotations = {};
+  const records = [];
+  const fact = text => facts.push({ text });
+  const sourceLink = path => generated?.revision && generated.revision === build.revision && revision(build.revision)
+    && ['blob', 'tree'].includes(sourceKinds?.get(path))
+    ? `${repository}/${sourceKinds.get(path)}/${build.revision}/${path.split('/').map(encodeURIComponent).join('/')}` : undefined;
+  const versions = { sdk: generated?.checkoutVersion ?? build.revision };
+  // The evaluator requires a known immutable version/digest. Without one, keep
+  // the empty/unbound display; never synthesize an all-zero target or release.
+  const target = digest(page.sha256) && (version(versions.sdk) || revision(versions.sdk))
+    ? { source: page.source, sha256: page.sha256, versions,
+      ...(snapshot === build.revision && revision(snapshot) ? { revision: snapshot } : {}) } : undefined;
+  const add = (id, method, label, date, changes = {}, detail) => {
+    if (!target) return;
+    const item = { schemaVersion: 1, id, sequence: records.length, ...target, method, outcome: 'pass', scope: 'steps',
+      ...(instant(date) ? { date } : {}), ...changes };
+    if (['build', 'example', 'walkthrough'].includes(method)) item.runId = id;
+    records.push(item);
+    annotations[id] = { label, ...(detail ? { detail } : {}) };
+  };
+  if (page.generated) fact('Generated');
+  if (tracked && day(page.updated?.slice(0, 10))) fact('Source updated ' + page.updated.slice(0, 10));
+  if (build.dateLabel) fact('Built ' + build.dateLabel);
+  for (const [index, run] of runs.entries()) {
+    add(`legacy-${index}`, 'walkthrough', 'Legacy walkthrough', undefined, {
+      source: run.source, sha256: run.sha256, versions: { cli: run.version }, revision: undefined,
+      outcome: run.result, scope: 'page',
+      walkthrough: { independent: false, contextId: `legacy-${index}`, text: 'unknown', endState: 'unknown' },
+    }, 'CLI ' + run.version + '; independence, revision and end-state proof not recorded');
+    if (annotations[`legacy-${index}`]) annotations[`legacy-${index}`].day = run.date;
+  }
+  if (checked && snapshot === build.revision && (!generated || generated.comparison)) {
+    // This cache records docs checks, not typecheck/review/live execution.
+    const date = instant(checkedAt) ? checkedAt : undefined;
+    add('docs-check', 'build', 'Docs checks', date);
+    fact((page.source.startsWith('docs/reference/') ? 'Reference checked ' : 'Docs checked ') + checked);
+  }
   if (generated) {
-    const link = path => generated.revision && /^[a-f0-9]{40}$/.test(build.revision ?? "")
-      && ["blob", "tree"].includes(sourceKinds?.get(path))
-      ? `<a href="${repository}/${sourceKinds.get(path)}/${build.revision}/${path}">${path}</a>` : path;
-    parts.push(`Generator ${link(generated.generator)}`, `Sources ${generated.sources.map(link).join(", ")}`);
-    parts.push(generated.revision ? `Source/generator checkout revision ${generated.revision}` : "Source/generator revision unbound");
-    parts.push(generated.apiVersion ? `Checkout-source API ${generated.api} ${generated.apiVersion} (release artifact unproven)` : "API version unknown");
-    if (generated.checkoutVersion) parts.push(`Checkout SDK ${generated.checkoutVersion} (package.json; release artifact unproven)`);
+    facts.push({ text: `Generator ${generated.generator}`, href: sourceLink(generated.generator) });
+    for (const source of generated.sources) facts.push({ text: `Source ${source}`, href: sourceLink(source) });
+    fact(generated.revision ? `Source/generator checkout revision ${generated.revision}` : 'Source/generator revision unbound');
+    fact(generated.apiVersion ? `Checkout-source API ${generated.api} ${generated.apiVersion} (release artifact unproven)` : 'API version unknown');
+    if (generated.checkoutVersion) fact(`Checkout SDK ${generated.checkoutVersion} (package.json; release artifact unproven)`);
     if (generated.comparison) {
       const comparison = generated.comparison;
-      parts.push(`Output comparison passed ${comparison.date} · revision ${comparison.revision} · SHA-256 ${comparison.sha256}`);
-    } else parts.push("Output comparison unverified for this text and revision");
-    parts.push(generated.example ? `Examples executed: ${generated.example.calls} offline author tool calls (live connection examples excluded)` : "Example execution unverified for this text and revision");
+      add('comparison', 'build', 'Drift comparison', comparison.date);
+      if (annotations.comparison) annotations.comparison.summary = 'Output comparison passed';
+      fact(`Output comparison passed ${comparison.date} · revision ${comparison.revision} · SHA-256 ${comparison.sha256}`);
+    } else fact('Output comparison unverified for this text and revision');
+    if (generated.example) {
+      add('offline-examples', 'example', 'Executed examples', generated.comparison?.date, {}, `${generated.example.calls} offline author tool calls; live connection examples excluded`);
+      if (annotations['offline-examples']) annotations['offline-examples'].summary = 'Offline examples passed';
+      fact(`Examples executed: ${generated.example.calls} offline author tool calls (live connection examples excluded)`);
+    } else fact('Example execution unverified for this text and revision');
   }
-  if (checked && (!generated || generated.comparison)) parts.push((page.source.startsWith("docs/reference/") ? "Reference checked " : "Docs checked ") + checked);
-  if (page.kind === "tutorial") {
-    parts.push(pass ? `Last walkthrough pass ${pass.date} · CLI ${pass.version}` : "Walkthrough unverified for this text");
+  if (page.kind === 'tutorial') fact('Independent walkthrough proof unverified for this text');
+  fact('Explicit review and typecheck evidence not recorded for this page.');
+  if (tracked && revision(build.revision)) {
+    const path = page.source.split('/').map(encodeURIComponent).join('/');
+    links.push({ text: 'Source', href: `${repository}/blob/${build.revision}/${path}` },
+      { text: 'History', href: `${repository}/commits/${build.revision}/${path}` },
+      { text: 'Blame', href: `${repository}/blame/${build.revision}/${path}` });
   }
-  if (tracked && /^[a-f0-9]{40}$/.test(build.revision ?? "")) {
-    const path = page.source.split("/").map(encodeURIComponent).join("/");
-    parts.push(`<a href="${repository}/commits/${build.revision}/${path}">History</a>`,
-      `<a href="${repository}/blame/${build.revision}/${path}">Blame</a>`);
-  }
-  return `<div class="page-evidence" role="note" aria-label="Page history and checks">${parts.map(part => `<span>${part}</span>`).join("")}</div>\n`;
+  // Known dates order the imported legacy records. Cache events at the same
+  // instant retain their insertion order; no unknown date is fabricated.
+  records.sort((a, b) => (a.date ?? annotations[a.id]?.day ?? '').localeCompare(b.date ?? annotations[b.id]?.day ?? ''));
+  records.forEach((item, index) => { item.sequence = index; });
+  const evidence = target ? evaluatePageEvidence(target, records) : undefined;
+  return renderPageHistory({ evidence, tutorial: page.kind === 'tutorial', generated: page.generated, facts, links, annotations });
 }
