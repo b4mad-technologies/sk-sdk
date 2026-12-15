@@ -4,12 +4,17 @@ import { join } from "node:path";
 
 /** Use this consumer's package resolution, with a disposable project and empty private homes. */
 export function checkQueryCoverage(consumer, { workspace = false, scenario = "all" } = {}) {
-	const root = mkdtempSync(join(consumer, "query-coverage-"));
+	// Concurrent docs checks must still see a clean source revision while this
+	// fixture exists. Package resolution remains within the selected consumer.
+	const scratch = workspace ? join(consumer, "node_modules/.cache") : consumer;
+	mkdirSync(scratch, { recursive: true });
+	const root = mkdtempSync(join(scratch, "query-coverage-"));
 	const script = join(root, "fixture.mjs");
 	mkdirSync(join(root, "home"));
 	writeFileSync(script, readFileSync(new URL("./query-coverage-fixture.mjs", import.meta.url)));
 	const started = performance.now();
 	try {
+		if (workspace) execFileSync("git", ["check-ignore", "-q", root], { cwd: consumer });
 		writeFileSync(join(root, "package.json"), '{"private":true,"type":"module"}\n');
 		if (workspace) {
 			// The repository root has no SDK dependencies of its own. Source tests
