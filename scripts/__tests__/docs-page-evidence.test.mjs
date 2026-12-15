@@ -41,7 +41,7 @@ test('legacy successes, failures and stale runs remain dated history without ind
   const html = pageEvidence({ ...input, runs });
   assert.match(html, /Legacy walkthrough passed/);
   assert.match(html, /Legacy walkthrough failed/);
-  assert.match(html, /historical failure recorded/);
+  assert.match(html, /past failure/);
   assert.match(html, /datetime="2026-12-14"/);
   assert.doesNotMatch(html, /datetime="2026-12-14T|Verified/);
   assert.ok(html.indexOf('datetime="2026-12-14"') < html.indexOf('datetime="2026-12-13"'));

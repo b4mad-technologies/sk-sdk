@@ -18,20 +18,21 @@ export function renderPageHistory({ evidence, tutorial = false, generated = fals
   const history = [...(evidence?.history ?? [])].reverse();
   const current = history.filter(item => item.current && item.method !== 'edit');
   const latest = current[0];
+  const concise = evidence?.status === 'unverified' && generated ? annotations[latest?.id]?.summary : undefined;
   const failure = current.find(item => item.outcome === 'fail' || (item.method === 'walkthrough'
     && [item.walkthrough?.text, item.walkthrough?.endState].includes('fail')));
   let verdict = tutorial ? 'Walkthrough unverified' : 'Checks unverified';
   if (evidence?.status === 'failed') verdict = tutorial && failure?.method !== 'walkthrough'
     ? `Walkthrough unverified · ${annotations[failure?.id]?.label ?? methods[failure?.method] ?? 'check'} failed`
     : `${methods[failure?.method] ?? 'Check'} failed`;
-  else if (evidence?.status === 'verified') verdict = 'Verified · three independent walkthrough passes';
+  else if (evidence?.status === 'verified') verdict = 'Verified';
   else if (latest) {
     const check = `${annotations[latest.id]?.label ?? methods[latest.method] ?? 'Check'} ${outcomes[latest.outcome] ?? 'outcome unknown'}`;
-    verdict = tutorial ? `Walkthrough unverified${evidence.streak ? ` · ${evidence.streak}/3 independent passes` : ''}`
-      : generated ? `${check} · ${latest.method === 'example' ? 'selected steps' : 'execution unverified'}` : check;
+    verdict = tutorial ? 'Walkthrough unverified'
+      : concise ?? (generated ? `${check} · ${latest.method === 'example' ? 'selected steps' : 'execution unverified'}` : check);
   }
-  if (evidence?.status === 'unverified' && history.some(item => !item.current && item.outcome === 'fail')) verdict += ' · historical failure recorded';
-  const verdictDate = evidence?.status === 'failed' ? failure?.date
+  if (evidence?.status === 'unverified' && history.some(item => !item.current && item.outcome === 'fail')) verdict += ' · past failure';
+  const verdictDate = concise ? undefined : evidence?.status === 'failed' ? failure?.date
     : tutorial || evidence?.status === 'verified' ? current.find(item => item.method === 'walkthrough')?.date : latest?.date;
   const events = history.map(item => {
     const label = annotations[item.id]?.label ?? methods[item.method] ?? 'Check';
@@ -44,5 +45,7 @@ export function renderPageHistory({ evidence, tutorial = false, generated = fals
     const actor = ['human', 'agent'].includes(item.actor) ? ` · ${item.actor} review` : '';
     return `<li>${dated(item.date ?? annotations[item.id]?.day)} <strong>${escape(label)} ${escape(outcomes[item.outcome] ?? 'outcome unknown')}</strong> · ${escape(scope)} · ${binding}${proof}${item.method === 'review' ? actor : ''}${versions ? ` · ${escape(versions)}` : ''}${detail ? ` · ${escape(detail)}` : ''}</li>`;
   });
-  return `<div class="page-history" v-pre role="note" aria-label="Page history and checks"><p class="page-history-verdict">${escape(verdict)}${dated(verdictDate)}</p><details class="page-history-details"><summary>Page history and checks</summary>${events.length ? `<ol class="page-history-events">${events.join('')}</ol>` : '<p>No recorded checks for this text.</p>'}${facts.length ? `<ul class="page-history-facts">${facts.map(fact => `<li>${link(fact)}</li>`).join('')}</ul>` : ''}${links.length ? `<p class="page-history-links">${links.map(link).join(' · ')}</p>` : ''}</details></div>\n`;
+  const proofSummary = (tutorial || evidence?.status === 'verified') && Number.isSafeInteger(evidence?.streak)
+    ? `<p>Independent walkthrough passes for current text: ${evidence.streak}. Verification requires three consecutive independent passes with text and end-state proof.</p>` : '';
+  return `<div class="page-history" v-pre role="note" aria-label="Page history and checks"><p class="page-history-verdict">${escape(verdict)}${dated(verdictDate)}</p><details class="page-history-details"><summary>Page history and checks</summary>${proofSummary}${events.length ? `<ol class="page-history-events">${events.join('')}</ol>` : '<p>No recorded checks for this text.</p>'}${facts.length ? `<ul class="page-history-facts">${facts.map(fact => `<li>${link(fact)}</li>`).join('')}</ul>` : ''}${links.length ? `<p class="page-history-links">${links.map(link).join(' · ')}</p>` : ''}</details></div>\n`;
 }

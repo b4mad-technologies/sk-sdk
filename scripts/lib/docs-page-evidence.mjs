@@ -85,10 +85,12 @@ export function pageEvidence({ page, repository, build, checked, tracked, runs =
     if (generated.comparison) {
       const comparison = generated.comparison;
       add('comparison', 'build', 'Drift comparison', comparison.date);
+      if (annotations.comparison) annotations.comparison.summary = 'Output comparison passed';
       fact(`Output comparison passed ${comparison.date} · revision ${comparison.revision} · SHA-256 ${comparison.sha256}`);
     } else fact('Output comparison unverified for this text and revision');
     if (generated.example) {
       add('offline-examples', 'example', 'Executed examples', generated.comparison?.date, {}, `${generated.example.calls} offline author tool calls; live connection examples excluded`);
+      if (annotations['offline-examples']) annotations['offline-examples'].summary = 'Offline examples passed';
       fact(`Examples executed: ${generated.example.calls} offline author tool calls (live connection examples excluded)`);
     } else fact('Example execution unverified for this text and revision');
   }

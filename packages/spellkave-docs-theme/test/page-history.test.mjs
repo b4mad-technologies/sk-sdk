@@ -9,12 +9,12 @@ const render = records => renderPageHistory({ evidence: evaluatePageEvidence(tar
 
 test('current complete independent proof verifies; a later failure replaces the visible verdict and remains in history after recovery', () => {
   const passes = [run(1), run(2), run(3)];
-  expect(render(passes)).toContain('Verified · three independent walkthrough passes');
+  expect(render(passes)).toContain('page-history-verdict">Verified');
   const failure = { ...run(4), outcome: 'fail' };
   const failed = render([...passes, failure]);
   expect(failed).toContain('page-history-verdict">Walkthrough failed <time datetime="2026-12-14T12:00:00.000Z"');
   const recovered = render([...passes, failure, run(5), run(6), run(7)]);
-  expect(recovered).toContain('Verified · three independent walkthrough passes');
+  expect(recovered).toContain('page-history-verdict">Verified');
   expect(recovered).toContain('<strong>Walkthrough failed</strong>');
 });
 
@@ -73,4 +73,19 @@ test('verified date comes from proof even if a later build is dated, in every re
     expect(verdict).toContain('2026-12-13');
     expect(verdict).not.toContain('2026-12-20');
   }
+});
+
+
+test('a concise generated verdict leaves the dated method and selected scope in disclosure', () => {
+  const example = { ...run(1), method: 'example', scope: 'steps' };
+  delete example.walkthrough;
+  const evidence = evaluatePageEvidence(target, [example]);
+  const html = renderPageHistory({ evidence, generated: true,
+    annotations: { [example.id]: { label: 'Executed examples', summary: 'Offline examples passed' } } });
+  const visible = html.slice(0, html.indexOf('<details'));
+  expect(visible).toContain('Offline examples passed');
+  expect(visible).not.toContain('<time');
+  expect(html).toContain('2026-12-11T12:00:00.000Z');
+  expect(html).toContain('Executed examples passed');
+  expect(html).toContain('selected steps');
 });

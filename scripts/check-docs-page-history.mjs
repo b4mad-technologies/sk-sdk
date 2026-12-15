@@ -28,6 +28,7 @@ for (const source of sources) {
   assert.doesNotMatch(row, /<details[^>]*\bopen\b|class="page-evidence"|&lt;time/);
   const visible = row.slice(0, row.indexOf('<details'));
   assert.doesNotMatch(visible, /SHA-256|Generator|Blame|Source\/generator/);
+  assert.doesNotMatch(visible, /<time/);
   assert.match(row, new RegExp(`/commits/${head}/${source}`));
   assert.match(row, new RegExp(`/blame/${head}/${source}`));
   assert.match(row, /Source updated \d{4}-\d{2}-\d{2}/);
@@ -56,9 +57,10 @@ for (const source of sources) {
       assert.equal(receipt.example.scope, 'offline-author-calls');
       assert.ok(row.includes(`Examples executed: ${receipt.example.calls} offline author tool calls`));
       assert.match(row, /live connection examples excluded/);
-      assert.match(visible, /selected steps/);
+      assert.match(visible, /Offline examples passed/);
+      assert.match(row, /selected steps/);
     } else {
-      assert.match(visible, /Drift comparison passed/);
+      assert.match(visible, /Output comparison passed/);
       assert.match(row, /Example execution unverified for this text and revision/);
     }
   }
