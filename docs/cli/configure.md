@@ -74,14 +74,14 @@ receiving a separate copy or a separate login lifetime.
 `config get-contexts` includes login profiles with empty world settings.
 `world list` tries every profile: login-only profiles may appear unreachable
 because they have no URL/database. For connected profiles, check `reachable`
-and the world-reported `role` (`owner`, `publisher` or `neither`); `world_admin`
-is true for owner or publisher. Expect owner authority on `owner-world` and
+and the world-reported `role` (`owner`, `publisher` or `neither`); world admin authority
+is reported for owner or publisher. Expect owner authority on `owner-world` and
 `neither` on a player account without administrative grants. A zero exit status
 alone proves neither connectivity nor permission: `world add` can save an
 unreachable profile and `world list` can report unreachable entries successfully.
 If the supposed player has owner/publisher authority, stop and check the account
 choice and actual world grants before testing player behavior. `neither` does
-not establish a playable seat; use [persona setup](create-persona.md) and
+not establish a playable seat; use [persona setup](https://sdk.docs.spellkave.com/docs/cli/create-persona) and
 [seat guidance](../guides/player-and-npc/persona-routes.md) for the authorized
 body and seat flow.
 
@@ -358,7 +358,7 @@ with the `core` tool group and a loader tool for the other groups.
 sk config set --project author.tool-loading on-demand
 ```
 
-For a new explicit persona, see [Create personas for an explicit world](create-persona.md).
+For a new explicit persona, see [Create personas for an explicit world](https://sdk.docs.spellkave.com/docs/cli/create-persona).
 
 ## Sign in with an OIDC provider
 
@@ -629,7 +629,7 @@ Omitting the reference uses the SpacetimeDB login lookup. Matching local-node
 profiles also support the worktree-specific credential discovery; explicit
 token/config-path choices take precedence there. Actor selection does not
 create a body or authenticate the caller. See the
-[environment reference](../reference/cli/commands.md#environment).
+[environment reference](https://sdk.docs.spellkave.com/docs/reference/cli/commands#environment).
 
 ## Plugins
 
@@ -658,7 +658,7 @@ are rejected; use an absolute path instead.
 and record output. It also reports each plugin’s contract version and warns
 about mismatched or unstamped plugins. A stamped mismatch blocks that plugin’s
 commands; an unstamped plugin is still attempted with a warning on stderr.
-See the [plugin contract version rules](../../packages/spellkave-cli-plugin/README.md#plugin-contract-versions).
+See the [plugin contract version rules](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-cli-plugin/README.md#plugin-contract-versions).
 A missing or unreadable configured manifest is a usage error
 naming its path and configuration scope. There is no PATH scan. Root-name
 collisions fail before importing a plugin.
@@ -680,6 +680,6 @@ depend on the registered plugin. Project values override global values.
 Plugin-generated runtime state files are not configuration and should not be
 registered as config keys or manifests.
 
-Use the [plugin API](../reference/cli-plugin/index.md) to define groups and
-typed verbs. The [command reference](../reference/cli/commands.md#plugins) describes
+Use the [plugin API](https://sdk.docs.spellkave.com/docs/reference/cli-plugin/) to define groups and
+typed verbs. The [command reference](https://sdk.docs.spellkave.com/docs/reference/cli/commands#plugins) describes
 discovery; plugin flags depend on the active manifest.
