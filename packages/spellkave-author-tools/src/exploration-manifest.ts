@@ -297,6 +297,15 @@ export async function projectExplorationManifest(
 		if (actor && entity && actor.bundle !== entity.bundle) return undefined;
 		return actor ?? entity;
 	};
+	// Literal entity tags belong to the shared authored endpoint. Keep both
+	// admitted facets searchable without choosing through ambiguous identities.
+	const instanceFacets = (key: string | undefined): ExplorationRow[] => {
+		const primary = findInstance(key);
+		if (!primary) return [];
+		return [find("actors", key), find("entities", key)].filter(
+			(row): row is ExplorationRow => row !== undefined && row.bundle === primary.bundle,
+		);
+	};
 	const id = (row: ExplorationRow): ExplorationIdentity => ({
 		collection: row.collection,
 		kind: row.kind,
@@ -568,12 +577,13 @@ export async function projectExplorationManifest(
 				context: true,
 			});
 		for (const raw of family(familyKind)) {
-			const parent =
-					familyKind === "entity_tag"
-						? findInstance(string(raw, parentField))
-						: find(parentKind, string(raw, parentField)),
-				tag = string(raw, "tag");
-			if (parent && tag) {
+			const parentKey = string(raw, parentField);
+			const parents = familyKind === "entity_tag"
+				? instanceFacets(parentKey)
+				: [find(parentKind, parentKey)].filter((row): row is ExplorationRow => row !== undefined);
+			const tag = string(raw, "tag");
+			if (!tag) continue;
+			for (const parent of parents) {
 				const list = tagLists.get(parent) ?? [];
 				tagLists.set(parent, list);
 				list.push(tag);
