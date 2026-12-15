@@ -271,6 +271,7 @@ Entry point: `packages/spellkave-world-client/src/index.ts`
 - [`emptyManipulationArgs`](#export-emptymanipulationargs)
 - [`enqueueAndWaitManifestApply`](#export-enqueueandwaitmanifestapply)
 - [`enqueueManifestApplyObserved`](#export-enqueuemanifestapplyobserved)
+- [`fetchModuleVersion`](#export-fetchmoduleversion)
 - [`fetchServerSchema`](#export-fetchserverschema)
 - [`fetchServerSurface`](#export-fetchserversurface)
 - [`fieldOf`](#export-fieldof)
@@ -1299,7 +1300,7 @@ class BindingShapeError extends BindingDriftError {
     readonly changes: readonly RuntimeChange[];
     /** The world contract epoch this client was built for (build side only). */
     readonly clientEpoch: number;
-    constructor(expected: SchemaSurface, actual: SchemaSurface, changes: readonly RuntimeChange[], clientEpoch: number);
+    constructor(expected: SchemaSurface, actual: SchemaSurface, changes: readonly RuntimeChange[], clientEpoch: number, moduleVersion?: string);
 }
 ```
 
@@ -5096,6 +5097,18 @@ from a sleep loop.
 
 ```ts
 function enqueueManifestApplyObserved(args: ManifestApplyObserveArgs): ManifestApplyTicket;
+```
+
+<a id="export-fetchmoduleversion"></a>
+
+### `fetchModuleVersion`
+
+[Source](../../../packages/spellkave-world-client/src/core/binding_drift.ts)
+
+Best-effort version metadata, read only after a strict shape refusal.
+
+```ts
+function fetchModuleVersion(serverUrl: string, dbName: string, token?: string): Promise<string | undefined>;
 ```
 
 <a id="export-fetchserverschema"></a>

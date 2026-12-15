@@ -15,10 +15,23 @@ are recorded by `check-compat` (see
 
 ## 0.6.2 — 2026-12-15
 
+- **Breaking:** Pin the three server packages to 4.3.0 (world contract epoch 4).
+  SDK 0.6.2 requires worlds on server 4.3.0; older worlds are refused by the
+  connection contract check. Reset/republish worlds on 4.3.0 before connecting.
+  The bindings add publisher-managed world ownership, an administrator-only reset with
+  `config.reset_count` and `config.last_reset_at`, and optional client-ID pins for
+  trusted identity audiences. A reset preserves configuration and trust but
+  clears content, seats and pending work; retained generated IDs must also be
+  keyed on `config.reset_count`. SDK APIs and CLI, MCP and Pi result fields and
+  exit codes are unchanged.
+
 - Docs: explain hosted login audience validation and document the planned
   owner-mode commands and local lifecycle naming.
 
 ### Fixes
+
+- Name the bundled bindings version and, when available, the world module version
+  in BindingShapeError, with the sk upgrade command across CLI, MCP and Pi.
 
 - Accept the hosted identity environment audience during login and refresh only
   for tokens issued to the pinned sk CLI client.
