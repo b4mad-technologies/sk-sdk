@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { withMermaid } from "vitepress-plugin-mermaid";
 import { createDeclarationLineLookup, sourceLineLinks } from "../scripts/lib/docs-source-lines.mjs";
 import { checkDate, pageEvidence, tutorialPasses } from "../scripts/lib/docs-page-evidence.mjs";
+import { generatedEvidence, revisionSnapshot, sourceDates } from "../scripts/lib/docs-generated-evidence.mjs";
 import { createProvenanceNote } from "../scripts/lib/docs-provenance.mjs";
 import { documentationSidebars } from "../scripts/lib/docs-sidebar.mjs";
 import { githubSlug, localLink, markdownPages, serverDocsPrefix } from "../scripts/lib/docs-links.mjs";
@@ -105,7 +106,8 @@ function provenance(markdown) {
     const heading = state.tokens.findIndex((token) => token.type === "heading_close");
     const source = readmeSources.get(state.env.relativePath) ?? state.env.relativePath;
     const evidence = pageEvidence({ page: pageBySource.get(source), repository, build, checked,
-      tracked: sourceKinds.get(source) === "blob", pass: passes.get(source) });
+      tracked: sourceKinds.get(source) === "blob", pass: passes.get(source),
+      generated: generatedEvidence({ root, page: pageBySource.get(source), checks, build, snapshot, tracked: sourceKinds.get(source) === "blob" }), sourceKinds });
     if (evidence) {
       const row = new state.Token("html_block", "", 0);
       row.content = evidence;
@@ -125,13 +127,12 @@ const sidebars = documentationSidebars(root, pages, (file) =>
   "/" + readmeRoute(file).replace(/\.md$/, "").replace(/(^|\/)index$/, "$1"));
 
 // A shallow checkout can mistake its boundary commit for the last edit.
-if (readGit(root, ["rev-parse", "--is-shallow-repository"]) === "false") {
-  for (const [source, meta] of Object.entries(sitePageMetadata)) {
-    if (!meta.updated && (meta.generated || meta.kind === "guide" || meta.kind === "tutorial")
-        && sourceKinds.get(source) === "blob")
-      meta.updated = readGit(root, ["log", "-1", "--format=%cI", "--", source]) || undefined;
-  }
+const updatedDates = sourceDates(root);
+for (const [source, meta] of Object.entries(sitePageMetadata)) {
+  if (!meta.updated && (meta.generated || meta.kind === "guide" || meta.kind === "tutorial")
+      && sourceKinds.get(source) === "blob") meta.updated = updatedDates.get(source);
 }
+const snapshot = revisionSnapshot(root);
 const corpus = createCorpus({
   root, site: "sdk", repository, build, additional: pinnedMarkdown(root),
   metadata: sitePageMetadata,

@@ -24,18 +24,32 @@ export function checkDate(checks, build) {
   return date.slice(0, 16).replace("T", " ") + " UTC";
 }
 
-export function pageEvidence({ page, repository, build, checked, tracked, pass }) {
+export function pageEvidence({ page, repository, build, checked, tracked, pass, generated, sourceKinds }) {
   if (!page || !(page.generated || page.kind === "tutorial" || page.kind === "guide")) return "";
   const parts = [];
   if (page.generated) parts.push("Generated");
   if (tracked && page.updated && /^\d{4}-\d{2}-\d{2}/.test(page.updated))
     parts.push("Source updated " + page.updated.slice(0, 10));
   parts.push("Built " + build.dateLabel);
-  if (checked) parts.push((page.source.startsWith("docs/reference/") ? "Reference checked " : "Docs checked ") + checked);
+  if (generated) {
+    const link = path => generated.revision && /^[a-f0-9]{40}$/.test(build.revision ?? "")
+      && ["blob", "tree"].includes(sourceKinds?.get(path))
+      ? `<a href="${repository}/${sourceKinds.get(path)}/${build.revision}/${path}">${path}</a>` : path;
+    parts.push(`Generator ${link(generated.generator)}`, `Sources ${generated.sources.map(link).join(", ")}`);
+    parts.push(generated.revision ? `Source/generator checkout revision ${generated.revision}` : "Source/generator revision unbound");
+    parts.push(generated.apiVersion ? `Checkout-source API ${generated.api} ${generated.apiVersion} (release artifact unproven)` : "API version unknown");
+    if (generated.checkoutVersion) parts.push(`Checkout SDK ${generated.checkoutVersion} (package.json; release artifact unproven)`);
+    if (generated.comparison) {
+      const comparison = generated.comparison;
+      parts.push(`Output comparison passed ${comparison.date} · revision ${comparison.revision} · SHA-256 ${comparison.sha256}`);
+    } else parts.push("Output comparison unverified for this text and revision");
+    parts.push(generated.example ? `Examples executed: ${generated.example.calls} offline author tool calls (live connection examples excluded)` : "Example execution unverified for this text and revision");
+  }
+  if (checked && (!generated || generated.comparison)) parts.push((page.source.startsWith("docs/reference/") ? "Reference checked " : "Docs checked ") + checked);
   if (page.kind === "tutorial") {
     parts.push(pass ? `Last walkthrough pass ${pass.date} · CLI ${pass.version}` : "Walkthrough unverified for this text");
   }
-  if (tracked) {
+  if (tracked && /^[a-f0-9]{40}$/.test(build.revision ?? "")) {
     const path = page.source.split("/").map(encodeURIComponent).join("/");
     parts.push(`<a href="${repository}/commits/${build.revision}/${path}">History</a>`,
       `<a href="${repository}/blame/${build.revision}/${path}">Blame</a>`);
