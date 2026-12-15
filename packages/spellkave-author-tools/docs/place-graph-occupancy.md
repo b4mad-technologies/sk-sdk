@@ -20,9 +20,10 @@ optional third call, fixture quirks. The default path is already on the tools:
 Then **group** entities by `place_node_id` and match to map places. That is
 usually **two calls**. Do **not** N× detail each entity.
 
-A live author target does not map `entities` or `actors` through
-`spellkave_query`. A live list reports `reader_unavailable`, rather than proving
-those kinds empty. Use `source: "workspace"` to list scratch entities alone.
+A live author target does not map `entities` through `spellkave_query`. That
+live list reports `reader_unavailable`, rather than proving entities empty.
+Use `source: "workspace"` to list scratch entities alone. Stored actor
+principals have a separate supported query below; they do not prove location.
 `spellkave_get`
 lists the world's authored entities with `name` and `place_node_id` by default;
 it needs `frontier.read_hidden`, `frontier.read_internal` or a publisher.
@@ -31,6 +32,48 @@ unavailable or incomplete coverage when its reader cannot establish the view;
 a grant inventory without its completeness projection is unavailable, rather
 than a successful empty inventory. None of these responses prove that a stored
 actor is absent or that a scene has been populated.
+
+## Stored actors before a scene exists
+
+Read `actors` to inspect principals currently inhabiting admitted authored
+bodies, even when the caller has no scene positions:
+
+```bash
+sk --live --format json query --kind actors --source live --fields preferred
+sk --live --format json query --kind actors --id demo/hero --source live --refs none
+```
+
+The corresponding MCP calls are `spellkave_query` with
+`{ "kind": "actors", "source": "live", "fields": "preferred" }` and
+`{ "kind": "actors", "id": "demo/hero", "source": "live", "refs": "none" }`.
+The package path is the live author target's `readRows("actors")`, using the
+caller's hydrated snapshot. It uses the existing neutral instance projection
+over public actor/entity rows and the admitted authored mapping; it never uses
+the publisher-only principal tool or a privileged fallback.
+
+Require `actors` in `read_coverage.readable_kinds`. Then
+`read_coverage.row_counts.actors` is the live inventory count: zero is proven
+empty within this read surface, while an absent count is unavailable. A summary
+may still report other kinds unavailable. Its `row_kinds` and a list's `items`
+merge scratch rows, so use the reader count for stored evidence. A found detail
+proves a stored key only when its `source` is `"live"`; a scratch row wins on a
+collision and reports `"workspace"`. Use a fresh scratch workspace when you
+need a live detail that is shadowed there.
+
+The read requires one complete version-1 mapping marker, all required table
+handles, and a unique admitted authored body for every observed principal. An
+incomplete mapping, unmapped current body, missing entity, ambiguous alias, or
+two principals sharing one body reports unavailable. It never silently drops a
+partial join or exposes an unadmitted key. The same conditions apply to owner,
+publisher and player snapshots; owner status adds no read grants. This remains
+caller-scoped evidence, not an unrestricted world inventory.
+
+`actor_id` names the principal and `current_body` the body entity; both are
+decimal strings and can differ. The authored key follows the current body,
+including after a body change. Counts and key lookup establish stored
+principals only: they establish neither actor spatial position, scene delivery,
+seat availability, identity binding nor player control. The `entities` query,
+scoped exploration and `spellkave_get` keep their existing limits.
 
 ## Optional third call
 

@@ -2436,6 +2436,8 @@ interface QueryReadCoverage {
     scope: "caller";
     readable_kinds: string[];
     unavailable_kinds: string[];
+    /** Counts from the live reader before workspace merge or list filters; unavailable kinds have no count. */
+    row_counts: Record<string, number>;
 }
 ```
 

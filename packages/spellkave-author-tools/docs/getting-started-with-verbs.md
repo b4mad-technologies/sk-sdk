@@ -285,7 +285,9 @@ Other defaults worth knowing before you pass a value you don't need to:
   actually consulted (`"workspace"`, `"workspace+local"`, or
   `"workspace+live"`).
 - Live queries include `read_coverage`: `readable_kinds` and
-  `unavailable_kinds`, with `scope: "caller"`. A summary with unavailable kinds
+  `unavailable_kinds`, with `scope: "caller"`. `row_counts` counts each readable
+  kind in the live reader before scratch rows or list filters are applied;
+  unavailable kinds have no count. A summary with unavailable kinds
   returns `ok: false`, `reason: "reader_unavailable"` alongside the counts it
   could read. An omitted count for an unavailable kind does not prove it empty.
   An unavailable list or detail returns that refusal without `items` or `found`;

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync,
 import { join } from "node:path";
 
 /** Use this consumer's package resolution, with a disposable project and empty private homes. */
-export function checkQueryCoverage(consumer, { workspace = false } = {}) {
+export function checkQueryCoverage(consumer, { workspace = false, scenario = "all" } = {}) {
 	const root = mkdtempSync(join(consumer, "query-coverage-"));
 	const script = join(root, "fixture.mjs");
 	mkdirSync(join(root, "home"));
@@ -22,7 +22,7 @@ export function checkQueryCoverage(consumer, { workspace = false } = {}) {
 				if (manifest.name.startsWith("@spellkave/")) symlinkSync(directory, join(scope, manifest.name.slice(11)), "dir");
 			}
 		}
-		execFileSync(process.execPath, ["--import", "tsx", script], { cwd: root, encoding: "utf8", stdio: "pipe",
+		execFileSync(process.execPath, ["--import", "tsx", script, scenario], { cwd: root, encoding: "utf8", stdio: "pipe",
 			env: { PATH: process.env.PATH, HOME: join(root, "home"), USERPROFILE: join(root, "home"),
 				XDG_CONFIG_HOME: join(root, "home/config"), XDG_STATE_HOME: join(root, "home/state"), XDG_CACHE_HOME: join(root, "home/cache"),
 				SPELLKAVE_HOME: join(root, "home/spellkave"), SPELLKAVE_URL: "http://offline.invalid", SPELLKAVE_DB: "fixture",
