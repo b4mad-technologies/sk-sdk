@@ -369,6 +369,7 @@ async function checkInstalledPrograms(fixture, { allPackagesInstall, installLabe
 	console.log("@spellkave/player-mcp: all installed bins loaded and printed help offline without a world");
 	checkSiblingPlugins(consumer, bin, options);
 	checkPackedCliPlugin(consumer, bin, options);
+	await checkPackedOidc(consumer, "programs");
 	checkInstalledOperations(consumer, bin, options);
 	const incompleteBin = join(fixture, "sk-incomplete.mjs");
 	writeFileSync(incompleteBin, readFileSync(join(consumer, "node_modules/@spellkave/cli/bin/sk.js")));

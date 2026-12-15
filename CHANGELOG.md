@@ -15,6 +15,11 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Fix: installed CLI commands select the emitted OIDC refresh worker even when
+  their module loader adds a namespace query to the JavaScript module URL.
+  Expired access tokens can refresh through the shared login credential without
+  signing in again while the provider still accepts the refresh grant.
+
 - Docs: define the external CLI plugin dependency contract: shared SDK packages
   use peer ranges within a compatible minor series, with one runtime copy.
   Explain the npm bundling trap that can leave exact nested SDK pins empty,
