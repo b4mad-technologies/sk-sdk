@@ -2119,6 +2119,7 @@ function createWorldOperations(services: WorldManagementServices): {
     add: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
         database: Type.TString;
         profile: Type.TOptional<Type.TString>;
+        url: Type.TOptional<Type.TString>;
     }>, WorldAddress & ({
         profile: string;
     } & ({

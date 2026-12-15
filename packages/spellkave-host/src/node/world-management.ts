@@ -69,11 +69,8 @@ export function createNodeWorldServices(host: OperationHost, loginName = "defaul
 			try {
 				const stored = readOidcCredential(credential.path);
 				if (stored.pending_response || stored.issuer !== profile.login.issuer || stored.client_id !== profile.login.client_id || stored.resource !== profile.login.audience) return undefined;
-				const url = new URL(profile.login.audience);
-				if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash)
-					throw new Error();
 				return { url: profile.login.audience, identity: { credential }, login: profile.login };
-			} catch { throw new OperationError("configuration", "Cannot use the current login audience as a hosted world URL; sign in first: sk login"); }
+			} catch { throw new OperationError("configuration", "Cannot read the current login credential; sign in first: sk login"); }
 		},
 		write(name, profile: PersonaProfile) {
 			const file = checkedProfileFile(paths, name), current = read(name);

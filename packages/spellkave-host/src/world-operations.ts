@@ -33,19 +33,33 @@ export function assertWorldDestination(name: string, current: PersonaProfile | u
 	if (current && (current.connection.url !== target.url || current.connection.db !== target.db))
 		throw new OperationError("configuration", `Profile '${name}' points to another URL or database; choose another --profile name.`);
 }
+/** Validate the connection target independently of the login's issuer and audience. */
+function validWorldUrl(value: string) {
+	try {
+		const url = new URL(value);
+		// Check the written authority too: URL parsing normalizes aliases such as 127.1.
+		const authority = /^[a-z]+:\/\/([^/\\?#]*)/i.exec(value)?.[1];
+		const loopback = /^(127\.0\.0\.1|localhost|\[::1\])(?::[0-9]+)?$/i.test(authority ?? "");
+		if (!authority || authority.includes("@") || url.username || url.password || /[?#]/.test(value)
+			|| (url.protocol !== "https:" && !(url.protocol === "http:" && loopback))) throw new Error();
+	} catch {
+		throw new OperationError("configuration", "World URL must use HTTPS or HTTP on 127.0.0.1, localhost or [::1], without credentials, query or fragment.");
+	}
+}
 /** Profile management follows login/config: operations shared by hosts, with no agent roster entry. */
 export function createWorldOperations(services: WorldManagementServices) {
 	return {
 		add: defineOperation({ name: "world-add", description: "Add a hosted world using the current login", world: "none",
-			parameters: Type.Object({ database: Type.String({ minLength: 1 }), profile: Type.Optional(Type.String({ minLength: 1 })) }, { additionalProperties: false }),
-			async run({ database, profile }, { signal }): Promise<OperationOutcome<WorldAddress & { profile: string } & (
+			parameters: Type.Object({ database: Type.String({ minLength: 1 }), profile: Type.Optional(Type.String({ minLength: 1 })), url: Type.Optional(Type.String({ minLength: 1 })) }, { additionalProperties: false }),
+			async run({ database, profile, url }, { signal }): Promise<OperationOutcome<WorldAddress & { profile: string } & (
 				{ reachable: true; role: WorldRole; world_admin: boolean } | { reachable: false; message: string }
 			)>> {
 				const name = profile ?? database;
 				validName(name);
 				const login = services.login();
 				if (!login) throw new OperationError("configuration", "sign in first: sk login");
-				const connection = { url: login.url, db: database };
+				const connection = { url: url ?? login.url, db: database };
+				validWorldUrl(connection.url);
 				const current = services.read(name);
 				assertWorldDestination(name, current, connection);
 				services.write(name, { connection, identity: { ...current?.identity, credential: login.identity.credential }, defaults: current?.defaults ?? {}, login: login.login });

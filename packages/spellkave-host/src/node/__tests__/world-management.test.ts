@@ -41,16 +41,17 @@ it.each([[false, false, "neither"], [true, false, "owner"], [true, true, "publis
 	const f = fixture({ admin, publisher });
 	expect(await f.services.inspect("local", f.context.signal)).toBe(role); expect(f.close).toHaveBeenCalledOnce(); expect(f.reducer).not.toHaveBeenCalled();
 });
-it("uses the current login audience and references its managed credential without copying tokens", async () => {
+it.each([undefined, "https://other.example", "http://127.0.0.1:3000"])("uses the current login credential/settings with URL override %s without copying tokens", async url => {
 	const f = fixture(); const credential = join(f.root, "login.json");
 	const settings = { issuer: "https://issuer.example", client_id: "public", resource: "https://hosted.example" };
 	const access_token = `e30.${Buffer.from(JSON.stringify({ iss: settings.issuer, sub: "user", aud: settings.resource, exp: 2_000_000_000 })).toString("base64url")}.private-signature`;
 	writeOidcCredential(credential, { format: "spellkave-oidc-v1", ...settings, access_token, refresh_token: "private-refresh", expires_at: 2_000_000_000_000 });
 	const login: PersonaProfile = { connection: { url: "", db: "" }, identity: { credential: { kind: "file", path: credential } }, defaults: {}, login: { issuer: settings.issuer, client_id: settings.client_id, audience: settings.resource } };
 	f.host.writeFile(checkedProfileFile(f.paths, "default"), serializePersonaProfile(login));
-	const outcome = await createWorldOperations(f.services).add.run({ database: "garden" }, f.context);
-	expect(outcome).toMatchObject({ kind: "ok", value: { url: settings.resource, db: "garden", role: "owner" } });
-	expect(f.open).toHaveBeenCalledOnce(); expect(f.open.mock.calls[0]![0]).toEqual({ url: settings.resource, db: "garden" });
+	const outcome = await createWorldOperations(f.services).add.run({ database: "garden", ...(url ? { url } : {}) }, f.context);
+	expect(outcome).toMatchObject({ kind: "ok", value: { url: url ?? settings.resource, db: "garden", role: "owner" } });
+	expect(f.open).toHaveBeenCalledOnce(); expect(f.open.mock.calls[0]![0]).toEqual({ url: url ?? settings.resource, db: "garden" });
+	expect(f.services.read("garden")?.login).toEqual(login.login);
 	const saved = readFileSync(checkedProfileFile(f.paths, "garden"), "utf8");
 	expect(saved).toContain(credential); expect(saved).not.toContain(access_token); expect(saved).not.toContain("private-refresh");
 });
