@@ -153,6 +153,26 @@ test("the complete exact tested-version map is required", () => {
   }
 });
 
+test("valid version syntax does not authorize publication of arbitrary private version metadata", () => {
+  const f = fixture();
+  const records = [f.record(0, { versions: { ...versions, cli: "1.2.3-private.fixture-secret" }, outcome: "fail" })];
+  const result = f.collect({ records });
+  assert.equal(result.rejected, 0);
+  assert.equal(result.history.at(-1).outcome, "fail");
+  assert.equal(result.history.at(-1).current, false);
+  assert.equal(result.history.at(-1).versions, undefined);
+  assert.doesNotMatch(JSON.stringify(result), /private\.fixture-secret/);
+});
+
+test("trusted historical public version maps may be retained, without granting current credit", () => {
+  const f = fixture();
+  const old = { ...versions, cli: "1.2.2" };
+  const result = f.collect({ publicVersions: [old], records: [f.record(0, { versions: { server: old.server, cli: old.cli } })] });
+  assert.deepEqual(result.history.at(-1).versions, old);
+  assert.equal(result.history.at(-1).current, false);
+  assert.equal(result.status, "unverified");
+});
+
 test("missing optional facts remain absent despite arbitrary imported metadata", () => {
   const f = fixture();
   const result = f.collect({ records: [f.record(0, {

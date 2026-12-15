@@ -6,7 +6,11 @@ import { evaluatePageEvidence } from "./page-evidence.mjs";
 
 /**
  * Unpublished, offline collector experiment; no runtime/UI integration.
- * The caller supplies a trusted allowlist of public repository page paths.
+ * The caller supplies trusted public repository page paths and current versions.
+ * Additional publicVersions are complete historical version maps approved by
+ * the caller. Imported versions participate in exact matching, but are omitted
+ * from the result unless their complete map is on this trusted allowlist:
+ * syntactically valid prerelease/build tags can still contain private metadata.
  * Imported events use schemaVersion=1, kind=review|ci|run, a durable sequence,
  * id, revision, source, sha256, exact versions, method, scope and outcome.
  * Reviews require explicit=true. CI accepts build/example, runs accept
@@ -57,10 +61,13 @@ function readGit(root, args) {
   } catch { return undefined; }
 }
 
-export function collectPageEvidence({ root, source, publicSources, versions: testedVersions, revision, records = [] }, git = readGit) {
+export function collectPageEvidence({ root, source, publicSources, versions: testedVersions, publicVersions = [], revision, records = [] }, git = readGit) {
   requireValid(typeof source === "string" && /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.md$/.test(source)
     && Array.isArray(publicSources) && publicSources.includes(source) && Array.isArray(records));
   const currentVersions = versions(testedVersions);
+  requireValid(Array.isArray(publicVersions));
+  const versionKey = value => JSON.stringify(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
+  const safeVersions = new Set([currentVersions, ...publicVersions.map(versions)].map(versionKey));
   requireValid(revision === undefined || sha(revision));
   const unavailable = { status: "unverified", streak: 0, history: [], attribution: [], rejected: 0, git: { availability: "unavailable", scope: "path" } };
   let bytes;
@@ -159,6 +166,11 @@ export function collectPageEvidence({ root, source, publicSources, versions: tes
   const evaluation = evaluatePageEvidence(target, [...edits, ...imported]);
   // An unusable import could be a later failed run: never silently verify past it.
   if (rejected) { evaluation.status = evaluation.status === "failed" ? "failed" : "unverified"; evaluation.streak = 0; }
+  // This is a safe result projection, not a replayable model record archive.
+  // Keep the outcome/scope of stale runs without exposing unapproved versions.
+  for (const item of evaluation.history) {
+    if (item.versions && !safeVersions.has(versionKey(item.versions))) delete item.versions;
+  }
   return { target, ...evaluation, attribution, rejected,
     git: { availability: historyAvailable ? "available" : "unavailable", scope: "path", ...(historyAvailable ? { depth: shallow === "true" ? "shallow" : "full" } : {}) } };
 }
