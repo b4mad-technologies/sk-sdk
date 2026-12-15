@@ -5,10 +5,11 @@ import { OperationError } from "@spellkave/tool-contracts/operation";
 import { deriveFlags, parseToolArgs } from "./args.ts";
 
 export const WORLD_HELP = [
-	"sk world add <database> [--profile <name>]",
+	"sk world add <database> [--profile <name>] [--url <url>]",
 	"sk world list",
 	"sk world reset <profile> --confirm <database>",
-	"Add uses the current sk login audience and credential; sign in first with sk login.",
+	"Add uses the current sk login credential and settings; the URL defaults to its resource (audience). Sign in first with sk login.",
+	"--url overrides the world URL: HTTPS, or HTTP on exactly 127.0.0.1, localhost or [::1]; no credentials, query or fragment.",
 	"After saving, an unreachable world is reported with reachable: false and exit 0; cancellation remains an error.",
 	"The profile name defaults to the database name. Another URL or database is never overwritten.",
 	"--profile before world selects the login profile (default: default); after add it names the destination.",

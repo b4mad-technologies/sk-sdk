@@ -18,7 +18,7 @@ async function sk(args: string[], source = services()) {
 	return { code, records: io.out.map(line => JSON.parse(line)), io };
 }
 it("adds/list/resets through the shared operations and JSON conventions", async () => {
-	expect(await sk(["add", "garden", "--profile", "home"])).toMatchObject({ code: 0, records: [{ kind: "world_add", profile: "home", db: "garden", role: "owner", world_admin: true }] });
+	expect(await sk(["add", "garden", "--profile", "home"])).toMatchObject({ code: 0, records: [{ kind: "world_add", profile: "home", url: "https://world.example", db: "garden", role: "owner", world_admin: true }] });
 	expect(await sk(["list"])).toMatchObject({ code: 0, records: [{ kind: "world_list", worlds: [{ profile: "garden", role: "owner" }] }] });
 	expect(await sk(["reset", "garden", "--confirm", "garden"])).toMatchObject({ code: 0, records: [{ kind: "world_reset", previous_reset_count: "1", reset_count: "2", last_reset_at: "2026-12-15T01:00:00.000Z", reset_count_matches_expected: true }] });
 });
@@ -36,6 +36,7 @@ it("rejects unknown verbs/flags and missing required arguments", async () => {
 it("help advertises exactly add/list/reset and does not invoke effects", async () => {
 	const io = collect(); const source = services(); source.inspect = vi.fn();
 	expect(await runCli(["world", "--help"], io.io, undefined, undefined, { worldManagement: source })).toBe(0);
+	expect(io.out.join("\n")).toContain("[--url <url>]");
 	expect(io.out.join("\n")).toContain("sk world reset <profile> --confirm <database>"); expect(source.inspect).not.toHaveBeenCalled();
 });
 it("refuses the old world-node root before importing with a specific upgrade message", async () => {
@@ -74,4 +75,15 @@ it("reports a saved profile as unreachable with exit 0 while preserving cancella
 		message: "profile saved; world unreachable: check the database name with the operator" }]);
 	source.inspect = vi.fn(async () => { throw new OperationError("aborted", "Operation cancelled."); });
 	expect(await sk(["add", "garden"], source)).toMatchObject({ code: 1, records: [{ kind: "error", reason: "aborted" }] });
+});
+
+it.each(["https://other.example", "http://127.0.0.1:3000", "http://localhost:3001", "http://[::1]:3002"])("accepts --url through CLI argument parsing: %s", async url => {
+	const source = services(); source.read = () => undefined;
+	expect(await sk(["add", "garden", "--url", url], source)).toMatchObject({ code: 0, records: [{ kind: "world_add", url, db: "garden" }] });
+	expect(source.write).toHaveBeenCalledWith("garden", expect.objectContaining({ connection: { url, db: "garden" }, login: source.login()!.login, identity: source.login()!.identity }));
+});
+it.each(["http://remote.example", "https://user:secret@world.example", "https://world.example?key=secret", "https://world.example#fragment"])("refuses --url with exit 1 and a safe plain message: %s", async url => {
+	const source = services();
+	expect(await sk(["add", "garden", "--url", url], source)).toMatchObject({ code: 1, records: [{ kind: "error", reason: "configuration", message: "World URL must use HTTPS or HTTP on 127.0.0.1, localhost or [::1], without credentials, query or fragment." }] });
+	expect(source.write).not.toHaveBeenCalled();
 });

@@ -23,9 +23,34 @@ it.each([undefined, "my-world"])("adds a profile with default/explicit naming: %
 	expect(files.get(name ?? "garden")?.identity.credential).toEqual({ kind: "file", path: "/private/oidc.json" });
 	expect(services.inspect).toHaveBeenCalledExactlyOnceWith(name ?? "garden", context.signal);
 });
-it("refuses before writing or connecting when no login exists", async () => {
+it.each(["https://other.example/tenant/", "http://127.0.0.1:3000", "http://localhost:3001", "http://[::1]:3002"])("adds an override using the current login credential and settings: %s", async url => {
+	const { files, services, operations } = fakeServices();
+	expect(await operations.add.run({ database: "garden", url }, context)).toMatchObject({ kind: "ok", value: { url, db: "garden", reachable: true } });
+	expect(files.get("garden")).toMatchObject({ connection: { url, db: "garden" }, identity: services.login()!.identity, login: services.login()!.login });
+});
+it.each([
+	"http://world.example", "http://127.0.0.2:3000", "http://localhost.example", "http://127.1:3000", "http://2130706433:3000",
+	"https://user:secret@world.example", "http://user:secret@localhost", "https://world.example?key=secret", "https://world.example#fragment",
+	"https://world.example?", "https://world.example#", "ftp://localhost", "not a URL",
+])("refuses an unsafe override before writing or connecting: %s", async url => {
+	const { services, operations } = fakeServices();
+	await expect(operations.add.run({ database: "garden", url }, context)).rejects.toMatchObject({ reason: "configuration", message: expect.stringContaining("World URL must use HTTPS") });
+	expect(services.write).not.toHaveBeenCalled(); expect(services.inspect).not.toHaveBeenCalled();
+});
+it("validates the default login resource as a world URL", async () => {
+	const { services, operations } = fakeServices();
+	services.login.mockReturnValue({ ...services.login()!, url: "http://remote.example" });
+	await expect(operations.add.run({ database: "garden" }, context)).rejects.toMatchObject({ reason: "configuration" });
+	expect(services.write).not.toHaveBeenCalled();
+});
+it.each([["https://other.example", "garden"], ["https://world.example", "other"]])("refuses override conflicts against the existing URL/database: %s %s", async (url, db) => {
+	const { files, services, operations } = fakeServices(); files.set("home", profile("https://world.example", "garden"));
+	await expect(operations.add.run({ database: db, profile: "home", url }, context)).rejects.toMatchObject({ message: expect.stringContaining("another URL or database") });
+	expect(services.write).not.toHaveBeenCalled(); expect(services.inspect).not.toHaveBeenCalled();
+});
+it.each([undefined, "http://127.0.0.1:3000"])("requires login before writing or connecting with override %s", async url => {
 	const { services, operations } = fakeServices(); services.login.mockReturnValue(undefined);
-	await expect(operations.add.run({ database: "garden" }, context)).rejects.toMatchObject({ message: "sign in first: sk login" });
+	await expect(operations.add.run({ database: "garden", ...(url ? { url } : {}) }, context)).rejects.toMatchObject({ message: "sign in first: sk login" });
 	expect(services.write).not.toHaveBeenCalled(); expect(services.inspect).not.toHaveBeenCalled();
 });
 it.each(["../escape", ".hidden", "bad/name", "bad\\name"])("refuses unsafe names: %s", async name => {
