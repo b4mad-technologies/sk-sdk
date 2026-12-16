@@ -62,6 +62,8 @@ const test = it.extend<{ registered: Map<string, PiToolDefinition> }>({
 });
 
 const cases = [
+	...["publisher developer owner", "test production environments"].map(query => ({ params: { query }, args: ["--query", query], hints: ["hosted-world-roles |"] })),
+	{ params: { doc: "hosted-world-roles", full: true }, args: ["hosted-world-roles", "--full"], hints: ["technical SpacetimeDB identity", "sk world list", "sk config view", "world_admin", "getAuthoringDoc"] },
 	...["multiple accounts", "switch profiles", "login expired"].map(query => ({ params: { query }, args: ["--query", query], hints: ["cli/configure |"] })),
 	{ params: { doc: "cli/configure", full: true }, args: ["cli/configure", "--full"], hints: ["owner-login world add example-world --profile owner-world", "player-login world add example-world --profile player-world", "replaced_identity", "remembered last-used profile", "60 seconds", "login.expired"] },
 	{ params: { query: "empty scene", limit: 3 }, args: ["--query", "empty scene", "--limit", "3"], hints: ["empty-player-scene |"] },

@@ -147,6 +147,7 @@ Result:
     "empty-player-scene",
     "fixture-correctness",
     "getting-started-with-verbs",
+    "hosted-world-roles",
     "interaction-dsl-and-world-authoring",
     "metadata-attachments",
     "personas/",
@@ -162,7 +163,7 @@ Result:
     "tool-reference"
   ],
   "index_form": "groups",
-  "total": 493
+  "total": 494
 }
 ```
 

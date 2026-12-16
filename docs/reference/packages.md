@@ -73,7 +73,7 @@ flowchart BT
 | Package | Reference | Bindings | Needs | Needed by | Needs for tests | Commands | Guides |
 | --- | --- | --- | --- | --- | --- | --- | ---: |
 | [`@spellkave/agent-observability`](../../packages/spellkave-agent-observability/README.md) | [yes](agent-observability.md) | — | — | `author-tools`, `host`, `player-mcp` | — | — | 0 |
-| [`@spellkave/author-tools`](../../packages/spellkave-author-tools/README.md) | [yes](author-tools.md) | direct `4.3.0` | `agent-observability`, `tool-contracts`, `world-manifest`, `world-map`, `world-model` | `cli`, `host` | `world-client` | — | 16 |
+| [`@spellkave/author-tools`](../../packages/spellkave-author-tools/README.md) | [yes](author-tools.md) | direct `4.3.0` | `agent-observability`, `tool-contracts`, `world-manifest`, `world-map`, `world-model` | `cli`, `host` | `world-client` | — | 17 |
 | [`@spellkave/cli`](../../packages/spellkave-cli/README.md) | [yes](cli.md) | indirect | `author-tools`, `cli-plugin`, `host`, `tool-contracts`, `world-client`, `world-manifest`, `world-map`, `world-model` | — | `live-test-kit`, `scenario-kit` | `sk` | 3 |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/README.md) | [yes](cli-plugin.md) | — | `tool-contracts` | `cli` | — | — | 1 |
 | [`@spellkave/docs-theme`](../../packages/spellkave-docs-theme/README.md) | [yes](docs-theme.md) | — | — | — | — | — | 0 |
