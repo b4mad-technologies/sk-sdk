@@ -13,6 +13,19 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## 0.7.4 — 2026-12-16
+
+- Find the observer guide with `sk docs --query spectator` or
+  `sk docs --query "read only observer"`. The guide explains hosted admission,
+  scoped visibility and the limits of an observer role. The package and MCP
+  documentation tools serve the same guide.
+- Check whether a player already holds a body before trying to claim a
+  seat. The playable seats and empty scene guides cover both paths.
+- Verify published packages with the updated offline peer dependency check.
+
+This patch keeps the 0.7 plugin contract and bindings 4.3.0. It changes no
+world permissions or server admission rules.
+
 ## 0.7.3 — 2026-12-16
 
 - Fix: preserve entity quantities across package, daemon, CLI, MCP and Pi
