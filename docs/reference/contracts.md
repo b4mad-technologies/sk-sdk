@@ -93,6 +93,7 @@
 - [`spellkave_explain`](../../packages/spellkave-tool-contracts/schemas/spellkave_explain.json)
 - [`spellkave_get`](../../packages/spellkave-tool-contracts/schemas/spellkave_get.json)
 - [`spellkave_describe`](../../packages/spellkave-tool-contracts/schemas/spellkave_describe.json)
+- [`spellkave_public_readers`](../../packages/spellkave-tool-contracts/schemas/spellkave_public_readers.json)
 - [`spellkave_grant_role`](../../packages/spellkave-tool-contracts/schemas/spellkave_grant_role.json)
 - [`spellkave_revoke_role`](../../packages/spellkave-tool-contracts/schemas/spellkave_revoke_role.json)
 - [`spellkave_list_grants`](../../packages/spellkave-tool-contracts/schemas/spellkave_list_grants.json)

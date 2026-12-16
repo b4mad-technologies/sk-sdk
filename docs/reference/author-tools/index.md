@@ -764,6 +764,19 @@ connection.
 
 ```ts
 interface AuthorToolContext {
+    /** Only the host chooses a world. Tool arguments cannot supply a URL or token. */
+    publicReaders?: () => {
+        discover(signal: AbortSignal): Promise<readonly {
+            id: string;
+            name: string;
+        }[]>;
+        read(id: string, signal: AbortSignal): Promise<{
+            version: 1;
+            reader: string;
+            rows: object;
+        }>;
+    };
+    publicReadSignal?: AbortSignal;
     /** Host-selected follow-up syntax, shared by docs and explain. */
     callStyle?: CallStyle;
     scenes?: ScenesPort;
@@ -3149,6 +3162,18 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     plan: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
     expected_world_instance_id: import("typebox").TString;
 }>, import("@spellkave/host/authoring").SceneReceipt, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    reader: import("typebox").TOptional<import("typebox").TString>;
+}>, {
+    version: 1;
+    reader: string;
+    rows: object;
+} | {
+    version: number;
+    readers: readonly {
+        id: string;
+        name: string;
+    }[];
+}, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     meta: import("typebox").TOptional<import("typebox").TBoolean>;
     query: import("typebox").TOptional<import("typebox").TString>;
     doc: import("typebox").TOptional<import("typebox").TString>;

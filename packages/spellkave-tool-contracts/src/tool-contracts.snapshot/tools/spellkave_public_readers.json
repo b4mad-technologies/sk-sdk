@@ -1,0 +1,42 @@
+{
+	"name": "spellkave_public_readers",
+	"label": "Public views",
+	"description": "List public views of the configured world or read one public frame by reader ID. No credentials or game actions. An empty list means no public views are offered.",
+	"parameters": {
+		"type": "object",
+		"properties": {
+			"reader": {
+				"type": "string",
+				"pattern": "^[a-zA-Z0-9_-]{1,64}$",
+				"description": "Exact public view ID from discovery. Omit to list views."
+			}
+		},
+		"additionalProperties": false
+	},
+	"executionMode": "parallel",
+	"cli": {
+		"positionals": [
+			"reader"
+		],
+		"examples": [
+			{
+				"command": "sk --live public_readers",
+				"description": "List public views"
+			}
+		]
+	},
+	"group": "access",
+	"roles": [
+		"AUTHOR"
+	],
+	"admission": {
+		"anyOf": [
+			{
+				"kind": "public"
+			}
+		],
+		"ports": [
+			"publicReaders"
+		]
+	}
+}

@@ -76,6 +76,7 @@ a different audience, not served through `spellkave_docs` — see
 - [`spellkave_explain`](#spellkave_explain) — Spellkave Explain
 - [`spellkave_get`](#spellkave_get) — Get
 - [`spellkave_describe`](#spellkave_describe) — Describe
+- [`spellkave_public_readers`](#spellkave_public_readers) — Public views
 - [`spellkave_grant_role`](#spellkave_grant_role) — Grant role
 - [`spellkave_revoke_role`](#spellkave_revoke_role) — Revoke role
 - [`spellkave_list_grants`](#spellkave_list_grants) — List grants
@@ -2578,6 +2579,20 @@ Describe one authored entity of the connected world: its row, the instance rows 
 | `bundle` | no | string |  | Bundle the authored key belongs to, e.g. 'kavemouth'; needed when the key is recorded in more than one bundle. |
 | `key` | yes | string |  | Authored entity_key or numeric id, e.g. 'kavemouth/adventure/item/loft_chest_1'. |
 | `limit` | no | integer |  | Cap on `belonging`, default 50; match_count counts all. |
+
+## `spellkave_public_readers`
+
+**Public views** — execution mode `parallel`.
+
+List public views of the configured world or read one public frame by reader ID. No credentials or game actions. An empty list means no public views are offered.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `reader` | no | string |  | Exact public view ID from discovery. Omit to list views. |
+
+### Example
+
+_Requires an active connection — no offline example; this tool cannot be demonstrated without a live/local target wired._
 
 ## `spellkave_grant_role`
 

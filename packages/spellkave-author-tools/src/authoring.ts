@@ -41,6 +41,7 @@ import {
 	DIFF_MANIFEST_PARAMS,
 	DIFF_MANIFEST_TOOL,
 	DOC_GAP_PARAMS,
+	PUBLIC_READERS_TOOL, PUBLIC_READERS_PARAMS,
 	DOCS_PARAMS,
 	DOCS_TOOL,
 	EXPORT_MANIFEST_PARAMS,
@@ -1258,6 +1259,12 @@ function findingToolResult(context: AuthorToolContext, raw: AuthorFinding) {
  * connection.
  */
 export interface AuthorToolContext {
+	/** Only the host chooses a world. Tool arguments cannot supply a URL or token. */
+	publicReaders?: () => {
+		discover(signal: AbortSignal): Promise<readonly { id: string; name: string }[]>;
+		read(id: string, signal: AbortSignal): Promise<{ version: 1; reader: string; rows: object }>;
+	};
+	publicReadSignal?: AbortSignal;
 	/** Host-selected follow-up syntax, shared by docs and explain. */
 	callStyle?: CallStyle;
 	scenes?: ScenesPort;
@@ -1359,6 +1366,21 @@ export interface AuthorToolContext {
 // bound to the SAME `AuthorToolContext`, so this is a thin re-wrap sharing the
 // label/description/params of the original (single source of truth) with a
 // `run` that ignores the richer context and calls the same pure functions.
+
+const publicReadersToolDef = defineTool({
+	contract: PUBLIC_READERS_TOOL,
+	schema: PUBLIC_READERS_PARAMS,
+	run: async (context: AuthorToolContext, params) => {
+		const port = context.publicReaders?.();
+		if (!port) throw new Error("Public views require a configured world.");
+		const timeout = AbortSignal.timeout(15000);
+		const signal = context.publicReadSignal ? AbortSignal.any([timeout, context.publicReadSignal]) : timeout;
+		const details = params.reader === undefined
+			? { version: 1, readers: await port.discover(signal) }
+			: await port.read(params.reader, signal);
+		return { content: [{ type: "text" as const, text: JSON.stringify(details) }], details };
+	},
+});
 
 const authorDocsToolDef = defineTool({
 	contract: DOCS_TOOL,
@@ -1693,6 +1715,7 @@ const diffManifestToolDef = defineTool<
  * ONE `AuthorToolContext` via {@link createAuthorFacingTools}.
  */
 const legacyAuthorFacingToolDefinitions = [
+	publicReadersToolDef,
 	prepareHandOverToolDef,
 	handOverRoleToolDef,
 	renderSceneToolDef,
@@ -1808,6 +1831,7 @@ export const AUTHOR_FACING_TOOL_NAMES: readonly string[] = AUTHOR_TOOL_NAMES;
  * The AUTHOR tools that need a destination (live connection or local target): the complement of {@link AUTHOR_OFFLINE_TOOL_NAMES}.
  */
 export const AUTHOR_CONNECTED_TOOL_NAMES: readonly string[] = [
+	PUBLIC_READERS_TOOL,
 	stageSceneToolDef.name,
 	APPLY_MANIFEST_DELTA_TOOL,
 	EXPORT_MANIFEST_TOOL,

@@ -90,6 +90,7 @@ const TOOL_ORDER: readonly string[] = [
 	"spellkave_explain",
 	"spellkave_get",
 	"spellkave_describe",
+	"spellkave_public_readers",
 	"spellkave_grant_role",
 	"spellkave_revoke_role",
 	"spellkave_list_grants",

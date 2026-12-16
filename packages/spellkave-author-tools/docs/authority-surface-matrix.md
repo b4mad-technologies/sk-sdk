@@ -92,6 +92,7 @@ versioned live evidence is linked from the implementing change.
 | spellkave_explain | AUTHOR | frontier.* (argument-specific server checks) OR publisher | portable | current authority and ports |
 | spellkave_get | AUTHOR | frontier.read_hidden OR frontier.read_internal OR publisher | readInstance | current authority and ports |
 | spellkave_describe | AUTHOR | frontier.read_hidden OR frontier.read_internal OR publisher | readInstance | current authority and ports |
+| spellkave_public_readers | AUTHOR | public | publicReaders | current authority and ports |
 | spellkave_grant_role | AUTHOR | publisher OR frontier.bind.* (argument-specific server checks) OR role-capabilities | grants | current authority and ports |
 | spellkave_revoke_role | AUTHOR | publisher OR frontier.bind.* (argument-specific server checks) OR role-capabilities | grants | current authority and ports |
 | spellkave_list_grants | AUTHOR | publisher OR frontier.bind.* (argument-specific server checks) OR role-capabilities | grants | current authority and ports |

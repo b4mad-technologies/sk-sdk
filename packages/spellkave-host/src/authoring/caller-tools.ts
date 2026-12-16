@@ -1,6 +1,7 @@
 /** Hosted composition uses only this session's authenticated connection. */
 import {
 	createActorClient,
+	publicReaders,
 	enqueueAndWaitManifestApply,
 	snapshotDb,
 	subscribeLiveManifestApplyWait,
@@ -92,6 +93,7 @@ function createCallerTools(
 		callerScoped: true,
 	});
 	const author: AuthorToolContext = {
+		publicReaders: createPublicReaderPort(live.binding),
 		workspace: scratch.workspace,
 		exploration: composeExplorationPort({
 			live: liveExploration,
@@ -150,6 +152,7 @@ function createCallerTools(
 		},
 	};
 	const ports = [
+		"publicReaders",
 		"canI",
 		"actingContext",
 		"control",
@@ -288,4 +291,9 @@ export function createCallerSessionOperationTools(
 			},
 		})),
 	};
+}
+
+/** Bind public observation to a world address independently of game sessions. */
+export function createPublicReaderPort({ url, db }: { url: string; db: string }): NonNullable<AuthorToolContext["publicReaders"]> {
+	return () => publicReaders({ url, db });
 }

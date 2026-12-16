@@ -1325,6 +1325,12 @@
 | `bundle` | `derived` |
 | `limit` | `derived` |
 
+### spellkave_public_readers
+
+| Field | Source |
+| --- | --- |
+| `reader` | `derived` |
+
 ### spellkave_grant_role
 
 | Field | Source |

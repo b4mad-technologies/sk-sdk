@@ -77,6 +77,7 @@ function toolByName(context: AuthorToolContext, name: string) {
 describe("AUTHOR-facing subset membership (ADR-0074: exported, never curated)", () => {
 	it("the offline subset excludes tools requiring a live or local destination", () => {
 		const connected = [
+			"spellkave_public_readers",
 			"spellkave_stage_scene",
 			APPLY_MANIFEST_DELTA_TOOL,
 			EXPORT_MANIFEST_TOOL,

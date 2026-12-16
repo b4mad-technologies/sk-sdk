@@ -2250,6 +2250,21 @@ Flags:
       New holder: a 64-hex identity ('0x' and upper case allowed), an NPC key, or '$sender' for you.
 ```
 
+### `sk spellkave_public_readers`
+
+```text
+List public views of the configured world or read one public frame by reader ID. No credentials or game actions. An empty list means no public views are offered.
+
+Positional parameters: reader
+
+Flags:
+  --reader <string>
+      Exact public view ID from discovery. Omit to list views.
+
+sk --live public_readers
+List public views
+```
+
 ### `sk spellkave_query`
 
 ```text

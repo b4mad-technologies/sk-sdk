@@ -21,6 +21,7 @@ import {
 } from "@spellkave/author-tools";
 import {
 	EXPORT_GRANTS_TOOL,
+	PUBLIC_READERS_TOOL,
 	LIST_GRANTS_TOOL,
 	REVOKE_ROLE_TOOL,
 	STAGE_SCENE_TOOL,
@@ -140,6 +141,7 @@ import {
 import type { SessionBinding } from "@spellkave/host";
 import {
 	createLiveApplysetPort,
+	createPublicReaderPort,
 	createLiveAuthorTarget,
 	createLiveExplorationPort,
 	createLiveGrantsPort,
@@ -621,6 +623,7 @@ function isAvailable(name: string, options: GlobalOptions): boolean {
 }
 
 function unavailableReason(name: string): string {
+	if (name === PUBLIC_READERS_TOOL) return "Use --live with a configured world. Public views use no credentials.";
 	if (name === STAGE_SCENE_TOOL)
 		return `${name} needs --live and a reviewed source on the selected caller connection.`;
 	if (name === EXPORT_MANIFEST_TOOL) {
@@ -738,14 +741,14 @@ const NO_AUTHOR_CONNECTION =
  * flush (it attaches no actor); only `connection` and the
  * credential are read.
  */
-export function resolveLiveConnection(profileName: string | undefined): ResolvedLiveConnection {
+export function resolveLiveConnection(profileName: string | undefined, credential = true): ResolvedLiveConnection {
 	if (profileName !== undefined) {
 		const profileObj = loadNamedProfile(profileName, "--profile");
 		if (!profileObj.connection.url || !profileObj.connection.db) throw new UsageError(`Profile '${profileName}' needs connection.url and connection.db in its profile TOML before using a world.`);
 		return {
 			url: profileObj.connection.url,
 			db: profileObj.connection.db,
-			token: resolveProfileToken(profileObj),
+			token: credential ? resolveProfileToken(profileObj) : undefined,
 			profile: profileName,
 			source: "flag",
 		};
@@ -769,7 +772,7 @@ export function resolveLiveConnection(profileName: string | undefined): Resolved
 		const resolved: ResolvedLiveConnection = {
 			url: envUrl,
 			db,
-			token: resolveLiveToken(envUrl, db),
+			token: credential ? resolveLiveToken(envUrl, db) : undefined,
 			profile: undefined,
 			source: "environment",
 			...(contextName === undefined ? {} : { context: contextName }),
@@ -800,7 +803,7 @@ export function resolveLiveConnection(profileName: string | undefined): Resolved
 		return {
 			url: contextProfile.connection.url,
 			db: contextProfile.connection.db,
-			token: resolveProfileToken(contextProfile),
+			token: credential ? resolveProfileToken(contextProfile) : undefined,
 			profile: contextName,
 			source: "context",
 			context: contextName,
@@ -2649,6 +2652,13 @@ async function runTool(
 	return runAuthorOperation({
 		name: def.name, params, io, failOnFindings, config: configValues(options.config), ports: options.authorInvocation,
 		async open(signal) {
+			if (def.name === PUBLIC_READERS_TOOL) {
+				const { url, db } = resolveLiveConnection(options.profileName, false);
+				const author = buildContext(options, io, undefined);
+				author.publicReaders = createPublicReaderPort({ url, db });
+				author.publicReadSignal = signal;
+				return { author, connection: { url, db, profile: undefined }, close() {} };
+			}
 			if (options.live) {
 				const resolved = resolveLiveConnection(options.profileName);
 				liveBinding = { url: resolved.url, db: resolved.db, source: resolved.source, ...(resolved.profile === undefined ? {} : { profile: resolved.profile }) };

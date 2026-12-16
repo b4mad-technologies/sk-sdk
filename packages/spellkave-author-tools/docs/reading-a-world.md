@@ -12,8 +12,53 @@ quality: unverified
 Use this guide when authoring an observation role or building a browser world
 view. A spectator UI can omit every game control while its connection still
 has authority to act. A role called `observer` does not establish a server
-restriction. This is a contract-reading guide, not a verified hosted walkthrough
-or a new observer runtime.
+restriction. Ordinary connections and public HTTP reads have separate contracts.
+
+## Discover public reader roles
+
+A world module offering the public reader route can publish snapshots without
+giving the browser a player session. This requires a compatible module and an
+explicit public scope. The presence of the CLI command alone proves neither.
+
+With the world origin in `SPELLKAVE_URL` and database in `SPELLKAVE_DB`, run
+`sk --live public_readers` to discover views. Run
+`sk --live public_readers north` if the list includes `north`. Use the exact
+ID returned by your world. The command sends a credential-free GET.
+In an MCP host offering `spellkave_public_readers`, use `{}` to list views
+or `{"reader":"north"}` to read one. The host chooses the target and may
+itself require an existing session.
+
+```ts
+import { publicReaders } from "@spellkave/world-client";
+const views = publicReaders({ url, db });
+const choices = await views.discover();
+if (choices.length === 1) {
+  const snapshot = await views.read(choices[0].id);
+  console.log(snapshot.rows.actors);
+}
+```
+
+An empty list means no public view is offered. A failed request means the
+source is unavailable. Choose explicitly among multiple views. Discard the
+old frame on failure, disconnect or selection change. Replace the whole
+frame on each successful read, including missing rows. IDs, ticks and integer
+state values travel as strings. Each frame covers only the approved fields.
+
+The author declares a dedicated role with an empty capability list. The
+operator pairs that role and its owning bundle with an explicit scope in
+the world's `SPELLKAVE_PUBLIC_READERS` configuration. Each entry supplies
+a public ID, exact graph IDs (or `["*"]` including future graphs), actor
+and clock switches and exact Public state IDs for actor bodies. For example,
+the following configuration requires a matching role in bundle `garden`.
+
+```json
+[{"id":"north","bundle":"garden","role":"garden/visitor","graphs":["garden/north"],"actors":true,"states":["garden/water"],"clock":false}]
+```
+
+Anyone can request every offered view, including its scope metadata.
+The ID selects a view and grants no game authority. Withdrawing the entry
+or removing the role closes future reads. Previously downloaded public data
+cannot be recalled. No successful hosted walkthrough is implied.
 
 ## Find the shipped contracts
 
@@ -257,3 +302,9 @@ Missing or ambiguous targets produce no link. This local formatting helper
 does no I/O and adds no CLI command or MCP operation. Keep reporting the
 subscription coverage separately. A link cannot prove admission, read-only
 authority or world-wide visibility.
+
+For an anonymous public response, use `projectPublicFrame(frame, db)` from
+`@spellkave/world-client`. It returns map references, clock readings and
+coverage for every returned family, including empty ones. Pass
+`result.world.entries` to `describeVisibleRows` to browse the original fields
+even for new families. The world determines what the reader receives.
