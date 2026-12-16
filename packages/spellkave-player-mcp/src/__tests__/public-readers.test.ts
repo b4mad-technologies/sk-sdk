@@ -11,6 +11,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
+// keep(K2): requires a loopback HTTP world and a separate CLI process to compare transports
 it("returns the same public view through the package, CLI and MCP handler without game credentials", async () => {
 	const home = mkdtempSync(join(tmpdir(), "public-views-"));
 	const server = createServer((req, res) => {
