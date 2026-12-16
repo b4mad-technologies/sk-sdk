@@ -46,7 +46,9 @@ export default definePlugin({ package: "@example/packed-peer-plugin",
 `);
 	const home = join(source, "home");
 	mkdirSync(home);
-	const isolated = { ...options, env: { ...isolatedNpmEnvironment(options.env, home), HOME: home,
+	// Keep fresh config and home files, but retain metadata warmed by this run's
+	// registry installs. npm revalidates the host's dependencies during install.
+	const isolated = { ...options, env: { ...isolatedNpmEnvironment(options.env, home, options.env.npm_config_cache), HOME: home,
 		XDG_CONFIG_HOME: join(home, "config"), XDG_STATE_HOME: join(home, "state"),
 		XDG_CACHE_HOME: join(home, "cache"), SPELLKAVE_HOME: join(home, "spellkave"),
 		SPELLKAVE_PLUGIN_MANIFEST: manifestPath, SPELLKAVE_NO_UPDATE_CHECK: "1" } };

@@ -16,13 +16,20 @@ import { checkPublishedVersions, isolatedNpmEnvironment, parseSdkCheckArguments,
 const target = parseSdkCheckArguments(process.argv.slice(2));
 const run = promisify(execFile);
 const npmInstall = (cwd, ...packages) =>
-	run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...packages], { cwd });
+	run("npm", ["install", "--save-exact", "--ignore-scripts", "--no-audit", "--no-fund", ...packages], { cwd });
 const tsc = fileURLToPath(import.meta.resolve("typescript/bin/tsc"));
 const repo = fileURLToPath(new URL("..", import.meta.url));
 
 const fixture = mkdtempSync(join(tmpdir(), "sk-sdk-npm-consumer-"));
 let registry;
 try {
+	const config = join(fixture, "npm");
+	mkdirSync(config);
+	// Both sources warm their own cache, never the caller's npm environment.
+	const environment = isolatedNpmEnvironment(process.env, config);
+	for (const key of Object.keys(process.env)) delete process.env[key];
+	Object.assign(process.env, environment);
+
 	const source = target.mode === "published"
 		? await publishedSource(target.version, fixture)
 		: await packedSource(resolve(target.artifactDirectory));
@@ -141,12 +148,6 @@ async function packedSource(artifacts) {
 // A published release is read from the public registry, without credentials.
 async function publishedSource(version, fixture) {
 	const config = join(fixture, "npm");
-	mkdirSync(config);
-	// Every later child process inherits this environment.
-	const environment = isolatedNpmEnvironment(process.env, config);
-	for (const key of Object.keys(process.env)) delete process.env[key];
-	Object.assign(process.env, environment);
-
 	const names = await checkPublishedVersions(version, async (spec) => {
 		try {
 			const { stdout } = await run("npm", ["view", spec, "version", "dist.integrity", "dist.attestations", "dist-tags", "--json"], { cwd: config });
