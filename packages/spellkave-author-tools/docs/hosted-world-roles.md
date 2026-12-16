@@ -4,7 +4,6 @@ summary: "Distinguish test and production, verify your world owner, and separate
 kind: guide
 tags: [hosted, world, owner, publisher, developer, operator, WorkOS, roles, test, production, environments, profiles, public-readers]
 audience: [author, developer]
-quality: unverified
 supported_surfaces: [cli, local-mcp, hosted-mcp, web]
 ---
 
@@ -43,6 +42,19 @@ to check the destination of a live operation. Compare the selected URL and
 database with the handoff. Verify the signed-in account and check the owner
 role and `world_admin=true` before authoring. Stop on a mismatch. A loopback
 connection proves only that local path, even if it leads to a hosted server.
+
+For example, with separate owner and player profiles, run each check.
+
+```sh
+sk world list
+sk --profile owner-world config view
+sk --profile player-world config view
+```
+
+Check the same server and database in both profiles. The assigned owner
+should have world administration. A player with no owner assignment or
+operator identity should not. Automated tests run these profile checks
+with simulated identity and world responses. They do not test a live deployment.
 
 A local profile list covers configured connections. An operator's publisher
 inventory covers databases owned by that publisher. A failed inventory

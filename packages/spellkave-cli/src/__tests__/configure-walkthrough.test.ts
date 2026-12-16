@@ -89,6 +89,16 @@ it("executes the two-account guide with simulated browser reuse, world authority
 	}
 	const contexts = await call("sk config get-contexts");
 	expect(contexts.result.contexts.map((row: { name: string }) => row.name).sort()).toEqual(["owner-login", "owner-world", "player-login", "player-world"]);
+	const rolesGuide = readFileSync(new URL("../../../spellkave-author-tools/docs/hosted-world-roles.md", import.meta.url), "utf8");
+	expect(rolesGuide).toContain("sk world list");
+	for (const role of ["owner", "player"]) {
+		const command = `sk --profile ${role}-world config view`;
+		expect(rolesGuide).toContain(command);
+		const view = await call(command, [], false);
+		expect(view.code).toBe(0);
+		expect(JSON.stringify(view.result)).toContain(resource);
+		expect(JSON.stringify(view.result)).toContain("example-world");
+	}
 	const worlds = await call("sk world list");
 	expect(worlds.code).toBe(0);
 	expect(worlds.result.worlds).toEqual(expect.arrayContaining([
