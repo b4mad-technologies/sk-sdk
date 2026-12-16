@@ -30,6 +30,7 @@ is generated from the source and ordered by package.
 ## Concepts
 
 - [Concepts](concepts.md) explains world targets, credentials, seats, bodies and actions.
+- [Observer visibility](../packages/spellkave-author-tools/docs/reading-a-world.md) explains admission, scoped sight, coverage and action limits.
 - [Roles and access](guides/player-and-npc/persona-routes.md) explains which role reaches which tools.
 - [World compatibility](sdk/versions.md) points to binding evidence and operator prerequisites.
 

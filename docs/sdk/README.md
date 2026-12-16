@@ -18,6 +18,7 @@ against a Spellkave world.
 
 ## How-to guides
 
+- [Build an observer view](../../packages/spellkave-author-tools/docs/reading-a-world.md)
 - [Read a world in TypeScript](typescript-sdk.md)
 - [Bind player tools](bind-player-tools.md)
 - [Follow the player loop](../guides/player-and-npc/player-loop.md)
