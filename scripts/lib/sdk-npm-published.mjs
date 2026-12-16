@@ -18,7 +18,7 @@ export function parseSdkCheckArguments(args) {
 
 // npm must not see the caller's settings or tokens: drop every npm variable
 // and point both config files at empty files inside the temporary directory.
-export function isolatedNpmEnvironment(environment, directory) {
+export function isolatedNpmEnvironment(environment, directory, cache = join(directory, "cache")) {
 	const clean = Object.fromEntries(Object.entries(environment).filter(
 		([key]) => !/^(npm_config_|npm_token$|node_auth_token$)/i.test(key),
 	));
@@ -30,7 +30,7 @@ export function isolatedNpmEnvironment(environment, directory) {
 		...clean,
 		npm_config_userconfig: userconfig,
 		npm_config_globalconfig: globalconfig,
-		npm_config_cache: join(directory, "cache"),
+		npm_config_cache: cache,
 		npm_config_registry: publicRegistry,
 	};
 }

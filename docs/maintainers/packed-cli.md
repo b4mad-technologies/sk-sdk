@@ -102,6 +102,13 @@ node_modules, including a TypeScript helper imported without its extension.
 An additional offline check packs a fake plugin with SDK peer ranges, installs
 it beside the already installed CLI, and asserts host/plugin runtime identity
 while loading it. This reuses the consumer install without registry access.
+Both tarball and `--published VERSION` verification use a temporary npm cache,
+with empty npm configuration files and no caller npm credentials. The plugin
+check keeps its own clean home and reuses that warmed cache: npm still needs
+cached registry metadata when validating the installed host's dependencies.
+Registry dependencies are saved at their exact installed versions so later
+offline checks keep the requested release. Plugin peer ranges remain intact;
+the checks do not use `--force` or `--legacy-peer-deps`.
 
 ## Register a sibling plugin
 
