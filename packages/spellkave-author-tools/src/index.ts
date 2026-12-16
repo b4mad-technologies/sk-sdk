@@ -39,4 +39,3 @@ export * from "./hand-over-tools";
 
 export * from "./scene-render";
 export * from "./scene-tools";
-export * from "./visible-rows";

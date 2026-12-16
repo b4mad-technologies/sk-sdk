@@ -237,12 +237,12 @@ secrecy is not claimed. Hosted activation and scoped-reader backfills remain rel
 ## Describe rows already received in a browser
 
 Pass one detached frame to `describeVisibleRows` from
-`@spellkave/author-tools`. Each entry has a unique caller key, a family
+`@spellkave/author-tools/visible-rows`. Each entry has a unique caller key, a family
 such as `actors` or `place_nodes`, and a row with snake_case API fields.
 Keep 64-bit identifiers as bigint or exact decimal strings.
 
 ```ts
-import { describeVisibleRows } from "@spellkave/author-tools";
+import { describeVisibleRows } from "@spellkave/author-tools/visible-rows";
 
 const { subjects, relations } = describeVisibleRows([
   { key: "pilot", kind: "actors", row: { name: "Pilot", current_body: 42n } },

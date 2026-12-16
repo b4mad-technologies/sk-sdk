@@ -27,6 +27,10 @@
 		"./node/authoring": {
 			"types": "./src/node/authoring/index.ts",
 			"default": "./src/node/authoring/index.ts"
+		},
+		"./visible-rows": {
+			"types": "./src/visible-rows.ts",
+			"default": "./src/visible-rows.ts"
 		}
 	},
 	"files": [

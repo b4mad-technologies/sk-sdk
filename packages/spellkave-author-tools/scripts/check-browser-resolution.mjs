@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 
 const result = await build({
-	entryPoints: ["src/index.ts", "src/browser.ts"],
+	entryPoints: ["src/index.ts", "src/browser.ts", "src/visible-rows.ts"],
 	outdir: "browser-gate",
 	bundle: true,
 	format: "esm",
