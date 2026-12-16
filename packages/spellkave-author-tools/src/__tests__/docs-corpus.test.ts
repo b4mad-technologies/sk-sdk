@@ -250,6 +250,40 @@ describe("authoring corpus", () => {
 			expect(links.map((link) => link.document_id)).toContain(id);
 	});
 
+	it.each(["empty-player-scene", "playable-seats"])("keeps existing control diagnosis read-only in the shared %s guide", (id) => {
+		const heading = id === "empty-player-scene" ? "## 3. Read back the player's controlled body first" : "## Current live seats";
+		const body = getAuthoringDoc(id)!.body.split(heading)[1]!;
+		const boundary = "### Optional first claim when no seat is held";
+		const parts = body.split(boundary);
+		expect(parts).toHaveLength(2);
+		const [diagnosis, firstClaim] = parts as [string, string];
+		const commands = (text: string) => [...text.matchAll(/^sk --profile .+$/gm)].map(([line]) => line);
+		const profile = id === "empty-player-scene" ? "<player-profile>" : "player";
+		const held = `sk --profile ${profile} seat held`;
+		const scene = `sk --profile ${profile} --actor <body-id> scene`;
+		const orient = `sk --profile ${profile} --actor <body-id> orient`;
+		const readback = id === "empty-player-scene"
+			? body.split("## 4. Verify the scene before the action")[1]!.split("Then read")[0]!
+			: diagnosis;
+		expect(commands(diagnosis)).toEqual(id === "empty-player-scene" ? [held] : [held, scene, orient]);
+		expect(commands(readback)).toEqual(id === "empty-player-scene" ? [scene, orient] : [held, scene, orient]);
+		expect(diagnosis).toContain("without claiming");
+		expect(diagnosis).toContain("unembodied");
+		expect(diagnosis).toMatch(/failed or unavailable held/i);
+		if (id === "empty-player-scene") expect(diagnosis).toContain("directly to step 4");
+		const optionalCommands = commands(firstClaim).slice(0, 3);
+		expect(optionalCommands).toEqual([
+			`sk --profile ${profile} seat list`,
+			`sk --profile ${profile} seat claim ${id === "empty-player-scene" ? "<offered-actor-id>" : "7"}`,
+			held,
+		]);
+		const beforeClaim = firstClaim.split(optionalCommands[1]!)[0]!;
+		expect(beforeClaim).toContain("successful");
+		expect(beforeClaim).toContain("no held seats");
+		expect(beforeClaim).toMatch(/missing, unavailable or already claimed, stop/);
+		expect(beforeClaim).toContain("Do not guess an actor ID");
+	});
+
 	it("validates every packaged TOML example through wasm", () => {
 		for (const example of listAuthoringExamples()) {
 			expect(validateManifestToml(example.toml), example.id).toEqual(
