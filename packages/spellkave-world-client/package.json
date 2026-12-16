@@ -1,6 +1,6 @@
 {
 	"name": "@spellkave/world-client",
-	"version": "0.7.3",
+	"version": "0.7.4",
 	"private": true,
 	"description": "Host-neutral Spellkave TypeScript SDK. Read-first connection, snapshot, and read-model helpers built on `spacetimedb` + `@spellkave/bindings`. No pi.dev / React / Vite / Playwright deps.",
 	"type": "module",
