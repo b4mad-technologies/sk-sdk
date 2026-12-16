@@ -93,7 +93,7 @@ flowchart BT
 | Package | Export keys |
 | --- | --- |
 | `@spellkave/agent-observability` | `.`, `./resource`, `./node` |
-| `@spellkave/author-tools` | `.`, `./docs`, `./docs/*`, `./browser`, `./node`, `./node/authoring` |
+| `@spellkave/author-tools` | `.`, `./docs`, `./docs/*`, `./browser`, `./node`, `./node/authoring`, `./visible-rows` |
 | `@spellkave/cli` | `./pages`, `.` |
 | `@spellkave/cli-plugin` | `.` |
 | `@spellkave/docs-theme` | `.`, `./build`, `./sites`, `./index-page` |

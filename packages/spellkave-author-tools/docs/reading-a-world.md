@@ -233,3 +233,27 @@ Private applyset baselines close this historical channel; refusal receipts,
 runtime-event satellites, validator audit and digest classification remain
 open. Complete authored-metadata
 secrecy is not claimed. Hosted activation and scoped-reader backfills remain release work.
+
+## Describe rows already received in a browser
+
+Pass one detached frame to `describeVisibleRows` from
+`@spellkave/author-tools/visible-rows`. Each entry has a unique caller key, a family
+such as `actors` or `place_nodes`, and a row with snake_case API fields.
+Keep 64-bit identifiers as bigint or exact decimal strings.
+
+```ts
+import { describeVisibleRows } from "@spellkave/author-tools/visible-rows";
+
+const { subjects, relations } = describeVisibleRows([
+  { key: "pilot", kind: "actors", row: { name: "Pilot", current_body: 42n } },
+  { key: "ship", kind: "entities", row: { entity_id: 42n, name: "Kite" } },
+]);
+// The body relation connects pilot to ship. Each subject retains its entry.
+```
+
+Replace the result on each update. Unknown families remain in `records`.
+An actor's place needs a matching spatial location and a visible node.
+Missing or ambiguous targets produce no link. This local formatting helper
+does no I/O and adds no CLI command or MCP operation. Keep reporting the
+subscription coverage separately. A link cannot prove admission, read-only
+authority or world-wide visibility.

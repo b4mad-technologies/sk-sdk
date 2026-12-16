@@ -12,3 +12,4 @@
 - [`@spellkave/author-tools/browser`](author-tools/browser.md)
 - [`@spellkave/author-tools/node`](author-tools/node.md)
 - [`@spellkave/author-tools/node/authoring`](author-tools/node--authoring.md)
+- [`@spellkave/author-tools/visible-rows`](author-tools/visible-rows.md)
