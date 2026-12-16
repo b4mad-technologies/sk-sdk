@@ -13,6 +13,17 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## 0.7.6 — 2026-12-16
+
+- Discover and read public views with `publicReaders` from
+  `@spellkave/world-client`, `sk --live public_readers` or the
+  `spellkave_public_readers` MCP tool. The world must offer a public view.
+- Use `describePublicReader` and `projectPublicFrame` for scope, map references,
+  clock readings and counts. New families and their original fields remain
+  available to generic clients. See the [observer guide](packages/spellkave-author-tools/docs/reading-a-world.md).
+
+This patch keeps the 0.7 plugin contract and bindings 4.3.0.
+
 ## 0.7.5 — 2026-12-16
 
 - Browser clients can import `describeVisibleRows` from
