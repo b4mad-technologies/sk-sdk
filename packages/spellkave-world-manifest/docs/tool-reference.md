@@ -147,6 +147,7 @@ Result:
     "empty-player-scene",
     "fixture-correctness",
     "getting-started-with-verbs",
+    "hosted-world-roles",
     "interaction-dsl-and-world-authoring",
     "metadata-attachments",
     "personas/",
