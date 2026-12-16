@@ -14,6 +14,8 @@ view. A spectator UI can omit every game control while its connection still
 has authority to act. A role called `observer` does not establish a server
 restriction. Ordinary connections and public HTTP reads have separate contracts.
 
+Check [hosted world roles and environments](./hosted-world-roles.md) before choosing a world or account.
+
 ## Discover public reader roles
 
 A world module offering the public reader route can publish snapshots without

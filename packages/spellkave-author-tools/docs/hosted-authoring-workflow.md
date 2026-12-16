@@ -17,6 +17,8 @@ example. The connector still requires its normal authentication. Start with
 `query: "container loot"`, retrieve `doc: "patterns/container-with-loot"` and
 use `section` or `full` when needed. Replies identify the corpus and document.
 
+Check [hosted world roles and environments](./hosted-world-roles.md) before choosing a world or account.
+
 ## Choose your context
 
 Inspect the tools offered by this connection. A presence-only author can have
