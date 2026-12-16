@@ -15,8 +15,8 @@ test("PRs and main pushes use a prerelease of the root version", () => {
 		{ GITHUB_EVENT_NAME: "pull_request", GITHUB_REF_TYPE: "branch", GITHUB_REF_NAME: "240/merge" },
 		{ GITHUB_EVENT_NAME: "push", GITHUB_REF_TYPE: "branch", GITHUB_REF_NAME: "main" },
 	]) {
-		const version = sdkNpmCiVersion("0.7.6", { ...env, GITHUB_RUN_NUMBER: "123" });
-		assert.equal(version, "0.7.6-ci.123");
+		const version = sdkNpmCiVersion("0.7.7", { ...env, GITHUB_RUN_NUMBER: "123" });
+		assert.equal(version, "0.7.7-ci.123");
 		assert.ok(isSdkNpmVersion(version));
 		assert.deepEqual(sdkNpmDryRunArguments(version, "/tmp/package.tgz"), [
 			"publish", "/tmp/package.tgz", "--dry-run", "--access", "public", "--tag", "ci",
@@ -26,25 +26,25 @@ test("PRs and main pushes use a prerelease of the root version", () => {
 });
 
 test("release tags retain the exact stable version and default publish arguments", () => {
-	const version = sdkNpmCiVersion("0.7.6", { GITHUB_REF_TYPE: "tag", GITHUB_REF_NAME: "v0.7.6" });
-	assert.equal(version, "0.7.6");
+	const version = sdkNpmCiVersion("0.7.7", { GITHUB_REF_TYPE: "tag", GITHUB_REF_NAME: "v0.7.7" });
+	assert.equal(version, "0.7.7");
 	assert.ok(isSdkNpmVersion(version));
 	assert.deepEqual(sdkNpmDryRunArguments(version, "/tmp/package.tgz"), [
 		"publish", "/tmp/package.tgz", "--dry-run", "--access", "public",
 	]);
-	for (const tag of ["v0.1.0", "0.7.6", "v0.7.6-ci.123"]) {
-		assert.throws(() => sdkNpmCiVersion("0.7.6", { GITHUB_REF_TYPE: "tag", GITHUB_REF_NAME: tag }), /expected v0\.7\.6/);
+	for (const tag of ["v0.1.0", "0.7.7", "v0.7.7-ci.123"]) {
+		assert.throws(() => sdkNpmCiVersion("0.7.7", { GITHUB_REF_TYPE: "tag", GITHUB_REF_NAME: tag }), /expected v0\.7\.7/);
 	}
 });
 
 test("invalid root versions and run numbers fail before packing", () => {
-	for (const version of ["0.2", "v0.7.6", "01.2.0", "0.7.6-beta.1", "0.7.6+build"]) {
+	for (const version of ["0.2", "v0.7.7", "01.2.0", "0.7.7-beta.1", "0.7.7+build"]) {
 		assert.throws(() => sdkNpmCiVersion(version, { GITHUB_RUN_NUMBER: "123" }), /must be stable/);
 	}
 	for (const run of [undefined, "", "0", "01", "-1", "1.2", "123\n"]) {
-		assert.throws(() => sdkNpmCiVersion("0.7.6", { GITHUB_RUN_NUMBER: run }), /positive integer/);
+		assert.throws(() => sdkNpmCiVersion("0.7.7", { GITHUB_RUN_NUMBER: run }), /positive integer/);
 	}
-	for (const version of [undefined, "0.7.6-ci", "0.7.6-ci.01", "0.7.6-ci.0", "0.7.6-beta.1"]) {
+	for (const version of [undefined, "0.7.7-ci", "0.7.7-ci.01", "0.7.7-ci.0", "0.7.7-beta.1"]) {
 		assert.equal(isSdkNpmVersion(version), false);
 	}
 });

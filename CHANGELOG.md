@@ -13,6 +13,13 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## 0.7.7 — 2026-12-16
+
+- Find the [hosted world roles guide](packages/spellkave-author-tools/docs/hosted-world-roles.md)
+  through `sk docs hosted-world-roles`, `spellkave_docs` or
+  `getAuthoringDoc("hosted-world-roles")`. Check the server and database
+  separately from the account and world owner before making changes.
+
 ## 0.7.6 — 2026-12-16
 
 - Discover and read public views with `publicReaders` from
