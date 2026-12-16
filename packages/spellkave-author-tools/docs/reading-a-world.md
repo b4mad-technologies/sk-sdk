@@ -91,8 +91,8 @@ so an extent grant does not acquire action reach.
 
 ## Show the coverage you actually have
 
-The [authored reader](#authored-instance-reader) reports admitted bindings, scopes,
-projection/tick information and per-kind coverage. It bounds entry points to
+Role-scoped [authored reads](#authored-instance-reader) report admitted bindings,
+scopes, projection/tick information and per-kind coverage. Authored reads bound entry points to
 `authored_entities_only`; bundle inventory does not enumerate every runtime
 spawn or player. Position views, state views and authored inventories are
 different inputs, not interchangeable world snapshots.
