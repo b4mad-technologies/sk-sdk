@@ -66,21 +66,53 @@ is server behavior.
 
 The public `seat` table carries `actor_id`, `entity_id`, `name`, `embodied`
 and `claimed`, without occupant identity. With a signed-in profile for the
-intended world, use the pre-actor commands:
+intended world, read the caller's existing control first:
+
+```sh
+sk --profile player seat held
+```
+
+`seat held` reads the caller's primary bindings, including
+`seatActorId` and `bodyId`. Use the returned nonzero body ID for `--actor` on
+PLAYER commands. These IDs can differ. If the intended body is already held,
+continue with read-only scene diagnosis without claiming again:
+
+```sh
+sk --profile player --actor <body-id> scene
+sk --profile player --actor <body-id> orient
+```
+
+A zero `bodyId` means the held seat is unembodied; stop and retain the result
+for the authorized maintainer. A failed or unavailable held read does not prove
+that no seat is held. Do not guess a body ID or claim another seat to repair
+an empty scene.
+
+### Optional first claim when no seat is held
+
+Only after a successful held read shows no held seats, inspect offers:
 
 ```sh
 sk --profile player seat list
+```
+
+If the intended offer is missing, unavailable or already claimed, stop and
+retain the result for the authorized author. Do not guess an actor ID or
+claim an unrelated offer. A listing failure does not prove an empty catalog.
+
+If the intended offer is available and the player wants to take control:
+
+```sh
 sk --profile player seat claim 7
 sk --profile player seat held
 ```
 
-Replace `7` with an offered `actor_id`, not its `entity_id`. The world decides
-whether the caller may claim primary control; listing or selecting a seat
-grants no authority. `seat held` reads the caller's primary bindings, including
-`seatActorId` and `bodyId`. Use the returned nonzero body ID for `--actor` on
-PLAYER commands. These IDs can differ. A claim acknowledgement alone does not
-confirm the controlled body. On uncertain delivery, inspect held seats before
-retrying; the CLI never retries a claim automatically.
+Replace `7` with the intended offer's `actor_id`, not its `entity_id`. The
+world decides whether the caller may claim primary control; listing or selecting
+a seat grants no authority. A claim acknowledgement alone does not confirm the
+controlled body. Read back the intended seat and nonzero `bodyId` before PLAYER
+calls. On uncertain delivery, inspect held seats before retrying; the CLI never
+retries a claim automatically. A refusal or missing body binding is a reason to
+stop, not to try another offer.
 
 Missing readers fail instead of reporting an empty catalog. `claimed` is an
 identity binding, not online status. The SDK's `readSeats` remains available;

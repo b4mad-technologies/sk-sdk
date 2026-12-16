@@ -380,6 +380,16 @@ async function checkInstalledPrograms(fixture, { allPackagesInstall, installLabe
 		for (const text of ["query --source live --kind actors", "workspace+live", "read_coverage.row_counts.actors", "actor inventory only", "stop and retain the world"]) {
 			assert.ok(JSON.stringify(diagnosis).includes(text), `Installed diagnosis missing ${text}`);
 		}
+		for (const id of ["empty-player-scene", "playable-seats"]) {
+			const rendered = execFileSync(bin, ["--no-target", "docs", id, "--full"], options);
+			const boundary = rendered.indexOf("Optional first claim when no seat is held");
+			assert.ok(boundary > 0, `${id}: missing optional first-claim branch`);
+			const diagnosis = rendered.slice(0, boundary);
+			assert.match(diagnosis, /seat held/);
+			assert.match(diagnosis, /without claiming/);
+			assert.doesNotMatch(diagnosis, /^sk .*seat (?:claim|list)\b/m);
+			assert.match(rendered.slice(boundary), /missing, unavailable or already claimed, stop/);
+		}
 	}
 
 	writeFileSync(join(consumer, "manifest.toml"), '#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\nschema_version = "1.0.0"\n');

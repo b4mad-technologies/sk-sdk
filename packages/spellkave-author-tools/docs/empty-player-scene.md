@@ -113,22 +113,51 @@ Offline inspection proves authored intent. Have the authorized author compare
 the stored position before attempting any repair. Seat binding does not place
 a body, and a position does not grant control.
 
-## 3. Read back the player's claimed body
+## 3. Read back the player's controlled body first
 
 [Discovering playable seats](playable-seats.md) explains authored tag searches
-and current runtime seat state. In a CLI that provides these commands:
+and current runtime seat state. Start with the same signed-in player profile
+that already controls the body. This diagnosis is read-only:
+
+```sh
+sk --profile <player-profile> seat held
+```
+
+If the intended body is already held, copy its nonzero `bodyId` and continue
+directly to step 4 without claiming another seat. An empty scene is not a
+reason to claim again. If a held seat has `bodyId` zero, it is unembodied:
+stop and retain that result for the authorized maintainer rather than guessing
+a body ID or claiming another seat. A failed or unavailable held reader does
+not establish that you hold no seats; stop and preserve the error.
+
+`--actor` selects a body already controlled by that caller; it grants no rights.
+
+### Optional first claim when no seat is held
+
+Only after a successful `seat held` read shows no held seats, inspect offers:
 
 ```sh
 sk --profile <player-profile> seat list
+```
+
+If the intended offer is missing, unavailable or already claimed, stop and
+retain the result for the authorized author. Do not guess an actor ID, claim
+an unrelated offer or change content to bypass this check. Listing failure
+does not establish an empty offer catalog.
+
+If the intended offer is available and the player wants to take control,
+copy its numeric `actor_id` for this optional state-changing step:
+
+```sh
 sk --profile <player-profile> seat claim <offered-actor-id>
 sk --profile <player-profile> seat held
 ```
 
-Claim only the intended available offer. Copy its numeric `actor_id` for the
-claim, then read `seat held` and copy the nonzero `bodyId` for PLAYER calls.
-These IDs can differ; neither is the authored key `first_cell/cell`.
-`--actor` selects a body already controlled by that caller; it grants no rights.
-On uncertain claim delivery, inspect held seats before retrying.
+Read back the intended seat and its nonzero `bodyId` before step 4. The
+offer's `actor_id` and the held `bodyId` can differ; neither is the authored
+key `first_cell/cell`. On uncertain claim delivery, inspect held seats before
+retrying. A refusal or missing body binding is a reason to stop, not to try
+another offer.
 
 An operator-created player profile, such as the one in first-place, is a
 separate provisioning route. It does not show that a signed-in player can
