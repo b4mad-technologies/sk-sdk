@@ -48,9 +48,12 @@ jobs:
           BRANCH: bot/bindings-${{ steps.check.outputs.to }}
         run: |
           count=$(gh pr list --head "$BRANCH" --state all --json number --jq length)
-          echo "count=$count" >> "$GITHUB_OUTPUT"
+          # Missing/empty output is unavailable, never evidence of zero PRs.
+          if [[ "$count" == '0' ]]; then
+            echo "should_bump=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Bump all three packages and the lockfile
-        if: steps.existing.outputs.count == '0'
+        if: steps.check.outputs.newer == 'true' && steps.existing.outcome == 'success' && steps.existing.outputs.should_bump == 'true'
         env:
           VERSION: ${{ steps.check.outputs.to }}
         run: |
@@ -61,14 +64,14 @@ jobs:
       # shows the failure there.
       - name: Regenerate derived files
         id: generate
-        if: steps.existing.outputs.count == '0'
+        if: steps.check.outputs.newer == 'true' && steps.existing.outcome == 'success' && steps.existing.outputs.should_bump == 'true'
         run: |
           failed=
           pnpm --filter @spellkave/world-client run generate:kernel-contract || failed="$failed generate:kernel-contract"
           pnpm docs:generate || failed="$failed docs:generate"
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
       - name: Push the branch and open the pull request
-        if: steps.existing.outputs.count == '0'
+        if: steps.check.outputs.newer == 'true' && steps.existing.outcome == 'success' && steps.existing.outputs.should_bump == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           FROM: ${{ steps.check.outputs.from }}

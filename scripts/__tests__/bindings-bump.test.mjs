@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -13,6 +14,55 @@ const next = `${major}.${minor}.${patch + 1}`;
 const npm = (latest, status = 200) => async (url) => new Response(JSON.stringify({
   latest: typeof latest === "object" ? latest[decodeURIComponent(new URL(url).pathname.split("/")[3])] : latest,
 }), { status });
+
+const workflowSteps = readFileSync(join(root, ".github/workflows/bindings-bump.yml"), "utf8")
+  .split(/^      - /m).slice(1);
+const lookup = workflowSteps.find((step) => step.includes("id: existing\n"));
+
+test("workflow writes require a newer release and explicit successful lookup authorization", () => {
+  assert.match(lookup, /^        if: steps\.check\.outputs\.newer == 'true'$/m);
+  const writes = workflowSteps.filter((step) => /(?:node scripts\/bump-bindings.mjs apply|pnpm docs:generate|gh pr create)/.test(step));
+  assert.equal(writes.length, 3, "apply, generation and push/PR creation must all be guarded");
+  for (const step of writes) {
+    assert.equal(step.match(/^        if: (.+)$/m)?.[1],
+      "steps.check.outputs.newer == 'true' && steps.existing.outcome == 'success' && steps.existing.outputs.should_bump == 'true'",
+      step.split("\n")[0]);
+  }
+  // A skipped lookup has no authorization output. Checking for the string
+  // 'true' avoids treating a missing output as numeric zero in Actions.
+});
+
+test("workflow lookup authorizes only a successful, definite zero PR count", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "bindings-bump-lookup-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const script = lookup.split("        run: |\n")[1].replace(/^          /gm, "");
+  for (const [name, count, status, authorized] of [
+    ["new release without a PR", "0", 0, true],
+    ["existing open or closed PR", "1", 0, false],
+    ["multiple existing PRs", "2", 0, false],
+    ["missing count", "", 0, false],
+    ["whitespace count", " ", 0, false],
+    ["malformed count", "unavailable", 0, false],
+    ["failed lookup", "", 1, false],
+    ["failed lookup with zero output", "0", 1, false],
+  ]) {
+    const output = join(dir, "output");
+    writeFileSync(output, "");
+    const result = spawnSync("bash", ["-e", "-c", `
+      gh() {
+        [[ "$*" == 'pr list --head bot/bindings-test --state all --json number --jq length' ]] || return 99
+        printf '%s' "$STUB_COUNT"
+        return "$STUB_STATUS"
+      }
+${script}`], {
+      encoding: "utf8",
+      env: { ...process.env, GITHUB_OUTPUT: output, BRANCH: "bot/bindings-test", STUB_COUNT: count, STUB_STATUS: String(status) },
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, status, name);
+    assert.equal(readFileSync(output, "utf8"), authorized ? "should_bump=true\n" : "", name);
+  }
+});
 
 function fixture(t) {
   const copy = mkdtempSync(join(tmpdir(), "bindings-bump-"));
