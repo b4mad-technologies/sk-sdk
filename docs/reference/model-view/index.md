@@ -17,7 +17,7 @@ The Pi `dm` entry point registers the **AUTHOR** roster, not the DM roster. Pi a
 
 - [PLAYER tools](player.md) (23 tools, in roster order)
 - [DM tools](dm.md) (17 tools, in roster order)
-- [AUTHOR tools](author.md) (50 tools, in roster order)
+- [AUTHOR tools](author.md) (51 tools, in roster order)
 
 ## Roles
 
@@ -27,7 +27,7 @@ Ceiling is the most characters the roster may total; it is stored in `packages/s
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [PLAYER](player.md) | 23 | 42,938 | 42,938 | 20,887 | 13,261 | 8,127 | 663 | 0 | ≈ 17.2k | 26 |
 | [DM](dm.md) | 17 | 7,939 | 7,939 | 3,035 | 1,726 | 3,178 | 0 | 0 | ≈ 3.2k | 23 |
-| [AUTHOR](author.md) | 50 | 161,033 | 161,519 | 39,709 | 73,002 | 42,501 | 1,769 | 4,052 | ≈ 64.4k | 0 |
+| [AUTHOR](author.md) | 51 | 161,389 | 161,519 | 39,870 | 73,058 | 42,640 | 1,769 | 4,052 | ≈ 64.6k | 0 |
 
 ## AUTHOR tool groups
 
@@ -41,7 +41,7 @@ Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packag
 | `actions` | Define behaviors, action verbs, actions, affordances, consequences and sessions, and evaluate DSL expressions. | 7 | 47,297 | 83,865 | ≈ 33.5k |
 | `map` | Draw the place graph, attach map layers, write metadata, bind edge affordances and set movement defaults. | 5 | 17,949 | 54,517 | ≈ 21.8k |
 | `release` | Diff, export and apply manifests. | 3 | 6,876 | 43,444 | ≈ 17.4k |
-| `access` | Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do. | 7 | 8,657 | 45,225 | ≈ 18.1k |
+| `access` | Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do. | 8 | 9,013 | 45,581 | ≈ 18.2k |
 | `scenes` | Render and stage scenes. | 2 | 2,899 | 39,467 | ≈ 15.8k |
 | `feedback` | Report a documentation gap or something the manifest cannot express. | 2 | 1,228 | 37,796 | ≈ 15.1k |
 
@@ -51,9 +51,9 @@ Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packag
 
 | First request | Tools | Characters | Est. tokens |
 | --- | ---: | ---: | ---: |
-| `all`: whole AUTHOR roster | 50 | 161,033 | ≈ 64.4k |
-| `on-demand`: `core` plus the loader | 12 | 38,498 | ≈ 15.4k |
-| the loader alone | 1 | 1,930 | ≈ 770 |
+| `all`: whole AUTHOR roster | 51 | 161,389 | ≈ 64.6k |
+| `on-demand`: `core` plus the loader | 12 | 38,514 | ≈ 15.4k |
+| the loader alone | 1 | 1,946 | ≈ 780 |
 
 ## Open findings
 
@@ -75,7 +75,7 @@ Tools in no roster: `spellkave_pace_time`, `spellkave_acting_context`.
 
 ## Tools with examples
 
-9 of 90 tools carry example calls; complex tools get at most 2.
+9 of 91 tools carry example calls; complex tools get at most 2.
 
 | Tool | Roles | Examples | Chars |
 | --- | --- | ---: | ---: |
@@ -178,6 +178,7 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_withdraw_control`](player.md#spellkave_withdraw_control) | PLAYER | 379 | ≈ 150 | 183 | 51 | 145 | 0 |  |  |  |  |  |  |
 | [`spellkave_release_claim`](dm.md#spellkave_release_claim) | DM | 371 | ≈ 150 | 151 | 100 | 120 | 0 |  |  |  |  |  |  |
 | [`spellkave_observer_knowledge`](dm.md#spellkave_observer_knowledge) | DM | 358 | ≈ 140 | 133 | 103 | 122 | 0 |  |  |  |  |  |  |
+| [`spellkave_public_readers`](author.md#spellkave_public_readers) | AUTHOR | 356 | ≈ 140 | 161 | 56 | 139 | 0 |  |  |  |  |  |  |
 | [`spellkave_sense_context`](player.md#spellkave_sense_context) | PLAYER | 334 | ≈ 130 | 272 | 0 | 62 | 0 |  |  |  |  |  |  |
 | [`spellkave_actor_principals`](dm.md#spellkave_actor_principals) | DM | 298 | ≈ 120 | 265 | 0 | 33 | 0 |  |  |  |  |  |  |
 | [`spellkave_entity_container`](dm.md#spellkave_entity_container) | DM | 292 | ≈ 120 | 77 | 97 | 118 | 0 |  |  |  |  |  | 1 |

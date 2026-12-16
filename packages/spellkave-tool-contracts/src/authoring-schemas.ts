@@ -3,6 +3,25 @@ import { type Static, Type } from "typebox";
 import { EXPLORE_PARAMS } from "./exploration";
 import { declareTool } from "./declare-tool";
 
+export const PUBLIC_READERS_TOOL = "spellkave_public_readers";
+export const PUBLIC_READERS_PARAMS = Type.Object({
+	reader: Type.Optional(Type.String({ pattern: "^[a-zA-Z0-9_-]{1,64}$", description: "Exact public view ID from discovery. Omit to list views." })),
+}, { additionalProperties: false });
+declareTool({
+	name: "spellkave_public_readers",
+	group: "access",
+	label: "Public views",
+	description: "List public views of the configured world or read one public frame by reader ID. No credentials or game actions. An empty list means no public views are offered.",
+	executionMode: "parallel",
+	roles: ["AUTHOR"],
+	cli: {
+		positionals: ["reader"],
+		examples: [{ command: "sk --live public_readers", description: "List public views" }],
+	},
+	admission: { anyOf: [{ kind: "public" }], ports: ["publicReaders"] },
+	parameters: PUBLIC_READERS_PARAMS,
+});
+
 export const PLACE_SUBSTRATE_DEFAULT = "outdoor";
 
 // Used only by spellkave_place.

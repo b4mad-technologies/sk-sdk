@@ -1,0 +1,15 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_public_readers",
+	"type": "object",
+	"properties": {
+		"reader": {
+			"type": "string",
+			"pattern": "^[a-zA-Z0-9_-]{1,64}$",
+			"description": "Exact public view ID from discovery. Omit to list views.",
+			"x-source": "derived"
+		}
+	},
+	"additionalProperties": false,
+	"x-source": "derived"
+}

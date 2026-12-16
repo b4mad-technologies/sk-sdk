@@ -160,6 +160,8 @@ Entry point: `packages/spellkave-world-client/src/index.ts`
 - [`ProfileSource`](#export-profilesource)
 - [`ProvenanceRow`](#export-provenancerow)
 - [`ProvenanceWatermark`](#export-provenancewatermark)
+- [`PublicFrame`](#export-publicframe)
+- [`PublicReader`](#export-publicreader)
 - [`PublisherSqlRows`](#export-publishersqlrows)
 - [`RActorWakeUpFn`](#export-ractorwakeupfn)
 - [`RAdvanceTurnFn`](#export-radvanceturnfn)
@@ -265,6 +267,7 @@ Entry point: `packages/spellkave-world-client/src/index.ts`
 - [`createRejectionLedger`](#export-createrejectionledger)
 - [`decodeRustSdkCredentialToken`](#export-decoderustsdkcredentialtoken)
 - [`defaultReaderManifest`](#export-defaultreadermanifest)
+- [`describePublicReader`](#export-describepublicreader)
 - [`descriptorValue`](#export-descriptorvalue)
 - [`digestSetFromHandle`](#export-digestsetfromhandle)
 - [`disconnectConnection`](#export-disconnectconnection)
@@ -313,7 +316,9 @@ Entry point: `packages/spellkave-world-client/src/index.ts`
 - [`personaStateDir`](#export-personastatedir)
 - [`profileFile`](#export-profilefile)
 - [`profilesDir`](#export-profilesdir)
+- [`projectPublicFrame`](#export-projectpublicframe)
 - [`projectWatchFrame`](#export-projectwatchframe)
+- [`publicReaders`](#export-publicreaders)
 - [`rReleaseActorWrapper`](#export-rreleaseactorwrapper)
 - [`readActionTags`](#export-readactiontags)
 - [`readActiveSessionForActor`](#export-readactivesessionforactor)
@@ -3371,6 +3376,44 @@ interface ProvenanceWatermark {
 }
 ```
 
+<a id="export-publicframe"></a>
+
+### `PublicFrame`
+
+[Source](../../../packages/spellkave-world-client/src/public-readers.ts)
+
+A full replacement of the selected public projection at one transaction.
+
+```ts
+interface PublicFrame {
+    version: 1;
+    reader: string;
+    rows: Record<string, Record<string, unknown>[]> & {
+        [K in keyof typeof keys]: Array<Record<(typeof keys)[K][number], string> & Record<string, unknown>>;
+    };
+}
+```
+
+<a id="export-publicreader"></a>
+
+### `PublicReader`
+
+[Source](../../../packages/spellkave-world-client/src/public-readers.ts)
+
+Public access identifiers are selectors, never credentials.
+
+```ts
+interface PublicReader {
+    id: string;
+    name: string;
+    /** Exact graph IDs, ["*"] for the whole world, [] for clock only. */
+    graphs: string[];
+    actors: boolean;
+    states: string[];
+    clock: boolean;
+}
+```
+
 <a id="export-publishersqlrows"></a>
 
 ### `PublisherSqlRows`
@@ -5039,6 +5082,18 @@ reader-scoped table were never subscribed, leaving `readCurrentScene`
 function defaultReaderManifest(): ReaderManifest;
 ```
 
+<a id="export-describepublicreader"></a>
+
+### `describePublicReader`
+
+[Source](../../../packages/spellkave-world-client/src/public-projection.ts)
+
+Describe the advertised scope separately from the rows actually received.
+
+```ts
+function describePublicReader(reader: PublicReader): string[];
+```
+
 <a id="export-descriptorvalue"></a>
 
 ### `descriptorValue`
@@ -5660,6 +5715,65 @@ function profileFile(paths: CliPaths, name: string): string;
 function profilesDir(paths: CliPaths): string;
 ```
 
+<a id="export-projectpublicframe"></a>
+
+### `projectPublicFrame`
+
+[Source](../../../packages/spellkave-world-client/src/public-projection.ts)
+
+Index one public response for observation. Preserve every received row and
+field, including additional families. Unknown rows without declared keys
+use frame-local identifiers. No missing positions or clock ticks are inferred.
+
+```ts
+function projectPublicFrame({ rows }: PublicFrame, name: string): {
+    world: {
+        name: string;
+        entries: Entry[];
+        actors: Entry[];
+        places: Entry[];
+        edges: Entry[];
+        placeFor: (actor: Entry) => string | undefined;
+        partial: boolean;
+    };
+    coverage: Record<string, {
+        table?: string;
+        rows: number;
+    }>;
+    places: {
+        key: string;
+        label: string;
+        nodeId: string;
+        graphId: string;
+        position: {
+            x: number;
+            y: number;
+        } | null;
+    }[];
+    actors: {
+        key: string;
+        actorId: string;
+        entityId: string | null;
+        placeNodeId: string | null;
+        placeKey: string | null;
+    }[];
+    clock: {
+        id: string;
+        tick: string;
+        lastTickAtMicros: string;
+    }[];
+    regions: {
+        key: string;
+        label: string;
+        graphId: string;
+    }[];
+    links: {
+        from: string;
+        to: string;
+    }[];
+};
+```
+
 <a id="export-projectwatchframe"></a>
 
 ### `projectWatchFrame`
@@ -5668,6 +5782,26 @@ function profilesDir(paths: CliPaths): string;
 
 ```ts
 function projectWatchFrame(db: SnapshotDb, tick: number): WatchFrame;
+```
+
+<a id="export-publicreaders"></a>
+
+### `publicReaders`
+
+[Source](../../../packages/spellkave-world-client/src/public-readers.ts)
+
+Read a world module's public HTTP projection. No session, game connection,
+credentials, redirects or fallback. Pass the operator-selected origin and
+database name. Plain HTTP is limited to loopback development.
+
+```ts
+function publicReaders(target: {
+    url: string;
+    db: string;
+}, request?: typeof fetch): {
+    discover(signal?: AbortSignal): Promise<PublicReader[]>;
+    read(id: string, signal?: AbortSignal): Promise<PublicFrame>;
+};
 ```
 
 <a id="export-rreleaseactorwrapper"></a>

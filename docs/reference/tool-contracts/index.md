@@ -158,6 +158,8 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`PORTABLE_SOURCE_PARAMS`](#export-portable_source_params)
 - [`PREPARE_HAND_OVER_PARAMS`](#export-prepare_hand_over_params)
 - [`PREPARE_HAND_OVER_TOOL`](#export-prepare_hand_over_tool)
+- [`PUBLIC_READERS_PARAMS`](#export-public_readers_params)
+- [`PUBLIC_READERS_TOOL`](#export-public_readers_tool)
 - [`QUERY_PARAMS`](#export-query_params)
 - [`QUERY_TOOL`](#export-query_tool)
 - [`RAW_TOOL_CONTRACT_DATA`](#export-raw_tool_contract_data)
@@ -3126,6 +3128,32 @@ Show what handing one role binding to a new holder involves, changing nothing: t
 
 ```ts
 const PREPARE_HAND_OVER_TOOL = "spellkave_prepare_hand_over";
+```
+
+<a id="export-public_readers_params"></a>
+
+### `PUBLIC_READERS_PARAMS`
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+List public views of the configured world or read one public frame by reader ID. No credentials or game actions. An empty list means no public views are offered.
+
+```ts
+const PUBLIC_READERS_PARAMS: Type.TObject<{
+    reader: Type.TOptional<Type.TString>;
+}>;
+```
+
+<a id="export-public_readers_tool"></a>
+
+### `PUBLIC_READERS_TOOL`
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+List public views of the configured world or read one public frame by reader ID. No credentials or game actions. An empty list means no public views are offered.
+
+```ts
+const PUBLIC_READERS_TOOL = "spellkave_public_readers";
 ```
 
 <a id="export-query_params"></a>

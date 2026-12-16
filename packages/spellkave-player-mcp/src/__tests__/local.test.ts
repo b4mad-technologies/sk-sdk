@@ -316,7 +316,7 @@ const AUTHOR_LISTING = [
 	"spellkave_define_capability", "spellkave_define_consequence", "spellkave_define_action", "spellkave_define_session",
 	"spellkave_define_action_verb", "spellkave_define_bundle", "spellkave_define_trace_kind", "spellkave_set_metadata",
 	"spellkave_write_rows", "spellkave_apply_manifest_delta", "spellkave_export", "spellkave_diff", "spellkave_applyset_apply",
-	"spellkave_can_i", "spellkave_explain", "spellkave_get", "spellkave_describe", "spellkave_grant_role",
+	"spellkave_can_i", "spellkave_explain", "spellkave_get", "spellkave_describe", "spellkave_public_readers", "spellkave_grant_role",
 	"spellkave_revoke_role", "spellkave_list_grants", "spellkave_export_grants", "spellkave_prepare_hand_over",
 	"spellkave_hand_over_role", "spellkave_render_scene", "spellkave_stage_scene", "spellkave_feedback",
 ];

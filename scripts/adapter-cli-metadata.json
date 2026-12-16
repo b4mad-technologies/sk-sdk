@@ -81,6 +81,7 @@
   {"name":"spellkave_explain","roles":["AUTHOR"],"paths":[["tool","spellkave_explain"],["explain"]],"positionals":["kind","id"]},
   {"name":"spellkave_get","roles":["AUTHOR"],"paths":[["tool","spellkave_get"],["get"]],"positionals":["kind","key"]},
   {"name":"spellkave_describe","roles":["AUTHOR"],"paths":[["tool","spellkave_describe"],["describe"]],"positionals":["key"]},
+  {"name":"spellkave_public_readers","roles":["AUTHOR"],"paths":[["tool","spellkave_public_readers"],["public_readers"]],"positionals":["reader"]},
   {"name":"spellkave_grant_role","roles":["AUTHOR"],"paths":[["tool","spellkave_grant_role"],["grant_role"],["grant"]],"positionals":["role","subject","extent"]},
   {"name":"spellkave_revoke_role","roles":["AUTHOR"],"paths":[["tool","spellkave_revoke_role"],["revoke_role"],["revoke"]],"positionals":["binding_id"]},
   {"name":"spellkave_list_grants","roles":["AUTHOR"],"paths":[["tool","spellkave_list_grants"],["list_grants"],["grants"]],"positionals":[]},
