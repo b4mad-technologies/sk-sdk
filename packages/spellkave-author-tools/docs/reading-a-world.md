@@ -1,12 +1,151 @@
 ---
-title: "Reading a running world"
-summary: "get and describe read admitted authored instances through publisher or role-scoped readers; inspect reads files; query reads definitions and the workspace."
+title: "Reading a running world: spectator and observer limits"
+summary: "Read authored rows and plan browser observation using shipped admission, scoped visibility, coverage, role and seat contracts."
 kind: guide
-tags: [get, describe, query, inspect, owner, publisher]
-audience: author
+tags: [get, describe, query, inspect, spectator, observer, browser, visibility, admission, coverage, seats]
+audience: [author, developer]
+quality: unverified
 ---
 
-# Reading a running world
+# Reading a running world: spectator and observer limits
+
+Use this guide when authoring an observation role or building a browser world
+view. A spectator UI can omit every game control while its connection still
+has authority to act. A role called `observer` does not establish a server
+restriction. This is a contract-reading guide, not a verified hosted walkthrough
+or a new observer runtime.
+
+## Find the shipped contracts
+
+Start with `sk help docs`, then `sk docs --query spectator` or
+`sk docs --query "read only observer"`. Open this page with
+`sk docs reading-a-world --full`. In a connector that offers
+`spellkave_docs`, use `query: "spectator"`, then
+`doc: "reading-a-world", full: true`. Browser/package consumers can read
+the same corpus through `@spellkave/author-tools/docs`.
+
+Use these document IDs without a checkout. Underscores in world API names
+become hyphens in document IDs; search also accepts the API spelling.
+
+| Question | Shipped document ID |
+| --- | --- |
+| May this connection enter the hosted world? | `client/reference/tables/world-identity-policy` |
+| Which bodies have visible positions? | `client/reference/views/actor-spatial-location` |
+| Which state values are delivered? | `client/reference/views/object-state` |
+| How does a bounded role become authority? | `roles`, `dm-oversight` |
+| What does an authored reader cover? | `reading-a-world` |
+| Can this identity claim a player seat? | `playable-seats`, `client/identity-and-seats`, `client/reference/reducers/r-claim-actor` |
+
+## Admission comes before visibility
+
+A public website is not an anonymous world connection. The persistent
+[`world_identity_policy`](../../../docs/server/client/reference/tables/world_identity_policy.md)
+row says whether hosted admission applies. Hosted mode requires trusted
+external tokens except for the publisher and explicitly admitted services.
+An observation role does not bypass this gate. A no-login UI therefore needs
+an already authorized delivery design; these docs do not establish one or
+instruct you to change issuer trust, account access or world policy.
+
+After admission, reads still depend on the caller's bodies and grants.
+[`actor_spatial_location`](../../../docs/server/client/reference/views/actor_spatial_location.md)
+returns no rows for a caller that directly controls no body. It otherwise
+includes controlled bodies, grant-reached entities, eligible session peers and
+co-located entities with stored positions. A visible position does not grant
+control. Operator status alone does not widen this view.
+
+[`object_state`](../../../docs/server/client/reference/views/object_state.md)
+has its own rules. Public state on actor bodies is scoped by ownership,
+read reach, location, sessions and explicit exceptions; `Public` does not mean
+all actor state reaches every visitor. Public/Local state owned by no actor
+body has a broader delivery rule. Hidden, Internal and Discoverable state
+have separate scope and depth requirements. The state view explicitly gives
+the operator, assigned owner and a caller controlling an unexpired
+`frontier.apply_manifest` body all Public/Local state; the position view gives
+the operator no extra access. Prefer each exact view contract when a broad
+visibility overview leaves this distinction unclear. Do not infer one view's
+coverage from another view's rows.
+
+## Author bounded sight
+
+[Roles](../../spellkave-world-manifest/docs/roles.md) define merged capabilities;
+a definition alone grants nothing. An admitted, realised binding creates a
+separate placeless presence with derived grants. Inert, expired or out-of-scope
+bindings do not prove live sight. Inspect the intended binding and its merged
+capabilities through the shipped role/binding explanation route; retain its
+scope, expiry and realised/inert status.
+
+The public [DM oversight example](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-manifest/docs/examples/dm-oversight.md)
+demonstrates a grant on an ordinary body for one named place graph.
+It does not demonstrate role-binding admission or a read-only role. The
+[oversight concept](../../spellkave-world-manifest/docs/dm-oversight.md) explains
+that distinction. For an observation role, select only the required read
+capabilities; the documented DM role also contains mutation and steering
+capabilities and is not a read-only substitute.
+
+A place-graph extent names spatial membership, including documented child
+graph behavior. A bundle identifies authored content, not a spatial boundary.
+Two graphs in one bundle need their own intended coverage; one graph can
+contain objects from several bundles. Do not substitute `bundle_id` for
+`extent_ref`, and keep watch capabilities out of action/affordance requirements
+so an extent grant does not acquire action reach.
+
+## Show the coverage you actually have
+
+Role-scoped [authored reads](#authored-instance-reader) report admitted bindings,
+scopes, projection/tick information and per-kind coverage. Authored reads bound entry points to
+`authored_entities_only`; bundle inventory does not enumerate every runtime
+spawn or player. Position views, state views and authored inventories are
+different inputs, not interchangeable world snapshots.
+
+These are public illustrative cases, not observations of a connected world:
+
+| Example input | Honest browser presentation | Unsupported conclusion |
+| --- | --- | --- |
+| No directly controlled body; position view returns no rows | Position coverage unavailable for this caller | The world contains zero actors |
+| Oversight of graph `garden/north`, with another graph `garden/south` in the same bundle | North observed; South outside the declared extent | The whole bundle is visible |
+| Complete authored listing, with runtime spawns outside that listing's contract | Authored objects listed; runtime population not established | The listing is every current object |
+| Masked or incomplete resource coverage | Value unknown or partial; keep the coverage label | Missing resource equals zero |
+| A delivered row has no renderer, or a read fails | Unrendered entry or unavailable source, respectively | Nothing exists there |
+
+Track source availability, admitted scope, completeness and rendering coverage
+separately. An empty complete result establishes absence only within its stated
+scope. Preserve missing/unavailable, partial and unrendered states instead of
+turning them into an empty map. A stale last-known view must retain its age and
+source status; it is not evidence of fresh world state.
+
+## Check action and seat limits separately
+
+Removing buttons does not revoke reducers. Review all merged role capabilities,
+other bindings of the same identity, controlled bodies, token seat pins and
+world content that could admit actions. Read reach is not a proof of mutation
+denial. Record the permitted observation and a specific operation that must be
+refused for the intended identity. Verification requires an authorized test of
+that exact operation and refusal, not a role name or a successful validation.
+
+[Seat discovery](playable-seats.md) and the
+[claim reducer](../../../docs/server/client/reference/reducers/r_claim_actor.md)
+state separate eligibility rules: current playability (the literal tag srd.player_character),
+identity/token admission, seat pin, occupancy, limits and presence/binding-subject
+restrictions. An identity with an observation role is not thereby forbidden
+from claiming some other eligible seat. Presence bodies themselves are not
+player seats. A seat listing proves neither a successful claim nor universal
+claim denial. Do not claim a seat merely to test an observer display.
+
+For browser development, use only the authorized caller's connection and
+caller-admitted readers. Keep publisher/operator credentials out of browser
+bundles. A token pin limits calls, not reads, and creates no binding by itself;
+see [identity and seats](../../../docs/server/client/identity-and-seats.md).
+
+## Verification limits
+
+This page adds discovery and cross-references only. Offline corpus and adapter
+checks can prove that the guide is findable and consistently served; they do
+not prove hosted admission, visibility completeness, action refusal or a
+no-login application. Independent replay of the released corpus remains pending
+after merge. Record the released CLI, bindings and corpus revision during that
+replay, and keep any connected-world proof separate and explicitly authorized.
+
+## Authored instance reader
 
 Files are read by `sk inspect`. The running world is read by `sk get` and
 `sk describe`. Definitions and the workspace scratch are read by `sk query`.

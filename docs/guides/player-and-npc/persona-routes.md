@@ -40,6 +40,8 @@ offer that docs tool. This guide does not claim a deployed revision or a hosted
 role context. Use `hosted-authoring-workflow` for public help, caller-owned presence selection
 and portable payloads. `hosted-authoring-guidance` retains planned compound stories.
 
+For spectator and read only observer tasks, use [observer admission and visibility](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-author-tools/docs/reading-a-world.md) (`sk docs reading-a-world`). It separates hosted admission, bounded sight, seat eligibility and action limits.
+
 ## Version and evidence
 
 The response identifies its document and corpus revision. Missing connected
