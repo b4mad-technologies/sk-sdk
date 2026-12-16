@@ -13,6 +13,18 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## 0.7.5 — 2026-12-16
+
+- Browser clients can import `describeVisibleRows` from
+  `@spellkave/author-tools/visible-rows` to label and group received rows
+  and follow visible relationships. The helper keeps original records,
+  including unknown families, and leaves incomplete links unresolved.
+- The [observer guide](packages/spellkave-author-tools/docs/reading-a-world.md)
+  shows how to describe one frame without making any network requests.
+
+This patch keeps the 0.7 plugin contract and bindings 4.3.0. It changes no
+world permissions or server admission rules.
+
 ## 0.7.4 — 2026-12-16
 
 - Find the observer guide with `sk docs --query spectator` or
