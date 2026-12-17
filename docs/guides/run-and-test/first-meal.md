@@ -392,9 +392,10 @@ sk --profile <player-profile> seat claim <seat-actor-id>
 sk --profile <player-profile> seat held
 ```
 
-Check for a primary seat with a nonzero **bodyId**. The seat number can
-differ from the body number. Claiming a seat gives you control in the
-world. The agent also needs to know which body to use.
+After claiming, check `seat held` for a primary seat with a nonzero
+**bodyId**. **Stop if the list is empty.** Ask the operator to check
+your access before you continue. Use the body number from the held
+seat. The seat number itself can be different.
 
 Use `sk config path` to locate the config root. In the
 [player profile](../../cli/configure.md#select-an-authenticated-world)
