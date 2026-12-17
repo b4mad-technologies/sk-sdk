@@ -31,46 +31,117 @@ Which arrow would you leave out to make the vent a trap?
 
 ## Build it
 
-Work as the author. Use the [author commands](#appendix-author-commands)
-in order, stopping after each step to check what you added.
+Use a shell in the directory with your two saved chapter 1 files.
+Substitute your profile names for the placeholders. Start with new
+directories so no earlier scratch rows can be sent with this change.
 
-1. **Place Warm Vent.** Put it one unit west of the Pool. Write a sentence
-   the swimmer will recognize on arrival. Use `write_rows` to extend the
-   existing map without moving its anchor.
-2. **Draw the currents.** Write one edge for each arrow. An edge has a
-   start and an end. The return trip needs a second edge.
-3. **Give the swimmer and the water different jobs.** Use `define_capability`
-   to name what a body can do, **Swim**. Use `define_niche` to name what
-   the water offers, **Current**, and attach it to every edge. Future edges
-   will offer it too. The Cell still hasn't learned to swim.
-4. **Make swimming a move.** Write an outcome that moves a body. Pair it
-   with an affordance, the rule that lets a body with Swim use an edge
-   offering Current. Select it with `set_movement_default` so an ordinary
-   move uses that rule. Grant Swim to the Cell.
-5. **Apply the new work once.** Check for one new place and four edges.
-   Leave the cell's energy, position and seat out of the change.
+```sh
+mkdir prior currents
+cat first-cell.toml > prior/manifest.toml
+sed -n '/^\[\[place_nodes\]\]/,$p' shaded-shallow.toml >> prior/manifest.toml
+```
+
+The **sed** command appends just the Shallow node, leaving out the second file’s header.
+The local target supplies earlier definitions for validation. The
+`currents/` directory collects new work. Stop if a command fails.
+
+### 1. Place Warm Vent
+
+Put Warm Vent one unit west of the Pool. Run the [node command](#vent-node)
+with a description you'll recognize on arrival. Expect one node plus a
+scratch bundle header. The Pool stays the anchor of the map.
+
+### 2. Draw the currents
+
+Run the [four-edge command](#directed-edges). Check the four rows against
+the arrows above. An edge has a start and an end. Each return trip needs
+its own edge.
+
+### 3. Give the swimmer and the water different jobs
+
+Define **Swim**, a capability that a player body can learn.
+
+```sh
+sk --workspace currents --target prior define_capability --bundle first_cell --id swim --actor-kind player --description 'Swim along currents.'
+```
+
+Define **Current**, the opportunity the water offers. Edge zero attaches
+that niche to every edge, including future ones. Expect one niche and
+one attachment. The Cell still hasn't learned to swim.
+
+```sh
+sk --workspace currents --target prior define_niche --bundle first_cell --id current --description 'A current a body can swim along.' --attachments '[{"edge":0}]'
+```
+
+### 4. Make swimming a move
+
+Run the [movement outcome](#movement-outcome) to say what happens.
+Then add the [Swim affordance](#swim-affordance) to say when it can
+happen. The body needs Swim and the edge must offer Current.
+
+Choose that rule as the default for ordinary moves.
+
+```sh
+sk --workspace currents --target prior set_movement_default --bundle first_cell --affordance-template-id first_cell/swim/affordance
+```
+
+Finally, [grant Swim to the Cell](#swim-grant). This changes what the
+Cell can do without changing who controls it.
+
+### 5. Check and apply
+
+The **awk** command saves your work for chapter 3, skipping the temporary
+bundle header and its tag prefixes so the original settings stay in effect.
+
+```sh
+awk '/^\[\[/ {skip = /^\[\[bundles(\.|\])/} !skip' currents/manifest.toml >currents.toml
+sk validate currents.toml --bundle --dep first-cell.toml --dep shaded-shallow.toml
+sk delta inspect currents.toml --against first-cell.toml --against shaded-shallow.toml
+```
+
+Expect no fatal diagnostics. Review the 12 additions before sending the
+scratch workspace to your own world. The scratch apply recognizes the
+existing bundle and drops the temporary header.
+
+```sh
+sk --profile <author-profile> --workspace currents --live apply_manifest_delta
+sk --profile <author-profile> --live query --source live --kind place_nodes
+sk --profile <author-profile> --live query --source live --kind place_edges
+```
+
+Look for a successful apply, three places and four edges. If delivery is
+uncertain, read back before retrying. For the shortcut attempt, give the
+player the edge number from Pool to Shaded Shallow in this world.
 
 <a id="player-follow-the-bubbles"></a>
 
 ## Play it
 
-Switch to the player who holds the Cell. Follow the [player commands](#appendix-player-commands)
-or use an existing [pi player session](https://sdk.docs.spellkave.com/docs/guides/run-and-test/pi-roles#start-with-sk-agent)
-with `sk agent player <player-profile>`. Give the player this instruction.
+Use [pi with an authenticated model](https://sdk.docs.spellkave.com/docs/guides/run-and-test/pi-roles#start-with-sk-agent)
+and the player profile that holds the Cell.
 
-> Use `orient` to find yourself, then `scene` to find both exits at the Pool.
-> Remember the east exit for later. Use `move` to swim west. Read the new
-> scene and tell me what you see and which way you can leave. Stop there.
+```sh
+sk agent player <player-profile>
+```
+
+Ask the player to swim west. If you prefer to type each move yourself,
+follow the [player commands](#appendix-player-commands).
+
+> Use `orient` to find yourself and both exits at the Pool. Use `move`
+> to swim west. Read the new scene and tell me what you see and which
+> way you can leave. Stop there.
 
 Look for your own description of Warm Vent. The only exit leads back to
 the Pool. The shallow is two swims away.
 
 ## Try what must fail
 
-At Warm Vent, try the eastward current **that starts at the Pool**.
-The [shortcut attempt](#try-the-shortcut) uses the exact edge from the Pool.
-The world should refuse it. Read the scene again. You should still see
-the vent, with no direct exit to the shallow.
+The world should refuse a shortcut to Shaded Shallow. The current to
+the shallow starts at the Pool, and the Cell is at Warm Vent.
+
+Give the player the edge number you saved and ask it to try that current
+from the vent. If you're playing by hand, use the [shortcut attempt](#try-the-shortcut).
+Read the scene again. You should still see the vent.
 
 Now follow the connected route. Choose a fresh exit from each scene.
 
@@ -101,23 +172,7 @@ Keep your new currents for [chapter 3, Food is a thing](food-particles.md).
 
 ## Appendix: author commands
 
-Use a shell in the directory with your two saved chapter 1 files.
-Substitute your profile names for the placeholders. Start with new
-directories so no earlier scratch rows can be sent with this change.
-
-```sh
-mkdir prior currents
-cat first-cell.toml > prior/manifest.toml
-sed -n '/^\[\[place_nodes\]\]/,$p' shaded-shallow.toml >> prior/manifest.toml
-```
-
-The local target supplies earlier definitions for validation. The
-`currents/` directory collects new work. Stop if a command fails.
-
-### 1. Place Warm Vent
-
-Edit the description before running this command. Expect one node plus
-a scratch bundle header on the first write.
+### Vent node
 
 ```sh
 sk --workspace currents --target prior write_rows --bundle first_cell --kind place_nodes --rows '[
@@ -134,10 +189,7 @@ sk --workspace currents --target prior write_rows --bundle first_cell --kind pla
 ]'
 ```
 
-### 2. Draw four arrows
-
-Read each edge from its starting node to its destination. Check that the four rows include both
-ways home and no connection between the outer places.
+### Directed edges
 
 ```sh
 sk --workspace currents --target prior write_rows --bundle first_cell --kind place_edges --rows '[
@@ -168,24 +220,7 @@ sk --workspace currents --target prior write_rows --bundle first_cell --kind pla
 ]'
 ```
 
-### 3. Define Swim and Current
-
-An attachment with edge zero covers every edge. Expect one capability,
-one niche and one attachment.
-
-```sh
-sk --workspace currents --target prior define_capability --bundle first_cell --id swim --actor-kind player --description 'Swim along currents.'
-```
-
-```sh
-sk --workspace currents --target prior define_niche --bundle first_cell --id current --description 'A current a body can swim along.' --attachments '[{"edge":0}]'
-```
-
-### 4. Set the rule and teach the Cell
-
-The outcome says what happens. The predicate requires both sides of the
-interaction. Write the outcome before referring to it, then choose the
-default and grant the capability.
+### Movement outcome
 
 ```sh
 sk --workspace currents --target prior write_rows --bundle first_cell --kind outcome_templates --rows '[
@@ -197,6 +232,8 @@ sk --workspace currents --target prior write_rows --bundle first_cell --kind out
   }
 ]'
 ```
+
+### Swim affordance
 
 ```sh
 sk --workspace currents --target prior write_rows --bundle first_cell --kind affordance_templates --rows '[
@@ -212,9 +249,7 @@ sk --workspace currents --target prior write_rows --bundle first_cell --kind aff
 ]'
 ```
 
-```sh
-sk --workspace currents --target prior set_movement_default --bundle first_cell --affordance-template-id first_cell/swim/affordance
-```
+### Swim grant
 
 ```sh
 sk --workspace currents --target prior write_rows --bundle first_cell --kind actor_capabilities --rows '[
@@ -225,31 +260,6 @@ sk --workspace currents --target prior write_rows --bundle first_cell --kind act
   }
 ]'
 ```
-
-### 5. Check and apply
-
-Keep a copy for chapter 3. Exclude the temporary bundle header and its
-tag prefixes so the copy leaves the original bundle settings intact.
-
-```sh
-awk '/^\[\[/ {skip = /^\[\[bundles(\.|\])/} !skip' currents/manifest.toml >currents.toml
-sk validate currents.toml --bundle --dep first-cell.toml --dep shaded-shallow.toml
-sk delta inspect currents.toml --against first-cell.toml --against shaded-shallow.toml
-```
-
-Expect no fatal diagnostics. Review the 12 additions before sending the
-scratch workspace to your own world. The scratch apply recognizes the
-existing bundle and drops the temporary header.
-
-```sh
-sk --profile <author-profile> --workspace currents --live apply_manifest_delta
-sk --profile <author-profile> --live query --source live --kind place_nodes
-sk --profile <author-profile> --live query --source live --kind place_edges
-```
-
-Look for a successful apply, three places and four edges. If delivery is
-uncertain, read back before retrying. For the shortcut attempt, give the
-player the numeric `edge_id` from Pool to Shaded Shallow in this world.
 
 ## Appendix: player commands
 

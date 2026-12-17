@@ -11,7 +11,14 @@ import { tutorialCheck } from "../../packages/spellkave-cli/src/tutorial-operati
 import { runCli } from "../../packages/spellkave-cli/src/cli.ts";
 
 const guide = readFileSync("docs/guides/run-and-test/currents.md", "utf8");
-const commands = [...guide.matchAll(/```sh\n([\s\S]*?)```/g)].flatMap(([, block]) => block.trim().split(/\n(?=sk )/)).filter(line => line.startsWith("sk "));
+// Follow the chapter links at the point where each row is written.
+const [walkthrough, appendix] = guide.split("## Appendix: author commands");
+const [author, player] = appendix.split("## Appendix: player commands");
+const expanded = walkthrough.replace(/\]\(#([a-z-]+)\)/g, (link, slug) => {
+  const section = author.split("### ").find(part => part.split("\n")[0].toLowerCase().replaceAll(" ", "-") === slug);
+  return section ? "\n" + section + "\n" : link;
+}) + player;
+const commands = [...expanded.matchAll(/```sh\n([\s\S]*?)```/g)].flatMap(([, block]) => block.trim().split(/\n(?=sk )/)).filter(line => line.startsWith("sk "));
 const replacements = { "<author-profile>": "author", "<player-profile>": "player", "<body-id>": "42", "<pool-shallow-edge-id>": "73" };
 function argv(command, exit = { rev: "west-revision", handle: "s:exit:71" }) {
   const values = { ...replacements, "<exit-rev>": exit.rev, "<exit-handle>": exit.handle };
@@ -29,7 +36,7 @@ test("Currents examples use registered tool flags", () => {
     const args = argv(command);
     const index = args.findIndex(arg => definitions.some(def => def.name === `spellkave_${arg}`));
     if (index < 0) {
-      assert.match(command, /^sk (version|validate |delta inspect |--profile <(?:author|player)-profile> (config view|world list|seat held)$)/);
+      assert.match(command, /^sk (agent player <player-profile>$|validate |delta inspect |--profile <(?:author|player)-profile> (config view|world list|seat held)$)/);
       continue;
     }
     const def = definitions.find(def => def.name === `spellkave_${args[index]}`);
@@ -144,7 +151,7 @@ test("documented swim route and wrong-origin refusal dispatch offline with disti
     const code = await runCli(argv(command, exit), { out: line => out.push(line), err: line => err.push(line) }, undefined, undefined, extras);
     return { code, out, err };
   }
-  const playerCommands = commands.filter(command => command.includes("<player-profile>"));
+  const playerCommands = commands.filter(command => command.startsWith("sk --profile <player-profile>"));
   const move = playerCommands.find(command => command.includes(" move --rev "));
   const scene = playerCommands.find(command => command.endsWith(" scene"));
   for (const [index, command] of playerCommands.entries()) {
@@ -190,5 +197,5 @@ test("the packaged First Life entry leads from setup through the chapters in ord
     undefined, undefined, { host: createMemoryOperationHost() }), 0);
   assert.match(out.join("\n"), /sk login.*sk world add.*sk docs first-meal.*sk docs currents.*sk docs food-particles/s);
   assert.match(guide, /## What you build.*## Build it.*## Play it.*## Try what must fail.*## What you learned/s);
-  assert.doesNotMatch(guide.split("## Appendix")[0], /first_cell\/|--format json|--edge-id|--handle|--rows/);
+  assert.doesNotMatch(guide.split("## Appendix")[0], /--format json|--edge-id|--handle|--rows/);
 });
