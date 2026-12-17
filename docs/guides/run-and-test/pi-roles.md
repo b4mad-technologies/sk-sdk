@@ -17,25 +17,25 @@ embedded SDK path, or bearer in a prompt is needed.
 
 ## Start with sk agent
 
-For a hosted owner profile, run `sk login` and `sk world add <database>` using
-the operator's exact database name, then `sk agent dm <database> --owner`.
-`sk world list` reports your authority. Local lifecycle verbs are `sk node start|publish|status|stop` and require `@spellkave/world-node` >= 4.3.0 registered
-under `node`. World add/list/reset are CLI management commands, outside the
-MCP/Pi agent tool roster.
+Use [Get your world](first-life.md#0-get-your-world) to register a hosted
+world and check owner access. Manage the world from the CLI. The agents
+do not offer world registration or reset as tools.
 
-Install the Spellkave CLI with its matching host package, and install
-**@earendil-works/pi-coding-agent** with the flags listed below. Keep model
-authentication in pi's normal credential store or environment. Existing normal
-`sk` persona profiles work for local and hosted worlds alike:
+Install the Spellkave CLI with its matching host package and install
+**@earendil-works/pi-coding-agent**. Configure model authentication in
+pi. Replace the profile names below with your world profiles and choose
+the command for your role. The player needs a held seat. Use the owner
+command to start the DM in an empty world.
 
 ```sh
 MODEL='provider/model'
-sk agent player player --model "$MODEL"
-sk agent dm dm --model "$MODEL"
-# Use the AUTHOR profile name reported by your world plugin after publishing.
-# List profiles with: sk config get-contexts
+sk config get-contexts
+sk agent player <player-profile> --model "$MODEL"
 sk agent dm <author-profile> --model "$MODEL" --owner
 ```
+
+If the operator already provisioned a DM presence with its own grants,
+use that profile without `--owner`.
 
 `sk agent <dm|player> [<profile>] [--model <provider/model>] [--owner]
 [--print-command] [-- <extra pi args>]` resolves the extension from the installed
@@ -112,17 +112,14 @@ direnv exec . pi -e "$DM_EXTENSION" --sk-profile dm --no-approve --no-builtin-to
 
 The DM line uses an existing caller-owned author presence and its live grants.
 For authoring without a presence, explicitly add `--sk-owner` to the DM line
-and choose a publisher or assigned-owner credential profile. Local and hosted
-worlds both work: the world decides authority, with no loopback check. The
+and choose a publisher or assigned-owner profile for the hosted world. The
 launcher checks authority before starting Pi and exits 1 on refusal. The Pi
 adapter rechecks world-admin authority on refresh and each invocation. Player
 never enables owner mode.
 
 `sk agent dm <profile> --owner` unlocks the full author roster for the publisher
-or assigned world owner. If refused, the next step is: "you do not own this
-world; ask the operator to assign you as owner". `--local-publisher` (and the
-underlying `--sk-local-publisher`) is a deprecated alias with the same semantics,
-including hosted worlds; it prints a notice and will be removed next release.
+or assigned world owner. If the world refuses access, ask the operator
+to check the account and owner assignment.
 
 An owner who is not the publisher still reads caller-scoped views. Authoring
 writes use the same server-admitted reducers across CLI, MCP and Pi. Inspection
@@ -261,82 +258,7 @@ direnv exec . pnpm --filter @spellkave/host exec vitest run src/pi-tools/__tests
 direnv exec . pnpm --filter @spellkave/host typecheck
 ```
 
-## Manual DM orientation benchmark
+<a id="manual-dm-orientation-benchmark"></a>
 
-After changing orientation or docs, run these two prompts in one fresh DM
-session: `what can we do here?`, then `create a minimal place`. The manual
-runner sends the second immediately after the first settles, avoiding an owner
-pause across the model's five-minute cache TTL:
-
-```sh
-direnv exec . node --import tsx scripts/benchmark-dm-orientation.mjs --model anthropic/claude-opus-4-6 --output orientation.json
-```
-
-Prepare the checkout dependencies and corpus as described above. You need an
-installed `sk` with the local world plugin already registered, pi **1.9 or later**
-with RPC settled-run notifications and current context usage support, the plugin's
-pinned SpacetimeDB on PATH, and its normal Rust/Cargo/Wasm build prerequisites.
-Set `SPELLKAVE_PLUGIN_MANIFEST` to the **already registered** plugin manifest so
-the isolated configuration can discover it; follow the
-[CLI installation guide](../../maintainers/packed-cli.md#register-a-sibling-plugin)
-and your world plugin's documentation to set up registration beforehand. Model
-credentials must already be in the provider's environment variables. The runner
-uses an empty pi agent directory, so it does not read or copy your saved model
-authentication. It installs no tooling and never runs in CI.
-
-To validate local tooling without pi or model credentials, run only the lifecycle
-preflight. It starts, publishes, wipes, verifies zero places, and stops its own
-world, then emits a separate preflight JSON result without calling a model:
-
-```sh
-direnv exec . node --import tsx scripts/benchmark-dm-orientation.mjs --preflight
-```
-
-Each invocation creates private temporary Spellkave config/state and pi agent
-directories through `SPELLKAVE_HOME` and pi's agent directory setting. It redirects
-XDG config, state and cache roots, and preserves XDG_DATA_HOME so SpacetimeDB
-can locate its installed runtime. It starts a uniquely named world with
-`--backend local`, publishes it, and wipes it through
-`sk node wipe <name> --confirm <name>`. It uses that
-world's managed publisher profile, owner mode, on-demand tools, and
-`--sk-metrics`. It queries `place_node` before the prompts to confirm zero places,
-and again afterwards to check whether a place is live. It then stops its node
-through the plugin and removes its temporary files. It does not reuse any other
-session's world. If stop fails, it retains the private state directory and
-reports its location for operator recovery. Do not remove it before stopping
-that node through the plugin with the same isolated home and world root.
-
-The JSON goes to stdout, or to a new file with `--output`; the short table goes
-to stderr. A result includes the repository commit and dirty status, pinned
-bindings version, resolved model/provider, thinking level, pi version and UTC
-date. Context tokens are pi's **current context estimate after the answer**,
-including cached context, not cumulative billed tokens. Each question's tool
-calls and result characters are separate from the previous question. Calls
-include failed calls and the on-demand loader. Ordinary result character counts
-come from the sizes-only metrics JSONL; the loader is outside that adapter, so
-its matching `{content, details}` envelope is measured from RPC in memory.
-Question boundaries and context snapshots are appended to that temporary JSONL.
-Only aggregate numbers are retained; responses and tool contents are not saved.
-Missing context usage or disagreement between RPC calls and metrics is an error.
-A result flagged as compacted should be compared with care because context was
-compacted during the session.
-
-Targets are advisory: Q1 context <=20,000 tokens, Q2 <=30,000, and <=8 tool
-calls per question. Exceeding them, or finding no live place, still exits zero
-and is visible in the JSON/table. Setup, model, metrics or verification errors
-exit nonzero. The approximate 2026-12-11 baseline was Q1 16k context / 1 call;
-Q2 37.5k context / 21 calls / 77k result characters. That run used equivalent
-German prompts, so treat it as orientation evidence, not an identical replay.
-On command failure, the runner prints the CLI's structured error messages from
-stdout; raw command arguments and stderr remain private.
-Compare two saved results, including their provenance and live-place checks:
-
-```sh
-jq -s 'map({date, repoCommit, dirty, bindingsVersion, model, piVersion, compacted, questions, world})' old.json orientation.json
-```
-
-The offline reducer test uses a small hand-made sizes fixture only:
-
-```sh
-direnv exec . node --test scripts/__tests__/dm-orientation-result.test.mjs
-```
+Maintainers can [benchmark DM orientation](../../maintainers/packed-cli.md#manual-dm-orientation-benchmark)
+in a disposable development world.

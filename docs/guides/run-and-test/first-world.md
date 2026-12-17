@@ -20,13 +20,9 @@ to distinguish missing seats, unreadable inventory and missing actor positions.
 
 Requires Node.js 24.22.1 or later in the Node 24 series.
 
-Use a local or hosted world; the same profiles and agent commands work with
-both. This walkthrough uses “workshop” for the content bundle and
-`workshop/hero` for the player's authored body. Replace `<author-profile>`
-with your operator/author profile name in the commands below. Choose a unique
-`<world-name>` and `<player-profile>` for this run; keep using those same names
-through cleanup. Existing profile names are refused, so do not reuse a previous
-run's player profile.
+Use a separate empty hosted world for the workshop. The DM will build
+a bundle called **workshop** and give the player a body called
+`workshop/hero`. Choose a unique player profile name for this run.
 
 ## 1. Install sk
 
@@ -49,91 +45,11 @@ Replace `provider/model` below with your configured model.
 
 ## 2. Get a world and an operator/author profile
 
-Choose one backend:
-
-| Local world | Hosted world |
-| --- | --- |
-| Register @spellkave/world-node using the commands below, then start and publish an empty world. Publishing creates an AUTHOR profile; use the name reported by your world plugin. List profiles with `sk config get-contexts`. | Ask the operator for the exact database name and owner assignment. Run `sk login`, then `sk world add <database>`; use the resulting profile with `--owner`. No local world plugin is required. An explicit publisher credential can still use `create-author` below. |
-
-Local plugin registration: use a manifest that registers the installed
-@spellkave/world-node plugin (version >= 4.3.0) under the `node` group. The CLI does not bundle
-this external plugin. Obtain its manifest and prerequisites from your world
-plugin's installation instructions; see also
-[Register a sibling plugin](https://sdk.docs.spellkave.com/docs/maintainers/packed-cli#register-a-sibling-plugin).
-Replace the manifest path below. From the project directory you will use for
-this walkthrough, register it for **this project** first:
-
-```sh
-sk config set --project plugins.manifest /absolute/path/to/package.json
-sk plugin list
-sk help node
-sk node start <world-name>
-sk node publish <world-name>
-sk node status <world-name>
-```
-
-Run later commands from the same project directory. For an intentional
-installation-wide default instead, use
-`sk config set --global plugins.manifest /absolute/path/to/package.json`.
-An explicit `SPELLKAVE_PLUGIN_MANIFEST` environment override takes precedence;
-check `sk plugin list` to confirm the loaded manifest.
-
-Let start and publish finish before continuing: the first run waits for node
-readiness and an initial module build. Budget a few minutes on a cold machine
-(longer if dependencies must download); cached builds are faster. Start waits
-for the node's HTTP ping, which alone does not mean the world is published.
-Publish reports `Built ... module` and `Published ... module; SQL ready (HTTP 200)`
-for the modules. Continue after publish succeeds and status reports
-`state: ready` and `ready: true` (shown as State and Ready in text output).
-If publish immediately after start fails with a connection error, wait until
-`sk node status <world-name>` reports ready, then retry
-`sk node publish <world-name>`.
-Find **Profile → Name** in the publish output and copy its **Value** as
-`<author-profile>` below. For example, publishing a placeholder world named
-`example` can report this table (paths omitted):
-
-```text
-Profile
-
-Field           | Value
-Name            | world-example
-Path            | …
-Credential File | …
-Publisher Ready | true
-```
-
-In this example, copy `world-example`, not the world name, a file path or
-`true`. Always use the name your plugin actually reports; other plugins may
-choose different profile names. You do not need to scan `sk config get-contexts`
-to find it.
-
-For a hosted owner profile, ask the operator for the exact database name and
-owner assignment, then choose the author profile name:
-
-```sh
-sk login
-sk world add <database> --profile <author-profile>
-sk world list
-```
-
-The add output reports owner / publisher / neither. If it reports neither,
-ask the operator to assign your signed-in identity as the owner. Use `--owner`
-when starting the DM below.
-
-If the operator instead supplied an explicit publisher credential, record it
-as a profile (replace the URL, database and credential path):
-
-```sh
-sk config create-author <author-profile> \
-  --url https://your-world.example --db your-world \
-  --credential-file /absolute/path/operator.token
-```
-
-`create-author` records credentials; it does not grant authority or create an
-author presence. For the normal DM path, the operator must also provision a
-caller-owned author presence, its live grants and the profile's `in_world_self`;
-there is no presence-bootstrap option on `create-author` today. See
-[Configuration](https://sdk.docs.spellkave.com/docs/cli/configure) and [Create a player persona](https://sdk.docs.spellkave.com/docs/cli/create-persona).
+Follow [Get your world](first-life.md#0-get-your-world) through **Check
+owner access**. Use the workshop database supplied by the operator.
+Keep the world empty for the DM. In the commands below, replace
+`<author-profile>` with the registered world profile that reports
+**owner** and **World admin** set to **true**.
 
 ## 3. Start the DM agent
 
@@ -142,15 +58,13 @@ author profile. Automated readers should skip these launches and use the
 headless DM command with the brief in step 4:
 
 ```sh
-sk agent dm <author-profile> --model provider/model --print-command
-sk agent dm <author-profile> --model provider/model
+sk agent dm <author-profile> --owner --model provider/model --print-command
+sk agent dm <author-profile> --owner --model provider/model
 ```
 
-For an **empty world**, use its publisher or assigned-owner profile and add
-`--owner` to both lines; this bootstraps authoring without an existing author
-presence. Also add it to the headless DM command below. Local and hosted worlds
-both work; the world decides authority. `--local-publisher` is a deprecated
-alias with the same semantics, removed next release.
+The `--owner` flag lets the DM start authoring before the world has an
+author presence. If the world refuses access, check the selected profile
+and ask the operator to confirm your assignment.
 
 In interactive pi, you can type the next prompt as soon as the input box is
 available, even if the last log line still says “INFO Connecting to SpacetimeDB
@@ -202,10 +116,10 @@ For an automated reader, put the entire DM request above in a UTF-8 file named
 `dm-brief.md`, then run this **instead of** the interactive DM in step 3:
 
 ```sh
-sk agent dm <author-profile> --model provider/model --headless --brief dm-brief.md --transcript dm-run.jsonl
+sk agent dm <author-profile> --owner --model provider/model --headless --brief dm-brief.md --transcript dm-run.jsonl
 ```
 
-For an empty world, add `--owner`. These are `sk agent` flags,
+These are `sk agent` flags,
 so keep them before any `--` separator. The brief must be non-empty and the
 transcript must be a new file in an existing directory; choose new filenames
 on a repeat run. The command returns after one pi run. Check the transcript
@@ -307,11 +221,11 @@ for the last two checks; inspect each returned `row`:
 
 Use the actual edge keys returned by authoring if they differ. Scratch evidence
 survives apply within that session, but is not proof of the published state.
-For a **publisher** live readback of edge inheritance, export the bundle before
-play (use a new output filename on repeat runs):
+For a live readback of edge inheritance, ask the **module publisher**
+to export the bundle before play using their publisher profile.
 
 ```sh
-sk --profile <author-profile> --live export workshop --out walking-readback.toml
+sk --profile <publisher-profile> --live export workshop --out walking-readback.toml
 ```
 
 Check the export status and diagnostics, then find both `[[place_edges]]` rows
@@ -369,16 +283,10 @@ or a refused action is not successful play even if pi exits 0.
 
 ## 7. Save the content and stop
 
-Export the live bundle as TOML before shutting down:
-
-```sh
-sk --profile <author-profile> --live export workshop --out workshop.toml
-```
-
-Export requires the **module publisher's credential**. If your hosted author
-profile is not the publisher, ask the operator to export the bundle; ordinary
-author grants do not enable this command. This is a live snapshot, which can
-include play-time state, rather than a copy of the DM's in-memory scratch.
+Keep the DM's original authoring inputs. If you need a snapshot of the
+world after play, ask the module publisher to export the bundle with
+`sk --profile <publisher-profile> --live export workshop --out workshop.toml`.
+An export can include changes the player made.
 
 Exit both interactive pi agents to close their connections, or wait for both
 headless commands to return. Pi owns these connections directly; it does not
@@ -394,11 +302,5 @@ means nothing was running at that session socket to stop; this is fine after
 headless play, and can also occur after interactive pi exits. Do not use
 `session stop --all` or select another run's profile.
 
-Finally, stop only the local world you created in step 2, using the same project
-configuration and world root:
-
-```sh
-sk node stop <world-name>
-```
-
-For a hosted world, follow the operator's shutdown policy.
+Leave the hosted world running. Follow the operator's policy for
+retaining or removing the workshop.
