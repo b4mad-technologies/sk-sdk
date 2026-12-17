@@ -4,10 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createMemoryOperationHost } from "../../packages/spellkave-tool-contracts/src/operation-testing.ts";
-import { playerFacingToolDefinitions } from "../../packages/spellkave-host/src/player-tools/index.ts";
-import { deriveFlags, parseToolArgs } from "../../packages/spellkave-cli/src/args.ts";
 import { runCli } from "../../packages/spellkave-cli/src/cli.ts";
-
 
 const chapters = ["first-meal", "currents", "food-particles", "sensing", "harm-and-shelter"];
 
@@ -140,13 +137,6 @@ test("play all five chapters on the same simulated Cell", async t => {
   for (const chapter of chapters) {
     for (const args of playerCommands(chapter)) {
       const before = refusals.length;
-      const tool = playerFacingToolDefinitions.find(def => def.name === "spellkave_" + args[0]);
-      // Exercise the named examples against the scenario until the CLI registers target.
-      if (args.includes("--target") && !tool.parameters.properties.target) {
-        const parameters = { ...tool.parameters, properties: { ...tool.parameters.properties, target: { type: "string" } } };
-        invoke(tool.name, parseToolArgs(deriveFlags(parameters), args.slice(1)));
-        continue;
-      }
       const { code, lines } = await call(args);
       assert.equal(code, before === refusals.length ? 0 : 2, args.join(" ") + " " + lines.join(" "));
     }
