@@ -14,7 +14,10 @@ import {
 	renderAreaView,
 	type Area,
 	type AreaGroup,
+	pluginAreas,
+	pluginAreaView,
 	type AreaPage,
+	type AreaPlugin,
 	type AreaTool,
 	type AreaView,
 } from "./areas.ts";
@@ -23,7 +26,7 @@ export const AREA_HELP = [
 	"sk area <area> [--group <group>]",
 	"One topic area: its commands with one line each, then its pages in groups with counts.",
 	"--group lists the pages of one group; open a page with sk docs <id>.",
-	`Areas: ${CORE_AREAS.map((area) => area.id).join(", ")}. Plain sk shows them with when to use each.`,
+	`Areas: ${CORE_AREAS.map((area) => area.id).join(", ")}, plus one per loaded plugin. Plain sk shows them with when to use each.`,
 	"Text by default; --format json returns the view as one record. Opens no world.",
 ].join("\n");
 
@@ -63,33 +66,43 @@ const parameters = Type.Object({
 export const areaCommand = {
 	name: "area",
 	help: AREA_HELP,
-	create({ areas: registries }: { readonly areas: () => AreaRegistries }) {
+	create({ areas: registries, plugins = [] }: { readonly areas: () => AreaRegistries; readonly plugins?: readonly AreaPlugin[] }) {
+		const render = (outcome: { kind: string; value?: AreaAnswer }, ctx: { out: { format: string; rawHuman?(text: string): void; record(value: Record<string, unknown>): void } }) => {
+			if (outcome.kind !== "ok" || outcome.value === undefined) return;
+			const answer = outcome.value;
+			const record = "view" in answer ? areaViewRecord(answer.view) : areaGroupRecord(answer.area, answer.group);
+			const lines = "view" in answer ? renderAreaView(answer.view) : renderAreaGroup(answer.area, answer.group);
+			if (ctx.out.format === "human" && ctx.out.rawHuman) ctx.out.rawHuman(lines.join("\n"));
+			else ctx.out.record(record);
+		};
+		const verb = (name: string, description: string, answer: (group: string | undefined) => AreaAnswer) =>
+			operationVerb(
+				defineOperation({
+					world: "none",
+					name,
+					description,
+					parameters,
+					async run(params) {
+						return { kind: "ok" as const, value: answer(params.group) };
+					},
+				}),
+				{ render },
+			);
 		return defineGroup({
 			name: "area",
 			description: "Commands and page groups of one topic area",
-			children: CORE_AREAS.map((area) =>
-				operationVerb(
-					defineOperation({
-						world: "none",
-						name: area.id,
-						description: area.summary,
-						parameters,
-						async run(params) {
-							return { kind: "ok" as const, value: answerArea(area, params.group, registries()) };
-						},
-					}),
-					{
-						render(outcome, ctx) {
-							if (outcome.kind !== "ok") return;
-							const answer = outcome.value;
-							const record = "view" in answer ? areaViewRecord(answer.view) : areaGroupRecord(answer.area, answer.group);
-							const lines = "view" in answer ? renderAreaView(answer.view) : renderAreaGroup(answer.area, answer.group);
-							if (ctx.out.format === "human" && ctx.out.rawHuman) ctx.out.rawHuman(lines.join("\n"));
-							else ctx.out.record(record);
-						},
-					},
+			children: [
+				...CORE_AREAS.map((area) => verb(area.id, area.summary, (group) => answerArea(area, group, registries()))),
+				...pluginAreas(plugins).map((plugin) =>
+					verb(plugin.root.name, `${plugin.root.description} (plugin ${plugin.package})`, (group) => answerPluginArea(plugin, group)),
 				),
-			),
+			],
 		});
 	},
 };
+
+/** A plugin area has no page groups yet, so any --group is a usage error. */
+export function answerPluginArea(plugin: AreaPlugin, group: string | undefined): AreaAnswer {
+	if (group !== undefined) throw new OperationError("configuration", `sk area ${plugin.root.name}: this plugin ships no page groups. Run sk area ${plugin.root.name}.`);
+	return { view: pluginAreaView(plugin) };
+}
