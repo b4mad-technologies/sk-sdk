@@ -29,7 +29,7 @@ Choose your way in:
 The public world is shared: its Cell seat is already taken and its cell is
 full. Watch it, but do the exercise on your own world. For installation and
 operator-provided hosted access, follow
-[Get a world and an operator/author profile](first-world.md#2-get-a-world-and-an-operatorauthor-profile).
+[Get a world and an operator/author profile](https://sdk.docs.spellkave.com/docs/guides/run-and-test/first-world#2-get-a-world-and-an-operatorauthor-profile).
 There is no self-service world creation step in this chapter. You need `sk`
 0.7.7 or later for the commands below; pi is not required.
 
@@ -92,7 +92,7 @@ live seat and location next. For the authoring operation's limits, read
 ## Player: claim and feed
 
 Use a distinct signed-in player account authorized to reach the author's
-world. Follow [profile configuration](../../cli/configure.md) to prepare
+world. Follow [profile configuration](https://sdk.docs.spellkave.com/docs/cli/configure) to prepare
 `<player-profile>` for that same URL and database. A profile name does not
 select a different browser account; verify the account during sign-in.
 The player needs control of the cell, not owner or publisher authority.
@@ -120,7 +120,7 @@ Require a primary binding for the intended seat and a nonzero `bodyId`.
 Use that `bodyId` as `<body-id>` below. Seat actor IDs and body IDs can differ;
 neither is the authored key `first_cell/cell`. `--actor` selects a controlled
 body; it grants no control. On uncertain claim delivery, inspect `seat held`
-before trying again. [Playable seats](../../../packages/spellkave-author-tools/docs/playable-seats.md)
+before trying again. [Playable seats](https://sdk.docs.spellkave.com/packages/spellkave-author-tools/docs/playable-seats)
 explains the contract.
 
 Find the cell, its reserve and the action syntax:

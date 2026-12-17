@@ -15,7 +15,8 @@ it("anchors every prose verification entry to a corpus id and an existing test f
 	const ids = new Set(listAuthoringDocs().map((doc) => doc.id));
 	for (const [id, evidence] of Object.entries(TEST_BACKED_DOCS)) {
 		expect(ids.has(id), id).toBe(true);
-		expect(evidence, id).toMatch(/^[^/]+\/src\/.*\.test\.ts$/);
+		// Prose examples also run in the repository docs:check test suite.
+		expect(evidence, id).toMatch(/^(?:[^/]+\/src\/.*\.test\.ts|\.\.\/scripts\/__tests__\/docs-[^/]+\.test\.mjs)$/);
 		expect(statSync(new URL(`../../../${evidence}`, import.meta.url)).isFile(), `${id}: ${evidence}`).toBe(true);
 	}
 });
