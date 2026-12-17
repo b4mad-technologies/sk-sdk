@@ -16,6 +16,8 @@ import { NO_WRITE_BUNDLE_MESSAGE } from "@spellkave/author-tools";
 
 import { collect } from "./helpers.ts";
 import { CORE_AREAS } from "../areas.ts";
+import { authorFacingToolDefinitions, listAuthoringDocs } from "@spellkave/author-tools";
+import { playerFacingToolDefinitions } from "@spellkave/host/player-tools";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const CORE_BUNDLE = fileURLToPath(new URL("./fixtures/catalog", import.meta.url));
@@ -309,21 +311,52 @@ describe("sk help", () => {
 		expect(code).toBe(EXIT_OK);
 		expect(io.err).toEqual([]);
 		const text = io.out.join("\n");
-		expect(text).toContain("Current context:");
-		expect(text).toContain("Author workspace: scratch");
-		expect(text).toContain("Local target: bundle");
-		expect(text).toContain("Default bundle for writes: demo");
-		expect(text).toContain("New here: sk docs first-life");
+		const lines = text.split("\n");
+		expect(lines[0]).toMatch(/^sk \S+ at \S+ — /);
+		expect(lines[1]).toBe("Context: workspace scratch · target bundle · bundle demo · player sessions none");
+		expect(text).toContain("# Spellkave CLI skill");
+		expect(text).toContain("`sk docs first-life`");
 		for (const area of ["start", "build", "play", "query", "worlds", "fix", "client"]) expect(text).toContain(`sk area ${area}`);
+		expect(text).not.toContain("<!-- sk:areas -->");
 		expect(text).toContain("--format json");
-		expect(io.out.length).toBeLessThanOrEqual(40);
+		expect(lines.length).toBeLessThanOrEqual(55);
 	});
 
-	it("keeps the packaged SKILL.md a pointer to plain sk, without a second copy of the areas", () => {
+	it("keeps SKILL.md within Anthropic's skill limits, with the area table only as a live marker", () => {
 		const skill = readFileSync(fileURLToPath(new URL("../../skill/SKILL.md", import.meta.url)), "utf8");
-		expect(skill).toContain("Run plain `sk` first");
+		const front = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(skill);
+		expect(front).not.toBeNull();
+		const [, name, description] = front!;
+		expect(name).toMatch(/^[a-z0-9-]{1,64}$/);
+		expect(name).not.toMatch(/anthropic|claude/);
+		expect(description!.length).toBeLessThanOrEqual(1024);
+		expect(description).not.toMatch(/<|>|\b(I|you|You)\b/);
+		expect(skill.split("\n").length).toBeLessThan(500);
+		expect(skill).toContain("<!-- sk:areas -->");
 		for (const area of CORE_AREAS) expect(skill, area.id).not.toContain(area.summary);
-		expect(skill.split("\n").length).toBeLessThan(50);
+	});
+
+	it("names only commands, areas and pages that exist in SKILL.md", () => {
+		const skill = readFileSync(fileURLToPath(new URL("../../skill/SKILL.md", import.meta.url)), "utf8");
+		const known = new Set<string>([
+			...CORE_COMMANDS, ...FILE_COMMAND_NAMES, "docs",
+			...[...authorFacingToolDefinitions, ...playerFacingToolDefinitions].map((def) => def.name.replace(/^spellkave_/, "")),
+		]);
+		const pages = new Set(listAuthoringDocs().map((doc) => doc.id));
+		const commands = [...skill.matchAll(/(?:`|\$ )sk ([^`\n]*)/g)].map((match) => match[1]!.trim());
+		expect(commands.length).toBeGreaterThan(10);
+		for (const command of commands) {
+			const [verb, first] = command.split(/\s+/);
+			expect(known.has(verb!), command).toBe(true);
+			if (verb === "area" && first && !first.startsWith("<")) expect(CORE_AREAS.map((area) => area.id), command).toContain(first);
+			if (verb === "docs" && first && !first.startsWith("-") && !first.startsWith("<")) expect(pages.has(first), command).toBe(true);
+		}
+	});
+
+	it("names the agent skill first in sk help", async () => {
+		const io = collect();
+		expect(await runCli(["help"], io.io)).toBe(EXIT_OK);
+		expect([...io.out, ...io.err][0]).toMatch(/^Agents: run plain `sk` first\./);
 	});
 
 	it("prints the bare overview as one JSON record on stdout", async () => {

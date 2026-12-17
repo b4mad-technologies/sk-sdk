@@ -35,6 +35,13 @@ are recorded by `check-compat` (see
   `definePlugin`. `sk area <plugin>` lists them by kind and `--page <id>`
   prints one; older hosts ignore the field.
 
+- Plain `sk` prints the agent skill: a first line with version and path, one
+  context line, then the skill with the live topic-area table. The skill maps
+  common tasks to one command each and adds check-and-fix checklists.
+  `sk skill` prints the same skill as a SKILL.md file with front matter;
+  `--format json` returns name, description, text and path. `sk help` names
+  the skill first. `sk skill path` still works but is no longer listed.
+
 ## 0.8.1 — 2026-12-17
 
 - Select visible movement, manipulation and sensing targets by name with the

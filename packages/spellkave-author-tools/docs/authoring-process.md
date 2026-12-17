@@ -13,7 +13,7 @@ audience: author
        packages/spellkave-cli/skill/SKILL.md (sk CLI surface; home of the
                                               query-first decision table —
                                               `.agents/skills/sk-author/SKILL.md`
-                                              is a stub pointing at it, `sk skill path`)
+                                              is a stub pointing at it, `sk skill`)
        packages/spellkave-srd-cc/CLAUDE.md   (SRD compiler: rules sources, generators)
        the adventure packages' own CLAUDE.md files (adventure-specific scope)
      Edit a shared rule HERE, once. Restating it in a consumer file
@@ -62,7 +62,7 @@ proceed, and place the row in the right layer (catalog **C1**/**S3**).
 The compact machine surfaces answer most authoring questions in far fewer
 bytes than the prose files, several of which run to hundreds of lines. The decision table
 mapping each question class to its command lives in the packaged `sk` skill.
-Run `sk skill path` to locate it, and consult it before opening prose in this
+Run `sk skill` to print it, and consult it before opening prose in this
 directory. Prose reads
 are the documented fallback for questions the queries cannot resolve, never
 the default.

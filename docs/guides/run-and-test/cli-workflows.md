@@ -644,7 +644,7 @@ state. This package's `README.md` names every observability env var.
 # Self-contained by design
 
 Everything above holds wherever `sk` runs — this skill file ships packaged
-with the `sk` CLI itself (`sk skill path` prints its own location) so it
+with the `sk` CLI itself (`sk skill` prints it) so it
 travels with the tool, not just with one repository checkout.
 
 

@@ -31,9 +31,9 @@ registry makes it callable from `sk` without edits in this package
 (`src/__tests__/registry-parity.test.ts`). File commands and repository
 maintenance commands are declared separately in `src/cli.ts`.
 
-Agents: `sk skill path` locates the packaged discovery skill. It routes to
-the CLI-owned workflow guide (`sk docs cli/workflows`) and focused task guides
-such as `sk docs find-an-authoring-pattern`. The same corpus serves MCP docs;
+Agents: plain `sk` prints the agent skill with the live topic areas; `sk skill`
+prints the same skill as a SKILL.md file to save. It maps common tasks to one
+command each and routes to guides such as `sk docs cli/workflows`. The same corpus serves MCP docs;
 help supplies product knowledge and does not confer world authority.
 
 ## Choose a task
@@ -222,7 +222,7 @@ sk config get-contexts        profiles to author against; marks this worktree's 
 sk config use-context <name>  select the world --live (and later diff/apply) uses here
 sk config current-context     the selected context, or none
 sk config view                the world connection the author path uses now, and why
-sk skill path                  print the absolute path to this package's SKILL.md
+sk skill                       print the agent skill as a SKILL.md file
 sk list                        tool registry
 sk help [<tool|command>]       this text, or one tool's schema-derived flags
 ```

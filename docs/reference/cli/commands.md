@@ -110,6 +110,17 @@ Areas: start, build, play, query, worlds, fix, client, plus one per loaded plugi
 Text by default; --format json returns the view as one record. Opens no world.
 ```
 
+### `sk skill`
+
+```text
+sk skill
+Prints the agent skill as a SKILL.md file: front matter (name, description) and the
+body with the live topic-area table, including loaded plugins. Plain sk prints the
+same body after a version and context line. Save the output to install the skill.
+--format json returns name, description, text and the packaged file's path.
+Exit: 0.
+```
+
 ### `sk agent`
 
 ```text
@@ -1080,21 +1091,6 @@ root refused by the entity check is a failed record with code seed_entities_miss
 seed_loss_check_unavailable when the world's entities could not be read.
 
 Exit: 0 every root applied, 2 a root was refused, 1 usage, input or connection failure.
-```
-
-### `sk skill`
-
-```text
-sk skill — Print the absolute path to sk's own packaged SKILL.md
-
-sk skill path
-
-Prints the absolute path to this package's OWN packaged skill file, resolved from
-sk's own install location (never cwd-relative — works from any invocation directory,
-inside or outside the Spellkave monorepo). Agents: run this once per session, then
-read the file at the printed path before authoring or taking connected-mode actions.
-
-Exit: 0.
 ```
 
 ### `sk validate`

@@ -98,6 +98,7 @@ import {
 // THROWS is infra (1).
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -170,7 +171,8 @@ import { createMetadataOperations, type MetadataServices } from "./metadata-oper
 import { runTutorialCommand, TUTORIAL_HELP, type OpenTutorialReader } from "./tutorial-command.ts";
 import { renderMetadata } from "./metadata-render.ts";
 import { areaCommand, type AreaRegistries } from "./area-command.ts";
-import { coreOverviewAreas, overviewLines, overviewRecord, pluginOverviewAreas, type OverviewContext } from "./overview.ts";
+import { skillCommand } from "./skill-command.ts";
+import { coreOverviewAreas, overviewLines, overviewRecord, pluginOverviewAreas, skillFileText, type OverviewContext, type OverviewProgram } from "./overview.ts";
 import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionSocket, type SessionEventsAttachment } from "./session-operations.ts";
 import { createNodeSessionServices, openNodeSessionEvents, openNodePlayerSession } from "./session-services.ts";
 import { renderSessionManagement } from "./session-render.ts";
@@ -1637,7 +1639,7 @@ function renderHelp(
 		io.err("Core: sk plugin list · sk tool <registry-name> (explicit form of any registry tool)");
 		io.err("      sk tutorial check <id> (did a world reach a tutorial's end state)");
 		io.err("");
-		io.err("Agents: run 'sk skill path' and load that file.");
+		io.err("Agents: run 'sk skill' for the skill; plain 'sk' for the topic areas.");
 		return;
 	}
 	const builtin = renderBuiltinHelp(io, toolName, subcommand, options.config.registry);
@@ -1717,7 +1719,7 @@ function renderFlags(
 // --- Plugins (ADR-0144 D-3): one root namespace, groups mounted from `sk.plugins`. ---
 
 /** Native built-in command trees use the same operation dispatcher as plugins. */
-export const CORE_OPERATION_GROUPS = [seatCommand, areaCommand] as const;
+export const CORE_OPERATION_GROUPS = [seatCommand, areaCommand, skillCommand] as const;
 
 /**
  * Commands the core itself owns at the root. `runCliDispatch` may only branch
@@ -2569,7 +2571,9 @@ const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOpe
 };
 
 // Retain the public file-command names and order across native operation families.
-const FILE_COMMAND_HELP: Record<string, FileCommandMetadata> = { authoring: PREPARATION_FILE_COMMANDS.authoring!, ...VALIDATION_FILE_COMMANDS, ...RENDERING_FILE_COMMANDS, ...PREPARATION_FILE_COMMANDS };
+// `skill` moved to a core operation group; its frozen table entry is no longer reachable.
+const { skill: _skillMovedToCoreGroup, ...PREPARATION_FILE_COMMAND_HELP } = PREPARATION_FILE_COMMANDS;
+const FILE_COMMAND_HELP: Record<string, FileCommandMetadata> = { authoring: PREPARATION_FILE_COMMANDS.authoring!, ...VALIDATION_FILE_COMMANDS, ...RENDERING_FILE_COMMANDS, ...PREPARATION_FILE_COMMAND_HELP };
 export const FILE_COMMAND_NAMES: readonly string[] = Object.keys(FILE_COMMAND_HELP);
 
 function unknownToolMessage(name: string): string {
@@ -3012,7 +3016,10 @@ const GLOBAL_OPTIONS_HELP = `Global options (--format also works after the verb)
                                                   a bare invocation falls back to the remembered
                                                   last_used_profile (announced on stderr)`;
 
-const USAGE = `sk — registry-driven Spellkave CLI over canonical tool surfaces.
+const USAGE = `Agents: run plain \`sk\` first. It prints the agent skill with the live topic areas;
+\`sk skill\` prints the same skill as a SKILL.md file to save.
+
+sk — registry-driven Spellkave CLI over canonical tool surfaces.
 
 Usage:
   sk [global options] <tool> [--flag value ...]
@@ -3114,6 +3121,13 @@ export function cliReference() {
 	};
 }
 
+/** This installation's version and executable path, home shown as `~`. */
+function installedProgram(): OverviewProgram {
+	const path = process.argv[1] ?? "sk";
+	const home = homedir();
+	return { version: cliPackageVersion().version, path: home && path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path };
+}
+
 async function quickStartContext(options: GlobalOptions, services: SessionManagementServices, signal: AbortSignal): Promise<OverviewContext> {
 	const liveSessions: SessionBinding[] = [];
 	let staleSessions = 0;
@@ -3171,7 +3185,8 @@ function createCliMetadataServices(options: GlobalOptions, plugins: readonly SkP
 		async quickStart(signal) {
 			const context = await quickStartContext(options, extras.sessionManagement ?? createNodeSessionServices(), signal);
 			const areas = [...coreOverviewAreas(), ...pluginOverviewAreas(plugins)];
-			return { lines: overviewLines(context, areas), record: overviewRecord(context, areas) };
+			const skill = readFileSync(PACKAGED_SKILL_MD_PATH, "utf8"), program = installedProgram();
+			return { lines: overviewLines(context, areas, skill, program), record: overviewRecord(context, areas, skill, program) };
 		},
 	};
 }
@@ -3490,7 +3505,8 @@ async function runCliDispatch(
 		const command = rest[0];
 		const nativeGroup = CORE_OPERATION_GROUPS.find(group => group.name === command);
 		if (nativeGroup) {
-			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries, plugins: loadedPlugins }) }, rest,
+			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries, plugins: loadedPlugins,
+				skill: () => ({ path: () => PACKAGED_SKILL_MD_PATH, text: () => skillFileText(readFileSync(PACKAGED_SKILL_MD_PATH, "utf8"), [...coreOverviewAreas(), ...pluginOverviewAreas(loadedPlugins)]) }) }) }, rest,
 				extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}
 		if (command === "world") {

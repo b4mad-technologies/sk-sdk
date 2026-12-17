@@ -45,38 +45,76 @@ const NEXT = [
 	"sk help <command> — one command's purpose and flags",
 ];
 
-/** The text lines of plain `sk`. */
-export function overviewLines(context: OverviewContext, areas: readonly OverviewArea[]): string[] {
-	const setting = (label: string, item: OverviewSetting) => `${label} ${item.value} (${item.source})`;
-	const lines = [
-		OVERVIEW_TITLE,
-		"",
-		"Current context:",
-		`  ${setting("Author workspace:", context.workspace)}`,
-		`  ${setting("Local target:", context.target)}`,
-		`  ${setting("Default bundle for writes:", context.defaultBundle)}`,
-		`  ${setting("Output format:", context.format)}`,
-		`  Player sessions: ${context.sessions.length === 0 ? "none" : `${context.sessions.length} connected`}`,
-		...context.sessions.map((session) => `    ${session.actor} @ ${session.db} (${session.url})`),
-		...(context.staleSessions > 0 ? [`  Stale session sockets: ${context.staleSessions} (run sk session list)`] : []),
-		"",
-		`New here: ${NEWCOMER_COMMAND} — build and play a world, one chapter at a time`,
-		"",
-	];
+/** The installed program, as the first line of plain `sk` names it. */
+export interface OverviewProgram {
+	readonly version: string | null;
+	/** Executable path, with the home directory shown as `~`. */
+	readonly path: string;
+}
+
+/** Marks where SKILL.md takes the live area table; the file shows a fallback sentence there. */
+export const AREA_TABLE_START = "<!-- sk:areas -->";
+export const AREA_TABLE_END = "<!-- /sk:areas -->";
+
+/** The area table as text lines. */
+export function areaTableLines(areas: readonly OverviewArea[]): string[] {
 	const idWidth = Math.max(4, ...areas.map((area) => area.id.length)) + 2;
 	const summary = (area: OverviewArea) => (area.source === "core" ? area.summary : `${area.summary} [plugin]`);
 	const summaryWidth = Math.max(11, ...areas.map((area) => summary(area).length)) + 2;
-	lines.push(`${"AREA".padEnd(idWidth)}${"WHEN TO USE".padEnd(summaryWidth)}OPEN`);
-	for (const area of areas) lines.push(`${area.id.padEnd(idWidth)}${summary(area).padEnd(summaryWidth)}${area.open}`);
-	lines.push("", "Next:", ...NEXT.map((line) => `  ${line}`));
-	lines.push("", "Add --format json for this overview as data. sk help lists every command.");
-	return lines;
+	return [
+		`${"AREA".padEnd(idWidth)}${"WHEN TO USE".padEnd(summaryWidth)}OPEN`,
+		...areas.map((area) => `${area.id.padEnd(idWidth)}${summary(area).padEnd(summaryWidth)}${area.open}`),
+	];
+}
+
+/** SKILL.md split into front matter and body, with the live area table in the body. */
+export interface RenderedSkill {
+	readonly frontMatter: string;
+	readonly body: string;
+}
+
+/** Put the live area table between the SKILL.md markers; text without markers stays as is. */
+export function renderSkill(skill: string, areas: readonly OverviewArea[]): RenderedSkill {
+	const match = /^(---\n[\s\S]*?\n---\n)\n?([\s\S]*)$/.exec(skill);
+	const frontMatter = match?.[1] ?? "";
+	let body = match?.[2] ?? skill;
+	const start = body.indexOf(AREA_TABLE_START), end = body.indexOf(AREA_TABLE_END);
+	if (start >= 0 && end > start) {
+		body = `${body.slice(0, start)}${areaTableLines(areas).join("\n")}${body.slice(end + AREA_TABLE_END.length)}`;
+	}
+	return { frontMatter, body: body.trimEnd() };
+}
+
+/** `sk skill`: the SKILL.md file with the live area table, ready to save. */
+export function skillFileText(skill: string, areas: readonly OverviewArea[]): string {
+	const rendered = renderSkill(skill, areas);
+	return `${rendered.frontMatter}\n${rendered.body}\n`;
+}
+
+/** One context line: values only; JSON keeps where each came from. */
+function contextLine(context: OverviewContext): string {
+	const sessions = context.sessions.length === 0
+		? "none"
+		: context.sessions.map((session) => `${session.actor} @ ${session.db} (${session.url})`).join(", ");
+	const stale = context.staleSessions > 0 ? ` · stale session sockets ${context.staleSessions} (sk session list)` : "";
+	return `Context: workspace ${context.workspace.value} · target ${context.target.value} · bundle ${context.defaultBundle.value} · player sessions ${sessions}${stale}`;
+}
+
+/** The text of plain `sk`: program line, context line, then the skill with the live areas. */
+export function overviewLines(context: OverviewContext, areas: readonly OverviewArea[], skill: string, program: OverviewProgram): string[] {
+	return [
+		`sk ${program.version ?? "(unknown version)"} at ${program.path} — author, play and run Spellkave worlds from the shell.`,
+		contextLine(context),
+		"",
+		...renderSkill(skill, areas).body.split("\n"),
+	];
 }
 
 /** The structured record of plain `sk` for --format json and toon. */
-export function overviewRecord(context: OverviewContext, areas: readonly OverviewArea[]): Record<string, unknown> {
+export function overviewRecord(context: OverviewContext, areas: readonly OverviewArea[], skill?: string, program?: OverviewProgram): Record<string, unknown> {
 	return {
 		kind: "overview",
+		...(program ? { program } : {}),
 		context: {
 			workspace: context.workspace,
 			target: context.target,
@@ -88,5 +126,6 @@ export function overviewRecord(context: OverviewContext, areas: readonly Overvie
 		new_here: NEWCOMER_COMMAND,
 		areas: areas.map((area) => ({ id: area.id, summary: area.summary, open: area.open, source: area.source })),
 		next: NEXT.map((line) => line.split(" — ")[0]),
+		...(skill === undefined ? {} : { skill: renderSkill(skill, areas).body }),
 	};
 }

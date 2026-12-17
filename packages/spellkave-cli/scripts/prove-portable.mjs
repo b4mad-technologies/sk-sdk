@@ -95,7 +95,7 @@ try {
 	const skill = call(["skill", "path"]).find((record) => record.kind === "skill_path");
 	assert.ok(realpathSync(skill.path).startsWith(`${realpathSync(join(install, "sk"))}/`));
 	const skillBody = readFileSync(skill.path, "utf8");
-	assert.ok(skillBody.includes("Run plain `sk` first"));
+	assert.ok(skillBody.includes("## Find the right command"));
 	assert.ok(skillBody.split("\n").length < 50);
 	assertions.push("sk skill path resolves the thin installed discovery projection");
 	const planned = doc(call(["docs", "hosted-authoring-guidance", "--full"]));
