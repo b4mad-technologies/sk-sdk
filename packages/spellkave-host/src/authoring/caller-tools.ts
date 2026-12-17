@@ -21,7 +21,7 @@ import {
 import type { BoundTool } from "@spellkave/tool-contracts/runtime";
 import type { TSchema } from "typebox";
 import { Check } from "typebox/value";
-import { OperationError, ToolArgumentValidationError, toolArgumentIssues, type OperationContextBase } from "@spellkave/tool-contracts/operation";
+import { OperationError, ToolArgumentValidationError, toolArgumentIssues, type OperationContextBase, type OperationInvocationOptions } from "@spellkave/tool-contracts/operation";
 import { bindCallerOperations, type CallerOperationPorts } from "./session-operation-tools.ts";
 import { createScopedInstanceRead } from "@spellkave/world-manifest";
 import {
@@ -175,7 +175,7 @@ function createCallerTools(
 			return [
 				{
 					...tool,
-					execute: async (id: string, args: never) => {
+					execute: async (id: string, args: never, options?: OperationInvocationOptions) => {
 						if (
 							!toolContractsForAuthority(callerToolAuthority(session, live.actorId), ports).some(
 								(row) => row.name === tool.name,
@@ -207,7 +207,7 @@ function createCallerTools(
 							// executor while selecting this call's eligible acting body.
 							invocationBody = choice.bodyId;
 							try {
-								const result = await tool.execute(id, args);
+								const result = await tool.execute(id, args, options);
 								if (
 									!result ||
 									typeof result !== "object" ||
@@ -230,7 +230,7 @@ function createCallerTools(
 							);
 						// Author registries erase their result type at the heterogeneous boundary.
 						// Check the shared result envelope before crossing the IPC boundary.
-						const result = await tool.execute(id, args);
+						const result = await tool.execute(id, args, options);
 						if (
 							result === null ||
 							typeof result !== "object" ||
@@ -280,9 +280,9 @@ export function createCallerSessionOperationTools(
 		close() { lifetime.abort(); binding.close(); },
 		tools: () => binding.tools().map(tool => ({
 			...tool,
-			async execute(id: string, args: never) {
+			async execute(id: string, args: never, options?: OperationInvocationOptions) {
 				try {
-					return await tool.execute(id, args);
+					return await tool.execute(id, args, options);
 				} catch (error) {
 					const refusal = playerArgumentRefusal(tool.name, error);
 					if (refusal) return refusal;

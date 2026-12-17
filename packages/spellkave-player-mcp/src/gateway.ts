@@ -1,3 +1,4 @@
+import type { OperationInvocationOptions } from "@spellkave/tool-contracts/operation";
 import {
 	bearerAuthChallengeResponse,
 	hostHeaderValidationResponse,
@@ -236,12 +237,13 @@ export class SerializedPlayerSessionClient implements PlayerSessionClient {
 		tool: string,
 		args: unknown,
 		causalContext?: WorldActorCausalContext,
+		options?: OperationInvocationOptions,
 	): ReturnType<PlayerSessionClient["invoke"]> {
 		if (this.pending >= this.maxPending) {
 			return Promise.reject(new PlayerSeatBusyError());
 		}
 		this.pending += 1;
-		const result = this.tail.then(() => this.client.invoke(tool, args, causalContext));
+		const result = this.tail.then(() => this.client.invoke(tool, args, causalContext, options));
 		this.tail = result
 			.then(
 				() => undefined,
@@ -268,8 +270,8 @@ class SubjectScopedPlayerSessionClient implements PlayerSessionClient {
 		return this.resolveClient(subject);
 	}
 
-	invoke(tool: string, args: unknown, causalContext?: WorldActorCausalContext) {
-		return this.active().invoke(tool, args, causalContext);
+	invoke(tool: string, args: unknown, causalContext?: WorldActorCausalContext, options?: OperationInvocationOptions) {
+		return this.active().invoke(tool, args, causalContext, options);
 	}
 
 	status() {

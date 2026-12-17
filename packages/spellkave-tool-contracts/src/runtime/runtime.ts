@@ -1,3 +1,4 @@
+import type { OperationInvocationOptions } from "../operation.ts";
 import { ToolArgumentValidationError, toolArgumentIssues } from "../operation-errors.ts";
 export { ToolArgumentValidationError, toolArgumentIssues, type ToolArgumentIssue } from "../operation-errors.ts";
 import {
@@ -61,7 +62,7 @@ export interface ToolDefinition<
 /** The portable tool shape consumed by adapters; it is deliberately not Pi's AgentTool. */
 export interface BoundTool<P extends TSchema, TResult> extends Omit<ToolContract, "parameters"> {
 	parameters: P;
-	execute: (toolCallId: string, params: Static<P>) => Promise<TResult>;
+	execute: (toolCallId: string, params: Static<P>, options?: OperationInvocationOptions) => Promise<TResult>;
 }
 
 /**

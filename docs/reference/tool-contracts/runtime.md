@@ -176,7 +176,7 @@ The portable tool shape consumed by adapters; it is deliberately not Pi's AgentT
 ```ts
 interface BoundTool<P extends TSchema, TResult> extends Omit<ToolContract, "parameters"> {
     parameters: P;
-    execute: (toolCallId: string, params: Static<P>) => Promise<TResult>;
+    execute: (toolCallId: string, params: Static<P>, options?: OperationInvocationOptions) => Promise<TResult>;
 }
 ```
 

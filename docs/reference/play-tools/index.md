@@ -481,7 +481,7 @@ host may adapt a bound tool before applying the preserved decorations.
 ```ts
 interface PlayerExecutionTool<P extends TSchema, R> {
     readonly name: string;
-    execute(toolCallId: string, params: Static<P>): Promise<ToolResult<R>>;
+    execute(toolCallId: string, params: Static<P>, options?: OperationInvocationOptions): Promise<ToolResult<R>>;
 }
 ```
 

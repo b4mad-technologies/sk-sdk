@@ -22,6 +22,7 @@ import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/nod
 
 import { unlinkSync } from "node:fs";
 import * as net from "node:net";
+import { OperationError, type OperationInvocationOptions } from "@spellkave/tool-contracts/operation";
 
 import { asEntityRef, liveReducerPorts, snapshotDb } from "@spellkave/world-client";
 import { PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
@@ -82,7 +83,7 @@ const PLAYER_ORIENT_TOOL_NAME = PLAYER_TOOL_NAMES[0] ?? "";
 export interface InvokableTool {
 	readonly name: string;
 	readonly parameters: TSchema;
-	execute(toolCallId: string, params: never): Promise<ToolResult<unknown>>;
+	execute(toolCallId: string, params: never, options?: OperationInvocationOptions): Promise<ToolResult<unknown>>;
 }
 
 /**
@@ -153,7 +154,7 @@ export class SessionDispatcher {
 		return this.idleForMs() >= this.idleTimeoutMs;
 	}
 
-	async handle(raw: unknown): Promise<Response> {
+	async handle(raw: unknown, options: OperationInvocationOptions = {}): Promise<Response> {
 		this.lastActivityAt = this.now();
 		if (!isRequest(raw)) {
 			return {
@@ -202,7 +203,7 @@ export class SessionDispatcher {
 				// request that does not invent a PLAYER tool name.
 				return this.withPushes({ id: raw.id, ok: true, result: {} });
 			case "invoke":
-				return this.enqueueInvoke(raw);
+				return this.enqueueInvoke(raw, options);
 		}
 	}
 
@@ -219,7 +220,7 @@ export class SessionDispatcher {
 	 * The lock holder is unambiguous by construction (one invoke body at a
 	 * time), so a single field, not per-call plumbing, identifies it.
 	 */
-	private async enqueueInvoke(request: InvokeRequest): Promise<Response> {
+	private async enqueueInvoke(request: InvokeRequest, options: OperationInvocationOptions): Promise<Response> {
 		const previous = this.invokeTail;
 		let release: (() => void) | undefined;
 		this.invokeTail = new Promise<void>((resolve) => {
@@ -228,7 +229,7 @@ export class SessionDispatcher {
 		await previous;
 		this.currentInvokeRelease = release;
 		try {
-			return await this.invoke(request);
+			return await this.invoke(request, options);
 		} finally {
 			// Idempotent: a no-op if the tool already released via
 			// `releaseCurrentInvoke`, and never clears a SUCCESSOR's release.
@@ -274,7 +275,7 @@ export class SessionDispatcher {
 		return typeof this.tools === "function" ? this.tools() : this.tools;
 	}
 
-	private async invoke(request: InvokeRequest): Promise<Response> {
+	private async invoke(request: InvokeRequest, options: OperationInvocationOptions): Promise<Response> {
 		const tool = this.currentTools().find((candidate) => candidate.name === request.tool);
 		if (tool === undefined) {
 			return this.withPushes({
@@ -303,7 +304,10 @@ export class SessionDispatcher {
 		try {
 			const result = await this.observability.observeToolCall(
 				request.tool,
-				() => tool.execute(String(request.id), request.args as never),
+				() => {
+					if (options.signal?.aborted) throw new OperationError("aborted", "Operation cancelled.");
+					return tool.execute(String(request.id), request.args as never, options);
+				},
 				request.causal_context,
 			);
 			return this.withPushes(
@@ -407,10 +411,19 @@ export function serveDaemon(options: ServeDaemonOptions): Promise<DaemonHandle> 
 
 	const server = net.createServer((socket) => {
 		const decoder = new JsonlFrameDecoder();
+		const lifetime = new AbortController();
+		socket.once("close", () => lifetime.abort(new OperationError("aborted", "Invocation connection closed.")));
 		socket.setEncoding("utf8");
 		socket.on("data", (chunk: string) => {
 			for (const frame of decoder.push(chunk)) {
-				void dispatcher.handle(frame).then((response) => {
+				let sequence = 0;
+				const request = isRequest(frame) && frame.op === "invoke" ? frame : undefined;
+				void dispatcher.handle(frame, {
+					...(request?.cancellable === true ? { signal: lifetime.signal } : {}),
+					...(request?.progress === true ? { progress(event) {
+						if (!socket.destroyed && !lifetime.signal.aborted) socket.write(encodeFrame({ id: request.id, type: "progress", progress: ++sequence, message: event.message }));
+					} } : {}),
+				}).then((response) => {
 					if (!socket.destroyed) socket.write(encodeFrame(response));
 				});
 			}
