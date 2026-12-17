@@ -32,7 +32,7 @@ test("the repository's tutorial pages satisfy the contract", () => {
   assert.deepEqual(checkTutorials(process.cwd(), markdownPages(process.cwd()), TUTORIAL_IDS), []);
 });
 
-for (const id of ["first-world", "first-place"]) {
+for (const id of ["first-world", "first-place", "first-meal", "currents", "food-particles", "sensing", "harm-and-shelter"]) {
   test(`${id} stays a tutorial`, () => {
     const headers = [...markdownPages(process.cwd())].map(file =>
       /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(readFileSync(file, "utf8"))?.[1] ?? "");

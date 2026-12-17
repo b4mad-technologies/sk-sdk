@@ -410,7 +410,7 @@ const DOC_TOPIC_ORDER = [
 	"Changelog",
 ] as const;
 
-const firstLifeSeries = ["first-life", "first-meal", "currents", "food-particles"];
+const firstLifeSeries = ["first-life", "first-meal", "currents", "food-particles", "sensing", "harm-and-shelter"];
 
 function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
 	if (firstLifeSeries.includes(doc.id)) return "Start here";

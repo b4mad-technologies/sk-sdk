@@ -99,9 +99,10 @@ sk validate currents.toml --bundle --dep first-cell.toml --dep shaded-shallow.to
 sk delta inspect currents.toml --against first-cell.toml --against shaded-shallow.toml
 ```
 
-Expect no fatal diagnostics. Review the 12 additions before sending the
-scratch workspace to your own world. The scratch apply recognizes the
-existing bundle and drops the temporary header.
+Expect no fatal diagnostics. Compare the 12 additions with the
+[currents reference](https://github.com/b4mad-technologies/sk-content/blob/569d0c4db3c00c78c501612bdf26908a2ff5ab26/packages/spellkave-adventure-first-cell/fixtures/currents.toml).
+Check both ends of each arrow. When you send this workspace to your
+world, the tool recognizes the existing bundle and drops the temporary header.
 
 ```sh
 sk --profile <author-profile> --workspace currents --live apply_manifest_delta
@@ -110,8 +111,7 @@ sk --profile <author-profile> --live query --source live --kind place_edges
 ```
 
 Look for a successful apply, three places and four edges. If delivery is
-uncertain, read back before retrying. For the shortcut attempt, give the
-player the edge number from Pool to Shaded Shallow in this world.
+uncertain, read back before retrying.
 
 <a id="player-follow-the-bubbles"></a>
 
@@ -136,12 +136,14 @@ the Pool. The shallow is two swims away.
 
 ## Try what must fail
 
-The world should refuse a shortcut to Shaded Shallow. The current to
-the shallow starts at the Pool, and the Cell is at Warm Vent.
+There is no direct current from Warm Vent to Shaded Shallow. The player
+should find no exit with that name, so the move won't reach the world.
 
-Give the player the edge number you saved and ask it to try that current
-from the vent. If you're playing by hand, use the [shortcut attempt](#try-the-shortcut).
-Read the scene again. You should still see the vent.
+> Try to move directly to Shaded Shallow. Stay at the vent if there is
+> no such exit. Read the scene again.
+
+If you're playing by hand, use the [shortcut attempt](#try-the-shortcut).
+You should still see the vent.
 
 Now follow the connected route. Choose a fresh exit from each scene.
 
@@ -263,38 +265,30 @@ sk --workspace currents --target prior write_rows --bundle first_cell --kind act
 
 ## Appendix: player commands
 
-Use the held Cell's `bodyId` for `<body-id>`. The seat's actor number can differ.
-
 ```sh
-sk --profile <player-profile> seat held
-sk --profile <player-profile> --actor <body-id> orient
-sk --profile <player-profile> --actor <body-id> --format json self_states --kind state --state-prefix first_cell/energy
-sk --profile <player-profile> --actor <body-id> --format json scene
-```
-
-Choose the exit whose `to` leads to Warm Vent. Copy that exit's own
-`rev` and `handle` together. The revision at the top belongs to the listing.
-
-```sh
-sk --profile <player-profile> --actor <body-id> --format json move --rev <exit-rev> --handle <exit-handle>
-sk --profile <player-profile> --actor <body-id> --format json scene
+sk --profile <player-profile> orient
+sk --profile <player-profile> self_states --kind state --state-prefix first_cell/energy
+sk --profile <player-profile> move --target west
+sk --profile <player-profile> scene
 ```
 
 ### Try the shortcut
 
-Use the Pool-to-Shallow edge number from the author while at Warm Vent.
+Expect no matching exit. Check that you are still at Warm Vent.
 
 ```sh
-sk --profile <player-profile> --actor <body-id> --format json move --edge-id <pool-shallow-edge-id>
-sk --profile <player-profile> --actor <body-id> --format json scene
+sk --profile <player-profile> move --target "Shaded Shallow"
+sk --profile <player-profile> scene
 ```
 
-Look for the refusal **spatial_missing_edge_or_relation** and a scene
-still at Warm Vent.
-A connection error leaves the result unknown. For each leg in the
-[route table](#try-what-must-fail), repeat the move and scene commands
-with the current exit's revision and handle. Finish by reading energy again.
+Take the three connected currents. Check the destination after each swim.
 
 ```sh
-sk --profile <player-profile> --actor <body-id> --format json self_states --kind state --state-prefix first_cell/energy
+sk --profile <player-profile> move --target east
+sk --profile <player-profile> scene
+sk --profile <player-profile> move --target east
+sk --profile <player-profile> scene
+sk --profile <player-profile> move --target west
+sk --profile <player-profile> scene
+sk --profile <player-profile> self_states --kind state --state-prefix first_cell/energy
 ```

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { listAuthoringDocs, queryAuthoringDocs, PLAYER_DOCS_COLLECTION_ID } from "../docs-corpus";
 import { discoverDocs, docIndex, fetchDoc, queryDocs, resolveDocsResult } from "../authoring";
 
-const PLAYER_DOC_IDS = ["cli/configure", "currents", "first-life", "first-meal", "food-particles", "player/workflows"];
+const PLAYER_DOC_IDS = ["cli/configure", "currents", "first-life", "first-meal", "food-particles", "harm-and-shelter", "player/workflows", "sensing"];
 
 describe("docs audience", () => {
 	it("serves authors the same answers with or without an explicit audience", () => {

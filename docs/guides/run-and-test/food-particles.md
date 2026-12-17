@@ -1,178 +1,350 @@
 ---
 title: "First Life, chapter 3: Food is a thing"
-summary: "Food flecks settle under the stone. Swim closer to absorb two particles, fill the cell to three energy and check out-of-range and full-cell refusals."
-kind: guide
+summary: "Place food particles and absorb two nearby flecks. Test an out of range bite and a full cell."
+kind: tutorial
 audience: [author, player]
-tags: [first-life, food, particles, absorb, resource-bound, claim, out-of-range, refusal, misconfiguration]
+tags: [first-life, food, particles, absorb, resource-bound, claim, out-of-range]
+tutorial_id: food-particles
+tutorial_requires: [sk, currents]
+tutorial_check: sk tutorial check food-particles <author-profile>
 ---
 
 # First Life, chapter 3: Food is a thing
 
-The cell can swim, but filtering the Pool's water no longer fills its growing
-reserve. Flecks drift under the stone at Shaded Shallow and among the bubbles
-at Warm Vent. Food is now something the cell can reach, absorb and use up.
+## What you build
 
-Continue [Currents](currents.md) on **your own world**, with the Cell at Pool
-and energy 1. Keep all three earlier content files. The public First Life
-world is shared, its Cell seat is held and some flecks have already been
-eaten. Observe it; use your own world for the exercise. These commands use
-released `sk` 0.7.8 and bindings 4.3.0 with the profiles from chapter 1.
+The [currents](currents.md) have carried food into both neighbouring places.
+Your Cell is back at the Pool with one energy. Give it room for two more
+meals and make each bite consume a particular fleck of food.
 
-| You are… | Start here | What you need |
-| --- | --- | --- |
-| An author | Author: let food settle | Your owned world after Currents |
-| A player | Player: swim closer, then absorb | The prepared world and control of the Cell |
-| An observer | Observer: read the reserve | A browser; no sign-in |
+<a id="author-let-food-settle"></a>
 
-## Author: let food settle
+## Build it
 
-Confirm the owner profile's intended hosted URL, database and
-`world_admin true` before applying:
+### 1. Make room for two more meals
+
+Merge the currents into your **local** copy of the map. This command
+updates the earlier files in the prior directory and leaves the hosted
+world alone. Use a fresh workspace for particles.
 
 ```sh
-sk version
-sk --profile <author-profile> config view
-sk --profile <author-profile> world list
+sk --workspace currents --target prior apply_manifest_delta
+mkdir particles
 ```
 
-Save the pinned
-[Food particles delta](https://github.com/b4mad-technologies/sk-content/blob/3686c1a46a469074b67353bda2a97423f9c43a67/packages/spellkave-adventure-first-cell/fixtures/particles.toml)
-as `particles.toml`. Read its
-[package explanation](https://github.com/b4mad-technologies/sk-content/blob/3686c1a46a469074b67353bda2a97423f9c43a67/packages/spellkave-adventure-first-cell/README.md#food-particles)
-with the fixture. The new rules leave stored energy alone:
+[Raise this Cell’s maximum to three](#larger-reserve).
+Leave its stored energy at one. Feed Self still stops at one, so you'll
+need a new way to fill the extra space.
 
-| Feature | What it changes in the story |
-| --- | --- |
-| Individual resource bound | The Cell can hold three energy. Its bound overrides the original maximum of one; the old resource description still says one. Feed Self still requires energy below one. |
-| Weighted drift table | At authoring time, five draws chose landing places. The authored weights favour east two to one; the saved results put four flecks in Shaded Shallow and one at Warm Vent. This is no ongoing food generator. |
-| Particle definition and instances | Five named flecks are separate items, each with quantity one and a place. They offer the Food niche. |
-| Absorb capability and action | The Cell gains Absorb. The rule requires that capability, a Food target and energy below the Cell's own maximum. A nearby fleck is the target, rather than the cell itself. |
-| Consequence and frame write | Success dissolves the whole particle and adds one to the Cell's energy. |
-| Claim condition | During absorption the server uses a claim on the particle. The fixture supplies a single-instance discipline and independent removal policy; no lasting condition or new energy state is needed. |
+### 2. Let the water carry food
 
-Validate and inspect against all earlier inputs:
+[Build the drift table](#drift). The west result has weight one,
+the east result weight two. A draw picks the landing coordinate. The five
+placements below use the results of earlier draws. Set each landing
+place explicitly so every reader gets the same route.
+The table lets you change the odds for future draws without moving the
+five flecks you place now.
+
+Define one kind of food and place five separate items. Check each landing
+as you go. Gold, Green, Silver and Amber land in the shallow. Rust lands
+at the vent.
 
 ```sh
+sk --workspace particles --target prior define_entity_type --bundle first_cell --id particle \
+  --display-name 'Food particle' --description 'A fleck of food caught in the current.'
+```
+
+```sh
+sk --workspace particles --target prior place --bundle first_cell --as entity --kind item \
+  --entity-def first_cell/particle --at first_cell/pool_graph/shaded_shallow \
+  --entity-key first_cell/fleck_0 --name 'Gold fleck'
+sk --workspace particles --target prior place --bundle first_cell --as entity --kind item \
+  --entity-def first_cell/particle --at first_cell/pool_graph/shaded_shallow \
+  --entity-key first_cell/fleck_1 --name 'Green fleck'
+sk --workspace particles --target prior place --bundle first_cell --as entity --kind item \
+  --entity-def first_cell/particle --at first_cell/pool_graph/warm_vent \
+  --entity-key first_cell/fleck_2 --name 'Rust fleck'
+sk --workspace particles --target prior place --bundle first_cell --as entity --kind item \
+  --entity-def first_cell/particle --at first_cell/pool_graph/shaded_shallow \
+  --entity-key first_cell/fleck_3 --name 'Silver fleck'
+sk --workspace particles --target prior place --bundle first_cell --as entity --kind item \
+  --entity-def first_cell/particle --at first_cell/pool_graph/shaded_shallow \
+  --entity-key first_cell/fleck_4 --name 'Amber fleck'
+```
+
+### 3. Give each bite one owner
+
+[Set up a single claim and its removal policy](#claim).
+The claim lets one cell take a particle during a bite. Once the particle
+is gone, another cell cannot eat it.
+
+### 4. Teach the Cell to absorb
+
+Define a new ability for a body that can enclose nearby food.
+
+```sh
+sk --workspace particles --target prior define_capability --bundle first_cell --id absorb \
+  --actor-kind player --description 'Enclose a food particle and take in its energy.'
+```
+
+[Grant Absorb and describe the Food target](#food-target).
+The particle supplies this opportunity. Unlike Feed Self, Absorb needs
+another entity within reach.
+
+[Make the selected fleck disappear and add one energy](#one-bite).
+Then define the action. Its hunger check uses the Cell's own maximum,
+so it can eat at one or two energy.
+
+```sh
+sk --workspace particles --target prior define_action --bundle first_cell --id absorb \
+  --description 'Absorb one nearby food particle for one energy.' \
+  --required-capability first_cell/absorb \
+  --resolution-predicate-source "actor.has_capability('first_cell/absorb') && actor.stat('first_cell/energy') < actor.resource_max('first_cell/energy') && target.has_niche('first_cell/particle')" \
+  --on-success first_cell/absorb/success
+```
+
+[Connect the outcome and the offer](#absorb-offer).
+Check that the offer uses the same limit as the action. A warning about
+a missing spatial attachment can appear here. Keep Food on the particle
+so a place alone can never supply a bite.
+
+### 5. Check and apply
+
+The **awk** command saves only the new rows, leaving out the temporary
+bundle header and its tag prefixes. Validate against your earlier files.
+
+```sh
+awk '/^\[\[/ {skip = /^\[\[bundles(\.|\])/} !skip' particles/manifest.toml >particles.toml
 sk validate particles.toml --bundle --dep first-cell.toml --dep shaded-shallow.toml --dep currents.toml
 sk delta inspect particles.toml --against first-cell.toml --against shaded-shallow.toml --against currents.toml
 ```
 
-Require no fatal diagnostics, then apply **only this delta**, once:
+Look for 22 new rows and no fatal diagnostics. Compare them with the
+[particles reference](https://github.com/b4mad-technologies/sk-content/blob/569d0c4db3c00c78c501612bdf26908a2ff5ab26/packages/spellkave-adventure-first-cell/fixtures/particles.toml). Check the values you set.
+The tools can add default fields and reorder rows. Apply only this workspace.
 
 ```sh
-sk --profile <author-profile> --live apply_manifest_delta --toml "$(cat particles.toml)"
+sk --profile <author-profile> --workspace particles --live apply_manifest_delta
 ```
 
-Require `ok: true`. `--toml` takes file contents. On uncertain delivery, read
-back before retrying; do not reapply the base or reset stored energy. Some
-owner query kinds are unavailable or scoped: an empty list cannot prove
-that the flecks or rules are absent. The player scene and energy reads below
-check the effects the player can see.
+Wait for a successful apply before playing. If the result is unclear,
+check the world before sending another copy. Reapplying placements can
+bring eaten food back.
 
-## Player: swim closer, then absorb
+<a id="player-swim-closer-then-absorb"></a>
 
-Use the separate player profile and held `bodyId` from the earlier chapters.
-Confirm the seat, Pool and energy 1:
+## Play it
+
+Use [pi with an authenticated model](https://sdk.docs.spellkave.com/docs/guides/run-and-test/pi-roles#start-with-sk-agent)
+and the player profile that controls the Cell.
 
 ```sh
-sk --profile <player-profile> seat held
-sk --profile <player-profile> --actor <body-id> --format json scene
-sk --profile <player-profile> --actor <body-id> --format json self_states --kind state --state-prefix first_cell/energy
+sk agent player <player-profile>
 ```
 
-First scout the shallow without eating. Copy the east exit's own `rev` and
-`handle` into the move command, as in Currents:
+Give the player this request, or follow the [player commands](#appendix-player-commands).
+
+> At the Pool, check your energy. Is Gold fleck within reach? Swim east
+> to Shaded Shallow. Absorb Gold fleck, then Green fleck. After each bite
+> read your energy and look for the fleck you just ate. Stop there.
+
+Gold is out of range at the Pool. If the player can't find a nearby
+target by name, it stops before sending the action. In the shallow, look for energy to
+rise from one to two, then three. Each bite should use up its target.
+
+## Try what must fail
+
+Silver is close enough, but the Cell has no room left. The hunger rule
+should refuse the bite and leave Silver in the water.
+
+> Try to absorb Silver fleck once. Check the result and read your energy.
+> Look for Silver and Amber, then swim west to the Pool.
+
+<a id="what-the-checks-prove"></a>
+
+## What you learned
+
+Feed Self draws from the water. Absorb takes a particular object. You
+made that distinction by choosing a target, checking the Cell's own
+limit and removing the fleck on success.
+
+<a id="observer-read-the-reserve"></a>
+
+Energy is public. To find out which flecks remain, look through the
+Cell's eyes. In [Sensing](sensing.md) you'll let it discover food
+without leaving the Pool.
+
+## Appendix: author commands
+
+### Larger reserve
 
 ```sh
-sk --profile <player-profile> --actor <body-id> --format json move --rev <exit-rev> --handle <exit-handle>
-sk --profile <player-profile> --actor <body-id> --format json scene
+sk --workspace particles --target prior write_rows --bundle first_cell --kind entity_resource_bound \
+  --rows '[
+  {
+    "entity_key": "first_cell/cell",
+    "resource_definition_id": "first_cell/energy",
+    "min_value": 0,
+    "max_value": 3
+  }
+]'
 ```
 
-At Shaded Shallow, note the numeric entity IDs of Gold, Green and Silver
-flecks as `<gold-id>`, `<green-id>` and `<silver-id>`. Do not substitute their
-authored keys or the public world's numbers. This chapter's Absorb action
-uses `entity:<id>` even though the flecks are items; typed target prefixes
-carry different intent. Now use the shallow's west exit's own fresh `rev`
-and `handle` with the same move command to return to Pool. Read `scene` to
-confirm Pool before the next attempt.
-
-Try Gold from Pool, with room in the reserve:
+### Drift
 
 ```sh
-sk --profile <player-profile> --actor <body-id> --format json manipulate --action-id first_cell/absorb --target-ref entity:<gold-id>
-sk --profile <player-profile> --actor <body-id> --format json self_states --kind state --state-prefix first_cell/energy
+sk --workspace particles --target prior write_rows --bundle first_cell --kind roll_tables \
+  --rows '[
+  {
+    "roll_table_id": "first_cell/drift",
+    "display_name": "Where the water carries food",
+    "description": "The current pushes twice as much food east as west. The result is the landing place\u0027s x coordinate.",
+    "result_kind": "int"
+  }
+]'
+sk --workspace particles --target prior write_rows --bundle first_cell --kind roll_table_entries \
+  --rows '[
+  {
+    "roll_table_id": "first_cell/drift",
+    "roll_table_entry_id": "first_cell/drift:west",
+    "authored_order": 1,
+    "weight": 1,
+    "result_ref": "-1"
+  },
+  {
+    "roll_table_id": "first_cell/drift",
+    "roll_table_entry_id": "first_cell/drift:east",
+    "authored_order": 2,
+    "weight": 2,
+    "result_ref": "1"
+  }
+]'
 ```
 
-Require a world refusal, out_of_range, and energy still 1. Knowing the
-fleck's ID grants no reach. Swim east again using Pool's fresh exit row and
-read `scene`: Gold must still be there.
-
-Absorb Gold, then Green, checking after each meal:
+### Claim
 
 ```sh
-sk --profile <player-profile> --actor <body-id> --format json manipulate --action-id first_cell/absorb --target-ref entity:<gold-id>
-sk --profile <player-profile> --actor <body-id> --format json self_states --kind state --state-prefix first_cell/energy
-sk --profile <player-profile> --actor <body-id> --format json scene
-sk --profile <player-profile> --actor <body-id> --format json manipulate --action-id first_cell/absorb --target-ref entity:<green-id>
-sk --profile <player-profile> --actor <body-id> --format json self_states --kind state --state-prefix first_cell/energy
-sk --profile <player-profile> --actor <body-id> --format json scene
+sk --workspace particles --target prior write_rows --bundle first_cell \
+  --kind stacking_discipline_definitions \
+  --rows '[
+  {
+    "discipline_id": "first_cell/single",
+    "display_name": "Single instance",
+    "expires_at_tick_outcome_source": "-1",
+    "stack_count_outcome_source": "1"
+  }
+]'
+sk --workspace particles --target prior write_rows --bundle first_cell \
+  --kind condition_remove_policy_definitions \
+  --rows '[
+  {
+    "policy_id": "first_cell/independent",
+    "display_name": "Independent removal",
+    "remove_predicate_source": "1 == 1"
+  }
+]'
+sk --workspace particles --target prior write_rows --bundle first_cell --kind condition_definitions \
+  --rows '[
+  {
+    "condition_definition_id": "first_cell/claimed",
+    "display_name": "Claimed",
+    "description": "A cell has laid claim to this particle.",
+    "gate_predicate_source": "1 == 1",
+    "stacking_rule": "first_cell/single",
+    "remove_time_policy": "first_cell/independent",
+    "claim_lock": true
+  }
+]'
 ```
 
-Require successful actions, energy 1 → 2 → 3 and each eaten fleck missing
-from the next scene. The reserve is now full. Try Silver once:
+### Food target
 
 ```sh
-sk --profile <player-profile> --actor <body-id> --format json manipulate --action-id first_cell/absorb --target-ref entity:<silver-id>
-sk --profile <player-profile> --actor <body-id> --format json self_states --kind state --state-prefix first_cell/energy
-sk --profile <player-profile> --actor <body-id> --format json scene
+sk --workspace particles --target prior write_rows --bundle first_cell --kind actor_capabilities \
+  --rows '[{"actor_entity_key":"first_cell/cell","capability_id":"first_cell/absorb","source":"manifest"}]'
+sk --workspace particles --target prior write_rows --bundle first_cell --kind niche_definitions \
+  --rows '[
+  {
+    "niche_id": "first_cell/particle",
+    "display_name": "Food",
+    "description": "A floating particle within reach.",
+    "provider": "entity",
+    "predicate_source": "target.has_niche(\u0027first_cell/particle\u0027)"
+  }
+]'
 ```
 
-Require a failed world evaluation with predicate_rejected and predicate_false
-for Absorb, energy still 3, and Silver and Amber still present. The recorded
-player prose misleadingly called this a misconfiguration; the failed
-fullness predicate is the evidence for refusal. CLI exit 2 denotes a world
-rejection; exit 1 denotes usage or infrastructure failure and proves no rule.
-Read the result and stored state together.
+### One bite
 
-Selection diagnostics may describe several candidate rules. A candidate whose
-niche does not apply here, or whose outcome offers no movement, does not by
-itself establish a configuration defect. Player messages describe those cases
-as unavailable actions. Missing outcomes, invalid expressions and predicate
-evaluation errors still report a configuration problem, even alongside an
-ordinary rule refusal. When a matching candidate reports an unmet requirement,
-missing capability or turn restriction, that explains the refusal; another
-verb's outcome lacking a manipulation action descriptor adds no configuration
-warning. An isolated missing action descriptor still reports a defect.
-The structured failure kind and detail stay available
-through CLI, MCP and TypeScript.
+```sh
+sk --workspace particles --target prior write_rows --bundle first_cell --kind effect_definitions \
+  --rows '[
+  {
+    "effect_def_id": "first_cell/dissolve",
+    "primitives_csv": "Despawn",
+    "parameters_schema_json": "{\"target_ref\":{\"kind\":\"binding\",\"id\":\"TargetEntity\"}}"
+  }
+]'
+sk --workspace particles --target prior define_consequence --bundle first_cell --id absorb/success \
+  --description 'The particle dissolves inside the cell.' --effect-ref first_cell/dissolve \
+  --frame-writes '[{"ModifyResource":{"actor":"Actor","resource":"first_cell/energy","delta_source":"1"}}]'
+```
 
-Return west to Pool with the shallow exit's own `rev` and `handle`, using
-the move and scene commands above. Keep the remaining flecks; there is no
-clock or regrowth replenishing them in this chapter.
+### Absorb offer
 
-## Observer: read the reserve
+```sh
+sk --workspace particles --target prior write_rows --bundle first_cell --kind outcome_templates \
+  --rows '[
+  {
+    "outcome_template_id": "first_cell/absorb/outcome",
+    "display_name": "Absorb",
+    "manipulation_action_id": "first_cell/absorb",
+    "outcome_expression_source": "1 == 1"
+  }
+]'
+sk --workspace particles --target prior write_rows --bundle first_cell --kind affordance_templates \
+  --rows '[
+  {
+    "template_id": "first_cell/absorb/affordance",
+    "display_name": "Absorb",
+    "capability_id": "first_cell/absorb",
+    "niche_id": "first_cell/particle",
+    "outcome_template_id": "first_cell/absorb/outcome",
+    "predicate_source": "actor.has_capability(\u0027first_cell/absorb\u0027) && actor.stat(\u0027first_cell/energy\u0027) < actor.resource_max(\u0027first_cell/energy\u0027) && target.has_niche(\u0027first_cell/particle\u0027)",
+    "range_m": 0.0
+  }
+]'
+```
 
-Open [the Observatory](https://observatory.spellkave.com/) without signing
-in. The recorded play showed public energy 3 while the world remained at
-tick 0. **The Observatory does not yet show food lying on the ground.**
-An empty-looking shallow there cannot prove that no flecks remain. The
-player scene supplied the food evidence. You see current observations,
-not a replay, and observation grants no gameplay authority. Your exercise
-world is separate and is not automatically public.
+## Appendix: player commands
 
-## What the checks prove
+Check the Pool, then swim to the food.
 
-On December 17, 2026, an AI agent played this chapter in production using
-released CLI 0.7.8 and bindings 4.3.0. The apply preserved 22 readable earlier
-rows and stored energy. The player scouted, was refused Gold from Pool,
-absorbed Gold and Green at the shallow, was refused Silver at energy 3,
-then returned to Pool with the same held seat and tick 0. Silver and Amber
-remained at the shallow; the authored Rust fleck at Warm Vent was not
-visited in this run.
+```sh
+sk --profile <player-profile> scene
+sk --profile <player-profile> self_states --kind state --state-prefix first_cell/energy
+sk --profile <player-profile> move --target east
+sk --profile <player-profile> scene
+```
 
-SDK docs tests dispatch these examples offline with simulated responses,
-including both refusals and infrastructure failure, and check discovery by
-story and feature. The content package separately validates the combined
-fixtures, replays the authored drift draws and checks predicates and
-consequences offline. These checks do not prove a new hosted setup, public
-ground-item visibility or competition between simultaneous swimmers.
+Take two bites. Read the reserve and the scene between them.
+
+```sh
+sk --profile <player-profile> manipulate --action-id first_cell/absorb --target "Gold fleck"
+sk --profile <player-profile> self_states --kind state --state-prefix first_cell/energy
+sk --profile <player-profile> scene
+sk --profile <player-profile> manipulate --action-id first_cell/absorb --target "Green fleck"
+sk --profile <player-profile> self_states --kind state --state-prefix first_cell/energy
+sk --profile <player-profile> scene
+```
+
+Expect a refusal for Silver at three energy. Check the result before
+returning to the Pool.
+
+```sh
+sk --profile <player-profile> manipulate --action-id first_cell/absorb --target "Silver fleck"
+sk --profile <player-profile> self_states --kind state --state-prefix first_cell/energy
+sk --profile <player-profile> scene
+sk --profile <player-profile> move --target west
+sk --profile <player-profile> scene
+```
