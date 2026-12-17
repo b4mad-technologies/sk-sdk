@@ -1,6 +1,9 @@
 import { authorFacingToolDefinitions } from "@spellkave/author-tools";
 import { playerFacingToolDefinitions } from "@spellkave/host/player-tools";
-import { describe, expect, it } from "vitest";
+import { defineGroup, definePlugin, operationVerb } from "@spellkave/cli-plugin";
+import { defineOperation } from "@spellkave/tool-contracts/operation";
+import { Type } from "typebox";
+import { describe, expect, it, vi } from "vitest";
 import {
 	COMMAND_AREAS,
 	CORE_AREA_IDS,
@@ -137,5 +140,56 @@ describe("sk area", () => {
 			const bad = collect();
 			expect(await runCli(argv, bad.io), argv.join(" ")).toBe(EXIT_USAGE);
 		}
+	});
+});
+
+describe("plugin areas", () => {
+	const operation = (name: string, description: string) =>
+		defineOperation({ world: "none", name, description, parameters: Type.Object({}), async run() { return { kind: "ok" as const, value: "unused" }; } });
+	const plugin = (group: string) => ({
+		default: definePlugin({
+			package: `@example/${group}`,
+			root: defineGroup({ name: group, description: `Example ${group} commands`, children: [
+				operationVerb(operation("start", "Start one example")),
+				defineGroup({ name: "world", description: "Worlds", children: [operationVerb(operation("reset", "Reset one example world"))] }),
+			] }),
+		}),
+	});
+	const plugins = (...groups: string[]) => ({
+		entries: groups.map((group) => ({ package: `@example/${group}`, group })),
+		load: vi.fn(async (name: string) => plugin(name.replace("@example/", ""))),
+	});
+
+	it("adds one overview row per loaded plugin, after the core areas, in text and JSON", async () => {
+		const text = collect();
+		expect(await runCli([], text.io, undefined, undefined, { plugins: plugins("demo") })).toBe(EXIT_OK);
+		expect(text.out.join("\n")).toMatch(/demo\s+Example demo commands \[plugin\]\s+sk area demo/);
+		const json = collect();
+		expect(await runCli(["--format", "json"], json.io, undefined, undefined, { plugins: plugins("demo") })).toBe(EXIT_OK);
+		const record = JSON.parse(json.out.join("\n")) as { areas: { id: string; open: string; source: string }[] };
+		expect(record.areas.at(-1)).toEqual({ id: "demo", summary: "Example demo commands", open: "sk area demo", source: "@example/demo" });
+		expect(record.areas.slice(0, CORE_AREAS.length).map((area) => area.id)).toEqual([...CORE_AREA_IDS]);
+	});
+
+	it("lists every plugin command and says that the plugin ships no pages", async () => {
+		const text = collect();
+		expect(await runCli(["area", "demo"], text.io, undefined, undefined, { plugins: plugins("demo") })).toBe(EXIT_OK);
+		const joined = text.out.join("\n");
+		expect(joined).toContain("(plugin @example/demo)");
+		expect(joined).toMatch(/sk demo start\s+Start one example/);
+		expect(joined).toMatch(/sk demo world reset\s+Reset one example world/);
+		expect(joined).toContain("ships no doc pages. Run sk help demo <command>");
+		const json = collect();
+		expect(await runCli(["--format", "json", "area", "demo"], json.io, undefined, undefined, { plugins: plugins("demo") })).toBe(EXIT_OK);
+		expect(JSON.parse(json.out.join("\n"))).toMatchObject({ kind: "docs_area", area: "demo", source: "@example/demo", groups: [] });
+		const group = collect();
+		expect(await runCli(["area", "demo", "--group", "x"], group.io, undefined, undefined, { plugins: plugins("demo") })).toBe(EXIT_USAGE);
+	});
+
+	it("leaves out a plugin whose name would shadow a core area", async () => {
+		const json = collect();
+		expect(await runCli(["--format", "json"], json.io, undefined, undefined, { plugins: plugins("fix") })).toBe(EXIT_OK);
+		const record = JSON.parse(json.out.join("\n")) as { areas: { id: string; source: string }[] };
+		expect(record.areas.filter((area) => area.id === "fix")).toEqual([expect.objectContaining({ source: "core" })]);
 	});
 });

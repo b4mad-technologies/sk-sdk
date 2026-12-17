@@ -170,7 +170,7 @@ import { createMetadataOperations, type MetadataServices } from "./metadata-oper
 import { runTutorialCommand, TUTORIAL_HELP, type OpenTutorialReader } from "./tutorial-command.ts";
 import { renderMetadata } from "./metadata-render.ts";
 import { areaCommand, type AreaRegistries } from "./area-command.ts";
-import { coreOverviewAreas, overviewLines, overviewRecord, type OverviewContext } from "./overview.ts";
+import { coreOverviewAreas, overviewLines, overviewRecord, pluginOverviewAreas, type OverviewContext } from "./overview.ts";
 import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionSocket, type SessionEventsAttachment } from "./session-operations.ts";
 import { createNodeSessionServices, openNodeSessionEvents, openNodePlayerSession } from "./session-services.ts";
 import { renderSessionManagement } from "./session-render.ts";
@@ -3170,7 +3170,7 @@ function createCliMetadataServices(options: GlobalOptions, plugins: readonly SkP
 		},
 		async quickStart(signal) {
 			const context = await quickStartContext(options, extras.sessionManagement ?? createNodeSessionServices(), signal);
-			const areas = coreOverviewAreas();
+			const areas = [...coreOverviewAreas(), ...pluginOverviewAreas(plugins)];
 			return { lines: overviewLines(context, areas), record: overviewRecord(context, areas) };
 		},
 	};
@@ -3490,7 +3490,7 @@ async function runCliDispatch(
 		const command = rest[0];
 		const nativeGroup = CORE_OPERATION_GROUPS.find(group => group.name === command);
 		if (nativeGroup) {
-			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries }) }, rest,
+			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries, plugins: loadedPlugins }) }, rest,
 				extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}
 		if (command === "world") {

@@ -1,7 +1,7 @@
 // Plain `sk`: the first level of orientation. One screen with the current
 // context, one direct line for newcomers and the topic areas, each with when
 // to use it and the command that opens it. Text and JSON carry the same facts.
-import { CORE_AREAS, type Area } from "./areas.ts";
+import { CORE_AREAS, pluginArea, pluginAreas, type Area, type AreaPlugin } from "./areas.ts";
 
 /** One resolved setting and where its value came from. */
 export interface OverviewSetting {
@@ -32,6 +32,11 @@ export const NEWCOMER_COMMAND = "sk docs first-life";
 /** Core areas as overview rows. */
 export function coreOverviewAreas(): OverviewArea[] {
 	return CORE_AREAS.map((area) => ({ ...area, open: `sk area ${area.id}`, source: "core" }));
+}
+
+/** One row per loaded plugin, after the core areas. */
+export function pluginOverviewAreas(plugins: readonly AreaPlugin[]): OverviewArea[] {
+	return pluginAreas(plugins).map((plugin) => ({ ...pluginArea(plugin), open: `sk area ${plugin.root.name}`, source: plugin.package }));
 }
 
 const NEXT = [

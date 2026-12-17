@@ -27,6 +27,10 @@ are recorded by `check-compat` (see
   one `overview` record; before, plain `sk` wrote text to stderr only. The
   packaged SKILL.md now points to plain `sk` instead of repeating guidance.
 
+- Each loaded CLI plugin gets its own row in plain `sk` and its own
+  `sk area <plugin>` view, built from the plugin's command tree. The view lists
+  every plugin command with one line and says when the plugin ships no pages.
+
 ## 0.8.1 — 2026-12-17
 
 - Select visible movement, manipulation and sensing targets by name with the

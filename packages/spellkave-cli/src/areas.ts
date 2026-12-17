@@ -212,6 +212,52 @@ export function coreAreaView(area: Area, sources: AreaSources): AreaView {
 	};
 }
 
+/** A loaded plugin as area views see it: its package and command tree. */
+export interface AreaPlugin {
+	readonly package: string;
+	readonly root: AreaPluginNode & { readonly kind: "group" };
+}
+
+/** One node of a plugin command tree. */
+export interface AreaPluginNode {
+	readonly kind: "group" | "verb";
+	readonly name: string;
+	readonly description: string;
+	readonly children?: readonly AreaPluginNode[];
+}
+
+/** A plugin's area: its root name and description, as plain `sk` shows them. */
+export function pluginArea(plugin: AreaPlugin): Area {
+	return { id: plugin.root.name, summary: plugin.root.description };
+}
+
+/** Plugins whose root name would shadow a core area are left out of the areas. */
+export function pluginAreas<P extends AreaPlugin>(plugins: readonly P[]): P[] {
+	const core = new Set<string>(CORE_AREA_IDS);
+	return plugins.filter((plugin) => !core.has(plugin.root.name));
+}
+
+/** A plugin's area view: every command of its tree with one line each. */
+export function pluginAreaView(plugin: AreaPlugin): AreaView {
+	const commands: AreaCommandLine[] = [];
+	const walk = (node: AreaPluginNode, path: string) => {
+		for (const child of node.children ?? []) {
+			const command = `${path} ${child.name}`;
+			if (child.kind === "group") walk(child, command);
+			else commands.push({ command, summary: child.description });
+		}
+	};
+	walk(plugin.root, `sk ${plugin.root.name}`);
+	return {
+		area: pluginArea(plugin),
+		source: plugin.package,
+		commands,
+		toolGroups: [],
+		groups: [],
+		note: `This plugin ships no doc pages. Run sk help ${plugin.root.name} <command> for one command's flags.`,
+	};
+}
+
 /** The command that lists one group of an area. */
 export function groupCommand(area: string, key: string): string {
 	return `sk area ${area} --group ${key}`;
@@ -243,7 +289,7 @@ export function renderAreaView(view: AreaView): string[] {
 	if (view.commands.length > 0 || view.toolGroups.length > 0) {
 		lines.push("", "Commands (sk help <command> for flags):");
 		const width = Math.max(0, ...view.commands.map((line) => line.command.length)) + 2;
-		for (const line of view.commands) lines.push(`  ${pad(line.command, width)}${line.summary}`);
+		for (const line of view.commands) lines.push(`  ${pad(line.command, width)}${cut(line.summary, Math.max(40, 110 - width))}`);
 		for (const group of view.toolGroups) lines.push(...wrapList(`  ${group.group} tools (${group.tools.length}): `, group.tools, 100));
 	}
 	if (view.groups.length > 0) {
