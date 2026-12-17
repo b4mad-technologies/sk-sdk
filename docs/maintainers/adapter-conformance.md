@@ -61,3 +61,11 @@ Two MCP limitations remain explicit: the wire callback has no progress or
 cancellation port. Negative fixtures preserve those limits; they do not
 establish wire progress or cancellation conformance. Changing those behaviors
 requires a separate transport decision.
+
+The CLI Service observation regression tests exercise both `--control-token`
+and full `--json` input against the canonical manipulation schema. The four
+declared fields are `world_instance_id`, `generation`, `actor_id` and
+`body_entity_id`; numeric fields are decimal strings. The CLI forwards that
+observation unchanged to the session port and rejects undeclared fields before
+opening a session. These offline checks prove parsing and forwarding; a mock
+session does not establish server admission or reducer acceptance.
