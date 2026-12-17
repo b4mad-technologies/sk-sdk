@@ -44,6 +44,14 @@ are recorded by `check-compat` (see
   `--format json` returns name, description, text and path. `sk help` names
   the skill first. `sk skill path` still works but is no longer listed.
 
+- Machine accounts sign in with `sk login --client-credentials`. The client ID
+  comes from `--client-id` or the profile; the secret comes only from a private
+  file (`--client-secret-file`) or a named environment variable
+  (`--client-secret-env`), never from a flag value. Stored tokens renew within
+  60 seconds of expiry and re-read a rotated secret; a refusal keeps the
+  previous credential. The expected audience and an optional OAuth resource are
+  separate profile settings. See [configure](docs/cli/configure.md).
+
 This additive patch retains the plugin contract (version 1) and the operator
 peer range `<0.9.0`. Hosts before 0.8.2 ignore a plugin's `docs` field, so a
 plugin that ships pages still loads there; it needs `@spellkave/cli-plugin`
