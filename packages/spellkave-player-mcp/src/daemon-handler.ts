@@ -1,3 +1,5 @@
+import { Check } from "typebox/value";
+import type { TSchema } from "typebox";
 import { isRosterToolResult, projectRosterResult, type RosterToolResult } from "@spellkave/tool-contracts/runtime";
 import { type OperationInvocationOptions, isOperationError } from "@spellkave/tool-contracts/operation";
 import type { CallToolResult } from "@modelcontextprotocol/server";
@@ -185,12 +187,21 @@ function withNotices(
 	};
 }
 
-function containsPrivateBindingOverride(value: unknown): boolean {
-	if (Array.isArray(value)) return value.some(containsPrivateBindingOverride);
+/** Only explicitly declared scalar fields describe operation subjects, never routing. */
+function containsPrivateBindingOverride(value: unknown, schema?: unknown): boolean {
+	if (Array.isArray(value)) {
+		const items = isRecord(schema) ? schema.items : undefined;
+		return value.some((entry, index) => containsPrivateBindingOverride(entry, Array.isArray(items) ? items[index] : items));
+	}
 	if (!isRecord(value)) return false;
-	return Object.entries(value).some(
-		([key, nested]) => PRIVATE_BINDING_KEYS.has(key) || containsPrivateBindingOverride(nested),
-	);
+	const properties = isRecord(schema) && isRecord(schema.properties) ? schema.properties : {};
+	return Object.entries(value).some(([key, nested]) => {
+		const declared = Object.hasOwn(properties, key) ? properties[key] : undefined;
+		// A declared parent, open record or additionalProperties rule does not
+		// authorize a private binding key at another path. Recurse all objects.
+		if (PRIVATE_BINDING_KEYS.has(key) && !(typeof nested === "string" && isRecord(declared) && Check(declared as TSchema, nested))) return true;
+		return containsPrivateBindingOverride(nested, declared);
+	});
 }
 
 /**
@@ -274,24 +285,7 @@ export function createSessionToolHandler(
 		// requested operation, never the authenticated session binding. Keep
 		// rejecting undeclared binding overrides, including nested ones.
 		const schema = TOOL_CONTRACTS.find((contract) => contract.name === toolName)?.parameters;
-		const properties =
-			schema && "properties" in schema && isRecord(schema.properties) ? schema.properties : {};
-		const bindingArgs = isRecord(args)
-			? Object.fromEntries(
-					Object.entries(args).filter(
-						([key, value]) =>
-							!(
-								typeof value === "string" &&
-								(key === "role" ||
-									(key === "identity" &&
-										(toolName === "spellkave_offer_control" ||
-											toolName === "spellkave_withdraw_control"))) &&
-								Object.hasOwn(properties, key)
-							),
-					),
-				)
-			: args;
-		if (containsPrivateBindingOverride(bindingArgs)) {
+		if (containsPrivateBindingOverride(args, schema)) {
 			return errorResult(
 				"domain",
 				"PLAYER session identity is fixed by the server.",
