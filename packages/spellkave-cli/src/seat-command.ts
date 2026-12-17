@@ -38,7 +38,7 @@ export function openCliSeat(connection: { url: string; db: string; token?: strin
 export const seatCommand = {
 	name: "seat",
 	help: SEAT_HELP,
-	create(open: OpenSeat = (signal, connection) => openCliSeat(connection, signal)) {
+	create({ openSeat: open = (signal, connection) => openCliSeat(connection, signal) }: { readonly openSeat?: OpenSeat } = {}) {
 		const acquire = async (_params: unknown, ctx: SkContext, signal: AbortSignal) => {
 			const connection = ctx.resolveConnection();
 			const attachment = await open(signal, connection);

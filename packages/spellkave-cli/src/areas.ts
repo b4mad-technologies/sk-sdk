@@ -1,5 +1,5 @@
 // Topic areas: the first level of `sk` orientation. Plain `sk` lists the areas;
-// `sk docs --area <id>` shows one area's commands and page groups; `--group`
+// `sk area <id>` shows one area's commands and page groups; `--group`
 // lists one group's pages. Pages and commands get their area from metadata they
 // already carry, so no list of pages is kept here. Tests require every served
 // page and every command to land in exactly one area.
@@ -97,8 +97,9 @@ export const COMMAND_AREAS: Readonly<Record<string, { readonly area: CoreAreaId;
 	inspect: { area: "query", summary: "Explore a bundle from row kinds to row detail" },
 	"map-inspect": { area: "query", summary: "Report a place graph's shape and reachability" },
 	skill: { area: "start", summary: "Path of the packaged SKILL.md" },
+	area: { area: "start", summary: "Commands and page groups of one topic area" },
 	// registry tools that read best as their own line
-	docs: { area: "start", summary: "Open, search and list the guides by area" },
+	docs: { area: "start", summary: "Open or search the guides by id or question" },
 	query: { area: "query", summary: "Query the rows of a bundle or a live world" },
 };
 
@@ -213,7 +214,7 @@ export function coreAreaView(area: Area, sources: AreaSources): AreaView {
 
 /** The command that lists one group of an area. */
 export function groupCommand(area: string, key: string): string {
-	return `sk docs --area ${area} --group ${key}`;
+	return `sk area ${area} --group ${key}`;
 }
 
 const pad = (text: string, width: number) => (text.length >= width ? `${text} ` : text.padEnd(width));

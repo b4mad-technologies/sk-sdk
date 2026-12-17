@@ -100,6 +100,16 @@ Each command closes its connection. Connection-scoped claims end at disconnect; 
 Exits: success 0; world refusal 2; usage, unavailable reader or connection error 1.
 ```
 
+### `sk area`
+
+```text
+sk area <area> [--group <group>]
+One topic area: its commands with one line each, then its pages in groups with counts.
+--group lists the pages of one group; open a page with sk docs <id>.
+Areas: start, build, play, query, worlds, fix, client. Plain sk shows them with when to use each.
+Text by default; --format json returns the view as one record. Opens no world.
+```
+
 ### `sk agent`
 
 ```text
@@ -1940,12 +1950,6 @@ one verb's full parameter reference
 
 sk docs --doc tool-reference --full
 force the complete tool-reference body
-
-sk docs --area build
-one topic area: its commands and page groups with counts
-
-sk docs --area build --group patterns/
-the pages of one group in an area
 ```
 
 ### `sk spellkave_equip_item`

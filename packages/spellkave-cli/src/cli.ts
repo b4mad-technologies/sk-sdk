@@ -169,7 +169,7 @@ import { createConfigOperations, type ConfigManagementServices } from "./config-
 import { createMetadataOperations, type MetadataServices } from "./metadata-operations.ts";
 import { runTutorialCommand, TUTORIAL_HELP, type OpenTutorialReader } from "./tutorial-command.ts";
 import { renderMetadata } from "./metadata-render.ts";
-import { DOCS_AREA_EXAMPLES, isDocsAreaRequest, runDocsArea, type DocsAreaRegistries } from "./docs-area-command.ts";
+import { areaCommand, type AreaRegistries } from "./area-command.ts";
 import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionSocket, type SessionEventsAttachment } from "./session-operations.ts";
 import { createNodeSessionServices, openNodeSessionEvents, openNodePlayerSession } from "./session-services.ts";
 import { renderSessionManagement } from "./session-render.ts";
@@ -1375,7 +1375,7 @@ function toolCliExamples(def: {
 		const command = exampleCommand(def.name, def.parameters as TSchema, example.args, def.cli?.positionals);
 		return command === undefined ? [] : [{ command, description: example.description }];
 	});
-	return [...(def.cli?.examples ?? []), ...(def.name === "spellkave_docs" ? DOCS_AREA_EXAMPLES : []), ...generated];
+	return [...(def.cli?.examples ?? []), ...generated];
 }
 
 function flagSummaries(def: { parameters: unknown }) {
@@ -1716,7 +1716,7 @@ function renderFlags(
 // --- Plugins (ADR-0144 D-3): one root namespace, groups mounted from `sk.plugins`. ---
 
 /** Native built-in command trees use the same operation dispatcher as plugins. */
-export const CORE_OPERATION_GROUPS = [seatCommand] as const;
+export const CORE_OPERATION_GROUPS = [seatCommand, areaCommand] as const;
 
 /**
  * Commands the core itself owns at the root. `runCliDispatch` may only branch
@@ -1752,7 +1752,7 @@ export const CORE_COMMANDS: readonly string[] = [
 ];
 
 /** Command names and registries the topic areas sort. */
-export function docsAreaRegistries(): DocsAreaRegistries {
+export function docsAreaRegistries(): AreaRegistries {
 	return {
 		commands: [...CORE_COMMANDS, ...FILE_COMMAND_NAMES],
 		authorTools: authorFacingToolDefinitions,
@@ -3518,7 +3518,7 @@ async function runCliDispatch(
 		const command = rest[0];
 		const nativeGroup = CORE_OPERATION_GROUPS.find(group => group.name === command);
 		if (nativeGroup) {
-			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create(extras.openSeat) }, rest,
+			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries }) }, rest,
 				extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}
 		if (command === "world") {
@@ -3696,14 +3696,6 @@ async function runCliDispatch(
 		// literal: `definitionFor` searches `authorFacingToolDefinitions`,
 		// `playerDefinitionFor` searches the disjoint `playerFacingToolDefinitions`
 		// — whichever registry actually has the name decides the dispatch path.
-		if (command === "docs" && isDocsAreaRequest(rest.slice(1))) {
-			runDocsArea(rest.slice(1), docsAreaRegistries(), {
-				structured: output.format !== "human",
-				line: text => io.out(text),
-				record: value => output.record(value),
-			});
-			return EXIT_OK;
-		}
 		const toolCommand = registryCommand(command);
 		if (definitionFor(toolCommand) !== undefined) {
 			return await runTool(

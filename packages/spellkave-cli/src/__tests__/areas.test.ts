@@ -11,18 +11,21 @@ import {
 	type AreaPage,
 } from "../areas.ts";
 import { CORE_COMMANDS, docsAreaRegistries, EXIT_OK, EXIT_USAGE, FILE_COMMAND_NAMES, runCli } from "../cli.ts";
-import { parseDocsAreaArgs, runDocsArea, servedAreaPages } from "../docs-area-command.ts";
+import { answerArea, servedAreaPages } from "../area-command.ts";
+import { areaGroupRecord, areaViewRecord, renderAreaGroup, renderAreaView } from "../areas.ts";
 import { collect } from "./helpers.ts";
 
 const pages = servedAreaPages();
 const registries = docsAreaRegistries();
 
 function capture(args: string[], structured = false) {
-	const lines: string[] = [];
-	const records: Record<string, unknown>[] = [];
-	runDocsArea(args, registries, { structured, line: (text) => lines.push(text), record: (value) => records.push(value) }, pages);
-	return { lines, records };
+	const area = CORE_AREAS.find((candidate) => candidate.id === args[0])!;
+	const answer = answerArea(area, args[1], registries, pages);
+	if ("view" in answer) return structured ? areaViewRecord(answer.view) : renderAreaView(answer.view);
+	return structured ? areaGroupRecord(answer.area, answer.group) : renderAreaGroup(answer.area, answer.group);
 }
+const record = (args: string[]) => capture(args, true) as Record<string, unknown>;
+const text = (args: string[]) => capture(args) as string[];
 
 describe("topic areas", () => {
 	it("gives every served page exactly one core area, and leaves no area empty", () => {
@@ -39,11 +42,11 @@ describe("topic areas", () => {
 	it("reaches every served page from the area list through an area view and one group listing", () => {
 		const unreached: string[] = [];
 		for (const area of CORE_AREAS) {
-			const view = capture(["--area", area.id], true).records[0] as { groups: { group: string; list: string }[] };
+			const view = record([area.id]) as unknown as { groups: { group: string; list: string }[] };
 			const listed = new Set<string>();
 			for (const group of view.groups) {
-				expect(group.list).toBe(`sk docs --area ${area.id} --group ${group.group}`);
-				const listing = capture(["--area", area.id, "--group", group.group], true).records[0] as { pages: { id: string }[] };
+				expect(group.list).toBe(`sk area ${area.id} --group ${group.group}`);
+				const listing = record([area.id, group.group]) as unknown as { pages: { id: string }[] };
 				for (const page of listing.pages) listed.add(page.id);
 			}
 			for (const page of pages.filter((candidate) => pageArea(candidate) === area.id)) if (!listed.has(page.id)) unreached.push(page.id);
@@ -93,46 +96,46 @@ describe("topic areas", () => {
 	});
 });
 
-describe("sk docs --area", () => {
+describe("sk area", () => {
 	it("shows commands first, then page groups with counts, on about one screen", () => {
-		const { lines } = capture(["--area", "worlds"]);
-		const text = lines.join("\n");
+		const lines = text(["worlds"]);
+		const joined = lines.join("\n");
 		expect(lines[0]).toMatch(/^worlds — /);
-		expect(text).toContain("sk login");
-		expect(text).toMatch(/Pages \(\d+\):/);
-		expect(text.indexOf("Commands")).toBeLessThan(text.indexOf("Pages"));
-		for (const area of CORE_AREAS) expect(capture(["--area", area.id]).lines.length, area.id).toBeLessThanOrEqual(45);
+		expect(joined).toContain("sk login");
+		expect(joined).toMatch(/Pages \(\d+\):/);
+		expect(joined.indexOf("Commands")).toBeLessThan(joined.indexOf("Pages"));
+		for (const area of CORE_AREAS) expect(text([area.id]).length, area.id).toBeLessThanOrEqual(45);
 	});
 
 	it("groups the client reference by folder instead of listing hundreds of pages", () => {
-		const view = capture(["--area", "client"], true).records[0] as { groups: { group: string; pages: number }[] };
+		const view = record(["client"]) as unknown as { groups: { group: string; pages: number }[] };
 		expect(view.groups.map((group) => group.group)).toContain("client/reference/reducers/");
 		expect(view.groups.length).toBeLessThan(15);
 	});
 
 	it("lists one group's pages", () => {
-		const { lines } = capture(["--area", "start", "--group", "overview"]);
+		const lines = text(["start", "overview"]);
 		expect(lines[0]).toMatch(/^start \/ overview: \d+ pages/);
 		expect(lines.join("\n")).toContain("first-life |");
 	});
 
-	it("rejects unknown areas, groups and arguments with the valid choices", () => {
-		expect(() => capture(["--area", "nope"])).toThrow(/Areas: start, build/);
-		expect(() => capture(["--area", "start", "--group", "nope"])).toThrow(/Groups: /);
-		expect(() => parseDocsAreaArgs(["--area", "start", "extra"])).toThrow(/unexpected argument/);
-		expect(() => parseDocsAreaArgs(["--area"])).toThrow(/expected a value/);
-		expect(parseDocsAreaArgs(["--area=fix", "--group=repair"])).toEqual({ area: "fix", group: "repair" });
+	it("rejects an unknown group with the valid choices", () => {
+		expect(() => text(["start", "nope"])).toThrow(/Groups: /);
 	});
 
-	it("runs through sk on stdout, in text and JSON", async () => {
-		const text = collect();
-		expect(await runCli(["docs", "--area", "fix"], text.io)).toBe(EXIT_OK);
-		expect(text.out[0]).toMatch(/^fix — /);
+	it("runs through sk on stdout, in text and JSON, with one verb per area", async () => {
+		const plain = collect();
+		expect(await runCli(["area", "fix"], plain.io)).toBe(EXIT_OK);
+		expect(plain.out.join("\n")).toMatch(/^fix — /);
 		const json = collect();
-		expect(await runCli(["--format", "json", "docs", "--area", "fix"], json.io)).toBe(EXIT_OK);
-		const record = JSON.parse(json.out.join("\n")) as { kind: string; area: string };
-		expect(record).toMatchObject({ kind: "docs_area", area: "fix" });
-		const bad = collect();
-		expect(await runCli(["docs", "--area", "nope"], bad.io)).toBe(EXIT_USAGE);
+		expect(await runCli(["--format", "json", "area", "fix", "--group", "repair"], json.io)).toBe(EXIT_OK);
+		expect(JSON.parse(json.out.join("\n"))).toMatchObject({ kind: "docs_area_group", area: "fix", group: "repair" });
+		const help = collect();
+		expect(await runCli(["help", "area"], help.io)).toBe(EXIT_OK);
+		expect([...help.out, ...help.err].join("\n")).toContain("sk area <area>");
+		for (const argv of [["area", "nope"], ["area", "fix", "--group", "nope"], ["area"]]) {
+			const bad = collect();
+			expect(await runCli(argv, bad.io), argv.join(" ")).toBe(EXIT_USAGE);
+		}
 	});
 });
