@@ -17,6 +17,8 @@ Start here to build and play one world with `sk`. Follow the same cell through e
 - [1. The first meal](guides/run-and-test/first-meal.md) gives the cell energy.
 - [2. Currents](guides/run-and-test/currents.md) connects the Pool to its neighbours.
 - [3. Food is a thing](guides/run-and-test/food-particles.md) gives the cell a reason to swim.
+- [4. Sensing](guides/run-and-test/sensing.md) lets the Cell smell food one current away.
+- [5. Harm and shelter](guides/run-and-test/harm-and-shelter.md) adds heat, recovery and a protective membrane.
 
 ## More ways to play
 

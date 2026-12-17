@@ -59,6 +59,20 @@ async function firstPlace(world: TutorialWorldReader): Promise<TutorialCheck[]> 
 			: "No garden/mark trace found. Use Leave a mark at garden/clearing/start as the player." }];
 }
 
+/** Look for the chapter's grants on the authored Cell, even after the player has used them. */
+function cellAbilities(...abilities: string[]) {
+	return async (world: TutorialWorldReader): Promise<TutorialCheck[]> => {
+		const entities = await world.query("SELECT manifest_key, bundle_id, entity_id FROM raw_manifest_authored_entity");
+		const cell = entities.find(row => row.bundle_id === "first_cell" && row.manifest_key === "first_cell:first_cell/cell");
+		if (cell === undefined) return [{ name: "cell", pass: false, detail: "Place the Cell in the Pool first." }];
+		const grants = await world.query(`SELECT capability_id FROM raw_capability WHERE entity_id = ${id(cell.entity_id)}`);
+		return abilities.map(name => {
+			const pass = grants.some(row => row.capability_id === `first_cell/${name}`);
+			return { name, pass, detail: pass ? `The Cell has ${name}.` : `Grant ${name} to the Cell.` };
+		});
+	};
+}
+
 /** Check the authored route, including the missing shortcut, independently of play. */
 async function currents(world: TutorialWorldReader): Promise<TutorialCheck[]> {
 	const graph = "first_cell/pool_graph";
@@ -77,7 +91,11 @@ async function currents(world: TutorialWorldReader): Promise<TutorialCheck[]> {
 const TUTORIAL_CHECKS: ReadonlyMap<string, (world: TutorialWorldReader) => Promise<TutorialCheck[]>> = new Map([
 	["first-world", firstWorld],
 	["first-place", firstPlace],
+	["first-meal", cellAbilities("feed")],
 	["currents", currents],
+	["food-particles", cellAbilities("absorb")],
+	["sensing", cellAbilities("smell")],
+	["harm-and-shelter", cellAbilities("bask", "rest", "coat")],
 ]);
 /** Ids accepted by `sk tutorial check`. */
 export const TUTORIAL_IDS: readonly string[] = [...TUTORIAL_CHECKS.keys()];
