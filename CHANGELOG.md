@@ -13,6 +13,17 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## 0.7.8 — 2026-12-17
+
+- Read [First Life, chapter 1: The first meal](docs/guides/run-and-test/first-meal.md)
+  with `sk docs first-meal`, or find it with the words cell, feed and first life.
+  Separate author, player and anonymous observer paths explain a cell that
+  feeds once and refuses a second meal. The guide uses recorded hosted evidence
+  and offline command checks; readers do the exercise on their own world.
+
+This patch keeps the 0.7 plugin contract and bindings 4.3.0. It changes no
+runtime API, world permissions or server admission rules.
+
 ## 0.7.7 — 2026-12-16
 
 - Find the [hosted world roles guide](packages/spellkave-author-tools/docs/hosted-world-roles.md)
