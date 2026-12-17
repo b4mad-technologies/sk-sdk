@@ -110,6 +110,17 @@ Areas: start, build, play, query, worlds, fix, client, plus one per loaded plugi
 Text by default; --format json returns the view as one record. Opens no world.
 ```
 
+### `sk skill`
+
+```text
+sk skill
+Prints the agent skill as a SKILL.md file: front matter (name, description) and the
+body with the live topic-area table, including loaded plugins. Plain sk prints the
+same body after a version and context line. Save the output to install the skill.
+--format json returns name, description, text and the packaged file's path.
+Exit: 0.
+```
+
 ### `sk agent`
 
 ```text
@@ -1076,21 +1087,6 @@ root refused by the entity check is a failed record with code seed_entities_miss
 seed_loss_check_unavailable when the world's entities could not be read.
 
 Exit: 0 every root applied, 2 a root was refused, 1 usage, input or connection failure.
-```
-
-### `sk skill`
-
-```text
-sk skill — Print the skill for agents: what sk is, how to orient and the check-and-fix loops
-
-sk skill
-
-Prints sk's packaged SKILL.md as is: front matter (name, description) and body. It
-comes from this installation, so it matches the installed version. Agents: run it
-once per session, or save the output as a skill file. --format json returns the
-name, description, text and the file's path as one record.
-
-Exit: 0.
 ```
 
 ### `sk validate`
