@@ -126,11 +126,11 @@ describe("sk session", () => {
 
 		try {
 			const io = collect();
-			const code = await runCli(["--format", "json", ], io.io);
+			const code = await runCli([], io.io);
 
 			expect(code).toBe(EXIT_OK);
-			expect(io.err.join("\n")).toContain("Player sessions: 1 connected");
-			expect(io.err.join("\n")).toContain("hero-1 @ spellkave-test");
+			expect(io.out.join("\n")).toContain("Player sessions: 1 connected");
+			expect(io.out.join("\n")).toContain("hero-1 @ spellkave-test");
 		} finally {
 			await handle.close();
 		}

@@ -1,37 +1,29 @@
 ---
 name: spellkave-cli
-description: Discover the installed Spellkave CLI authoring and connected-player workflows through version-matched packaged documentation.
+description: Orients an agent in the installed Spellkave CLI. Use when building, playing, querying or operating a Spellkave world from a shell, or when an sk command fails. Run plain sk first; it lists the topic areas.
 ---
 
-# Spellkave CLI discovery
+# Spellkave CLI orientation
 
-Use the installed CLI's shared documentation for the current task. Help is public
-product guidance; it grants no world authority. Repository development rules stay
-with the checkout's own skills and instructions.
+Run plain `sk` first. It prints your current context and a table of topic areas,
+each with when to use it and the command that opens it. Add `--format json` for
+the same overview as data. This file does not repeat that table; the installed
+CLI is the one source.
 
-1. Run `sk docs --query "<task or symptom>"` to find a bounded guide.
-2. Open its stable document ID with `sk docs <id>`; large documents default to an
-   outline. Retrieve one heading with `sk docs <id> --section "<heading>"`.
-3. For the installed CLI loop, open `sk docs cli/workflows`. For authoring pattern
-   discovery, open `sk docs find-an-authoring-pattern`. For persona/access routing,
-   open `sk docs personas/access`; the player loop is `sk docs player/workflows`.
-4. To find a place, definition or placed row by name, run `sk explore search "<text>"`
-   (add `--target <manifest>` before `explore` for files, or set it once in
-   `.spellkave/config.toml`), then run the commands it prints under `next` exactly as
-   printed. It shows the best five matches first in readable text; narrow with `--kind`,
-   `--tag` or `--within-*`, or widen with the printed `--limit 20` command. Add
-   `--format json` before or after `explore` for the full JSON record.
-5. Use `sk help <command>` for schema-derived arguments. Keep planned/unsupported
-   guidance distinct from a verified interaction on your connected surface.
+Then go one level at a time:
 
-`sk skill path` continues to locate this packaged discovery file. Detailed workflow
-prose lives in the CLI-owned guide, projected through the same docs contract as
-other public guides. Hosted users use their connector's available tools and have
-no shell prerequisite; this CLI discovery skill does not certify hosted support.
+1. `sk area <area>` shows the area's commands with one line each and its pages
+   in groups with counts.
+2. `sk area <area> --group <group>` lists the pages of one group.
+3. `sk docs <id>` opens a page; large pages open as an outline. Add
+   `--section "<heading>"` for one heading.
+4. `sk docs --query "<task or symptom>"` searches every page when you do not
+   know the area. `sk help <command>` shows one command's flags.
 
-Every `sk` command defaults to text, on terminals and pipes.
-Tool verbs print real `content` prose; JSON dumps of details use the readable
-projection instead. MCP and Pi content stays unchanged. When parsing output, add `--format json` (`jsonl`
-alias); `--format toon` selects compact structure. The flag works before or after
-the verb. `output.format` config accepts the same values; `human` aliases `text`.
-Help is always text.
+New here: `sk docs first-life` builds and plays a world one chapter at a time.
+
+Help is public product guidance; it grants no world authority. Keep planned or
+unsupported guidance apart from what your connected world actually did.
+Repository development rules stay with the checkout's own instructions. Hosted
+users use their connector's tools and need no shell; this file does not certify
+hosted support. `sk skill path` prints where this file is installed.

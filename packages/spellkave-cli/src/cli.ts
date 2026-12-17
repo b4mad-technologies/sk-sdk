@@ -170,6 +170,7 @@ import { createMetadataOperations, type MetadataServices } from "./metadata-oper
 import { runTutorialCommand, TUTORIAL_HELP, type OpenTutorialReader } from "./tutorial-command.ts";
 import { renderMetadata } from "./metadata-render.ts";
 import { areaCommand, type AreaRegistries } from "./area-command.ts";
+import { coreOverviewAreas, overviewLines, overviewRecord, type OverviewContext } from "./overview.ts";
 import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionSocket, type SessionEventsAttachment } from "./session-operations.ts";
 import { createNodeSessionServices, openNodeSessionEvents, openNodePlayerSession } from "./session-services.ts";
 import { renderSessionManagement } from "./session-render.ts";
@@ -3113,28 +3114,7 @@ export function cliReference() {
 	};
 }
 
-const QUICK_START = `sk — author and explore Spellkave worlds from the shell.
-
-Start here:
-  sk docs first-life           build and play a world, one chapter at a time
-  sk config                    see active defaults and common changes
-  sk docs                       browse guidance by topic
-  sk inspect                   understand the configured bundle
-  sk validate                  check it before applying changes
-  sk list                       browse every registry tool
-  sk help <command>             see one command's purpose and flags
-
-Output:
-  sk --format text <command>    text output (the default)
-  sk --format json <command>    structured output for agents and scripts
-  sk --format toon <command>    compact structured output
-  Every sk command defaults to text on terminals and pipes. Real tool prose is printed directly; JSON dumps use the readable projection.
-  Use --format json (jsonl alias) or toon before or after the verb; output.format config
-  accepts the same values (human is a text alias). Help is always text.
-
-Run \`sk help\` for the full reference.`;
-
-async function quickStartContext(options: GlobalOptions, services: SessionManagementServices, signal: AbortSignal): Promise<string[]> {
+async function quickStartContext(options: GlobalOptions, services: SessionManagementServices, signal: AbortSignal): Promise<OverviewContext> {
 	const liveSessions: SessionBinding[] = [];
 	let staleSessions = 0;
 	let inventory: readonly SessionSocket[];
@@ -3155,29 +3135,17 @@ async function quickStartContext(options: GlobalOptions, services: SessionManage
 		}
 	}
 
-	const lines = [
-		"Current context:",
-		`  Author workspace: ${options.config.workspace.display} (${options.config.workspace.source})`,
-		`  Local target: ${
-			options.config.target.value === undefined
-				? "none (scratch workspace only)"
-				: options.config.target.display
-		} (${options.config.target.source})`,
-		`  Default bundle for writes: ${options.config.defaultBundle.display} (${options.config.defaultBundle.source})`,
-		`  Output format: ${options.config.format.display} (${options.config.format.source})`,
-	];
-	if (liveSessions.length === 0) {
-		lines.push("  Player sessions: none");
-	} else {
-		lines.push(`  Player sessions: ${liveSessions.length} connected`);
-		for (const binding of liveSessions) {
-			lines.push(`    ${binding.actorId} @ ${binding.db} (${binding.url})`);
-		}
-	}
-	if (staleSessions > 0) {
-		lines.push(`  Stale session sockets: ${staleSessions} (run sk session list)`);
-	}
-	return lines;
+	return {
+		workspace: { value: options.config.workspace.display, source: options.config.workspace.source },
+		target: {
+			value: options.config.target.value === undefined ? "none (scratch workspace only)" : options.config.target.display,
+			source: options.config.target.source,
+		},
+		defaultBundle: { value: options.config.defaultBundle.display, source: options.config.defaultBundle.source },
+		format: { value: options.config.format.display, source: options.config.format.source },
+		sessions: liveSessions.map((binding) => ({ actor: binding.actorId, db: binding.db, url: binding.url })),
+		staleSessions,
+	};
 }
 
 /** Capture static help data without executing the described operation. */
@@ -3200,7 +3168,11 @@ function createCliMetadataServices(options: GlobalOptions, plugins: readonly SkP
 			else renderHelp(output, options, path[0], path[0] === undefined ? plugins : [], path[1]);
 			return lines;
 		},
-		async quickStart(signal) { return [...await quickStartContext(options, extras.sessionManagement ?? createNodeSessionServices(), signal), "", QUICK_START]; },
+		async quickStart(signal) {
+			const context = await quickStartContext(options, extras.sessionManagement ?? createNodeSessionServices(), signal);
+			const areas = coreOverviewAreas();
+			return { lines: overviewLines(context, areas), record: overviewRecord(context, areas) };
+		},
 	};
 }
 
