@@ -249,3 +249,13 @@ daemon, so ambient observability configuration is never invisible.
 AUTHOR-side `sk` invocations (offline or `--live`) are not actor runs and
 emit no run events — the observability surface here is specifically the
 PLAYER session daemon's lifetime.
+
+## Machine login
+
+`sk login --client-credentials` signs in a machine application without a
+browser. Supply `--client-id`, the expected `--audience`, and either
+`--client-secret-file <path>` or `--client-secret-env <binding-name>`; settings
+can also come from the selected profile. Secret values never belong in
+arguments. Optional `--resource` requests an OAuth resource separately from
+expected audience validation. See [machine account configuration](configure.md#machine-accounts-with-client-credentials)
+for private storage, renewal, rotation and the separate API audience limitation.
