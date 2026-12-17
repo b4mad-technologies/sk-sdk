@@ -78,6 +78,7 @@ import {
 	outboundRefsExcluding,
 	refTagOutboundRefs,
 } from "./inspection";
+export { INSTANCE_ROW_KINDS } from "./filter-manifest-core";
 import { stripManifestHeaders } from "./manifest-text";
 import { validateMetadataRows } from "./metadata";
 import { type RefTagFamily, resolveRefTagValue } from "./ref-tags";

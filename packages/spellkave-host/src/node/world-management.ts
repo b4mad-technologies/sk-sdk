@@ -1,3 +1,4 @@
+import { requestWorld } from "./request-world.ts";
 import { existsSync, statSync } from "node:fs";
 import { OperationError, type OperationHost } from "@spellkave/tool-contracts/operation";
 import { checkedProfileFile, resetWorld, WorldResetTransactionError, parseReducerRefusal, type PersonaProfile } from "@spellkave/world-client";
@@ -61,6 +62,7 @@ export function createNodeWorldServices(host: OperationHost, loginName = "defaul
 	}
 	return {
 		read,
+		requestWorld(signal) { return requestWorld(host, this.login(), signal); },
 		names: () => listProfileNames(paths),
 		login() {
 			const profile = read(loginName);

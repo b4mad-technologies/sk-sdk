@@ -1,5 +1,6 @@
 export * from "./delta-tracker.ts";
 export * from "./observation.ts";
+export type { PlayerKnownEntity, PlayerKnowledge } from "./knowledge.ts";
 // Named in the inferred type of the player tool map; consumers that re-export
 // the map (`@spellkave/host`) need these reachable from the package entry.
 export type {

@@ -4,7 +4,7 @@ import { record } from "./helpers/records";
 import { catalogueRefusal, snapshotDbFromRows } from "@spellkave/world-client/testing";
 import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 import { bindTool } from "@spellkave/tool-contracts/runtime";
-import { classifyAndBuildDelta, type ApplysetMemory, type ScopedInstanceSnapshot } from "@spellkave/world-manifest/tooling";
+import { inspectManifest, classifyAndBuildDelta, type ApplysetMemory, type ScopedInstanceSnapshot } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it, vi } from "vitest";
 import { type ApplyBundleCall, applysetApplyToolDef } from "../applyset-tools";
 import type { WorldRowsOnEntity } from "../applyset-world-rows.ts";
@@ -315,7 +315,7 @@ describe("spellkave_applyset_apply", () => {
 	});
 
 	it("plans initial creates and reads a separately supplied aligned memory snapshot", async () => {
-		const world = fakeWorld();
+		const world = fakeWorld({ exportRows: "{}" });
 		const files = {
 			"/repo/fx/manifest.toml": root(def("demo/a", "a"), ["b.toml"]),
 			"/repo/fx/b.toml": def("demo/b", "b"),
@@ -564,13 +564,13 @@ place_node_id = ""
 			not_exported: [
 				{
 					bundle_id: "demo",
-					reason: "the connection cannot read live rows (the export is publisher-only)",
+					reason: "the connection cannot read live rows (the export requires world admin access)",
 				},
 			],
 		});
 		const classes = (report.rows as Array<{ key: string; class: string }>).map((row) => row.class);
 		expect(classes.length).toBeGreaterThan(0);
-		expect(classes.every((kind) => kind === "create")).toBe(true);
+		expect(classes.every((kind) => kind === "unknown")).toBe(true);
 	});
 
 	it("refuses a root without applyset and a host without the port", async () => {
@@ -1378,5 +1378,102 @@ selection_path = "manifest:demo/body"
 		expect(answer.details).toMatchObject({ ok: true, sent: true });
 		expect(world.calls).toHaveLength(1);
 		expect(world.calls[0]?.bundleIds).toEqual([bundle]);
+	});
+});
+
+describe("assigned owner applyset", () => {
+	function setup() {
+		const world = fakeWorld();
+		const port = world.context.applyset!;
+		const pool = { bundle_id: "demo", resource_definition_id: "demo/charge", display_name: "Charge",
+			value_kind: "int", min_value: 0, max_value: 1, initial_value: 0, recovery_rule: "persistent", description: "old" };
+		const state = { energy: 1, seats: ["player"], clock: 17 };
+		const desired = root(entity("demo/chest") + `
+[[resource_definitions]]
+bundle_id="demo"
+resource_definition_id="demo/charge"
+display_name="Charge"
+value_kind="int"
+min_value=0
+max_value=3
+initial_value=0
+recovery_rule="persistent"
+description="new"
+
+[[object_state]]
+bundle_id="demo"
+entity_key="demo/chest"
+state_id="demo/charge"
+source_template_id=""
+value_int=0
+`);
+		const files = { "/repo/fx/manifest.toml": desired };
+		const read = vi.fn(async () => JSON.stringify({
+			schema_version: "1.0.0", bundles: inspectManifest(root("")).manifest.bundles, ...JSON.parse(entityExport("demo/chest", "")),
+			object_state: [{ bundle_id: "demo", entity_key: "demo/chest", state_id: "demo/charge",
+				source_template_id: "", value_int: state.energy }],
+		}));
+		port.readOwnerExport = read;
+		port.worldKey = () => "one";
+		port.publisherIdentity = () => "assigned";
+		port.readsAsPublisher = () => false;
+		port.readsAsWorldAdmin = () => true;
+		world.context.target = {
+			kind: "live", resolveRef: () => false, lookup: () => [],
+			readRows: () => [pool], applyBatch: async () => ({ ok: false }),
+		};
+		const send = port.applyBundle;
+		port.applyBundle = async call => {
+			const result = await send(call);
+			world.setMemory(memoryFixture(files));
+			if (call.deltaToml.includes("[[resource_definitions]]"))
+				Object.assign(pool, { max_value: 3, description: "new" });
+			if (call.deltaToml.includes("[[object_state]]")) state.energy = 0;
+			return result;
+		};
+		return { ...world, ...tools(world.context, files), port, read, pool, state };
+	}
+	const params = { dir: "fx", force: true };
+	it("compares public definitions without memory and sends no existing instance rows even with force", async () => {
+		const w = setup();
+		const preview = await w.diff(params);
+		expect(preview.rows).toContainEqual(expect.objectContaining({
+			kind: "resource_definitions", class: "update",
+			before: expect.objectContaining({ max_value: 1 }), after: expect.objectContaining({ max_value: 3 }),
+		}));
+		expect(preview.preserved_state).toContainEqual(expect.objectContaining({ kind: "object_state" }));
+		expect(w.calls).toHaveLength(0);
+		expect(await w.apply({ ...params, preview: preview.preview })).toMatchObject({ ok: true, sent: true, verified: true });
+		expect(w.calls[0]?.deltaToml).toContain("max_value = 3");
+		expect(w.calls[0]?.deltaToml).not.toMatch(/\[\[(object_state|entities|actors|actor_identities|turn_scheduler)\]\]/);
+		expect(w.calls[0]?.partsJson).not.toContain('"object_state"');
+		expect(w.state).toEqual({ energy: 1, seats: ["player"], clock: 17 });
+	});
+	it.each(["another world", "wrong caller", "not owner", "stale", "last read"])("refuses %s before dispatch", async reason => {
+		const w = setup();
+		const { preview } = await w.diff(params);
+		if (reason === "another world") w.port.worldKey = () => "two";
+		if (reason === "wrong caller") w.port.publisherIdentity = () => "other";
+		if (reason === "not owner") w.port.readsAsWorldAdmin = () => false;
+		if (reason === "stale") w.pool.description = "edited elsewhere";
+		if (reason === "last read") w.read.mockImplementationOnce(w.read.getMockImplementation()!)
+			.mockImplementationOnce(async () => { w.pool.max_value = 2; return w.read(); });
+		expect(await w.apply({ ...params, preview })).toMatchObject({ ok: false, sent: false });
+		expect(w.calls).toHaveLength(0);
+	});
+	it("requires an explicit state override in the preview and commit", async () => {
+		const w = setup();
+		const requested = { ...params, overwrite_state: true, allow_unknown: ["entities:demo/chest"] };
+		const { preview } = await w.diff(requested);
+		expect(await w.apply({ ...requested, preview })).toMatchObject({ sent: true });
+		expect(w.state.energy).toBe(0);
+	});
+	it("does not convert a failed read into a create or accept blanket force", async () => {
+		const w = setup();
+		w.read.mockRejectedValue(new Error("not readable"));
+		const { preview, counts } = await w.diff(params);
+		expect(counts).toMatchObject({ create: 0, unknown: 4 });
+		expect(await w.apply({ ...params, preview, allow_unknown: ["bundles:demo"] })).toMatchObject({ ok: false, sent: false });
+		expect(w.calls).toHaveLength(0);
 	});
 });
