@@ -49,7 +49,7 @@ function validWorldUrl(value: string) {
 	}
 }
 /** Only these operations may be offered by a dedicated local management MCP host. */
-export function managementOperations(services: WorldManagementServices) {
+export function managementOperations(services: Pick<WorldManagementServices, "requestWorld">) {
 	return {
 		create: defineOperation({
 			name: "world-create", world: "none", rejections: refusals,

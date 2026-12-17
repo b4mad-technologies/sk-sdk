@@ -1,4 +1,5 @@
-import { managementOperations, createNodeWorldServices, type WorldManagementServices } from "@spellkave/host/node";
+import { managementDescriptors } from "./management-descriptors.ts";
+import { createNodeWorldServices, type WorldManagementServices } from "@spellkave/host/node";
 import {
 	type CallToolResult,
 	fromJsonSchema,
@@ -306,8 +307,7 @@ function registerToolLoader(
 export function createManagementMcpServer(host: import("@spellkave/tool-contracts/operation").OperationHost,
 	profile?: string, services?: WorldManagementServices) {
 	const server = new McpServer({ name: "spellkave-management", version: "1" });
-	for (const op of Object.values(managementOperations(services ?? createNodeWorldServices(host, profile)))) {
-		const name = "spellkave_" + op.name.replaceAll("-", "_");
+	for (const { name, operation: op } of managementDescriptors(services ?? createNodeWorldServices(host, profile))) {
 		registerOn(server, name, { description: op.description, inputSchema: tupleInputSchema(op.parameters as JsonSchemaType) }, async args => {
 			try {
 				const result = await op.run(args, { host, config: {}, signal: new AbortController().signal });

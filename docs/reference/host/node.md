@@ -2358,7 +2358,7 @@ function loginProfileStatus(name: string, env: NodeJS.ProcessEnv): {
 Only these operations may be offered by a dedicated local management MCP host.
 
 ```ts
-function managementOperations(services: WorldManagementServices): {
+function managementOperations(services: Pick<WorldManagementServices, "requestWorld">): {
     create: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
         target: Type.TUnion<[Type.TLiteral<"test">, Type.TLiteral<"prod">]>;
     }>, {
