@@ -8,6 +8,7 @@
 
 Entry point: `packages/spellkave-world-client/src/core/oidc.ts`
 
+- [`ClientCredentialsRefusedError`](#export-clientcredentialsrefusederror)
 - [`Discovery`](#export-discovery)
 - [`HOSTED_OIDC_LOGIN`](#export-hosted_oidc_login)
 - [`OIDC_FILE_PREFIX`](#export-oidc_file_prefix)
@@ -28,12 +29,27 @@ Entry point: `packages/spellkave-world-client/src/core/oidc.ts`
 - [`readOidcCredential`](#export-readoidccredential)
 - [`recoverOidcPending`](#export-recoveroidcpending)
 - [`refreshOidcCredential`](#export-refreshoidccredential)
+- [`requestClientCredentials`](#export-requestclientcredentials)
 - [`requestOidcRefresh`](#export-requestoidcrefresh)
 - [`validateOidcResponse`](#export-validateoidcresponse)
 - [`withOidcLock`](#export-withoidclock)
 - [`writeOidcCredential`](#export-writeoidccredential)
 
 ## Export declarations
+
+<a id="export-clientcredentialsrefusederror"></a>
+
+### `ClientCredentialsRefusedError`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Fixed refusal type lets the silent synchronous bridge return safe recovery guidance.
+
+```ts
+class ClientCredentialsRefusedError extends Error {
+    constructor(code: string);
+}
+```
 
 <a id="export-discovery"></a>
 
@@ -159,6 +175,10 @@ interface OidcSettings {
     issuer: string;
     client_id: string;
     resource: string;
+    grant_type?: "client_credentials";
+    client_secret?: ClientSecretRef;
+    /** Resource sent to the token endpoint for M2M; resource above is the expected audience. */
+    token_resource?: string;
     /** Additional audiences accepted only together with their exact token client_id. */
     audience_client_pairs?: readonly {
         audience: string;
@@ -331,6 +351,18 @@ Fast-path valid credentials; re-read under lock and recover pending grants befor
 
 ```ts
 function refreshOidcCredential(path: string, signal?: AbortSignal): Promise<void>;
+```
+
+<a id="export-requestclientcredentials"></a>
+
+### `requestClientCredentials`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Client secret travels only in the HTTPS form body, never arguments or diagnostics.
+
+```ts
+function requestClientCredentials(settings: OidcSettings, env?: NodeJS.ProcessEnv, signal?: AbortSignal): Promise<Record<string, unknown>>;
 ```
 
 <a id="export-requestoidcrefresh"></a>

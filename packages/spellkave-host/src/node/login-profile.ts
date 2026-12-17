@@ -1,11 +1,12 @@
 /** Shared Node profile operations. Interactive authorization is supplied by the CLI host. */
-import { existsSync, statSync, unlinkSync } from "node:fs";
+import { existsSync, realpathSync, statSync, unlinkSync } from "node:fs";
+import { resolve } from "node:path";
 import { readLoginSeed } from "./login-seed.ts";
 import { Type } from "typebox";
 import { isOperationError, defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
 import { checkedPersonaStateDir, checkedProfileFile, serializePersonaProfile, worldIdentityFromAccessToken, type PersonaProfile } from "@spellkave/world-client";
 import { loadProfileFromDisk, resolveCliPaths, writePrivateFileAtomically } from "@spellkave/world-client/node";
-import { HOSTED_OIDC_LOGIN, authorizeOidc, OidcError, oidcValidationDescription, recoverOidcPending, credentialFromTokens, requestOidcRefresh, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, oidcPendingFile, type OidcLoginPorts } from "@spellkave/world-client/oidc";
+import { HOSTED_OIDC_LOGIN, requestClientCredentials, writeOidcCredential, authorizeOidc, OidcError, oidcValidationDescription, recoverOidcPending, credentialFromTokens, requestOidcRefresh, readOidcCredential, withOidcLock, persistOidcResponse, validateOidcResponse, discardOidcPending, oidcPendingFile, type OidcSettings, type OidcLoginPorts } from "@spellkave/world-client/oidc";
 
 // Default the public hosted client and resource only for this exact issuer.
 const DEFAULT_LOGIN = HOSTED_OIDC_LOGIN;
@@ -33,8 +34,12 @@ export function loginProfileStatus(name: string, env: NodeJS.ProcessEnv) {
 /** Build login/logout operations with explicit interactive browser and progress ports. */
 export function createLoginOperations(ports: OidcLoginPorts) {
 	return {
-		login: defineOperation({ name: "login", description: "Sign in to a profile with a public OIDC client", world: "none",
-			parameters: Type.Object({ profile: Type.String({ minLength: 1 }), issuer: Type.Optional(Type.String({ minLength: 1 })), client_id: Type.Optional(Type.String({ minLength: 1 })), audience: Type.Optional(Type.String({ minLength: 1 })), no_browser: Type.Optional(Type.Boolean()), force: Type.Optional(Type.Boolean({ description: "Allow replacing an existing signed-in identity; reports the previous issuer and subject" })), seed_file: Type.Optional(Type.String({ minLength: 1, description: "Private refresh seed JSON file, or - for stdin; consumes one grant without a browser" })) }, { additionalProperties: false }),
+		login: defineOperation({ name: "login", description: "Sign in to a profile with OIDC or machine client credentials", world: "none",
+			parameters: Type.Object({ profile: Type.String({ minLength: 1 }), issuer: Type.Optional(Type.String({ minLength: 1 })), client_id: Type.Optional(Type.String({ minLength: 1 })), audience: Type.Optional(Type.String({ minLength: 1 })), no_browser: Type.Optional(Type.Boolean()),
+				client_credentials: Type.Optional(Type.Boolean({ description: "Use a machine application, without a browser or refresh token" })),
+				client_secret_file: Type.Optional(Type.String({ minLength: 1, description: "Private secret file path; never a secret value" })),
+				client_secret_env: Type.Optional(Type.String({ pattern: "^[A-Za-z_][A-Za-z0-9_]*$", description: "Name of an environment variable supplied by a secret binding" })),
+				resource: Type.Optional(Type.String({ minLength: 1, description: "Optional machine OAuth resource request, independent of --audience" })), force: Type.Optional(Type.Boolean({ description: "Allow replacing an existing signed-in identity; reports the previous issuer and subject" })), seed_file: Type.Optional(Type.String({ minLength: 1, description: "Private refresh seed JSON file, or - for stdin; consumes one grant without a browser" })) }, { additionalProperties: false }),
 			async run(params, { host, signal, progress }) {
 				let seedRequestSent = false, seedConsumed = false;
 				try {
@@ -55,12 +60,28 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 						}
 					};
 					const existing = readProfile(); refuseNonOidc(existing); checkDestination();
+					const machine = params.client_credentials ?? (existing?.login?.grant_type === "client_credentials");
+					if (params.client_secret_file && params.client_secret_env) throw new OperationError("configuration", "Choose one client secret source: --client-secret-file or --client-secret-env.");
+					if ((machine && (params.seed_file || params.no_browser)) || (!machine && (params.client_secret_file || params.client_secret_env || params.resource)))
+						throw new OperationError("configuration", "Client credentials use a secret reference and optional resource; seed and browser flags cannot be combined with this flow.");
+					let clientSecret = params.client_secret_file ? { kind: "file" as const, path: resolve(params.client_secret_file) }
+						: params.client_secret_env ? { kind: "env_var" as const, name: params.client_secret_env } : machine ? existing?.login?.client_secret : undefined;
+					if (machine && !clientSecret) throw new OperationError("configuration", "Client credentials require --client-secret-file or --client-secret-env (or profile [login].client_secret).");
+					if (clientSecret?.kind === "file") {
+						clientSecret = { kind: "file", path: resolve(clientSecret.path) };
+						const canonical = (path: string) => { try { return realpathSync(path); } catch { return resolve(path); } };
+						const source = canonical(clientSecret.path);
+						if ([paths.profile, paths.credential, oidcPendingFile(paths.credential)].some(path => source === canonical(path) || source.startsWith(`${canonical(path)}.`)))
+							throw new OperationError("configuration", "Client secret input must be separate from managed profile and credential files.");
+					}
 					const seed = params.seed_file ? await readLoginSeed(params.seed_file, signal, [paths.profile, paths.credential, oidcPendingFile(paths.credential)]) : undefined;
 					const issuer = seed?.issuer ?? params.issuer ?? existing?.login?.issuer ?? DEFAULT_LOGIN.issuer;
-					const hosted = !seed && issuer === DEFAULT_LOGIN.issuer ? DEFAULT_LOGIN : undefined;
+					const hosted = !seed && !machine && issuer === DEFAULT_LOGIN.issuer ? DEFAULT_LOGIN : undefined;
 					const client_id = seed?.client_id ?? params.client_id ?? existing?.login?.client_id ?? hosted?.client_id;
 					const resource = seed?.resource ?? params.audience ?? existing?.login?.audience ?? hosted?.resource;
-					if (!issuer || !client_id || !resource) throw new OperationError("configuration", seed ? "Seed import requires resource in the seed, --audience or the profile's [login] audience." : "A custom issuer requires --client-id and --audience (or the profile's [login] client_id and audience).");
+					if (!issuer || !client_id || !resource) throw new OperationError("configuration", machine ? "Client credentials require --client-id and --audience (or profile [login] settings)." : seed ? "Seed import requires resource in the seed, --audience or the profile's [login] audience." : "A custom issuer requires --client-id and --audience (or the profile's [login] client_id and audience).");
+					const settings: OidcSettings = { issuer, client_id, resource, ...(machine ? { grant_type: "client_credentials" as const, client_secret: clientSecret,
+						...((params.resource ?? existing?.login?.resource) !== undefined ? { token_resource: params.resource ?? existing?.login?.resource } : {}) } : {}) };
 					const checkSeedSettings = (profile: PersonaProfile | undefined) => {
 						if (!seed) return;
 						if ((params.issuer !== undefined && params.issuer !== issuer) || (params.client_id !== undefined && params.client_id !== client_id) || (params.audience !== undefined && params.audience !== resource)
@@ -81,12 +102,13 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 						prepareLogin();
 						const stored = existsSync(paths.credential) ? readOidcCredential(paths.credential) : undefined;
 						const previous = stored?.pending_response ? undefined : stored;
-						const profile: PersonaProfile = { connection: current?.connection ?? { url: "", db: "" }, identity: { ...current?.identity, credential: { kind: "file", path: paths.credential } }, defaults: current?.defaults ?? {}, login: { issuer, client_id, audience: resource } };
-						const pending = persistOidcResponse(paths.credential, { issuer, client_id, resource }, data, undefined, "login");
+						const profile: PersonaProfile = { connection: current?.connection ?? { url: "", db: "" }, identity: { ...current?.identity, credential: { kind: "file", path: paths.credential } }, defaults: current?.defaults ?? {}, login: { issuer, client_id, audience: resource, ...(machine ? { grant_type: "client_credentials" as const, client_secret: clientSecret,
+							...(settings.token_resource !== undefined ? { resource: settings.token_resource } : {}) } : {}) } };
+						const pending = machine ? undefined : persistOidcResponse(paths.credential, settings, data, undefined, "login");
 						signal.throwIfAborted();
 						let validated;
 						try {
-							const candidate = credentialFromTokens({ issuer, client_id, resource }, data);
+							const candidate = credentialFromTokens(settings, data);
 							if (previous) {
 								const old = worldIdentityFromAccessToken(previous.access_token), next = worldIdentityFromAccessToken(candidate.access_token);
 								if (old.key !== next.key) {
@@ -94,7 +116,8 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 									replacedIdentity = { issuer: old.iss, subject: old.sub };
 								}
 							}
-							validated = validateOidcResponse(paths.credential, pending);
+							if (machine) { writeOidcCredential(paths.credential, candidate); validated = candidate; }
+							else validated = validateOidcResponse(paths.credential, pending!);
 						}
 						catch (error) {
 							discardOidcPending(paths.credential);
@@ -106,7 +129,11 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 						return validated;
 					};
 					if (!seed) await withOidcLock(paths.credential, async () => prepareLogin(), signal);
-					const record = seed ? await withOidcLock(paths.credential, async () => {
+					const record = machine ? await withOidcLock(paths.credential, async () => {
+						const current = readProfile(); refuseNonOidc(current); checkDestination(); prepareLogin();
+						const data = await requestClientCredentials(settings, host.env, signal);
+						return install(data, current);
+					}, signal) : seed ? await withOidcLock(paths.credential, async () => {
 						const current = readProfile(); refuseNonOidc(current); checkDestination(); checkSeedSettings(current);
 						prepareLogin();
 						const data = await requestOidcRefresh({ issuer, client_id, resource }, seed.refresh_token, signal, () => { seedRequestSent = true; });

@@ -1,6 +1,6 @@
-/** Node-only public-client OIDC transport and managed credential storage. */
+/** Node-only OIDC public-client and client-credentials transport and managed credential storage. */
 import { createHash, randomBytes } from "node:crypto";
-import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, constants, fstatSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -8,11 +8,17 @@ import { createServer } from "node:http";
 import { privateWriterDead, syncPrivateDirectory, writePrivateFileAtomically } from "./private-file.ts";
 import { WorldIdentityError, worldIdentityFromAccessToken } from "./world-identity.ts";
 
+import type { ClientSecretRef } from "./profile.ts";
+
 /** Managed credential discriminator; ordinary bearer files remain unchanged. */
 export const OIDC_FILE_PREFIX = '{"format":"spellkave-oidc-v1",';
 /** Public OAuth client and resource configuration. */
 export interface OidcSettings {
 	issuer: string; client_id: string; resource: string;
+	grant_type?: "client_credentials";
+	client_secret?: ClientSecretRef;
+	/** Resource sent to the token endpoint for M2M; resource above is the expected audience. */
+	token_resource?: string;
 	/** Additional audiences accepted only together with their exact token client_id. */
 	audience_client_pairs?: readonly { audience: string; client_id: string }[];
 }
@@ -74,6 +80,7 @@ const validationReasons = {
 	missing_expiry: "the access token has no finite numeric expiry",
 	expired: "the access token has expired",
 	missing_refresh_token: "the response has no refresh token; check that offline_access was granted",
+	client_mismatch: "the machine token subject or client ID differs from the configured application",
 } as const;
 /** Fixed reasons describe only existing validation checks, never private token values. */
 export type OidcValidationReason = keyof typeof validationReasons;
@@ -145,13 +152,26 @@ async function requestJson(url: string, form?: URLSearchParams, signal?: AbortSi
 	catch { throw new Error("OIDC endpoint returned an invalid response."); }
 	if (!response.ok) {
 		// Provider descriptions may echo credentials; expose only registered OAuth codes.
-		const code = typeof data.error === "string" && /^[a-z_]{1,60}$/.test(data.error) ? data.error : "request_failed";
+		const codes = ["invalid_request", "invalid_client", "invalid_grant", "unauthorized_client", "unsupported_grant_type", "invalid_scope", "invalid_target", "access_denied", "authorization_pending", "slow_down", "expired_token", "server_error", "temporarily_unavailable"];
+		const code = typeof data.error === "string" && codes.includes(data.error) ? data.error : "request_failed";
 		throw new OidcError(code);
 	}
 	return data;
 }
 /** Validate a saved grant before its access token can be returned to a caller. */
 export function credentialFromTokens(settings: OidcSettings, data: Record<string, unknown>, previous?: OidcCredential): OidcCredential {
+	try { return validateTokens(settings, data, previous); }
+	catch (error) {
+		// A hostile endpoint can echo the client secret into any claim. M2M diagnostics
+		// expose fixed reasons only, including after the secret has left scope.
+		if (settings.grant_type === "client_credentials") {
+			if (error instanceof OidcValidationError) throw new OidcValidationError(error.reason);
+			throw new Error("Client credentials token validation failed.");
+		}
+		throw error;
+	}
+}
+function validateTokens(settings: OidcSettings, data: Record<string, unknown>, previous?: OidcCredential): OidcCredential {
 	const access_token = data.access_token;
 	if (typeof access_token !== "string" || !access_token) throw new OidcValidationError("missing_access_token");
 	const identity = tokenIdentity(access_token);
@@ -162,6 +182,7 @@ export function credentialFromTokens(settings: OidcSettings, data: Record<string
 		.filter((value): value is string => typeof value === "string" && value.length > 0);
 	if (identity.iss !== settings.issuer) throw new OidcValidationError("issuer_mismatch", undefined,
 		{ actual: publicOidcValue(claims.iss, privateValues), expected: publicOidcValue(settings.issuer, privateValues) });
+	if (settings.grant_type === "client_credentials" && (claims.sub !== settings.client_id || claims.client_id !== settings.client_id)) throw new OidcValidationError("client_mismatch");
 	if (previous && tokenIdentity(previous.access_token).key !== identity.key) throw new OidcValidationError("identity_changed");
 	const hasAudience = (audience: string) => claims.aud === audience || (Array.isArray(claims.aud) && claims.aud.includes(audience));
 	if (!hasAudience(settings.resource)) {
@@ -178,14 +199,14 @@ export function credentialFromTokens(settings: OidcSettings, data: Record<string
 	if (typeof claims.exp !== "number" || !Number.isFinite(claims.exp)) throw new OidcValidationError("missing_expiry");
 	if (claims.exp * 1000 <= Date.now()) throw new OidcValidationError("expired");
 	const refresh_token = data.refresh_token === undefined && previous ? previous.refresh_token : data.refresh_token;
-	if (typeof refresh_token !== "string" || !refresh_token) {
+	if (settings.grant_type !== "client_credentials" && (typeof refresh_token !== "string" || !refresh_token)) {
 		// Scope names only: omit malformed values and private values echoed by a provider.
 		const scopes = typeof data.scope === "string" ? data.scope.split(/\s+/).filter(scope =>
 			/^[a-zA-Z][a-zA-Z0-9:_/-]{0,79}$/.test(scope) && !privateValues.some(value => value.includes(scope) || scope.includes(value))).join(" ") : undefined;
 		throw new OidcValidationError("missing_refresh_token", scopes);
 	}
 	return { format: "spellkave-oidc-v1", issuer: settings.issuer, client_id: settings.client_id, resource: settings.resource,
-		...(settings.audience_client_pairs ? { audience_client_pairs: settings.audience_client_pairs } : {}), access_token, refresh_token, expires_at: claims.exp * 1000 };
+		...(settings.audience_client_pairs ? { audience_client_pairs: settings.audience_client_pairs } : {}), ...machineSettings(settings), access_token, refresh_token: settings.grant_type === "client_credentials" ? "" : refresh_token as string, expires_at: claims.exp * 1000 };
 }
 /** Read a managed private record, reporting no file contents on failure. */
 export function readOidcCredential(path: string): OidcCredential {
@@ -203,7 +224,11 @@ export function readOidcCredential(path: string): OidcCredential {
 		}
 		if (data.pending_response) {
 			if (typeof data.access_token !== "string" || typeof data.refresh_token !== "string") throw new Error();
-		} else { required(data, "access_token"); required(data, "refresh_token"); }
+		} else { required(data, "access_token"); if (data.grant_type !== "client_credentials") required(data, "refresh_token"); }
+		if (data.grant_type !== undefined) {
+			if (data.grant_type !== "client_credentials" || !validSecretRef(data.client_secret)) throw new Error();
+			if (data.token_resource !== undefined && typeof data.token_resource !== "string") throw new Error();
+		}
 		if (typeof data.expires_at !== "number" || !Number.isFinite(data.expires_at)) throw new Error();
 		return data;
 	} catch { throw new Error("Managed OIDC credential is missing or invalid; run sk login."); }
@@ -228,7 +253,7 @@ export function persistOidcResponse(path: string, settings: OidcSettings, respon
 	const pending: OidcCredential = { format: "spellkave-oidc-v1", issuer: settings.issuer, client_id: settings.client_id, resource: settings.resource,
 		...(settings.audience_client_pairs ? { audience_client_pairs: settings.audience_client_pairs } : {}),
 		access_token: anchor?.access_token ?? "", refresh_token: typeof response.refresh_token === "string" ? response.refresh_token : anchor?.refresh_token ?? "",
-		expires_at: 0, pending_response: response, source, ...(anchor ? { previous_refresh_token: anchor.refresh_token } : {}) };
+		...machineSettings(settings), expires_at: 0, pending_response: response, source, ...(anchor ? { previous_refresh_token: anchor.refresh_token } : {}) };
 	writeOidcCredential(oidcPendingFile(path), pending);
 	return pending;
 }
@@ -307,6 +332,51 @@ export async function withOidcLock<T>(path: string, work: () => Promise<T>, sign
 	try { return await work(); }
 	finally { removeOwnedLock(lock, owner.owner); }
 }
+function validSecretRef(ref: unknown): ref is ClientSecretRef {
+	if (!ref || typeof ref !== "object") return false;
+	const r = ref as Record<string, unknown>;
+	return (r.kind === "file" && typeof r.path === "string" && !!r.path && Object.keys(r).every(k => ["kind", "path"].includes(k)))
+		|| (r.kind === "env_var" && typeof r.name === "string" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(r.name) && Object.keys(r).every(k => ["kind", "name"].includes(k)));
+}
+function machineSettings(settings: OidcSettings): Partial<OidcSettings> {
+	return settings.grant_type === "client_credentials" ? { grant_type: settings.grant_type, client_secret: settings.client_secret,
+		...(settings.token_resource !== undefined ? { token_resource: settings.token_resource } : {}) } : {};
+}
+function readClientSecret(ref: ClientSecretRef | undefined, env: NodeJS.ProcessEnv): string {
+	if (!validSecretRef(ref)) throw new Error("Client credentials require a secret file or environment binding reference.");
+	let value: string | undefined;
+	try {
+		if (ref.kind === "env_var") value = env[ref.name];
+		else {
+			const fd = openSync(ref.path, constants.O_RDONLY | constants.O_NONBLOCK);
+			try {
+				const info = fstatSync(fd);
+				if (!info.isFile() || info.size > 64 * 1024) throw new Error();
+				if (process.platform !== "win32" && (info.mode & 0o077)) throw new Error();
+				value = readFileSync(fd, "utf8").replace(/\r?\n$/, "");
+			} finally { closeSync(fd); }
+		}
+		if (!value || value.length > 64 * 1024 || /[\r\n\0]/.test(value)) throw new Error();
+		return value;
+	} catch { throw new Error("Cannot read client secret. Supply a nonempty private regular file (chmod 600) or an available environment binding."); }
+}
+/** Fixed refusal type lets the silent synchronous bridge return safe recovery guidance. */
+export class ClientCredentialsRefusedError extends Error {
+	constructor(code: string) { super(`Client credentials refused (${code}); check the client ID and secret binding, or rotate the secret.`); }
+}
+/** Client secret travels only in the HTTPS form body, never arguments or diagnostics. */
+export async function requestClientCredentials(settings: OidcSettings, env: NodeJS.ProcessEnv = process.env, signal?: AbortSignal): Promise<Record<string, unknown>> {
+	const secret = readClientSecret(settings.client_secret, env);
+	try {
+		const metadata = await discoverOidc(settings.issuer, signal);
+		signal?.throwIfAborted();
+		return await requestJson(metadata.token_endpoint, new URLSearchParams({ grant_type: "client_credentials", client_id: settings.client_id, client_secret: secret,
+			...(settings.token_resource !== undefined ? { resource: settings.token_resource } : {}) }), signal);
+	} catch (error) {
+		if (error instanceof OidcError) throw new ClientCredentialsRefusedError(error.code);
+		throw new Error("Client credentials endpoint unavailable or returned invalid discovery/response. Check the issuer and retry.");
+	}
+}
 /** Request one refresh grant; caller must immediately journal the private response before validation. */
 export async function requestOidcRefresh(settings: OidcSettings, refreshToken: string, signal?: AbortSignal, onRequest?: () => void): Promise<Record<string, unknown>> {
 	const metadata = await discoverOidc(settings.issuer, signal);
@@ -325,6 +395,13 @@ export async function refreshOidcCredential(path: string, signal?: AbortSignal):
 		if (record && !record.pending_response && record.expires_at > Date.now() + 60_000) return;
 		if (recoverOidcPending(path)) return;
 		if (!record || record.pending_response) throw new Error("No installed OIDC credential; run sk login again or sk logout.");
+		if (record.grant_type === "client_credentials") {
+			const data = await requestClientCredentials(record, process.env, budget);
+			budget.throwIfAborted();
+			// This grant has no rotating refresh token to journal or recover.
+			writeOidcCredential(path, credentialFromTokens(record, data, record));
+			return;
+		}
 		const data = await requestOidcRefresh(record, record.refresh_token, budget);
 		const saved = persistOidcResponse(path, record, data, record, "refresh");
 		budget.throwIfAborted();

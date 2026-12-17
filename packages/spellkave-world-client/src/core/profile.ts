@@ -56,6 +56,9 @@ export interface PersonaDefaults {
 	mode?: string;
 }
 
+/** Secret location only; inline client secrets are never supported. */
+export type ClientSecretRef = { kind: "file"; path: string } | { kind: "env_var"; name: string };
+
 /**
  * Parsed connection, identity and interaction defaults for one host persona profile.
  */
@@ -64,7 +67,11 @@ export interface PersonaProfile {
 	identity: IdentityConfig;
 	defaults: PersonaDefaults;
 	/** Public OIDC client settings, without tokens. */
-	login?: { issuer: string; client_id: string; audience: string };
+	login?: { issuer: string; client_id: string; audience: string;
+		grant_type?: "client_credentials"; client_secret?: ClientSecretRef;
+		/** Optional OAuth resource request, independent of the expected token audience. */
+		resource?: string;
+	};
 }
 
 const APP_CONFIG_KEYS = new Set(["default_profile"]);
@@ -113,8 +120,20 @@ export function parsePersonaProfile(text: string): PersonaProfile {
 	let login: PersonaProfile["login"];
 	if (raw.login !== undefined) {
 		if (!isTable(raw.login)) throw new Error("profile [login] is not a table");
-		checkOnlyKeys(raw.login, new Set(["issuer", "client_id", "audience"]), "login");
+		checkOnlyKeys(raw.login, new Set(["issuer", "client_id", "audience", "grant_type", "client_secret", "resource"]), "login");
 		login = { issuer: requireString(raw.login, "login.issuer"), client_id: requireString(raw.login, "login.client_id"), audience: requireString(raw.login, "login.audience") };
+		if (raw.login.grant_type !== undefined) {
+			if (raw.login.grant_type !== "client_credentials") throw new Error("Unsupported login grant_type");
+			login.grant_type = "client_credentials";
+		}
+		if (raw.login.client_secret !== undefined) {
+			const ref = parseCredentialRef(raw.login.client_secret);
+			if (!ref || ref.kind === "inline") throw new Error("Client secret requires a file or environment reference");
+			login.client_secret = ref;
+		}
+		const resource = optionalString(raw.login, "login.resource");
+		if (resource !== undefined) login.resource = resource;
+		if (!login.grant_type && (login.client_secret || login.resource !== undefined)) throw new Error("Client secret and resource require client_credentials");
 	}
 	const connection = raw.connection === undefined && login ? { url: "", db: "" } : parseConnectionTable(raw.connection);
 	const identity = parseIdentityTable(raw.identity);
