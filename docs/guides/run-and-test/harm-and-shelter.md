@@ -90,9 +90,10 @@ Now [grant them to the Cell](#new-abilities).
 
 ### 4. Make each choice matter
 
-Bask starts an exposure. Its separate pulse rolls one or two points of
-damage, subtracts effective protection and stops at zero damage. Even a
-fully absorbed pulse stuns the Cell.
+Bask starts an exposure. Leave its success consequence empty because
+the pulse handles both damage and stun. The pulse rolls one or two
+points of damage, subtracts effective protection and stops at zero
+damage. Even a fully absorbed pulse stuns the Cell.
 
 ```sh
 sk --workspace shelter --target prior define_consequence --bundle first_cell --id bask/success \
@@ -146,8 +147,9 @@ sk delta inspect shelter.toml --against first-cell.toml --against shaded-shallow
 
 Expect 39 additions with no fatal diagnostics. Compare them with the
 [shelter reference](https://github.com/b4mad-technologies/sk-content/blob/569d0c4db3c00c78c501612bdf26908a2ff5ab26/packages/spellkave-adventure-first-cell/fixtures/shelter.toml). Check for two initial state
-values, three action grants and just one pulse. Send the combined file
-once so the graph arrives with the rules that use it.
+values, three action grants and just one pulse. The workspace lacks
+the graph you rendered separately. Use `--toml` to send the combined
+file once so the graph arrives with the rules that use it.
 
 ```sh
 sk --profile <author-profile> --live apply_manifest_delta --toml "$(cat shelter.toml)"
@@ -437,7 +439,8 @@ sk render --input pulse.json --output pulse.toml --no-validate
 
 ## Appendix: player commands
 
-Compare the state before and after basking.
+Compare the state before and after basking. Look for base protection
+under `first_cell/protection` in the state list.
 
 ```sh
 sk --profile <player-profile> self_summary
