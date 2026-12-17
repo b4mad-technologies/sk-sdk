@@ -32,7 +32,7 @@ sk --profile player sense --query-kind smell --visibility Local --target "Shaded
 The corresponding PLAYER tools use the same fields: for example,
 `spellkave_move({target: "east"})` and
 `spellkave_sense({query_kind: "smell", visibility: "Local", target: "Shaded Shallow"})`.
-Action and query identifiers remain world-authored vocabulary. `sense_context`
+Action and query identifiers remain world-authored vocabulary. `spellkave_sense_context`
 and `orient.senseContext` list the current and visible adjacent places in `places`.
 These are unassessed candidates: the world checks the range and rules when you act.
 Omitting `sense.target` senses the current place, unless using an existing composite query.
@@ -45,7 +45,7 @@ and `receipt.target_resolution.status: "unknown"` or `"ambiguous"`, with visible
 candidates and their existing references. Choose a unique visible name or use an
 existing reference to disambiguate. A name that matches different exits by
 both direction and destination is ambiguous, including parallel exits to the
-same place. A resolved receipt records `target_resolution` even if the world
+same place. A resolved receipt records `receipt.target_resolution.target` even if the world
 subsequently refuses the attempt. No attempt is retried automatically.
 
 Existing addressing remains available: move with `rev` and `handle` or `edge_id`,
