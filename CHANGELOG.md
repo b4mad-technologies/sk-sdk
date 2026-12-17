@@ -15,6 +15,11 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- Return newly learned entities from admitted `sense` queries and retain the
+  active body's memory in `orient`. Results name their knowledge source and
+  query place, distinguish nothing new from unreadable knowledge, and keep
+  memory separate from current occupancy. See the
+  [sensing workflow](docs/guides/run-and-test/cli-workflows.md#read-what-sensing-learned).
 - Show six First Life author, DM and player cases in the
   [hosted roles guide](packages/spellkave-author-tools/docs/hosted-world-roles.md).
   Offline tests exercise caller admission and tool execution with mocked world

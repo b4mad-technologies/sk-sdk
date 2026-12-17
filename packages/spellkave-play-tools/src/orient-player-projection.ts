@@ -22,6 +22,7 @@
 // Nothing here claims eligibility: the bounded rows are discovery facts in a
 // different order, never an offer (ADR-0021).
 import type { ManipulationActionDescriptor, ManipulationContext } from "@spellkave/world-client";
+import type { PlayerKnowledge } from "./knowledge";
 
 export const ORIENT_ACTIONS_LIMIT = 12;
 
@@ -232,7 +233,7 @@ export function orientManipulationContextForPlayer(
 export function orientationForPlayer<
 	View extends { kind: string; manipulationContext?: unknown; inventory?: unknown },
 >(
-	orientation: { actorId: string; view: View; inventory: unknown; traces: unknown },
+	orientation: { actorId: string; view: View; inventory: unknown; traces: unknown; knowledge?: PlayerKnowledge },
 	context: ManipulationContext,
 ): {
 	actorId: string;
@@ -243,6 +244,7 @@ export function orientationForPlayer<
 		  });
 	inventory: unknown;
 	traces: unknown;
+	knowledge?: PlayerKnowledge;
 } {
 	const { manipulationContext: _camel, inventory: _page, ...rest } = orientation.view;
 	const view =
@@ -254,5 +256,6 @@ export function orientationForPlayer<
 		view,
 		inventory: orientation.inventory,
 		traces: orientation.traces,
+		...(orientation.knowledge === undefined ? {} : { knowledge: orientation.knowledge }),
 	};
 }
