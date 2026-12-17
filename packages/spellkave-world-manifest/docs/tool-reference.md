@@ -145,6 +145,7 @@ Result:
     "damage-type-routing",
     "dm-oversight",
     "empty-player-scene",
+    "first-meal",
     "fixture-correctness",
     "getting-started-with-verbs",
     "hosted-world-roles",
@@ -163,7 +164,7 @@ Result:
     "tool-reference"
   ],
   "index_form": "groups",
-  "total": 494
+  "total": 495
 }
 ```
 

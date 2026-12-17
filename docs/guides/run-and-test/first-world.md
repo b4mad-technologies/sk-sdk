@@ -11,6 +11,10 @@ tutorial_check: sk tutorial check first-world <author-profile>
 
 # From an empty world to DM and player agents
 
+For a small, direct CLI exercise with separate author, player and observer
+paths, continue to [First Life, chapter 1: The first meal](first-meal.md).
+One cell feeds once and refuses a second meal; no agent or model is required.
+
 If the world has content but the player sees nothing, use
 [the empty scene diagnosis](https://sdk.docs.spellkave.com/packages/spellkave-author-tools/docs/empty-player-scene)
 to distinguish missing seats, unreadable inventory and missing actor positions.

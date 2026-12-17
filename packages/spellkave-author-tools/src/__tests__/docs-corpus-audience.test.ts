@@ -4,7 +4,7 @@ import { authoringCollectionMetadata, authoringDocMetadata, listAuthoringDocs } 
 
 // The pages a reader without AUTHOR tools is served. A change here is a
 // deliberate decision about what players read, so the list is pinned.
-const PLAYER_DOC_IDS = ["cli/configure", "player/workflows"];
+const PLAYER_DOC_IDS = ["cli/configure", "first-meal", "player/workflows"];
 
 const playerDocs = () =>
 	listAuthoringDocs().filter((doc) => isAuthoringDocForAudience(doc, "player"));
