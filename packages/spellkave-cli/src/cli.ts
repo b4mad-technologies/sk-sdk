@@ -169,6 +169,7 @@ import { createConfigOperations, type ConfigManagementServices } from "./config-
 import { createMetadataOperations, type MetadataServices } from "./metadata-operations.ts";
 import { runTutorialCommand, TUTORIAL_HELP, type OpenTutorialReader } from "./tutorial-command.ts";
 import { renderMetadata } from "./metadata-render.ts";
+import { DOCS_AREA_EXAMPLES, isDocsAreaRequest, runDocsArea, type DocsAreaRegistries } from "./docs-area-command.ts";
 import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionSocket, type SessionEventsAttachment } from "./session-operations.ts";
 import { createNodeSessionServices, openNodeSessionEvents, openNodePlayerSession } from "./session-services.ts";
 import { renderSessionManagement } from "./session-render.ts";
@@ -1374,7 +1375,7 @@ function toolCliExamples(def: {
 		const command = exampleCommand(def.name, def.parameters as TSchema, example.args, def.cli?.positionals);
 		return command === undefined ? [] : [{ command, description: example.description }];
 	});
-	return [...(def.cli?.examples ?? []), ...generated];
+	return [...(def.cli?.examples ?? []), ...(def.name === "spellkave_docs" ? DOCS_AREA_EXAMPLES : []), ...generated];
 }
 
 function flagSummaries(def: { parameters: unknown }) {
@@ -1749,6 +1750,15 @@ export const CORE_COMMANDS: readonly string[] = [
 	"revoke",
 	"tutorial",
 ];
+
+/** Command names and registries the topic areas sort. */
+export function docsAreaRegistries(): DocsAreaRegistries {
+	return {
+		commands: [...CORE_COMMANDS, ...FILE_COMMAND_NAMES],
+		authorTools: authorFacingToolDefinitions,
+		playerTools: playerFacingToolDefinitions,
+	};
+}
 
 /** Every non-plugin root name, mapped to a label naming its owner. */
 function rootReservations(): Map<string, string> {
@@ -3686,6 +3696,14 @@ async function runCliDispatch(
 		// literal: `definitionFor` searches `authorFacingToolDefinitions`,
 		// `playerDefinitionFor` searches the disjoint `playerFacingToolDefinitions`
 		// — whichever registry actually has the name decides the dispatch path.
+		if (command === "docs" && isDocsAreaRequest(rest.slice(1))) {
+			runDocsArea(rest.slice(1), docsAreaRegistries(), {
+				structured: output.format !== "human",
+				line: text => io.out(text),
+				record: value => output.record(value),
+			});
+			return EXIT_OK;
+		}
 		const toolCommand = registryCommand(command);
 		if (definitionFor(toolCommand) !== undefined) {
 			return await runTool(

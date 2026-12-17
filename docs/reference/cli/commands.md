@@ -1940,6 +1940,12 @@ one verb's full parameter reference
 
 sk docs --doc tool-reference --full
 force the complete tool-reference body
+
+sk docs --area build
+one topic area: its commands and page groups with counts
+
+sk docs --area build --group patterns/
+the pages of one group in an area
 ```
 
 ### `sk spellkave_equip_item`

@@ -13,6 +13,14 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Browse guidance by topic area with `sk docs --area <area>`: start, build,
+  play, query, worlds, fix and client. An area view lists its commands with one
+  line each, then its pages in groups with counts; `--group <group>` lists one
+  group's pages. Areas come from page and command metadata. `--format json`
+  returns the same view as one record. Other `sk docs` forms are unchanged.
+
 ## 0.8.1 — 2026-12-17
 
 - Select visible movement, manipulation and sensing targets by name with the
