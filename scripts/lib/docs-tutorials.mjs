@@ -11,7 +11,7 @@ export const TUTORIAL_REQUIREMENTS = {
   "published-world": "A published empty world and its author profile are provided by the runner; the reader does not start a world.",
   pi: "pi is installed.",
   "pi-model": "pi has a model configured and authenticated.",
-  "world-backend": "A local world plugin, or the URL, database and operator credential of a hosted world.",
+  "world-backend": "An operator-provided hosted world, its URL and database name, and an account assigned as owner.",
 };
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

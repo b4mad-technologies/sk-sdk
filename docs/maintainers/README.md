@@ -90,7 +90,7 @@ tutorial_check: sk tutorial check first-world <author-profile>
 | `published-world` | A published empty world and its author profile are provided by the runner; the reader does not start a world. |
 | `pi` | pi is installed. |
 | `pi-model` | pi has a model configured and authenticated. |
-| `world-backend` | A local world plugin, or the URL, database and operator credential of a hosted world. |
+| `world-backend` | An operator-provided hosted world, its URL and database name, and an account assigned as owner. |
 
 `pnpm docs:check` rejects an incomplete header, and a check id without a page. Tokens
 are defined in [`docs-tutorials.mjs`](../../scripts/lib/docs-tutorials.mjs).

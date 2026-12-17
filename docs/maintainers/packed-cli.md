@@ -192,11 +192,30 @@ registered under root group `node` in the installation's plugin manifest:
 { "sk": { "plugins": [{ "package": "@spellkave/world-node", "group": "node" }] } }
 ```
 
-Keep the installation's other plugin entries. Then use `sk help node`,
-`sk node start <name>`, `sk node publish <name>`, `sk node status <name>`,
-and `sk node stop <name>`. Older world-node releases still claim `sk world` and
-are refused with upgrade instructions. Profile management and reset are CLI
-management operations; they are not advertised as MCP or Pi agent tools.
+Keep the installation's other plugin entries. Older versions that claim
+`sk world` are refused. For a development installation with the plugin
+and its server prerequisites available, select the manifest in the
+project where you will run the workshop.
+
+```sh
+sk config set --project plugins.manifest /absolute/path/to/package.json
+sk plugin list
+sk help node
+sk node start <world-name>
+sk node publish <world-name>
+sk node status <world-name>
+```
+
+Use a new name. The first start waits for an HTTP ping. Wait for publish
+to finish and status to report ready before authoring. If publish reports
+a connection error, wait until status reports ready before retrying.
+Use **Profile → Name** from the publish output as the author profile.
+Keep the same configuration and world root. When finished, stop only
+the node you created.
+
+```sh
+sk node stop <world-name>
+```
 
 ## Pack and publish boundaries
 
@@ -207,3 +226,83 @@ Every packed manifest has public npm publish configuration and versioned
 workspace dependencies. No workspace or file dependency specifiers are shipped.
 The bootstrap script pairs names with tarballs in this same order; the workflow
 publishes the tested pack output as its matrix. Packing itself publishes nothing.
+
+## Manual DM orientation benchmark
+
+After changing orientation or docs, run these two prompts in one fresh DM
+session: `what can we do here?`, then `create a minimal place`. The manual
+runner sends the second immediately after the first settles, avoiding an owner
+pause across the model's five-minute cache TTL:
+
+```sh
+direnv exec . node --import tsx scripts/benchmark-dm-orientation.mjs --model anthropic/claude-opus-4-6 --output orientation.json
+```
+
+Prepare the checkout dependencies and run `pnpm prepare:corpus`. You need an
+installed `sk` with the local world plugin already registered, pi **1.9 or later**
+with RPC settled-run notifications and current context usage support, the plugin's
+pinned SpacetimeDB on PATH, and its normal Rust/Cargo/Wasm build prerequisites.
+Set `SPELLKAVE_PLUGIN_MANIFEST` to the **already registered** plugin manifest so
+the isolated configuration can discover it; follow the
+[CLI installation guide](#register-a-sibling-plugin)
+and your world plugin's documentation to set up registration beforehand. Model
+credentials must already be in the provider's environment variables. The runner
+uses an empty pi agent directory, so it does not read or copy your saved model
+authentication. It installs no tooling and never runs in CI.
+
+To validate local tooling without pi or model credentials, run only the lifecycle
+preflight. It starts, publishes, wipes, verifies zero places, and stops its own
+world, then emits a separate preflight JSON result without calling a model:
+
+```sh
+direnv exec . node --import tsx scripts/benchmark-dm-orientation.mjs --preflight
+```
+
+Each invocation creates private temporary Spellkave config/state and pi agent
+directories through `SPELLKAVE_HOME` and pi's agent directory setting. It redirects
+XDG config, state and cache roots, and preserves XDG_DATA_HOME so SpacetimeDB
+can locate its installed runtime. It starts a uniquely named world with
+`--backend local`, publishes it, and wipes it through
+`sk node wipe <name> --confirm <name>`. It uses that
+world's managed publisher profile, owner mode, on-demand tools, and
+`--sk-metrics`. It queries `place_node` before the prompts to confirm zero places,
+and again afterwards to check whether a place is live. It then stops its node
+through the plugin and removes its temporary files. It does not reuse any other
+session's world. If stop fails, it retains the private state directory and
+reports its location for operator recovery. Do not remove it before stopping
+that node through the plugin with the same isolated home and world root.
+
+The JSON goes to stdout, or to a new file with `--output`; the short table goes
+to stderr. A result includes the repository commit and dirty status, pinned
+bindings version, resolved model/provider, thinking level, pi version and UTC
+date. Context tokens are pi's **current context estimate after the answer**,
+including cached context, not cumulative billed tokens. Each question's tool
+calls and result characters are separate from the previous question. Calls
+include failed calls and the on-demand loader. Ordinary result character counts
+come from the sizes-only metrics JSONL; the loader is outside that adapter, so
+its matching `{content, details}` envelope is measured from RPC in memory.
+Question boundaries and context snapshots are appended to that temporary JSONL.
+Only aggregate numbers are retained; responses and tool contents are not saved.
+Missing context usage or disagreement between RPC calls and metrics is an error.
+A result flagged as compacted should be compared with care because context was
+compacted during the session.
+
+Targets are advisory: Q1 context <=20,000 tokens, Q2 <=30,000, and <=8 tool
+calls per question. Exceeding them, or finding no live place, still exits zero
+and is visible in the JSON/table. Setup, model, metrics or verification errors
+exit nonzero. The approximate 2026-12-11 baseline was Q1 16k context / 1 call;
+Q2 37.5k context / 21 calls / 77k result characters. That run used equivalent
+German prompts, so treat it as orientation evidence, not an identical replay.
+On command failure, the runner prints the CLI's structured error messages from
+stdout; raw command arguments and stderr remain private.
+Compare two saved results, including their provenance and live-place checks:
+
+```sh
+jq -s 'map({date, repoCommit, dirty, bindingsVersion, model, piVersion, compacted, questions, world})' old.json orientation.json
+```
+
+The offline reducer test uses a small hand-made sizes fixture only:
+
+```sh
+direnv exec . node --test scripts/__tests__/dm-orientation-result.test.mjs
+```
