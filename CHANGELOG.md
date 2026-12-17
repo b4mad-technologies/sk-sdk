@@ -21,6 +21,12 @@ are recorded by `check-compat` (see
   group's pages. Areas come from page and command metadata. `--format json`
   returns the same view as one record. `sk help area` lists the areas.
 
+- Plain `sk` prints an overview on stdout: the current context, one line for
+  newcomers and a table of the topic areas with when to use each and the
+  `sk area` command that opens it. `--format json` prints the same overview as
+  one `overview` record; before, plain `sk` wrote text to stderr only. The
+  packaged SKILL.md now points to plain `sk` instead of repeating guidance.
+
 ## 0.8.1 — 2026-12-17
 
 - Select visible movement, manipulation and sensing targets by name with the

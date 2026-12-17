@@ -15,7 +15,7 @@ function services(): MetadataServices {
 	return {
 		tools: vi.fn(() => [{ name: "example", facing: "author", available: true }]),
 		plugins: vi.fn(() => [{ kind: "plugin", package: "@example/read-only", group: "example", verbs: [["example", "show"]] }]),
-		help: vi.fn(path => [`Help ${path.join(" ")}`]), quickStart: vi.fn(async () => ["Current context:", "offline quick start"]),
+		help: vi.fn(path => [`Help ${path.join(" ")}`]), quickStart: vi.fn(async () => ({ lines: ["Current context:", "offline quick start"], record: { kind: "overview", areas: [] } })),
 	};
 }
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
@@ -42,7 +42,7 @@ it.each([
 	expect(await runCli(["--format", "json", ...argv], capture.io, connect, ensure, { host, plugins, metadataServices: metadata, openPlayerProvisioning: provision })).toBe(0);
 	for (const [name, read] of Object.entries(metadata)) expect(read).toHaveBeenCalledTimes(name === port ? 1 : 0);
 	expect(connect).not.toHaveBeenCalled(); expect(ensure).not.toHaveBeenCalled(); expect(run).not.toHaveBeenCalled(); expect(provision).not.toHaveBeenCalled();
-	if (argv.length === 0) { expect(capture.out).toEqual([]); expect(capture.err).toEqual(["Current context:", "offline quick start"]); }
+	if (argv.length === 0) { expect(capture.out.map(line => JSON.parse(line))).toEqual([{ kind: "overview", areas: [] }]); expect(capture.err).toEqual([]); }
 });
 
 it.each(["human", "jsonl", "toon"] as const)("retains list records, hints and plain help stdout in %s", async format => {
@@ -102,6 +102,6 @@ it("quick-start orientation tolerates a failed inventory without acquiring a dae
 	const capture = collect(), ensure = vi.fn(), request = vi.fn();
 	expect(await runCli(["--format", "json", ], capture.io, undefined, ensure, { plugins, host: context.host,
 		sessionManagement: { inventory() { throw new Error("unreadable runtime directory"); }, request } })).toBe(0);
-	expect(capture.out).toEqual([]); expect(capture.err.join("\n")).toContain("Player sessions: none");
+	expect(capture.err).toEqual([]); expect(JSON.parse(capture.out.join("\n"))).toMatchObject({ kind: "overview", context: { player_sessions: [] } });
 	expect(ensure).not.toHaveBeenCalled(); expect(request).not.toHaveBeenCalled();
 });

@@ -15,6 +15,7 @@ import { EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli, cliReference, CORE_COMMANDS
 import { NO_WRITE_BUNDLE_MESSAGE } from "@spellkave/author-tools";
 
 import { collect } from "./helpers.ts";
+import { CORE_AREAS } from "../areas.ts";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const CORE_BUNDLE = fileURLToPath(new URL("./fixtures/catalog", import.meta.url));
@@ -301,25 +302,42 @@ describe("sk exit codes", () => {
 });
 
 describe("sk help", () => {
-	it("treats a bare invocation as a successful, guided starting point", async () => {
+	it("treats a bare invocation as a successful, guided starting point on stdout", async () => {
 		const io = collect();
-		const code = await runCli(
-			["--format", "json", "--workspace", "scratch", "--target", "bundle", "--default-bundle", "demo"],
-			io.io,
-		);
+		const code = await runCli(["--workspace", "scratch", "--target", "bundle", "--default-bundle", "demo"], io.io);
 
 		expect(code).toBe(EXIT_OK);
-		expect(io.err.join("\n")).toContain("Current context:");
-		expect(io.err.join("\n")).toContain("Author workspace: scratch");
-		expect(io.err.join("\n")).toContain("Local target: bundle");
-		expect(io.err.join("\n")).toContain("Default bundle for writes: demo");
-		expect(io.err.join("\n")).toContain("Start here:");
-		expect(io.err.join("\n")).toContain("sk docs first-life");
-		expect(io.err.join("\n")).toContain("sk docs                       browse guidance by topic");
-		expect(io.err.join("\n")).toContain("sk inspect                   understand");
-		expect(io.err.join("\n")).toContain("sk validate                  check");
-		expect(io.err.join("\n")).toContain("sk --format json <command>");
-		expect(io.err.join("\n")).toContain("structured output for agents and scripts");
+		expect(io.err).toEqual([]);
+		const text = io.out.join("\n");
+		expect(text).toContain("Current context:");
+		expect(text).toContain("Author workspace: scratch");
+		expect(text).toContain("Local target: bundle");
+		expect(text).toContain("Default bundle for writes: demo");
+		expect(text).toContain("New here: sk docs first-life");
+		for (const area of ["start", "build", "play", "query", "worlds", "fix", "client"]) expect(text).toContain(`sk area ${area}`);
+		expect(text).toContain("--format json");
+		expect(io.out.length).toBeLessThanOrEqual(40);
+	});
+
+	it("keeps the packaged SKILL.md a pointer to plain sk, without a second copy of the areas", () => {
+		const skill = readFileSync(fileURLToPath(new URL("../../skill/SKILL.md", import.meta.url)), "utf8");
+		expect(skill).toContain("Run plain `sk` first");
+		for (const area of CORE_AREAS) expect(skill, area.id).not.toContain(area.summary);
+		expect(skill.split("\n").length).toBeLessThan(50);
+	});
+
+	it("prints the bare overview as one JSON record on stdout", async () => {
+		const io = collect();
+		const code = await runCli(["--format", "json", "--workspace", "scratch"], io.io);
+
+		expect(code).toBe(EXIT_OK);
+		expect(io.err).toEqual([]);
+		const record = JSON.parse(io.out.join("\n")) as { kind: string; new_here: string; context: { workspace: { value: string } }; areas: { id: string; open: string; source: string }[] };
+		expect(record.kind).toBe("overview");
+		expect(record.new_here).toBe("sk docs first-life");
+		expect(record.context.workspace.value).toBe("scratch");
+		expect(record.areas.map((area) => area.id)).toEqual(["start", "build", "play", "query", "worlds", "fix", "client"]);
+		expect(record.areas[0]).toEqual(expect.objectContaining({ open: "sk area start", source: "core" }));
 	});
 
 	it("prints explicit help on stdout without stderr diagnostics", async () => {

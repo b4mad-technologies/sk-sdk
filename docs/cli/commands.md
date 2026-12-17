@@ -171,15 +171,15 @@ reads through the caller-scoped reader and never falls back to a publisher read;
 file path does not certify installed/hosted placement, live privacy or calibrated
 journey cost. Read `error_class` and recovery hints alongside the exit code.
 
-A bare `sk` is a successful quick-start screen rather than a usage error. It
-starts with `docs onramp` and the topic-bundled `docs` index, then points humans
-at `inspect`, `validate`, `list`, and the full help without front-loading every
-global option. It also makes the output contract explicit: text by default,
-`--format json` for agents and scripts, or `--format toon` for compact structure.
-Before the commands, a local-only
-current-context summary shows the author workspace, configured local target and
-default bundle used for writes, the source of each setting, plus any connected
-PLAYER session; it never creates a connection merely to render the quick start.
+A bare `sk` is a successful overview on stdout rather than a usage error. It
+shows a local-only current-context summary (author workspace, local target,
+default bundle for writes, output format, the source of each, plus any
+connected PLAYER session), one line for newcomers (`sk docs first-life`) and a
+table of topic areas: when to use each and the `sk area <area>` command that
+opens it. `sk area <area>` lists that area's commands with one line each and
+its pages in groups with counts; `--group <group>` lists one group's pages.
+`--format json` returns the overview as one `overview` record. It never
+creates a connection merely to render the overview.
 Project-local `.spellkave/config.toml` is **gitignored** (personal target/
 workspace). Copy `.spellkave/config.example.toml` or set values globally under
 XDG (`sk config set --global …`). Without either, pass an explicit manifest
