@@ -91,3 +91,16 @@ it("returns a field-specific argument error to an agent passing extra trace_deta
 	expect(response).toMatchObject({ ok: false, error: { code: "bad_request", message: expect.stringContaining("/unexpected") } });
 	expect(execute).not.toHaveBeenCalled();
 });
+
+it("discovers the shared applyset operation for an assigned owner without publisher rights", () => {
+	const f = fixture();
+	const binding = createCallerSessionOperationTools(f.live, f.player, f.invocation);
+	const names = () => binding.tools().map(tool => tool.name);
+	expect(names()).not.toContain("spellkave_applyset_apply");
+	Object.assign(f.live.session, { readsAsWorldAdmin: true });
+	expect(names()).toContain("spellkave_applyset_apply");
+	expect(names()).not.toContain("spellkave_export");
+	expect(callerToolAuthority(f.live.session).publisher).toBe(false);
+	Object.assign(f.live.session, { readsAsWorldAdmin: false });
+	expect(names()).not.toContain("spellkave_applyset_apply");
+});

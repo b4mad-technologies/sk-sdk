@@ -186,10 +186,46 @@ sk delta inspect shaded-shallow.toml --against first-cell.toml
 sk --profile <author-profile> --live apply_manifest_delta --toml "$(cat shaded-shallow.toml)"
 ```
 
-With current released tools, an owner can add new rows but cannot change
-existing ones through this path. Updating existing rows needs publisher
-access through `applyset_apply`; it is not an owner editing step here.
-Keep additions small and preserve the original content files.
+An assigned owner can also replace existing rows with `apply_manifest_delta`.
+It has no preview and can reset played state. Keep the original content files.
+
+## Change something that exists
+
+Use the assigned owner's profile for the same world. In `first-cell.toml`,
+change `max_value` from 1 to 3 in the `resource_definitions` row for
+`first_cell/energy` and update its description. Leave the initial value and
+the `object_state` row alone. Raising the capacity leaves the feeding rule's
+own limit of 1 in place.
+
+```sh
+sk --profile <author-profile> --live --format json applyset_apply --dir ./first-cell.toml --dry-run
+```
+
+Check the resource's `before` and `after` values and find the cell's energy
+in `preserved_state`. The owner preview distinguishes creates, updates,
+unchanged rows and unknowns. Review each `not_checked` entry. If you accept
+writing that row without a comparison, add one `--allow-unknown 'kind:key'`
+per entry to the next command. For example, an export may omit
+`coordinate_kind_definitions:first_cell/local`. Stop if you cannot account
+for a row. Use `--force` only after reviewing any conflicts.
+
+```sh
+sk --profile <author-profile> --live --format json applyset_apply --dir ./first-cell.toml --preview <digest-from-dry-run>
+sk --profile <author-profile> --live query --source live --kind resource_definitions --id first_cell/energy
+```
+
+The SDK rechecks the preview before sending, but another writer can still
+change the row between that read and the server commit. Repeat the dry run
+after a stale preview. Check `sent`, `readback` and `verified` before retrying.
+Accepted unknown rows can remain unverified. Confirm the maximum is 3 and
+repeat the player's `self_states` check above to confirm energy is still 1.
+
+Existing instance rows, including positions and energy, stay in the world
+even with `--force`. Only use `--overwrite-state` on both calls when you
+intend to replace them. MCP and TypeScript use the same
+`spellkave_applyset_apply` operation with `dry_run`, `preview`, `allow_unknown`
+and `overwrite_state`. Use `source` with root text and fragments on hosts
+without local files.
 
 ## What the checks prove
 
