@@ -38,7 +38,7 @@ There is no self-service world creation step in this chapter. You need `sk`
 The author supplies places, a body and the rules. Use the assigned owner
 profile, never the player's profile, for this section. Replace
 `<author-profile>` with that profile's name. Confirm that `world list` reports
-the intended hosted URL and database and `world_admin: true` before applying:
+the intended hosted URL and database and world_admin true before applying:
 
 ```sh
 sk version
@@ -62,7 +62,7 @@ The manifest's pieces explain the first meal:
 | Resource `first_cell/energy` | A stored integer reserve, initially 0, with minimum 0 and maximum 1. Its public state lets the cell's energy be observed. |
 | Capability `first_cell/feed` | Permission in the game rules to feed. The manifest grants it directly to the Cell; it is separate from world ownership and login. |
 | Action `first_cell/feed` | Feed Self is `self_eligible` and `self_only`: the cell acts on itself. Discovery and resolution both require the capability and energy below 1. Success adds one energy. |
-| Tag `srd.player_character` | The runtime's marker for a playable seat: a body a player can claim to control. `kind = "player"` alone does not offer a seat. This compatibility tag does not install SRD content. |
+| Tag srd.player_character | The runtime's marker for a playable seat: a body a player can claim to control. `kind = "player"` alone does not offer a seat. This compatibility tag does not install SRD content. |
 
 Validate offline, then apply once to the empty world you checked above:
 
