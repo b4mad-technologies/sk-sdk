@@ -13,6 +13,13 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## Unreleased
+
+- Show six First Life author, DM and player cases in the
+  [hosted roles guide](packages/spellkave-author-tools/docs/hosted-world-roles.md).
+  Offline tests exercise caller admission and tool execution with mocked world
+  effects; they do not establish live grants or change the shared world.
+
 ## 0.7.8 — 2026-12-17
 
 - Read [First Life, chapter 1: The first meal](docs/guides/run-and-test/first-meal.md)

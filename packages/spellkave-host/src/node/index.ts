@@ -83,6 +83,8 @@ export {
 	encodeFrame,
 	type HelloRequest,
 	type InvokeRequest,
+	type SessionProgressFrame,
+	isSessionProgressFrame,
 	isErrResponse,
 	isOkResponse,
 	isRequest,
@@ -131,5 +133,5 @@ export { playerOperatorContext, playerOperatorProfile } from "./operator-profile
 export { reportConnectionDiagnostic } from "./connection-diagnostics.ts";
 
 export { createLoginOperations, loginProfileStatus } from "./login-profile.ts";
-export { createWorldOperations, WorldResetRefused, type WorldManagementServices, type WorldAddress, type WorldRole, type WorldResetResult } from "../world-operations.ts";
+export { managementOperations, createWorldOperations, WorldResetRefused, type WorldManagementServices, type WorldAddress, type WorldRole, type WorldResetResult } from "../world-operations.ts";
 export { createNodeWorldServices } from "./world-management.ts";

@@ -1,5 +1,7 @@
+import { Check } from "typebox/value";
+import type { TSchema } from "typebox";
 import { isRosterToolResult, projectRosterResult, type RosterToolResult } from "@spellkave/tool-contracts/runtime";
-import { isOperationError } from "@spellkave/tool-contracts/operation";
+import { type OperationInvocationOptions, isOperationError } from "@spellkave/tool-contracts/operation";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { WorldActorCausalContext } from "@spellkave/agent-observability";
 import type { Response, SessionDaemonStatus, SessionNotice } from "@spellkave/host/node";
@@ -71,6 +73,7 @@ export interface PlayerSessionClient {
 		tool: string,
 		args: unknown,
 		causalContext?: WorldActorCausalContext,
+		options?: OperationInvocationOptions,
 	): Promise<Response<PlayerToolResult>>;
 	toolNames?(): Promise<Response<string[]>>;
 	status?(): Promise<Response<SessionDaemonStatus>>;
@@ -184,12 +187,21 @@ function withNotices(
 	};
 }
 
-function containsPrivateBindingOverride(value: unknown): boolean {
-	if (Array.isArray(value)) return value.some(containsPrivateBindingOverride);
+/** Only explicitly declared scalar fields describe operation subjects, never routing. */
+function containsPrivateBindingOverride(value: unknown, schema?: unknown): boolean {
+	if (Array.isArray(value)) {
+		const items = isRecord(schema) ? schema.items : undefined;
+		return value.some((entry, index) => containsPrivateBindingOverride(entry, Array.isArray(items) ? items[index] : items));
+	}
 	if (!isRecord(value)) return false;
-	return Object.entries(value).some(
-		([key, nested]) => PRIVATE_BINDING_KEYS.has(key) || containsPrivateBindingOverride(nested),
-	);
+	const properties = isRecord(schema) && isRecord(schema.properties) ? schema.properties : {};
+	return Object.entries(value).some(([key, nested]) => {
+		const declared = Object.hasOwn(properties, key) ? properties[key] : undefined;
+		// A declared parent, open record or additionalProperties rule does not
+		// authorize a private binding key at another path. Recurse all objects.
+		if (PRIVATE_BINDING_KEYS.has(key) && !(typeof nested === "string" && isRecord(declared) && Check(declared as TSchema, nested))) return true;
+		return containsPrivateBindingOverride(nested, declared);
+	});
 }
 
 /**
@@ -263,6 +275,7 @@ export function createSessionToolHandler(
 		toolName: string,
 		args: unknown,
 		causalContext?: WorldActorCausalContext,
+		options?: OperationInvocationOptions,
 	): Promise<CallToolResult> => {
 		if (toolName === SPELLKAVE_FEEDBACK_TOOL) {
 			// Gateway-local ops tool — never reaches the session daemon.
@@ -272,24 +285,7 @@ export function createSessionToolHandler(
 		// requested operation, never the authenticated session binding. Keep
 		// rejecting undeclared binding overrides, including nested ones.
 		const schema = TOOL_CONTRACTS.find((contract) => contract.name === toolName)?.parameters;
-		const properties =
-			schema && "properties" in schema && isRecord(schema.properties) ? schema.properties : {};
-		const bindingArgs = isRecord(args)
-			? Object.fromEntries(
-					Object.entries(args).filter(
-						([key, value]) =>
-							!(
-								typeof value === "string" &&
-								(key === "role" ||
-									(key === "identity" &&
-										(toolName === "spellkave_offer_control" ||
-											toolName === "spellkave_withdraw_control"))) &&
-								Object.hasOwn(properties, key)
-							),
-					),
-				)
-			: args;
-		if (containsPrivateBindingOverride(bindingArgs)) {
+		if (containsPrivateBindingOverride(args, schema)) {
 			return errorResult(
 				"domain",
 				"PLAYER session identity is fixed by the server.",
@@ -298,7 +294,7 @@ export function createSessionToolHandler(
 		}
 		let response: Response<PlayerToolResult>;
 		try {
-			response = await client.invoke(toolName, args, causalContext);
+			response = await (options === undefined ? client.invoke(toolName, args, causalContext) : client.invoke(toolName, args, causalContext, options));
 		} catch (error) {
 			return thrownErrorResult(error, toolName, args);
 		}
@@ -365,10 +361,10 @@ export function createSessionToolHandler(
 		}
 		return withMapDeepLink(baseResult, toolName, mapsBaseUrl, worldSlug);
 	};
-	return (toolName, args) =>
+	return (toolName, args, options) =>
 		observer.observeToolCall(toolName, async (causalContext) => {
 			const started = now();
-			const result = await invoke(toolName, args, causalContext);
+			const result = await invoke(toolName, args, causalContext, options);
 			transcript.record({
 				toolName,
 				params: args,

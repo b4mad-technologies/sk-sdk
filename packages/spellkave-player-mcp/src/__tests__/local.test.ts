@@ -613,3 +613,25 @@ describe.skipIf(!LIVE)("bin/sk-player-mcp against the staged node (SPELLKAVE_LOC
 		}
 	}, 90_000);
 });
+
+it("offers the same management operation only in the dedicated server", async () => {
+	const { createManagementMcpServer, playerMcpToolDescriptors } = await import("../tools.ts");
+	const { createMemoryOperationHost } = await import("@spellkave/tool-contracts/operation/testing");
+	const { createNodeWorldServices } = await import("@spellkave/host/node");
+	const host = createMemoryOperationHost({ env: { HOME: "/memory" } });
+	const services = createNodeWorldServices(host);
+	services.requestWorld = async () => ({ error: "quota" });
+	const client = await connectClient(await createManagementMcpServer(host, undefined, services));
+	const name = "spellkave_world_create";
+	try {
+		expect(await client.list()).toEqual([name]);
+		expect(playerMcpToolDescriptors.map(t => t.name)).not.toContain(name);
+		const call = (args: object) => client.request("tools/call", { name, arguments: args });
+		expect(JSON.parse((await call({ target: "test" })).content[0].text)).toMatchObject({ kind: "rejected", code: "quota" });
+		expect((await call({ target: "test", owner: "other" })).isError).toBe(true);
+		services.requestWorld = async () => ({ target: "test", database: "dev-w0123456789abcd-1", identity: "b".repeat(64), requestId: "a".repeat(32), url: "http://127.0.0.1:3000" });
+		expect(JSON.parse((await call({ target: "test" })).content[0].text)).toMatchObject({ kind: "ok", value: { target: "test" } });
+		services.requestWorld = async () => { throw new Error("private diagnostic"); };
+		expect(JSON.stringify(await call({ target: "test" }))).not.toContain("private diagnostic");
+	} finally { await client.close(); }
+});

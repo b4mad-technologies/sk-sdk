@@ -40,7 +40,11 @@ export function assertShrinkingExceptions(current: readonly { id: string }[], ba
 	}
 }
 export function assertMcpDelegation(calls: readonly unknown[], name: string, args: unknown): void {
-	if (JSON.stringify(calls) !== JSON.stringify([[name, args]])) throw new Error(`MCP callback bypasses operation registry: ${name}`);
+	const call = calls[0];
+	const ports = Array.isArray(call) ? call[2] : undefined;
+	const validPorts = ports === undefined || (ports && typeof ports === "object" && ports.signal instanceof AbortSignal &&
+		Object.keys(ports).every(key => key === "signal" || (key === "progress" && typeof ports.progress === "function")));
+	if (calls.length !== 1 || !Array.isArray(call) || call.length > 3 || !validPorts || JSON.stringify(call.slice(0, 2)) !== JSON.stringify([name, args])) throw new Error(`MCP callback bypasses operation registry: ${name}`);
 }
 
 /** A new branch/tag push has no previous commit; use fetched main history. */

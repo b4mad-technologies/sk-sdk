@@ -2,7 +2,7 @@
 title: "Hosted world roles and environments"
 summary: "Distinguish test and production, verify your world owner, and separate publisher, developer, player and observer access."
 kind: guide
-tags: [hosted, world, owner, publisher, developer, operator, WorkOS, roles, test, production, environments, profiles, public-readers]
+tags: [first-life, author, DM, player, hosted, world, owner, publisher, developer, operator, WorkOS, roles, test, production, environments, profiles, public-readers]
 audience: [author, developer]
 supported_surfaces: [cli, local-mcp, hosted-mcp, web]
 ---
@@ -34,6 +34,78 @@ for test and production and for different accounts.
   An anonymous observer can read only the views the world explicitly
   publishes. An observation role alone does not publish an endpoint.
   The operator currently enables the public reader configuration.
+
+## Request a test world
+
+Self-service is off by default. Production stays with the operator.
+In an approved private test rehearsal, run `sk login` and
+`sk world create --target test`. Use the same login profile for retries.
+One profile keeps one request ID for this pilot. A timeout may leave
+a world behind. Never switch profiles to retry. Ask the operator about
+membership, capacity, a retired request or a missing private connection.
+
+Check the returned target and immutable database identity with the operator.
+With the private test connection ready, run
+`sk world add <identity> --profile meal --url http://127.0.0.1:3000`.
+Use the returned identity in place of `<identity>`. Check `sk world list`
+for a reachable owner before loading chapter 1. If registration fails,
+repeat registration. Deletion requires the operator.
+
+The separate local `spellkave-management-mcp` stdio server offers
+`spellkave_world_create` with `{"target":"test"}`. It uses the default login
+unless the host sets `SPELLKAVE_MANAGEMENT_PROFILE`. Player tools have no
+such authority. In TypeScript, import `createWorldOperations` and
+`createNodeWorldServices` from `@spellkave/host/node` and use
+`createWorldOperations(createNodeWorldServices(ctx.host)).create.run({target:"test"}, ctx)`
+with an operation context. No world connection is needed to request one.
+
+## First Life: author, DM and player
+
+The Pool, the Cell and `first_cell/feed` are content from
+[First Life: the first meal](https://sdk.docs.spellkave.com/docs/guides/run-and-test/first-meal).
+The SDK carries those authored identifiers without defining their game rules.
+An author drafts the world, a DM controls the running scene within granted
+powers, and a player asks their Cell to take an authored action.
+
+These six **offline examples** use separate, narrowly granted caller bindings:
+the author presence has `frontier.apply_manifest`, the DM presence has
+`frontier.pace_time`, and the player's primary character has the authored
+`first_cell/feed` capability. These are simulated grants for explaining SDK
+boundaries, not an inventory of the public world's accounts or a grant of
+access to it. An owner may hold several capabilities; choosing a perspective
+alone adds none. Inspect the actual caller's tools and grants before acting.
+
+Each row names the tool and its JSON arguments, as used in an MCP `tools/call`
+request or a native session invocation. The host chooses the available tools
+from current capabilities and ports, then rechecks authority when called.
+AUTHOR, DM and PLAYER menu presets describe typical use; they do not authorize
+an operation. Capability-only tools such as `spellkave_pace_time` are offered
+by eligible caller sessions rather than the default CLI tool menu.
+
+| Role | Outcome | Tool | Arguments | First Life example |
+| --- | --- | --- | --- | --- |
+| author | Allowed | `spellkave_define_resource` | `{"bundle":"first_cell","id":"energy","min_value":0,"max_value":1}` | Draft the Cell's energy definition in session scratch. This does not apply or reset live energy. |
+| author | Refused | `spellkave_pace_time` | `{"op":"step","ticks":1}` | Authoring authority alone cannot step the Pool's clock. |
+| DM | Allowed | `spellkave_pace_time` | `{"op":"step","ticks":1}` | A presence granted pacing authority asks the world to advance one tick. |
+| DM | Refused | `spellkave_define_resource` | `{"bundle":"first_cell","id":"energy","min_value":0,"max_value":1}` | Pacing authority alone cannot rewrite the Cell's energy definition. |
+| player | Allowed | `spellkave_manipulate` | `{"target_ref":"entity:107","action_id":"first_cell/feed"}` | The Cell asks to Feed Self using the authored action. |
+| player | Refused | `spellkave_define_resource` | `{"bundle":"first_cell","id":"energy","min_value":0,"max_value":1}` | The player cannot replace the energy rule instead of taking an authored action. |
+
+`entity:107` is a synthetic body reference. In your own world, discover the
+Cell's current body and action from its seat and manipulation context. The
+world decides whether Feed Self is legal now; an offered tool is no promise
+that the action will succeed. The first-meal chapter explains the authored
+energy limit and the refusal of another meal when the Cell is full.
+
+Unit tests execute these six argument sets through the real caller-session
+operation binders and daemon dispatcher, with simulated roles and world
+effects. The allowed author case writes only in-memory scratch. The DM and
+player cases verify requests to mocked world ports. Refused tools stay outside
+the caller's roster and fail before scratch or world effects. This proves SDK
+admission and forwarding, not live server permissions or the game's energy
+rule. It changes no production state. Keep shared First Life read-only while
+using this guide; rehearse writes only in a world you own and are authorized
+to change.
 
 ## Verify the destination
 

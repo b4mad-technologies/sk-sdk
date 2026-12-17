@@ -1,10 +1,14 @@
+import { managementDescriptors } from "./management-descriptors.ts";
+import { createNodeWorldServices, type WorldManagementServices } from "@spellkave/host/node";
 import {
 	type CallToolResult,
 	fromJsonSchema,
 	type JsonSchemaType,
 	McpServer,
 	type RegisteredTool,
+	type ServerContext,
 } from "@modelcontextprotocol/server";
+import type { OperationInvocationOptions } from "@spellkave/tool-contracts/operation";
 import { readPublicDocs } from "@spellkave/host/public-docs";
 import {
 	AUTHOR_TOOL_CONTRACTS,
@@ -77,6 +81,7 @@ export const PLAYER_MCP_INITIALIZE_INSTRUCTIONS = [
 export type PlayerMcpToolHandler = (
 	toolName: string,
 	args: unknown,
+	options?: OperationInvocationOptions,
 ) => CallToolResult | Promise<CallToolResult>;
 
 /**
@@ -175,7 +180,7 @@ export function createPlayerMcpServer(
 	for (const descriptor of toolNames === undefined
 		? playerMcpToolDescriptors
 		: mcpToolDescriptors(toolNames.filter((name) => name !== DOCS_TOOL).map(getToolContract))) {
-		add(descriptor.name, contractConfig(descriptor), (args) => handler(descriptor.name, args));
+		add(descriptor.name, contractConfig(descriptor), (args, ctx) => callWithContext(handler, descriptor.name, args, ctx));
 	}
 	for (const descriptor of playerMcpGatewayToolDescriptors) {
 		add(
@@ -186,18 +191,37 @@ export function createPlayerMcpServer(
 				inputSchema: descriptor.inputSchema,
 				_meta: descriptor._meta,
 			},
-			(args) => handler(descriptor.name, args),
+			(args, ctx) => callWithContext(handler, descriptor.name, args, ctx),
 		);
 	}
 	if (toolLoading !== undefined && toolLoading.loadout.mode !== "all") {
 		// A contract tool granted after start registers like the ones above.
 		const addContract = (name: string) => {
 			const [descriptor] = mcpToolDescriptors([getToolContract(name)]);
-			add(name, contractConfig(descriptor!), (args) => handler(name, args));
+			add(name, contractConfig(descriptor!), (args, ctx) => callWithContext(handler, name, args, ctx));
 		};
 		registerToolLoader(server, tools, addContract, toolLoading);
 	}
 	return server;
+}
+
+/** Keep transient notifications outside the stable final tool result. */
+async function callWithContext(handler: PlayerMcpToolHandler, name: string, args: unknown, ctx?: ServerContext): Promise<CallToolResult> {
+	if (!ctx) return handler(name, args);
+	const token = ctx.mcpReq._meta?.progressToken;
+	let sequence = 0;
+	let pending = Promise.resolve();
+	let active = true;
+	try {
+		return await handler(name, args, {
+			signal: ctx.mcpReq.signal,
+			...(token === undefined ? {} : { progress(event) {
+				if (!active || ctx.mcpReq.signal.aborted) return;
+				const progress = ++sequence;
+				pending = pending.then(() => ctx.mcpReq.notify({ method: "notifications/progress", params: { progressToken: token, progress, message: event.message } })).catch(() => {});
+			} }),
+		});
+	} finally { active = false; await pending; }
 }
 
 /** On-demand tool loading for one long-lived MCP server. */
@@ -212,7 +236,7 @@ export interface McpToolLoading {
 
 // Kept loose on purpose: the registry only hands back what was registered before.
 type ToolConfig = { title?: string; description?: string; inputSchema?: unknown; _meta?: Record<string, unknown> };
-type ToolCallback = (args: any) => CallToolResult | Promise<CallToolResult>;
+type ToolCallback = (args: any, ctx?: ServerContext) => CallToolResult | Promise<CallToolResult>;
 type ToolRegistry = Map<string, { config: ToolConfig; callback: ToolCallback; tool: RegisteredTool }>;
 const registerOn = (server: McpServer, name: string, config: ToolConfig, callback: ToolCallback): RegisteredTool =>
 	(server.registerTool as unknown as (name: string, config: ToolConfig, callback: ToolCallback) => RegisteredTool)
@@ -277,4 +301,26 @@ function registerToolLoader(
 		tool: registerOn(server, TOOL_LOADER.name, loaderConfig, loaderCallback),
 	});
 	sync();
+}
+
+/** Isolated stdio management registry. No player session, world connection or remote gateway. */
+export function createManagementMcpServer(host: import("@spellkave/tool-contracts/operation").OperationHost,
+	profile?: string, services?: WorldManagementServices) {
+	const server = new McpServer({ name: "spellkave-management", version: "1" });
+	for (const { name, operation: op } of managementDescriptors(services ?? createNodeWorldServices(host, profile))) {
+		const handler: PlayerMcpToolHandler = async (_name, args, options) => {
+			try {
+				const result = await op.run(args as Parameters<typeof op.run>[0], {
+					host, config: {}, signal: options?.signal ?? new AbortController().signal,
+					...(options?.progress && { progress: options.progress }),
+				});
+				return { isError: result.kind === "rejected", content: [{ type: "text", text: JSON.stringify(result) }] };
+			} catch {
+				return { isError: true, content: [{ type: "text", text: "Management operation unavailable. Check login and retry with the same profile." }] };
+			}
+		};
+		registerOn(server, name, { description: op.description, inputSchema: tupleInputSchema(op.parameters as JsonSchemaType) },
+			(args, ctx) => callWithContext(handler, name, args, ctx));
+	}
+	return server;
 }

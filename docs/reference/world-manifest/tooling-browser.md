@@ -36,6 +36,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`ExplainKind`](#export-explainkind)
 - [`GrantInput`](#export-grantinput)
 - [`GrantRow`](#export-grantrow)
+- [`INSTANCE_ROW_KINDS`](#export-instance_row_kinds)
 - [`InboundRowRef`](#export-inboundrowref)
 - [`OutboundRowRef`](#export-outboundrowref)
 - [`OwnerSnapshot`](#export-ownersnapshot)
@@ -688,6 +689,18 @@ interface GrantRow {
     description: string;
     handover_note?: string | null;
 }
+```
+
+<a id="export-instance_row_kinds"></a>
+
+### `INSTANCE_ROW_KINDS`
+
+[Source](../../../packages/spellkave-world-manifest/src/filter-manifest-core.ts)
+
+Instance row kinds `filterManifestForActor` keeps (not `bundles`).
+
+```ts
+const INSTANCE_ROW_KINDS: readonly ["entities", "actors", "actor_spatial_locations", "actor_capabilities", "actor_equipment_slots", "entity_containment", "entity_tag", "object_state"];
 ```
 
 <a id="export-inboundrowref"></a>

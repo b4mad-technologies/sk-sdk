@@ -17,6 +17,7 @@ Entry point: `packages/spellkave-tool-contracts/src/operation.ts`
 - [`OperationError`](#export-operationerror)
 - [`OperationFinding`](#export-operationfinding)
 - [`OperationHost`](#export-operationhost)
+- [`OperationInvocationOptions`](#export-operationinvocationoptions)
 - [`OperationOutcome`](#export-operationoutcome)
 - [`OperationProcessResult`](#export-operationprocessresult)
 - [`OperationProgress`](#export-operationprogress)
@@ -234,6 +235,21 @@ interface OperationHost {
         readonly status: number;
         readonly body: string;
     }>;
+}
+```
+
+<a id="export-operationinvocationoptions"></a>
+
+### `OperationInvocationOptions`
+
+[Source](../../../packages/spellkave-tool-contracts/src/operation.ts)
+
+Optional ports scoped to one invocation; never control the held session lifetime.
+
+```ts
+interface OperationInvocationOptions {
+    readonly signal?: AbortSignal;
+    readonly progress?: (event: OperationProgress) => void;
 }
 ```
 

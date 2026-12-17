@@ -262,6 +262,7 @@ describe("WorkOS-protected PLAYER gateway", () => {
 			PLAYER_TOOL_NAMES[0],
 			{},
 			expect.objectContaining({ correlation_id: expect.any(String) }),
+			expect.objectContaining({ signal: expect.any(AbortSignal) }),
 		);
 		expect(JSON.stringify(operationLogs)).not.toContain(token);
 	});

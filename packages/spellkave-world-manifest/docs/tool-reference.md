@@ -2426,7 +2426,7 @@ Result:
 
 **Apply Manifest Delta** — execution mode `sequential`.
 
-Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. It has no preview, refuses ('not connected') without a target, and throws on an empty scratch workspace without `toml`. In an MCP or Pi caller session, and on any connection without publisher access, it sends only rows the world does not hold yet: an existing row or a retraction other than a role binding is refused before sending with detail 'unchecked_scoped_write: …', an entity retraction with 'scope_prune_unsupported'; change existing rows with spellkave_applyset_apply, which needs publisher access. A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. The scratch workspace stays after sending while the connection lasts.
+Send scratch or toml directly to the connected world or local root, without preview. Requires a target and nonempty input. Scratch remains. Assigned owners and publishers can replace existing rows including live state. Prefer spellkave_applyset_apply for a checked owner edit. Other callers need proven new rows (unchecked_scoped_write). Entity pruning is unsupported. Role bindings have separate admission. On ok false inspect detail and read the world before retrying.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -2499,14 +2499,17 @@ Result:
 
 **Apply Applyset** — execution mode `sequential`.
 
-Compare an applyset root, a manifest declaring `applyset = "<name>"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, or when conflicts or seal_drift_not_checked is not empty and force is not set. ok false with sent true means the world refused the call or no verdict arrived in time, and part may be written: read the world and run dry_run again before retrying. It needs publisher access, dry_run included, and fails with 'baseline_unavailable' without it; without an applyset connection it throws.
+Compare an applyset root and includes with the world, send changes and wait for a verdict. Requires world admin access to the baseline. Run dry_run=true first. Assigned owners review create, update (before and after), unchanged, preserved state and unknown rows. Repeat with preview. Publisher classes include adopt, configure, move and prune. Omitted rows stay unless pruning. Diagnostics block apply. Conflicts and unchecked seals require force. After ok false with sent true, read the world before retrying.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
+| `allow_unknown` | no | array<string> |  | Exact kind:key rows to upsert despite unknown comparison. Review each dry_run not_checked entry first. |
 | `dep` | no | array<string> |  | Local paths of dependency roots (a root manifest or its directory), read only to validate the root. Leave it empty with source. |
 | `dir` | no | string |  | Local path of the applyset's root manifest, or of the directory that holds it under the default root manifest name. The files the root includes are read too. Give exactly one of dir and source; dir needs a host that can read local files. |
 | `dry_run` | no | boolean |  | Report and send nothing. ok true does not mean an apply would pass; review conflicts, not_checked, seal_drift_not_checked, refused_by_extent and prune_candidates. |
 | `force` | no | boolean |  | Write the files' rows over the rows listed in conflicts, re-seal the graphs listed in seal_drift_not_checked, and with prune retract an entity with world-added or unreadable rows. Drift alone needs no force. After a send that used it, force_used names what it overrode: world_changed, world_added_rows, and root_takeover when the applyset was recorded under another root path. |
+| `overwrite_state` | no | boolean |  | Include existing instance and runtime rows in owner edits. Omit to keep played state, even with force. |
+| `preview` | no | string |  | Assigned owner commit requires the preview digest from dry_run on this world and these files. |
 | `prune` | no | boolean |  | Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true. With dry_run, world_added_rows lists those rows per entity, and the answer is ok false with a 'cannot look' error when they cannot be read, force or not. |
 | `source` | no | object |  | The applyset root passed as text, for a host that cannot read local files. Give exactly one of dir and source. At most 128 fragments, and at most 1 MiB for all paths and texts together. |
 

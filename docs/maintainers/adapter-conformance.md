@@ -57,10 +57,27 @@ an internal validation copy. Advertised schemas retain their original shape,
 and the validator keeps the default JSON Schema 2020-12 dialect and keywords.
 Nested tuples and mixed schemas are exercised through real in-memory calls.
 
-Two MCP limitations remain explicit: the wire callback has no progress or
-cancellation port. Negative fixtures preserve those limits; they do not
-establish wire progress or cancellation conformance. Changing those behaviors
-requires a separate transport decision.
+MCP callbacks forward optional per-call invocation ports. A client requests
+progress with `_meta.progressToken`; each message becomes a
+`notifications/progress` notification numbered from 1 within that call. Progress
+is advisory and stays outside the final tool result. Without a token there are
+no progress notifications.
+
+The daemon protocol remains version 1. Invokes opt into `progress: true` for
+numbered progress frames and `cancellable: true` for execution cancellation when
+the request socket closes. Legacy invokes receive one unchanged final response.
+The client API accepts optional `OperationInvocationOptions` after causal context;
+tool arguments and advertised schemas are unchanged. Cancelling an MCP request
+forwards its signal through the session client and operation binder. Cooperative
+work stops where it observes that signal, including reply waits; a reducer
+already sent or a saved change is not rolled back. The held session and other
+calls remain alive. An older daemon can ignore these additive flags: deploy the
+matching daemon to obtain execution cancellation and streamed progress.
+
+Offline tests use in-memory MCP HTTP requests, local daemon sockets and mock
+operations. They prove increasing progress, unchanged final results, cancellation
+of active and queued calls, preserved committed state, and continued session use.
+They do not prove cancellation inside a remote reducer or undo committed writes.
 
 The CLI Service observation regression tests exercise both `--control-token`
 and full `--json` input against the canonical manipulation schema. The four
@@ -69,3 +86,12 @@ declared fields are `world_instance_id`, `generation`, `actor_id` and
 observation unchanged to the session port and rejects undeclared fields before
 opening a session. These offline checks prove parsing and forwarding; a mock
 session does not establish server admission or reducer acceptance.
+
+The MCP binding guard follows canonical schema paths for scalar operation
+subjects, including `control_token.actor_id` and `control_tokens[].actor_id`.
+A declared parent does not exempt its contents: undeclared private binding
+fields remain refused, including inside array items and open payloads. These
+arguments go to the existing session client without selecting a new caller,
+world or body binding. Wire tests cover every canonical declaration of such
+fields and retain refusal checks before invocation. Server admission and
+concurrency checks remain authoritative after forwarding.

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_apply_manifest_delta",
 	"label": "Apply Manifest Delta",
-	"description": "Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. It has no preview, refuses ('not connected') without a target, and throws on an empty scratch workspace without `toml`. In an MCP or Pi caller session, and on any connection without publisher access, it sends only rows the world does not hold yet: an existing row or a retraction other than a role binding is refused before sending with detail 'unchecked_scoped_write: …', an entity retraction with 'scope_prune_unsupported'; change existing rows with spellkave_applyset_apply, which needs publisher access. A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. The scratch workspace stays after sending while the connection lasts.",
+	"description": "Send scratch or toml directly to the connected world or local root, without preview. Requires a target and nonempty input. Scratch remains. Assigned owners and publishers can replace existing rows including live state. Prefer spellkave_applyset_apply for a checked owner edit. Other callers need proven new rows (unchecked_scoped_write). Entity pruning is unsupported. Role bindings have separate admission. On ok false inspect detail and read the world before retrying.",
 	"parameters": {
 		"type": "object",
 		"properties": {
