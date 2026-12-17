@@ -55,7 +55,7 @@ function fixture(reasons: string[], failureKind: string) {
 }
 
 it.each([
-	{ label: "full reserve alongside a movement outcome", reasons: ["predicate_false", "action_descriptor_missing"], kind: "predicate_rejected", message: requirement },
+	{ label: "full reserve alongside sense and movement outcomes", reasons: ["predicate_false", "action_descriptor_missing", "action_descriptor_missing"], kind: "predicate_rejected", message: requirement },
 	{ label: "capability refusal alongside a movement outcome", reasons: ["capability_not_held", "action_descriptor_missing"], kind: "capability_not_held", message: "You do not have the capability needed for this action." },
 	{ label: "full reserve with an inapplicable alternative", reasons: ["niche_unresolved", "predicate_false"], kind: "predicate_rejected", message: `${unavailable} ${requirement}` },
 	{ label: "capability refusal with an inapplicable alternative", reasons: ["capability_not_held", "niche_unresolved"], kind: "capability_not_held", message: `You do not have the capability needed for this action. ${unavailable}` },
