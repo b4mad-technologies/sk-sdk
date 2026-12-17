@@ -42,7 +42,8 @@ need a new way to fill the extra space.
 the east result weight two. A draw picks the landing coordinate. The five
 placements below use the results of earlier draws. Set each landing
 place explicitly so every reader gets the same route.
-Build the table so you can change the odds for a future draw without changing the five landings you're about to place.
+The table lets you change the odds for future draws without moving the
+five flecks you place now.
 
 Define one kind of food and place five separate items. Check each landing
 as you go. Gold, Green, Silver and Amber land in the shallow. Rust lands

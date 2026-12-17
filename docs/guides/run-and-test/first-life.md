@@ -17,6 +17,7 @@ you played and the files you built.
 
 [Install sk](../../cli/configure.md#install-sk). Check that `sk help move`
 lists the `--target` option for choosing an exit by name.
+Use a shell with **cp**, **awk** and **sed** to save and combine the files you build.
 Ask the operator for an empty exercise world, its server URL and database name,
 with your account assigned as owner. The [public Observatory](https://observatory.spellkave.com/)
 is for watching. Make your changes in your own world.
