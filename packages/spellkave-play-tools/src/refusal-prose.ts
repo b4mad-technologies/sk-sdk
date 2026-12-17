@@ -153,7 +153,7 @@ function describeSelectionRefusal(
 	if (parsed.selection_skips.length === 0) {
 		return manipulation ? "Nothing here offers that action." : undefined;
 	}
-	const sentences = new Set<string>();
+	const sentences = new Map<string, string>();
 	for (const skip of parsed.selection_skips) {
 		if (skip === null || typeof skip !== "object" || Array.isArray(skip)
 			|| typeof skip.template_id !== "string" || typeof skip.reason !== "string") {
@@ -166,9 +166,16 @@ function describeSelectionRefusal(
 				: undefined;
 		// A future reason may change the explanation; keep the generic fallback.
 		if (sentence === undefined) return undefined;
-		sentences.add(sentence);
+		sentences.set(skip.reason, sentence);
 	}
-	return [...sentences].join(" ");
+	// A valid outcome for another verb (for example movement) can have no
+	// manipulation action descriptor. If a candidate reached a concrete rule
+	// refusal, that explains this attempt; the other verb is not evidence that
+	// the attempted action is broken. With no such candidate, retain the defect.
+	if (["predicate_false", "capability_not_held", "not_your_turn"].some(reason => sentences.has(reason))) {
+		sentences.delete("action_descriptor_missing");
+	}
+	return [...new Set(sentences.values())].join(" ");
 }
 
 /** Selection diagnostics refine manipulation prose without changing its refusal code. */

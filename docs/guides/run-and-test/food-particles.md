@@ -139,7 +139,11 @@ niche does not apply here, or whose outcome offers no movement, does not by
 itself establish a configuration defect. Player messages describe those cases
 as unavailable actions. Missing outcomes, invalid expressions and predicate
 evaluation errors still report a configuration problem, even alongside an
-ordinary rule refusal. The structured failure kind and detail stay available
+ordinary rule refusal. When a matching candidate reports an unmet requirement,
+missing capability or turn restriction, that explains the refusal; another
+verb's outcome lacking a manipulation action descriptor adds no configuration
+warning. An isolated missing action descriptor still reports a defect.
+The structured failure kind and detail stay available
 through CLI, MCP and TypeScript.
 
 Return west to Pool with the shallow exit's own `rev` and `handle`, using

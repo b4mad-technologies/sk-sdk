@@ -57,10 +57,20 @@ for (const mode of ["move", "manipulate"] as const) {
 
 		it.each([
 			"missing_outcome_reference", "missing_outcome_template", "invalid_outcome_expression",
-			"action_descriptor_missing", "unknown_field", "unknown_binding", "predicate_error",
+			"unknown_field", "unknown_binding", "predicate_error",
 		])("still names a real %s defect alongside an ordinary refusal", (reason) => {
 			expect(render(detailFor(["predicate_false", reason])))
 				.toBe(`A requirement for this action is not met. ${defectMessage}`);
+		});
+
+		it.each([
+			["predicate_false", "A requirement for this action is not met."],
+			["capability_not_held", "You do not have the capability needed for this action."],
+			["not_your_turn", "It is not your turn."],
+		])("uses the matching candidate's %s instead of blaming a different verb's missing action descriptor", (reason, message) => {
+			for (const reasons of [["action_descriptor_missing", reason], [reason, "action_descriptor_missing"]]) {
+				expect(render(detailFor(reasons))).toBe(message);
+			}
 		});
 
 		it("retains the legacy turn fields without changing the failure kind", () => {

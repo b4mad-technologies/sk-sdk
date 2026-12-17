@@ -55,9 +55,12 @@ function fixture(reasons: string[], failureKind: string) {
 }
 
 it.each([
+	{ label: "full reserve alongside a movement outcome", reasons: ["predicate_false", "action_descriptor_missing"], kind: "predicate_rejected", message: requirement },
+	{ label: "capability refusal alongside a movement outcome", reasons: ["capability_not_held", "action_descriptor_missing"], kind: "capability_not_held", message: "You do not have the capability needed for this action." },
 	{ label: "full reserve with an inapplicable alternative", reasons: ["niche_unresolved", "predicate_false"], kind: "predicate_rejected", message: `${unavailable} ${requirement}` },
 	{ label: "capability refusal with an inapplicable alternative", reasons: ["capability_not_held", "niche_unresolved"], kind: "capability_not_held", message: `You do not have the capability needed for this action. ${unavailable}` },
 	{ label: "malformed authoring", reasons: ["missing_outcome_template"], kind: "affordance_selection_failed", message: defect },
+	{ label: "missing action descriptor without a rule refusal", reasons: ["action_descriptor_missing"], kind: "affordance_selection_failed", message: defect },
 	{ label: "malformed authoring alongside a rule refusal", reasons: ["predicate_false", "unknown_binding"], kind: "predicate_rejected", message: `${requirement} ${defect}` },
 ])("preserves $label over TypeScript, CLI and MCP", async ({ reasons, kind, message }) => {
 	const f = fixture(reasons, kind);
