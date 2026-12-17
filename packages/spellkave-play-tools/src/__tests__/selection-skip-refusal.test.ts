@@ -26,13 +26,15 @@ for (const mode of ["move", "manipulate"] as const) {
 			["not_your_turn", "It is not your turn."],
 			["predicate_false", "A requirement for this action is not met."],
 			["no_candidates", "No action is available here."],
+			["niche_unresolved", "This action is not available here."],
+			["movement_descriptor_mismatch", "This action does not offer a way to move."],
 		])("explains %s without exposing target facts", (reason, message) => {
 			expect(render(detailFor([reason]))).toBe(message);
 		});
 
 		it.each([
-			"niche_unresolved", "missing_outcome_reference", "missing_outcome_template",
-			"movement_descriptor_mismatch", "invalid_outcome_expression", "action_descriptor_missing",
+			"missing_outcome_reference", "missing_outcome_template",
+			"invalid_outcome_expression", "action_descriptor_missing",
 			"unknown_field", "unknown_binding", "predicate_error",
 		])("uses neutral authoring prose for %s", (reason) => {
 			expect(render(detailFor([reason]))).toBe(defectMessage);
@@ -42,6 +44,23 @@ for (const mode of ["move", "manipulate"] as const) {
 			expect(render(detailFor(["capability_not_held", "predicate_false", "predicate_false",
 				"unknown_field", "unknown_binding", "not_your_turn"]))
 			).toBe(`You do not have the capability needed for this action. A requirement for this action is not met. ${defectMessage} It is not your turn.`);
+		});
+
+		it.each([
+			["predicate_false", "A requirement for this action is not met."],
+			["capability_not_held", "You do not have the capability needed for this action."],
+			["not_your_turn", "It is not your turn."],
+		])("does not blame configuration when %s is mixed with an inapplicable niche", (reason, message) => {
+			expect(render(detailFor(["niche_unresolved", reason])))
+				.toBe(`This action is not available here. ${message}`);
+		});
+
+		it.each([
+			"missing_outcome_reference", "missing_outcome_template", "invalid_outcome_expression",
+			"action_descriptor_missing", "unknown_field", "unknown_binding", "predicate_error",
+		])("still names a real %s defect alongside an ordinary refusal", (reason) => {
+			expect(render(detailFor(["predicate_false", reason])))
+				.toBe(`A requirement for this action is not met. ${defectMessage}`);
 		});
 
 		it("retains the legacy turn fields without changing the failure kind", () => {

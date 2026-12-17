@@ -117,15 +117,17 @@ const SELECTION_SKIP_PROSE: Record<string, string> = {
 	not_your_turn: "It is not your turn.",
 	predicate_false: "A requirement for this action is not met.",
 	no_candidates: "No action is available here.",
+	// These describe where a candidate applies, not malformed authoring.
+	// A different candidate can reach its predicate in the same attempt.
+	niche_unresolved: "This action is not available here.",
+	movement_descriptor_mismatch: "This action does not offer a way to move.",
 };
 
 const MISCONFIGURED_SELECTION_REASONS = new Set([
-	"niche_unresolved",
 	"missing_outcome_reference",
 	"missing_outcome_template",
 	"invalid_outcome_expression",
 	"action_descriptor_missing",
-	"movement_descriptor_mismatch",
 	"unknown_field",
 	"unknown_binding",
 	"predicate_error",
