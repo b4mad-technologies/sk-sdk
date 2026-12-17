@@ -117,15 +117,17 @@ const SELECTION_SKIP_PROSE: Record<string, string> = {
 	not_your_turn: "It is not your turn.",
 	predicate_false: "A requirement for this action is not met.",
 	no_candidates: "No action is available here.",
+	// These describe where a candidate applies, not malformed authoring.
+	// A different candidate can reach its predicate in the same attempt.
+	niche_unresolved: "This action is not available here.",
+	movement_descriptor_mismatch: "This action does not offer a way to move.",
 };
 
 const MISCONFIGURED_SELECTION_REASONS = new Set([
-	"niche_unresolved",
 	"missing_outcome_reference",
 	"missing_outcome_template",
 	"invalid_outcome_expression",
 	"action_descriptor_missing",
-	"movement_descriptor_mismatch",
 	"unknown_field",
 	"unknown_binding",
 	"predicate_error",
@@ -151,7 +153,7 @@ function describeSelectionRefusal(
 	if (parsed.selection_skips.length === 0) {
 		return manipulation ? "Nothing here offers that action." : undefined;
 	}
-	const sentences = new Set<string>();
+	const sentences = new Map<string, string>();
 	for (const skip of parsed.selection_skips) {
 		if (skip === null || typeof skip !== "object" || Array.isArray(skip)
 			|| typeof skip.template_id !== "string" || typeof skip.reason !== "string") {
@@ -164,9 +166,16 @@ function describeSelectionRefusal(
 				: undefined;
 		// A future reason may change the explanation; keep the generic fallback.
 		if (sentence === undefined) return undefined;
-		sentences.add(sentence);
+		sentences.set(skip.reason, sentence);
 	}
-	return [...sentences].join(" ");
+	// A valid outcome for another verb (for example movement) can have no
+	// manipulation action descriptor. If a candidate reached a concrete rule
+	// refusal, that explains this attempt; the other verb is not evidence that
+	// the attempted action is broken. With no such candidate, retain the defect.
+	if (["predicate_false", "capability_not_held", "not_your_turn"].some(reason => sentences.has(reason))) {
+		sentences.delete("action_descriptor_missing");
+	}
+	return [...new Set(sentences.values())].join(" ");
 }
 
 /** Selection diagnostics refine manipulation prose without changing its refusal code. */
