@@ -13,17 +13,29 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
-## Unreleased
+## 0.8.0 — 2026-12-17
 
-- Return newly learned entities from admitted `sense` queries and retain the
-  active body's memory in `orient`. Results name their knowledge source and
-  query place, distinguish nothing new from unreadable knowledge, and keep
-  memory separate from current occupancy. See the
-  [sensing workflow](docs/guides/run-and-test/cli-workflows.md#read-what-sensing-learned).
-- Show six First Life author, DM and player cases in the
-  [hosted roles guide](packages/spellkave-author-tools/docs/hosted-world-roles.md).
-  Offline tests exercise caller admission and tool execution with mocked world
-  effects; they do not establish live grants or change the shared world.
+- Request a private test world with `sk world create --target test`, the
+  separate management MCP server or the TypeScript world operations.
+  [Self-service](packages/spellkave-author-tools/docs/hosted-world-roles.md#request-a-test-world)
+  is off by default. Production provisioning stays with the operator.
+- Assigned owners can [preview and edit existing rows](docs/guides/run-and-test/first-meal.md#change-something-that-exists)
+  with `applyset_apply`. Pass the dry-run preview digest to commit. Existing
+  runtime rows are preserved by default, even with `--force`. Unchecked
+  writes require explicit row names. The SDK rereads before sending and
+  checks the result, but concurrent writes can still race the commit.
+- MCP clients can request progress and cancel individual calls while keeping
+  the session open. Cancellation cannot undo a dispatched reducer. The MCP
+  adapter accepts subject fields declared by the tool schema and continues
+  to reject attempts to override the session binding.
+- After sensing, see newly learned entities and their knowledge source.
+  `orient` retains the active body's memory separately from current occupancy.
+  The [sensing workflow](docs/guides/run-and-test/cli-workflows.md#read-what-sensing-learned)
+  distinguishes an empty result from unavailable knowledge.
+- Continue First Life with [Currents](docs/guides/run-and-test/currents.md)
+  and [Food is a thing](docs/guides/run-and-test/food-particles.md).
+  The [hosted roles guide](packages/spellkave-author-tools/docs/hosted-world-roles.md)
+  adds six examples of author, DM and player permissions.
 
 ## 0.7.8 — 2026-12-17
 
