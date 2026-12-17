@@ -26,6 +26,7 @@ export const MANIFEST_DOCS_DIR = "packages/spellkave-world-manifest/docs";
 const SDK_EXTRA_PAGES: ReadonlyMap<string, string> = new Map([
 	["docs/cli/configure.md", "cli/configure"],
 	["docs/guides/run-and-test/first-world.md", "first-world"],
+	["docs/guides/run-and-test/first-meal.md", "first-meal"],
 	["docs/guides/run-and-test/cli-workflows.md", "cli/workflows"],
 	["docs/guides/player-and-npc/persona-routes.md", "personas/access"],
 	["docs/guides/player-and-npc/player-loop.md", "player/workflows"],
