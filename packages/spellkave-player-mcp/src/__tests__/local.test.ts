@@ -222,7 +222,7 @@ describe("createLocalPlayerMcp", () => {
 			description: docsToolPresentation("player").description,
 		});
 		const noRoster = await docs(undefined, {});
-		expect(noRoster.details.ids).toEqual(["cli/configure", "first-meal", "player/workflows"]);
+		expect(noRoster.details.ids).toEqual(["cli/configure", "currents", "first-meal", "food-particles", "player/workflows"]);
 		expect((await docs(undefined, { doc: "tool-reference" })).details).toMatchObject({
 			error: "unknown_doc",
 		});
@@ -235,13 +235,13 @@ describe("createLocalPlayerMcp", () => {
 		expect(forgedFetch.text).not.toContain("AUTHOR verbs");
 
 		const playerIndex = await docs(player, {});
-		expect(playerIndex.details.ids).toEqual(["cli/configure", "first-meal", "player/workflows"]);
+		expect(playerIndex.details.ids).toEqual(["cli/configure", "currents", "first-meal", "food-particles", "player/workflows"]);
 		const hidden = await docs(player, { doc: "tool-reference" });
 		expect(hidden.isError).toBe(true);
 		expect(hidden.details).toMatchObject({ error: "unknown_doc", doc: null });
 		expect((await docs(player, { doc: "player/workflows", section: "Orient" })).details.doc.section).toBe("Orient");
 		for (const id of (await docs(player, { query: "manifest tool reference", limit: 20 })).details.ids) {
-			expect(["cli/configure", "first-meal", "player/workflows"]).toContain(id);
+			expect(["cli/configure", "currents", "first-meal", "food-particles", "player/workflows"]).toContain(id);
 		}
 
 		for (const [roster, audience] of [[undefined, "player"], [player, "player"], [author, "author"]] as const) {
