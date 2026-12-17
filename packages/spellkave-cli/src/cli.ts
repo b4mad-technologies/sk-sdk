@@ -962,6 +962,7 @@ async function defaultConnectLive(resolved: {
 				}),
 				exportManifest,
 				applyset: createLiveApplysetPort({
+					world: world.binding,
 					session: () => world.session,
 					enqueueAndWait: applyManifest,
 					rootPathFor: applysetRootPath,

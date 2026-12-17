@@ -86,3 +86,12 @@ declared fields are `world_instance_id`, `generation`, `actor_id` and
 observation unchanged to the session port and rejects undeclared fields before
 opening a session. These offline checks prove parsing and forwarding; a mock
 session does not establish server admission or reducer acceptance.
+
+The MCP binding guard follows canonical schema paths for scalar operation
+subjects, including `control_token.actor_id` and `control_tokens[].actor_id`.
+A declared parent does not exempt its contents: undeclared private binding
+fields remain refused, including inside array items and open payloads. These
+arguments go to the existing session client without selecting a new caller,
+world or body binding. Wire tests cover every canonical declaration of such
+fields and retain refusal checks before invocation. Server admission and
+concurrency checks remain authoritative after forwarding.

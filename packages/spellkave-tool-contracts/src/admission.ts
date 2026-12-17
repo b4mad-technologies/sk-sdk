@@ -4,6 +4,7 @@ export type CapabilityAlternative =
 	| { kind: "character" }
 	| { kind: "presence" }
 	| { kind: "publisher" }
+	| { kind: "world-owner" }
 	| { kind: "all"; capabilities: readonly string[] }
 	| { kind: "prefix"; prefix: string }
 	| { kind: "role-capabilities" };
@@ -33,6 +34,8 @@ export interface LiveToolAuthority {
 	presence?: boolean;
 	/** Local publisher hosts only; hosted user composition always supplies false. */
 	publisher: boolean;
+	/** Assigned owner of the connected world only. */
+	worldOwner?: boolean;
 }
 
 /**
@@ -54,6 +57,8 @@ export function admitsTool(
 				return authority.character;
 			case "presence":
 				return authority.presence === true;
+			case "world-owner":
+				return authority.worldOwner === true;
 			case "publisher":
 				return authority.publisher;
 			case "all":
