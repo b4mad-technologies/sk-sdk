@@ -136,7 +136,7 @@ test("the documented seat and feeding sequence runs offline through real CLI dis
 test("first meal is discoverable in the offline CLI docs corpus", async () => {
   for (const query of ["cell", "feed", "first life"]) {
     const out = [];
-    const code = await runCli(["docs", "--query", query, "--limit", "10"], { out: line => out.push(line), err: () => {} },
+    const code = await runCli(["docs", "--query", query], { out: line => out.push(line), err: () => {} },
       undefined, undefined, { host: createMemoryOperationHost() });
     assert.equal(code, 0);
     assert.match(out.join("\n"), /first-meal \| First Life, chapter 1/);
