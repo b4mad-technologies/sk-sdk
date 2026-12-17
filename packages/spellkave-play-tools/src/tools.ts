@@ -179,6 +179,7 @@ import {
 import type { Static, TSchema } from "typebox";
 import { isUnobservedActStatus } from "./act-uncertainty";
 import { auditArgsJson, ignoredArgsHint } from "./args-json-audit";
+import { playerKnowledge, senseKnowledge, type PlayerKnowledge } from "./knowledge";
 import { createCompanionWorldDeltaSource } from "./delta-tracker";
 import {
 	ARRIVAL_NO_DESCRIPTION_GAP,
@@ -3248,8 +3249,16 @@ const senseExecution = {
 					successOnProvenance: true,
 				}).sense,
 		);
+		const beforeKnowledge = playerKnowledge(currentDb(context), actorId);
+		const separator = params.query_kind.indexOf(":");
+		const sensedPlace = separator >= 0
+			? params.query_kind.slice(separator + 1)
+			: readActorSnapshot(currentDb(context), actorId)?.place_node_id ?? null;
 		const senseResult = await sense(params.query_kind, params.visibility);
 		const accepted = senseResult.status === "success";
+		const knowledge = accepted
+			? senseKnowledge(beforeKnowledge, playerKnowledge(currentDb(context), actorId), sensedPlace)
+			: undefined;
 		const outcomeTemplateId = senseResult.provenance?.selected_template_ids?.[1];
 		const observation =
 			accepted && outcomeTemplateId !== undefined
@@ -3264,7 +3273,15 @@ const senseExecution = {
 				verb_class: "sensing",
 				sense: slimActResultForPlayer(senseResult),
 			},
-			...buildObservation(accepted, observation, "This action has no narrative of its own."),
+			...buildActObservation(senseResult.status,
+				knowledge?.status === "learned"
+					? [observation, `You sensed ${knowledge.learned.map((entry) => entry.name ?? `entity:${entry.entity_id}`).join(", ")}${sensedPlace ? ` at ${sensedPlace}` : ""}.`].filter(Boolean).join(" ")
+					: knowledge?.status === "nothing_new"
+						? [observation, "Sensed nothing new. Remembered entities may still be there."].filter(Boolean).join(" ")
+						: null,
+				"Could not read what this sense learned from observer_knowledge.",
+			),
+			...(knowledge === undefined ? {} : { knowledge }),
 			...consequences,
 		});
 	},
@@ -4584,6 +4601,8 @@ export interface SeatOrientation {
 	view: PlayerOrientationView;
 	inventory: unknown;
 	traces: unknown;
+	/** Learned entities are memory; this does not assert their present location. */
+	knowledge: PlayerKnowledge;
 }
 
 /**
@@ -4639,7 +4658,7 @@ async function orientSeatWithTools(
 		{ cursor: options.cursor, limit: options.limit },
 		emitter,
 	);
-	return { actorId, view, inventory, traces };
+	return { actorId, view, inventory, traces, knowledge: playerKnowledge(currentDb(context), asEntityRef(actorId)) };
 }
 
 const orientToolDef = defineTool<

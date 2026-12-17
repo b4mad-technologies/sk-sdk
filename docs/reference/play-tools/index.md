@@ -30,6 +30,8 @@ Entry point: `packages/spellkave-play-tools/src/index.ts`
 - [`PlayerExecutionTool`](#export-playerexecutiontool)
 - [`PlayerFacingToolDefinition`](#export-playerfacingtooldefinition)
 - [`PlayerFacingToolMap`](#export-playerfacingtoolmap)
+- [`PlayerKnowledge`](#export-playerknowledge)
+- [`PlayerKnownEntity`](#export-playerknownentity)
 - [`PlayerManipulationContextSummary`](#export-playermanipulationcontextsummary)
 - [`PlayerOperationOptions`](#export-playeroperationoptions)
 - [`PlayerOrientationView`](#export-playerorientationview)
@@ -509,6 +511,43 @@ Named, typed player-tool bindings returned by createPlayerFacingToolMap.
 type PlayerFacingToolMap = ReturnType<typeof createPlayerFacingToolMap>;
 ```
 
+<a id="export-playerknowledge"></a>
+
+### `PlayerKnowledge`
+
+[Source](../../../packages/spellkave-play-tools/src/knowledge.ts)
+
+Body-scoped retained memory, or explicit unavailability of its authorized view.
+
+```ts
+type PlayerKnowledge = {
+    status: "available";
+    source: "observer_knowledge";
+    entities: PlayerKnownEntity[];
+} | {
+    status: "unavailable";
+    source: "observer_knowledge";
+    entities: null;
+};
+```
+
+<a id="export-playerknownentity"></a>
+
+### `PlayerKnownEntity`
+
+[Source](../../../packages/spellkave-play-tools/src/knowledge.ts)
+
+Memory is authorized by observer_knowledge, never by the public entity catalog.
+The server stores neither the learned place nor a current placement in that view.
+
+```ts
+interface PlayerKnownEntity {
+    entity_id: string;
+    name: string | null;
+    learned_at_tick: number;
+}
+```
+
 <a id="export-playermanipulationcontextsummary"></a>
 
 ### `PlayerManipulationContextSummary`
@@ -728,6 +767,8 @@ interface SeatOrientation {
     view: PlayerOrientationView;
     inventory: unknown;
     traces: unknown;
+    /** Learned entities are memory; this does not assert their present location. */
+    knowledge: PlayerKnowledge;
 }
 ```
 
@@ -1885,6 +1926,17 @@ function createPlayerFacingToolMap(invocation: OperationContext<"session", Spell
         reason: string;
         retryable: boolean;
     } | {
+        knowledge?: {
+            status: "unavailable";
+            source: "observer_knowledge";
+            place_node_id: string | null;
+            learned: null;
+        } | {
+            status: "learned" | "nothing_new";
+            source: "observer_knowledge";
+            place_node_id: string | null;
+            learned: import("@spellkave/host/player-tools").PlayerKnownEntity[];
+        } | undefined;
         observation: string | null;
         observation_gap?: string;
         receipt: {
@@ -2425,6 +2477,17 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     reason: string;
     retryable: boolean;
 } | {
+    knowledge?: {
+        status: "unavailable";
+        source: "observer_knowledge";
+        place_node_id: string | null;
+        learned: null;
+    } | {
+        status: "learned" | "nothing_new";
+        source: "observer_knowledge";
+        place_node_id: string | null;
+        learned: import("@spellkave/host/player-tools").PlayerKnownEntity[];
+    } | undefined;
     observation: string | null;
     observation_gap?: string;
     receipt: {
@@ -3154,6 +3217,17 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     reason: string;
     retryable: boolean;
 } | {
+    knowledge?: {
+        status: "unavailable";
+        source: "observer_knowledge";
+        place_node_id: string | null;
+        learned: null;
+    } | {
+        status: "learned" | "nothing_new";
+        source: "observer_knowledge";
+        place_node_id: string | null;
+        learned: import("@spellkave/host/player-tools").PlayerKnownEntity[];
+    } | undefined;
     observation: string | null;
     observation_gap?: string;
     receipt: {
@@ -3819,6 +3893,17 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     reason: string;
     retryable: boolean;
 } | {
+    knowledge?: {
+        status: "unavailable";
+        source: "observer_knowledge";
+        place_node_id: string | null;
+        learned: null;
+    } | {
+        status: "learned" | "nothing_new";
+        source: "observer_knowledge";
+        place_node_id: string | null;
+        learned: import("@spellkave/host/player-tools").PlayerKnownEntity[];
+    } | undefined;
     observation: string | null;
     observation_gap?: string;
     receipt: {
