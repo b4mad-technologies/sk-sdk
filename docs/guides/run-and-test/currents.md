@@ -111,8 +111,8 @@ cat first-cell.toml > prior/manifest.toml
 sed -n '/^\[\[place_nodes\]\]/,$p' shaded-shallow.toml >> prior/manifest.toml
 ```
 
-The local target supplies earlier definitions for validation. Only
-`currents` collects new work. Stop if a command fails.
+The local target supplies earlier definitions for validation. The
+`currents/` directory collects new work. Stop if a command fails.
 
 ### 1. Place Warm Vent
 
@@ -136,7 +136,7 @@ sk --workspace currents --target prior write_rows --bundle first_cell --kind pla
 
 ### 2. Draw four arrows
 
-Read each pair from left to right. Check that the four rows include both
+Read each edge from its starting node to its destination. Check that the four rows include both
 ways home and no connection between the outer places.
 
 ```sh
@@ -279,7 +279,8 @@ sk --profile <player-profile> --actor <body-id> --format json move --edge-id <po
 sk --profile <player-profile> --actor <body-id> --format json scene
 ```
 
-Look for `spatial_missing_edge_or_relation` and a scene still at Warm Vent.
+Look for the refusal **spatial_missing_edge_or_relation** and a scene
+still at Warm Vent.
 A connection error leaves the result unknown. For each leg in the
 [route table](#try-what-must-fail), repeat the move and scene commands
 with the current exit's revision and handle. Finish by reading energy again.
