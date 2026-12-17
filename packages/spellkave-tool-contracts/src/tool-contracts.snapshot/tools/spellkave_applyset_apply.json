@@ -1,10 +1,25 @@
 {
 	"name": "spellkave_applyset_apply",
 	"label": "Apply Applyset",
-	"description": "Compare an applyset root, a manifest declaring `applyset = \"<name>\"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, or when conflicts or seal_drift_not_checked is not empty and force is not set. ok false with sent true means the world refused the call or no verdict arrived in time, and part may be written: read the world and run dry_run again before retrying. It needs publisher access, dry_run included, and fails with 'baseline_unavailable' without it; without an applyset connection it throws.",
+	"description": "Compare an applyset root and includes with the world, send changes and wait for a verdict. Requires world admin access to the baseline. Run dry_run=true first. Assigned owners review create, update (before and after), unchanged, preserved state and unknown rows. Repeat with preview. Publisher classes include adopt, configure, move and prune. Omitted rows stay unless pruning. Diagnostics block apply. Conflicts and unchecked seals require force. After ok false with sent true, read the world before retrying.",
 	"parameters": {
 		"type": "object",
 		"properties": {
+			"preview": {
+				"type": "string",
+				"description": "Assigned owner commit requires the preview digest from dry_run on this world and these files."
+			},
+			"allow_unknown": {
+				"type": "array",
+				"items": {
+					"type": "string"
+				},
+				"description": "Exact kind:key rows to upsert despite unknown comparison. Review each dry_run not_checked entry first."
+			},
+			"overwrite_state": {
+				"type": "boolean",
+				"description": "Include existing instance and runtime rows in owner edits. Omit to keep played state, even with force."
+			},
 			"dir": {
 				"type": "string",
 				"description": "Local path of the applyset's root manifest, or of the directory that holds it under the default root manifest name. The files the root includes are read too. Give exactly one of dir and source; dir needs a host that can read local files."
@@ -96,6 +111,9 @@
 	],
 	"admission": {
 		"anyOf": [
+			{
+				"kind": "world-owner"
+			},
 			{
 				"kind": "all",
 				"capabilities": [

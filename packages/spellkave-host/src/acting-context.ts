@@ -122,6 +122,7 @@ export function callerToolAuthority(
 		character: choices.some((choice) => choice.kind === "character"),
 		presence: choices.some((choice) => choice.kind === "presence"),
 		publisher: false,
+		worldOwner: session.readsAsWorldAdmin === true && session.readsAsPublisher === false,
 		capabilities: [...new Set(choices.flatMap((choice) => choice.capabilityIds))],
 		bodyCapabilities: choices.map((choice) => choice.capabilityIds),
 		roles: readLiveRows(session.conn, "roleDefinition").map((role) => ({

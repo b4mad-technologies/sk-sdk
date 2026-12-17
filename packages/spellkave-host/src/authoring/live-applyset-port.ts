@@ -7,6 +7,7 @@
 import {
 	enqueueAndWaitManifestApply,
 	snapshotDb,
+	readManifestExport,
 	connectionIsActive,
 	invokeLiveReducer,
 	subscribeLiveQueries,
@@ -112,6 +113,7 @@ export type ApplysetPortSession = Session;
  */
 export function createLiveApplysetPort(deps: {
 	session: Session | (() => Session);
+	world?: { url: string; db: string };
 	/** Owner-scoped observation/cancellation for standalone hosts. */
 	enqueueAndWait?: typeof enqueueAndWaitManifestApply;
 	rootPathFor: (absoluteRootFile: string) => string;
@@ -135,6 +137,7 @@ export function createLiveApplysetPort(deps: {
 		db.operatorManifestAuthoredEntity = db.rawManifestAuthoredEntity;
 		return db;
 	};
+	const exportsReady = new WeakMap<Session, Promise<void>>();
 	const baselines = new WeakMap<Session, Promise<void>>();
 	const authority = new WeakMap<Session, Promise<void>>();
 	const failed = new WeakSet<Session>();
@@ -192,6 +195,18 @@ export function createLiveApplysetPort(deps: {
 		};
 	};
 	return {
+		worldKey: () => deps.world && JSON.stringify([deps.world.url, deps.world.db]),
+		readOwnerExport: async (bundleId) => {
+			const session = current();
+			requireWorldAdmin(session);
+			await subscribe(session, exportsReady, ["manifest_export_result", "resource_definition"].map(applysetQuery));
+			await invokeLiveReducer(session.conn, "rExportManifest", { bundleId });
+			if (current() !== session || failed.has(session) || !connectionIsActive(session.conn))
+				throw new Error("reader_unavailable: connection changed");
+			const row = readManifestExport(snapshotDb(session), bundleId);
+			if (!row || row.status !== "complete") throw new Error("reader_unavailable: incomplete export");
+			return row.manifestJson;
+		},
 		readScopedSnapshot: deps.scopedSnapshot?.read.bind(deps.scopedSnapshot),
 		readApplyset: async (applyset) => {
 			const session = current();

@@ -73,6 +73,7 @@ function createCallerTools(
 		return result;
 	};
 	const applysetBackend = createLiveApplysetPort({
+		world: live.binding,
 		session,
 		rootPathFor: (path) => path,
 		scopedSnapshot: scoped,

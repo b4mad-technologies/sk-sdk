@@ -9,7 +9,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ApplyBundleCall, ApplysetPort, AuthorTarget, ManifestExportRow } from "@spellkave/author-tools";
-import { applysetRootInfo, classifyAndBuildDelta, type ApplysetExtentScope, type ApplysetMemory } from "@spellkave/world-manifest/tooling";
+import { inspectManifest, applysetRootInfo, classifyAndBuildDelta, type ApplysetExtentScope, type ApplysetMemory } from "@spellkave/world-manifest/tooling";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { catalogueRefusal } from "@spellkave/world-client/testing";
 import { finishApplysetVerb, unifiedDiff } from "../applyset-verbs.ts";
@@ -200,6 +200,44 @@ describe("sk apply -k", () => {
 		expect((await sk(world, ["apply", "-k", dir, "--dry-run"])).code).toBe(DIFFERENCES);
 	});
 
+	it("previews a hosted owner's First Cell edits and keeps played energy out of the delta", async () => {
+		const original = readFileSync(new URL("./fixtures/first-cell-scene.toml", import.meta.url), "utf8");
+		const edit = original.replace("A quiet pool", "A sheltered pool").replace("max_value = 1", "max_value = 3");
+		writeFileSync(join(dir, "manifest.toml"), edit);
+		const world = fakeWorld({ readsAsPublisher: false, connectedIdentity: "owner" });
+		const connect = world.connectLive;
+		world.connectLive = async (...args) => {
+			const live = await connect(...args);
+			const snapshot = () => inspectManifest((world.calls.length ? edit : original)
+				.replace("value_int = 0", "value_int = 1")).manifest;
+			Object.assign(live.applyset!, {
+				readsAsPublisher: () => false, readsAsWorldAdmin: () => true,
+				worldKey: () => "fixture", publisherIdentity: () => "owner",
+				readOwnerExport: async () => JSON.stringify({ ...snapshot(), resource_definitions: [] }),
+			});
+			Object.assign(live.target!, { readRows: () => snapshot().resource_definitions });
+			return live;
+		};
+		const args = ["apply", "-k", dir, "--force"];
+		const { result } = await sk(world, [...args, "--dry-run"]);
+		expect(result.rows).toContainEqual(expect.objectContaining({
+			kind: "place_nodes", key: "first_cell/pool_graph/pool", class: "update",
+			before: expect.objectContaining({ description: expect.stringContaining("quiet pool") }),
+			after: expect.objectContaining({ description: expect.stringContaining("sheltered pool") }),
+		}));
+		expect(result.rows).toContainEqual(expect.objectContaining({
+			kind: "resource_definitions", class: "update",
+			before: expect.objectContaining({ max_value: 1 }), after: expect.objectContaining({ max_value: 3 }),
+		}));
+		expect(result.preserved_state).toContainEqual(expect.objectContaining({ kind: "object_state" }));
+		const gaps = result.not_checked as Array<{ kind: string; key: string }>;
+		const flags = gaps.flatMap(row => ["--allow-unknown", row.kind + ":" + row.key]);
+		const sent = await sk(world, [...args, "--preview", String(result.preview), ...flags]);
+		expect(sent.result.sent).toBe(true);
+		expect(world.calls[0]?.deltaToml).toContain("sheltered pool");
+		expect(world.calls[0]?.deltaToml).not.toMatch(/\[\[(object_state|entities|actors|actor_spatial_locations)\]\]/);
+	});
+
 	// open: no scenario yet for the drift heading, adopt count and not-checked reason (applyset-drift.live covers drift live)
 	it("shows the drift decision heading, row diff, adopt count and explicit not-checked reason", async () => {
 		const world = fakeWorld({
@@ -235,7 +273,7 @@ describe("sk apply -k", () => {
 		expect(publisher.result.reads_as_publisher).toBe(true);
 		expect(publisher.result.connected_identity).toBe("aa11");
 		expect(publisher.result.note).toBeUndefined();
-		expect(publisher.result.counts).toMatchObject({ create: 4 });
+		expect(publisher.result.counts).toMatchObject({ create: 0, unknown: 4 });
 
 		const other = await sk(fakeWorld({ readsAsPublisher: false, connectedIdentity: "bb22" }), [
 			"apply",
@@ -246,7 +284,7 @@ describe("sk apply -k", () => {
 		expect(other.result.reads_as_publisher).toBe(false);
 		expect(other.result.connected_identity).toBe("bb22");
 		expect(other.result.note).toBeUndefined();
-		expect(other.result.counts).toMatchObject({ create: 4 });
+		expect(other.result.counts).toMatchObject({ create: 0, unknown: 4 });
 	});
 
 	// open: no scenario yet for a memory takeover whose placement the server decides
@@ -291,7 +329,7 @@ describe("sk apply -k", () => {
 			kind: "apply_result",
 			rowKind: "applyset_apply",
 			applyset: "demo",
-			counts: { create: 4, configure: 0, move: 0, prune: 0, unchanged: 0 },
+			counts: { create: 0, unknown: 4, configure: 0, move: 0, prune: 0, unchanged: 0 },
 		});
 		expect(world.calls).toHaveLength(0);
 
@@ -495,10 +533,10 @@ describe("sk apply -k", () => {
 			"MF-APPLYSET-ADOPT",
 		);
 		expect((applied.result.results as Array<{ result: string }>).map((r) => r.result)).toEqual([
-			"created",
-			"created",
-			"created",
-			"created",
+			"upserted",
+			"upserted",
+			"upserted",
+			"upserted",
 		]);
 	});
 
