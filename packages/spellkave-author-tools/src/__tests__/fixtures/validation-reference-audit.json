@@ -1,6 +1,6 @@
 {
-  "validator_version": "4.3.0",
-  "validator_wasm_sha256": "05dda6e97e5cd704782c9baf58a159884df87024c7885d79d5b739de2adca036",
+  "validator_version": "4.5.0",
+  "validator_wasm_sha256": "b743923080dcd6593aa4d4d2b7949e0deda9eb8a5481f03c1e4f8e9e89f7579f",
   "diagnostic_codes": [
     "MF-VAL-001",
     "MF-VAL-101",
@@ -498,6 +498,16 @@
       ],
       "coverage": "vocabulary",
       "note": "Exact tag values and selections. Other ref-typed tag families use arbitrary natural-key kinds and remain advisory; they do not reject target-backed writes."
+    },
+    {
+      "codes": [
+        "MF-VAL-204"
+      ],
+      "kinds": [
+        "dsl_macro_definitions"
+      ],
+      "coverage": "vocabulary",
+      "note": "Since the 4.3.0 audit, the validator parses nonblank outcome_templates.outcome_expression_source with the manifest's macros. Blank sources still use outcome_bool. The validator is unchanged from 4.4.1 to 4.5.0. Public ground_items is a read projection with no manifest reference target."
     },
     {
       "codes": [
