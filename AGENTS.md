@@ -11,56 +11,30 @@ mise exec node@$(cat .node-version) -- pnpm prepare:corpus
 
 ## CLI and local worlds
 
-Use the installed `sk` command when available. Check the installation before
-starting a world:
+Run plain `sk` first. It prints the agent skill: which command fits which task,
+the topic areas with loaded plugins, and the check-and-fix loops. `sk area node`
+covers local worlds once the world plugin is registered; `sk help config` lists
+its settings.
 
-```sh
-command -v sk
-sk plugin list
-sk help config
-```
+Use the installed `sk` when available. The checkout entry point is
+`direnv exec . node packages/spellkave-cli/bin/sk.js`; prefer an installed bin or
+a development launcher over copying `sk.js`, whose package dependencies must
+remain available. Plugin registration belongs to the CLI installation, not an
+ad hoc agent session: follow [the packed CLI guide](docs/maintainers/packed-cli.md)
+rather than a launcher or plugin path from another developer's machine.
 
-The checkout entry point is
-`direnv exec . node packages/spellkave-cli/bin/sk.js`. Prefer an installed bin or
-a development launcher over copying `sk.js`; its package dependencies must remain
-available. Installation and external plugin registration are documented in
-[the packed CLI guide](docs/maintainers/packed-cli.md).
+Rules for worlds and credentials:
 
-`sk node` comes from the external `@spellkave/world-node` plugin, not the SDK's
-default plugin list. Use world-node >= 4.3.0; older releases collide with the core
-`sk world` noun. If it is missing, inspect the launcher and plugin registration
-before proceeding. Plugin registration belongs to the CLI installation, not an
-ad hoc agent session. Follow the packed CLI guide rather than depending on a
-launcher or plugin path that only exists on another developer’s machine.
-
-Once the plugin is registered, its lifecycle commands are:
-
-```sh
-sk node start <name>
-sk node publish <name>
-sk node status <name>
-sk node stop <name>
-```
-
-Use `sk config path` to locate configuration files and `sk help config` to discover
-the loaded plugins' settings. Persist settings with `sk config set --project` or
-`--global`; choose the scope deliberately. The world plugin declares
-`world.local.root`, `world.local.spacetime`, and `world.local.ready-timeout-ms`.
-It uses `spacetime` from PATH unless configured otherwise and checks the required
-version before starting a node.
-
-The world plugin creates and maintains `world.json` and `process.json`. Do not
-hand-author them or use a skill to generate them. With default paths, world data
-uses the platform state directory (`$XDG_STATE_HOME/spellkave/worlds/<name>/`
-on XDG-based setups); XDG settings,
-`SPELLKAVE_HOME`, or `world.local.root` can change this location. Preserve an
-existing world's root when inspecting it; the same name under another root does
-not identify the same stored world.
-
-Keep credentials in their managed private files; never print bearer values.
-Stop worlds through the plugin's process-ownership checks, not process-name
-matching. Do not start, republish, stop, or relocate another session's world just
-to verify CLI setup.
+- Choose `sk config set --project` or `--global` deliberately.
+- The world plugin creates and maintains `world.json` and `process.json`. Do not
+  hand-author them or use a skill to generate them.
+- Preserve an existing world's root when inspecting it; the same name under
+  another root does not identify the same stored world.
+- Keep credentials in their managed private files; never print bearer values.
+- Stop worlds through the plugin's process-ownership checks, not process-name
+  matching.
+- Do not start, republish, stop, or relocate another session's world just to
+  verify CLI setup.
 
 For owner-driven DM/player sessions, follow
 [the pi roles guide](docs/guides/run-and-test/pi-roles.md).
