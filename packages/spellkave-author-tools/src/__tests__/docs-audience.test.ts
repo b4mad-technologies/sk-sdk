@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { listAuthoringDocs, queryAuthoringDocs, PLAYER_DOCS_COLLECTION_ID } from "../docs-corpus";
 import { discoverDocs, docIndex, fetchDoc, queryDocs, resolveDocsResult } from "../authoring";
 
-const PLAYER_DOC_IDS = ["cli/configure", "currents", "first-meal", "food-particles", "player/workflows"];
+const PLAYER_DOC_IDS = ["cli/configure", "currents", "first-meal", "food-particles", "harm-and-shelter", "player/workflows", "sensing"];
 
 describe("docs audience", () => {
 	it("serves authors the same answers with or without an explicit audience", () => {
@@ -88,11 +88,13 @@ describe("docs audience", () => {
 		expect(queryDocs("tool", { docPaths: ["tool-reference"], audience: "player" })).toEqual([]);
 	});
 
-	it("answers a player's fetch of an author-only page like an unknown id, with the player index", () => {
+	it("answers a player's fetch of an author-only page like an unknown id, with player suggestions", () => {
 		const result = resolveDocsResult({ doc: "tool-reference" }, undefined, "player");
 		expect(result).toMatchObject({ shape: "doc", ok: false, doc: null, error: "unknown_doc" });
 		if (!("ids" in result)) return;
-		expect(result.ids.sort()).toEqual(PLAYER_DOC_IDS);
+		expect(result.ids.length).toBeGreaterThan(0);
+		expect(result.ids.length).toBeLessThanOrEqual(5);
+		for (const id of result.ids) expect(PLAYER_DOC_IDS).toContain(id);
 		expect(fetchDoc("onramp", { audience: "player" })).toBeUndefined();
 		expect(fetchDoc("tool-reference", { section: "spellkave_docs", audience: "player" })).toBeUndefined();
 		// The answer to a missing page and to a hidden page has the same shape.

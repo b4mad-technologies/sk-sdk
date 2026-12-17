@@ -32,7 +32,7 @@ describe("readPublicDocs", () => {
 		expect(readPublicDocs({}, undefined, "author")).toEqual(answer);
 
 		const player = details(readPublicDocs({}, undefined, "player"));
-		expect(player.ids).toEqual(["cli/configure", "currents", "first-meal", "food-particles", "player/workflows"]);
+		expect(player.ids).toEqual(["cli/configure", "currents", "first-meal", "food-particles", "harm-and-shelter", "player/workflows", "sensing"]);
 		expect(readPublicDocs({ doc: "cli/configure" }, undefined, "player").isError).toBe(false);
 	});
 

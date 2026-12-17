@@ -150,12 +150,14 @@ Result:
     "fixture-correctness",
     "food-particles",
     "getting-started-with-verbs",
+    "harm-and-shelter",
     "hosted-world-roles",
     "interaction-dsl-and-world-authoring",
     "metadata-attachments",
     "personas/",
     "player/",
     "rule-bench",
+    "sensing",
     "spell-authoring-best-practices",
     "patterns/",
     "actor-identity-bindings",
@@ -166,7 +168,7 @@ Result:
     "tool-reference"
   ],
   "index_form": "groups",
-  "total": 497
+  "total": 499
 }
 ```
 

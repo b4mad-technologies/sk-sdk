@@ -9,6 +9,8 @@ export const TEST_BACKED_DOCS: Record<string, string> = {
 	"first-meal": "../scripts/__tests__/docs-first-meal.test.mjs",
 	"currents": "../scripts/__tests__/docs-currents.test.mjs",
 	"food-particles": "../scripts/__tests__/docs-food-particles.test.mjs",
+	"harm-and-shelter": "../scripts/__tests__/docs-sensing-shelter.test.mjs",
+	"sensing": "../scripts/__tests__/docs-sensing-shelter.test.mjs",
 	"personas/access": "spellkave-author-tools/src/__tests__/portable-task-sources.test.ts",
 	"player/workflows": "spellkave-author-tools/src/__tests__/portable-task-sources.test.ts",
 	"rule-bench": "spellkave-world-manifest/src/__tests__/evaluate.test.ts",

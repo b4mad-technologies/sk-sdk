@@ -164,3 +164,5 @@ story and feature. The content package separately validates the combined
 fixtures, replays the authored drift draws and checks predicates and
 consequences offline. These checks do not prove a new hosted setup, public
 ground-item visibility or competition between simultaneous swimmers.
+
+Continue to [chapter 4: Sensing](sensing.md) to smell food before swimming toward it.
