@@ -170,3 +170,5 @@ and niche facts. A swimmer without Swim is an **offline predicate check**;
 that denial was not attempted in production. These checks do not prove a
 new hosted setup or a browser update. There is still no ticking ecosystem
 or reproduction in this chapter.
+
+Continue to [chapter 3: Food is a thing](food-particles.md) to absorb food particles.
