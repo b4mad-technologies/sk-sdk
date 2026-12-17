@@ -1,3 +1,4 @@
+// embedded-manifest: {"category": "production_manifest_constructor", "rationale": "The owner comparison wraps public resource rows in a schema manifest for the Rust live diff."}
 import {
 	classifyAndBuildDelta,
 	INSTANCE_ROW_KINDS,
