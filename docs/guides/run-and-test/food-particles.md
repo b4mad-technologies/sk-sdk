@@ -42,7 +42,7 @@ need a new way to fill the extra space.
 the east result weight two. A draw picks the landing coordinate. The five
 placements below use the results of earlier draws. Set each landing
 place explicitly so every reader gets the same route.
-The table doesn't spawn more food over time.
+Build the table so you can change the odds for a future draw without changing the five landings you're about to place.
 
 Define one kind of food and place five separate items. Check each landing
 as you go. Gold, Green, Silver and Amber land in the shallow. Rust lands
@@ -119,7 +119,7 @@ sk delta inspect particles.toml --against first-cell.toml --against shaded-shall
 ```
 
 Look for 22 new rows and no fatal diagnostics. Compare them with the
-[particles reference](https://github.com/b4mad-technologies/sk-content/blob/f790bd47942d428e37a820d0dbe68a94cc1ada67/packages/spellkave-adventure-first-cell/fixtures/particles.toml). Check the values you set.
+[particles reference](https://github.com/b4mad-technologies/sk-content/blob/569d0c4db3c00c78c501612bdf26908a2ff5ab26/packages/spellkave-adventure-first-cell/fixtures/particles.toml). Check the values you set.
 The tools can add default fields and reorder rows. Apply only this workspace.
 
 ```sh

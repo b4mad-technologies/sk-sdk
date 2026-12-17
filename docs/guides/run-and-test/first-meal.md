@@ -54,7 +54,7 @@ value persists between actions.
 
 ```sh
 sk --workspace meal --no-target define_resource --bundle first_cell --id energy \
-  --display-name Energy --description 'Energy stored by the cell between meals.' --value-kind int \
+  --display-name Energy --description 'The Cell stores energy in whole units. At zero, its reserve is empty.' --value-kind int \
   --min-value 0 --max-value 1 --initial-value 0 --recovery-rule persistent
 ```
 
@@ -102,7 +102,7 @@ cp meal/manifest.toml first-cell.toml
 sk validate first-cell.toml --bundle
 ```
 
-Compare your 21 rows with the [first meal reference](https://github.com/b4mad-technologies/sk-content/blob/f790bd47942d428e37a820d0dbe68a94cc1ada67/packages/spellkave-adventure-first-cell/fixtures/manifest.toml).
+Compare your 21 rows with the [first meal reference](https://github.com/b4mad-technologies/sk-content/blob/569d0c4db3c00c78c501612bdf26908a2ff5ab26/packages/spellkave-adventure-first-cell/fixtures/manifest.toml).
 Keep your own prose. The tools fill defaults and omit the file's optional
 applyset label. Check the starting energy and the one-point gain. If
 validation passes, send this workspace once to your empty world.
@@ -128,7 +128,7 @@ sk validate shaded-shallow.toml --bundle --dep first-cell.toml
 sk delta inspect shaded-shallow.toml --against first-cell.toml
 ```
 
-Compare the [Shallow reference](https://github.com/b4mad-technologies/sk-content/blob/f790bd47942d428e37a820d0dbe68a94cc1ada67/packages/spellkave-adventure-first-cell/fixtures/shaded-shallow.toml).
+Compare the [Shallow reference](https://github.com/b4mad-technologies/sk-content/blob/569d0c4db3c00c78c501612bdf26908a2ff5ab26/packages/spellkave-adventure-first-cell/fixtures/shaded-shallow.toml).
 Expect one new node and no edges. Apply just that addition.
 
 ```sh
@@ -342,7 +342,7 @@ sk --workspace shaded-shallow --target meal write_rows --bundle first_cell --kin
 
 ### Optional observer
 
-To explore the [visitor definition](https://github.com/b4mad-technologies/sk-content/blob/f790bd47942d428e37a820d0dbe68a94cc1ada67/packages/spellkave-adventure-first-cell/fixtures/visitor.toml) offline,
+To explore the [visitor definition](https://github.com/b4mad-technologies/sk-content/blob/569d0c4db3c00c78c501612bdf26908a2ff5ab26/packages/spellkave-adventure-first-cell/fixtures/visitor.toml) offline,
 build a separate bundle with a role that grants no gameplay capabilities.
 It has its own extent and no dependency on the Cell. Leave it in scratch.
 Publishing a public view requires separate authority.

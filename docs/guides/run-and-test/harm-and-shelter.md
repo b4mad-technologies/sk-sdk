@@ -145,7 +145,7 @@ sk delta inspect shelter.toml --against first-cell.toml --against shaded-shallow
 ```
 
 Expect 39 additions with no fatal diagnostics. Compare them with the
-[shelter reference](https://github.com/b4mad-technologies/sk-content/blob/f790bd47942d428e37a820d0dbe68a94cc1ada67/packages/spellkave-adventure-first-cell/fixtures/shelter.toml). Check for two initial state
+[shelter reference](https://github.com/b4mad-technologies/sk-content/blob/569d0c4db3c00c78c501612bdf26908a2ff5ab26/packages/spellkave-adventure-first-cell/fixtures/shelter.toml). Check for two initial state
 values, three action grants and just one pulse. Send the combined file
 once so the graph arrives with the rules that use it.
 
