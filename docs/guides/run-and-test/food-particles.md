@@ -3,7 +3,7 @@ title: "First Life, chapter 3: Food is a thing"
 summary: "Food flecks settle under the stone. Swim closer to absorb two particles, fill the cell to three energy and check out-of-range and full-cell refusals."
 kind: guide
 audience: [author, player]
-tags: [first-life, food, particles, absorb, resource-bound, claim, out-of-range]
+tags: [first-life, food, particles, absorb, resource-bound, claim, out-of-range, refusal, misconfiguration]
 ---
 
 # First Life, chapter 3: Food is a thing
@@ -133,6 +133,18 @@ player prose misleadingly called this a misconfiguration; the failed
 fullness predicate is the evidence for refusal. CLI exit 2 denotes a world
 rejection; exit 1 denotes usage or infrastructure failure and proves no rule.
 Read the result and stored state together.
+
+Selection diagnostics may describe several candidate rules. A candidate whose
+niche does not apply here, or whose outcome offers no movement, does not by
+itself establish a configuration defect. Player messages describe those cases
+as unavailable actions. Missing outcomes, invalid expressions and predicate
+evaluation errors still report a configuration problem, even alongside an
+ordinary rule refusal. When a matching candidate reports an unmet requirement,
+missing capability or turn restriction, that explains the refusal; another
+verb's outcome lacking a manipulation action descriptor adds no configuration
+warning. An isolated missing action descriptor still reports a defect.
+The structured failure kind and detail stay available
+through CLI, MCP and TypeScript.
 
 Return west to Pool with the shallow exit's own `rev` and `handle`, using
 the move and scene commands above. Keep the remaining flecks; there is no

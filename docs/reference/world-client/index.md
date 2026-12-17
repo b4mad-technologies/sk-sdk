@@ -6007,10 +6007,10 @@ Returns visible control-continuation rows in snapshot iteration order.
 ```ts
 function readControlContinuations(db: SnapshotDb): {
     generation: bigint | undefined;
+    refusal: string | undefined;
     bodyEntityId: bigint;
     workRef: string;
     driverOriginated: boolean;
-    refusal: string | undefined;
 }[];
 ```
 
