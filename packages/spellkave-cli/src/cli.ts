@@ -3106,7 +3106,7 @@ export function cliReference() {
 const QUICK_START = `sk — author and explore Spellkave worlds from the shell.
 
 Start here:
-  sk docs first-world          start here: from an empty world to DM and player
+  sk docs first-life           build and play a world, one chapter at a time
   sk config                    see active defaults and common changes
   sk docs                       browse guidance by topic
   sk inspect                   understand the configured bundle

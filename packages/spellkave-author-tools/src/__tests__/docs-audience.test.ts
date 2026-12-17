@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { listAuthoringDocs, queryAuthoringDocs, PLAYER_DOCS_COLLECTION_ID } from "../docs-corpus";
 import { discoverDocs, docIndex, fetchDoc, queryDocs, resolveDocsResult } from "../authoring";
 
-const PLAYER_DOC_IDS = ["cli/configure", "currents", "first-meal", "food-particles", "player/workflows"];
+const PLAYER_DOC_IDS = ["cli/configure", "currents", "first-life", "first-meal", "food-particles", "player/workflows"];
 
 describe("docs audience", () => {
 	it("serves authors the same answers with or without an explicit audience", () => {
@@ -57,7 +57,7 @@ describe("docs audience", () => {
 		const forged = { audience: "author" } as Record<string, unknown>;
 		const index = resolveDocsResult(forged as never, undefined, "player");
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(index.ids).toEqual(PLAYER_DOC_IDS);
+		expect(index.ids.sort()).toEqual(PLAYER_DOC_IDS);
 		const hidden = resolveDocsResult({ doc: "tool-reference", ...forged } as never, undefined, "player");
 		expect(hidden).toMatchObject({ ok: false, error: "unknown_doc" });
 	});
@@ -88,11 +88,13 @@ describe("docs audience", () => {
 		expect(queryDocs("tool", { docPaths: ["tool-reference"], audience: "player" })).toEqual([]);
 	});
 
-	it("answers a player's fetch of an author-only page like an unknown id, with the player index", () => {
+	it("answers a player's fetch of an author-only page like an unknown id, suggesting only player pages", () => {
 		const result = resolveDocsResult({ doc: "tool-reference" }, undefined, "player");
 		expect(result).toMatchObject({ shape: "doc", ok: false, doc: null, error: "unknown_doc" });
 		if (!("ids" in result)) return;
-		expect(result.ids.sort()).toEqual(PLAYER_DOC_IDS);
+		expect(result.ids).toHaveLength(5);
+		expect(new Set(result.ids).size).toBe(5);
+		for (const id of result.ids) expect(PLAYER_DOC_IDS).toContain(id);
 		expect(fetchDoc("onramp", { audience: "player" })).toBeUndefined();
 		expect(fetchDoc("tool-reference", { section: "spellkave_docs", audience: "player" })).toBeUndefined();
 		// The answer to a missing page and to a hidden page has the same shape.

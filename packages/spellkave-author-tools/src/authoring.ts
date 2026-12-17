@@ -410,8 +410,11 @@ const DOC_TOPIC_ORDER = [
 	"Changelog",
 ] as const;
 
+const firstLifeSeries = ["first-life", "first-meal", "currents", "food-particles"];
+
 function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
-	if (doc.id === "first-place" || doc.id === "topics/first-place") return "Recipes";
+	if (firstLifeSeries.includes(doc.id)) return "Start here";
+	if (doc.id === "first-world" || doc.id === "first-place" || doc.id === "topics/first-place") return "Recipes";
 	switch (doc.kind) {
 		case "overview":
 		case "tutorial":
@@ -434,7 +437,7 @@ function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
 /**
  * The bounded index of the packaged corpus — topic + id + title for every
  * authoring doc. Topics run from general orientation to specific examples;
- * entries remain alphabetical within each topic.
+ * the First Life chapters lead in reading order, then entries sort by id.
  */
 export function docIndex(_root?: string, audience: DocsAudience = "author"): DocIndexEntry[] {
 	return listAuthoringDocs()
@@ -453,6 +456,8 @@ export function docIndex(_root?: string, audience: DocsAudience = "author"): Doc
 				DOC_TOPIC_ORDER.indexOf(left.topic as (typeof DOC_TOPIC_ORDER)[number]) -
 				DOC_TOPIC_ORDER.indexOf(right.topic as (typeof DOC_TOPIC_ORDER)[number]);
 			if (topic !== 0) return topic;
+			const a = firstLifeSeries.indexOf(left.rel), b = firstLifeSeries.indexOf(right.rel);
+			if (a !== b) return a < 0 ? 1 : b < 0 ? -1 : a - b;
 			return left.rel < right.rel ? -1 : left.rel > right.rel ? 1 : 0;
 		});
 }

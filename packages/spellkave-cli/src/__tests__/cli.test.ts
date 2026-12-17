@@ -314,7 +314,7 @@ describe("sk help", () => {
 		expect(io.err.join("\n")).toContain("Local target: bundle");
 		expect(io.err.join("\n")).toContain("Default bundle for writes: demo");
 		expect(io.err.join("\n")).toContain("Start here:");
-		expect(io.err.join("\n")).toContain("sk docs first-world");
+		expect(io.err.join("\n")).toContain("sk docs first-life");
 		expect(io.err.join("\n")).toContain("sk docs                       browse guidance by topic");
 		expect(io.err.join("\n")).toContain("sk inspect                   understand");
 		expect(io.err.join("\n")).toContain("sk validate                  check");
@@ -497,7 +497,7 @@ describe("sk docs shell ergonomics", () => {
 		const visible = details.index_form === "groups" ? details.groups?.[0] : details.ids[0];
 		if (visible) expect(text).toContain(visible);
 		expect(text).toContain("Next:");
-		expect(text).toContain("sk docs first-world");
+		expect(text).toContain("sk docs first-life");
 	});
 });
 

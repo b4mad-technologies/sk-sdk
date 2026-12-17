@@ -8,8 +8,8 @@ audience: author
 
 # Modding Spellkave — onramp
 
-Start with [your first world](../../../docs/guides/run-and-test/first-world.md)
-for setup through DM and player sessions. This overview explains what a world
+Start with [First Life](../../../docs/guides/run-and-test/first-life.md)
+to build and play a world with `sk`. This overview explains what a world
 bundle *is*, how **AUTHOR tools** change it, how **PLAYER tools** exercise it,
 and where TOML fits underneath. For failure symptoms, query
 Troubleshooting repairs (`sk docs --query "<error or DSL name>"`) — do not hunt

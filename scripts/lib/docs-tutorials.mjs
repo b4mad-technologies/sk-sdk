@@ -4,6 +4,7 @@ import { join } from "node:path";
 /** What a `tutorial_requires` token means: what must exist before step one. */
 export const TUTORIAL_REQUIREMENTS = {
   sk: "The sk CLI is installed.",
+  "first-meal": "The reader has completed First Life chapter 1, including Shaded Shallow.",
   "published-world": "A published empty world and its author profile are provided by the runner; the reader does not start a world.",
   pi: "pi is installed.",
   "pi-model": "pi has a model configured and authenticated.",
@@ -54,7 +55,10 @@ export function checkTutorials(root, pages, knownIds) {
     for (const key of ["title", "summary"]) {
       if (typeof fields[key] !== "string") report(`${key} is required`);
     }
-    if (!["author", "player"].includes(fields.audience)) report("audience must be author or player");
+    const audience = Array.isArray(fields.audience) ? fields.audience : [fields.audience];
+    if (!audience.length || !audience.every(role => ["author", "player"].includes(role))) {
+      report("audience must name author, player or both");
+    }
     if (!Array.isArray(fields.tags) || !fields.tags.length) report("tags must be a non-empty list");
 
     const id = fields.tutorial_id;

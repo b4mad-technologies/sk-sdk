@@ -1,6 +1,6 @@
 ---
 title: "From an empty world to DM and player agents"
-summary: "Start here: from an empty world, let a DM agent author a place, then let a player agent act in it."
+summary: "In a separate workshop, let a DM agent author a place, then let a player agent act in it."
 kind: tutorial
 tags: [getting-started, agents]
 audience: author
@@ -11,9 +11,8 @@ tutorial_check: sk tutorial check first-world <author-profile>
 
 # From an empty world to DM and player agents
 
-For a small, direct CLI exercise with separate author, player and observer
-paths, continue to [First Life, chapter 1: The first meal](first-meal.md).
-One cell feeds once and refuses a second meal; no agent or model is required.
+Start with [First Life](first-life.md) to build and play a world using `sk`.
+This separate workshop uses pi to run a DM and a player in another world.
 
 If the world has content but the player sees nothing, use
 [the empty scene diagnosis](https://sdk.docs.spellkave.com/packages/spellkave-author-tools/docs/empty-player-scene)

@@ -4747,7 +4747,7 @@ function discoverDocs(_root?: string, audience?: DocsAudience): string[];
 
 The bounded index of the packaged corpus — topic + id + title for every
 authoring doc. Topics run from general orientation to specific examples;
-entries remain alphabetical within each topic.
+the First Life chapters lead in reading order, then entries sort by id.
 
 ```ts
 function docIndex(_root?: string, audience?: DocsAudience): DocIndexEntry[];

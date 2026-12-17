@@ -129,12 +129,16 @@ Result:
   },
   "ids": [],
   "groups": [
-    "first-world",
+    "first-life",
+    "first-meal",
+    "currents",
+    "food-particles",
     "aoe-damage-spell",
     "authored-dark-cave",
     "communicate-with-actor",
     "definition-seed-statblock",
     "first-place",
+    "first-world",
     "spatial-minimal-cell",
     "spell-identity-minimal",
     "topics/",
@@ -142,13 +146,10 @@ Result:
     "behavior-composition",
     "cli/",
     "client/",
-    "currents",
     "damage-type-routing",
     "dm-oversight",
     "empty-player-scene",
-    "first-meal",
     "fixture-correctness",
-    "food-particles",
     "getting-started-with-verbs",
     "hosted-world-roles",
     "interaction-dsl-and-world-authoring",
@@ -166,7 +167,7 @@ Result:
     "tool-reference"
   ],
   "index_form": "groups",
-  "total": 497
+  "total": 498
 }
 ```
 
