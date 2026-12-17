@@ -10,7 +10,7 @@ const cases = [
 	["spellkave_manipulate", { target_ref: "entity:107", action_id: "first_cell/feed", control_token: observation }],
 	["spellkave_move", { edge_id: "7", control_token: observation }],
 	["spellkave_sense", { query_kind: "look", visibility: "Local", control_token: observation }],
-	["spellkave_session_close", { session_id: "7", outcome: "completed", control_tokens: [observation] }],
+	["spellkave_session_close", { session_id: "7", outcome: "completed", control_tokens: [observation, { ...observation, actor_id: "8", body_entity_id: "108" }] }],
 	["spellkave_take_npc_control", { actor_id: "7", presence_actor_id: "1", world_instance_id: "synthetic", expected_generation: "5", request_id: "synthetic", reason: "offline test" }],
 	["spellkave_return_npc_control", { actor_id: "7", world_instance_id: "synthetic", expected_generation: "5", request_id: "synthetic", reason: "offline test" }],
 	["spellkave_grant_role", { role: "viewer", subject: "recipient", extent_kind: "bundle", extent: "proof" }],
@@ -64,7 +64,7 @@ describe("canonical MCP operation fields beside a fixed session binding", () => 
 
 	it("rejects undeclared private fields in array items while preserving original observations", async () => {
 		const f = fixture();
-		const args = { session_id: "7", outcome: "completed", control_tokens: [{ ...observation, db: "other" }] };
+		const args = { session_id: "7", outcome: "completed", control_tokens: [observation, { ...observation, actor_id: "8", body_entity_id: "108", db: "other" }] };
 		const rejected = await f.handler("spellkave_session_close", args);
 		expect(rejected).toMatchObject({ isError: true, structuredContent: { error: { code: "binding_override_denied" } } });
 		expect(f.invoke).not.toHaveBeenCalled();
