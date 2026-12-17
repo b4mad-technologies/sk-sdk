@@ -130,6 +130,7 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`localCredentialLeaseDeadline`](#export-localcredentialleasedeadline)
 - [`logPath`](#export-logpath)
 - [`loginProfileStatus`](#export-loginprofilestatus)
+- [`managementOperations`](#export-managementoperations)
 - [`openPlayerProvisioning`](#export-openplayerprovisioning)
 - [`openPublisherInspection`](#export-openpublisherinspection)
 - [`otlpLogsHeadersFromEnv`](#export-otlplogsheadersfromenv)
@@ -1747,6 +1748,7 @@ interface WorldManagementServices {
         identity: PersonaProfile["identity"];
         login: NonNullable<PersonaProfile["login"]>;
     } | undefined;
+    requestWorld?(signal: AbortSignal): Promise<ProvisionResponse>;
     names(): string[];
     read(name: string): PersonaProfile | undefined;
     /** Rechecks the destination before an exclusive create or atomic update. */
@@ -2176,6 +2178,15 @@ function createWorldOperations(services: WorldManagementServices): {
         url: string;
         db: string;
     }, "none", unknown, "not_world_admin" | "reset_transaction_aborted" | "reset_refused">;
+    create: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
+        target: Type.TUnion<[Type.TLiteral<"test">, Type.TLiteral<"prod">]>;
+    }>, {
+        identity: string;
+        target: "test";
+        url: "http://127.0.0.1:3000";
+        requestId: string;
+        database: string;
+    }, "none", unknown, "unavailable" | "busy" | "retired" | "disabled" | "developer_required" | "quota">;
 };
 ```
 
@@ -2335,6 +2346,28 @@ function loginProfileStatus(name: string, env: NodeJS.ProcessEnv): {
     signed_in: boolean;
     expires_at: string;
     expired: boolean;
+};
+```
+
+<a id="export-managementoperations"></a>
+
+### `managementOperations`
+
+[Source](../../../packages/spellkave-host/src/world-operations.ts)
+
+Only these operations may be offered by a dedicated local management MCP host.
+
+```ts
+function managementOperations(services: WorldManagementServices): {
+    create: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
+        target: Type.TUnion<[Type.TLiteral<"test">, Type.TLiteral<"prod">]>;
+    }>, {
+        identity: string;
+        target: "test";
+        url: "http://127.0.0.1:3000";
+        requestId: string;
+        database: string;
+    }, "none", unknown, "unavailable" | "busy" | "retired" | "disabled" | "developer_required" | "quota">;
 };
 ```
 

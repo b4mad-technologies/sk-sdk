@@ -3019,7 +3019,7 @@ Usage:
   sk config get-contexts        profiles to author against; use-context <name> selects one
   sk config view                the world --live / apply would use, and why
   sk seat list|claim|held        discover and claim your own playable seat
-  sk world add|list|reset        connect profiles, inspect authority, reset a world
+  sk world create|add|list|reset   request, connect, inspect or reset a world
   sk version                    CLI and loaded plugin versions (also --version)
   sk list                       tool registry
   sk help [<tool|command>]      this text, or one tool's schema-derived flags
