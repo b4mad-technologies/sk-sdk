@@ -164,7 +164,7 @@ promise that an action will succeed. Stop after the refused repeat.
 
 ## Observer: watch First Life
 
-Open [the Observatory](https://observatory.spellkave.com/) and select First
+Open [the Observatory](https://observatory.spellkave.com/) to watch First
 Life. No account or sign-in is needed. Inspect the Cell's public energy and
 the places on its map. The recorded meal changed the open page from 0 to 1
 without reloading; a visitor arriving now sees the current full reserve,
