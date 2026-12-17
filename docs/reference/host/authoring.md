@@ -4250,7 +4250,7 @@ scratch?: SessionScratch,
 onFinding?: AuthorToolContext["onFinding"]): {
     close(): void;
     tools: () => {
-        execute(id: string, args: never): Promise<ToolResult<unknown>>;
+        execute(id: string, args: never, options?: OperationInvocationOptions): Promise<ToolResult<unknown>>;
         parameters: TSchema;
         name: string;
         cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;

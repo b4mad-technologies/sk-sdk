@@ -1,3 +1,4 @@
+import type { OperationInvocationOptions } from "@spellkave/tool-contracts/operation";
 import { readFileSync } from "node:fs";
 import { lstat, readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
@@ -367,10 +368,11 @@ export class ReattachingPlayerSessionClient implements PlayerSessionClient {
 		tool: string,
 		args: unknown,
 		causalContext?: WorldActorCausalContext,
+		options?: OperationInvocationOptions,
 	): Promise<SessionResponse<PlayerToolResult>> {
 		const client = this.client;
 		try {
-			return await client.invoke(tool, args, causalContext);
+			return await client.invoke(tool, args, causalContext, options);
 		} catch (error) {
 			// sk-0m4.121: a request timeout on a LIVE socket is a busy daemon
 			// (e.g. a queued invoke behind a reply window), not a lost
@@ -781,7 +783,7 @@ export class JwtBoundPlayerSessionClient implements PlayerSessionClient {
 		return { id: 0, ok: true, result: [...PLAYER_TOOL_NAMES] };
 	}
 
-	async invoke(tool: string, args: unknown, causalContext?: WorldActorCausalContext) {
+	async invoke(tool: string, args: unknown, causalContext?: WorldActorCausalContext, options?: OperationInvocationOptions) {
 		const subject = currentRemoteMcpRequestSubject();
 		const token = currentRemoteMcpAccessToken();
 		const key =
@@ -791,7 +793,7 @@ export class JwtBoundPlayerSessionClient implements PlayerSessionClient {
 			const client = await this.clientForRequest();
 			if (client === "no_seat") return noSeatResponse();
 			const response = await Promise.race([
-				client.invoke(tool, args, causalContext),
+				client.invoke(tool, args, causalContext, options),
 				new Promise<never>((_, reject) => {
 					setTimeout(() => {
 						reject(

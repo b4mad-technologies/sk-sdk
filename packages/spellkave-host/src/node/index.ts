@@ -83,6 +83,8 @@ export {
 	encodeFrame,
 	type HelloRequest,
 	type InvokeRequest,
+	type SessionProgressFrame,
+	isSessionProgressFrame,
 	isErrResponse,
 	isOkResponse,
 	isRequest,

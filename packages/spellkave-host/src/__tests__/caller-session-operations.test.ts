@@ -91,3 +91,12 @@ it("returns a field-specific argument error to an agent passing extra trace_deta
 	expect(response).toMatchObject({ ok: false, error: { code: "bad_request", message: expect.stringContaining("/unexpected") } });
 	expect(execute).not.toHaveBeenCalled();
 });
+
+it("per-call abort through caller wrappers leaves the held native binding usable", async () => {
+	const f = fixture(), native = createCallerSessionOperationTools(f.live, f.player, f.invocation);
+	const held = tool(native, "spellkave_self_summary");
+	await expect(held.execute("cancelled", {} as never, { signal: AbortSignal.abort() })).rejects.toMatchObject({ reason: "aborted" });
+	await expect(held.execute("next", {} as never)).resolves.toHaveProperty("content");
+	expect(f.owner.signal.aborted).toBe(false);
+	native.close(); expect(f.close).not.toHaveBeenCalled();
+});
