@@ -9,15 +9,18 @@ tags: [sdk]
 
 # Spellkave SDK docs
 
-Start with a walk-through, then pick the guides for your task. The reference
-is generated from the source and ordered by package.
+## First Life tutorial
 
-## Start here
+Start here to build and play one world with `sk`. Follow the same cell through each chapter.
 
-- Start here: [Your first world](guides/run-and-test/first-world.md) walks through profiles, authoring, play and saving content.
-- [First Life: the first meal](guides/run-and-test/first-meal.md) separates author, player and observer paths for a cell that feeds once and refuses a second meal.
-- [First Life: Currents](guides/run-and-test/currents.md) opens paths to Warm Vent and Shaded Shallow, and refuses an edge from the wrong place.
-- [First Life: Food particles](guides/run-and-test/food-particles.md) gives the cell nearby food to absorb and a larger reserve.
+- [0. Get your world](guides/run-and-test/first-life.md) sets up the author and player.
+- [1. The first meal](guides/run-and-test/first-meal.md) gives the cell energy.
+- [2. Currents](guides/run-and-test/currents.md) connects the Pool to its neighbours.
+- [3. Food is a thing](guides/run-and-test/food-particles.md) gives the cell a reason to swim.
+
+## More ways to play
+
+- [DM and player agents](guides/run-and-test/first-world.md) runs a separate workshop with pi.
 - [Open a world and move](sdk/get-started.md) uses an authenticated session binding.
 - [Pi tool adapter](../packages/spellkave-host/src/pi-tools/README.md) exposes caller-scoped author/player tools in an isolated agent session.
 - [Start a player or DM in pi](guides/run-and-test/pi-roles.md) gives plain pi and headed vega launch commands using normal sk profiles.

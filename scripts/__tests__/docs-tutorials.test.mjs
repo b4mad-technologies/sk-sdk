@@ -138,3 +138,11 @@ test("install guides default to a user prefix and state the Node requirement", (
     assert.ok(install.includes(term), `missing script-policy guidance: ${term}`);
   }
 });
+
+test("a shared tutorial names both roles and rejects unsupported audiences", (t) => {
+  const withAudience = audience => ({ "sample.md": page({ ...header, audience }) });
+  assert.deepEqual(problems(t, withAudience("[author, player]")), "");
+  for (const audience of ["[]", "[player, unknown]"]) {
+    assert.match(problems(t, withAudience(audience)), /audience must name/);
+  }
+});

@@ -7,26 +7,36 @@ import { createMemoryOperationHost } from "../../packages/spellkave-tool-contrac
 import { authorFacingToolDefinitions } from "../../packages/spellkave-author-tools/src/index.ts";
 import { playerFacingToolDefinitions } from "../../packages/spellkave-host/src/player-tools/index.ts";
 import { deriveFlags, parseToolArgs } from "../../packages/spellkave-cli/src/args.ts";
+import { tutorialCheck } from "../../packages/spellkave-cli/src/tutorial-operations.ts";
 import { runCli } from "../../packages/spellkave-cli/src/cli.ts";
 
 const guide = readFileSync("docs/guides/run-and-test/currents.md", "utf8");
-const commands = [...guide.matchAll(/```sh\n([\s\S]*?)```/g)].flatMap(([, block]) => block.trim().split("\n"));
+// Follow the chapter links at the point where each row is written.
+const [walkthrough, appendix] = guide.split("## Appendix: author commands");
+const [author, player] = appendix.split("## Appendix: player commands");
+const expanded = walkthrough.replace(/\]\(#([a-z-]+)\)/g, (link, slug) => {
+  const section = author.split("### ").find(part => part.split("\n")[0].toLowerCase().replaceAll(" ", "-") === slug);
+  return section ? "\n" + section + "\n" : link;
+}) + player;
+const commands = [...expanded.matchAll(/```sh\n([\s\S]*?)```/g)].flatMap(([, block]) => block.trim().split(/\n(?=sk )/)).filter(line => line.startsWith("sk "));
 const replacements = { "<author-profile>": "author", "<player-profile>": "player", "<body-id>": "42", "<pool-shallow-edge-id>": "73" };
 function argv(command, exit = { rev: "west-revision", handle: "s:exit:71" }) {
   const values = { ...replacements, "<exit-rev>": exit.rev, "<exit-handle>": exit.handle };
-  return command.replace(/^sk /, "").replace(/<[^>]+>/g, value => {
+  const expanded = command.replace(/^sk /, "").replace(/<[^>]+>/g, value => {
     assert.ok(values[value], `unknown placeholder ${value}`);
     return values[value];
-  }).split(" ");
+  });
+  // Examples use bare words and single-quoted arguments, including multiline rows.
+  return [...expanded.matchAll(/'([^']*)'|([^\s']+)/g)].map(([, quoted, word]) => quoted ?? word);
 }
 
 test("Currents examples use registered tool flags", () => {
   const definitions = [...authorFacingToolDefinitions, ...playerFacingToolDefinitions];
   for (const command of commands) {
-    const args = argv(command.replace(/"\$\(cat [^)]+\)"/, "fixture-toml"));
+    const args = argv(command);
     const index = args.findIndex(arg => definitions.some(def => def.name === `spellkave_${arg}`));
     if (index < 0) {
-      assert.match(command, /^sk (version|validate |delta inspect |--profile <(?:author|player)-profile> (config view|world list|seat held)$)/);
+      assert.match(command, /^sk (agent player <player-profile>$|validate |delta inspect |--profile <(?:author|player)-profile> (config view|world list|seat held)$)/);
       continue;
     }
     const def = definitions.find(def => def.name === `spellkave_${args[index]}`);
@@ -60,34 +70,29 @@ test("Currents validation and delta inspection retain both earlier files", async
   ]);
 });
 
-test("the documented apply sends TOML contents through an injected author target", async t => {
-  const home = mkdtempSync(join(tmpdir(), "currents-author-docs-"));
-  const env = { ...process.env };
-  t.after(() => { process.env = env; rmSync(home, { recursive: true, force: true }); });
-  process.env.SPELLKAVE_HOME = home;
-  process.env.SPACETIME_CONFIG_PATH = join(home, "absent.toml");
-  process.env.SPELLKAVE_PLUGIN_MANIFEST = "";
-  process.env.SPELLKAVE_LIVE_DELTA_JOURNAL = "0";
-  process.env.CURRENTS_DOCS_CREDENTIAL = "synthetic-offline-fixture";
-  for (const key of ["SPELLKAVE_URL", "SPELLKAVE_DB", "SPELLKAVE_ACTOR", "SPELLKAVE_CONNECT_TOKEN", "SPELLKAVE_TOKEN"]) delete process.env[key];
-  mkdirSync(join(home, "config/profiles"), { recursive: true });
-  writeFileSync(join(home, "config/profiles/author.toml"), '[connection]\nurl = "https://offline.invalid"\ndb = "fixture"\n[identity]\nrole = "author"\nin_world_self = "offline-author"\ncredential = { kind = "env_var", name = "CURRENTS_DOCS_CREDENTIAL" }\n');
-  const command = commands.find(command => command.includes(" apply_manifest_delta "));
-  assert.ok(command.includes('--toml "$(cat currents.toml)"'));
-  const args = argv(command.replace('"$(cat currents.toml)"', "fixture-content"));
-  // Model shell expansion; never invoke a shell or open a world in this test.
-  const payload = 'schema_version = "1.0.0"\n';
-  args[args.indexOf("fixture-content")] = payload;
-  const submitted = [], out = [], err = [];
-  let closed = false;
-  const code = await runCli(["--format", "json", ...args], { out: line => out.push(line), err: line => err.push(line) },
-    async () => ({
-      target: { kind: "live", resolveRef: () => false, lookup: () => [], applyBatch: async toml => { submitted.push(toml); return { ok: true }; } },
-      readsAsPublisher: true, connectedIdentity: "offline-author", close() { closed = true; },
-    }), undefined, { host: createMemoryOperationHost(), plugins: { entries: [], load() { throw new Error("Unexpected plugin"); } } });
-  assert.equal(code, 0, JSON.stringify({ out, err }));
-  assert.deepEqual(submitted, [payload]);
-  assert.equal(closed, true);
+test("the chapter builds four directed currents and no shortcut in fresh scratch", async () => {
+  const calls = commands.filter(line => line.startsWith("sk --workspace")).map(command => argv(command));
+  assert.deepEqual(calls.map(args => args[4]), ["write_rows", "write_rows", "define_capability", "define_niche",
+    "write_rows", "write_rows", "set_movement_default", "write_rows"]);
+  for (const args of calls) assert.deepEqual(args.slice(0, 4), ["--workspace", "currents", "--target", "prior"]);
+  const rows = kind => JSON.parse(calls.find(args => args.includes(kind)).at(-1));
+  const edges = rows("place_edges");
+  assert.equal(edges.length, 4);
+  const check = tutorialCheck("currents");
+  async function verdict(routes) {
+    return (await check({ query: async sql => {
+      assert.equal(sql, "SELECT from_node_id, to_node_id FROM raw_place_edge");
+      return routes;
+    } })).map(row => row.pass);
+  }
+  assert.deepEqual(await verdict(edges), [true, true]);
+  assert.deepEqual(await verdict(edges.slice(1)), [false, true]);
+  assert.deepEqual(await verdict([...edges, { from_node_id: edges[0].to_node_id, to_node_id: edges[2].to_node_id }]), [true, false]);
+  assert.equal(rows("outcome_templates")[0].movement_descriptor, "move");
+  assert.equal(rows("affordance_templates")[0].template_id, calls[6].at(-1));
+  assert.equal(rows("actor_capabilities")[0].capability_id, rows("affordance_templates")[0].capability_id);
+  assert.deepEqual(commands.filter(line => line.includes("apply_manifest_delta")),
+    ["sk --profile <author-profile> --workspace currents --live apply_manifest_delta"]);
 });
 
 test("documented swim route and wrong-origin refusal dispatch offline with distinct seat and body IDs", async t => {
@@ -118,7 +123,8 @@ test("documented swim route and wrong-origin refusal dispatch offline with disti
       return { close() {}, invoke: async (tool, params) => {
         if (infra) return { id: 1, ok: false, error: { code: "tool_error", message: "Simulated connection failure" } };
         let details;
-        if (tool === "spellkave_scene") details = { node_id: location, rev: "envelope-revision-must-not-be-used", exits: exits() };
+        if (tool === "spellkave_orient") details = { view: { scene: { node_id: location } } };
+        else if (tool === "spellkave_scene") details = { node_id: location, rev: "envelope-revision-must-not-be-used", exits: exits() };
         else if (tool === "spellkave_self_states") {
           assert.equal(params.state_prefix, "first_cell/energy");
           assert.equal(params.kind, "state");
@@ -145,7 +151,7 @@ test("documented swim route and wrong-origin refusal dispatch offline with disti
     const code = await runCli(argv(command, exit), { out: line => out.push(line), err: line => err.push(line) }, undefined, undefined, extras);
     return { code, out, err };
   }
-  const playerCommands = commands.filter(command => command.includes("<player-profile>"));
+  const playerCommands = commands.filter(command => command.startsWith("sk --profile <player-profile>"));
   const move = playerCommands.find(command => command.includes(" move --rev "));
   const scene = playerCommands.find(command => command.endsWith(" scene"));
   for (const [index, command] of playerCommands.entries()) {
@@ -183,4 +189,13 @@ test("Currents is found by its story, feature and refusal in the offline CLI cor
       undefined, undefined, { host: createMemoryOperationHost() }), 0);
     assert.match(out.join("\n"), /currents \| First Life, chapter 2/, query);
   }
+});
+
+test("the packaged First Life entry leads from setup through the chapters in order", async () => {
+  const out = [];
+  assert.equal(await runCli(["docs", "first-life"], { out: line => out.push(line), err: () => {} },
+    undefined, undefined, { host: createMemoryOperationHost() }), 0);
+  assert.match(out.join("\n"), /sk login.*sk world add.*sk docs first-meal.*sk docs currents.*sk docs food-particles/s);
+  assert.match(guide, /## What you build.*## Build it.*## Play it.*## Try what must fail.*## What you learned/s);
+  assert.doesNotMatch(guide.split("## Appendix")[0], /--format json|--edge-id|--handle|--rows/);
 });

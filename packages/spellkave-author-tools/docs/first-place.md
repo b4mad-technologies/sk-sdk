@@ -11,6 +11,8 @@ tutorial_check: sk tutorial check first-place <author-profile>
 
 # Your first place with AUTHOR tools
 
+Start with [First Life](../../../docs/guides/run-and-test/first-life.md) for the tutorial series. This standalone recipe uses a separate clearing.
+
 Have a published empty world and an author profile from [first-world](../../../docs/guides/run-and-test/first-world.md) steps 1–2.
 
 If content exists but the player sees nothing, follow

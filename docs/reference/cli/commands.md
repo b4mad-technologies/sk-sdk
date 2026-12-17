@@ -885,7 +885,7 @@ sk tutorial check — decide whether a world shows a tutorial's end state
 Usage: sk tutorial check <id> [<author-profile>]
 Without a profile, uses --profile, else the selected AUTHOR context. Needs publisher access.
 Exit 0: pass. Exit 1: fail, or a usage or connection error (the record's kind tells them apart).
-Tutorials: first-world, first-place
+Tutorials: first-world, first-place, currents
 ```
 
 ## File commands and packaged metadata
@@ -1917,7 +1917,7 @@ Flags:
   --limit <number>
       With `query`: most hits returned, default 5, at most 10.
 
-sk docs first-world
+sk docs first-life
 open the start-here guide
 
 sk docs --query "how do I author a spell?"

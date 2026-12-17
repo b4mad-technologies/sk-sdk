@@ -190,6 +190,7 @@ describe("docIndex — bounded catalogue derived from discoverDocs", () => {
 		expect(topics.every((topic) => order.includes(topic))).toBe(true);
 		expect(topics).toEqual(order.filter((topic) => topics.includes(topic)));
 		expect(topics[0]).toBe("Start here");
+		expect(docIndex().slice(0, 4).map(page => page.rel)).toEqual(["first-life", "first-meal", "currents", "food-particles"]);
 	});
 
 	it("carries a non-empty title per entry (heading or basename)", () => {

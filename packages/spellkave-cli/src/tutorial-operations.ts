@@ -59,10 +59,25 @@ async function firstPlace(world: TutorialWorldReader): Promise<TutorialCheck[]> 
 			: "No garden/mark trace found. Use Leave a mark at garden/clearing/start as the player." }];
 }
 
+/** Check the authored route, including the missing shortcut, independently of play. */
+async function currents(world: TutorialWorldReader): Promise<TutorialCheck[]> {
+	const graph = "first_cell/pool_graph";
+	const pool = graph + "/pool", vent = graph + "/warm_vent", shallow = graph + "/shaded_shallow";
+	const edges = await world.query("SELECT from_node_id, to_node_id FROM raw_place_edge");
+	const connects = (from: string, to: string) => edges.some(row => row.from_node_id === from && row.to_node_id === to);
+	const roundTrips = [vent, shallow].every(node => connects(pool, node) && connects(node, pool));
+	const viaPool = !connects(vent, shallow) && !connects(shallow, vent);
+	return [
+		{ name: "round_trips", pass: roundTrips, detail: roundTrips ? "Both neighbours have return currents." : "Check both directions between the Pool and each neighbour." },
+		{ name: "no_shortcut", pass: viaPool, detail: viaPool ? "No direct current joins the outer places." : "Remove the direct current between Warm Vent and Shaded Shallow." },
+	];
+}
+
 /** One entry per tutorial; the key is the `tutorial_id` of its page. */
 const TUTORIAL_CHECKS: ReadonlyMap<string, (world: TutorialWorldReader) => Promise<TutorialCheck[]>> = new Map([
 	["first-world", firstWorld],
 	["first-place", firstPlace],
+	["currents", currents],
 ]);
 /** Ids accepted by `sk tutorial check`. */
 export const TUTORIAL_IDS: readonly string[] = [...TUTORIAL_CHECKS.keys()];
