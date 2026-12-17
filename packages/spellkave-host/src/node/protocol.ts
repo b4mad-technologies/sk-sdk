@@ -56,6 +56,7 @@ export interface SessionProgressFrame {
 	progress: number;
 	message: string;
 }
+/** Recognize a numbered advisory frame before validating the terminal response. */
 export function isSessionProgressFrame(value: unknown): value is SessionProgressFrame {
 	if (typeof value !== "object" || value === null) return false;
 	const v = value as Record<string, unknown>;

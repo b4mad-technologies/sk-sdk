@@ -96,3 +96,40 @@ it("cancels a queued call before its body while another invocation and the held 
 		expect(calls).toBe(2);
 	} finally { release.resolve(); await f.close(); }
 });
+
+it("MCP cancellation notifications cancel only their target on a connected transport", async () => {
+	const { InMemoryTransport } = await import("@modelcontextprotocol/server");
+	const started = deferred(), stopped = deferred();
+	let calls = 0;
+	const f = await daemon([{ name, parameters: Type.Object({}), async execute(_id, _params, options) {
+		if (++calls > 1) return result;
+		started.resolve();
+		const signal = options!.signal!;
+		await new Promise<void>(resolve => signal.aborted ? resolve() : signal.addEventListener("abort", () => resolve(), { once: true }));
+		stopped.resolve();
+		throw new OperationError("aborted", "Cancelled");
+	} }]);
+	const server = createPlayerMcpServer(createSessionToolHandler(f.client), undefined, [name]);
+	const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+	const replies = new Map<number, (message: any) => void>();
+	clientTransport.onmessage = message => {
+		if ("id" in message && typeof message.id === "number") replies.get(message.id)?.(message);
+	};
+	const request = (id: number, method: string, params: Record<string, unknown>) => new Promise<any>((resolve, reject) => {
+		replies.set(id, resolve);
+		void clientTransport.send({ jsonrpc: "2.0", id, method, params }).catch(reject);
+	});
+	try {
+		await server.connect(serverTransport); await clientTransport.start();
+		await request(0, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "offline", version: "1" } });
+		const first = request(1, "tools/call", { name, arguments: {} });
+		await started.promise;
+		const other = request(2, "tools/call", { name, arguments: {} });
+		await clientTransport.send({ jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 1 } });
+		await stopped.promise;
+		expect((await other).result).toEqual({ content: result.content, structuredContent: result.details });
+		// MCP cancellation need not produce a terminal reply to the cancelled caller.
+		void first;
+		expect(calls).toBe(2);
+	} finally { await server.close(); await clientTransport.close(); await f.close(); }
+});
