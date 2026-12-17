@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_sense_context",
 	"label": "Spellkave Sense Context",
-	"description": "Read factual sensing syntax from the actor's visible place and niches, its visible capabilities, and public authored metadata. The returned queries are unassessed candidates, not eligibility promises; make one direct sensing attempt and let the world freshly authorize it.",
+	"description": "Read authored sensing queries and current/visible adjacent places. These are unassessed candidates, not promises of reach or success. Use sense with query_kind, visibility and optional target place name or direction; the server checks range and rules.",
 	"parameters": {
 		"type": "object",
 		"properties": {},

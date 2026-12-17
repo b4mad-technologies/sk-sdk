@@ -46,6 +46,12 @@
 			"additionalProperties": false,
 			"x-source": "derived"
 		},
+		"target": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Exact current or visible adjacent place name or exit direction, for example Shaded Shallow or east. Resolved from a fresh scene; the world checks sensing range. Omit for the current place or an existing composite query_kind; do not combine with a composite query_kind.",
+			"x-source": "derived"
+		},
 		"query_kind": {
 			"type": "string",
 			"description": "Authored sensing query identifier from spellkave_sense_context (for example 'look'). The server authoritatively selects and validates it.",

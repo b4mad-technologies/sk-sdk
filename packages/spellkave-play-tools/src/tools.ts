@@ -5,6 +5,7 @@ import { bindRosterOperations } from "@spellkave/tool-contracts/runtime";
 import { isDecimalId } from "@spellkave/world-model";
 import { isHostCode, type HostCode } from "@spellkave/world-model";
 import { readMapGeometry } from "./map-geometry";
+import { resolveVisibleTarget, visiblePlaces, type VisibleTarget } from "./visible-target";
 import {
 	asEntityRef,
 	composeFactoredManipulationAttempt,
@@ -820,6 +821,15 @@ function localActRejection<T extends { status: HostCode }>(details: T) {
 	return { ...details, outcome: "rejected" as const, host_code: details.status };
 }
 
+function targetNameRefusal(resolution: Exclude<ReturnType<typeof resolveVisibleTarget>, { status: "resolved" }>) {
+	return toolResult({ receipt: { status: "rejected" as const, outcome: "rejected" as const,
+		host_code: "malformed_args" as const, reason: resolution.reason, target_resolution: resolution } });
+}
+function targetModeRefusal(reason: string) {
+	return toolResult({ receipt: { status: "rejected" as const, outcome: "rejected" as const,
+		host_code: "malformed_args" as const, reason } });
+}
+
 /** Lift a nested act-verb result's `status` into a top-level `outcome` so a
  * caller checking only the outer field can tell accept from reject without
  * inspecting the nested verb result (Patterns §4). The reason TEXT stays
@@ -1554,6 +1564,20 @@ const moveToolDef = defineTool<SpellkaveToolContext, typeof MOVE_PARAMS, unknown
 		const steering = await steeringContextResult(context, params);
 		if ("refusal" in steering) return toolResult(steering.refusal);
 		context = steering.context;
+		if (params.target !== undefined) {
+			if (params.edge_id !== undefined || params.rev !== undefined || params.handle !== undefined)
+				return targetModeRefusal("Use target OR rev+handle OR edge_id, never combine addressing modes.");
+			const { actorId } = requireActorId(context);
+			const resolved = resolveVisibleTarget(currentDb(context), actorId, "move", params.target);
+			if (resolved.status !== "resolved") return targetNameRefusal(resolved);
+			const result = await dispatchMovementByEdge(context, resolved.target.reference,
+				stableHandle("scene", `exit:${resolved.target.reference}`));
+			const settled = await settleJourney(context, params.wait_for_arrival_ms, result);
+			const receipt = "receipt" in settled && typeof settled.receipt === "object" && settled.receipt !== null
+				? settled.receipt : settled;
+			return toolResult({ ...settled, receipt: { ...receipt, target_resolution: resolved } });
+		}
+
 		const edgeGiven = params.edge_id !== undefined;
 		const sceneGiven = params.rev !== undefined || params.handle !== undefined;
 		if (edgeGiven && sceneGiven) {
@@ -2411,7 +2435,10 @@ const senseContextToolDef = defineTool({
 	schema: SENSE_CONTEXT_PARAMS,
 	run: async (context: SpellkaveToolContext) => {
 		const { actorId } = requireActorId(context);
-		return toolResult({ sense_context: readSenseContext(currentDb(context), actorId) });
+		const db = currentDb(context);
+		const facts = readSenseContext(db, actorId);
+		return toolResult({ sense_context: facts.status === "ready"
+			? { ...facts, places: visiblePlaces(db, actorId) } : facts });
 	},
 });
 
@@ -2841,6 +2868,7 @@ async function dispatchManipulationForPlayer(
 	actorId: EntityRef,
 	request: {
 		targetRef: string;
+		targetResolution?: { status: "resolved"; input: string; target: VisibleTarget };
 		actionId: string;
 		argsJson: string;
 		actionLabel?: string;
@@ -2920,6 +2948,7 @@ async function dispatchManipulationForPlayer(
 		receipt: {
 			...actReceiptStatus(manipulateResult),
 			verb_class: "manipulate",
+			...(request.targetResolution === undefined ? {} : { target_resolution: request.targetResolution }),
 			...(slimmedManipulate.provenance_id !== undefined
 				? { provenance_id: slimmedManipulate.provenance_id }
 				: {}),
@@ -3242,6 +3271,15 @@ const senseExecution = {
 		if ("refusal" in steering) return toolResult(steering.refusal);
 		context = steering.context;
 		const { act, actorId } = requireActorId(context);
+		if (params.target !== undefined && params.query_kind.includes(":"))
+			return targetModeRefusal("Use target with a base query_kind, or an existing composite query_kind without target.");
+		const targetResolution = params.target === undefined ? undefined
+			: resolveVisibleTarget(currentDb(context), actorId, "sense", params.target);
+		if (targetResolution !== undefined && targetResolution.status !== "resolved")
+			return targetNameRefusal(targetResolution);
+		const queryKind = targetResolution === undefined ? params.query_kind
+			: `${params.query_kind}:${targetResolution.target.reference}`;
+
 		const sense = dispatchAct(
 			currentActorClient(act)?.sense,
 			() =>
@@ -3251,11 +3289,11 @@ const senseExecution = {
 				}).sense,
 		);
 		const beforeKnowledge = playerKnowledge(currentDb(context), actorId);
-		const separator = params.query_kind.indexOf(":");
+		const separator = queryKind.indexOf(":");
 		const sensedPlace = separator >= 0
-			? params.query_kind.slice(separator + 1)
+			? queryKind.slice(separator + 1)
 			: readActorSnapshot(currentDb(context), actorId)?.place_node_id ?? null;
-		const senseResult = await sense(params.query_kind, params.visibility);
+		const senseResult = await sense(queryKind, params.visibility);
 		const accepted = senseResult.status === "success";
 		const knowledge = accepted
 			? senseKnowledge(beforeKnowledge, playerKnowledge(currentDb(context), actorId), sensedPlace)
@@ -3272,11 +3310,12 @@ const senseExecution = {
 			receipt: {
 				...actReceiptStatus(senseResult),
 				verb_class: "sensing",
+				...(targetResolution === undefined ? {} : { target_resolution: targetResolution }),
 				sense: slimActResultForPlayer(senseResult),
 			},
 			...buildActObservation(senseResult.status,
 				knowledge?.status === "learned"
-					? [observation, `You sensed ${knowledge.learned.map((entry) => entry.name ?? `entity:${entry.entity_id}`).join(", ")}${sensedPlace ? ` at ${sensedPlace}` : ""}.`].filter(Boolean).join(" ")
+					? [observation, `You sensed ${knowledge.learned.map((entry) => entry.name ?? `entity:${entry.entity_id}`).join(", ")}${sensedPlace ? ` at ${targetResolution?.target.name ?? sensedPlace}` : ""}.`].filter(Boolean).join(" ")
 					: knowledge?.status === "nothing_new"
 						? [observation, "Sensed nothing new. Remembered entities may still be there."].filter(Boolean).join(" ")
 						: null,
@@ -3431,8 +3470,14 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 		const steering = await steeringContextResult(context, params);
 		if ("refusal" in steering) return toolResult(steering.refusal);
 		context = steering.context;
-		params = { ...params, target_ref: carriedItemTarget(params.target_ref) };
 		const { act, actorId } = requireActorId(context);
+		if ((params.target === undefined) === (params.target_ref === undefined))
+			return targetModeRefusal("Pass exactly one of target (self or a visible name) and target_ref.");
+		const targetResolution = params.target === undefined ? undefined
+			: resolveVisibleTarget(currentDb(context), actorId, "manipulate", params.target);
+		if (targetResolution !== undefined && targetResolution.status !== "resolved")
+			return targetNameRefusal(targetResolution);
+		const targetRef = targetResolution?.target.reference ?? carriedItemTarget(params.target_ref!);
 		// ADR-0139 migration path: when the caller has a complete factored
 		// context for this exact action and disclosed target, use its mpc token
 		// without consulting an eager pair. Every other direct attempt remains
@@ -3443,12 +3488,13 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 		if (promptArgs.status === "malformed") {
 			return toolResult({ receipt: {
 				status: "rejected" as const, outcome: "rejected" as const,
+				...(targetResolution === undefined ? {} : { target_resolution: targetResolution }),
 				host_code: "malformed_args", reason: promptArgs.reason,
 			} });
 		}
 		const factored = composeFactoredManipulationAttempt(manipulationContext, {
 			action_id: params.action_id,
-			target_ref: params.target_ref,
+			target_ref: targetRef,
 			args_json: promptArgs.args_json,
 			...(params.participant_context === undefined
 				? {}
@@ -3464,6 +3510,7 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 				receipt: {
 					status: "rejected" as const,
 					outcome: "rejected" as const,
+					...(targetResolution === undefined ? {} : { target_resolution: targetResolution }),
 					host_code: factored.status,
 					reason:
 						factored.status === "participant_context_required"
@@ -3473,7 +3520,7 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 				},
 			});
 		}
-		const targetId = factored.status === "not_assessed" ? factored.target_ref : params.target_ref;
+		const targetId = factored.status === "not_assessed" ? factored.target_ref : targetRef;
 		const actionId = factored.status === "not_assessed" ? factored.action_id : params.action_id;
 		const argsJson =
 			factored.status === "not_assessed" ? factored.args_json : promptArgs.args_json;
@@ -3488,6 +3535,7 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 				receipt: {
 					status: "rejected" as const,
 					outcome: "rejected" as const,
+					...(targetResolution === undefined ? {} : { target_resolution: targetResolution }),
 					host_code: "utterance_required",
 					reason: `'${actionId}' reads ${JSON.stringify(utteranceKeys)} from the utterance; spellkave_manipulate has none.`,
 				},
@@ -3496,6 +3544,7 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 		}
 		return dispatchManipulationForPlayer(context, act, actorId, {
 			targetRef: targetId,
+			targetResolution,
 			actionId,
 			argsJson,
 			actionLabel,
@@ -4069,6 +4118,7 @@ type OrientSenseContext =
 	| { status: "unavailable" }
 	| {
 			status: "ready";
+			places?: readonly VisibleTarget[];
 			queries: readonly {
 				queryKind: string;
 				visibility: string;
@@ -4371,6 +4421,7 @@ function orientSenseContextFrom(details: unknown): OrientSenseContext {
 		details as {
 			sense_context?: {
 				status?: string;
+				places?: VisibleTarget[];
 				queries?: Array<{
 					query_kind: string;
 					visibility: string;
@@ -4383,6 +4434,7 @@ function orientSenseContextFrom(details: unknown): OrientSenseContext {
 	if (context?.status !== "ready") return { status: "unavailable" };
 	return {
 		status: "ready",
+		places: context.places ?? [],
 		queries: (context.queries ?? []).map((query) => ({
 			queryKind: query.query_kind,
 			visibility: query.visibility,

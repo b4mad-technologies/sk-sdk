@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_sense",
 	"label": "Spellkave Sense",
-	"description": "Attempt one typed sensing query from spellkave_sense_context. The world freshly selects and authorizes the outcome; a returned query is discovery data, never a success guarantee.",
+	"description": "Attempt one typed sensing query from spellkave_sense_context. Set target to a visible adjacent place name or direction to sense there; omit it to sense the current place. Discovery lists unassessed places. The world freshly selects and authorizes the outcome; a returned query is discovery data, never a success guarantee.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -41,6 +41,11 @@
 					}
 				},
 				"additionalProperties": false
+			},
+			"target": {
+				"type": "string",
+				"minLength": 1,
+				"description": "Exact current or visible adjacent place name or exit direction, for example Shaded Shallow or east. Resolved from a fresh scene; the world checks sensing range. Omit for the current place or an existing composite query_kind; do not combine with a composite query_kind."
 			},
 			"query_kind": {
 				"type": "string",

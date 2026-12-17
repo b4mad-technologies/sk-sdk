@@ -313,6 +313,7 @@
 | `control_token.generation` | `derived` |
 | `control_token.actor_id` | `derived` |
 | `control_token.body_entity_id` | `derived` |
+| `target` | `derived` |
 | `rev` | `derived` |
 | `handle` | `derived` |
 | `edge_id` | `server:r_move.edge_id` |
@@ -457,6 +458,7 @@
 | `control_token.generation` | `derived` |
 | `control_token.actor_id` | `derived` |
 | `control_token.body_entity_id` | `derived` |
+| `target` | `derived` |
 | `query_kind` | `derived` |
 | `visibility` | `derived` |
 
@@ -497,6 +499,7 @@
 | `control_token.generation` | `derived` |
 | `control_token.actor_id` | `derived` |
 | `control_token.body_entity_id` | `derived` |
+| `target` | `derived` |
 | `target_ref` | `server:r_manipulate.target_ref` |
 | `action_id` | `server:r_manipulate.action_id` |
 | `args_json` | `derived` |

@@ -44,7 +44,6 @@ missing-description spellkave_take_npc_control parameters.world_instance_id
 too-long spellkave_communicate parameters.args_json
 too-long spellkave_manipulate parameters.args_json
 too-long spellkave_map parameters.output_dir
-too-long spellkave_move description
 too-long spellkave_scene description
 too-long spellkave_scene_detail description
 too-short spellkave_entity_body description
