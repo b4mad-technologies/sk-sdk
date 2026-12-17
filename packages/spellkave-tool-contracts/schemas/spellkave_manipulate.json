@@ -3,7 +3,6 @@
 	"title": "spellkave_manipulate",
 	"type": "object",
 	"required": [
-		"target_ref",
 		"action_id"
 	],
 	"properties": {
@@ -44,6 +43,12 @@
 				}
 			},
 			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		"target": {
+			"type": "string",
+			"minLength": 1,
+			"description": "self or an exact visible entity/item/current-place name. Resolved from a fresh scene; ambiguous names are refused with choices. Use this OR target_ref.",
 			"x-source": "derived"
 		},
 		"target_ref": {

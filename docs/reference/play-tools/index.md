@@ -62,6 +62,7 @@ Entry point: `packages/spellkave-play-tools/src/index.ts`
 - [`ToolExecutionDefinition`](#export-toolexecutiondefinition)
 - [`ToolResult`](#export-toolresult)
 - [`TurnTransitionEvent`](#export-turntransitionevent)
+- [`VisibleTarget`](#export-visibletarget)
 - [`WorldDeltaSource`](#export-worlddeltasource)
 - [`WorldDeltas`](#export-worlddeltas)
 - [`WorldEvent`](#export-worldevent)
@@ -1292,6 +1293,24 @@ interface TurnTransitionEvent {
 }
 ```
 
+<a id="export-visibletarget"></a>
+
+### `VisibleTarget`
+
+[Source](../../../packages/spellkave-play-tools/src/visible-target.ts)
+
+References are derived only from the same caller-visible scene used by scene/orient.
+
+```ts
+interface VisibleTarget {
+    name: string;
+    kind: "exit" | "place" | "self" | "actor" | "entity" | "item";
+    reference: string;
+    direction?: string;
+    edge_id?: string;
+}
+```
+
 <a id="export-worlddeltasource"></a>
 
 ### `WorldDeltaSource`
@@ -1725,6 +1744,7 @@ function createPlayerFacingToolMap(invocation: OperationContext<"session", Spell
         output_name: import("typebox").TOptional<import("typebox").TString>;
     }>, unknown>;
     readonly move: PlayerBoundTool<import("typebox").TObject<{
+        target: import("typebox").TOptional<import("typebox").TString>;
         rev: import("typebox").TOptional<import("typebox").TString>;
         handle: import("typebox").TOptional<import("typebox").TString>;
         edge_id: import("typebox").TOptional<import("typebox").TString>;
@@ -1885,12 +1905,14 @@ function createPlayerFacingToolMap(invocation: OperationContext<"session", Spell
         sense_context: {
             status: "unavailable";
         } | {
+            places: VisibleTarget[];
             status: "ready";
             queries: import("@spellkave/world-client").SenseQueryDescriptor[];
         };
     }>;
     readonly manipulate: PlayerBoundTool<import("typebox").TObject<{
-        target_ref: import("typebox").TString;
+        target: import("typebox").TOptional<import("typebox").TString>;
+        target_ref: import("typebox").TOptional<import("typebox").TString>;
         action_id: import("typebox").TString;
         args_json: import("typebox").TOptional<import("typebox").TString>;
         occurrence_id: import("typebox").TOptional<import("typebox").TString>;
@@ -1911,6 +1933,7 @@ function createPlayerFacingToolMap(invocation: OperationContext<"session", Spell
         args_json: import("typebox").TOptional<import("typebox").TString>;
     }>, unknown>;
     readonly sense: PlayerBoundTool<import("typebox").TObject<{
+        target: import("typebox").TOptional<import("typebox").TString>;
         query_kind: import("typebox").TString;
         visibility: import("typebox").TString;
         control_token: import("typebox").TOptional<import("typebox").TObject<{
@@ -1926,6 +1949,13 @@ function createPlayerFacingToolMap(invocation: OperationContext<"session", Spell
         reason: string;
         retryable: boolean;
     } | {
+        receipt: {
+            status: "rejected";
+            outcome: "rejected";
+            host_code: "malformed_args";
+            reason: string;
+        };
+    } | {
         knowledge?: {
             status: "unavailable";
             source: "observer_knowledge";
@@ -1940,7 +1970,6 @@ function createPlayerFacingToolMap(invocation: OperationContext<"session", Spell
         observation: string | null;
         observation_gap?: string;
         receipt: {
-            verb_class: string;
             sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
                 failure_detail?: string;
                 player_message?: string;
@@ -1948,11 +1977,18 @@ function createPlayerFacingToolMap(invocation: OperationContext<"session", Spell
                 tool_hint?: string;
                 provenance_id?: string;
             };
+            target_resolution?: {
+                status: "resolved";
+                input: string;
+                target: VisibleTarget;
+                candidates?: undefined;
+                reason?: undefined;
+            } | undefined;
+            verb_class: string;
             status: "rejected";
             outcome: "rejected";
             host_code: HostCode;
         } | {
-            verb_class: string;
             sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
                 failure_detail?: string;
                 player_message?: string;
@@ -1960,6 +1996,14 @@ function createPlayerFacingToolMap(invocation: OperationContext<"session", Spell
                 tool_hint?: string;
                 provenance_id?: string;
             };
+            target_resolution?: {
+                status: "resolved";
+                input: string;
+                target: VisibleTarget;
+                candidates?: undefined;
+                reason?: undefined;
+            } | undefined;
+            verb_class: string;
             status: "dispatched";
             outcome: "rejected" | "unobserved" | "accepted" | "travelling";
             host_code?: undefined;
@@ -2284,6 +2328,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     handle: import("typebox").TOptional<import("typebox").TString>;
     target_ref: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
+    target: import("typebox").TOptional<import("typebox").TString>;
     rev: import("typebox").TOptional<import("typebox").TString>;
     handle: import("typebox").TOptional<import("typebox").TString>;
     edge_id: import("typebox").TOptional<import("typebox").TString>;
@@ -2419,6 +2464,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     sense_context: {
         status: "unavailable";
     } | {
+        places: VisibleTarget[];
         status: "ready";
         queries: import("@spellkave/world-client").SenseQueryDescriptor[];
     };
@@ -2462,6 +2508,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     occurrence_id: import("typebox").TOptional<import("typebox").TString>;
     args_json: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
+    target: import("typebox").TOptional<import("typebox").TString>;
     query_kind: import("typebox").TString;
     visibility: import("typebox").TString;
     control_token: import("typebox").TOptional<import("typebox").TObject<{
@@ -2477,6 +2524,13 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     reason: string;
     retryable: boolean;
 } | {
+    receipt: {
+        status: "rejected";
+        outcome: "rejected";
+        host_code: "malformed_args";
+        reason: string;
+    };
+} | {
     knowledge?: {
         status: "unavailable";
         source: "observer_knowledge";
@@ -2491,7 +2545,6 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     observation: string | null;
     observation_gap?: string;
     receipt: {
-        verb_class: string;
         sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -2499,11 +2552,18 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
             tool_hint?: string;
             provenance_id?: string;
         };
+        target_resolution?: {
+            status: "resolved";
+            input: string;
+            target: VisibleTarget;
+            candidates?: undefined;
+            reason?: undefined;
+        } | undefined;
+        verb_class: string;
         status: "rejected";
         outcome: "rejected";
         host_code: HostCode;
     } | {
-        verb_class: string;
         sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -2511,6 +2571,14 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
             tool_hint?: string;
             provenance_id?: string;
         };
+        target_resolution?: {
+            status: "resolved";
+            input: string;
+            target: VisibleTarget;
+            candidates?: undefined;
+            reason?: undefined;
+        } | undefined;
+        verb_class: string;
         status: "dispatched";
         outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         host_code?: undefined;
@@ -2548,7 +2616,8 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         outcome: "rejected" | "unobserved" | "accepted" | "travelling";
     };
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
-    target_ref: import("typebox").TString;
+    target: import("typebox").TOptional<import("typebox").TString>;
+    target_ref: import("typebox").TOptional<import("typebox").TString>;
     action_id: import("typebox").TString;
     args_json: import("typebox").TOptional<import("typebox").TString>;
     occurrence_id: import("typebox").TOptional<import("typebox").TString>;
@@ -3024,6 +3093,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     handle: import("typebox").TOptional<import("typebox").TString>;
     target_ref: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
+    target: import("typebox").TOptional<import("typebox").TString>;
     rev: import("typebox").TOptional<import("typebox").TString>;
     handle: import("typebox").TOptional<import("typebox").TString>;
     edge_id: import("typebox").TOptional<import("typebox").TString>;
@@ -3159,6 +3229,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     sense_context: {
         status: "unavailable";
     } | {
+        places: VisibleTarget[];
         status: "ready";
         queries: import("@spellkave/world-client").SenseQueryDescriptor[];
     };
@@ -3202,6 +3273,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     occurrence_id: import("typebox").TOptional<import("typebox").TString>;
     args_json: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
+    target: import("typebox").TOptional<import("typebox").TString>;
     query_kind: import("typebox").TString;
     visibility: import("typebox").TString;
     control_token: import("typebox").TOptional<import("typebox").TObject<{
@@ -3217,6 +3289,13 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     reason: string;
     retryable: boolean;
 } | {
+    receipt: {
+        status: "rejected";
+        outcome: "rejected";
+        host_code: "malformed_args";
+        reason: string;
+    };
+} | {
     knowledge?: {
         status: "unavailable";
         source: "observer_knowledge";
@@ -3231,7 +3310,6 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     observation: string | null;
     observation_gap?: string;
     receipt: {
-        verb_class: string;
         sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -3239,11 +3317,18 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
             tool_hint?: string;
             provenance_id?: string;
         };
+        target_resolution?: {
+            status: "resolved";
+            input: string;
+            target: VisibleTarget;
+            candidates?: undefined;
+            reason?: undefined;
+        } | undefined;
+        verb_class: string;
         status: "rejected";
         outcome: "rejected";
         host_code: HostCode;
     } | {
-        verb_class: string;
         sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -3251,6 +3336,14 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
             tool_hint?: string;
             provenance_id?: string;
         };
+        target_resolution?: {
+            status: "resolved";
+            input: string;
+            target: VisibleTarget;
+            candidates?: undefined;
+            reason?: undefined;
+        } | undefined;
+        verb_class: string;
         status: "dispatched";
         outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         host_code?: undefined;
@@ -3288,7 +3381,8 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         outcome: "rejected" | "unobserved" | "accepted" | "travelling";
     };
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
-    target_ref: import("typebox").TString;
+    target: import("typebox").TOptional<import("typebox").TString>;
+    target_ref: import("typebox").TOptional<import("typebox").TString>;
     action_id: import("typebox").TString;
     args_json: import("typebox").TOptional<import("typebox").TString>;
     occurrence_id: import("typebox").TOptional<import("typebox").TString>;
@@ -3700,6 +3794,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     output_dir: import("typebox").TOptional<import("typebox").TString>;
     output_name: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
+    target: import("typebox").TOptional<import("typebox").TString>;
     rev: import("typebox").TOptional<import("typebox").TString>;
     handle: import("typebox").TOptional<import("typebox").TString>;
     edge_id: import("typebox").TOptional<import("typebox").TString>;
@@ -3874,10 +3969,12 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     sense_context: {
         status: "unavailable";
     } | {
+        places: VisibleTarget[];
         status: "ready";
         queries: import("@spellkave/world-client").SenseQueryDescriptor[];
     };
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
+    target: import("typebox").TOptional<import("typebox").TString>;
     query_kind: import("typebox").TString;
     visibility: import("typebox").TString;
     control_token: import("typebox").TOptional<import("typebox").TObject<{
@@ -3893,6 +3990,13 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     reason: string;
     retryable: boolean;
 } | {
+    receipt: {
+        status: "rejected";
+        outcome: "rejected";
+        host_code: "malformed_args";
+        reason: string;
+    };
+} | {
     knowledge?: {
         status: "unavailable";
         source: "observer_knowledge";
@@ -3907,7 +4011,6 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     observation: string | null;
     observation_gap?: string;
     receipt: {
-        verb_class: string;
         sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -3915,11 +4018,18 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
             tool_hint?: string;
             provenance_id?: string;
         };
+        target_resolution?: {
+            status: "resolved";
+            input: string;
+            target: VisibleTarget;
+            candidates?: undefined;
+            reason?: undefined;
+        } | undefined;
+        verb_class: string;
         status: "rejected";
         outcome: "rejected";
         host_code: HostCode;
     } | {
-        verb_class: string;
         sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -3927,6 +4037,14 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
             tool_hint?: string;
             provenance_id?: string;
         };
+        target_resolution?: {
+            status: "resolved";
+            input: string;
+            target: VisibleTarget;
+            candidates?: undefined;
+            reason?: undefined;
+        } | undefined;
+        verb_class: string;
         status: "dispatched";
         outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         host_code?: undefined;
@@ -3964,7 +4082,8 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         outcome: "rejected" | "unobserved" | "accepted" | "travelling";
     };
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
-    target_ref: import("typebox").TString;
+    target: import("typebox").TOptional<import("typebox").TString>;
+    target_ref: import("typebox").TOptional<import("typebox").TString>;
     action_id: import("typebox").TString;
     args_json: import("typebox").TOptional<import("typebox").TString>;
     occurrence_id: import("typebox").TOptional<import("typebox").TString>;
