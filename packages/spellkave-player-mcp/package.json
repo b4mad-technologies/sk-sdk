@@ -5,6 +5,7 @@
 	"description": "Remote MCP adapter for the canonical Spellkave PLAYER tool registry.",
 	"type": "module",
 	"bin": {
+		"spellkave-management-mcp": "./bin/spellkave-management-mcp.js",
 		"spellkave-player-mcp": "./bin/spellkave-player-mcp.js",
 		"spellkave-player-mcp-health": "./bin/spellkave-player-mcp-health.js",
 		"spellkave-player-mcp-local": "./bin/spellkave-player-mcp-local.js"

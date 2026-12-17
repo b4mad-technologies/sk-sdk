@@ -1,3 +1,5 @@
+import { managementDescriptors } from "./management-descriptors.ts";
+import { createNodeWorldServices, type WorldManagementServices } from "@spellkave/host/node";
 import {
 	type CallToolResult,
 	fromJsonSchema,
@@ -299,4 +301,26 @@ function registerToolLoader(
 		tool: registerOn(server, TOOL_LOADER.name, loaderConfig, loaderCallback),
 	});
 	sync();
+}
+
+/** Isolated stdio management registry. No player session, world connection or remote gateway. */
+export function createManagementMcpServer(host: import("@spellkave/tool-contracts/operation").OperationHost,
+	profile?: string, services?: WorldManagementServices) {
+	const server = new McpServer({ name: "spellkave-management", version: "1" });
+	for (const { name, operation: op } of managementDescriptors(services ?? createNodeWorldServices(host, profile))) {
+		const handler: PlayerMcpToolHandler = async (_name, args, options) => {
+			try {
+				const result = await op.run(args as Parameters<typeof op.run>[0], {
+					host, config: {}, signal: options?.signal ?? new AbortController().signal,
+					...(options?.progress && { progress: options.progress }),
+				});
+				return { isError: result.kind === "rejected", content: [{ type: "text", text: JSON.stringify(result) }] };
+			} catch {
+				return { isError: true, content: [{ type: "text", text: "Management operation unavailable. Check login and retry with the same profile." }] };
+			}
+		};
+		registerOn(server, name, { description: op.description, inputSchema: tupleInputSchema(op.parameters as JsonSchemaType) },
+			(args, ctx) => callWithContext(handler, name, args, ctx));
+	}
+	return server;
 }

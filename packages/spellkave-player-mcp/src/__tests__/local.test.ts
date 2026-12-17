@@ -222,7 +222,7 @@ describe("createLocalPlayerMcp", () => {
 			description: docsToolPresentation("player").description,
 		});
 		const noRoster = await docs(undefined, {});
-		expect(noRoster.details.ids).toEqual(["cli/configure", "first-meal", "player/workflows"]);
+		expect(noRoster.details.ids).toEqual(["cli/configure", "currents", "first-meal", "food-particles", "player/workflows"]);
 		expect((await docs(undefined, { doc: "tool-reference" })).details).toMatchObject({
 			error: "unknown_doc",
 		});
@@ -235,13 +235,13 @@ describe("createLocalPlayerMcp", () => {
 		expect(forgedFetch.text).not.toContain("AUTHOR verbs");
 
 		const playerIndex = await docs(player, {});
-		expect(playerIndex.details.ids).toEqual(["cli/configure", "first-meal", "player/workflows"]);
+		expect(playerIndex.details.ids).toEqual(["cli/configure", "currents", "first-meal", "food-particles", "player/workflows"]);
 		const hidden = await docs(player, { doc: "tool-reference" });
 		expect(hidden.isError).toBe(true);
 		expect(hidden.details).toMatchObject({ error: "unknown_doc", doc: null });
 		expect((await docs(player, { doc: "player/workflows", section: "Orient" })).details.doc.section).toBe("Orient");
 		for (const id of (await docs(player, { query: "manifest tool reference", limit: 20 })).details.ids) {
-			expect(["cli/configure", "first-meal", "player/workflows"]).toContain(id);
+			expect(["cli/configure", "currents", "first-meal", "food-particles", "player/workflows"]).toContain(id);
 		}
 
 		for (const [roster, audience] of [[undefined, "player"], [player, "player"], [author, "author"]] as const) {
@@ -612,4 +612,26 @@ describe.skipIf(!LIVE)("bin/sk-player-mcp against the staged node (SPELLKAVE_LOC
 			child.kill();
 		}
 	}, 90_000);
+});
+
+it("offers the same management operation only in the dedicated server", async () => {
+	const { createManagementMcpServer, playerMcpToolDescriptors } = await import("../tools.ts");
+	const { createMemoryOperationHost } = await import("@spellkave/tool-contracts/operation/testing");
+	const { createNodeWorldServices } = await import("@spellkave/host/node");
+	const host = createMemoryOperationHost({ env: { HOME: "/memory" } });
+	const services = createNodeWorldServices(host);
+	services.requestWorld = async () => ({ error: "quota" });
+	const client = await connectClient(await createManagementMcpServer(host, undefined, services));
+	const name = "spellkave_world_create";
+	try {
+		expect(await client.list()).toEqual([name]);
+		expect(playerMcpToolDescriptors.map(t => t.name)).not.toContain(name);
+		const call = (args: object) => client.request("tools/call", { name, arguments: args });
+		expect(JSON.parse((await call({ target: "test" })).content[0].text)).toMatchObject({ kind: "rejected", code: "quota" });
+		expect((await call({ target: "test", owner: "other" })).isError).toBe(true);
+		services.requestWorld = async () => ({ target: "test", database: "dev-w0123456789abcd-1", identity: "b".repeat(64), requestId: "a".repeat(32), url: "http://127.0.0.1:3000" });
+		expect(JSON.parse((await call({ target: "test" })).content[0].text)).toMatchObject({ kind: "ok", value: { target: "test" } });
+		services.requestWorld = async () => { throw new Error("private diagnostic"); };
+		expect(JSON.stringify(await call({ target: "test" }))).not.toContain("private diagnostic");
+	} finally { await client.close(); }
 });

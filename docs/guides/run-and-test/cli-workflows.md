@@ -25,6 +25,39 @@ before or after the verb for structure. `--format text` (`human` alias) selects
 the default explicitly; `output.format` config accepts the same values.
 Help stays text; diagnostics and profile announcements go to stderr.
 
+## Read what sensing learned
+
+Use the player's profile and body, and an authored query from `sense_context`:
+
+```sh
+sk --profile <player-profile> --actor <body-id> sense_context
+sk --profile <player-profile> --actor <body-id> sense --query-kind <query>:<place-node-id> --visibility Local
+sk --profile <player-profile> --actor <body-id> orient
+```
+
+The world decides whether the query is admitted. On acceptance, `sense`
+returns `knowledge.source: "observer_knowledge"`, the queried `place_node_id`,
+and the learned list: newly learned entity IDs, names when still available, and ticks
+of first learning. `status: "nothing_new"` and “Sensed nothing new” mean the
+read succeeded with no new entity knowledge. Repeated sensing can return this
+even when remembered entities remain there. `status: "unavailable"`,
+a null learned list and an `observation_gap` mean knowledge could not be read;
+they do not mean the place is empty. A rejected or unconfirmed query returns
+no knowledge delta.
+
+`orient.knowledge` lists only the active body's retained entity memory. It
+does not assert current occupancy: the server retains knowledge after movement
+or deletion and records no remembered place for each entity. The query place
+in a sense result identifies that attempt, not a lasting location claim.
+Current occupants remain in the scene; a topology-only map omits them.
+Undiscovered entities are never drawn from the public entity catalog to fill
+an empty knowledge result. CLI, MCP and TypeScript use the same PLAYER
+operation and result.
+
+This behavior is covered by offline shared-operation tests, including a refused
+query and an unreadable view. It requires the SDK change that adds sense
+knowledge; CLI 0.7.8 returned only authored observation prose.
+
 Before relying on ambient author defaults, run `sk --format json config show`.
 It reports each effective value and source. Resolution is deterministic:
 flags > environment > project `.spellkave/config.toml` (gitignored, optional) >

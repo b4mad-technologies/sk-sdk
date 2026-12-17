@@ -35,6 +35,30 @@ for test and production and for different accounts.
   publishes. An observation role alone does not publish an endpoint.
   The operator currently enables the public reader configuration.
 
+## Request a test world
+
+Self-service is off by default. Production stays with the operator.
+In an approved private test rehearsal, run `sk login` and
+`sk world create --target test`. Use the same login profile for retries.
+One profile keeps one request ID for this pilot. A timeout may leave
+a world behind. Never switch profiles to retry. Ask the operator about
+membership, capacity, a retired request or a missing private connection.
+
+Check the returned target and immutable database identity with the operator.
+With the private test connection ready, run
+`sk world add <identity> --profile meal --url http://127.0.0.1:3000`.
+Use the returned identity in place of `<identity>`. Check `sk world list`
+for a reachable owner before loading chapter 1. If registration fails,
+repeat registration. Deletion requires the operator.
+
+The separate local `spellkave-management-mcp` stdio server offers
+`spellkave_world_create` with `{"target":"test"}`. It uses the default login
+unless the host sets `SPELLKAVE_MANAGEMENT_PROFILE`. Player tools have no
+such authority. In TypeScript, import `createWorldOperations` and
+`createNodeWorldServices` from `@spellkave/host/node` and use
+`createWorldOperations(createNodeWorldServices(ctx.host)).create.run({target:"test"}, ctx)`
+with an operation context. No world connection is needed to request one.
+
 ## First Life: author, DM and player
 
 The Pool, the Cell and `first_cell/feed` are content from
