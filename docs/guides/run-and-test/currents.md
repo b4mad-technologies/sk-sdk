@@ -2,7 +2,7 @@
 title: "First Life, chapter 2: Currents"
 summary: "The Pool gets neighbours. Build four directed currents, teach the cell to swim and try a shortcut across a missing edge."
 kind: tutorial
-audience: author
+audience: [author, player]
 tags: [first-life, currents, swim, movement, exits, missing-edge]
 tutorial_id: currents
 tutorial_requires: [sk, first-meal]

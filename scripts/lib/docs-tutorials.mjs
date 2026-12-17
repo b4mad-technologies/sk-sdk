@@ -55,7 +55,10 @@ export function checkTutorials(root, pages, knownIds) {
     for (const key of ["title", "summary"]) {
       if (typeof fields[key] !== "string") report(`${key} is required`);
     }
-    if (!["author", "player"].includes(fields.audience)) report("audience must be author or player");
+    const audience = Array.isArray(fields.audience) ? fields.audience : [fields.audience];
+    if (!audience.length || !audience.every(role => ["author", "player"].includes(role))) {
+      report("audience must name author, player or both");
+    }
     if (!Array.isArray(fields.tags) || !fields.tags.length) report("tags must be a non-empty list");
 
     const id = fields.tutorial_id;
