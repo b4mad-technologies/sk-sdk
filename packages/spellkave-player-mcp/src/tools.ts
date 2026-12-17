@@ -1,3 +1,4 @@
+import { managementOperations, createNodeWorldServices, type WorldManagementServices } from "@spellkave/host/node";
 import {
 	type CallToolResult,
 	fromJsonSchema,
@@ -302,9 +303,8 @@ function registerToolLoader(
 }
 
 /** Isolated stdio management registry. No player session, world connection or remote gateway. */
-export async function createManagementMcpServer(host: import("@spellkave/tool-contracts/operation").OperationHost,
-	profile?: string, services?: import("@spellkave/host/node").WorldManagementServices) {
-	const { managementOperations, createNodeWorldServices } = await import("@spellkave/host/node");
+export function createManagementMcpServer(host: import("@spellkave/tool-contracts/operation").OperationHost,
+	profile?: string, services?: WorldManagementServices) {
 	const server = new McpServer({ name: "spellkave-management", version: "1" });
 	for (const op of Object.values(managementOperations(services ?? createNodeWorldServices(host, profile)))) {
 		const name = "spellkave_" + op.name.replaceAll("-", "_");
