@@ -262,10 +262,13 @@ const ACTOR_PRINCIPALS_PARAMS: Type.TObject<{}>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Compare an applyset root, a manifest declaring `applyset = "<name>"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, or when conflicts or seal_drift_not_checked is not empty and force is not set. ok false with sent true means the world refused the call or no verdict arrived in time, and part may be written: read the world and run dry_run again before retrying. It needs publisher access, dry_run included, and fails with 'baseline_unavailable' without it; without an applyset connection it throws.
+Compare an applyset root and includes with the world, send changes and wait for a verdict. Requires world admin access to the baseline. Run dry_run=true first. Assigned owners review create, update (before and after), unchanged, preserved state and unknown rows. Repeat with preview. Publisher classes include adopt, configure, move and prune. Omitted rows stay unless pruning. Diagnostics block apply. Conflicts and unchecked seals require force. After ok false with sent true, read the world before retrying.
 
 ```ts
 const APPLYSET_APPLY_PARAMS: Type.TObject<{
+    preview: Type.TOptional<Type.TString>;
+    allow_unknown: Type.TOptional<Type.TArray<Type.TString>>;
+    overwrite_state: Type.TOptional<Type.TBoolean>;
     dir: Type.TOptional<Type.TString>;
     source: Type.TOptional<Type.TObject<{
         root_path: Type.TString;
@@ -288,7 +291,7 @@ const APPLYSET_APPLY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Compare an applyset root, a manifest declaring `applyset = "<name>"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. Run dry_run=true first: it lists each row that would change with its class (create, adopt, configure, move or prune), rows the world changed since (live 'drift'), counts, diagnostics, conflicts and unchecked rows. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, or when conflicts or seal_drift_not_checked is not empty and force is not set. ok false with sent true means the world refused the call or no verdict arrived in time, and part may be written: read the world and run dry_run again before retrying. It needs publisher access, dry_run included, and fails with 'baseline_unavailable' without it; without an applyset connection it throws.
+Compare an applyset root and includes with the world, send changes and wait for a verdict. Requires world admin access to the baseline. Run dry_run=true first. Assigned owners review create, update (before and after), unchanged, preserved state and unknown rows. Repeat with preview. Publisher classes include adopt, configure, move and prune. Omitted rows stay unless pruning. Diagnostics block apply. Conflicts and unchecked seals require force. After ok false with sent true, read the world before retrying.
 
 ```ts
 const APPLYSET_APPLY_TOOL = "spellkave_applyset_apply";
@@ -300,7 +303,7 @@ const APPLYSET_APPLY_TOOL = "spellkave_applyset_apply";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. It has no preview, refuses ('not connected') without a target, and throws on an empty scratch workspace without `toml`. In an MCP or Pi caller session, and on any connection without publisher access, it sends only rows the world does not hold yet: an existing row or a retraction other than a role binding is refused before sending with detail 'unchecked_scoped_write: …', an entity retraction with 'scope_prune_unsupported'; change existing rows with spellkave_applyset_apply, which needs publisher access. A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. The scratch workspace stays after sending while the connection lasts.
+Send scratch or toml directly to the connected world or local root, without preview. Requires a target and nonempty input. Scratch remains. Assigned owners and publishers can replace existing rows including live state. Prefer spellkave_applyset_apply for a checked owner edit. Other callers need proven new rows (unchecked_scoped_write). Entity pruning is unsupported. Role bindings have separate admission. On ok false inspect detail and read the world before retrying.
 
 ```ts
 const APPLY_MANIFEST_DELTA_PARAMS: Type.TObject<{
@@ -314,7 +317,7 @@ const APPLY_MANIFEST_DELTA_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. It has no preview, refuses ('not connected') without a target, and throws on an empty scratch workspace without `toml`. In an MCP or Pi caller session, and on any connection without publisher access, it sends only rows the world does not hold yet: an existing row or a retraction other than a role binding is refused before sending with detail 'unchecked_scoped_write: …', an entity retraction with 'scope_prune_unsupported'; change existing rows with spellkave_applyset_apply, which needs publisher access. A world apply waits for the verdict: ok, or ok false with detail and any MF-APPLY code; ok false does not prove nothing was written, so read the world before resending. The scratch workspace stays after sending while the connection lasts.
+Send scratch or toml directly to the connected world or local root, without preview. Requires a target and nonempty input. Scratch remains. Assigned owners and publishers can replace existing rows including live state. Prefer spellkave_applyset_apply for a checked owner edit. Other callers need proven new rows (unchecked_scoped_write). Entity pruning is unsupported. Role bindings have separate admission. On ok false inspect detail and read the world before retrying.
 
 ```ts
 const APPLY_MANIFEST_DELTA_TOOL = "spellkave_apply_manifest_delta";

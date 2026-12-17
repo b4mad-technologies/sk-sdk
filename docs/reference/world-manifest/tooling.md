@@ -266,6 +266,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`ExplainKind`](#export-explainkind)
 - [`GrantInput`](#export-grantinput)
 - [`GrantRow`](#export-grantrow)
+- [`INSTANCE_ROW_KINDS`](#export-instance_row_kinds)
 - [`InboundRowRef`](#export-inboundrowref-2)
 - [`OutboundRowRef`](#export-outboundrowref-2)
 - [`OwnerSnapshot`](#export-ownersnapshot)

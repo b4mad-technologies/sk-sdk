@@ -1268,6 +1268,10 @@
 
 | Field | Source |
 | --- | --- |
+| `preview` | `derived` |
+| `allow_unknown` | `derived` |
+| `allow_unknown[]` | `derived` |
+| `overwrite_state` | `derived` |
 | `dir` | `derived` |
 | `source` | `derived` |
 | `source.root_path` | `derived` |

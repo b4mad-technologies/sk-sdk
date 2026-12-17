@@ -3,6 +3,25 @@
 	"title": "spellkave_applyset_apply",
 	"type": "object",
 	"properties": {
+		"preview": {
+			"type": "string",
+			"description": "Assigned owner commit requires the preview digest from dry_run on this world and these files.",
+			"x-source": "derived"
+		},
+		"allow_unknown": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"x-source": "derived"
+			},
+			"description": "Exact kind:key rows to upsert despite unknown comparison. Review each dry_run not_checked entry first.",
+			"x-source": "derived"
+		},
+		"overwrite_state": {
+			"type": "boolean",
+			"description": "Include existing instance and runtime rows in owner edits. Omit to keep played state, even with force.",
+			"x-source": "derived"
+		},
 		"dir": {
 			"type": "string",
 			"description": "Local path of the applyset's root manifest, or of the directory that holds it under the default root manifest name. The files the root includes are read too. Give exactly one of dir and source; dir needs a host that can read local files.",

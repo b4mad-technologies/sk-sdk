@@ -1,3 +1,4 @@
+import { ownerComparison, ownerPlan, rowName } from "./owner-applyset";
 import { reducerRefusal } from "./reducer-refusal";
 import {
 	type ScopedInstanceSnapshot,
@@ -40,7 +41,7 @@ import {
 	type WorldAddedOnEntity,
 } from "./applyset-world-rows.ts";
 import type { AuthorToolContext, AuthorToolResult } from "./authoring";
-import { type PortableSource, portableSourceFilesystem, sourcePath } from "./portable-source";
+import { portableSourceFilesystem, sourcePath } from "./portable-source";
 import { defineTool } from "./tool-registry.ts";
 
 /** One `r_apply_bundle` call (ADR-0145 D-4). */
@@ -60,6 +61,8 @@ export interface ApplyBundleCall {
  * applyset tool refuses as not connected.
  */
 export interface ApplysetPort {
+	worldKey?(): string | undefined;
+	readOwnerExport?(bundle: string): Promise<string>;
 	/** The world's memory of one applyset, or `null` when it has none. */
 	readScopedSnapshot?(): Promise<ScopedInstanceSnapshot>;
 	readApplyset(applyset: string): Promise<ApplysetMemory | null>;
@@ -99,6 +102,7 @@ interface LiveReport {
 }
 
 interface ApplysetComputation {
+	owner?: Awaited<ReturnType<typeof ownerPlan>>;
 	out: ApplysetDiffOutput;
 	counts: ClassCounts;
 	live: LiveReport;
@@ -194,7 +198,7 @@ async function computeApplyset(
 	context: AuthorToolContext,
 	filesystem: FilesystemPort | undefined,
 	tool: string,
-	params: { dir?: string; source?: PortableSource; dep?: string[]; force?: boolean },
+	params: Static<typeof APPLYSET_APPLY_PARAMS>,
 	prune: boolean,
 ): Promise<ApplysetComputation> {
 	if ((params.dir === undefined) === (params.source === undefined))
@@ -226,11 +230,12 @@ async function computeApplyset(
 			fragments: Object.entries(read.files).map(([path, toml]) => ({ path, toml })),
 		};
 	});
+	const owner = port.readsAsPublisher?.() === false && port.readsAsWorldAdmin?.() === true;
 	const memory = await port.readApplyset(root.applyset);
 	const live: LiveReport = { exported: [], not_exported: [], not_comparable: 0 };
 	const exports: Array<{ bundle_id: string; manifest_json: string }> = [];
 	let scoped: ScopedInstanceSnapshot | undefined;
-	if (port.readsAsPublisher?.() === false && port.readScopedSnapshot) {
+	if (!owner && port.readsAsPublisher?.() === false && port.readScopedSnapshot) {
 		try {
 			scoped = await port.readScopedSnapshot();
 			live.source = scoped.source;
@@ -255,7 +260,13 @@ async function computeApplyset(
 					]),
 				]
 			: root.bundles;
-	for (const bundle of comparisonBundles) {
+	const comparison = owner ? await ownerComparison(context, comparisonBundles) : undefined;
+	if (comparison) {
+		exports.push(...comparison.live);
+		live.exported.push(...new Set(exports.map(item => item.bundle_id)));
+		live.not_exported.push(...comparison.not_exported);
+	}
+	for (const bundle of comparison ? [] : comparisonBundles) {
 		if (scoped) {
 			exports.push({ bundle_id: bundle, manifest_json: scopedComparableManifest(scoped, bundle) });
 			live.exported.push(bundle);
@@ -280,7 +291,7 @@ async function computeApplyset(
 			live.not_exported.push({
 				bundle_id: bundle,
 				reason: reducerRefusal(err)?.code === "AUTH-DIRECT-001"
-					? "the connection cannot read live rows (the export is publisher-only)"
+					? "the connection cannot read live rows (the export requires world admin access)"
 					: message(err),
 			});
 		}
@@ -311,7 +322,7 @@ async function computeApplyset(
 	}
 	const extentScope = await port.readExtentScope?.();
 	const authority = await port.readAuthoritySnapshot?.();
-	const out = classifyAndBuildDelta({
+	const input = {
 		root: root.root,
 		root_path:
 			params.source === undefined
@@ -329,9 +340,11 @@ async function computeApplyset(
 		applying_identity: port.publisherIdentity?.() ?? undefined,
 		extent_scope: extentScope,
 		authority,
-	});
+	};
+	const out = classifyAndBuildDelta(input);
+	const plan = comparison ? await ownerPlan(input, out, comparison.resources, port.worldKey?.(), params.overwrite_state === true) : undefined;
 	if (params.source !== undefined) deferWorldRoleReferences(out);
-	if (port.readsAsPublisher?.() === false) {
+	if (!owner && port.readsAsPublisher?.() === false) {
 		const captured = scoped;
 		const observed = captured
 			? exports.flatMap(({ bundle_id }) => scopedComparableIdentities(captured, bundle_id))
@@ -394,7 +407,7 @@ async function computeApplyset(
 			),
 		]),
 	];
-	return { out, counts, live, bundleIds: extentScope === undefined ? undefined : payloadBundles };
+	return { out, counts, live, owner: plan, bundleIds: extentScope === undefined ? undefined : payloadBundles };
 }
 
 /** The rows worth showing: every difference and every drifted row. */
@@ -406,7 +419,13 @@ function hasDifferences(counts: ClassCounts): boolean {
 	return counts.create + counts.adopt + counts.configure + counts.move + counts.prune > 0;
 }
 
+function unknownCreate(row: ApplysetClassifiedRow) {
+	return row.class === "create" && row.world_changed?.state === "unknown";
+}
+
 function diffDetails(kind: string, { out, counts, live }: ApplysetComputation) {
+	const rows = shownRows(out).map(row => unknownCreate(row) ? { ...row, class: "unknown" } : row);
+	const unknown = rows.filter(row => row.class === "unknown").length;
 	return {
 		ok: out.diagnostics.length === 0,
 		kind,
@@ -415,9 +434,10 @@ function diffDetails(kind: string, { out, counts, live }: ApplysetComputation) {
 		generation: out.generation,
 		base_state: out.base_state,
 		differences: hasDifferences(counts),
-		counts,
-		rows: shownRows(out),
-		warnings: out.warnings,
+		counts: unknown ? { ...counts, create: counts.create - unknown, unknown } : counts,
+		rows,
+		warnings: out.warnings.map(row => row.code === "MF-APPLYSET-ADOPT"
+			? { ...row, message: "No prior applyset. Review live comparisons and unchecked rows before applying." } : row),
 		diagnostics: out.diagnostics,
 		refused_by_extent: out.extent_verdicts,
 		authority_verdicts: out.authority_verdicts ?? [],
@@ -611,6 +631,7 @@ export const applysetApplyToolDef = defineTool<
 					}));
 		const report = {
 			...base,
+			...computed.owner?.report,
 			prune,
 			dry_run: params.dry_run === true,
 			prune_candidates: pruneCandidates,
@@ -641,7 +662,18 @@ export const applysetApplyToolDef = defineTool<
 			});
 		}
 		const unchecked = out.not_checked.filter((row) => row.kind !== "role_bindings");
-		if (port.readsAsPublisher?.() === false && unchecked.length > 0) {
+		const owner = computed.owner;
+		if (owner) {
+			const refuse = (error: string) => toolResult({ ...report, ok: false, sent: false, error });
+			if (!port.worldKey?.() || !port.publisherIdentity?.()) return refuse("owner world or identity unavailable");
+			if (prune) return refuse("owner edits cannot prune");
+			if (params.preview !== owner.report.preview) return refuse("missing or stale preview: repeat dry_run");
+			const unknown = out.not_checked.filter(row => owner.wanted.has(rowName(row)));
+			if (unknown.some(row => !params.allow_unknown?.includes(rowName(row))))
+				return refuse("unchecked_scoped_write: name each unknown kind:key in allow_unknown");
+		} else if (params.preview !== undefined || params.overwrite_state || params.allow_unknown) {
+			return toolResult({ ...report, ok: false, sent: false, error: "assigned owner preview required" });
+		} else if (port.readsAsPublisher?.() === false && unchecked.length > 0) {
 			return toolResult({
 				...report,
 				ok: false,
@@ -696,6 +728,11 @@ export const applysetApplyToolDef = defineTool<
 				world_added_rows: worldAddedMap(inspected.added),
 			});
 		}
+		if (owner) {
+			const fresh = await computeApplyset(context, capabilities?.node?.filesystem, APPLYSET_APPLY_TOOL, params, prune);
+			if (fresh.owner?.report.preview !== params.preview || fresh.out.delta_toml !== out.delta_toml)
+				return toolResult({ ...report, ok: false, sent: false, error: "stale preview: repeat dry_run" });
+		}
 		const outcome = await port.applyBundle({
 			bundleIds: computed.bundleIds,
 			deltaToml: out.delta_toml,
@@ -714,6 +751,21 @@ export const applysetApplyToolDef = defineTool<
 				code: failureCode(outcome.detail),
 			});
 		}
+		if (owner) {
+			try {
+				const after = await computeApplyset(context, capabilities?.node?.filesystem, APPLYSET_APPLY_TOOL, params, prune);
+				const readback = after.owner?.report.rows.filter(row => owner.wanted.has(rowName(row))) ?? [];
+				const ok = after.owner?.request === owner.request && after.out.generation === out.generation + 1 && readback.length === owner.wanted.size &&
+					readback.every(row => row.class === "unchanged" ||
+						(row.class === "unknown" && out.not_checked.some(gap => rowName(gap) === rowName(row))));
+				return toolResult({ ...report, ok, sent: true, readback,
+					verified: ok && readback.every(row => row.class === "unchanged"),
+					...(used === undefined ? {} : { force_used: used }), generation_after: after.out.generation,
+					...(!ok ? { error: "readback mismatch" } : {}) });
+			} catch {
+				return toolResult({ ...report, ok: false, sent: true, error: "readback unavailable" });
+			}
+		}
 		const addedByKey = new Map(inspected.added.map((row) => [row.key, row]));
 		const results = out.rows
 			.filter((row) => row.class !== "unchanged" && (row.class !== "prune" || prune))
@@ -721,7 +773,7 @@ export const applysetApplyToolDef = defineTool<
 				const world_added_rows =
 					row.kind === "entities" && row.class === "prune" ? addedByKey.get(row.key) : undefined;
 				return {
-					result: RESULT_FOR[row.class],
+					result: unknownCreate(row) ? "upserted" : RESULT_FOR[row.class],
 					kind: row.kind,
 					key: row.key,
 					part: row.part,

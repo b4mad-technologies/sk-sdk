@@ -11,7 +11,7 @@ import { runCli } from "../../packages/spellkave-cli/src/cli.ts";
 
 const guide = readFileSync("docs/guides/run-and-test/first-meal.md", "utf8");
 const commands = [...guide.matchAll(/```sh\n([\s\S]*?)```/g)].flatMap(([, block]) => block.trim().split("\n"));
-const replacements = { "<author-profile>": "author", "<player-profile>": "player", "<seat-actor-id>": "7", "<body-id>": "42", "<self-target-ref>": "entity:42" };
+const replacements = { "<author-profile>": "author", "<player-profile>": "player", "<seat-actor-id>": "7", "<body-id>": "42", "<self-target-ref>": "entity:42", "<digest-from-dry-run>": "a".repeat(64) };
 function argv(command) {
   return command.replace(/^sk /, "").replace(/<[^>]+>/g, value => {
     assert.ok(replacements[value], `unknown placeholder ${value}`);
