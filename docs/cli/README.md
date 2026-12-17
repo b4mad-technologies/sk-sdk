@@ -14,7 +14,8 @@ into shell workflows.
 
 ## How-to guides
 
-- [Your first world](../guides/run-and-test/first-world.md)
+- [First Life tutorial](../guides/run-and-test/first-life.md)
+- [DM and player agents](../guides/run-and-test/first-world.md)
 - [Installed CLI workflows](../guides/run-and-test/cli-workflows.md)
 - [Start a player or DM in pi](../guides/run-and-test/pi-roles.md)
 - [Command overview](commands.md)

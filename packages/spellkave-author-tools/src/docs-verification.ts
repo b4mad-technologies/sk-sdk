@@ -6,6 +6,7 @@ export const TEST_BACKED_DOCS: Record<string, string> = {
 	"empty-player-scene": "spellkave-cli/src/__tests__/empty-player-scene.test.ts",
 	"first-place": "spellkave-author-tools/src/__tests__/first-place.test.ts",
 	"first-world": "spellkave-cli/src/__tests__/tutorial-check.test.ts",
+	"first-life": "../scripts/__tests__/docs-currents.test.mjs",
 	"first-meal": "../scripts/__tests__/docs-first-meal.test.mjs",
 	"currents": "../scripts/__tests__/docs-currents.test.mjs",
 	"food-particles": "../scripts/__tests__/docs-food-particles.test.mjs",

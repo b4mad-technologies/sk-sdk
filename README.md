@@ -29,7 +29,7 @@ sk --help
 Add the PATH line to `~/.bashrc` (Bash) or `~/.zshrc` (Zsh). Run the same install
 command to update. See [Install sk](docs/cli/configure.md#install-sk) for the
 mise alternative, project installs and [npm install-script warnings](docs/cli/configure.md#npm-install-script-warnings).
-Continue with [your first world](docs/guides/run-and-test/first-world.md).
+Continue with [the First Life tutorial](docs/guides/run-and-test/first-life.md).
 
 ## Build and test
 
