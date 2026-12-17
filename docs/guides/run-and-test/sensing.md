@@ -71,8 +71,8 @@ sk delta inspect sensing.toml --against first-cell.toml --against shaded-shallow
 ```
 
 Look for 9 new rows and no fatal diagnostics. Compare them with the
-[sensing reference](https://github.com/b4mad-technologies/sk-content/blob/f790bd47942d428e37a820d0dbe68a94cc1ada67/packages/spellkave-adventure-first-cell/fixtures/sensing.toml). Compare the values you set, since
-the tools can add default fields and reorder rows. Apply only this workspace.
+[sensing reference](https://github.com/b4mad-technologies/sk-content/blob/f790bd47942d428e37a820d0dbe68a94cc1ada67/packages/spellkave-adventure-first-cell/fixtures/sensing.toml). Check the values you set.
+The tools can add default fields and reorder rows. Apply only this workspace.
 
 ```sh
 sk --profile <author-profile> --workspace sensing --live apply_manifest_delta
@@ -103,8 +103,8 @@ sk delta inspect violet-fleck.toml --against first-cell.toml --against shaded-sh
 ```
 
 Look for one new row and no fatal diagnostics. Compare them with the
-[violet-fleck reference](https://github.com/b4mad-technologies/sk-content/blob/f790bd47942d428e37a820d0dbe68a94cc1ada67/packages/spellkave-adventure-first-cell/fixtures/violet-fleck.toml). Compare the values you set, since
-the tools can add default fields and reorder rows. Apply only this workspace.
+[violet-fleck reference](https://github.com/b4mad-technologies/sk-content/blob/f790bd47942d428e37a820d0dbe68a94cc1ada67/packages/spellkave-adventure-first-cell/fixtures/violet-fleck.toml). Check the values you set.
+The tools can add default fields and reorder rows. Apply only this workspace.
 
 ```sh
 sk --profile <author-profile> --workspace violet-fleck --live apply_manifest_delta

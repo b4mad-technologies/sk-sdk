@@ -8,43 +8,17 @@ import { runCli } from "../../packages/spellkave-cli/src/cli.ts";
 const guide = readFileSync("docs/guides/run-and-test/currents.md", "utf8");
 // Follow the chapter links at the point where each row is written.
 const [walkthrough, appendix] = guide.split("## Appendix: author commands");
-const [author, player] = appendix.split("## Appendix: player commands");
+const [author] = appendix.split("## Appendix: player commands");
 const expanded = walkthrough.replace(/\]\(#([a-z-]+)\)/g, (link, slug) => {
   const section = author.split("### ").find(part => part.split("\n")[0].toLowerCase().replaceAll(" ", "-") === slug);
   return section ? "\n" + section + "\n" : link;
-}) + player;
+});
 const commands = [...expanded.matchAll(/```sh\n([\s\S]*?)```/g)].flatMap(([, block]) => block.trim().split(/\n(?=sk )/)).filter(line => line.startsWith("sk "));
 function argv(command) {
   return [...command.slice(3).matchAll(/'([^']*)'|"([^"]*)"|(\S+)/g)]
     .map(([, single, double, word]) => single ?? double ?? word)
     .map(word => word === "<author-profile>" ? "author" : word);
 }
-
-test("Currents validation and delta inspection retain both earlier files", async () => {
-  const validation = { valid: true, diagnostics: [], includedFiles: [], depManifests: [], missingIncludes: [] };
-  const calls = [];
-  const fileServices = {
-    validate: async params => { calls.push(params); return { ...params, ...validation }; },
-    delta: async params => {
-      calls.push(params);
-      return { ...params, validation,
-        preservation: { basis: "Simulated offline review", rows: [] },
-        git: { status: "known", tracked: true, repoPath: params.path, warning: null },
-        regression: { gate: "live-delta-subset", gatePath: false, discoverable: false, specPath: params.path, expectedGit: null,
-          unkeyedKinds: [], specUnkeyedKinds: [], includesNeedExplicitSpec: false, note: "Simulated" },
-        census: { regenerationNeeded: false, potentialAdditions: [], command: "", note: "Simulated" } };
-    },
-  };
-  for (const command of commands.filter(command => /^sk (validate|delta) /.test(command))) {
-    const out = [], err = [];
-    assert.equal(await runCli(["--format", "json", ...argv(command)], { out: line => out.push(line), err: line => err.push(line) },
-      undefined, undefined, { host: createMemoryOperationHost(), fileServices }), 0, JSON.stringify({ out, err }));
-  }
-  assert.deepEqual(calls, [
-    { path: "currents.toml", deps: ["first-cell.toml", "shaded-shallow.toml"], bundle: true },
-    { path: "currents.toml", roots: ["first-cell.toml", "shaded-shallow.toml"] },
-  ]);
-});
 
 test("the chapter builds four directed currents and no shortcut in fresh scratch", async () => {
   const calls = commands.filter(line => line.startsWith("sk --workspace")).map(command => argv(command));

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { runCli } from "../../packages/spellkave-cli/src/cli.ts";
 import { tutorialCheck } from "../../packages/spellkave-cli/src/tutorial-operations.ts";
 import { createNodeOperationHost } from "../../packages/spellkave-tool-contracts/src/operation-node.ts";
-import { inspectManifest, renderSchemaManifest, validateManifestToml } from "../../packages/spellkave-world-manifest/src/index.ts";
+import { inspectManifest } from "../../packages/spellkave-world-manifest/src/index.ts";
 
 const chapters = ["first-meal", "currents", "food-particles", "sensing", "harm-and-shelter"];
 
@@ -34,8 +34,15 @@ test("build the five chapters in order with the documented offline AUTHOR comman
   const home = mkdtempSync(join(tmpdir(), "first-life-build-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const host = createNodeOperationHost({ SPELLKAVE_HOME: home }, home);
+  async function run(args) {
+    const lines = [];
+    const collect = line => lines.push(line);
+    const code = await runCli(args, { out: collect, err: collect }, undefined, undefined,
+      { host, plugins: { entries: [], load() { throw new Error("Unexpected plugin"); } } });
+    assert.equal(code, 0, lines.join("\n").slice(0, 1000));
+  }
+  const saved = [];
   const scratch = name => readFileSync(join(home, name, "manifest.toml"), "utf8");
-  const read = name => inspectManifest(scratch(name)).manifest;
   const allowed = new Set(["meal", "shaded-shallow", "prior", "currents", "particles", "sensing", "violet-fleck", "shelter"]);
   const counts = { meal: 21, "shaded-shallow": 1, currents: 12, particles: 22, sensing: 9, "violet-fleck": 1, shelter: 39 };
   for (const name of chapters) {
@@ -51,11 +58,7 @@ test("build the five chapters in order with the documented offline AUTHOR comman
         assert.ok(allowed.has(args[3]));
         args[3] = join(home, args[3]);
       }
-      const lines = [];
-      const collect = line => lines.push(line);
-      const code = await runCli(args, { out: collect, err: collect }, undefined, undefined,
-        { host, plugins: { entries: [], load() { throw new Error("Unexpected plugin"); } } });
-      assert.equal(code, 0, lines.join("\n"));
+      await run(args);
     }
     assert.ok(writes.size);
     if (name === "first-meal") {
@@ -65,18 +68,33 @@ test("build the five chapters in order with the documented offline AUTHOR comman
     }
     for (const workspace of writes) {
       if (!Object.hasOwn(counts, workspace)) continue;
-      const rows = read(workspace);
-      if (workspace !== "meal") delete rows.bundles;
-      if (workspace === "shelter") {
-        const graph = JSON.parse(page.match(/<<'JSON'\n([\s\S]*?)\nJSON/)[1]);
-        Object.assign(rows, graph);
-        const combined = read("prior");
-        for (const [kind, items] of Object.entries(rows)) {
-          if (Array.isArray(items)) (combined[kind] ??= []).push(...items);
-        }
-        assert.deepEqual(validateManifestToml(renderSchemaManifest(combined)).filter(d => d.severity === "fatal"), []);
+      const file = (workspace === "meal" ? "first-cell" : workspace) + ".toml";
+      let delta = scratch(workspace);
+      // Mirror the documented header filtering without evaluating shell commands.
+      if (workspace !== "meal") {
+        delta = delta.split(/(?=^\[\[)/m).filter(part => !/^\[\[bundles[.\]]/.test(part)).join("");
       }
+      if (workspace === "shelter") {
+        const input = page.match(/<<'JSON'\n([\s\S]*?)\nJSON/)[1];
+        writeFileSync(join(home, "pulse.json"), input);
+        const render = page.match(/^sk render (.+)$/m)[1].split(" ");
+        assert.deepEqual(render, ["--input", "pulse.json", "--output", "pulse.toml", "--no-validate"]);
+        await run(["render", ...render.map(arg => arg.startsWith("--") ? arg : join(home, arg))]);
+        const pulse = readFileSync(join(home, "pulse.toml"), "utf8");
+        delta += "\n" + pulse.slice(pulse.indexOf("[["));
+      }
+      writeFileSync(join(home, file), delta);
+      const rows = inspectManifest(delta).manifest;
       assert.equal(Object.values(rows).filter(Array.isArray).flat().length, counts[workspace], workspace);
+      const expected = ["validate", file, "--bundle", ...saved.flatMap(f => ["--dep", f])];
+      assert.ok(page.includes("sk " + expected.join(" ") + "\n"), file);
+      await run(expected.map(arg => arg.endsWith(".toml") ? join(home, arg) : arg));
+      if (saved.length) {
+        const inspect = ["delta", "inspect", file, ...saved.flatMap(f => ["--against", f])];
+        assert.ok(page.includes("sk " + inspect.join(" ") + "\n"), file);
+        await run(inspect.map(arg => arg.endsWith(".toml") ? join(home, arg) : arg));
+      }
+      saved.push(file);
       delete counts[workspace];
     }
   }

@@ -40,7 +40,8 @@ need a new way to fill the extra space.
 
 [Build the drift table](#drift). The west result has weight one,
 the east result weight two. A draw picks the landing coordinate. The five
-placements below use fixed draws, so every reader gets the same route.
+placements below use the results of earlier draws. Set each landing
+place explicitly so every reader gets the same route.
 The table doesn't spawn more food over time.
 
 Define one kind of food and place five separate items. Check each landing
@@ -118,8 +119,8 @@ sk delta inspect particles.toml --against first-cell.toml --against shaded-shall
 ```
 
 Look for 22 new rows and no fatal diagnostics. Compare them with the
-[particles reference](https://github.com/b4mad-technologies/sk-content/blob/f790bd47942d428e37a820d0dbe68a94cc1ada67/packages/spellkave-adventure-first-cell/fixtures/particles.toml). Compare the values you set, since
-the tools can add default fields and reorder rows. Apply only this workspace.
+[particles reference](https://github.com/b4mad-technologies/sk-content/blob/f790bd47942d428e37a820d0dbe68a94cc1ada67/packages/spellkave-adventure-first-cell/fixtures/particles.toml). Check the values you set.
+The tools can add default fields and reorder rows. Apply only this workspace.
 
 ```sh
 sk --profile <author-profile> --workspace particles --live apply_manifest_delta
@@ -146,8 +147,8 @@ Give the player this request, or follow the [player commands](#appendix-player-c
 > to Shaded Shallow. Absorb Gold fleck, then Green fleck. After each bite
 > read your energy and look for the fleck you just ate. Stop there.
 
-Gold is out of range at the Pool. A name the player cannot find nearby
-won't send an action to the world. In the shallow, look for energy to
+Gold is out of range at the Pool. If the player can't find a nearby
+target by name, it stops before sending the action. In the shallow, look for energy to
 rise from one to two, then three. Each bite should use up its target.
 
 ## Try what must fail

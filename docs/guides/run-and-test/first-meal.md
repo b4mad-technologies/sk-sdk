@@ -151,7 +151,7 @@ and the player profile that controls the Cell.
 sk agent player <player-profile>
 ```
 
-Give the player this request, or follow the [player commands](#appendix-player-commands).
+Give the player this request, or [feed by hand](#feed-once).
 
 > Orient yourself. Describe the Pool and read your energy. Find Feed Self,
 > use it on yourself once, then read energy again. Stop after that meal.
@@ -393,10 +393,15 @@ sk --profile <player-profile> seat held
 ```
 
 Check for a primary seat with a nonzero **bodyId**. The seat number can
-differ from the body number. Check that the player profile's
-[controlled body](../../cli/configure.md) matches that body before you
-start the agent. For manual commands you can insert `--actor <body-id>`
-after the profile to select it explicitly.
+differ from the body number. Claiming a seat gives you control in the
+world. The agent also needs to know which body to use.
+
+Use `sk config path` to locate the config root. In the
+[player profile](../../cli/configure.md#select-an-authenticated-world)
+at `profiles/<player-profile>.toml`, set **in_world_self** under
+**[identity]** to the quoted body number. Add that section if missing.
+Leave the login and credential settings alone. For manual commands you
+can also insert `--actor <body-id>` after the profile to select it explicitly.
 
 ### Feed once
 

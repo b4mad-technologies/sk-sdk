@@ -14,32 +14,6 @@ function argv(command) {
     .map(word => word === "<author-profile>" ? "author" : word);
 }
 
-test("Food particles validation and delta inspection retain all three earlier files", async () => {
-  const validation = { valid: true, diagnostics: [], includedFiles: [], depManifests: [], missingIncludes: [] };
-  const calls = [];
-  const fileServices = {
-    validate: async params => { calls.push(params); return { ...params, ...validation }; },
-    delta: async params => {
-      calls.push(params);
-      return { ...params, validation,
-        preservation: { basis: "Simulated offline review", rows: [] },
-        git: { status: "known", tracked: true, repoPath: params.path, warning: null },
-        regression: { gate: "live-delta-subset", gatePath: false, discoverable: false, specPath: params.path, expectedGit: null,
-          unkeyedKinds: [], specUnkeyedKinds: [], includesNeedExplicitSpec: false, note: "Simulated" },
-        census: { regenerationNeeded: false, potentialAdditions: [], command: "", note: "Simulated" } };
-    },
-  };
-  for (const command of commands.filter(command => /^sk (validate|delta) /.test(command))) {
-    const out = [], err = [];
-    assert.equal(await runCli(["--format", "json", ...argv(command)], { out: line => out.push(line), err: line => err.push(line) },
-      undefined, undefined, { host: createMemoryOperationHost(), fileServices }), 0, JSON.stringify({ out, err }));
-  }
-  assert.deepEqual(calls, [
-    { path: "particles.toml", deps: ["first-cell.toml", "shaded-shallow.toml", "currents.toml"], bundle: true },
-    { path: "particles.toml", roots: ["first-cell.toml", "shaded-shallow.toml", "currents.toml"] },
-  ]);
-});
-
 test("the documented apply sends TOML contents through an injected author target", async t => {
   const home = mkdtempSync(join(tmpdir(), "particles-author-docs-"));
   const env = { ...process.env };

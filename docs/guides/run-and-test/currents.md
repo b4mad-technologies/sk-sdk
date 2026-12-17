@@ -99,9 +99,10 @@ sk validate currents.toml --bundle --dep first-cell.toml --dep shaded-shallow.to
 sk delta inspect currents.toml --against first-cell.toml --against shaded-shallow.toml
 ```
 
-Expect no fatal diagnostics. Review the 12 additions before sending the
-scratch workspace to your own world. The scratch apply recognizes the
-existing bundle and drops the temporary header.
+Expect no fatal diagnostics. Compare the 12 additions with the
+[currents reference](https://github.com/b4mad-technologies/sk-content/blob/f790bd47942d428e37a820d0dbe68a94cc1ada67/packages/spellkave-adventure-first-cell/fixtures/currents.toml).
+Check both ends of each arrow. When you send this workspace to your
+world, the tool recognizes the existing bundle and drops the temporary header.
 
 ```sh
 sk --profile <author-profile> --workspace currents --live apply_manifest_delta
