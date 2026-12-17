@@ -78,15 +78,28 @@ describe("sk skill", () => {
 		expect(existsSync(result.path)).toBe(true);
 	});
 
-	it("without a subcommand, is a usage error naming the subcommand", async () => {
+	it("without a subcommand, prints the skill with front matter and the live area table", async () => {
 		const io = collect();
-		const code = await runCli(["--format", "json", "skill"], io.io);
+		expect(await runCli(["skill"], io.io)).toBe(EXIT_OK);
+		const text = io.out.join("\n");
+		expect(text.startsWith("---\nname: spellkave-cli\ndescription: ")).toBe(true);
+		expect(text).toContain("## Find the right command");
+		expect(text).toMatch(/^build\s+Author places/m);
+		expect(text).not.toContain("<!-- sk:areas -->");
+		const json = collect();
+		expect(await runCli(["--format", "json", "skill"], json.io)).toBe(EXIT_OK);
+		const record = only(json.out) as { kind: string; name: string; description: string; text: string; path: string };
+		expect(record).toMatchObject({ kind: "skill", name: "spellkave-cli" });
+		expect(record.text).toBe(`${text}\n`);
+		expect(record.path.endsWith("skill/SKILL.md")).toBe(true);
+	});
 
-		expect(code).toBe(EXIT_USAGE);
+	it("rejects other arguments with a usage error naming sk skill", async () => {
+		const io = collect();
+		expect(await runCli(["--format", "json", "skill", "bogus"], io.io)).toBe(EXIT_USAGE);
 		const result = only(io.out) as { kind: string; scope: string; message: string };
-		expect(result.kind).toBe("error");
-		expect(result.scope).toBe("usage");
-		expect(result.message).toContain("sk skill path");
+		expect(result).toMatchObject({ kind: "error", scope: "usage" });
+		expect(result.message).toContain("bogus");
 	});
 });
 

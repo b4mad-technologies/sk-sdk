@@ -95,7 +95,7 @@ export const COMMAND_AREAS: Readonly<Record<string, { readonly area: CoreAreaId;
 	delta: { area: "query", summary: "Inspect a delta offline" },
 	inspect: { area: "query", summary: "Explore a bundle from row kinds to row detail" },
 	"map-inspect": { area: "query", summary: "Report a place graph's shape and reachability" },
-	skill: { area: "start", summary: "Path of the packaged SKILL.md" },
+	skill: { area: "start", summary: "The agent skill as a SKILL.md file" },
 	area: { area: "start", summary: "Commands and page groups of one topic area" },
 	// registry tools that read best as their own line
 	docs: { area: "start", summary: "Open or search the guides by id or question" },

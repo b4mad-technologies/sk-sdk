@@ -1081,14 +1081,14 @@ Exit: 0 every root applied, 2 a root was refused, 1 usage, input or connection f
 ### `sk skill`
 
 ```text
-sk skill — Print the absolute path to sk's own packaged SKILL.md
+sk skill — Print the skill for agents: what sk is, how to orient and the check-and-fix loops
 
-sk skill path
+sk skill
 
-Prints the absolute path to this package's OWN packaged skill file, resolved from
-sk's own install location (never cwd-relative — works from any invocation directory,
-inside or outside the Spellkave monorepo). Agents: run this once per session, then
-read the file at the printed path before authoring or taking connected-mode actions.
+Prints sk's packaged SKILL.md as is: front matter (name, description) and body. It
+comes from this installation, so it matches the installed version. Agents: run it
+once per session, or save the output as a skill file. --format json returns the
+name, description, text and the file's path as one record.
 
 Exit: 0.
 ```
