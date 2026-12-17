@@ -28,8 +28,11 @@ are recorded by `check-compat` (see
   as player refusals when unrelated valid candidates accompany a failed action.
   Keep configuration wording for malformed outcomes and evaluation failures.
 - Build and play the [First Life series](docs/guides/run-and-test/first-life.md)
-  from the first meal through currents, food, sensing and shelter, with separate
-  author and player paths and a common world carried between chapters.
+  from the first meal through currents and food to
+  [sensing](docs/guides/run-and-test/sensing.md) and
+  [harm and shelter](docs/guides/run-and-test/harm-and-shelter.md). Separate author
+  and player paths carry the same Cell between chapters. Tutorial checks read
+  grants on the authored Cell; they do not establish player story completion.
 
 This additive patch retains the plugin contract and remains inside the existing
 operator peer range `<0.9.0`. Packed compatibility with world-node 4.5.0 and the

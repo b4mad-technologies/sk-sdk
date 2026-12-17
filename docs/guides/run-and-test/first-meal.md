@@ -1,240 +1,425 @@
 ---
 title: "First Life, chapter 1: The first meal"
-summary: "One cell in a pool: feed once, then see the world refuse a second meal. Separate author, player and anonymous observer paths."
-kind: guide
+summary: "Give one cell a public energy reserve, feed it once and find out why a full cell refuses food."
+kind: tutorial
 audience: [author, player]
-tags: [first-life, cell, feed, getting-started]
+tags: [first-life, cell, feed, energy, getting-started]
+tutorial_id: first-meal
+tutorial_requires: [sk, published-world]
+tutorial_check: sk tutorial check first-meal <author-profile>
 ---
 
 # First Life, chapter 1: The first meal
 
-A cell floats in a quiet pool. Food is always available in the water. Its
-energy reserve starts empty; one meal fills it. Another meal must be refused.
-There is no food object to collect, timer to wait for or reproduction rule yet.
+## What you build
 
-This happened in the public First Life world on December 17, 2026, using
-released CLI 0.7.7 and bindings 4.3.0: the first action succeeded, energy went
-from 0 to 1, and a fresh second attempt failed with energy still 1. The open
-Observatory showed the change without a reload. The commands below reproduce
-that sequence on **your own world**, using its returned IDs.
+A cell floats in a quiet pool. Food surrounds it, but its reserve has room
+for just one meal. Can you let it eat once and refuse a second helping?
 
-Choose your way in:
+Start with the empty world and two profiles from [Get your world](first-life.md).
+Keep a new directory for the whole series. Run each linked command block
+when you reach it, then return to the next step. Stop if a command fails.
 
-| You are… | Start here | What you need |
-| --- | --- | --- |
-| An author | Author: write and apply | An empty hosted world you own and its owner profile |
-| A player | Player: claim and feed | The author's prepared world and a separate signed-in player profile |
-| An observer | Observer: watch First Life | A browser; no sign-in |
+<a id="author-write-and-apply"></a>
 
-The public world is shared: its Cell seat is already taken and its cell is
-full. Watch it, but do the exercise on your own world. For installation and
-operator-provided hosted access, follow
-[Get a world and an operator/author profile](https://sdk.docs.spellkave.com/docs/guides/run-and-test/first-world#2-get-a-world-and-an-operatorauthor-profile).
-There is no self-service world creation step in this chapter. You need `sk`
-0.7.7 or later for the commands below; pi is not required.
+## Build it
 
-## Author: write and apply
+### 1. Fill the Pool
 
-The author supplies places, a body and the rules. Use the assigned owner
-profile, never the player's profile, for this section. Replace
-`<author-profile>` with that profile's name. Confirm that `world list` reports
-the intended hosted URL and database and world_admin true before applying:
+Start with the [bundle and water definitions](#water).
+The bundle gives your places a common size. The coordinate system lets you
+position them relative to each other. Water is the surface they share.
+
+Now [create Still Water and anchor it at the Pool](#pool).
+Put the Pool at the origin. Change its description to something you can
+recognize when you wake up there. You should have one graph and one place.
+
+### 2. Give the player a body
+
+Place one Cell at the Pool. The actor option gives it a position of its
+own. The tag marks it as a seat a player can claim. Expect four rows for
+the body, actor, position and tag.
 
 ```sh
-sk version
-sk --profile <author-profile> config view
-sk --profile <author-profile> world list
+sk --workspace meal --no-target place --bundle first_cell --as actor --kind player \
+  --at first_cell/pool_graph/pool --entity-key first_cell/cell --name Cell \
+  --description 'A small cell with an empty energy reserve. Feed yourself from the surrounding water.' \
+  --tags '["srd.player_character"]'
 ```
 
-Start from the public
-[First Cell manifest](https://github.com/b4mad-technologies/sk-content/blob/45ab2c593b4c7924f4478905a306987cb8e42db9/packages/spellkave-adventure-first-cell/fixtures/manifest.toml)
-in `sk-content`, package `spellkave-adventure-first-cell`. Save the raw file as
-`first-cell.toml` in a new working directory. It is the complete content, with
-no other rules bundle to install. Open it in your editor: write your own Pool
-and Cell descriptions before applying, retaining the IDs and rules for this
-exercise. Keep this file as the source for rebuilding your world.
+### 3. Decide how much it can eat
 
-The manifest's pieces explain the first meal:
-
-| Content | Meaning here |
-| --- | --- |
-| Pool and Cell | One place in Still Water, one actor and its body at that place. The actor's spatial-location row makes its position available to scene readers. |
-| Resource `first_cell/energy` | A stored integer reserve, initially 0, with minimum 0 and maximum 1. Its public state lets the cell's energy be observed. |
-| Capability `first_cell/feed` | Permission in the game rules to feed. The manifest grants it directly to the Cell; it is separate from world ownership and login. |
-| Action `first_cell/feed` | Feed Self is `self_eligible` and `self_only`: the cell acts on itself. Discovery and resolution both require the capability and energy below 1. Success adds one energy. |
-| Tag srd.player_character | The runtime's marker for a playable seat: a body a player can claim to control. `kind = "player"` alone does not offer a seat. This compatibility tag does not install SRD content. |
-
-Validate offline, then apply once to the empty world you checked above:
+Define an integer reserve. Zero means hungry, one means full, and the
+value persists between actions.
 
 ```sh
+sk --workspace meal --no-target define_resource --bundle first_cell --id energy \
+  --display-name Energy --description 'The Cell stores energy in whole units. At zero, its reserve is empty.' --value-kind int \
+  --min-value 0 --max-value 1 --initial-value 0 --recovery-rule persistent
+```
+
+[Make energy public and start the Cell at zero](#energy).
+The resource sets the limits. The state records this body's current value.
+
+### 4. Teach the Cell to feed
+
+Name the ability.
+
+```sh
+sk --workspace meal --no-target define_capability --bundle first_cell --id feed --actor-kind player \
+  --display-name 'Feed Self' --description 'Gather ambient food for your own cell.'
+```
+
+Now [give it to the Cell and create a Self target](#self)
+to finish the grant. The Cell provides its own target, so the Pool
+needs no separate food objects.
+
+On success, add one energy to the acting body. Run the
+[feeding consequence](#meal-gain) and then define the rule below.
+Both the actor and target must be the Cell. The reserve must be below one.
+
+```sh
+sk --workspace meal --no-target define_action --bundle first_cell --id feed \
+  --display-name 'Feed Self' \
+  --description 'Draw food from the water into your own cell. A full cell cannot feed again.' \
+  --required-capability first_cell/feed --self-eligible --self-only \
+  --resolution-predicate-source "actor.has_capability('first_cell/feed') && actor.stat('first_cell/energy') < 1" \
+  --on-success first_cell/feed/success
+```
+
+Finally, [connect the outcome and the offer to feed](#feed-offer).
+The offer checks hunger when the player looks. The action checks again
+when the player eats. Why might those two checks see different values?
+If the tool warns about a missing spatial attachment, keep Self on the
+actor. The Cell supplies the target wherever it swims.
+
+### 5. Save the first meal
+
+Copy the scratch manifest so you can check later additions against it.
+
+```sh
+cp meal/manifest.toml first-cell.toml
 sk validate first-cell.toml --bundle
-sk --profile <author-profile> --live apply_manifest_delta --toml "$(cat first-cell.toml)"
 ```
 
-Require validation without fatal diagnostics and an apply result with
-`ok: true`. `--toml` takes the file's contents, not its path. Apply waits for
-the world's verdict. If it fails or delivery is uncertain, read back before
-retrying: a failed result does not prove that nothing was written.
-Do not reapply initial energy to an already played world.
-
-Use the live reader to check the authored Pool and Cell:
+Compare your 21 rows with the [first meal reference](https://github.com/b4mad-technologies/sk-content/blob/569d0c4db3c00c78c501612bdf26908a2ff5ab26/packages/spellkave-adventure-first-cell/fixtures/manifest.toml).
+Keep your own prose. The tools fill defaults and omit the file's optional
+applyset label. Check the starting energy and the one-point gain. If
+validation passes, send this workspace once to your empty world.
 
 ```sh
-sk --profile <author-profile> --live query --source live --kind place_nodes
-sk --profile <author-profile> --live query --source live --kind actors
+sk --profile <author-profile> --workspace meal --live apply_manifest_delta
 ```
 
-Look for `first_cell/pool_graph/pool` and `first_cell/cell`. Authored rows
-alone do not prove that a player can claim the body. The player checks the
-live seat and location next. For the authoring operation's limits, read
-`sk help apply_manifest_delta`.
+Wait for success. If delivery is uncertain, read back before retrying.
+Reapplying the initial state later could empty a full reserve.
 
-## Player: claim and feed
+<a id="one-more-place-in-the-same-world"></a>
 
-Use a distinct signed-in player account authorized to reach the author's
-world. Follow [profile configuration](https://sdk.docs.spellkave.com/docs/cli/configure) to prepare
-`<player-profile>` for that same URL and database. A profile name does not
-select a different browser account; verify the account during sign-in.
-The player needs control of the cell, not owner or publisher authority.
+### 6. Add a neighbour
 
-Read existing control before claiming:
+[Put Shaded Shallow one unit east of the Pool](#shallow).
+Keep the new place in its own workspace. The **awk** command copies
+the place without the scratch bundle header and its tag prefixes.
+
+```sh
+awk '/^\[\[/ {skip = /^\[\[bundles(\.|\])/} !skip' shaded-shallow/manifest.toml >shaded-shallow.toml
+sk validate shaded-shallow.toml --bundle --dep first-cell.toml
+sk delta inspect shaded-shallow.toml --against first-cell.toml
+```
+
+Compare the [Shallow reference](https://github.com/b4mad-technologies/sk-content/blob/569d0c4db3c00c78c501612bdf26908a2ff5ab26/packages/spellkave-adventure-first-cell/fixtures/shaded-shallow.toml).
+Expect one new node and no edges. Apply just that addition.
+
+```sh
+sk --profile <author-profile> --workspace shaded-shallow --live apply_manifest_delta
+```
+
+The Shallow is close enough to draw on a map. You still cannot swim there.
+
+<a id="player-claim-and-feed"></a>
+
+## Play it
+
+First [claim the Cell](#claim-the-cell) with your player profile.
+You'll keep that seat for the rest of the series.
+
+Use [pi with an authenticated model](https://sdk.docs.spellkave.com/docs/guides/run-and-test/pi-roles#start-with-sk-agent)
+and the player profile that controls the Cell.
+
+```sh
+sk agent player <player-profile>
+```
+
+Give the player this request, or [feed by hand](#feed-once).
+
+> Orient yourself. Describe the Pool and read your energy. Find Feed Self,
+> use it on yourself once, then read energy again. Stop after that meal.
+
+Look for your description of the Pool. The Cell should start at zero
+energy and finish at one. Where did the meal come from?
+
+## Try what must fail
+
+The second meal should fail because Feed Self requires energy below one.
+Look for a refusal from the world and an unchanged reserve. A connection
+error leaves the result unknown.
+
+> Try Feed Self on yourself once more, even if it is no longer offered.
+> Read your latest action evaluation and energy. Did the world accept it?
+
+<a id="what-the-checks-prove"></a>
+
+## What you learned
+
+A capability lets a cell attempt an action. The rule decides when it
+can succeed. The same Cell still knows how to feed after its first meal.
+
+<a id="observer-watch-first-life"></a>
+
+You can also [build an observer role](#optional-observer) in a separate
+scratch bundle. Leave your exercise world as it is.
+
+<a id="change-something-that-exists"></a>
+
+Keep both files and your full Cell. In [Currents](currents.md) you'll
+give it a way to leave the Pool.
+
+## Appendix: author commands
+
+### Water
+
+```sh
+sk --workspace meal --no-target write_rows --bundle first_cell --kind bundles \
+  --rows '[
+  {
+    "bundle_id": "first_cell",
+    "author": "Spellkave contributors",
+    "display_name": "First Cell",
+    "version": "1.0.0",
+    "description": "One cell gathers food from the water until its energy reserve is full.",
+    "depends_on": [],
+    "default_extent_shape_id": "first_cell/pool_extent",
+    "default_extent_params_json": "{\"extent_m\": 1.0}",
+    "tag_prefixes": [
+      {
+        "prefix": "srd.player_character"
+      }
+    ]
+  }
+]'
+sk --workspace meal --no-target write_rows --bundle first_cell --kind coordinate_kind_definitions \
+  --rows '[{"coordinate_kind_id":"first_cell/local","encoding":"GraphLocal"}]'
+sk --workspace meal --no-target write_rows --bundle first_cell --kind substrate_definitions \
+  --rows '[{"substrate_id":"first_cell/water","coordinate_kind_id":"first_cell/local"}]'
+sk --workspace meal --no-target write_rows --bundle first_cell --kind area_shape_definitions \
+  --rows '[
+  {
+    "shape_id": "first_cell/pool_extent",
+    "geometry": "Cube",
+    "parameter_schema_json": "{\"extent_m\":\"f32\"}"
+  }
+]'
+```
+
+### Pool
+
+```sh
+sk --workspace meal --no-target write_rows --bundle first_cell --kind place_graphs \
+  --rows '[
+  {
+    "place_graph_id": "first_cell/pool_graph",
+    "display_name": "Still Water",
+    "substrate_id": "first_cell/water",
+    "anchor_node_id": "first_cell/pool_graph/pool"
+  }
+]'
+sk --workspace meal --no-target write_rows --bundle first_cell --kind place_nodes \
+  --rows '[
+  {
+    "node_id": "first_cell/pool_graph/pool",
+    "local_id": "pool",
+    "place_graph_id": "first_cell/pool_graph",
+    "display_name": "Pool",
+    "description": "A quiet pool holds a single cell. Food is always available in the water.",
+    "substrate_id": "first_cell/water",
+    "pos_x": 0,
+    "pos_y": 0
+  }
+]'
+```
+
+### Energy
+
+```sh
+sk --workspace meal --no-target write_rows --bundle first_cell --kind object_state_definitions \
+  --rows '[
+  {
+    "state_id": "first_cell/energy",
+    "display_name": "Energy",
+    "target_kind": "player",
+    "default_visibility": "Public"
+  }
+]'
+sk --workspace meal --no-target write_rows --bundle first_cell --kind object_state \
+  --rows '[
+  {
+    "entity_key": "first_cell/cell",
+    "state_id": "first_cell/energy",
+    "source_template_id": "",
+    "value_int": 0
+  }
+]'
+```
+
+### Self
+
+```sh
+sk --workspace meal --no-target write_rows --bundle first_cell --kind actor_capabilities \
+  --rows '[{"actor_entity_key":"first_cell/cell","capability_id":"first_cell/feed","source":"manifest"}]'
+sk --workspace meal --no-target write_rows --bundle first_cell --kind niche_definitions \
+  --rows '[
+  {
+    "niche_id": "first_cell/self",
+    "display_name": "Self",
+    "description": "The acting cell supplies its own feeding target.",
+    "provider": "actor"
+  }
+]'
+```
+
+### Meal gain
+
+```sh
+sk --workspace meal --no-target define_consequence --bundle first_cell --id feed/success \
+  --description 'The cell absorbs food and gains one energy.' \
+  --frame-writes '[{"ModifyResource":{"actor":"Actor","resource":"first_cell/energy","delta_source":"1"}}]'
+```
+
+### Feed offer
+
+```sh
+sk --workspace meal --no-target write_rows --bundle first_cell --kind outcome_templates \
+  --rows '[
+  {
+    "outcome_template_id": "first_cell/feed/outcome",
+    "display_name": "Feed Self",
+    "manipulation_action_id": "first_cell/feed",
+    "outcome_expression_source": "1 == 1"
+  }
+]'
+sk --workspace meal --no-target write_rows --bundle first_cell --kind affordance_templates \
+  --rows '[
+  {
+    "template_id": "first_cell/feed/affordance",
+    "display_name": "Feed Self",
+    "capability_id": "first_cell/feed",
+    "niche_id": "first_cell/self",
+    "outcome_template_id": "first_cell/feed/outcome",
+    "predicate_source": "actor.has_capability(\u0027first_cell/feed\u0027) && actor.stat(\u0027first_cell/energy\u0027) < 1",
+    "range_m": 0.0
+  }
+]'
+```
+
+### Shallow
+
+```sh
+sk --workspace shaded-shallow --target meal write_rows --bundle first_cell --kind place_nodes \
+  --rows '[
+  {
+    "node_id": "first_cell/pool_graph/shaded_shallow",
+    "local_id": "shaded_shallow",
+    "place_graph_id": "first_cell/pool_graph",
+    "display_name": "Shaded Shallow",
+    "description": "A flat stone casts a cool shadow over the shallow water beside the pool.",
+    "substrate_id": "first_cell/water",
+    "pos_x": 1,
+    "pos_y": 0
+  }
+]'
+```
+
+### Optional observer
+
+To explore the [visitor definition](https://github.com/b4mad-technologies/sk-content/blob/569d0c4db3c00c78c501612bdf26908a2ff5ab26/packages/spellkave-adventure-first-cell/fixtures/visitor.toml) offline,
+build a separate bundle with a role that grants no gameplay capabilities.
+It has its own extent and no dependency on the Cell. Leave it in scratch.
+Publishing a public view requires separate authority.
+
+```sh
+sk --workspace visitor --no-target define_bundle --bundle-id first_cell_observation \
+  --author 'Spellkave contributors' --display-name 'First Cell observation' --version 1.0.0 \
+  --description 'Optional public reader role for First Cell.' --depends-on '[]' \
+  --default-extent-shape-id first_cell_observation/extent \
+  --default-extent-params-json '{"extent_m": 1.0}'
+sk --workspace visitor --no-target write_rows --bundle first_cell_observation \
+  --kind area_shape_definitions \
+  --rows '[
+  {
+    "shape_id": "first_cell_observation/extent",
+    "geometry": "Cube",
+    "parameter_schema_json": "{\"extent_m\":\"f32\"}"
+  }
+]'
+sk --workspace visitor --no-target write_rows --bundle first_cell_observation \
+  --kind role_definitions \
+  --rows '[
+  {
+    "role_id": "first_cell_observation/visitor",
+    "display_name": "First Life",
+    "description": "Public observer with no gameplay capabilities.",
+    "capability_ids": []
+  }
+]'
+```
+
+## Appendix: player commands
+
+### Claim the Cell
 
 ```sh
 sk --profile <player-profile> seat held
 sk --profile <player-profile> seat list
 ```
 
-If the intended Cell is already held by you, use its returned body and skip
-the claim. Otherwise require a successful held read with no held seats and
-an embodied, unclaimed Cell offer. Stop if it is missing, unavailable or
-claimed by someone else; ask the author to inspect their world.
-
-Replace `<seat-actor-id>` with the offer's `actor_id`:
+If you already hold the Cell, skip the claim. Otherwise use the unclaimed
+Cell's seat actor number from the list. If the claim result is unclear,
+read held seats again before retrying.
 
 ```sh
 sk --profile <player-profile> seat claim <seat-actor-id>
 sk --profile <player-profile> seat held
 ```
 
-Require a primary binding for the intended seat and a nonzero `bodyId`.
-Use that `bodyId` as `<body-id>` below. Seat actor IDs and body IDs can differ;
-neither is the authored key `first_cell/cell`. `--actor` selects a controlled
-body; it grants no control. On uncertain claim delivery, inspect `seat held`
-before trying again. [Playable seats](https://sdk.docs.spellkave.com/packages/spellkave-author-tools/docs/playable-seats)
-explains the contract.
+After claiming, check `seat held` for a primary seat with a nonzero
+**bodyId**. **Stop if the list is empty.** Ask the operator to check
+your access before you continue. Use the body number from the held
+seat. The seat number itself can be different.
 
-Find the cell, its reserve and the action syntax:
+Use `sk config path` to locate the config root. In the
+[player profile](../../cli/configure.md#select-an-authenticated-world)
+at `profiles/<player-profile>.toml`, set **in_world_self** under
+**[identity]** to the quoted body number. Add that section if missing.
+Leave the login and credential settings alone. For manual commands you
+can also insert `--actor <body-id>` after the profile to select it explicitly.
 
-```sh
-sk --profile <player-profile> --actor <body-id> --format json orient
-sk --profile <player-profile> --actor <body-id> --format json self_states --kind state --state-prefix first_cell/energy
-sk --profile <player-profile> --actor <body-id> --format json manipulation_context --action-ids first_cell/feed
-```
-
-Require the Pool, energy 0 and the Feed Self action. Copy the typed self
-target returned by context as `<self-target-ref>`: `entity:<body-id>`.
-For the recorded run only, seat actor and body were both 1 and the target
-was `entity:1`; do not assume those numbers in your world.
-
-Eat once, then read the stored state and evaluation:
+### Feed once
 
 ```sh
-sk --profile <player-profile> --actor <body-id> --format json manipulate --action-id first_cell/feed --target-ref <self-target-ref>
-sk --profile <player-profile> --actor <body-id> --format json self_states --kind state --state-prefix first_cell/energy
-sk --profile <player-profile> --actor <body-id> --format json self_states --kind evaluation
+sk --profile <player-profile> orient
+sk --profile <player-profile> self_states --kind state --state-prefix first_cell/energy
+sk --profile <player-profile> manipulate --action-id first_cell/feed --target self
+sk --profile <player-profile> self_states --kind state --state-prefix first_cell/energy
 ```
 
-Expect exit 0, `ok: true`, energy 1 and an evaluation with status `Succeeded`.
-Now request fresh context and repeat the same typed attempt once:
+### Ask for seconds
+
+Expect the second action to fail. Check for a new failed evaluation
+and energy still at one.
 
 ```sh
-sk --profile <player-profile> --actor <body-id> --format json manipulation_context --action-ids first_cell/feed
-sk --profile <player-profile> --actor <body-id> --format json manipulate --action-id first_cell/feed --target-ref <self-target-ref>
-sk --profile <player-profile> --actor <body-id> --format json self_states --kind state --state-prefix first_cell/energy
-sk --profile <player-profile> --actor <body-id> --format json self_states --kind evaluation
+sk --profile <player-profile> manipulate --action-id first_cell/feed --target self
+sk --profile <player-profile> self_states --kind evaluation
+sk --profile <player-profile> self_states --kind state --state-prefix first_cell/energy
 ```
-
-This is the **refusal**: the world evaluates the full cell's attempt and
-rejects it. Expect exit 2, `ok: false`, a new `Failed` evaluation and energy
-still 1. Exit 1 is a usage or infrastructure failure; it proves no feeding
-rule. Energy staying at its maximum alone would not prove refusal.
-In the recorded run, fresh context still offered the action and self target;
-the world refused the meal with no selected templates. Discovery is not a
-promise that an action will succeed. Stop after the refused repeat.
-
-## Observer: watch First Life
-
-Open [the Observatory](https://observatory.spellkave.com/) to watch First
-Life. No account or sign-in is needed. Inspect the Cell's public energy and
-the places on its map. The recorded meal changed the open page from 0 to 1
-without reloading; a visitor arriving now sees the current full reserve,
-not a replay of that meal. Anonymous observation gives no seat or gameplay
-authority. Your exercise world is separate and is not automatically public.
-
-## One more place, in the same world
-
-The world grew from one place to two by adding Shaded Shallow at (1, 0),
-beside the Pool at (0, 0). The Cell, its energy and the feeding rules stayed
-in place; no exit was added yet. The public
-[Shaded Shallow delta](https://github.com/b4mad-technologies/sk-content/blob/45ab2c593b4c7924f4478905a306987cb8e42db9/packages/spellkave-adventure-first-cell/fixtures/shaded-shallow.toml)
-contains just that new place. Save it as `shaded-shallow.toml` to extend your
-own world after the base. Check it offline against your saved base first:
-
-```sh
-sk validate shaded-shallow.toml --bundle --dep first-cell.toml
-sk delta inspect shaded-shallow.toml --against first-cell.toml
-sk --profile <author-profile> --live apply_manifest_delta --toml "$(cat shaded-shallow.toml)"
-```
-
-An assigned owner can also replace existing rows with `apply_manifest_delta`.
-It has no preview and can reset played state. Keep the original content files.
-
-## Change something that exists
-
-Use the assigned owner's profile for the same world. In `first-cell.toml`,
-change `max_value` from 1 to 3 in the `[[resource_definitions]]` block for
-`first_cell/energy` and update its description. Leave the initial value and
-the `object_state` row alone. Raising the capacity leaves the feeding rule's
-own limit of 1 in place.
-
-```sh
-sk --profile <author-profile> --live --format json applyset_apply --dir ./first-cell.toml --dry-run
-```
-
-Check the resource's `before` and `after` values and find the cell's energy
-among the preserved rows. The owner preview distinguishes creates, updates,
-unchanged rows and unknowns. Review each `not_checked` entry for rows that
-would be sent. For each row you accept writing without a comparison, add
-`--allow-unknown 'kind:key'` to the next command. For example, an export may omit
-`coordinate_kind_definitions:first_cell/local`. Stop if you cannot account
-for a row. Use `--force` only after reviewing any conflicts.
-
-```sh
-sk --profile <author-profile> --live --format json applyset_apply --dir ./first-cell.toml --preview <digest-from-dry-run>
-sk --profile <author-profile> --live query --source live --kind resource_definitions --id first_cell/energy
-```
-
-The SDK rechecks the preview before sending, but another writer can still
-change the row between that read and the server commit. Repeat the dry run
-after a stale preview. Check `sent`, the rows read back from the world and
-`verified` before retrying.
-Accepted unknown rows can remain unverified. Confirm the maximum is 3 and
-repeat the player's `self_states` check above to confirm energy is still 1.
-
-Existing instance rows, including positions and energy, stay in the world
-even with `--force`. Only use `--overwrite-state` on both calls when you
-intend to replace them. MCP and TypeScript use the same
-`applyset_apply` operation with `dry_run`, `preview`, `allow_unknown`
-and `overwrite_state`. Use `source` with root text and fragments on hosts
-without local files.
-
-## What the checks prove
-
-SDK docs tests check these command examples offline with simulated world
-responses, including success, refused repeat and infrastructure failure.
-The content package separately tests its feeding predicates and energy delta
-offline. Those tests do not reproduce a hosted claim, stored action or browser
-update. The December 17 sequence above is recorded production evidence;
-this guide does not require another live tutorial run.
-
-Continue to [chapter 2: Currents](currents.md) to swim to the Pool’s neighbours.

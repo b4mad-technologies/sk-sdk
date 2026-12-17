@@ -5,6 +5,9 @@ import { join } from "node:path";
 export const TUTORIAL_REQUIREMENTS = {
   sk: "The sk CLI is installed.",
   "first-meal": "The reader has completed First Life chapter 1, including Shaded Shallow.",
+  currents: "The Cell can swim between the Pool and both neighbours.",
+  "food-particles": "The Cell has eaten two flecks and returned to the Pool.",
+  sensing: "The Cell has Smell and the world includes the Violet fleck.",
   "published-world": "A published empty world and its author profile are provided by the runner; the reader does not start a world.",
   pi: "pi is installed.",
   "pi-model": "pi has a model configured and authenticated.",

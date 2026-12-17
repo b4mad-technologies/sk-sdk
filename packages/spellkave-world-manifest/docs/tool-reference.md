@@ -133,6 +133,8 @@ Result:
     "first-meal",
     "currents",
     "food-particles",
+    "sensing",
+    "harm-and-shelter",
     "aoe-damage-spell",
     "authored-dark-cave",
     "communicate-with-actor",
@@ -167,7 +169,7 @@ Result:
     "tool-reference"
   ],
   "index_form": "groups",
-  "total": 498
+  "total": 500
 }
 ```
 
