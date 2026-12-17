@@ -1,4 +1,5 @@
 // Real PLAYER operation and adapters; only the actor's observed receipt is mocked.
+// Reconstructed diagnostic combinations use generic content, not a live world.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -46,10 +47,10 @@ function fixture(reasons: string[], failureKind: string) {
 	const operation = createPlayerFacingOperations(context, { state: createPlayerToolState(context), toolCallId: () => "refused" })
 		.find(operation => operation.name === name)!;
 	const tool = createPlayerFacingTools(invocation).find(tool => tool.name === name)!;
-	const client: PlayerSessionClient = { async invoke(toolName, args) {
+	const client = { async invoke(toolName: string, args: unknown) {
 		expect(toolName).toBe(name);
-		return { id: 1, ok: true, result: await tool.execute("refused", args) };
-	} };
+		return { id: 1, ok: true, result: await tool.execute("refused", args as typeof params) };
+	} } satisfies PlayerSessionClient;
 	return { operation, invocation, client, manipulate, failureDetail };
 }
 
@@ -71,7 +72,9 @@ it.each([
 
 	const output = collect(), close = vi.fn();
 	expect(await runCli(["--no-target", "--format", "jsonl", "--actor", "1", "manipulate", "--json", JSON.stringify(params)],
-		output.io, undefined, undefined, { openPlayerSession: async () => ({ invoke: f.client.invoke, close }) })).toBe(2);
+		output.io, undefined, undefined, { openPlayerSession: async () => ({
+			invoke: (tool, args) => f.client.invoke(tool, args), close,
+		}) })).toBe(2);
 	expect(JSON.parse(output.out[0]!)).toMatchObject({ kind: "tool_result", ok: false, details: result.details });
 	// CLI omits text that duplicates details; the player_message remains identical.
 	expect(result.content).toContainEqual({ type: "text", text: JSON.stringify(result.details) });
