@@ -67,9 +67,11 @@ test("the documented seat and feeding sequence runs offline through real CLI dis
   t.after(() => { process.env = env; rmSync(home, { recursive: true, force: true }); });
   process.env.SPELLKAVE_HOME = home;
   process.env.SPELLKAVE_PLUGIN_MANIFEST = "";
+  process.env.SPACETIME_CONFIG_PATH = join(home, "absent.toml");
+  process.env.FIRST_MEAL_DOCS_CREDENTIAL = "synthetic-offline-fixture";
   for (const key of ["SPELLKAVE_URL", "SPELLKAVE_DB", "SPELLKAVE_ACTOR", "SPELLKAVE_CONNECT_TOKEN", "SPELLKAVE_TOKEN"]) delete process.env[key];
   mkdirSync(join(home, "config/profiles"), { recursive: true });
-  writeFileSync(join(home, "config/profiles/player.toml"), '[connection]\nurl = "https://offline.invalid"\ndb = "fixture"\n[identity]\nrole = "player"\nin_world_self = "42"\n');
+  writeFileSync(join(home, "config/profiles/player.toml"), '[connection]\nurl = "https://offline.invalid"\ndb = "fixture"\n[identity]\nrole = "player"\nin_world_self = "42"\ncredential = { kind = "env_var", name = "FIRST_MEAL_DOCS_CREDENTIAL" }\n');
   let claimed = false, energy = 0, attempts = 0, closed = 0, infra = false;
   const evaluations = [], states = [], contexts = [];
   const host = createMemoryOperationHost();
