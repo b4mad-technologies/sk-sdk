@@ -142,6 +142,7 @@ Result:
     "behavior-composition",
     "cli/",
     "client/",
+    "currents",
     "damage-type-routing",
     "dm-oversight",
     "empty-player-scene",
