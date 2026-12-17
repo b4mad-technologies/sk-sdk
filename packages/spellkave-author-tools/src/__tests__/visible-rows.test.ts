@@ -55,3 +55,13 @@ test("incomplete observations preserve unknown rows and suppress ambiguous links
 	expect(subjects.at(-1)?.collection).toBe("records");
 	expect(subjects.at(-1)?.entry).toBe(entries.at(-1));
 });
+
+test("ground items are instances linked only to a received unambiguous place", () => {
+	const item = entry("ground_items", "item", {entity_id:"9007199254740993",name:"Copper coil",entity_def_id:"workshop/coil",place_node_id:"dock",quantity:"18446744073709551615"});
+	const place = entry("place_nodes", "place", {node_id:"dock"});
+	const result = describeVisibleRows([item,place]);
+	expect(result.subjects[0]).toMatchObject({collection:"instances",label:"Copper coil",entry:item});
+	expect(result.relations).toEqual([{from:"item",to:"place",label:"place"}]);
+	expect(describeVisibleRows([item]).relations).toEqual([]);
+	expect(describeVisibleRows([item,place,{...place,key:"other"}]).relations).toEqual([]);
+});

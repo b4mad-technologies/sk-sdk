@@ -8,6 +8,7 @@ export interface VisibleEntry {
 const families = new Map<string, readonly [string, string]>([
 	["actors", ["instances", "actor_id"]],
 	["entities", ["instances", "entity_id"]],
+	["ground_items", ["instances", "entity_id"]],
 	["place_graphs", ["places", "place_graph_id"]],
 	["place_nodes", ["places", "node_id"]],
 	["place_edges", ["places", "edge_id"]],
@@ -62,6 +63,9 @@ export function describeVisibleRows<T extends VisibleEntry>(entries: readonly T[
 				if (location) link("place", find("place_nodes", location.row.place_node_id));
 				break;
 			}
+			case "ground_items":
+				link("place", find("place_nodes", row.place_node_id));
+				break;
 			case "actor_spatial_locations":
 				link("entity", find("entities", row.entity_id));
 				link("place", find("place_nodes", row.place_node_id));

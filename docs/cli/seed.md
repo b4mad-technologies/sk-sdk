@@ -170,7 +170,7 @@ bundle offline, run `sk validate <root> --bundle --dep <dependency>...`.
 
 ## World API epoch
 
-This SDK uses `@spellkave/bindings` **4.3.0**, describing world API **epoch 4**.
+This SDK uses `@spellkave/bindings` **4.5.0**, describing world API **epoch 4**.
 When upgrading from before server 4.0.0, use a fresh world and reapply manifests. Event details are
 caller-scoped views with unchanged subscription names and payload columns; a
 detail is available only while its header is admitted in `world_event`.

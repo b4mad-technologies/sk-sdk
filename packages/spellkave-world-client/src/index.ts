@@ -265,5 +265,5 @@ export type { ShapeMismatchFields, ShapeMismatchEmitter } from "./core/shape_tel
 
 export * from "./core/world-identity.ts";
 export { resetWorld, WorldResetTransactionError } from "./core/reducers/reset.ts";
-export { publicReaders, type PublicFrame, type PublicReader } from "./public-readers";
+export { publicReaders, type PublicFrame, type PublicReader, type PublicReaderPolicy, type PublicGroundItem } from "./public-readers";
 export { describePublicReader, projectPublicFrame } from "./public-projection";

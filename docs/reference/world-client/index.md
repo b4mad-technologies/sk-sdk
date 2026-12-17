@@ -161,7 +161,9 @@ Entry point: `packages/spellkave-world-client/src/index.ts`
 - [`ProvenanceRow`](#export-provenancerow)
 - [`ProvenanceWatermark`](#export-provenancewatermark)
 - [`PublicFrame`](#export-publicframe)
+- [`PublicGroundItem`](#export-publicgrounditem)
 - [`PublicReader`](#export-publicreader)
+- [`PublicReaderPolicy`](#export-publicreaderpolicy)
 - [`PublisherSqlRows`](#export-publishersqlrows)
 - [`RActorWakeUpFn`](#export-ractorwakeupfn)
 - [`RAdvanceTurnFn`](#export-radvanceturnfn)
@@ -3390,7 +3392,27 @@ interface PublicFrame {
     reader: string;
     rows: Record<string, Record<string, unknown>[]> & {
         [K in keyof typeof keys]: Array<Record<(typeof keys)[K][number], string> & Record<string, unknown>>;
+    } & {
+        ground_items?: PublicGroundItem[];
     };
+}
+```
+
+<a id="export-publicgrounditem"></a>
+
+### `PublicGroundItem`
+
+[Source](../../../packages/spellkave-world-client/src/public-readers.ts)
+
+A direct ground placement disclosed by an opted-in reader.
+
+```ts
+interface PublicGroundItem extends Record<string, unknown> {
+    entity_id: string;
+    name: string;
+    entity_def_id: string;
+    place_node_id: string;
+    quantity: string;
 }
 ```
 
@@ -3411,6 +3433,23 @@ interface PublicReader {
     actors: boolean;
     states: string[];
     clock: boolean;
+    /** Definition IDs allowed as direct ground records, or ["*"]. Omitted means none. */
+    ground_items?: string[];
+}
+```
+
+<a id="export-publicreaderpolicy"></a>
+
+### `PublicReaderPolicy`
+
+[Source](../../../packages/spellkave-world-client/src/public-readers.ts)
+
+Complete operator policy entry, submitted through the ops readers operation.
+
+```ts
+interface PublicReaderPolicy extends Omit<PublicReader, "name"> {
+    bundle: string;
+    role: string;
 }
 ```
 
@@ -5731,9 +5770,10 @@ function projectPublicFrame({ rows }: PublicFrame, name: string): {
         name: string;
         entries: Entry[];
         actors: Entry[];
+        groundItems: Entry[];
         places: Entry[];
         edges: Entry[];
-        placeFor: (actor: Entry) => string | undefined;
+        placeFor: (entry: Entry) => string | undefined;
         partial: boolean;
     };
     coverage: Record<string, {
@@ -5755,6 +5795,15 @@ function projectPublicFrame({ rows }: PublicFrame, name: string): {
         actorId: string;
         entityId: string | null;
         placeNodeId: string | null;
+        placeKey: string | null;
+    }[];
+    groundItems: {
+        key: string;
+        entityId: string;
+        entityDefId: string;
+        name: string;
+        quantity: string;
+        placeNodeId: string;
         placeKey: string | null;
     }[];
     clock: {
