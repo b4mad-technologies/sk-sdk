@@ -17,6 +17,43 @@ that offers `spellkave_docs`, but gameplay availability remains a separate check
 
 ## Choose an attempt
 
+Use `target` to select an exit by direction or destination name, a manipulation
+subject by visible name (or `self`), or a sensing place by name or direction.
+For example, after orientation in a world that offers these actions:
+
+```sh
+sk --profile player orient
+sk --profile player move --target east
+sk --profile player manipulate --action-id first_cell/absorb --target "Gold fleck"
+sk --profile player manipulate --action-id first_cell/coat --target self
+sk --profile player sense --query-kind smell --visibility Local --target "Shaded Shallow"
+```
+
+The corresponding PLAYER tools use the same fields: for example,
+`spellkave_move({target: "east"})` and
+`spellkave_sense({query_kind: "smell", visibility: "Local", target: "Shaded Shallow"})`.
+Action and query identifiers remain world-authored vocabulary. `spellkave_sense_context`
+and `orient.senseContext` list the current and visible adjacent places in `places`.
+These are unassessed candidates: the world checks the range and rules when you act.
+Omitting `sense.target` senses the current place, unless using an existing composite query.
+
+Name resolution reads the current caller-visible scene for every invocation.
+It matches exact names after trimming whitespace and ignoring case; it never
+searches hidden or remembered entities. `self` is reserved for the controlled
+body. An absent or ambiguous name returns `receipt.host_code: "malformed_args"`
+and `receipt.target_resolution.status: "unknown"` or `"ambiguous"`, with visible
+candidates and their existing references. Choose a unique visible name or use an
+existing reference to disambiguate. A name that matches different exits by
+both direction and destination is ambiguous, including parallel exits to the
+same place. A resolved receipt records `receipt.target_resolution.target` even if the world
+subsequently refuses the attempt. No attempt is retried automatically.
+
+Existing addressing remains available: move with `rev` and `handle` or `edge_id`,
+manipulate with `target_ref`, and sense with a composite `query_kind`.
+Use exactly one addressing mode per call. Named manipulation can only target
+something currently in the scene; a direct typed reference can still be tried
+and lets the world give the out-of-range verdict.
+
 `spellkave_manipulation_context` supplies independent action and target facts.
 Its default answer is a bounded summary: open prompts, targets, participants,
 the most relevant action rows, and `more_action_ids` naming every other

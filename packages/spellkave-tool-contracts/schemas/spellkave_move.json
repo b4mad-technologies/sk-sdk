@@ -42,6 +42,12 @@
 			"additionalProperties": false,
 			"x-source": "derived"
 		},
+		"target": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Exact visible exit direction or destination name, for example east or Warm Vent. Resolved from a fresh scene; ambiguous names are refused with choices. Use this OR rev+handle OR edge_id.",
+			"x-source": "derived"
+		},
 		"rev": {
 			"type": "string",
 			"minLength": 1,
@@ -65,7 +71,7 @@
 			"type": "number",
 			"minimum": 0,
 			"maximum": 30000,
-			"description": "Optional, scene-handle mode. A move longer than your reach becomes a journey of several ticks (outcome \"travelling\"). With this field the call waits up to that many milliseconds for the journey to end and then returns the arrival observation; journey says whether you arrived, were stopped elsewhere, or are still travelling (the host may cap the wait). Without it the call returns as soon as the journey starts.",
+			"description": "Optional, name or scene-handle mode. A move longer than your reach becomes a journey of several ticks (outcome \"travelling\"). With this field the call waits up to that many milliseconds for the journey to end and then returns the arrival observation; journey says whether you arrived, were stopped elsewhere, or are still travelling (the host may cap the wait). Without it the call returns as soon as the journey starts.",
 			"x-source": "derived"
 		}
 	},

@@ -2536,14 +2536,16 @@ Flags:
 ### `sk spellkave_manipulate`
 
 ```text
-Attempt one authored action against one typed target. Prefer action_id and target_ref from spellkave_manipulation_context when it is ready; those facts support composition but never promise success. Direct typed attempts remain allowed and the world authoritatively validates fresh state. Args pass 1:1 and success is provenance-observed. For a prompt-bound dialog answer (a prompts[] row, dm/dialog/choice/N) or any free-text creation field use spellkave_communicate instead: it carries the utterance and returns the next open prompt row on its receipt; this tool does not. A field whose input.fields[].channel is "utterance" cannot be sent here: the attempt is refused as utterance_required and names the spellkave_communicate speech act to use.
+Attempt one authored action against self or one visible named target with target, or an existing typed target_ref (exactly one). Names resolve from a fresh scene; ambiguity is refused with choices. Prefer action_id and target_ref from spellkave_manipulation_context when it is ready; those facts support composition but never promise success. Direct typed attempts remain allowed and the world authoritatively validates fresh state. Args pass 1:1 and success is provenance-observed. For a prompt-bound dialog answer (a prompts[] row, dm/dialog/choice/N) or any free-text creation field use spellkave_communicate instead: it carries the utterance and returns the next open prompt row on its receipt; this tool does not. A field whose input.fields[].channel is "utterance" cannot be sent here: the attempt is refused as utterance_required and names the spellkave_communicate speech act to use.
 
 Flags:
   --as-body-id <string>
       Observed non-presence body to act as using frontier.impersonate; the server checks scope and consent.
   --control-token <json>
       Structured — pass JSON, or supply the whole payload with --json.
-  --target-ref <string>  (required)
+  --target <string>
+      self or an exact visible entity/item/current-place name. Resolved from a fresh scene; ambiguous names are refused with choices. Use this OR target_ref.
+  --target-ref <string>
       Typed target reference to manipulate — prefer target_ref from spellkave_manipulation_context when it is ready (e.g. 'entity:42', 'item:7'). Direct typed attempts remain allowed; the world authoritatively validates them. A bare numeric id is ambiguous (defaults to entity) and will misresolve a contained item's location, e.g. rejecting a self-targeted item use as out_of_range (#1838). A carried item is an item: target; the inventory handle 'i:7' is read as 'item:7'.
   --action-id <string>  (required)
       Open authored action identifier to attempt against the target — prefer action_id from spellkave_manipulation_context when it is ready; it is discovery data, not an eligibility guarantee.
@@ -2598,13 +2600,15 @@ Flags:
 ### `sk spellkave_move`
 
 ```text
-Move the active actor — exactly one addressing mode per call. Preferred: {rev, handle}, a stable-identity scene exit handle copied VERBATIM (both fields) from that exit's own row in spellkave_scene — the SAME exit keeps the SAME handle across re-reads and ticks; `rev` gates freshness of that ONE exit only, never the whole scene. Compatibility: {edge_id}, an adjacent-exit identifier when you do not have a scene handle. Movement is ATTEMPT-based: every exit is tried, and the world gives the authoritative verdict. The scene listing's `traversal_gates` and this tool's own `traversal_gates` echo (rev+handle mode only) are map info about what LOOKED likely, never permission. In rev+handle mode, the result carries `receipt` (what the world did) and a sibling `observation` (prose of what the actor perceived — an authored node description, or the region's own description only when the move crossed into a different region, never repeated within the same one — or null + observation_gap when no authorized source backs this outcome); a rejection carries `receipt.move.reason` and `receipt.move.failure_detail`, never a throw. In edge_id mode, the result is a flatter `{status, actor_id, edge_id, from_node_id, to_node_id, observed_at_tick}` shape, with `reason`/`failure_detail` on rejection. Movement is never turn-gated: a move may be accepted even while `my_turn` is false. In rev+handle mode, on an ADMITTED dispatch (an immediate arrival OR a promoted long-running 'travelling' walk) with a host world-event builder wired, the result also carries `consequences`: same-tick, same-transaction WorldEvents THIS move deterministically caused (e.g. a travel-cost resource spend) — a THIRD register, distinct from `receipt`/`observation` (the reducer's own outcome) and from a LATER `pushes` drain off the same builder (world news, including this move's own delayed arrival). Omitted entirely when no builder is wired; `[]` when wired but nothing was caused. A move longer than your reach returns outcome "travelling" and takes several ticks: pass wait_for_arrival_ms to wait for the arrival in the same call, or spellkave_scene with wait_for_arrival_ms to keep waiting; do not poll.
+Move through a visible exit. Prefer target with an exact direction (east) or destination name. Resolve names from a fresh caller-visible scene; unknown or ambiguous names return choices without dispatch, and receipts record the selected exit. Existing modes: rev+handle from that exit’s OWN scene row (never the listing rev), or edge_id. Use exactly one addressing mode. The server decides admission; passability and traversal_gates are advisory. Name/handle mode returns receipt plus an arrival observation; edge_id keeps its flat receipt. Refusals include receipt.move.reason and failure_detail. Moves are not turn-gated. A travelling move takes multiple ticks: set wait_for_arrival_ms on move or scene to wait, then inspect journey; do not poll. Consequences describe caused events separately from later pushes.
 
 Flags:
   --as-body-id <string>
       Observed non-presence body to act as using frontier.impersonate; the server checks scope and consent.
   --control-token <json>
       Structured — pass JSON, or supply the whole payload with --json.
+  --target <string>
+      Exact visible exit direction or destination name, for example east or Warm Vent. Resolved from a fresh scene; ambiguous names are refused with choices. Use this OR rev+handle OR edge_id.
   --rev <string>
       Scene-handle mode: the exit's OWN rev, copied verbatim from its row in spellkave_scene — not the listing envelope's top-level rev. Required together with handle; omit both and pass edge_id instead for the adjacent-exit mode.
   --handle <string>
@@ -2612,7 +2616,7 @@ Flags:
   --edge-id <string>
       Adjacent-exit mode: identifier of an adjacent exit from where you are. Prefer rev+handle instead — this mode exists when you do not have a scene handle.
   --wait-for-arrival-ms <number>
-      Optional, scene-handle mode. A move longer than your reach becomes a journey of several ticks (outcome "travelling"). With this field the call waits up to that many milliseconds for the journey to end and then returns the arrival observation; journey says whether you arrived, were stopped elsewhere, or are still travelling (the host may cap the wait). Without it the call returns as soon as the journey starts.
+      Optional, name or scene-handle mode. A move longer than your reach becomes a journey of several ticks (outcome "travelling"). With this field the call waits up to that many milliseconds for the journey to end and then returns the arrival observation; journey says whether you arrived, were stopped elsewhere, or are still travelling (the host may cap the wait). Without it the call returns as soon as the journey starts.
 ```
 
 ### `sk spellkave_offer_control`
@@ -2729,13 +2733,15 @@ Takes no parameters.
 ### `sk spellkave_sense`
 
 ```text
-Attempt one typed sensing query from spellkave_sense_context. The world freshly selects and authorizes the outcome; a returned query is discovery data, never a success guarantee.
+Attempt one typed sensing query from spellkave_sense_context. Set target to a visible adjacent place name or direction to sense there; omit it to sense the current place. Discovery lists unassessed places. The world freshly selects and authorizes the outcome; a returned query is discovery data, never a success guarantee.
 
 Flags:
   --as-body-id <string>
       Observed non-presence body to act as using frontier.impersonate; the server checks scope and consent.
   --control-token <json>
       Structured — pass JSON, or supply the whole payload with --json.
+  --target <string>
+      Exact current or visible adjacent place name or exit direction, for example Shaded Shallow or east. Resolved from a fresh scene; the world checks sensing range. Omit for the current place or an existing composite query_kind; do not combine with a composite query_kind.
   --query-kind <string>  (required)
       Authored sensing query identifier from spellkave_sense_context (for example 'look'). The server authoritatively selects and validates it.
   --visibility <string>  (required)
@@ -2745,7 +2751,7 @@ Flags:
 ### `sk spellkave_sense_context`
 
 ```text
-Read factual sensing syntax from the actor's visible place and niches, its visible capabilities, and public authored metadata. The returned queries are unassessed candidates, not eligibility promises; make one direct sensing attempt and let the world freshly authorize it.
+Read authored sensing queries and current/visible adjacent places. These are unassessed candidates, not promises of reach or success. Use sense with query_kind, visibility and optional target place name or direction; the server checks range and rules.
 
 Takes no parameters.
 ```
