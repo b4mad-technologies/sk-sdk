@@ -28,6 +28,7 @@ Entry point: `packages/spellkave-cli-plugin/src/index.ts`
 - [`SkGroup`](#export-skgroup)
 - [`SkNode`](#export-sknode)
 - [`SkPlugin`](#export-skplugin)
+- [`SkPluginDoc`](#export-skplugindoc)
 - [`SkVerb`](#export-skverb)
 - [`configValueMatchesSchema`](#export-configvaluematchesschema)
 - [`createNodeOperationHost`](#export-createnodeoperationhost)
@@ -358,6 +359,32 @@ interface SkPlugin {
     readonly package: string;
     /** Mounted at `sk <root.name>`. */
     readonly root: SkGroup;
+    /**
+     * Optional doc pages. `sk area <root.name>` lists them with the plugin's
+     * commands and opens one with `--page <id>`. Older hosts ignore this field.
+     */
+    readonly docs?: readonly SkPluginDoc[];
+}
+```
+
+<a id="export-skplugindoc"></a>
+
+### `SkPluginDoc`
+
+[Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+One plugin doc page: Markdown body plus the metadata the area view lists.
+
+```ts
+interface SkPluginDoc {
+    /** Unique within the plugin; lowercase letters, digits and hyphens. */
+    readonly id: string;
+    readonly title: string;
+    /** One line on when to read it. */
+    readonly summary: string;
+    /** Groups pages in the area view, e.g. guide or reference. Defaults to guide. */
+    readonly kind?: string;
+    readonly body: string;
 }
 ```
 

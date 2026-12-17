@@ -18,6 +18,7 @@ import {
 	pluginAreaView,
 	type AreaPage,
 	type AreaPlugin,
+	type AreaPluginDoc,
 	type AreaTool,
 	type AreaView,
 } from "./areas.ts";
@@ -25,7 +26,7 @@ import {
 export const AREA_HELP = [
 	"sk area <area> [--group <group>]",
 	"One topic area: its commands with one line each, then its pages in groups with counts.",
-	"--group lists the pages of one group; open a page with sk docs <id>.",
+	"--group lists the pages of one group; open a page with sk docs <id>, or a plugin page with --page <id>.",
 	`Areas: ${CORE_AREAS.map((area) => area.id).join(", ")}, plus one per loaded plugin. Plain sk shows them with when to use each.`,
 	"Text by default; --format json returns the view as one record. Opens no world.",
 ].join("\n");
@@ -44,8 +45,11 @@ export interface AreaRegistries {
 	readonly playerTools: readonly AreaTool[];
 }
 
-/** What one `sk area` call answers: the area view, or one group of it. */
-export type AreaAnswer = { readonly view: AreaView } | { readonly area: string; readonly group: AreaGroup };
+/** What one `sk area` call answers: the area view, one group of it, or one plugin page. */
+export type AreaAnswer =
+	| { readonly view: AreaView }
+	| { readonly area: string; readonly group: AreaGroup; readonly openPage?: string }
+	| { readonly area: string; readonly page: AreaPluginDoc };
 
 /** Answer one area request; an unknown group is a usage error naming the valid ones. */
 export function answerArea(area: Area, group: string | undefined, registries: AreaRegistries, pages: readonly AreaPage[] = servedAreaPages()): AreaAnswer {
@@ -58,8 +62,11 @@ export function answerArea(area: Area, group: string | undefined, registries: Ar
 	return { area: area.id, group: found };
 }
 
-const parameters = Type.Object({
-	group: Type.Optional(Type.String({ description: "List the pages of one group of this area, as the area view names it." })),
+const group = Type.Optional(Type.String({ description: "List the pages of one group of this area, as the area view names it." }));
+const parameters = Type.Object({ group });
+const pluginParameters = Type.Object({
+	group,
+	page: Type.Optional(Type.String({ description: "Print one doc page the plugin ships, by its id." })),
 });
 
 /** Core command group `sk area`, dispatched like any operation group. */
@@ -70,8 +77,7 @@ export const areaCommand = {
 		const render = (outcome: { kind: string; value?: AreaAnswer }, ctx: { out: { format: string; rawHuman?(text: string): void; record(value: Record<string, unknown>): void } }) => {
 			if (outcome.kind !== "ok" || outcome.value === undefined) return;
 			const answer = outcome.value;
-			const record = "view" in answer ? areaViewRecord(answer.view) : areaGroupRecord(answer.area, answer.group);
-			const lines = "view" in answer ? renderAreaView(answer.view) : renderAreaGroup(answer.area, answer.group);
+			const { record, lines } = presentArea(answer);
 			if (ctx.out.format === "human" && ctx.out.rawHuman) ctx.out.rawHuman(lines.join("\n"));
 			else ctx.out.record(record);
 		};
@@ -88,21 +94,61 @@ export const areaCommand = {
 				}),
 				{ render },
 			);
+		const pluginVerb = (plugin: AreaPlugin) =>
+			operationVerb(
+				defineOperation({
+					world: "none",
+					name: plugin.root.name,
+					description: `${plugin.root.description} (plugin ${plugin.package})`,
+					parameters: pluginParameters,
+					async run(params) {
+						return { kind: "ok" as const, value: answerPluginArea(plugin, params.group, params.page) };
+					},
+				}),
+				{ render },
+			);
 		return defineGroup({
 			name: "area",
 			description: "Commands and page groups of one topic area",
 			children: [
 				...CORE_AREAS.map((area) => verb(area.id, area.summary, (group) => answerArea(area, group, registries()))),
-				...pluginAreas(plugins).map((plugin) =>
-					verb(plugin.root.name, `${plugin.root.description} (plugin ${plugin.package})`, (group) => answerPluginArea(plugin, group)),
-				),
+				...pluginAreas(plugins).map(pluginVerb),
 			],
 		});
 	},
 };
 
-/** A plugin area has no page groups yet, so any --group is a usage error. */
-export function answerPluginArea(plugin: AreaPlugin, group: string | undefined): AreaAnswer {
-	if (group !== undefined) throw new OperationError("configuration", `sk area ${plugin.root.name}: this plugin ships no page groups. Run sk area ${plugin.root.name}.`);
-	return { view: pluginAreaView(plugin) };
+/** Text and record of one answer. */
+export function presentArea(answer: AreaAnswer): { record: Record<string, unknown>; lines: string[] } {
+	if ("view" in answer) return { record: areaViewRecord(answer.view), lines: renderAreaView(answer.view) };
+	if ("page" in answer) {
+		const { page } = answer;
+		return {
+			record: { kind: "docs_area_page", area: answer.area, id: page.id, title: page.title, summary: page.summary, page_kind: page.kind ?? "guide", body: page.body },
+			lines: [page.body.trimEnd()],
+		};
+	}
+	return { record: areaGroupRecord(answer.area, answer.group), lines: renderAreaGroup(answer.area, answer.group, answer.openPage) };
+}
+
+/** One plugin area: its view, one page group, or one page. */
+export function answerPluginArea(plugin: AreaPlugin, group: string | undefined, page?: string): AreaAnswer {
+	const name = plugin.root.name;
+	if (group !== undefined && page !== undefined) throw new OperationError("configuration", `sk area ${name}: use --group or --page, not both.`);
+	const view = pluginAreaView(plugin);
+	if (page !== undefined) {
+		const doc = plugin.docs?.find((candidate) => candidate.id === page);
+		if (doc === undefined) {
+			const ids = (plugin.docs ?? []).map((candidate) => candidate.id);
+			throw new OperationError("configuration", `sk area ${name}: unknown page ${JSON.stringify(page)}. ${ids.length ? `Pages: ${ids.join(", ")}.` : "This plugin ships no doc pages."}`);
+		}
+		return { area: name, page: doc };
+	}
+	if (group === undefined) return { view };
+	const found = view.groups.find((candidate) => candidate.key === group);
+	if (found === undefined) {
+		const keys = view.groups.map((candidate) => candidate.key);
+		throw new OperationError("configuration", `sk area ${name}: unknown group ${JSON.stringify(group)}. ${keys.length ? `Groups: ${keys.join(", ")}.` : `This plugin ships no page groups. Run sk area ${name}.`}`);
+	}
+	return { area: name, group: found, openPage: view.openPage };
 }
