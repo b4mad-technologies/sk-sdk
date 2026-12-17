@@ -83,6 +83,7 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`SessionDispatcher`](#export-sessiondispatcher)
 - [`SessionNotice`](#export-sessionnotice)
 - [`SessionPort`](#export-sessionport)
+- [`SessionProgressFrame`](#export-sessionprogressframe)
 - [`SessionRunObserver`](#export-sessionrunobserver)
 - [`SessionRunObserverStatus`](#export-sessionrunobserverstatus)
 - [`SessionWorldEventFeed`](#export-sessionworldeventfeed)
@@ -125,6 +126,7 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`isOkResponse`](#export-isokresponse)
 - [`isRequest`](#export-isrequest)
 - [`isResponse`](#export-isresponse)
+- [`isSessionProgressFrame`](#export-issessionprogressframe)
 - [`localCredentialLeaseDeadline`](#export-localcredentialleasedeadline)
 - [`logPath`](#export-logpath)
 - [`loginProfileStatus`](#export-loginprofilestatus)
@@ -782,7 +784,7 @@ tool's own `parameters` schema, so no unvalidated JSON reaches a tool body.
 interface InvokableTool {
     readonly name: string;
     readonly parameters: TSchema;
-    execute(toolCallId: string, params: never): Promise<ToolResult<unknown>>;
+    execute(toolCallId: string, params: never, options?: OperationInvocationOptions): Promise<ToolResult<unknown>>;
 }
 ```
 
@@ -803,6 +805,9 @@ interface InvokeRequest {
     args: unknown;
     /** Optional non-secret observability context beside (never inside) tool args. */
     causal_context?: WorldActorCausalContext;
+    /** Opt-in streaming and socket-scoped execution cancellation. */
+    progress?: boolean;
+    cancellable?: boolean;
 }
 ```
 
@@ -1227,8 +1232,8 @@ const SESSION_RUN_DRIVER = "sk-daemon";
 Overrides the response timeout and supplies cancellation for one daemon socket request.
 
 ```ts
-interface SendSessionRequestOptions {
-    /** Cancels only this request socket; the daemon and its held session stay alive. */
+interface SendSessionRequestOptions extends OperationInvocationOptions {
+    /** Cancels this socket and opted-in invocation work; the held session stays alive. */
     signal?: AbortSignal;
     timeoutMs?: number;
 }
@@ -1297,11 +1302,11 @@ class SessionDaemonClient {
     private readonly requestTimeoutMs;
     private nextId;
     constructor(attachment: DaemonAttachment, requestTimeoutMs?: number);
-    request<R = unknown>(request: Request): Promise<Response<R>>;
+    request<R = unknown>(request: Request, options?: SendSessionRequestOptions): Promise<Response<R>>;
     hello(): Promise<Response<SessionDaemonHello>>;
     toolNames(): Promise<Response<string[]>>;
     status(): Promise<Response<SessionDaemonStatus>>;
-    invoke<R = unknown>(tool: string, args: unknown, causalContext?: WorldActorCausalContext): Promise<Response<R>>;
+    invoke<R = unknown>(tool: string, args: unknown, causalContext?: WorldActorCausalContext, options?: OperationInvocationOptions): Promise<Response<R>>;
     drainPushes(): Promise<Response<Record<string, never>>>;
     shutdown(): Promise<Response<Record<string, never>>>;
     private requestId;
@@ -1424,7 +1429,7 @@ class SessionDispatcher {
     /** Milliseconds since the last frame this dispatcher handled. */
     idleForMs(): number;
     isIdle(): boolean;
-    handle(raw: unknown): Promise<Response>;
+    handle(raw: unknown, options?: OperationInvocationOptions): Promise<Response>;
     /**
      * The daemon, not an HTTP adapter, owns PLAYER serialization. This keeps
      * reducer/event ordering stable when two clients send frames concurrently;
@@ -1499,6 +1504,23 @@ interface SessionPort {
     /** Present on real SDK sessions; optional so controller unit fakes stay minimal. */
     worldEvents?: SpellkaveSession["worldEvents"];
     disconnect(): void;
+}
+```
+
+<a id="export-sessionprogressframe"></a>
+
+### `SessionProgressFrame`
+
+[Source](../../../packages/spellkave-host/src/node/protocol.ts)
+
+Progress frames appear only on invokes that explicitly request them.
+
+```ts
+interface SessionProgressFrame {
+    id: number;
+    type: "progress";
+    progress: number;
+    message: string;
 }
 ```
 
@@ -2256,6 +2278,18 @@ caller’s responsibility.
 
 ```ts
 function isResponse(value: unknown): value is Response;
+```
+
+<a id="export-issessionprogressframe"></a>
+
+### `isSessionProgressFrame`
+
+[Source](../../../packages/spellkave-host/src/node/protocol.ts)
+
+Recognize a numbered advisory frame before validating the terminal response.
+
+```ts
+function isSessionProgressFrame(value: unknown): value is SessionProgressFrame;
 ```
 
 <a id="export-localcredentialleasedeadline"></a>

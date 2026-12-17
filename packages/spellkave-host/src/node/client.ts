@@ -3,6 +3,7 @@
 // remains in session-owned player-tools and never appears here.
 
 import * as net from "node:net";
+import type { OperationInvocationOptions } from "@spellkave/tool-contracts/operation";
 import {
 	normalizeWorldActorCausalContext,
 	type WorldActorCausalContext,
@@ -13,6 +14,7 @@ import {
 	encodeFrame,
 	isOkResponse,
 	isResponse,
+	isSessionProgressFrame,
 	JsonlFrameDecoder,
 	type Request,
 	type Response,
@@ -36,8 +38,8 @@ export type EnsureDaemon = (
 /**
  * Overrides the response timeout and supplies cancellation for one daemon socket request.
  */
-export interface SendSessionRequestOptions {
-	/** Cancels only this request socket; the daemon and its held session stay alive. */
+export interface SendSessionRequestOptions extends OperationInvocationOptions {
+	/** Cancels this socket and opted-in invocation work; the held session stays alive. */
 	signal?: AbortSignal;
 	timeoutMs?: number;
 }
@@ -165,24 +167,29 @@ export function sendSessionRequest<R = unknown>(
 				return;
 			}
 			if (frames.length === 0) return;
-			const response = frames[0];
-			if (!isResponse(response)) {
-				finish(() =>
-					reject(new SessionDaemonProtocolError("daemon returned a malformed response")),
-				);
-				return;
-			}
-			if (response.id !== request.id) {
-				finish(() =>
-					reject(
-						new SessionDaemonProtocolError(
-							`daemon response id ${response.id} does not match request id ${request.id}`,
+			for (const response of frames) {
+				if (isSessionProgressFrame(response) && request.op === "invoke" && request.progress === true && response.id === request.id) {
+					if (!settled) { try { options.progress?.({ message: response.message }); } catch { /* An advisory observer cannot change execution. */ } }
+					continue;
+				}
+				if (!isResponse(response)) {
+					finish(() =>
+						reject(new SessionDaemonProtocolError("daemon returned a malformed response")),
+					);
+					return;
+				}
+				if (response.id !== request.id) {
+					finish(() =>
+						reject(
+							new SessionDaemonProtocolError(
+								`daemon response id ${response.id} does not match request id ${request.id}`,
+							),
 						),
-					),
-				);
-				return;
+					);
+					return;
+				}
+				finish(() => resolve(response as Response<R>));
 			}
-			finish(() => resolve(response as Response<R>));
 		});
 		socket.once("error", (error) => failTransport(error.message, error));
 		socket.once("end", () => failTransport("connection ended before a response"));
@@ -211,9 +218,9 @@ export class SessionDaemonClient {
 		this.requestTimeoutMs = requestTimeoutMs;
 	}
 
-	request<R = unknown>(request: Request): Promise<Response<R>> {
+	request<R = unknown>(request: Request, options: SendSessionRequestOptions = {}): Promise<Response<R>> {
 		return sendSessionRequest<R>(this.attachment.socketPath, request, {
-			timeoutMs: this.requestTimeoutMs,
+			timeoutMs: this.requestTimeoutMs, ...options,
 		});
 	}
 
@@ -240,6 +247,7 @@ export class SessionDaemonClient {
 		tool: string,
 		args: unknown,
 		causalContext?: WorldActorCausalContext,
+		options: OperationInvocationOptions = {},
 	): Promise<Response<R>> {
 		const causal_context = normalizeWorldActorCausalContext(causalContext);
 		return this.request({
@@ -248,7 +256,9 @@ export class SessionDaemonClient {
 			tool,
 			args,
 			...(causal_context === undefined ? {} : { causal_context }),
-		});
+			...(options.signal ? { cancellable: true } : {}),
+			...(options.progress ? { progress: true } : {}),
+		}, options);
 	}
 
 	drainPushes(): Promise<Response<Record<string, never>>> {

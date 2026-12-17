@@ -104,3 +104,12 @@ it("discovers the shared applyset operation for an assigned owner without publis
 	Object.assign(f.live.session, { readsAsWorldAdmin: false });
 	expect(names()).not.toContain("spellkave_applyset_apply");
 });
+
+it("per-call abort through caller wrappers leaves the held native binding usable", async () => {
+	const f = fixture(), native = createCallerSessionOperationTools(f.live, f.player, f.invocation);
+	const held = tool(native, "spellkave_self_summary");
+	await expect(held.execute("cancelled", {} as never, { signal: AbortSignal.abort() })).rejects.toMatchObject({ reason: "aborted" });
+	await expect(held.execute("next", {} as never)).resolves.toHaveProperty("content");
+	expect(f.owner.signal.aborted).toBe(false);
+	native.close(); expect(f.close).not.toHaveBeenCalled();
+});

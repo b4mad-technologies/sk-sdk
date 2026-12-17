@@ -49,7 +49,7 @@ adapterConformance("MCP descriptor, wire and session delivery", {
 });
 
 const feedback = "spellkave_feedback";
-const handler = async (name: string, args: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify({ name, args }) }] });
+const handler = async (name: string, args: unknown, _options?: import("../../packages/spellkave-tool-contracts/src/operation.ts").OperationInvocationOptions) => ({ content: [{ type: "text" as const, text: JSON.stringify({ name, args }) }] });
 async function listed(names?: readonly string[], mutate?: (server: ReturnType<typeof createPlayerMcpServer>) => void) {
 	const { reply } = await mcpRequest(() => { const server = createPlayerMcpServer(handler, undefined, names); mutate?.(server); return server; }, "tools/list");
 	return reply.result.tools as { name: string; inputSchema: unknown }[];
@@ -114,17 +114,22 @@ describe("MCP runtime registry gate", () => {
 	});
 });
 
-describe("bounded MCP transport exceptions", () => {
-	it("does not forward SDK progress/cancellation context to the tool callback", async () => {
-		const name = toolContractsForRole("PLAYER").find(tool => Object.keys((tool.parameters as { properties?: object }).properties ?? {}).length === 0)!.name;
-		const calls: unknown[][] = [];
-		const controller = new AbortController();
-		let finished = false;
-		const { messages } = await mcpExchange(() => createPlayerMcpServer(async (...args) => { calls.push(args); controller.abort(); await Promise.resolve(); finished = true; return handler(...args); }), "tools/call", { name, arguments: {}, _meta: { progressToken: "probe" } }, controller.signal);
-		expect(calls).toEqual([[name, {}]]);
-		expect(finished).toBe(true);
-		expect(controller.signal.aborted).toBe(true);
-		expect(messages.some(message => message.method === "notifications/progress")).toBe(false);
+describe("MCP invocation ports", () => {
+	const name = toolContractsForRole("PLAYER").find(tool => Object.keys((tool.parameters as { properties?: object }).properties ?? {}).length === 0)!.name;
+	it("sends numbered requested progress separately and keeps legacy results identical", async () => {
+		const result = { content: [{ type: "text" as const, text: "Saved" }], structuredContent: { saved: true } };
+		for (const token of [undefined, "probe", 0]) {
+			const { reply, messages } = await mcpRequest(() => createPlayerMcpServer((_name, _args, options) => {
+				expect(options?.signal).toBeInstanceOf(AbortSignal);
+				options?.progress?.({ message: "One" }); options?.progress?.({ message: "Two" });
+				return result;
+			}), "tools/call", { name, arguments: {}, ...(token === undefined ? {} : { _meta: { progressToken: token } }) });
+			expect(reply.result).toEqual(result);
+			const progress = messages.filter(message => message.method === "notifications/progress");
+			expect(progress.map((message: any) => message.params)).toEqual(token === undefined ? [] : [
+				{ progressToken: token, progress: 1, message: "One" }, { progressToken: token, progress: 2, message: "Two" },
+			]);
+		}
 	});
 });
 
@@ -161,7 +166,7 @@ describe("MCP private tuple validation", () => {
 			const { reply } = await call(fixture.valid);
 			expect(reply.error).toBeUndefined();
 			expect(reply.result).toEqual(await handler(contract.name, fixture.valid));
-			expect(invoke).toHaveBeenCalledExactlyOnceWith(contract.name, fixture.valid);
+			expect(invoke).toHaveBeenCalledExactlyOnceWith(contract.name, fixture.valid, expect.objectContaining({ signal: expect.any(AbortSignal) }));
 			invoke.mockClear();
 			for (const args of fixture.invalid) {
 				const { reply } = await call(args);
