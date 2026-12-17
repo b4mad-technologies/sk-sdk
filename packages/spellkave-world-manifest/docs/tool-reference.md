@@ -148,6 +148,7 @@ Result:
     "empty-player-scene",
     "first-meal",
     "fixture-correctness",
+    "food-particles",
     "getting-started-with-verbs",
     "hosted-world-roles",
     "interaction-dsl-and-world-authoring",
