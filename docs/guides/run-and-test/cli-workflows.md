@@ -41,7 +41,7 @@ and the learned list: newly learned entity IDs, names when still available, and 
 of first learning. `status: "nothing_new"` and “Sensed nothing new” mean the
 read succeeded with no new entity knowledge. Repeated sensing can return this
 even when remembered entities remain there. `status: "unavailable"`,
-`learned: null` and an `observation_gap` mean knowledge could not be read;
+a null learned list and an `observation_gap` mean knowledge could not be read;
 they do not mean the place is empty. A rejected or unconfirmed query returns
 no knowledge delta.
 
