@@ -192,7 +192,7 @@ It has no preview and can reset played state. Keep the original content files.
 ## Change something that exists
 
 Use the assigned owner's profile for the same world. In `first-cell.toml`,
-change `max_value` from 1 to 3 in the `resource_definitions` row for
+change `max_value` from 1 to 3 in the `[[resource_definitions]]` block for
 `first_cell/energy` and update its description. Leave the initial value and
 the `object_state` row alone. Raising the capacity leaves the feeding rule's
 own limit of 1 in place.
@@ -202,10 +202,10 @@ sk --profile <author-profile> --live --format json applyset_apply --dir ./first-
 ```
 
 Check the resource's `before` and `after` values and find the cell's energy
-in `preserved_state`. The owner preview distinguishes creates, updates,
-unchanged rows and unknowns. Review each `not_checked` entry. If you accept
-writing that row without a comparison, add one `--allow-unknown 'kind:key'`
-per entry to the next command. For example, an export may omit
+among the preserved rows. The owner preview distinguishes creates, updates,
+unchanged rows and unknowns. Review each `not_checked` entry for rows that
+would be sent. For each row you accept writing without a comparison, add
+`--allow-unknown 'kind:key'` to the next command. For example, an export may omit
 `coordinate_kind_definitions:first_cell/local`. Stop if you cannot account
 for a row. Use `--force` only after reviewing any conflicts.
 
@@ -216,7 +216,8 @@ sk --profile <author-profile> --live query --source live --kind resource_definit
 
 The SDK rechecks the preview before sending, but another writer can still
 change the row between that read and the server commit. Repeat the dry run
-after a stale preview. Check `sent`, `readback` and `verified` before retrying.
+after a stale preview. Check `sent`, the rows read back from the world and
+`verified` before retrying.
 Accepted unknown rows can remain unverified. Confirm the maximum is 3 and
 repeat the player's `self_states` check above to confirm energy is still 1.
 
