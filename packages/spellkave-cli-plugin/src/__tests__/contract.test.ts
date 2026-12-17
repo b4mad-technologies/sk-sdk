@@ -104,3 +104,22 @@ describe("verbPaths", () => {
 		]);
 	});
 });
+
+describe("plugin doc pages", () => {
+	const root = defineGroup({ name: "docs-demo", description: "Demo", children: [] });
+	const page = { id: "start", title: "Start", summary: "First steps", body: "# Start" };
+	it("accepts a plugin without docs and one with valid pages", () => {
+		expect(validatePlugin("@example/docs-demo", { package: "@example/docs-demo", root }).docs).toBeUndefined();
+		expect(validatePlugin("@example/docs-demo", { package: "@example/docs-demo", root, docs: [page, { ...page, id: "ref", kind: "reference" }] }).docs).toHaveLength(2);
+	});
+	it.each([
+		[{ docs: {} }, "docs must be an array"],
+		[{ docs: [{ ...page, id: "Bad Id" }] }, "id must match"],
+		[{ docs: [page, page] }, "duplicate id start"],
+		[{ docs: [{ ...page, body: " " }] }, "body is required"],
+		[{ docs: [{ ...page, title: undefined }] }, "title is required"],
+		[{ docs: [{ ...page, kind: "Guide!" }] }, "kind must match"],
+	])("rejects invalid doc pages: %s", (extra, message) => {
+		expect(() => validatePlugin("@example/docs-demo", { package: "@example/docs-demo", root, ...extra })).toThrow(message);
+	});
+});

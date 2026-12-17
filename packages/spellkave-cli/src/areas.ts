@@ -50,7 +50,6 @@ export function pageArea(page: AreaPage): CoreAreaId {
 	if (has(WORLD_TAGS)) return "worlds";
 	if (page.audience.includes("player") || has(PLAY_TAGS)) return "play";
 	if (has(QUERY_TAGS)) return "query";
-	if (page.audience.every((a) => a === "developer")) return "client";
 	return "build";
 }
 
@@ -172,6 +171,8 @@ export interface AreaView {
 	readonly commands: readonly AreaCommandLine[];
 	readonly toolGroups: readonly AreaToolGroup[];
 	readonly groups: readonly AreaGroup[];
+	/** How to open one listed page; `<id>` stands for its id. */
+	readonly openPage: string;
 	readonly note?: string;
 }
 
@@ -209,6 +210,7 @@ export function coreAreaView(area: Area, sources: AreaSources): AreaView {
 		commands,
 		toolGroups: [...toolGroups].map(([group, tools]) => ({ group, tools: [...tools].sort() })),
 		groups: areaGroups(sources.pages.filter((page) => pageArea(page) === area.id)),
+		openPage: "sk docs <id>",
 	};
 }
 
@@ -216,6 +218,21 @@ export function coreAreaView(area: Area, sources: AreaSources): AreaView {
 export interface AreaPlugin {
 	readonly package: string;
 	readonly root: AreaPluginNode & { readonly kind: "group" };
+	readonly docs?: readonly AreaPluginDoc[];
+}
+
+/** One doc page a plugin ships. */
+export interface AreaPluginDoc {
+	readonly id: string;
+	readonly title: string;
+	readonly summary: string;
+	readonly kind?: string;
+	readonly body: string;
+}
+
+/** A plugin page as area views list it; its kind groups it, guide by default. */
+export function pluginAreaPages(plugin: AreaPlugin): AreaPage[] {
+	return (plugin.docs ?? []).map((doc) => ({ id: doc.id, title: doc.title, kind: doc.kind ?? "guide", summary: doc.summary, audience: [], tags: [] }));
 }
 
 /** One node of a plugin command tree. */
@@ -248,13 +265,17 @@ export function pluginAreaView(plugin: AreaPlugin): AreaView {
 		}
 	};
 	walk(plugin.root, `sk ${plugin.root.name}`);
+	const groups = areaGroups(pluginAreaPages(plugin)).map((group) => ({ key: group.key, pages: group.pages }));
 	return {
 		area: pluginArea(plugin),
 		source: plugin.package,
 		commands,
 		toolGroups: [],
-		groups: [],
-		note: `This plugin ships no doc pages. Run sk help ${plugin.root.name} <command> for one command's flags.`,
+		groups,
+		openPage: `sk area ${plugin.root.name} --page <id>`,
+		...(groups.length === 0
+			? { note: `This plugin ships no doc pages. Run sk help ${plugin.root.name} <command> for one command's flags.` }
+			: {}),
 	};
 }
 
@@ -299,7 +320,7 @@ export function renderAreaView(view: AreaView): string[] {
 			lines.push(`  ${pad(group.key, 31)}${pad(String(group.pages.length), 7)}${example}`);
 		}
 		const first = view.groups[0]!.key;
-		lines.push("", `Next: ${groupCommand(view.area.id, first)} · sk docs <id> · sk docs --query "<question>"`);
+		lines.push("", `Next: ${groupCommand(view.area.id, first)} · ${view.openPage} · sk docs --query "<question>"`);
 	}
 	if (view.note) lines.push("", view.note);
 	return lines;
@@ -320,9 +341,9 @@ export function areaViewRecord(view: AreaView): Record<string, unknown> {
 }
 
 /** Text lines listing one group's pages. */
-export function renderAreaGroup(area: string, group: AreaGroup): string[] {
+export function renderAreaGroup(area: string, group: AreaGroup, openPage = "sk docs <id>"): string[] {
 	return [
-		`${area} / ${group.key}: ${group.pages.length} pages. Open one with sk docs <id>.`,
+		`${area} / ${group.key}: ${group.pages.length} pages. Open one with ${openPage}.`,
 		"id | title",
 		...group.pages.map((page) => `${page.id} | ${cut(page.title, 90)}`),
 	];
