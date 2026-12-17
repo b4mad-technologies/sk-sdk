@@ -170,7 +170,7 @@ it("does not acquire or dispatch a cancelled seat operation", async () => {
 });
 
 it("registers every seat operation once in the native command tree with the claim positional", () => {
-	const group = seatCommand.create(() => { throw new Error("Help must not acquire"); });
+	const group = seatCommand.create({ openSeat: () => { throw new Error("Help must not acquire"); } });
 	expect(group.name).toBe("seat");
 	expect(group.children.map(node => node.name)).toEqual(["list", "claim", "held"]);
 	for (const node of group.children) {

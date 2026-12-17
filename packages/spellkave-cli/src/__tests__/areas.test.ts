@@ -1,0 +1,141 @@
+import { authorFacingToolDefinitions } from "@spellkave/author-tools";
+import { playerFacingToolDefinitions } from "@spellkave/host/player-tools";
+import { describe, expect, it } from "vitest";
+import {
+	COMMAND_AREAS,
+	CORE_AREA_IDS,
+	CORE_AREAS,
+	coreAreaView,
+	pageArea,
+	toolArea,
+	type AreaPage,
+} from "../areas.ts";
+import { CORE_COMMANDS, docsAreaRegistries, EXIT_OK, EXIT_USAGE, FILE_COMMAND_NAMES, runCli } from "../cli.ts";
+import { answerArea, servedAreaPages } from "../area-command.ts";
+import { areaGroupRecord, areaViewRecord, renderAreaGroup, renderAreaView } from "../areas.ts";
+import { collect } from "./helpers.ts";
+
+const pages = servedAreaPages();
+const registries = docsAreaRegistries();
+
+function capture(args: string[], structured = false) {
+	const area = CORE_AREAS.find((candidate) => candidate.id === args[0])!;
+	const answer = answerArea(area, args[1], registries, pages);
+	if ("view" in answer) return structured ? areaViewRecord(answer.view) : renderAreaView(answer.view);
+	return structured ? areaGroupRecord(answer.area, answer.group) : renderAreaGroup(answer.area, answer.group);
+}
+const record = (args: string[]) => capture(args, true) as Record<string, unknown>;
+const text = (args: string[]) => capture(args) as string[];
+
+describe("topic areas", () => {
+	it("gives every served page exactly one core area, and leaves no area empty", () => {
+		expect(pages.length).toBeGreaterThan(100);
+		const counts = new Map<string, number>();
+		for (const page of pages) {
+			const area = pageArea(page);
+			expect(CORE_AREA_IDS, page.id).toContain(area);
+			counts.set(area, (counts.get(area) ?? 0) + 1);
+		}
+		for (const id of CORE_AREA_IDS) expect(counts.get(id) ?? 0, id).toBeGreaterThan(0);
+	});
+
+	it("reaches every served page from the area list through an area view and one group listing", () => {
+		const unreached: string[] = [];
+		for (const area of CORE_AREAS) {
+			const view = record([area.id]) as unknown as { groups: { group: string; list: string }[] };
+			const listed = new Set<string>();
+			for (const group of view.groups) {
+				expect(group.list).toBe(`sk area ${area.id} --group ${group.group}`);
+				const listing = record([area.id, group.group]) as unknown as { pages: { id: string }[] };
+				for (const page of listing.pages) listed.add(page.id);
+			}
+			for (const page of pages.filter((candidate) => pageArea(candidate) === area.id)) if (!listed.has(page.id)) unreached.push(page.id);
+		}
+		expect(unreached).toEqual([]);
+	});
+
+	it("gives every core and file command an area and one line", () => {
+		for (const name of [...CORE_COMMANDS, ...FILE_COMMAND_NAMES]) {
+			expect(COMMAND_AREAS[name], name).toBeDefined();
+			expect(COMMAND_AREAS[name]!.summary.length, name).toBeGreaterThan(0);
+		}
+		const tools = new Set([...authorFacingToolDefinitions, ...playerFacingToolDefinitions].map((def) => def.name.replace(/^spellkave_/, "")));
+		const commands = new Set<string>([...CORE_COMMANDS, ...FILE_COMMAND_NAMES]);
+		for (const name of Object.keys(COMMAND_AREAS)) expect(commands.has(name) || tools.has(name), name).toBe(true);
+	});
+
+	it("gives every registry tool an area", () => {
+		for (const def of authorFacingToolDefinitions) expect(toolArea(def, false), def.name).toBeDefined();
+		for (const def of playerFacingToolDefinitions) expect(toolArea(def, true), def.name).toBe("play");
+	});
+
+	it("names every command and tool in exactly one area view", () => {
+		const seen = new Map<string, string>();
+		for (const area of CORE_AREAS) {
+			const view = coreAreaView(area, { pages, ...registries });
+			const names = [...view.commands.map((line) => line.command.replace(/^sk /, "")), ...view.toolGroups.flatMap((group) => group.tools)];
+			for (const name of names) {
+				expect(seen.get(name), `${name} in ${area.id}`).toBeUndefined();
+				seen.set(name, area.id);
+			}
+		}
+		for (const name of [...CORE_COMMANDS, ...FILE_COMMAND_NAMES]) expect(seen.has(name), name).toBe(true);
+		for (const def of [...authorFacingToolDefinitions, ...playerFacingToolDefinitions]) expect(seen.has(def.name.replace(/^spellkave_/, "")), def.name).toBe(true);
+	});
+
+	it("sorts pages by ordered metadata rules", () => {
+		const page = (over: Partial<AreaPage>): AreaPage => ({ id: "x", title: "X", kind: "guide", audience: ["author"], tags: [], ...over });
+		expect(pageArea(page({ kind: "repair", id: "client/x" }))).toBe("fix");
+		expect(pageArea(page({ id: "client/reference/tables/t", kind: "reference", audience: ["developer"] }))).toBe("client");
+		expect(pageArea(page({ kind: "tutorial", audience: ["author", "player"] }))).toBe("start");
+		expect(pageArea(page({ kind: "pattern", tags: ["grant"] }))).toBe("build");
+		expect(pageArea(page({ tags: ["login"] }))).toBe("worlds");
+		expect(pageArea(page({ audience: ["player"] }))).toBe("play");
+		expect(pageArea(page({ tags: ["who-is-where"] }))).toBe("query");
+		expect(pageArea(page({}))).toBe("build");
+	});
+});
+
+describe("sk area", () => {
+	it("shows commands first, then page groups with counts, on about one screen", () => {
+		const lines = text(["worlds"]);
+		const joined = lines.join("\n");
+		expect(lines[0]).toMatch(/^worlds — /);
+		expect(joined).toContain("sk login");
+		expect(joined).toMatch(/Pages \(\d+\):/);
+		expect(joined.indexOf("Commands")).toBeLessThan(joined.indexOf("Pages"));
+		for (const area of CORE_AREAS) expect(text([area.id]).length, area.id).toBeLessThanOrEqual(45);
+	});
+
+	it("groups the client reference by folder instead of listing hundreds of pages", () => {
+		const view = record(["client"]) as unknown as { groups: { group: string; pages: number }[] };
+		expect(view.groups.map((group) => group.group)).toContain("client/reference/reducers/");
+		expect(view.groups.length).toBeLessThan(15);
+	});
+
+	it("lists one group's pages", () => {
+		const lines = text(["start", "overview"]);
+		expect(lines[0]).toMatch(/^start \/ overview: \d+ pages/);
+		expect(lines.join("\n")).toContain("first-life |");
+	});
+
+	it("rejects an unknown group with the valid choices", () => {
+		expect(() => text(["start", "nope"])).toThrow(/Groups: /);
+	});
+
+	it("runs through sk on stdout, in text and JSON, with one verb per area", async () => {
+		const plain = collect();
+		expect(await runCli(["area", "fix"], plain.io)).toBe(EXIT_OK);
+		expect(plain.out.join("\n")).toMatch(/^fix — /);
+		const json = collect();
+		expect(await runCli(["--format", "json", "area", "fix", "--group", "repair"], json.io)).toBe(EXIT_OK);
+		expect(JSON.parse(json.out.join("\n"))).toMatchObject({ kind: "docs_area_group", area: "fix", group: "repair" });
+		const help = collect();
+		expect(await runCli(["help", "area"], help.io)).toBe(EXIT_OK);
+		expect([...help.out, ...help.err].join("\n")).toContain("sk area <area>");
+		for (const argv of [["area", "nope"], ["area", "fix", "--group", "nope"], ["area"]]) {
+			const bad = collect();
+			expect(await runCli(argv, bad.io), argv.join(" ")).toBe(EXIT_USAGE);
+		}
+	});
+});

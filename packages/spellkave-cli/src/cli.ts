@@ -169,6 +169,7 @@ import { createConfigOperations, type ConfigManagementServices } from "./config-
 import { createMetadataOperations, type MetadataServices } from "./metadata-operations.ts";
 import { runTutorialCommand, TUTORIAL_HELP, type OpenTutorialReader } from "./tutorial-command.ts";
 import { renderMetadata } from "./metadata-render.ts";
+import { areaCommand, type AreaRegistries } from "./area-command.ts";
 import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionSocket, type SessionEventsAttachment } from "./session-operations.ts";
 import { createNodeSessionServices, openNodeSessionEvents, openNodePlayerSession } from "./session-services.ts";
 import { renderSessionManagement } from "./session-render.ts";
@@ -1715,7 +1716,7 @@ function renderFlags(
 // --- Plugins (ADR-0144 D-3): one root namespace, groups mounted from `sk.plugins`. ---
 
 /** Native built-in command trees use the same operation dispatcher as plugins. */
-export const CORE_OPERATION_GROUPS = [seatCommand] as const;
+export const CORE_OPERATION_GROUPS = [seatCommand, areaCommand] as const;
 
 /**
  * Commands the core itself owns at the root. `runCliDispatch` may only branch
@@ -1749,6 +1750,15 @@ export const CORE_COMMANDS: readonly string[] = [
 	"revoke",
 	"tutorial",
 ];
+
+/** Command names and registries the topic areas sort. */
+export function docsAreaRegistries(): AreaRegistries {
+	return {
+		commands: [...CORE_COMMANDS, ...FILE_COMMAND_NAMES],
+		authorTools: authorFacingToolDefinitions,
+		playerTools: playerFacingToolDefinitions,
+	};
+}
 
 /** Every non-plugin root name, mapped to a label naming its owner. */
 function rootReservations(): Map<string, string> {
@@ -3508,7 +3518,7 @@ async function runCliDispatch(
 		const command = rest[0];
 		const nativeGroup = CORE_OPERATION_GROUPS.find(group => group.name === command);
 		if (nativeGroup) {
-			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create(extras.openSeat) }, rest,
+			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries }) }, rest,
 				extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}
 		if (command === "world") {
