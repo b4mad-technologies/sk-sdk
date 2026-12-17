@@ -18,9 +18,9 @@ it("returns the same public view through the package, CLI and MCP handler withou
 		if (req.method !== "GET" || req.headers.authorization || req.headers.cookie) { res.writeHead(403).end(); return; }
 		res.setHeader("Content-Type","application/json");
 		if (req.url === "/v1/database/demo/route/public-readers") {
-			res.end(JSON.stringify({version:1,readers:[{id:"sky",name:"Sky",graphs:[],states:[],clock:true,actors:false}]}));
+			res.end(JSON.stringify({version:1,readers:[{id:"sky",name:"Sky",graphs:["*"],states:[],clock:true,actors:false,ground_items:["garden/pebble"]}]}));
 		} else if (req.url === "/v1/database/demo/route/public-readers?reader=sky") {
-			res.end(JSON.stringify({version:1,reader:"sky",rows:{air_samples:[{nested:{value:"9007199254740993"}}],actors:[],entities:[],place_graphs:[],place_nodes:[],
+			res.end(JSON.stringify({version:1,reader:"sky",rows:{ground_items:[{entity_id:"9007199254740993",name:"Pebble",entity_def_id:"garden/pebble",place_node_id:"garden/path",quantity:"18446744073709551615"}],air_samples:[{nested:{value:"9007199254740993"}}],actors:[],entities:[],place_graphs:[],place_nodes:[],
 				place_edges:[],actor_spatial_locations:[],object_state:[],world_time:[{id:"0",tick:"123",last_tick_at_micros:"1000"}]}}));
 		} else res.writeHead(404).end();
 	});

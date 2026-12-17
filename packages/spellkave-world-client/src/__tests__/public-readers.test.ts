@@ -46,3 +46,27 @@ test("retains added families, empty families and unknown nested fields without i
 	expect(result.world.entries.filter(e => e.kind === "new_family").map(e => e.row)).toEqual(sample.rows.new_family);
 	expect(result.clock[0]?.tick).toBe("9007199254740993");
 });
+
+
+test("optional ground family has exact identities, quantities, place links and stable keys", async () => {
+	const { projectPublicFrame, describePublicReader } = await import("../public-projection");
+	const item = { entity_id: "9007199254740993", entity_def_id: "garden/pebble", name: "Pebble", place_node_id: "garden/path", quantity: "18446744073709551615" };
+	const sample = { version: 1, reader: "sky", rows: { ...rows,
+		place_nodes: [{node_id:"garden/path",place_graph_id:"garden",display_name:"Path"}], ground_items: [item] } };
+	const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({version:1,readers:[{...role,ground_items:["garden/pebble"]}]}))
+		.mockResolvedValueOnce(Response.json(sample));
+	const api = publicReaders(target, request);
+	expect((await api.discover())[0]?.ground_items).toEqual(["garden/pebble"]);
+	const frame = await api.read("sky");
+	expect(frame.rows.ground_items?.[0]?.quantity).toBe(item.quantity);
+	const projection = projectPublicFrame(frame, "garden");
+	expect(projection.coverage.ground_items).toEqual({rows:1});
+	expect(projection.groundItems).toEqual([{key:"ground_items/9007199254740993",entityId:item.entity_id,
+		entityDefId:item.entity_def_id,name:item.name,quantity:item.quantity,placeNodeId:item.place_node_id,placeKey:"place_nodes/garden/path"}]);
+	expect(projection.world.placeFor(projection.world.groundItems[0]!)).toBe(item.place_node_id);
+	expect(describePublicReader({...role,ground_items:["garden/pebble"]})).toContain("Ground items");
+	for (const invalid of [{...item,quantity:42}, {...item,quantity:"1e3"}, {...item,entity_id:"-1"}, {...item,place_node_id:null}]) {
+		await expect(publicReaders(target, async()=>Response.json({...sample,rows:{...sample.rows,ground_items:[invalid]}})).read("sky")).rejects.toThrow();
+	}
+	await expect(publicReaders(target, async()=>Response.json({version:1,readers:[{...role,ground_items:"true"}]})).discover()).rejects.toThrow();
+});

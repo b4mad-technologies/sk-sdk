@@ -7,6 +7,23 @@ export interface PublicReader {
 	actors: boolean;
 	states: string[];
 	clock: boolean;
+	/** Definition IDs allowed as direct ground records, or ["*"]. Omitted means none. */
+	ground_items?: string[];
+}
+
+/** Complete operator policy entry, submitted through the ops readers operation. */
+export interface PublicReaderPolicy extends Omit<PublicReader, "name"> {
+	bundle: string;
+	role: string;
+}
+
+/** A direct ground placement disclosed by an opted-in reader. */
+export interface PublicGroundItem extends Record<string, unknown> {
+	entity_id: string;
+	name: string;
+	entity_def_id: string;
+	place_node_id: string;
+	quantity: string;
 }
 
 const keys = {
@@ -24,7 +41,8 @@ const keys = {
 export interface PublicFrame {
 	version: 1;
 	reader: string;
-	rows: Record<string, Record<string, unknown>[]> & { [K in keyof typeof keys]: Array<Record<(typeof keys)[K][number], string> & Record<string, unknown>> };
+	rows: Record<string, Record<string, unknown>[]> & { [K in keyof typeof keys]: Array<Record<(typeof keys)[K][number], string> & Record<string, unknown>> }
+		& { ground_items?: PublicGroundItem[] };
 }
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -38,11 +56,16 @@ function strings(value: unknown): value is string[] {
 function reader(value: unknown): value is PublicReader {
 	return object(value) && typeof value.id === "string" && idPattern.test(value.id)
 		&& typeof value.name === "string" && typeof value.clock === "boolean"
+		&& (value.ground_items === undefined || strings(value.ground_items))
 		&& typeof value.actors === "boolean" && strings(value.graphs) && strings(value.states);
 }
 
 function validRows(value: unknown): value is PublicFrame["rows"] {
 	return object(value) && Object.values(value).every(rows => Array.isArray(rows) && rows.every(object))
+		&& (value.ground_items === undefined || (Array.isArray(value.ground_items) && value.ground_items.every(row => object(row)
+			&& ["entity_id", "name", "entity_def_id", "place_node_id", "quantity"].every(field => typeof row[field] === "string")
+			&& /^(0|[1-9][0-9]*)$/.test(String(row.entity_id))
+			&& /^(0|[1-9][0-9]*)$/.test(String(row.quantity)))))
 		&& Object.entries(keys).every(([kind, fields]) => {
 			const rows = value[kind];
 			return Array.isArray(rows) && rows.every(row => object(row)
