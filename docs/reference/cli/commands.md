@@ -255,6 +255,7 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 ### `sk world`
 
 ```text
+sk world create --target test|prod    private test pilot only, production requires an operator
 sk world add <database> [--profile <name>] [--url <url>]
 sk world list
 sk world reset <profile> --confirm <database>
@@ -266,9 +267,9 @@ The profile name defaults to the database name. Another URL or database is never
 List reports owner / publisher / neither for reachable profiles and marks unreachable worlds.
 Reset requires world admin authority and the profile's exact database name; local and hosted worlds are supported.
 Reset clears content and seats; existing connections stay open and clients must re-seat after content is loaded.
-The operator creates and deletes hosted worlds. Local lifecycle: sk node (world-node >= 4.3.0).
-Exits: add/list status 0 (including neither and unreachable worlds after saving); reset success 0, world refusal 2; usage/local/connection errors and create/delete 1.
---format json emits world_add / world_list / world_reset records; reset counters are decimal strings, timestamps are ISO dates or null.
+The operator deletes hosted worlds. Local lifecycle: sk node (world-node >= 4.3.0).
+Exits: add/list status 0 (including neither and unreachable worlds after saving); create/reset success 0, refusal 2; usage/local/connection errors and delete 1.
+--format json emits world_create / world_add / world_list / world_reset records; reset counters are decimal strings, timestamps are ISO dates or null.
 ```
 
 ### `sk version`

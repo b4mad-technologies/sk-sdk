@@ -1,3 +1,4 @@
+import { managementDescriptors } from "../../packages/spellkave-player-mcp/src/management-descriptors.ts";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import ts from "typescript";
@@ -26,6 +27,7 @@ function exceptions(root, problems) {
 function knownNames(root) {
   const { manifests, entries, program } = workspaceAnalysis(root);
   const names = new Set(TOOL_CONTRACTS.map(({ name }) => name));
+  for (const { name } of managementDescriptors({})) names.add(name);
   const aliases = new Set([...names].map((name) => name.replace(/^spellkave_/, "")));
   const specifiers = new Set(manifests.flatMap((manifest) =>
     [manifest.name, ...entries.get(manifest.name).map(({ specifier }) => specifier)]));

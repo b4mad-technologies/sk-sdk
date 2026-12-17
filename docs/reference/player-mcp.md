@@ -10,6 +10,7 @@ Public npm release package: `@spellkave/player-mcp`. Included in the SDK release
 
 | Command | Launcher | Purpose |
 | --- | --- | --- |
+| `spellkave-management-mcp` | [`./bin/spellkave-management-mcp.js`](../../packages/spellkave-player-mcp/bin/spellkave-management-mcp.js) | Local stdio server for signed-in management operations, separate from player tools. |
 | `spellkave-player-mcp` | [`./bin/spellkave-player-mcp.js`](../../packages/spellkave-player-mcp/bin/spellkave-player-mcp.js) | OAuth-protected HTTP MCP gateway backed by caller sessions. |
 | `spellkave-player-mcp-health` | [`./bin/spellkave-player-mcp-health.js`](../../packages/spellkave-player-mcp/bin/spellkave-player-mcp-health.js) | HTTP readiness probe for the configured gateway listener. |
 | `spellkave-player-mcp-local` | [`./bin/spellkave-player-mcp-local.js`](../../packages/spellkave-player-mcp/bin/spellkave-player-mcp-local.js) | Local stdio MCP transport using a persona profile and session daemon. |
