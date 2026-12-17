@@ -15,6 +15,8 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+## 0.8.2 — 2026-12-18
+
 - Browse guidance by topic area with `sk area <area>`: start, build, play,
   query, worlds, fix and client. An area view lists its commands with one line
   each, then its pages in groups with counts; `--group <group>` lists one
@@ -41,6 +43,13 @@ are recorded by `check-compat` (see
   `sk skill` prints the same skill as a SKILL.md file with front matter;
   `--format json` returns name, description, text and path. `sk help` names
   the skill first. `sk skill path` still works but is no longer listed.
+
+This additive patch retains the plugin contract (version 1) and the operator
+peer range `<0.9.0`. Hosts before 0.8.2 ignore a plugin's `docs` field, so a
+plugin that ships pages still loads there; it needs `@spellkave/cli-plugin`
+0.8.2 only to type-check the field. Packed compatibility with world-node 4.5.0
+and Ops 0.13.1 is checked before release. It changes no server permissions or
+admission policy.
 
 ## 0.8.1 — 2026-12-17
 
