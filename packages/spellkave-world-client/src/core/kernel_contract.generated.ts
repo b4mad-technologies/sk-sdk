@@ -4,7 +4,7 @@
 import type { SchemaSnapshot } from "./world-contract/index.ts";
 
 /** The bindings package version this client was built with. */
-export const BINDINGS_VERSION = "4.3.0";
+export const BINDINGS_VERSION = "4.5.0";
 
 /** The world contract epoch this client was built for. */
 export const KERNEL_CONTRACT_EPOCH = 4;
