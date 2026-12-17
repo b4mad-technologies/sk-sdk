@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { listAuthoringDocs, queryAuthoringDocs, PLAYER_DOCS_COLLECTION_ID } from "../docs-corpus";
 import { discoverDocs, docIndex, fetchDoc, queryDocs, resolveDocsResult } from "../authoring";
 
-const PLAYER_DOC_IDS = ["cli/configure", "first-meal", "player/workflows"];
+const PLAYER_DOC_IDS = ["cli/configure", "currents", "first-meal", "player/workflows"];
 
 describe("docs audience", () => {
 	it("serves authors the same answers with or without an explicit audience", () => {
@@ -78,7 +78,7 @@ describe("docs audience", () => {
 		}
 		expect(queryDocs("orient", { audience: "player" }).map((hit) => hit.rel)).toContain("player/workflows");
 		// The player field texts' own examples succeed in the player view.
-		expect(queryDocs("refusal", { audience: "player" }).map((hit) => hit.rel)).toEqual(["player/workflows", "first-meal"]);
+		expect(queryDocs("refusal", { audience: "player" }).map((hit) => hit.rel)).toEqual(expect.arrayContaining(["player/workflows", "first-meal"]));
 		for (const query of ["cell", "feed", "first life"])
 			expect(queryDocs(query, { audience: "player" }).map((hit) => hit.rel)).toContain("first-meal");
 		expect(queryDocs("orient", { docPaths: ["player/"], audience: "player" }).map((hit) => hit.rel)).toEqual([

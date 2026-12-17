@@ -141,8 +141,7 @@ sk --profile <player-profile> --actor <body-id> --format json self_states --kind
 ```
 
 Require energy still 1. This chapter's recorded swims did not spend energy
-or advance time. For the general movement contract, use `sk help move`
-and `sk docs client/movement`.
+or advance time. For the general movement contract, use `sk help move`.
 
 ## Observer: find the swimmer
 
