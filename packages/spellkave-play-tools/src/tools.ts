@@ -1,3 +1,4 @@
+import type { OperationInvocationOptions } from "@spellkave/tool-contracts/operation";
 import { isToolArgumentValidationError, OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
 import { operationFromTool, projectRosterResult, type RosterOperation } from "@spellkave/tool-contracts/runtime";
 import { bindRosterOperations } from "@spellkave/tool-contracts/runtime";
@@ -241,7 +242,7 @@ type PlayerBoundTool<P extends TSchema, R> = BoundTool<P, ToolResult<R>>;
  */
 export interface PlayerExecutionTool<P extends TSchema, R> {
 	readonly name: string;
-	execute(toolCallId: string, params: Static<P>): Promise<ToolResult<R>>;
+	execute(toolCallId: string, params: Static<P>, options?: OperationInvocationOptions): Promise<ToolResult<R>>;
 }
 
 export {
@@ -4915,13 +4916,22 @@ function bindPlayerDefinition<TContext, P extends TSchema, R>(
 			: playerContext;
 	const parameters = offeredActToolParameters(definition.parameters, offeringContext);
 	if (parameters !== definition.parameters) definition = { ...definition, parameters };
-	const tool = bindTool(definition, { context, capabilities, validateArguments });
+	const base = bindTool(definition, { context, capabilities, validateArguments });
+	const tool: typeof base = { ...base, execute(id, params, options) {
+		if (!options?.signal) return base.execute(id, params);
+		options.signal.throwIfAborted();
+		const events = playerContext.worldEvents;
+		const callContext = { ...playerContext, ...(events ? { worldEvents: { ...events,
+			replySignal: AbortSignal.any([options.signal, ...(events.replySignal ? [events.replySignal] : [])]),
+		} } : {}) } as TContext;
+		return bindTool(definition, { context: callContext, capabilities, validateArguments }).execute(id, params);
+	} };
 	if (!classifiedActTools.has(definition.name)) return tool;
 	return {
 		...tool,
-		execute: async (id, params) => {
+		execute: async (id, params, options) => {
 			try {
-				return await tool.execute(id, params);
+				return await tool.execute(id, params, options);
 			} catch (error) {
 				if (!(error instanceof ReducerPreDispatchError || isToolArgumentValidationError(error))) {
 					throw error;
@@ -5022,8 +5032,8 @@ function withSceneGraphSuppression<T extends PlayerExecutionTool<TSchema, unknow
 	let lastGraphId: string | undefined;
 	return {
 		...tool,
-		execute: async (toolCallId, params) => {
-			const result = await tool.execute(toolCallId, params);
+		execute: async (toolCallId, params, options) => {
+			const result = await tool.execute(toolCallId, params, options);
 			const details = result.details;
 			if (typeof details !== "object" || details === null || !("node_id" in details)) {
 				return result;
@@ -5045,8 +5055,8 @@ function withWorldDeltas<T extends PlayerExecutionTool<TSchema, unknown>>(
 ): T {
 	return {
 		...tool,
-		execute: async (toolCallId, params) => {
-			const result = await tool.execute(toolCallId, params);
+		execute: async (toolCallId, params, options) => {
+			const result = await tool.execute(toolCallId, params, options);
 			// Filter 2: leaving the old node is IMPLIED by a move the actor just
 			// made themselves — suppress only the scene domain's `removed` side,
 			// keep `added` (what's here now) and every other domain untouched.
@@ -5200,8 +5210,8 @@ function withSessionTermination<T extends PlayerExecutionTool<TSchema, unknown>>
 	}
 	return {
 		...tool,
-		execute: async (toolCallId, params) => {
-			const result = await tool.execute(toolCallId, params);
+		execute: async (toolCallId, params, options) => {
+			const result = await tool.execute(toolCallId, params, options);
 			const details = result.details;
 			if (typeof details !== "object" || details === null) return result;
 			const record = details as Record<string, unknown>;
@@ -5489,12 +5499,12 @@ function preparedOperation(
 		...definition, parameters: tool.parameters, schema: tool.parameters,
 		// Bind classification/decorators once above the invocation boundary;
 		// operationFromTool's per-call wrapper owns no observation cursors.
-		run: (_context, params, id) => tool.execute(id, params),
+		run: (callContext: SpellkaveToolContext, params, id) => tool.execute(id, params, { signal: callContext.worldEvents?.replySignal }),
 	}, {
 		world: "session",
 		ports(ctx) {
 			if (ctx.world.client !== context) throw new OperationError("configuration", "Operation requires its held PLAYER/DM context.");
-			return { context, capabilities: options.capabilities ?? {}, validateArguments: false };
+			return { context: { ...context, worldEvents: context.worldEvents ? { ...context.worldEvents, replySignal: ctx.signal } : undefined }, capabilities: options.capabilities ?? {}, validateArguments: false };
 		},
 		toolCallId: options.toolCallId,
 		outcome: result => projectRosterResult(result),

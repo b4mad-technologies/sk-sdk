@@ -17,6 +17,12 @@ export interface OperationFinding { readonly code: string; readonly message: str
 /** A transient progress update, independent of advisory result findings. */
 export interface OperationProgress { readonly message: string }
 
+/** Optional ports scoped to one invocation; never control the held session lifetime. */
+export interface OperationInvocationOptions {
+	readonly signal?: AbortSignal;
+	readonly progress?: (event: OperationProgress) => void;
+}
+
 /** Captured process output, never a command's operation outcome. */
 export interface OperationProcessResult {
 	readonly status: number;

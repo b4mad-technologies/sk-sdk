@@ -171,6 +171,24 @@ const ANSWER_ARGS = JSON.stringify({
 	dispatch_text: "Brannoc",
 });
 
+it("per-call cancellation ends the real communicate reply wait and preserves the dispatched action", async () => {
+	const h = harness();
+	const controller = new AbortController();
+	const params = { target_ref: "entity:3", action_id: "dm/dialog/greet", dispatch_text: "Hello" };
+	const pending = h.map.communicate.execute("cancel-one", params, { signal: controller.signal });
+	const rejected = expect(pending).rejects.toThrow("Cancelled");
+	await settle();
+	expect(h.manipulate).toHaveBeenCalledOnce();
+	expect(h.listeners.size).toBe(1);
+	controller.abort(new Error("Cancelled"));
+	await rejected;
+	expect(h.listeners.size).toBe(0);
+	expect(h.timers.size).toBe(0);
+	const next = h.map.communicate.execute("next", params);
+	await settle(); h.deliverReply(); await next;
+	expect(h.manipulate).toHaveBeenCalledTimes(2);
+});
+
 describe("spellkave_communicate next_prompt", () => {
 	it("plain speech carries no next_prompt and opens no prompt wait", async () => {
 		const h = harness();

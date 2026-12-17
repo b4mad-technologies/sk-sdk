@@ -24,11 +24,11 @@ export function bindRosterOperations<W extends OperationWorldNeed, Client, P ext
 		...(operation.roster.cli === undefined ? {} : { cli: operation.roster.cli }),
 		...(operation.roster.examples === undefined ? {} : { examples: operation.roster.examples }),
 		parameters: operation.parameters,
-		async execute(id, params) {
-			const signal = AbortSignal.any([invocation.signal]);
+		async execute(id, params, options = {}) {
+			const signal = AbortSignal.any([invocation.signal, ...(options.signal ? [options.signal] : [])]);
 			callIds.set(signal, id);
 			try {
-				const outcome = await operation.run(params, { ...invocation, signal });
+				const outcome = await operation.run(params, { ...invocation, signal, ...(options.progress ? { progress: options.progress } : {}) });
 				return outcome.kind === "ok" ? outcome.value : outcome.result;
 			} catch (error) {
 				const result = await failure?.(operation.name, error);
