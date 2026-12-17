@@ -19,6 +19,95 @@ world responses. It does not verify real browser account selection, provider
 login lifetimes or released availability; check those in your own authorized
 session before relying on them.
 
+## Machine accounts with client credentials
+
+Use one machine application per agent or service. It authenticates without a
+browser and receives no role or seat from login. Store its client secret in a
+private regular file (`chmod 600`) or have a secret manager bind it to an
+environment variable. Pass only the file path or binding name to sk:
+
+```sh
+sk login --profile machine-world --client-credentials \
+  --issuer https://identity.example.com --client-id machine-application \
+  --audience environment-audience --client-secret-file /private/machine-secret
+# Alternative: a secret manager supplies MACHINE_CLIENT_SECRET in the environment.
+sk login --profile machine-world --client-credentials \
+  --issuer https://identity.example.com --client-id machine-application \
+  --audience environment-audience --client-secret-env MACHINE_CLIENT_SECRET
+```
+
+All IDs and audiences above are placeholders. Obtain the expected audience
+from your identity administrator; it need not equal the machine client ID or
+world URL. The client ID comes from `--client-id` or the profile. Machine login
+requires an explicit client ID and expected audience, even for the hosted
+issuer. It never uses the public CLI client's ID as a machine default.
+
+There is no secret-value flag or inline client secret. Do not put secret
+values in shell commands, JSON arguments or profile TOML. `--client-secret-env`
+is the name of a variable supplied by your secret manager, not an instruction
+to type a secret assignment in a shell command. The variable must also reach
+any later sk process or daemon that renews this credential. Use an absolute
+file path for a service that may start in another working directory. Files
+must be regular, private and at most 64 KiB; a final newline is removed.
+
+The profile keeps the reference and public settings; the managed private
+credential file keeps the access token and reference, with no secret value:
+
+```toml
+[identity]
+credential = { kind = "file", path = "/private/sk/state/personas/machine-world/oidc.json" }
+
+[login]
+issuer = "https://identity.example.com"
+client_id = "machine-application"
+audience = "environment-audience"
+grant_type = "client_credentials"
+client_secret = { kind = "file", path = "/private/machine-secret" }
+# Or: client_secret = { kind = "env_var", name = "MACHINE_CLIENT_SECRET" }
+```
+
+Later `sk login --profile machine-world` uses those settings. Client credentials
+cannot be combined with seed import or browser flags. Existing identity
+replacement still requires `--force`. A refused secret reports a redacted
+error and preserves the previous token and profile; check the binding or
+rotate the secret. Logout removes managed tokens, leaving the secret source
+and profile settings in place.
+
+No refresh token is required or saved for this flow. When a command resolves
+the credential within 60 seconds of expiry, sk requests a new access token
+under the same profile lock. It re-reads the secret reference each time, so
+rotation does not require editing the token store. Status inspection does not
+renew tokens. No timer renews idle credentials, and existing world connections
+are not automatically reconnected. A machine's identity follows its issuer and
+subject, which must match the configured application client ID; rotating its
+secret leaves that identity unchanged. World admission and grants still apply.
+
+### Separate world and API audiences
+
+`--audience` (profile `login.audience`) is the expected `aud` claim. Optional
+`--resource` (profile `login.resource`) is the OAuth resource sent to the token
+endpoint. With no resource, the machine grant omits the `resource` field and
+validates the returned token against the explicit audience. These two settings
+are separate because a provider may issue an environment audience rather than
+the requested world URL.
+
+Use a separate profile, for example `machine-api`, with its own audience,
+optional resource and token file when an API requires another audience. Both
+profiles may refer to the same secret source. Never reuse a world token for an
+API merely because the issuer matches. This patch does not prove which API
+resource the hosted provider accepts, whether that resource changes `aud`, or
+whether a token exchange will be necessary. It implements neither multiple
+resources in one grant nor token exchange. Configure a second profile only
+when the administrator has established that audience/resource contract.
+
+When deriving a world profile from a machine login, pass the world URL
+explicitly, because its audience may be an opaque identifier:
+
+```sh
+sk --profile machine-world world add example-world \
+  --profile machine-session --url https://world.example.com
+```
+
 ## Two accounts and explicit profile selection
 
 Use separate login profiles for an owner account and a player account on the

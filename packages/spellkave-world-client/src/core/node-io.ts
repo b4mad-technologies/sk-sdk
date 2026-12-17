@@ -114,6 +114,7 @@ function resolveManagedCredential(path: string): string {
 		const emitted = new URL(import.meta.url).pathname.endsWith(".js");
 		const worker = fileURLToPath(new URL(emitted ? "./oidc-refresh-worker.js" : "./oidc-refresh-worker.mjs", import.meta.url));
 		const result = spawnSync(process.execPath, [worker, path], { stdio: "ignore", timeout: 75_000 });
+		if (result.status === 3) throw new Error("Client credentials refused; check the client ID and secret binding, or rotate the secret. Retry sk login.");
 		if (result.status !== 0) throw new Error("OIDC credential refresh failed; latest private token response retained. Retry or run sk login.");
 		record = readOidcCredential(path);
 	}
