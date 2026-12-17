@@ -33,8 +33,7 @@ are recorded by `check-compat` (see
 
 - A CLI plugin can ship doc pages through the optional `docs` field of
   `definePlugin`. `sk area <plugin>` lists them by kind and `--page <id>`
-  prints one; older hosts ignore the field. The plugin guide is now served as
-  `sk docs cli/plugins`.
+  prints one; older hosts ignore the field.
 
 ## 0.8.1 — 2026-12-17
 
