@@ -142,11 +142,13 @@ Result:
     "behavior-composition",
     "cli/",
     "client/",
+    "currents",
     "damage-type-routing",
     "dm-oversight",
     "empty-player-scene",
     "first-meal",
     "fixture-correctness",
+    "food-particles",
     "getting-started-with-verbs",
     "hosted-world-roles",
     "interaction-dsl-and-world-authoring",
@@ -164,7 +166,7 @@ Result:
     "tool-reference"
   ],
   "index_form": "groups",
-  "total": 495
+  "total": 497
 }
 ```
 

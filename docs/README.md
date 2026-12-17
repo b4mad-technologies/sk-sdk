@@ -16,6 +16,8 @@ is generated from the source and ordered by package.
 
 - Start here: [Your first world](guides/run-and-test/first-world.md) walks through profiles, authoring, play and saving content.
 - [First Life: the first meal](guides/run-and-test/first-meal.md) separates author, player and observer paths for a cell that feeds once and refuses a second meal.
+- [First Life: Currents](guides/run-and-test/currents.md) opens paths to Warm Vent and Shaded Shallow, and refuses an edge from the wrong place.
+- [First Life: Food particles](guides/run-and-test/food-particles.md) gives the cell nearby food to absorb and a larger reserve.
 - [Open a world and move](sdk/get-started.md) uses an authenticated session binding.
 - [Pi tool adapter](../packages/spellkave-host/src/pi-tools/README.md) exposes caller-scoped author/player tools in an isolated agent session.
 - [Start a player or DM in pi](guides/run-and-test/pi-roles.md) gives plain pi and headed vega launch commands using normal sk profiles.

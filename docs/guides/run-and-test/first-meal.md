@@ -236,3 +236,5 @@ The content package separately tests its feeding predicates and energy delta
 offline. Those tests do not reproduce a hosted claim, stored action or browser
 update. The December 17 sequence above is recorded production evidence;
 this guide does not require another live tutorial run.
+
+Continue to [chapter 2: Currents](currents.md) to swim to the Pool’s neighbours.
