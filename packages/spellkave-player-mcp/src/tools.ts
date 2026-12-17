@@ -308,14 +308,19 @@ export function createManagementMcpServer(host: import("@spellkave/tool-contract
 	profile?: string, services?: WorldManagementServices) {
 	const server = new McpServer({ name: "spellkave-management", version: "1" });
 	for (const { name, operation: op } of managementDescriptors(services ?? createNodeWorldServices(host, profile))) {
-		registerOn(server, name, { description: op.description, inputSchema: tupleInputSchema(op.parameters as JsonSchemaType) }, async args => {
+		const handler: PlayerMcpToolHandler = async (_name, args, options) => {
 			try {
-				const result = await op.run(args, { host, config: {}, signal: new AbortController().signal });
+				const result = await op.run(args as Parameters<typeof op.run>[0], {
+					host, config: {}, signal: options?.signal ?? new AbortController().signal,
+					...(options?.progress && { progress: options.progress }),
+				});
 				return { isError: result.kind === "rejected", content: [{ type: "text", text: JSON.stringify(result) }] };
 			} catch {
 				return { isError: true, content: [{ type: "text", text: "Management operation unavailable. Check login and retry with the same profile." }] };
 			}
-		});
+		};
+		registerOn(server, name, { description: op.description, inputSchema: tupleInputSchema(op.parameters as JsonSchemaType) },
+			(args, ctx) => callWithContext(handler, name, args, ctx));
 	}
 	return server;
 }
