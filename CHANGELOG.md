@@ -13,6 +13,29 @@ API changes of the published `@spellkave/*` packages. Tool contract changes
 are recorded by `check-compat` (see
 [contract compatibility](docs/maintainers/contract-compatibility.md)).
 
+## 0.8.1 — 2026-12-17
+
+- Select visible movement, manipulation and sensing targets by name with the
+  optional `target` argument. Existing IDs and revision/handle addressing keep
+  working. Unknown or ambiguous names return visible choices; the server still
+  judges the attempt. See the [player workflow](docs/guides/run-and-test/cli-workflows.md).
+- Read opted-in public ground items with exact decimal quantities, stable keys,
+  received-place relations and item annotations. Export the optional reader
+  definition policy type; the Ops plugin sets it. Hidden, contained and private
+  records remain outside the server's public frame. The coordinated bindings,
+  validation and authoring Wasm packages are pinned to server 4.5.0.
+- Explain ordinary unmet requirements, missing capabilities and turn restrictions
+  as player refusals when unrelated valid candidates accompany a failed action.
+  Keep configuration wording for malformed outcomes and evaluation failures.
+- Build and play the [First Life series](docs/guides/run-and-test/first-life.md)
+  from the first meal through currents, food, sensing and shelter, with separate
+  author and player paths and a common world carried between chapters.
+
+This additive patch retains the plugin contract and remains inside the existing
+operator peer range `<0.9.0`. Packed compatibility with world-node 4.5.0 and the
+Ops 0.13.0 candidate is checked before release. It changes no server permissions
+or admission policy.
+
 ## 0.8.0 — 2026-12-17
 
 - Request a private test world with `sk world create --target test`, the
