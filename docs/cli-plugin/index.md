@@ -1,13 +1,30 @@
 ---
-title: "CLI plugin dependency contract"
-summary: "Share the host SDK through peer dependencies when publishing a CLI plugin."
+title: "Write and publish a CLI plugin"
+summary: "Define an sk plugin, ship its doc pages and share the host SDK through peer dependencies."
 kind: guide
 audience: [developer]
 quality: unverified
-tags: [cli, packaging]
+tags: [cli, plugin, packaging]
 ---
 
-# CLI plugin dependency contract
+# Write and publish a CLI plugin
+
+A plugin adds one command group to `sk`. Export it with `definePlugin` from
+`@spellkave/cli-plugin`; the
+[package README](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-cli-plugin/README.md)
+shows a minimal group and the contract version rules. Plain `sk` shows each
+loaded plugin as a topic area, and `sk area <group>` lists its commands.
+
+## Ship doc pages with a plugin
+
+Pass optional `docs` to `definePlugin`: each page has an `id` (lowercase
+letters, digits and hyphens), a `title`, a one-line `summary`, an optional
+`kind` such as `guide` or `reference`, and a Markdown `body`. `sk area <group>`
+lists the pages in groups by kind, `--group <kind>` lists one group, and
+`--page <id>` prints one page. Older hosts ignore the field. Without pages the
+area view says so and points to `sk help <group> <command>`.
+
+## Dependency contract
 
 External CLI plugins run inside the host CLI process. Declare every SDK package
 the plugin imports as a `peerDependencies` entry covering the compatible minor
@@ -34,7 +51,7 @@ remain appropriate for unrelated libraries owned by the plugin. Do not bundle
 SDK code into the emitted JavaScript either: keep SDK imports external to your
 bundler.
 
-## One SDK copy in the process
+### One SDK copy in the process
 
 Install the CLI and plugin into the same npm project or installation prefix,
 with a host SDK version satisfying the plugin's peers. The plugin and host must
@@ -56,10 +73,10 @@ opting in.
 `definePlugin`. Breaking descriptor or operation changes require a revision
 bump and a new compatible SDK series; additive changes keep the revision.
 Keep the SDK-generated stamp. Editing it cannot make an incompatible plugin
-compatible. See the [package API and version rules](../../packages/spellkave-cli-plugin/README.md#plugin-contract-versions)
-and [generated API reference](../reference/cli-plugin/index.md).
+compatible. See the [package API and version rules](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-cli-plugin/README.md#plugin-contract-versions)
+and [generated API reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/cli-plugin/index.md).
 
-## The npm bundling trap
+### The npm bundling trap
 
 Exact regular SDK dependencies can also fail before any contract check. With a
 plugin that bundles another package whose SDK requirements are peers, npm can
@@ -82,13 +99,13 @@ failure with private `dist/` imports or extra nested SDK copies. Inspect both
 `npm pack --dry-run --json` and the installed dependency tree; a lockfile entry
 alone does not prove that the package files exist.
 
-## Verify the published shape
+### Verify the published shape
 
 Test a tarball rather than a source symlink. In a scratch prefix with temporary
 HOME, XDG and `SPELLKAVE_HOME` directories, install a supported CLI version
 first, then the plugin tarball. Register its package name in `sk.plugins` and
 set `SPELLKAVE_PLUGIN_MANIFEST` to that manifest, as shown in the
-[packed CLI guide](../maintainers/packed-cli.md#register-a-sibling-plugin).
+[packed CLI guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/maintainers/packed-cli.md#register-a-sibling-plugin).
 Run `sk --version` and a plugin command without starting a world. Repeat with
 the oldest and latest supported patch versions and assert that host and plugin
 resolve shared SDK imports to identical runtime exports in one process.

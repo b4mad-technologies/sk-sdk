@@ -25,6 +25,7 @@ function capture(args: string[], structured = false) {
 	const area = CORE_AREAS.find((candidate) => candidate.id === args[0])!;
 	const answer = answerArea(area, args[1], registries, pages);
 	if ("view" in answer) return structured ? areaViewRecord(answer.view) : renderAreaView(answer.view);
+	if (!("group" in answer)) throw new Error("core areas answer no pages");
 	return structured ? areaGroupRecord(answer.area, answer.group) : renderAreaGroup(answer.area, answer.group);
 }
 const record = (args: string[]) => capture(args, true) as Record<string, unknown>;
@@ -149,6 +150,12 @@ describe("plugin areas", () => {
 	const plugin = (group: string) => ({
 		default: definePlugin({
 			package: `@example/${group}`,
+			...(group === "documented"
+				? { docs: [
+					{ id: "start-here", title: "Start a documented world", summary: "First steps", body: "# Start a documented world\n\nRun sk documented start." },
+					{ id: "flags", title: "Every flag", summary: "Reference", kind: "reference", body: "# Every flag" },
+				] }
+				: {}),
 			root: defineGroup({ name: group, description: `Example ${group} commands`, children: [
 				operationVerb(operation("start", "Start one example")),
 				defineGroup({ name: "world", description: "Worlds", children: [operationVerb(operation("reset", "Reset one example world"))] }),
@@ -191,5 +198,32 @@ describe("plugin areas", () => {
 		expect(await runCli(["--format", "json"], json.io, undefined, undefined, { plugins: plugins("fix") })).toBe(EXIT_OK);
 		const record = JSON.parse(json.out.join("\n")) as { areas: { id: string; source: string }[] };
 		expect(record.areas.filter((area) => area.id === "fix")).toEqual([expect.objectContaining({ source: "core" })]);
+	});
+
+	it("lists and opens the doc pages a plugin ships, and reaches every one from its area", async () => {
+		const run = async (argv: string[]) => {
+			const io = collect();
+			const code = await runCli(argv, io.io, undefined, undefined, { plugins: plugins("documented") });
+			return { code, text: io.out.join("\n") };
+		};
+		const view = await run(["area", "documented"]);
+		expect(view.code).toBe(EXIT_OK);
+		expect(view.text).toMatch(/Pages \(2\):/);
+		expect(view.text).toContain("sk area documented --page <id>");
+		expect(view.text).not.toContain("ships no doc pages");
+		const json = JSON.parse((await run(["--format", "json", "area", "documented"])).text) as { groups: { group: string; list: string }[] };
+		const reached = new Set<string>();
+		for (const group of json.groups) {
+			const listing = JSON.parse((await run(["--format", "json", "area", "documented", "--group", group.group])).text) as { pages: { id: string }[] };
+			for (const page of listing.pages) reached.add(page.id);
+		}
+		expect([...reached].sort()).toEqual(["flags", "start-here"]);
+		const page = await run(["area", "documented", "--page", "start-here"]);
+		expect(page.code).toBe(EXIT_OK);
+		expect(page.text).toContain("Run sk documented start.");
+		const pageJson = JSON.parse((await run(["--format", "json", "area", "documented", "--page", "flags"])).text);
+		expect(pageJson).toMatchObject({ kind: "docs_area_page", area: "documented", id: "flags", page_kind: "reference", body: "# Every flag" });
+		expect((await run(["area", "documented", "--page", "nope"])).code).toBe(EXIT_USAGE);
+		expect((await run(["area", "documented", "--page", "flags", "--group", "guide"])).code).toBe(EXIT_USAGE);
 	});
 });

@@ -105,7 +105,7 @@ Exits: success 0; world refusal 2; usage, unavailable reader or connection error
 ```text
 sk area <area> [--group <group>]
 One topic area: its commands with one line each, then its pages in groups with counts.
---group lists the pages of one group; open a page with sk docs <id>.
+--group lists the pages of one group; open a page with sk docs <id>, or a plugin page with --page <id>.
 Areas: start, build, play, query, worlds, fix, client, plus one per loaded plugin. Plain sk shows them with when to use each.
 Text by default; --format json returns the view as one record. Opens no world.
 ```

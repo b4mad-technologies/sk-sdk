@@ -149,6 +149,23 @@ export interface SkPlugin {
 	readonly package: string;
 	/** Mounted at `sk <root.name>`. */
 	readonly root: SkGroup;
+	/**
+	 * Optional doc pages. `sk area <root.name>` lists them with the plugin's
+	 * commands and opens one with `--page <id>`. Older hosts ignore this field.
+	 */
+	readonly docs?: readonly SkPluginDoc[];
+}
+
+/** One plugin doc page: Markdown body plus the metadata the area view lists. */
+export interface SkPluginDoc {
+	/** Unique within the plugin; lowercase letters, digits and hyphens. */
+	readonly id: string;
+	readonly title: string;
+	/** One line on when to read it. */
+	readonly summary: string;
+	/** Groups pages in the area view, e.g. guide or reference. Defaults to guide. */
+	readonly kind?: string;
+	readonly body: string;
 }
 
 /** Construct a command descriptor from a native operation and CLI metadata. */
@@ -244,6 +261,27 @@ function checkNode(packageName: string, node: unknown, path: string): void {
 	}
 }
 
+function checkDocs(packageName: string, docs: unknown): void {
+	if (docs === undefined) return;
+	if (!Array.isArray(docs)) throw new PluginContractError(packageName, "docs must be an array");
+	const seen = new Set<string>();
+	for (const doc of docs) {
+		if (!isRecord(doc)) throw new PluginContractError(packageName, "docs: every page must be an object");
+		const id = doc.id;
+		if (typeof id !== "string" || !NAME.test(id)) throw new PluginContractError(packageName, `docs: id must match ${NAME}`);
+		if (seen.has(id)) throw new PluginContractError(packageName, `docs: duplicate id ${id}`);
+		seen.add(id);
+		for (const field of ["title", "summary", "body"] as const) {
+			if (typeof doc[field] !== "string" || (doc[field] as string).trim().length === 0) {
+				throw new PluginContractError(packageName, `docs ${id}: ${field} is required`);
+			}
+		}
+		if (doc.kind !== undefined && (typeof doc.kind !== "string" || !NAME.test(doc.kind))) {
+			throw new PluginContractError(packageName, `docs ${id}: kind must match ${NAME}`);
+		}
+	}
+}
+
 /**
  * Validate an imported module against the contract. Accepts the module
  * namespace (reads `default`) or the plugin value itself.
@@ -262,6 +300,7 @@ export function validatePlugin(packageName: string, imported: unknown): SkPlugin
 	try { assertPluginConfigKeys(candidate.configKeys); }
 	catch (error) { throw new PluginContractError(packageName, error instanceof Error ? error.message : String(error)); }
 	checkNode(packageName, candidate.root, "root");
+	checkDocs(packageName, candidate.docs);
 	if ((candidate.root as { kind: unknown }).kind !== "group") {
 		throw new PluginContractError(packageName, "root must be a group");
 	}

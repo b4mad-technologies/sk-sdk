@@ -31,6 +31,10 @@ are recorded by `check-compat` (see
   `sk area <plugin>` view, built from the plugin's command tree. The view lists
   every plugin command with one line and says when the plugin ships no pages.
 
+- A CLI plugin can ship doc pages through the optional `docs` field of
+  `definePlugin`. `sk area <plugin>` lists them by kind and `--page <id>`
+  prints one; older hosts ignore the field.
+
 ## 0.8.1 — 2026-12-17
 
 - Select visible movement, manipulation and sensing targets by name with the
