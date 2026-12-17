@@ -224,7 +224,7 @@ repeat the player's `self_states` check above to confirm energy is still 1.
 Existing instance rows, including positions and energy, stay in the world
 even with `--force`. Only use `--overwrite-state` on both calls when you
 intend to replace them. MCP and TypeScript use the same
-`spellkave_applyset_apply` operation with `dry_run`, `preview`, `allow_unknown`
+`applyset_apply` operation with `dry_run`, `preview`, `allow_unknown`
 and `overwrite_state`. Use `source` with root text and fragments on hosts
 without local files.
 
