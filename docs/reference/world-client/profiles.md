@@ -14,6 +14,7 @@ Entry point: `packages/spellkave-world-client/src/core/profiles.ts`
 - [`CURRENT_CONTEXT_DIR`](#export-current_context_dir)
 - [`CliPaths`](#export-clipaths)
 - [`CliPathsEnv`](#export-clipathsenv)
+- [`ClientSecretRef`](#export-clientsecretref)
 - [`ConnectionConfig`](#export-connectionconfig)
 - [`CredentialRef`](#export-credentialref)
 - [`CredentialResolveEnv`](#export-credentialresolveenv)
@@ -145,6 +146,24 @@ interface CliPathsEnv {
      */
     platform?: NodeJS.Platform;
 }
+```
+
+<a id="export-clientsecretref"></a>
+
+### `ClientSecretRef`
+
+[Source](../../../packages/spellkave-world-client/src/core/profile.ts)
+
+Secret location only; inline client secrets are never supported.
+
+```ts
+type ClientSecretRef = {
+    kind: "file";
+    path: string;
+} | {
+    kind: "env_var";
+    name: string;
+};
 ```
 
 <a id="export-connectionconfig"></a>
@@ -311,6 +330,10 @@ interface PersonaProfile {
         issuer: string;
         client_id: string;
         audience: string;
+        grant_type?: "client_credentials";
+        client_secret?: ClientSecretRef;
+        /** Optional OAuth resource request, independent of the expected token audience. */
+        resource?: string;
     };
 }
 ```

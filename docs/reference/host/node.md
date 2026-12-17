@@ -1996,6 +1996,10 @@ function createLoginOperations(ports: OidcLoginPorts): {
         client_id: Type.TOptional<Type.TString>;
         audience: Type.TOptional<Type.TString>;
         no_browser: Type.TOptional<Type.TBoolean>;
+        client_credentials: Type.TOptional<Type.TBoolean>;
+        client_secret_file: Type.TOptional<Type.TString>;
+        client_secret_env: Type.TOptional<Type.TString>;
+        resource: Type.TOptional<Type.TString>;
         force: Type.TOptional<Type.TBoolean>;
         seed_file: Type.TOptional<Type.TString>;
     }>, {
