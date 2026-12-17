@@ -35,12 +35,12 @@ export function bindCallerOperations(ports: CallerOperationPorts, connection: Op
 	): BoundTool<TSchema, ToolResult<unknown>> {
 		return {
 			...getToolContract(operation.name), parameters: operation.parameters,
-			async execute(id, args) {
+			async execute(id, args, options = {}) {
 				const controller = new AbortController();
-				const signal = AbortSignal.any([invocation.signal, controller.signal]);
+				const signal = AbortSignal.any([invocation.signal, controller.signal, ...(options.signal ? [options.signal] : [])]);
 				callIds.set(signal, id);
 				try {
-					const ctx = { ...invocation, signal, world: { kind: operation.world, connection, client } } as unknown as OperationContext<W, Client>;
+					const ctx = { ...invocation, signal, ...(options.progress ? { progress: options.progress } : {}), world: { kind: operation.world, connection, client } } as unknown as OperationContext<W, Client>;
 					const outcome = await operation.run(args, ctx);
 					return (outcome.kind === "ok" ? outcome.value : outcome.result) as ToolResult<unknown>;
 				} catch (error) {

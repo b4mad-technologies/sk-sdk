@@ -373,15 +373,5 @@
     "id": "packages/spellkave-player-mcp/src/daemon-handler.ts#if toolName === SPELLKAVE_FEEDBACK_TOOL",
     "fingerprint": "4f7c78e59a7a299ef04cc7886597fc4206de3e1df2dd84c04990686d2c61727c",
     "reason": "Existing per-command/tool routing or registration; migrate to registry metadata to remove."
-  },
-  {
-    "id": "mcp-wire:progress",
-    "fingerprint": "unsupported",
-    "reason": "The MCP tool callback and session client have no progress notification port; session/native progress remains separate from results."
-  },
-  {
-    "id": "mcp-wire:cancellation",
-    "fingerprint": "unsupported",
-    "reason": "The MCP tool callback and session client have no invocation AbortSignal; native/session cancellation remains supported."
   }
 ]

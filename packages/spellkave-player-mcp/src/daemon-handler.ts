@@ -1,5 +1,5 @@
 import { isRosterToolResult, projectRosterResult, type RosterToolResult } from "@spellkave/tool-contracts/runtime";
-import { isOperationError } from "@spellkave/tool-contracts/operation";
+import { type OperationInvocationOptions, isOperationError } from "@spellkave/tool-contracts/operation";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { WorldActorCausalContext } from "@spellkave/agent-observability";
 import type { Response, SessionDaemonStatus, SessionNotice } from "@spellkave/host/node";
@@ -71,6 +71,7 @@ export interface PlayerSessionClient {
 		tool: string,
 		args: unknown,
 		causalContext?: WorldActorCausalContext,
+		options?: OperationInvocationOptions,
 	): Promise<Response<PlayerToolResult>>;
 	toolNames?(): Promise<Response<string[]>>;
 	status?(): Promise<Response<SessionDaemonStatus>>;
@@ -263,6 +264,7 @@ export function createSessionToolHandler(
 		toolName: string,
 		args: unknown,
 		causalContext?: WorldActorCausalContext,
+		options?: OperationInvocationOptions,
 	): Promise<CallToolResult> => {
 		if (toolName === SPELLKAVE_FEEDBACK_TOOL) {
 			// Gateway-local ops tool — never reaches the session daemon.
@@ -298,7 +300,7 @@ export function createSessionToolHandler(
 		}
 		let response: Response<PlayerToolResult>;
 		try {
-			response = await client.invoke(toolName, args, causalContext);
+			response = await (options === undefined ? client.invoke(toolName, args, causalContext) : client.invoke(toolName, args, causalContext, options));
 		} catch (error) {
 			return thrownErrorResult(error, toolName, args);
 		}
@@ -365,10 +367,10 @@ export function createSessionToolHandler(
 		}
 		return withMapDeepLink(baseResult, toolName, mapsBaseUrl, worldSlug);
 	};
-	return (toolName, args) =>
+	return (toolName, args, options) =>
 		observer.observeToolCall(toolName, async (causalContext) => {
 			const started = now();
-			const result = await invoke(toolName, args, causalContext);
+			const result = await invoke(toolName, args, causalContext, options);
 			transcript.record({
 				toolName,
 				params: args,

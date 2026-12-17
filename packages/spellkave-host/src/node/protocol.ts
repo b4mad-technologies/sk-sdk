@@ -44,6 +44,22 @@ export interface InvokeRequest {
 	args: unknown;
 	/** Optional non-secret observability context beside (never inside) tool args. */
 	causal_context?: WorldActorCausalContext;
+	/** Opt-in streaming and socket-scoped execution cancellation. */
+	progress?: boolean;
+	cancellable?: boolean;
+}
+
+/** Progress frames appear only on invokes that explicitly request them. */
+export interface SessionProgressFrame {
+	id: number;
+	type: "progress";
+	progress: number;
+	message: string;
+}
+export function isSessionProgressFrame(value: unknown): value is SessionProgressFrame {
+	if (typeof value !== "object" || value === null) return false;
+	const v = value as Record<string, unknown>;
+	return v.type === "progress" && Number.isSafeInteger(v.id) && Number.isSafeInteger(v.progress) && Number(v.progress) > 0 && typeof v.message === "string";
 }
 
 /**
@@ -180,6 +196,8 @@ export function isRequest(value: unknown): value is Request {
 				typeof value.tool === "string" &&
 				value.tool.length > 0 &&
 				"args" in value &&
+				(value.progress === undefined || typeof value.progress === "boolean") &&
+				(value.cancellable === undefined || typeof value.cancellable === "boolean") &&
 				(value.causal_context === undefined ||
 					normalizeWorldActorCausalContext(value.causal_context) !== undefined)
 			);
