@@ -12,6 +12,8 @@ export function docsCallSyntax(style: CallStyle = "tool-call") {
 		paths: "--doc-paths",
 		group: (selector: string) => `sk docs --doc-paths "${selector}"`,
 		index: "Run sk docs to list docs, or sk docs --query <text> to search.",
+		/** Plugin pages are not in this corpus; the CLI opens them through their area. */
+		pluginPage: "A plugin's pages open with sk area <plugin> --page <id>; plain sk lists the plugin areas.",
 	} : {
 		open: 'doc "<id>"',
 		query: "query",
@@ -22,6 +24,7 @@ export function docsCallSyntax(style: CallStyle = "tool-call") {
 		paths: "doc_paths",
 		group: (selector: string) => `doc_paths ["${selector}"]`,
 		index: "Call without doc or query to list docs, or pass query to search.",
+		pluginPage: undefined,
 	};
 }
 

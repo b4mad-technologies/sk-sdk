@@ -935,6 +935,7 @@ export function answerDocs(
 					...(preface ? [preface] : []),
 					`Unknown doc "${echo(params.doc)}". Nearest: ${ids.join(", ")}.`,
 					syntax.index,
+					...(syntax.pluginPage ? [syntax.pluginPage] : []),
 					worldApiExplainHint(params.doc, callStyle),
 				].join("\n"),
 				details: { shape: "doc", ok: false, doc: null, error: "unknown_doc", metadata: collection,

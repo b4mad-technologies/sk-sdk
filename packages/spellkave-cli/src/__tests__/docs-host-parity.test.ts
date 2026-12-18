@@ -12,8 +12,11 @@ import { runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
 
 // Only these generated hints may differ. Everything else must match byte for byte.
+// The CLI alone names its plugin page route; tool-call hosts have no plugin areas.
+const CLI_PLUGIN_PAGE_HINT = "A plugin's pages open with sk area <plugin> --page <id>; plain sk lists the plugin areas.";
+
 function toolSyntax(text: string): string {
-	return text.split("\n").map(line => {
+	return text.split("\n").filter(line => line !== CLI_PLUGIN_PAGE_HINT).map(line => {
 		if (!/^(?:Docs in |List group members with |\d+ docs[.,]|\d+ hits for |Reference \(|Sections \(|--full gives |Run sk docs |For world API names,|World API name:|No hits for |\d+ tools by group\.|Page metadata:|_Part )/.test(line)) return line;
 		return line
 			.replaceAll('sk docs <id>', 'doc "<id>"')
@@ -129,6 +132,7 @@ for (const { params, args, hints } of cases) {
 			cliText = cliText.slice(0, -suffix.length);
 		}
 		expect(toolSyntax(cliText)).toBe(text);
+		expect(cliText.includes(CLI_PLUGIN_PAGE_HINT)).toBe(mcp.isError && "doc" in params);
 		for (const hint of hints) expect(text).toContain(hint);
 		// Check actual host syntax as well as equality after normalization.
 		if (hints.some(hint => hint.includes('doc "<id>"'))) expect(cliText).toContain('sk docs <id>');

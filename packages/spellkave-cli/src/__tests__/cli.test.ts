@@ -500,6 +500,12 @@ describe("sk config", () => {
 });
 
 describe("sk docs shell ergonomics", () => {
+	it("names the plugin page route when an id is unknown", async () => {
+		const io = collect();
+		expect(await runCli(["docs", "node-lifecycle"], io.io)).not.toBe(EXIT_OK);
+		expect([...io.out, ...io.err].join("\n")).toContain("A plugin's pages open with sk area <plugin> --page <id>");
+	});
+
 	it("accepts an exact doc id positionally with an explicit machine envelope", async () => {
 		const io = collect();
 		const code = await runCli(["--format", "jsonl", "docs", "onramp"], io.io);
