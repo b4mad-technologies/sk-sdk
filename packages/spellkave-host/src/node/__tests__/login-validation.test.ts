@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
 import { OperationError } from "@spellkave/tool-contracts/operation";
-import { HOSTED_OIDC_LOGIN, authorizeOidc, credentialFromTokens, oidcPendingFile, writeOidcCredential } from "@spellkave/world-client/oidc";
+import { readOidcCredential, HOSTED_OIDC_LOGIN, authorizeOidc, credentialFromTokens, oidcPendingFile, writeOidcCredential } from "@spellkave/world-client/oidc";
 import { createLoginOperations, loginProfilePaths } from "../login-profile.ts";
 
 vi.mock("@spellkave/world-client/oidc", async importOriginal => ({ ...await importOriginal<typeof import("@spellkave/world-client/oidc")>(), authorizeOidc: vi.fn() }));
@@ -39,9 +39,28 @@ it.each([
 	const env = { SPELLKAVE_HOME: root }, paths = loginProfilePaths("default", env);
 	const access_token = `private-header.${Buffer.from(JSON.stringify({ iss: HOSTED_OIDC_LOGIN.issuer, sub: "private-subject", aud: HOSTED_OIDC_LOGIN.audience_client_pairs[0].audience, client_id, exp: 2_000_000_000 })).toString("base64url")}.private-signature`;
 	vi.mocked(authorizeOidc).mockImplementation(async (_settings, ports) => ports.persistResponse!({ access_token, refresh_token: "private-refresh" }));
+	let refreshed = false;
+	vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+		const issuer = HOSTED_OIDC_LOGIN.issuer;
+		if (String(url).endsWith("openid-configuration")) return Response.json({ issuer, token_endpoint: issuer + "/token" });
+		const form = new URLSearchParams(String(init?.body));
+		refreshed = form.get("resource") === HOSTED_OIDC_LOGIN.resource && form.get("grant_type") === "refresh_token";
+		const payload = Buffer.from(JSON.stringify({ iss: issuer, sub: "private-subject", aud: HOSTED_OIDC_LOGIN.resource, client_id, exp: 2_000_000_000 })).toString("base64url");
+		return Response.json({ access_token: [crypto.randomUUID(), payload, crypto.randomUUID()].join("."), refresh_token: crypto.randomUUID() });
+	});
 	const result = createLoginOperations({ notice() {} }).login.run({ profile: "default", ...params }, { host: createNodeOperationHost(env, root), config: {}, signal: new AbortController().signal });
 	if (accepted) await expect(result).resolves.toMatchObject({ kind: "ok", value: { signed_in: true } });
 	else await expect(result).rejects.toMatchObject({ reason: "configuration", message: expect.stringContaining(Object.keys(params).length ? "audience_mismatch" : "audience_client_mismatch") });
+	expect(refreshed).toBe(accepted);
+	if (accepted) expect(readOidcCredential(paths.credential).access_token === access_token).toBe(false);
 	expect(existsSync(paths.credential)).toBe(accepted);
 	expect(existsSync(paths.profile)).toBe(accepted);
+});
+
+it("rejects an AuthKit environment audience for people before starting authorization", async () => {
+	const root = mkdtempSync(join(tmpdir(), "login-resource-")); roots.push(root);
+	const host = createNodeOperationHost({ SPELLKAVE_HOME: root }, root);
+	await expect(createLoginOperations({ notice() {} }).login.run({
+		profile: "default", issuer: "https://example.authkit.app", client_id: "public", audience: "client_example",
+	}, { host, config: {}, signal: new AbortController().signal })).rejects.toThrow("refreshable world URL");
 });

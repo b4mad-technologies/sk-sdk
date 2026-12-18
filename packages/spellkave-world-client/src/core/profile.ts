@@ -67,7 +67,7 @@ export interface PersonaProfile {
 	identity: IdentityConfig;
 	defaults: PersonaDefaults;
 	/** Public OIDC client settings, without tokens. */
-	login?: { issuer: string; client_id: string; audience: string;
+	login?: { issuer: string; client_id: string; audience: string; api_url?: string;
 		grant_type?: "client_credentials"; client_secret?: ClientSecretRef;
 		/** Optional OAuth resource request, independent of the expected token audience. */
 		resource?: string;
@@ -120,7 +120,7 @@ export function parsePersonaProfile(text: string): PersonaProfile {
 	let login: PersonaProfile["login"];
 	if (raw.login !== undefined) {
 		if (!isTable(raw.login)) throw new Error("profile [login] is not a table");
-		checkOnlyKeys(raw.login, new Set(["issuer", "client_id", "audience", "grant_type", "client_secret", "resource"]), "login");
+		checkOnlyKeys(raw.login, new Set(["issuer", "client_id", "audience", "api_url", "grant_type", "client_secret", "resource"]), "login");
 		login = { issuer: requireString(raw.login, "login.issuer"), client_id: requireString(raw.login, "login.client_id"), audience: requireString(raw.login, "login.audience") };
 		if (raw.login.grant_type !== undefined) {
 			if (raw.login.grant_type !== "client_credentials") throw new Error("Unsupported login grant_type");
@@ -131,6 +131,8 @@ export function parsePersonaProfile(text: string): PersonaProfile {
 			if (!ref || ref.kind === "inline") throw new Error("Client secret requires a file or environment reference");
 			login.client_secret = ref;
 		}
+		const api = optionalString(raw.login, "login.api_url");
+		if (api !== undefined) login.api_url = api;
 		const resource = optionalString(raw.login, "login.resource");
 		if (resource !== undefined) login.resource = resource;
 		if (!login.grant_type && (login.client_secret || login.resource !== undefined)) throw new Error("Client secret and resource require client_credentials");

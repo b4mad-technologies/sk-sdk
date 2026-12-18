@@ -276,21 +276,40 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 ### `sk world`
 
 ```text
-sk world create --target test|prod    private test pilot only, production requires an operator
+sk world create [name] --owner <user-id> --server-version <vX.Y.Z>
 sk world add <database> [--profile <name>] [--url <url>]
-sk world list
+sk world list [--local]
+sk world show <name>
+sk world owner set <name> --owner <user-id|none>
+sk world readers set <name> --file <readers.json> --confirm <identity>
+sk world withdraw|restore|delete <name> --confirm <identity>
+Use --profile before the command. --api-url <https-origin> overrides [login].api_url (default https://api.spellkave.com).
+Writes accept --request-id <32 lowercase hex digits>. Reuse it for retries of the same request.
+Exit 0 on success, 2 on API refusal, 1 on usage, credential or transport failure.
 sk world reset <profile> --confirm <database>
 Add uses the current sk login credential and settings; the URL defaults to its resource (audience). Sign in first with sk login.
 --url overrides the world URL: HTTPS, or HTTP on exactly 127.0.0.1, localhost or [::1]; no credentials, query or fragment.
 After saving, an unreachable world is reported with reachable: false and exit 0; cancellation remains an error.
 The profile name defaults to the database name. Another URL or database is never overwritten.
 --profile before world selects the login profile (default: default); after add it names the destination.
-List reports owner / publisher / neither for reachable profiles and marks unreachable worlds.
+List queries the hosted API. List --local reports owner / publisher / neither for reachable profiles and marks unreachable worlds.
 Reset requires world admin authority and the profile's exact database name; local and hosted worlds are supported.
 Reset clears content and seats; existing connections stay open and clients must re-seat after content is loaded.
-The operator deletes hosted worlds. Local lifecycle: sk node (world-node >= 4.3.0).
-Exits: add/list status 0 (including neither and unreachable worlds after saving); create/reset success 0, refusal 2; usage/local/connection errors and delete 1.
---format json emits world_create / world_add / world_list / world_reset records; reset counters are decimal strings, timestamps are ISO dates or null.
+Local lifecycle: sk node (world-node >= 4.3.0).
+```
+
+### `sk machine`
+
+```text
+sk machine list
+sk machine create <name> --secret-file <new-file>
+sk machine secret add <application> --secret-file <new-file>
+sk machine secret retire <application> <secret-id>
+sk machine remove <application>
+New secrets are delivered once to an exclusive mode 0600 file. Removal does not revoke world grants.
+Use --profile before the command. --api-url <https-origin> overrides [login].api_url (default https://api.spellkave.com).
+Writes accept --request-id <32 lowercase hex digits>. Reuse it for retries of the same request.
+Exit 0 on success, 2 on API refusal, 1 on usage, credential or transport failure.
 ```
 
 ### `sk version`
@@ -308,6 +327,7 @@ JSON includes cli.commit when available, docs.revision and the pinned bindings.v
 sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser] [--seed-file <path|->] [--client-credentials] [--client-secret-file <path> | --client-secret-env <name>] [--resource <uri>] [--force]
 sk logout [--profile <name>]
 Profile defaults to 'default'. No flags needed for the hosted service; flags override profile [login] settings. Other issuers require --client-id and --audience or profile settings.
+For a person use the world URL as --audience. The first hosted management command silently requests its own API audience.
 --seed-file imports private JSON without a browser; - reads stdin. The seed refresh token is consumed.
 --client-credentials signs in a machine without a browser; requires client ID, expected audience and a secret file/environment binding reference. No secret value flags.
 --resource optionally requests a machine OAuth resource; it is separate from the expected --audience.
@@ -322,6 +342,7 @@ Tokens stay in a private file. Login grants no role or seat. The hex world ident
 sk login [--profile <name>] [--issuer <url>] [--client-id <id>] [--audience <aud>] [--no-browser] [--seed-file <path|->] [--client-credentials] [--client-secret-file <path> | --client-secret-env <name>] [--resource <uri>] [--force]
 sk logout [--profile <name>]
 Profile defaults to 'default'. No flags needed for the hosted service; flags override profile [login] settings. Other issuers require --client-id and --audience or profile settings.
+For a person use the world URL as --audience. The first hosted management command silently requests its own API audience.
 --seed-file imports private JSON without a browser; - reads stdin. The seed refresh token is consumed.
 --client-credentials signs in a machine without a browser; requires client ID, expected audience and a secret file/environment binding reference. No secret value flags.
 --resource optionally requests a machine OAuth resource; it is separate from the expected --audience.

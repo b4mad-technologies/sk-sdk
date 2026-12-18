@@ -36,6 +36,9 @@ function audienceClientPairs(settings: OidcSettings) {
 }
 /** Private token record; never render or put in profile TOML. */
 export interface OidcCredential extends OidcSettings {
+	/** API-only access is replaced with the profile under the same lock. */
+	api_resource?: string;
+	api?: { resource: string; access_token: string; expires_at: number };
 	format: "spellkave-oidc-v1"; access_token: string; refresh_token: string; expires_at: number;
 	/** Successful grant saved before validation; never use its access token yet. */
 	pending_response?: Record<string, unknown>;
@@ -248,19 +251,27 @@ export function discardOidcPending(path: string): void {
 	catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
 }
 /** Under the profile lock, journal a successful response before inspecting claims or replacing credentials. */
-export function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential, source: "login" | "refresh" = "login"): OidcCredential {
+export function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential, source: "login" | "refresh" = "login", apiResource?: string): OidcCredential {
 	const anchor = source === "refresh" ? previous : undefined;
 	const pending: OidcCredential = { format: "spellkave-oidc-v1", issuer: settings.issuer, client_id: settings.client_id, resource: settings.resource,
 		...(settings.audience_client_pairs ? { audience_client_pairs: settings.audience_client_pairs } : {}),
 		access_token: anchor?.access_token ?? "", refresh_token: typeof response.refresh_token === "string" ? response.refresh_token : anchor?.refresh_token ?? "",
-		...machineSettings(settings), expires_at: 0, pending_response: response, source, ...(anchor ? { previous_refresh_token: anchor.refresh_token } : {}) };
+		...machineSettings(settings), expires_at: 0, ...(apiResource ? { api_resource: apiResource } : {}), pending_response: response, source, ...(anchor ? { previous_refresh_token: anchor.refresh_token } : {}) };
 	writeOidcCredential(oidcPendingFile(path), pending);
 	return pending;
 }
 /** Under the profile lock, install only a validated response; invalid grants remain in the private journal. */
 export function validateOidcResponse(path: string, pending: OidcCredential, previous?: OidcCredential): OidcCredential {
 	try {
-		const validated = credentialFromTokens(pending, pending.pending_response!, previous);
+		let validated: OidcCredential;
+		if (pending.api_resource && previous && pending.source === "refresh") {
+			const api = validateApiAccess(previous, pending.api_resource, pending.pending_response!);
+			validated = { ...previous, refresh_token: api.refresh_token,
+				api: { resource: api.resource, access_token: api.access_token, expires_at: api.expires_at } };
+		} else {
+			validated = credentialFromTokens(pending, pending.pending_response!, previous);
+			if (pending.source === "refresh" && previous?.api) validated.api = previous.api;
+		}
 		writeOidcCredential(path, validated);
 		discardOidcPending(path);
 		return validated;
@@ -279,7 +290,7 @@ export function recoverOidcPending(path: string, refuseStale = false): OidcCrede
 	const pendingPath = oidcPendingFile(path);
 	const pending = existsSync(pendingPath) ? readOidcCredential(pendingPath) : undefined;
 	if (pending?.source !== "refresh") return undefined;
-	if (record && !record.pending_response && pending.refresh_token === record.refresh_token && pending.pending_response?.access_token === record.access_token) {
+	if (record && !record.pending_response && pending.refresh_token === record.refresh_token && pending.pending_response?.access_token === (pending.api_resource ? record.api?.access_token : record.access_token)) {
 		discardOidcPending(path); return undefined;
 	}
 	if (record && !record.pending_response && pending.access_token === record.access_token && pending.previous_refresh_token === record.refresh_token
@@ -383,6 +394,30 @@ export async function requestOidcRefresh(settings: OidcSettings, refreshToken: s
 	signal?.throwIfAborted(); onRequest?.();
 	return requestJson(metadata.token_endpoint, new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken, client_id: settings.client_id, resource: settings.resource }), signal, 15_000);
 }
+function validateApiAccess(previous: OidcCredential, resource: string, response: Record<string, unknown>) {
+	const api = credentialFromTokens({ ...previous, resource, audience_client_pairs: [] }, response, previous);
+	const claims = JSON.parse(Buffer.from(api.access_token.split(".")[1]!, "base64url").toString("utf8"));
+	if (claims.client_id !== previous.client_id || claims.aud !== resource) throw new Error("Invalid API audience or client.");
+	return api;
+}
+
+/** One rotating grant per profile. Journal API rotations against the installed world record. */
+export async function resolveApiAccess(path: string, expected: OidcSettings, resource: string, signal: AbortSignal): Promise<string> {
+	if (expected.grant_type === "client_credentials") await refreshOidcCredential(path, signal);
+	return withOidcLock(path, async () => {
+		const current = recoverOidcPending(path, true) ?? readOidcCredential(path);
+		if (current.pending_response || current.issuer !== expected.issuer || current.client_id !== expected.client_id ||
+			current.resource !== expected.resource || current.grant_type !== expected.grant_type) throw new Error("Login changed.");
+		if (current.grant_type === "client_credentials")
+			return validateApiAccess(current, current.resource, { ...current }).access_token;
+		if (resource === current.resource) throw new Error("API and world audiences must differ.");
+		if (current.api?.resource === resource && current.api.expires_at > Date.now() + 60_000)
+			return validateApiAccess(current, resource, { ...current.api }).access_token;
+		const response = await requestOidcRefresh({ ...current, resource }, current.refresh_token, signal);
+		const pending = persistOidcResponse(path, current, response, current, "refresh", resource);
+		return validateOidcResponse(path, pending, current).api!.access_token;
+	}, signal);
+}
 /** Fast-path valid credentials; re-read under lock and recover pending grants before refreshing. */
 export async function refreshOidcCredential(path: string, signal?: AbortSignal): Promise<void> {
 	const current = existsSync(path) ? readOidcCredential(path) : undefined;
@@ -391,9 +426,11 @@ export async function refreshOidcCredential(path: string, signal?: AbortSignal):
 	const total = signal ? AbortSignal.any([signal, AbortSignal.timeout(65_000)]) : AbortSignal.timeout(65_000);
 	await withOidcLock(path, async () => {
 		const budget = AbortSignal.any([total, AbortSignal.timeout(30_000)]);
-		const record = existsSync(path) ? readOidcCredential(path) : undefined;
+		let record = existsSync(path) ? readOidcCredential(path) : undefined;
 		if (record && !record.pending_response && record.expires_at > Date.now() + 60_000) return;
-		if (recoverOidcPending(path)) return;
+		const recovered = recoverOidcPending(path);
+		if (recovered && recovered.expires_at > Date.now() + 60_000) return;
+		record = recovered ?? record;
 		if (!record || record.pending_response) throw new Error("No installed OIDC credential; run sk login again or sk logout.");
 		if (record.grant_type === "client_credentials") {
 			const data = await requestClientCredentials(record, process.env, budget);

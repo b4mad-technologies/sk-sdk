@@ -90,7 +90,7 @@ it("executes the two-account guide with simulated browser reuse, world authority
 	const contexts = await call("sk config get-contexts");
 	expect(contexts.result.contexts.map((row: { name: string }) => row.name).sort()).toEqual(["owner-login", "owner-world", "player-login", "player-world"]);
 	const rolesGuide = readFileSync(new URL("../../../spellkave-author-tools/docs/hosted-world-roles.md", import.meta.url), "utf8");
-	expect(rolesGuide).toContain("sk world list");
+	expect(rolesGuide).toContain("sk world list --local");
 	for (const role of ["owner", "player"]) {
 		const command = `sk --profile ${role}-world config view`;
 		expect(rolesGuide).toContain(command);
@@ -99,7 +99,7 @@ it("executes the two-account guide with simulated browser reuse, world authority
 		expect(JSON.stringify(view.result)).toContain(resource);
 		expect(JSON.stringify(view.result)).toContain("example-world");
 	}
-	const worlds = await call("sk world list");
+	const worlds = await call("sk world list --local");
 	expect(worlds.code).toBe(0);
 	expect(worlds.result.worlds).toEqual(expect.arrayContaining([
 		expect.objectContaining({ profile: "owner-world", role: "owner", world_admin: true }),
@@ -114,7 +114,7 @@ it("executes the two-account guide with simulated browser reuse, world authority
 	expect(status.code).toBe(0);
 	expect(status.result.login).toMatchObject({ signed_in: true, expired: true });
 	expect(refreshes).toBe(0);
-	const renewed = await call("sk world list");
+	const renewed = await call("sk world list --local");
 	expect(renewed.code).toBe(0); expect(refreshes).toBe(1);
 	expect((await call("sk --profile player-login config view")).result.login.expired).toBe(false);
 	expect((await call("sk --profile player-world config view")).result.login.signed_in).toBe(false);

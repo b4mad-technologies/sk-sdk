@@ -45,7 +45,7 @@ if (mode.startsWith("sdk-")) {
 	});
 	const list = async () => {
 		records.length = 0;
-		assert.equal(await runCli(["--format", "json", "world", "list"], io, undefined,
+		assert.equal(await runCli(["--format", "json", "world", "list", "--local"], io, undefined,
 			undefined, { worldManagement: services, plugins: { entries: [], load: async () => { throw Error("no plugins"); } } }), 0);
 		assert.ok(records[0].worlds.some(world => world.profile === "garden" && world.role === "owner"));
 	};

@@ -9,6 +9,10 @@ export type WorldRole = "owner" | "publisher" | "neither";
 export interface WorldAddress { url: string; db: string }
 /** Observed reset metadata; counters remain exact decimal strings in every output format. */
 export interface WorldResetResult { previous_reset_count: string; reset_count: string; last_reset_at: string | null; reset_count_matches_expected: boolean; message?: string }
+/** Fixed diagnostics survive the local inventory's per-profile error boundary. */
+export class WorldRefreshRefused extends OperationError {
+	constructor() { super("connection", "Login refresh refused. Sign in again with sk login using the world URL as --audience."); }
+}
 /** A world refusal returned as an operation rejection, separate from usage and transport failures. */
 export class WorldResetRefused extends Error {
 	constructor(readonly code: "not_world_admin" | "reset_transaction_aborted" | "reset_refused", message: string) {
@@ -94,7 +98,7 @@ export function createWorldOperations(services: WorldManagementServices) {
 					if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
 					if (!isOperationError(error) || error.reason !== "connection") throw error;
 					return { kind: "ok", value: { profile: name, ...connection, reachable: false,
-						message: "profile saved; world unreachable: check the database name with the operator" } };
+						message: error instanceof WorldRefreshRefused ? error.message : "profile saved; world unreachable: check the database name with the operator" } };
 				}
 			},
 		}),
@@ -110,9 +114,9 @@ export function createWorldOperations(services: WorldManagementServices) {
 						address = current.connection;
 						const role = await services.inspect(profile, signal);
 						worlds.push({ profile, url: address.url, db: address.db, reachable: true, role, world_admin: role !== "neither" });
-					} catch {
+					} catch (error) {
 						if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
-						worlds.push({ profile, ...(address ? { url: address.url, db: address.db } : {}), reachable: false, message: "unreachable world; check the profile and connection" });
+						worlds.push({ profile, ...(address ? { url: address.url, db: address.db } : {}), reachable: false, message: error instanceof WorldRefreshRefused ? error.message : "unreachable world; check the profile and connection" });
 					}
 				}
 				return { kind: "ok", value: { worlds } };
@@ -124,7 +128,7 @@ export function createWorldOperations(services: WorldManagementServices) {
 			async run({ profile, confirm }, { signal }) {
 				validName(profile);
 				const current = services.read(profile);
-				if (!current) throw new OperationError("configuration", `No profile named '${profile}'; run sk world list.`);
+				if (!current) throw new OperationError("configuration", `No profile named '${profile}'; run sk world list --local.`);
 				if (confirm !== current.connection.db) throw new OperationError("configuration", "--confirm must equal the profile's database exactly; ask the operator for the exact name.");
 				try {
 					const result = await services.reset(profile, current.connection, signal);

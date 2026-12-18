@@ -176,7 +176,7 @@ own typecheck separately.
 
 ## Local nodes and the core world noun
 
-`sk world add <database> [--profile <name>]`, `sk world list`, and
+`sk world add <database> [--profile <name>]`, `sk world list --local`, and
 `sk world reset <profile> --confirm <database>` are core commands. Hosted users
 sign in with `sk login` before adding the operator's exact database name. Add
 uses the login audience as its hosted URL and shares its private credential file;

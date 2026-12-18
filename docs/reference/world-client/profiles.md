@@ -330,6 +330,7 @@ interface PersonaProfile {
         issuer: string;
         client_id: string;
         audience: string;
+        api_url?: string;
         grant_type?: "client_credentials";
         client_secret?: ClientSecretRef;
         /** Optional OAuth resource request, independent of the expected token audience. */

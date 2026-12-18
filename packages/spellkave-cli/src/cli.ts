@@ -1,5 +1,5 @@
 import { seatCommand, type OpenSeat } from "./seat-command.ts";
-import { WORLD_HELP, runWorldCommand } from "./world-command.ts";
+import { MACHINE_HELP, WORLD_HELP, runWorldCommand } from "./world-command.ts";
 import type { WorldManagementServices } from "@spellkave/host/node";
 import { LOGIN_HELP, runLoginCommand } from "./login-command.ts";
 import { createVersionOperation, renderVersionText } from "./version-operation.ts";
@@ -1467,6 +1467,7 @@ function renderBuiltinHelp(
 ): boolean {
 	const coreGroup = CORE_OPERATION_GROUPS.find(group => group.name === toolName);
 	if (coreGroup) { io.err(coreGroup.help); return true; }
+	if (toolName === "machine") { io.err(MACHINE_HELP); return true; }
 	if (toolName === "world") { io.err(WORLD_HELP); return true; }
 	if (toolName === "login" || toolName === "logout") { io.err(LOGIN_HELP); return true; }
 	if (toolName === "version") {
@@ -1730,6 +1731,7 @@ export const CORE_COMMANDS: readonly string[] = [
 	...CORE_OPERATION_GROUPS.map(group => group.name),
 	"agent",
 	"world",
+	"machine",
 	"version",
 	"login",
 	"logout",
@@ -3038,7 +3040,8 @@ Usage:
   sk config get-contexts        profiles to author against; use-context <name> selects one
   sk config view                the world --live / apply would use, and why
   sk seat list|claim|held        discover and claim your own playable seat
-  sk world create|add|list|reset   request, connect, inspect or reset a world
+  sk world create|add|list|reset   manage hosted worlds and local profiles
+  sk machine list|create|secret|remove   manage machine applications
   sk version                    CLI and loaded plugin versions (also --version)
   sk list                       tool registry
   sk help [<tool|command>]      this text, or one tool's schema-derived flags
@@ -3509,8 +3512,8 @@ async function runCliDispatch(
 				skill: () => ({ path: () => PACKAGED_SKILL_MD_PATH, text: () => skillFileText(readFileSync(PACKAGED_SKILL_MD_PATH, "utf8"), [...coreOverviewAreas(), ...pluginOverviewAreas(loadedPlugins)]) }) }) }, rest,
 				extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}
-		if (command === "world") {
-			return await runWorldCommand(rest.slice(1), { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) }, options.profileName, extras.worldManagement);
+		if (command === "world" || command === "machine") {
+			return await runWorldCommand(command, rest.slice(1), { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) }, options.profileName, extras.worldManagement);
 		}
 		if (command === "login" || command === "logout") {
 			return await runLoginCommand(command, rest.slice(1), options.profileName, { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) });

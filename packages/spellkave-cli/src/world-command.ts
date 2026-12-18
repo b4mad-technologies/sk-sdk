@@ -1,43 +1,65 @@
 import type { TSchema } from "typebox";
 import type { Operation } from "@spellkave/tool-contracts/operation";
-import { createWorldOperations, createNodeWorldServices, type WorldManagementServices } from "@spellkave/host/node";
+import { hostedOperation, hostedRoutes, createWorldOperations, createNodeWorldServices, type WorldManagementServices } from "@spellkave/host/node";
 import { projectOperationCli, runOperationCli, type SkContext } from "@spellkave/cli-plugin";
 import { OperationError } from "@spellkave/tool-contracts/operation";
 import { deriveFlags, parseToolArgs } from "./args.ts";
 
+const apiHelp = [
+	"Use --profile before the command. --api-url <https-origin> overrides [login].api_url (default https://api.spellkave.com).",
+	"Writes accept --request-id <32 lowercase hex digits>. Reuse it for retries of the same request.",
+	"Exit 0 on success, 2 on API refusal, 1 on usage, credential or transport failure.",
+];
+export const MACHINE_HELP = [
+	"sk machine list",
+	"sk machine create <name> --secret-file <new-file>",
+	"sk machine secret add <application> --secret-file <new-file>",
+	"sk machine secret retire <application> <secret-id>",
+	"sk machine remove <application>",
+	"New secrets are delivered once to an exclusive mode 0600 file. Removal does not revoke world grants.",
+	...apiHelp,
+].join("\n");
+
 export const WORLD_HELP = [
-	"sk world create --target test|prod    private test pilot only, production requires an operator",
+	"sk world create [name] --owner <user-id> --server-version <vX.Y.Z>",
 	"sk world add <database> [--profile <name>] [--url <url>]",
-	"sk world list",
+	"sk world list [--local]",
+	"sk world show <name>",
+	"sk world owner set <name> --owner <user-id|none>",
+	"sk world readers set <name> --file <readers.json> --confirm <identity>",
+	"sk world withdraw|restore|delete <name> --confirm <identity>",
+	...apiHelp,
 	"sk world reset <profile> --confirm <database>",
 	"Add uses the current sk login credential and settings; the URL defaults to its resource (audience). Sign in first with sk login.",
 	"--url overrides the world URL: HTTPS, or HTTP on exactly 127.0.0.1, localhost or [::1]; no credentials, query or fragment.",
 	"After saving, an unreachable world is reported with reachable: false and exit 0; cancellation remains an error.",
 	"The profile name defaults to the database name. Another URL or database is never overwritten.",
 	"--profile before world selects the login profile (default: default); after add it names the destination.",
-	"List reports owner / publisher / neither for reachable profiles and marks unreachable worlds.",
+	"List queries the hosted API. List --local reports owner / publisher / neither for reachable profiles and marks unreachable worlds.",
 	"Reset requires world admin authority and the profile's exact database name; local and hosted worlds are supported.",
 	"Reset clears content and seats; existing connections stay open and clients must re-seat after content is loaded.",
-	"The operator deletes hosted worlds. Local lifecycle: sk node (world-node >= 4.3.0).",
-	"Exits: add/list status 0 (including neither and unreachable worlds after saving); create/reset success 0, refusal 2; usage/local/connection errors and delete 1.",
-	"--format json emits world_create / world_add / world_list / world_reset records; reset counters are decimal strings, timestamps are ISO dates or null.",
+	"Local lifecycle: sk node (world-node >= 4.3.0).",
 ].join("\n");
 
-export async function runWorldCommand(argv: string[], context: SkContext, loginProfile?: string, services?: WorldManagementServices) {
-	const operations = createWorldOperations(services ?? createNodeWorldServices(context.host, loginProfile));
+export async function runWorldCommand(group: "world" | "machine", argv: string[], context: SkContext, loginProfile?: string, services?: WorldManagementServices) {
+	const source = services ?? createNodeWorldServices(context.host, loginProfile);
 	const [verb, ...rest] = argv;
 	try {
-		if (verb === "delete") throw new OperationError("configuration", "the operator deletes hosted worlds");
-		const positionals: Partial<Record<keyof typeof operations, string[]>> = { add: ["database"], reset: ["profile"] };
-		if (!verb || !Object.hasOwn(operations, verb)) throw new OperationError("configuration", WORLD_HELP);
-		const key = verb as keyof typeof operations;
-		const operation: Operation<TSchema, object, "none", unknown, string> = operations[key];
-		const params = parseToolArgs(deriveFlags(operation.parameters), rest, positionals[key]);
+		const localList = group === "world" && verb === "list" && rest.length === 1 && rest[0] === "--local";
+		const local = group === "world" && (verb === "add" || verb === "reset" || localList);
+		const nested = verb === "owner" || verb === "readers" || verb === "secret";
+		const key = [group, verb, ...(nested ? [rest.shift()] : [])].join("-");
+		const spec = Object.hasOwn(hostedRoutes, key) ? hostedRoutes[key] : undefined;
+		if (!local && (!spec || verb?.includes("-"))) throw new OperationError("configuration", group === "world" ? WORLD_HELP : MACHINE_HELP);
+		const operation: Operation<TSchema, object, "none", unknown, string> = local
+			? createWorldOperations(source)[verb as "add" | "reset" | "list"] : hostedOperation(key, source);
+		const positionals = local ? verb === "add" ? ["database"] : verb === "reset" ? ["profile"] : [] : spec!.positionals;
+		const params = parseToolArgs(deriveFlags(operation.parameters), localList ? [] : rest, positionals);
 		return await runOperationCli(operation, params, context, { render(outcome) {
-			context.out.record(outcome.kind === "ok" ? { kind: "world_" + key, ...outcome.value }
+			context.out.record(outcome.kind === "ok" ? { kind: key.replaceAll("-", "_"), ...outcome.value }
 				: { kind: "operation_result", operation: operation.name, outcome });
 		} });
 	} catch (error) {
-		return projectOperationCli({ name: `world-${verb ?? "help"}` }, context, Promise.reject(error));
+		return projectOperationCli({ name: group + "-" + (verb ?? "help") }, context, Promise.reject(error));
 	}
 }

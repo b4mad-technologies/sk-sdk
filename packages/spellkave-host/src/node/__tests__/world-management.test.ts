@@ -116,3 +116,16 @@ it("uses the normal Spacetime login fallback for legacy local profiles without a
 	expect(await f.services.reset("local", f.profile.connection, f.context.signal)).toMatchObject({ reset_count: "8" });
 	expect(f.open.mock.calls[0]![1].token).toBe("private-static-bearer");
 });
+
+it("preserves refresh refusal in local inventory before attempting a connection", async () => {
+	const f = fixture();
+	const issuer = "https://issuer.example";
+	writeOidcCredential(join(f.root, "private.token"), { format: "spellkave-oidc-v1", issuer, resource: "client_example",
+		client_id: "public", access_token: crypto.randomUUID(), refresh_token: crypto.randomUUID(), expires_at: 0 });
+	vi.spyOn(globalThis, "fetch").mockImplementation(async url => String(url).endsWith("/token")
+		? Response.json({ error: "invalid_target" }, { status: 400 })
+		: Response.json({ issuer, token_endpoint: issuer + "/token" }));
+	const result = await createWorldOperations(f.services).list.run({}, f.context);
+	expect(result).toMatchObject({ value: { worlds: [{ reachable: false, message: expect.stringContaining("refresh refused") }] } });
+	expect(f.open).not.toHaveBeenCalled();
+});

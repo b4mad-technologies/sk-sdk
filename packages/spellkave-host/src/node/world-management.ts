@@ -4,8 +4,8 @@ import { OperationError, type OperationHost } from "@spellkave/tool-contracts/op
 import { checkedProfileFile, resetWorld, WorldResetTransactionError, parseReducerRefusal, type PersonaProfile } from "@spellkave/world-client";
 import { listProfileNames, loadProfileFromDisk, resolveCliPaths, resolveCredentialAsync, resolveSpacetimeLoginToken, writePrivateFileAtomically } from "@spellkave/world-client/node";
 import { serializePersonaProfile } from "@spellkave/world-client/profiles";
-import { readOidcCredential } from "@spellkave/world-client/oidc";
-import { WorldResetRefused, assertWorldDestination, type WorldManagementServices, type WorldResetResult } from "../world-operations.ts";
+import { OidcError, readOidcCredential } from "@spellkave/world-client/oidc";
+import { WorldRefreshRefused, WorldResetRefused, assertWorldDestination, type WorldManagementServices, type WorldResetResult } from "../world-operations.ts";
 import { openWorldBinding, type WorldBinding } from "../world-binding.ts";
 import { localCredentialLeaseDeadline } from "./local-credential.ts";
 
@@ -40,7 +40,7 @@ export function createNodeWorldServices(host: OperationHost, loginName = "defaul
 	async function withWorld<T>(name: string, signal: AbortSignal, work: (world: WorldBinding) => Promise<T>, expected?: { url: string; db: string }): Promise<T> {
 		const profile = read(name);
 		if (!profile?.connection.url || !profile.connection.db)
-			throw new OperationError("configuration", "Profile needs a world URL and database; run sk world list and check the profile");
+			throw new OperationError("configuration", "Profile needs a world URL and database; run sk world list --local and check the profile");
 		if (expected) assertWorldDestination(name, profile, expected);
 		let world: WorldBinding | undefined;
 		let closed = false;
@@ -56,6 +56,7 @@ export function createNodeWorldServices(host: OperationHost, loginName = "defaul
 			return await work(world);
 		} catch (error) {
 			if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
+			if (error instanceof OidcError) throw new WorldRefreshRefused();
 			if (error instanceof OperationError || error instanceof WorldResetRefused) throw error;
 			throw new OperationError("connection", "Cannot connect to the world; check the profile, login and exact database name with the operator.");
 		} finally { signal.removeEventListener("abort", close); close(); }
