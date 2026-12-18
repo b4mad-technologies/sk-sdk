@@ -19,6 +19,9 @@ are recorded by `check-compat` (see
   the error: a repair page's body counts like its summary. For example
   `predicate_rejected` now finds `empty-predicate-source` first.
 
+- An unknown `sk docs <id>` now says that a plugin's pages open with
+  `sk area <plugin> --page <id>`. Tool-call answers are unchanged.
+
 - `sk docs cli/plugins` serves the plugin guide: define a plugin, ship its doc
   pages and share the host SDK through peer dependencies. A test runs its
   manifest example and its doc page commands. The skill names the page.
