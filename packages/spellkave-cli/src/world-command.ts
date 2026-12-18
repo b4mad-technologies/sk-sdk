@@ -1,7 +1,7 @@
 import type { TSchema } from "typebox";
 import type { Operation } from "@spellkave/tool-contracts/operation";
 import { hostedOperation, hostedRoutes, createWorldOperations, createNodeWorldServices, type WorldManagementServices } from "@spellkave/host/node";
-import { projectOperationCli, runOperationCli, type SkContext } from "@spellkave/cli-plugin";
+import { defineGroup, operationVerb, projectOperationCli, runOperationCli, type SkContext } from "@spellkave/cli-plugin";
 import { OperationError } from "@spellkave/tool-contracts/operation";
 import { deriveFlags, parseToolArgs } from "./args.ts";
 
@@ -41,16 +41,40 @@ export const WORLD_HELP = [
 	"Local lifecycle: sk node (world-node >= 4.3.0).",
 ].join("\n");
 
-export async function runWorldCommand(group: "world" | "machine", argv: string[], context: SkContext, loginProfile?: string, services?: WorldManagementServices) {
+export const machineCommand = {
+	name: "machine",
+	help: MACHINE_HELP,
+	create({ worldServices }: { worldServices: () => WorldManagementServices }) {
+		const services = worldServices();
+		function verb(name: string, key = "machine-" + name) {
+			const operation = hostedOperation(key, services);
+			return { ...operationVerb(operation, {
+				positionals: hostedRoutes[key]!.positionals,
+				render(outcome, context) {
+					context.out.record(outcome.kind === "ok" ? { kind: key.replaceAll("-", "_"), ...outcome.value }
+						: { kind: "operation_result", operation: operation.name, outcome });
+				},
+			}), name };
+		}
+		return defineGroup({ name: "machine", description: "Manage machine applications", children: [
+			verb("list"), verb("create"), verb("remove"),
+			defineGroup({ name: "secret", description: "Rotate application secrets", children: [
+				verb("add", "machine-secret-add"), verb("retire", "machine-secret-retire"),
+			] }),
+		] });
+	},
+};
+
+export async function runWorldCommand(argv: string[], context: SkContext, loginProfile?: string, services?: WorldManagementServices) {
 	const source = services ?? createNodeWorldServices(context.host, loginProfile);
 	const [verb, ...rest] = argv;
 	try {
-		const localList = group === "world" && verb === "list" && rest.length === 1 && rest[0] === "--local";
-		const local = group === "world" && (verb === "add" || verb === "reset" || localList);
-		const nested = verb === "owner" || verb === "readers" || verb === "secret";
-		const key = [group, verb, ...(nested ? [rest.shift()] : [])].join("-");
+		const localList = verb === "list" && rest.length === 1 && rest[0] === "--local";
+		const local = (verb === "add" || verb === "reset" || localList);
+		const nested = verb === "owner" || verb === "readers";
+		const key = ["world", verb, ...(nested ? [rest.shift()] : [])].join("-");
 		const spec = Object.hasOwn(hostedRoutes, key) ? hostedRoutes[key] : undefined;
-		if (!local && (!spec || verb?.includes("-"))) throw new OperationError("configuration", group === "world" ? WORLD_HELP : MACHINE_HELP);
+		if (!local && (!spec || verb?.includes("-"))) throw new OperationError("configuration", WORLD_HELP);
 		const operation: Operation<TSchema, object, "none", unknown, string> = local
 			? createWorldOperations(source)[verb as "add" | "reset" | "list"] : hostedOperation(key, source);
 		const positionals = local ? verb === "add" ? ["database"] : verb === "reset" ? ["profile"] : [] : spec!.positionals;
@@ -60,6 +84,6 @@ export async function runWorldCommand(group: "world" | "machine", argv: string[]
 				: { kind: "operation_result", operation: operation.name, outcome });
 		} });
 	} catch (error) {
-		return projectOperationCli({ name: group + "-" + (verb ?? "help") }, context, Promise.reject(error));
+		return projectOperationCli({ name: "world-" + (verb ?? "help") }, context, Promise.reject(error));
 	}
 }

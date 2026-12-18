@@ -1,6 +1,6 @@
 import { seatCommand, type OpenSeat } from "./seat-command.ts";
-import { MACHINE_HELP, WORLD_HELP, runWorldCommand } from "./world-command.ts";
-import type { WorldManagementServices } from "@spellkave/host/node";
+import { machineCommand, WORLD_HELP, runWorldCommand } from "./world-command.ts";
+import { createNodeWorldServices, type WorldManagementServices } from "@spellkave/host/node";
 import { LOGIN_HELP, runLoginCommand } from "./login-command.ts";
 import { createVersionOperation, renderVersionText } from "./version-operation.ts";
 import { cliPackageVersion, installationVersions } from "./package-version.ts";
@@ -1467,7 +1467,6 @@ function renderBuiltinHelp(
 ): boolean {
 	const coreGroup = CORE_OPERATION_GROUPS.find(group => group.name === toolName);
 	if (coreGroup) { io.err(coreGroup.help); return true; }
-	if (toolName === "machine") { io.err(MACHINE_HELP); return true; }
 	if (toolName === "world") { io.err(WORLD_HELP); return true; }
 	if (toolName === "login" || toolName === "logout") { io.err(LOGIN_HELP); return true; }
 	if (toolName === "version") {
@@ -1720,7 +1719,7 @@ function renderFlags(
 // --- Plugins (ADR-0144 D-3): one root namespace, groups mounted from `sk.plugins`. ---
 
 /** Native built-in command trees use the same operation dispatcher as plugins. */
-export const CORE_OPERATION_GROUPS = [seatCommand, areaCommand, skillCommand] as const;
+export const CORE_OPERATION_GROUPS = [seatCommand, areaCommand, skillCommand, machineCommand] as const;
 
 /**
  * Commands the core itself owns at the root. `runCliDispatch` may only branch
@@ -1731,7 +1730,6 @@ export const CORE_COMMANDS: readonly string[] = [
 	...CORE_OPERATION_GROUPS.map(group => group.name),
 	"agent",
 	"world",
-	"machine",
 	"version",
 	"login",
 	"logout",
@@ -3508,12 +3506,12 @@ async function runCliDispatch(
 		const command = rest[0];
 		const nativeGroup = CORE_OPERATION_GROUPS.find(group => group.name === command);
 		if (nativeGroup) {
-			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries, plugins: loadedPlugins,
+			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ worldServices: () => extras.worldManagement ?? createNodeWorldServices(extras.host ?? createNodeOperationHost(process.env, process.cwd()), options.profileName), ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries, plugins: loadedPlugins,
 				skill: () => ({ path: () => PACKAGED_SKILL_MD_PATH, text: () => skillFileText(readFileSync(PACKAGED_SKILL_MD_PATH, "utf8"), [...coreOverviewAreas(), ...pluginOverviewAreas(loadedPlugins)]) }) }) }, rest,
 				extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}
-		if (command === "world" || command === "machine") {
-			return await runWorldCommand(command, rest.slice(1), { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) }, options.profileName, extras.worldManagement);
+		if (command === "world") {
+			return await runWorldCommand(rest.slice(1), { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) }, options.profileName, extras.worldManagement);
 		}
 		if (command === "login" || command === "logout") {
 			return await runLoginCommand(command, rest.slice(1), options.profileName, { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) });

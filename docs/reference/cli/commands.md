@@ -121,6 +121,20 @@ same body after a version and context line. Save the output to install the skill
 Exit: 0.
 ```
 
+### `sk machine`
+
+```text
+sk machine list
+sk machine create <name> --secret-file <new-file>
+sk machine secret add <application> --secret-file <new-file>
+sk machine secret retire <application> <secret-id>
+sk machine remove <application>
+New secrets are delivered once to an exclusive mode 0600 file. Removal does not revoke world grants.
+Use --profile before the command. --api-url <https-origin> overrides [login].api_url (default https://api.spellkave.com).
+Writes accept --request-id <32 lowercase hex digits>. Reuse it for retries of the same request.
+Exit 0 on success, 2 on API refusal, 1 on usage, credential or transport failure.
+```
+
 ### `sk agent`
 
 ```text
@@ -296,20 +310,6 @@ List queries the hosted API. List --local reports owner / publisher / neither fo
 Reset requires world admin authority and the profile's exact database name; local and hosted worlds are supported.
 Reset clears content and seats; existing connections stay open and clients must re-seat after content is loaded.
 Local lifecycle: sk node (world-node >= 4.3.0).
-```
-
-### `sk machine`
-
-```text
-sk machine list
-sk machine create <name> --secret-file <new-file>
-sk machine secret add <application> --secret-file <new-file>
-sk machine secret retire <application> <secret-id>
-sk machine remove <application>
-New secrets are delivered once to an exclusive mode 0600 file. Removal does not revoke world grants.
-Use --profile before the command. --api-url <https-origin> overrides [login].api_url (default https://api.spellkave.com).
-Writes accept --request-id <32 lowercase hex digits>. Reuse it for retries of the same request.
-Exit 0 on success, 2 on API refusal, 1 on usage, credential or transport failure.
 ```
 
 ### `sk version`
