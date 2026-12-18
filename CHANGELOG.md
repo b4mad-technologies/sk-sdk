@@ -15,9 +15,33 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+## 0.9.0 — 2026-12-18
+
+- Manage hosted worlds through the [world API](docs/cli/configure.md#hosted-worlds-and-machines).
+  `sk world list` still lists local profiles. Use `sk world list --hosted`
+  for hosted inventory and `sk world show <name>` to check a database identity.
+  Replace the pilot `sk world create --target test` with
+  `sk world create [name] --owner <user-id> --server-version <vX.Y.Z>`.
+  For test, pass `--api-url https://api-test.spellkave.com` or configure the
+  API origin in the profile.
+- Use `sk world owner set` and `sk world readers set` to manage access.
+  Withdrawal, restoration, deletion and clearing ownership require the
+  database identity as confirmation.
+- Administrators can list, create and remove applications with `sk machine`
+  and rotate credentials with `sk machine secret add` and
+  `sk machine secret retire`. New secrets go only to a new private file
+  supplied with `--secret-file`. Retry a write with the same `--request-id`.
+- One personal login per environment covers worlds and the API. The CLI
+  caches separate access tokens and shares one rotating refresh grant.
+  For AuthKit person profiles, use the world URL as `--audience`.
+
 - `sk area fix` shows one worked example: a verbatim refusal, the
   `sk docs --query` call and the repair page it ranks first. JSON carries it
   as the area's `note`.
+
+The plugin contract remains at version 1. Plugins with an SDK peer range
+ending at `<0.9.0` need a compatible release before upgrading the host.
+See the [plugin dependency contract](docs/cli-plugin/index.md#dependency-contract).
 
 ## 0.8.3 — 2026-12-18
 
