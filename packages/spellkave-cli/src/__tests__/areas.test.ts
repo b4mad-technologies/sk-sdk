@@ -111,9 +111,10 @@ describe("sk area", () => {
 		for (const area of CORE_AREAS) expect(text([area.id]).length, area.id).toBeLessThanOrEqual(45);
 	});
 
-	it("groups the client reference by folder instead of listing hundreds of pages", () => {
+	it("groups the published client reference by subsystem and lists its reducers", () => {
 		const view = record(["client"]) as unknown as { groups: { group: string; pages: number }[] };
-		expect(view.groups.map((group) => group.group)).toContain("client/reference/reducers/");
+		expect(view.groups.map((group) => group.group)).toContain("actions-and-outcomes");
+		expect(text(["client", "actions-and-outcomes"]).join("\n")).toContain("client/reference/reducers/");
 		expect(view.groups.length).toBeLessThan(15);
 	});
 
