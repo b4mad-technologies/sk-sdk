@@ -18,7 +18,7 @@ Output is text; add `--format json` (or `toon`) to any command to parse it.
 | Run a DM or player agent | `sk agent dm` or `sk agent player` |
 | Find a place or row by name | `sk explore search "<text>"` |
 | Log in, choose a world or a seat | `sk login`, `sk config`, `sk seat list` |
-| Run or operate a world | the plugin rows in the table below; `sk plugin list` |
+| Run or operate a world; write a plugin | the plugin rows below, `sk plugin list`; `sk docs cli/plugins` |
 | Fix a refusal or an error | `sk docs --query "<exact error text>"` |
 | See one command's flags | `sk help <command>` |
 

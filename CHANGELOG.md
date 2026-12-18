@@ -15,6 +15,10 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- `sk docs cli/plugins` serves the plugin guide: define a plugin, ship its doc
+  pages and share the host SDK through peer dependencies. A test runs its
+  manifest example and its doc page commands. The skill names the page.
+
 ## 0.8.2 — 2026-12-18
 
 - Browse guidance by topic area with `sk area <area>`: start, build, play,

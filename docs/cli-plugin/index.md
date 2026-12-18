@@ -3,7 +3,6 @@ title: "Write and publish a CLI plugin"
 summary: "Define an sk plugin, ship its doc pages and share the host SDK through peer dependencies."
 kind: guide
 audience: [developer]
-quality: unverified
 tags: [cli, plugin, packaging]
 ---
 
@@ -18,7 +17,7 @@ loaded plugin as a topic area, and `sk area <group>` lists its commands.
 ## Ship doc pages with a plugin
 
 Pass optional `docs` to `definePlugin`: each page has an `id` (lowercase
-letters, digits and hyphens), a `title`, a one-line `summary`, an optional
+letters, digits and hyphens, starting with a letter), a `title`, a one-line `summary`, an optional
 `kind` such as `guide` or `reference`, and a Markdown `body`. `sk area <group>`
 lists the pages in groups by kind, `--group <kind>` lists one group, and
 `--page <id>` prints one page. Older hosts ignore the field. Without pages the
@@ -34,12 +33,12 @@ in a published plugin:
 ```json config
 {
   "peerDependencies": {
-    "@spellkave/cli-plugin": ">=0.7.0 <0.8.0",
-    "@spellkave/tool-contracts": ">=0.7.0 <0.8.0"
+    "@spellkave/cli-plugin": ">=0.8.0 <0.9.0",
+    "@spellkave/tool-contracts": ">=0.8.0 <0.9.0"
   },
   "devDependencies": {
-    "@spellkave/cli-plugin": "0.7.0",
-    "@spellkave/tool-contracts": "0.7.0"
+    "@spellkave/cli-plugin": "0.8.0",
+    "@spellkave/tool-contracts": "0.8.0"
   }
 }
 ```
