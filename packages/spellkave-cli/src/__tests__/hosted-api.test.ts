@@ -122,6 +122,8 @@ it("handles metadata-only replay and retries edge throttling with one request ID
 	const result = await cli("machine", "create", "worker", "--secret-file", destination);
 	expect(result.code).toBe(1);
 	expect(result.output).toContain("Replays");
+	expect(result.output).not.toContain("Retry the same write");
+	expect(JSON.parse(result.output).requestId).toBe(calls[0]?.body?.requestId);
 	expect(existsSync(destination)).toBe(false);
 	expect(delays).toEqual([10000, 20000]);
 	expect(calls[0]?.body?.requestId).toMatch(/^[a-f0-9]{32}$/);
@@ -164,6 +166,7 @@ it("reports an uncertain write with the original ID and no transport diagnostic"
 	const result = await cli("world", "withdraw", "dev-ab-1", "--confirm", identity);
 	expect(result.code).toBe(1);
 	expect(result.output).toContain("--request-id " + calls[0]!.body!.requestId);
+	expect(JSON.parse(result.output).requestId).toBe(calls[0]!.body!.requestId);
 });
 
 it("requires explicit consent for a custom person origin and never accepts one for machines", async () => {
@@ -233,4 +236,28 @@ it("checks ownership identity again after a throttled PUT", async () => {
 	const result = await cli("world", "owner", "set", "dev-ab-1", "--owner", "none", "--confirm", identity);
 	expect(result.code).toBe(1);
 	expect(calls.map(c => c.method)).toEqual(["GET", "PUT", "GET"]);
+});
+
+it.each([
+	[403, "forbidden", false], [403, "developer_required", false],
+	[409, "identity_mismatch", false], [409, "lifecycle_refused", false],
+	[429, "rate_limit", true], [503, "unavailable", true],
+] as const)("keeps the write ID and gives retry guidance only when useful for HTTP %s %s", async (status, error, retry) => {
+	reply = () => Response.json({ error }, { status });
+	const result = await cli("world", "withdraw", "dev-ab-1", "--confirm", identity);
+	expect(result.code).toBe(2);
+	const record = JSON.parse(result.output);
+	expect(record.requestId).toMatch(/^[a-f0-9]{32}$/);
+	expect(record.requestId).toBe(calls[0]!.body!.requestId);
+	expect(record.outcome.code).toBe(error);
+	expect(record.outcome.message.includes("Retry the same write")).toBe(retry);
+	if (retry) expect(record.outcome.message).toContain("--request-id " + record.requestId);
+	expect(calls).toHaveLength(status === 429 ? 3 : 1);
+});
+
+it("keeps an explicit machine write ID on a permanent refusal", async () => {
+	reply = () => Response.json({ error: "protected" }, { status: 403 });
+	const result = await cli("machine", "remove", "app", "--confirm", "app", "--request-id", requestId);
+	expect(JSON.parse(result.output)).toMatchObject({ requestId, outcome: { code: "protected" } });
+	expect(result.output).not.toContain("Retry");
 });
