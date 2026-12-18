@@ -31,6 +31,10 @@ const MODDING_DIR = join(REPO_ROOT, "packages/spellkave-world-manifest/docs");
 const EXAMPLES_DIR = join(MODDING_DIR, "examples");
 
 describe("authoring corpus", () => {
+	it("ranks the repair page first for exact error text it quotes", () => {
+		expect(queryAuthoringDocs("predicate_rejected")[0]?.item.id).toBe("empty-predicate-source");
+		expect(queryAuthoringDocs("predicate_rejected: its predicate evaluated false")[0]?.item.id).toBe("empty-predicate-source");
+	});
 	it("splits sections at headings, not at `#` lines inside fenced code", () => {
 		const body = "# Title\n\n## Rows\n\n```toml\n# a comment\nkey = 1\n```\n\n### Detail\n\ntext\n";
 		expect(listAuthoringDocSections(body).map((section) => section.heading)).toEqual([
