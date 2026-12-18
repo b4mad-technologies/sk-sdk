@@ -236,7 +236,7 @@ it("preflights confirmed assignment and accepts a server that ignores identity",
 	const result = await cli("world", "owner", "set", "dev-ab-1", "--owner", "user_abc", "--confirm", identity);
 	expect(result.code).toBe(0);
 	expect(calls.map(c => c.method)).toEqual(["GET", "PUT"]);
-	expect(calls[1].body).toMatchObject({ owner: "user_abc", identity });
+	expect(calls[1]?.body).toMatchObject({ owner: "user_abc", identity });
 });
 
 it("reports an identity mismatch detected during the owner write without retrying", async () => {
