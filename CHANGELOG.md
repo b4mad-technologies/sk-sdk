@@ -15,6 +15,10 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- `sk area fix` shows one worked example: a verbatim refusal, the
+  `sk docs --query` call and the repair page it ranks first. JSON carries it
+  as the area's `note`.
+
 ## 0.8.3 — 2026-12-18
 
 - `sk docs --query "<exact error text>"` ranks the repair page that quotes

@@ -1,4 +1,4 @@
-import { authorFacingToolDefinitions } from "@spellkave/author-tools";
+import { authorFacingToolDefinitions, getAuthoringDoc, queryAuthoringDocs } from "@spellkave/author-tools";
 import { playerFacingToolDefinitions } from "@spellkave/host/player-tools";
 import { defineGroup, definePlugin, operationVerb } from "@spellkave/cli-plugin";
 import { defineOperation } from "@spellkave/tool-contracts/operation";
@@ -15,7 +15,7 @@ import {
 } from "../areas.ts";
 import { CORE_COMMANDS, docsAreaRegistries, EXIT_OK, EXIT_USAGE, FILE_COMMAND_NAMES, runCli } from "../cli.ts";
 import { answerArea, servedAreaPages } from "../area-command.ts";
-import { areaGroupRecord, areaGroups, areaViewRecord, renderAreaGroup, renderAreaView } from "../areas.ts";
+import { areaGroupRecord, areaGroups, areaViewRecord, FIX_EXAMPLE, renderAreaGroup, renderAreaView } from "../areas.ts";
 import { collect } from "./helpers.ts";
 
 const pages = servedAreaPages();
@@ -157,6 +157,19 @@ describe("client reference groups", () => {
 		expect(groups.map((group) => [group.key, group.pages.length])).toEqual([
 			["actions-and-outcomes", 2], ["client/", 1], ["client/reference/tables/", 1], ["world-and-clock", 1],
 		]);
+	});
+});
+
+describe("fix area example", () => {
+	it("shows one verbatim error whose query ranks its repair page first", () => {
+		const shown = text(["fix"]).join("\n");
+		expect(shown).toContain(`sk docs --query "${FIX_EXAMPLE.query}"`);
+		expect(getAuthoringDoc(FIX_EXAMPLE.page)?.kind).toBe("repair");
+		// The shown error text is the page's own wording.
+		const body = getAuthoringDoc(FIX_EXAMPLE.page)!.body.replace(/\s+/g, " ");
+		for (const part of FIX_EXAMPLE.error.split(" … ")) expect(body).toContain(part.replace(/^… /, ""));
+		expect(queryAuthoringDocs(FIX_EXAMPLE.query)[0]?.item.id).toBe(FIX_EXAMPLE.page);
+		expect(record(["fix"]).note).toContain(FIX_EXAMPLE.page);
 	});
 });
 
