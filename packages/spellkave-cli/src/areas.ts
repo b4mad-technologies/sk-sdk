@@ -32,6 +32,8 @@ export interface AreaPage {
 	readonly summary?: string;
 	readonly audience: readonly string[];
 	readonly tags: readonly string[];
+	/** Subsystem of a server reference page; groups it in place of its folder. */
+	readonly system?: string;
 }
 
 const WORLD_TAGS = new Set(["login", "accounts", "profiles", "persona", "hosted", "grant", "role", "authority", "can-i", "privilege"]);
@@ -129,8 +131,12 @@ export function toolArea(tool: AreaTool, player: boolean): CoreAreaId | undefine
 	return tool.group === undefined ? undefined : TOOL_GROUP_AREAS[tool.group];
 }
 
-/** Pages of one group in an area: a folder (`patterns/`) or else a page kind. */
+/**
+ * Pages of one group in an area: a server page's subsystem (`actions-and-outcomes`),
+ * else a folder (`patterns/`), else a page kind.
+ */
 export function pageGroupKey(page: AreaPage): string {
+	if (page.system) return page.system.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 	const slash = page.id.lastIndexOf("/");
 	return slash < 0 ? page.kind : page.id.slice(0, slash + 1);
 }

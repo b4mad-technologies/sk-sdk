@@ -16,6 +16,7 @@ function pageDoc(page: DocsPageRecord): AuthoringDoc {
 		body: page.body,
 		source_path: page.source_path,
 		audience: meta.audience,
+		...(meta.system ? { system: meta.system } : {}),
 		...(meta.content_status || meta.supported_surfaces || meta.feature_prerequisites
 			? {
 					publication: {

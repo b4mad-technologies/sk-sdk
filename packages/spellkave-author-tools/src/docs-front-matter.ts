@@ -34,6 +34,8 @@ export interface DocsFrontMatter {
 	audience: (DocsAudience | "developer")[];
 	quality?: DocsQuality;
 	updated?: string;
+	/** Server only: the subsystem a reference page belongs to, e.g. "Actions and outcomes". */
+	system?: string;
 	/** Path of a `.toml` manifest relative to the page. */
 	example?: string;
 	/** SDK only: publication facts that differ from the defaults. */
@@ -68,7 +70,7 @@ export interface DocsPageRecord {
 }
 
 const PAGE_KEYS = ["title", "summary", "kind", "tags", "audience", "example"];
-const SERVER_KEYS = new Set([...PAGE_KEYS, "quality", "updated"]);
+const SERVER_KEYS = new Set([...PAGE_KEYS, "quality", "updated", "system"]);
 const SDK_KEYS = new Set([...PAGE_KEYS, "content_status", "supported_surfaces", "feature_prerequisites"]);
 const PREREQUISITE = /^([a-z0-9][a-z0-9-]*):(implemented|planned|historical):([A-Za-z0-9.-]+)$/;
 const AUDIENCES: readonly string[] = ["player", "author", "developer"];
@@ -188,6 +190,8 @@ export function parseDocsPage(
 	if (updated !== undefined && (typeof updated !== "string" || !/^\d{4}-\d{2}-\d{2}(?:T[0-9:.+-]+Z?)?$/.test(updated) || !Number.isFinite(Date.parse(updated)))) {
 		throw new Error(`${where}: updated must be an ISO date or timestamp`);
 	}
+	const system = fields.get("system");
+	if (system !== undefined && (typeof system !== "string" || system.trim() === "")) throw new Error(`${where}: system must be one line of text`);
 	const surfaces = list(fields, "supported_surfaces", where);
 	if (fields.has("tags") && !Array.isArray(fields.get("tags"))) throw new Error(`${where}: tags must be an inline list [a, b]`);
 	const prerequisites = list(fields, "feature_prerequisites", where).map((item) => {
@@ -203,6 +207,7 @@ export function parseDocsPage(
 			audience: [...new Set(audience)] as DocsFrontMatter["audience"],
 			...(quality === undefined ? {} : { quality: quality as DocsQuality }),
 			...(updated === undefined ? {} : { updated: updated as string }),
+			...(typeof system === "string" ? { system } : {}),
 			...(typeof example === "string" ? { example } : {}),
 			...(typeof status === "string" ? { content_status: status as DocsFrontMatter["content_status"] } : {}),
 			...(surfaces.length ? { supported_surfaces: surfaces } : {}),

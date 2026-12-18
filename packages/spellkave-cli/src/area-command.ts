@@ -35,7 +35,7 @@ export const AREA_HELP = [
 export function servedAreaPages(): AreaPage[] {
 	return listAuthoringDocs()
 		.filter(isIndexedAuthoringDoc)
-		.map((doc) => ({ id: doc.id, title: doc.title, kind: doc.kind, summary: doc.summary, audience: doc.audience ?? [], tags: doc.tags ?? [] }));
+		.map((doc) => ({ id: doc.id, title: doc.title, kind: doc.kind, summary: doc.summary, audience: doc.audience ?? [], tags: doc.tags ?? [], ...(doc.system ? { system: doc.system } : {}) }));
 }
 
 /** Command names and registries the areas sort. */

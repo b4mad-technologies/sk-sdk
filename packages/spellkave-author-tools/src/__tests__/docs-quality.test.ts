@@ -24,6 +24,11 @@ describe("one quality verdict and its evidence", () => {
 			expect(doc.publication?.content_status ?? "implemented").toBe(["tested", "origin"].includes(quality) ? "implemented" : quality);
 		}
 	});
+	it("carries a server page's subsystem onto the served page", () => {
+		const server = { ...record, source: "server" as const, meta: { ...record.meta, system: "Actions and outcomes" } };
+		expect(servedDoc(server, new Set()).system).toBe("Actions and outcomes");
+		expect(servedDoc(record, new Set())).not.toHaveProperty("system");
+	});
 	it("derives SDK quality from test evidence, origin and publication facts", () => {
 		expect(servedDoc(record, new Set()).quality).toBe("unverified");
 		expect(servedDoc(record, new Set(["probe"])).quality).toBe("origin");

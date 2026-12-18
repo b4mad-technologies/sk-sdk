@@ -19,6 +19,11 @@ are recorded by `check-compat` (see
   pages and share the host SDK through peer dependencies. A test runs its
   manifest example and its doc page commands. The skill names the page.
 
+- Server reference pages may name their subsystem in an optional `system`
+  front matter field; `AuthoringDoc` gains optional `system`. `sk area client`
+  then groups tables, reducers and views by subsystem rather than by folder.
+  Pages without the field keep their folder group.
+
 ## 0.8.2 — 2026-12-18
 
 - Browse guidance by topic area with `sk area <area>`: start, build, play,
