@@ -8,6 +8,7 @@ import type { WorldManagementServices } from "../world-operations.ts";
 
 const production = "https://api.spellkave.com";
 
+const hostedOrigins = new Set([production, "https://api-test.spellkave.com"]);
 const invalid = (message: string) => new OperationError("configuration", message);
 function origin(value: string) {
 	try {
@@ -18,11 +19,15 @@ function origin(value: string) {
 }
 
 // Keep acquisition separate from dispatch. Never try a world bearer against the API.
-async function apiCredential(services: WorldManagementServices, requested: string | undefined, signal: AbortSignal) {
+async function apiCredential(services: WorldManagementServices, requested: string | undefined, allowCustom: boolean, signal: AbortSignal) {
 	const login = services.login();
 	const file = login?.identity.credential;
 	if (!login || file?.kind !== "file") throw invalid("Sign in first with sk login.");
 	const base = origin(requested ?? login.login.api_url ?? production);
+	if (!hostedOrigins.has(base)) {
+		if (login.login.grant_type === "client_credentials") throw invalid("Machines can use only the hosted production and test API origins.");
+		if (!allowCustom) throw invalid("For a trusted custom HTTPS origin, explicitly pass --allow-custom-api.");
+	}
 	try {
 		const bearer = await resolveApiAccess(file.path, { ...login.login, resource: login.url }, base, signal);
 		return { base, bearer };
@@ -49,7 +54,7 @@ export const hostedRoutes: Record<string, Route> = {
 	"world-list": route("GET", {}, worlds),
 	"world-show": route("GET", { name }, one, "name"),
 	"world-create": route("POST", { name: Type.Optional(name), owner, server_version: Type.String({ pattern: "^v[0-9]+\\.[0-9]+\\.[0-9]+$" }) }, worlds, "name"),
-	"world-owner-set": route("PUT", { name, owner: Type.Union([owner, Type.Literal("none")]) }, p => one(p) + "/owner", "name"),
+	"world-owner-set": route("PUT", { name, confirm: Type.Optional(confirm), owner: Type.Union([owner, Type.Literal("none")]) }, p => one(p) + "/owner", "name"),
 	"world-readers-set": route("PUT", { ...world, file: field }, p => one(p) + "/readers", "name"),
 	"world-withdraw": route("POST", world, p => one(p) + "/withdraw", "name"),
 	"world-restore": route("POST", world, p => one(p) + "/restore", "name"),
@@ -57,14 +62,22 @@ export const hostedRoutes: Record<string, Route> = {
 	"machine-list": route("GET", {}, machines),
 	"machine-create": route("POST", { name: Type.String({ pattern: "^[A-Za-z0-9][A-Za-z0-9 _.-]{0,99}$" }), secret_file }, machines, "name"),
 	"machine-secret-add": route("POST", { application, secret_file }, p => app(p) + "/secrets", "application"),
-	"machine-secret-retire": route("DELETE", { application, secret_id: application }, p => app(p) + "/secrets/" + p.secret_id, "application", "secret_id"),
-	"machine-remove": route("DELETE", { application }, app, "application"),
+	"machine-secret-retire": route("DELETE", { application, secret_id: application, confirm: application }, p => app(p) + "/secrets/" + p.secret_id, "application", "secret_id"),
+	"machine-remove": route("DELETE", { application, confirm: application }, app, "application"),
 };
 
 function payload(command: string, p: Args, host: OperationHost) {
 	switch (command) {
 		case "world-create": return { name: p.name, owner: p.owner, server_version: p.server_version };
-		case "world-owner-set": return { owner: p.owner === "none" ? null : p.owner };
+		case "world-owner-set":
+			if (p.owner === "none" && !p.confirm) throw invalid("Clearing ownership requires --confirm <identity>.");
+			return { owner: p.owner === "none" ? null : p.owner };
+		case "machine-secret-retire":
+			if (p.confirm !== p.secret_id) throw invalid("--confirm must match the secret ID.");
+			return {};
+		case "machine-remove":
+			if (p.confirm !== p.application) throw invalid("--confirm must match the application.");
+			return {};
 		case "world-readers-set": {
 			try {
 				const readers = JSON.parse(host.readFile(p.file!) ?? "");
@@ -129,28 +142,34 @@ function receipt(command: string, data: Record<string, unknown>) {
 export function hostedOperation(command: string, services: WorldManagementServices) {
 	const spec = hostedRoutes[command]!;
 	const write = spec.method !== "GET";
-	const parameters = Type.Object({ ...spec.fields, api_url: Type.Optional(field),
+	const parameters = Type.Object({ ...spec.fields, api_url: Type.Optional(field), allow_custom_api: Type.Optional(Type.Boolean()),
 		...(write ? { request_id: Type.Optional(Type.String({ pattern: "^[a-f0-9]{32}$" })) } : {}) }, { additionalProperties: false });
 	return defineOperation<typeof parameters, Record<string, unknown>, "none", unknown, string>({
 		name: command, rejections: [...codes, "http_error"], description: "Manage hosted worlds and machines.", world: "none", parameters,
 		async run(params, { host, signal }) {
-			const p = params as Args;
+			const { allow_custom_api, ...values } = params;
+			const p = values as Args;
 			const requestId = write ? p.request_id ?? randomBytes(16).toString("hex") : undefined;
 			const body = write ? JSON.stringify({ requestId, ...payload(command, p, host) }) : undefined;
-			const { base, bearer } = await apiCredential(services, p.api_url, signal);
+			const { base, bearer } = await apiCredential(services, p.api_url, allow_custom_api === true, signal);
 			const output = p.secret_file ? reserve(p.secret_file) : undefined;
 			const hint = requestId ? " Retry the same write with --request-id " + requestId + "." : "";
 			try {
-				for (let attempt = 0; ; attempt++) {
-					const response = await fetch(base + "/v1" + spec.path(p), {
-						method: spec.method, redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(120_000)]),
-						headers: { Authorization: "Bearer " + bearer, ...(write ? { "Content-Type": "application/json" } : {}) },
-						...(body ? { body } : {}),
+				// The owner endpoint has no identity field. Recheck the target before each PUT.
+				const checkOwner = command === "world-owner-set" && !!p.confirm;
+				let checking = checkOwner;
+				for (let attempt = 0; ; ) {
+					const response = await fetch(base + "/v1" + (checking ? one(p) : spec.path(p)), {
+						method: checking ? "GET" : spec.method, redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(120_000)]),
+						headers: { Authorization: "Bearer " + bearer, ...(write && !checking ? { "Content-Type": "application/json" } : {}) },
+						...(body && !checking ? { body } : {}),
 					});
 					const data = await response.json().catch(() => null) as Record<string, unknown> | null;
 					if (response.status === 429 && attempt < 2) {
 						const seconds = Number(response.headers.get("retry-after"));
 						await sleep(Math.max(10 * 2 ** attempt, Math.min(60, seconds || 0)) * 1000, undefined, { signal });
+						attempt++;
+						checking = checkOwner;
 						continue;
 					}
 					if (!response.ok) {
@@ -159,6 +178,11 @@ export function hostedOperation(command: string, services: WorldManagementServic
 						return { kind: "rejected", code, message: `HTTP ${response.status} ${code}.${reason}${hint}` };
 					}
 					if (!data) throw new Error();
+					if (checking) {
+						if (data.identity !== p.confirm) throw invalid("World identity differs from --confirm. No owner change sent.");
+						checking = false;
+						continue;
+					}
 					const result = receipt(command, data);
 					const publicText = JSON.stringify(result);
 					if (publicText.includes(bearer) || (typeof data.secret === "string" && data.secret && publicText.includes(data.secret)))

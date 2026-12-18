@@ -15,6 +15,7 @@ Entry point: `packages/spellkave-world-client/src/core/oidc.ts`
 - [`OidcCredential`](#export-oidccredential)
 - [`OidcError`](#export-oidcerror)
 - [`OidcLoginPorts`](#export-oidcloginports)
+- [`OidcNetworkError`](#export-oidcnetworkerror)
 - [`OidcSettings`](#export-oidcsettings)
 - [`OidcValidationError`](#export-oidcvalidationerror)
 - [`OidcValidationReason`](#export-oidcvalidationreason)
@@ -167,6 +168,20 @@ interface OidcLoginPorts {
     /** Injectable clock/wait for offline RFC 8628 polling tests. */
     now?: () => number;
     wait?: (ms: number) => Promise<void>;
+}
+```
+
+<a id="export-oidcnetworkerror"></a>
+
+### `OidcNetworkError`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Network failure distinct from an OAuth rejection.
+
+```ts
+class OidcNetworkError extends Error {
+    constructor();
 }
 ```
 

@@ -37,7 +37,7 @@ for test and production and for different accounts.
 
 ## Request a test world
 
-Sign in with the environment's world login. Use `sk world list` for the
+Sign in with the environment's world login. Use `sk world list --hosted` for the
 hosted inventory and `sk world show <name>` to check the immutable identity.
 On test, pass `--api-url https://api-test.spellkave.com` on each API call
 or set `api_url` in the profile's `[login]` table. Ask the operator for the
@@ -45,7 +45,7 @@ active server version. A developer can request a world for their own subject
 with `sk world create --owner <user-id> --server-version <vX.Y.Z>`.
 Keep the request ID for retries. Check an incomplete result with the operator
 before proceeding. Save the returned database with `sk world add <identity>`
-and check `sk world list --local` for a reachable owner before loading content.
+and check `sk world list` for a reachable owner before loading content.
 
 The separate local `spellkave-management-mcp` stdio server offers
 `spellkave_world_create` with `{"target":"test"}`. It uses the default login
@@ -105,7 +105,7 @@ to change.
 
 ## Verify the destination
 
-Use `sk world list --local` to inspect your configured worlds and `sk config view`
+Use `sk world list` to inspect your configured worlds and `sk config view`
 to check the destination of a live operation. Compare the selected URL and
 database with the handoff. Verify the signed-in account and check the owner
 role and `world_admin=true` before authoring. Stop on a mismatch. A loopback
@@ -114,7 +114,7 @@ connection proves only that local path, even if it leads to a hosted server.
 For example, with separate owner and player profiles, run each check.
 
 ```sh
-sk world list --local
+sk world list
 sk --profile owner-world config view
 sk --profile player-world config view
 ```

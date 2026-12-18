@@ -42,7 +42,7 @@ This saves a connection using your default login. It grants no permissions.
 
 ```sh
 sk --profile <author-profile> config view
-sk --profile <author-profile> world list --local
+sk --profile <author-profile> world list
 ```
 
 Match the server and database to the assignment. Your author profile

@@ -147,7 +147,7 @@ sk config get-contexts
 sk --profile owner-login world add example-world --profile owner-world --url https://world.example.com
 sk --profile player-login world add example-world --profile player-world --url https://world.example.com
 sk config get-contexts
-sk world list --local
+sk world list
 ```
 
 The two `--profile` positions have different meanings around `world add`:
@@ -165,13 +165,13 @@ The destination shares the source login's managed credential file, rather than
 receiving a separate copy or a separate login lifetime.
 
 `config get-contexts` includes login profiles with empty world settings.
-`world list --local` tries every profile: login-only profiles may appear unreachable
+`world list` tries every profile: login-only profiles may appear unreachable
 because they have no URL/database. For connected profiles, check `reachable`
 and the world-reported `role` (`owner`, `publisher` or `neither`); world admin authority
 is reported for owner or publisher. Expect owner authority on `owner-world` and
 `neither` on a player account without administrative grants. A zero exit status
 alone proves neither connectivity nor permission: `world add` can save an
-unreachable profile and `world list --local` can report unreachable entries successfully.
+unreachable profile and `world list` can report unreachable entries successfully.
 If the supposed player has owner/publisher authority, stop and check the account
 choice and actual world grants before testing player behavior. `neither` does
 not establish a playable seat; use [persona setup](https://sdk.docs.spellkave.com/docs/cli/create-persona) and
@@ -213,7 +213,7 @@ is not a reliable status check for that source login.
 CLI, MCP and Pi Node hosts refresh on demand when at most 60 seconds of access
 token validity remain. A short access-token lifetime does not mean you must
 log in every few minutes. The next credential-using call, including live
-queries and `world list --local`, can renew after idle time while the provider accepts
+queries and `world list`, can renew after idle time while the provider accepts
 the refresh grant. No keepalive is needed. The provider controls expiry and
 revocation; sk does not promise a fixed login lifetime or extend it.
 
@@ -791,10 +791,12 @@ grant under the profile lock. A world-only token cannot authorize API calls.
 The default API origin is `https://api.spellkave.com`. For test, add
 `api_url = "https://api-test.spellkave.com"` under `[login]` in the selected
 profile or pass `--api-url https://api-test.spellkave.com` after the verb.
-Only select trusted HTTPS origins. The flag overrides the profile.
+The flag overrides the profile. Machine profiles can only use the production
+and test origins. A person can select another trusted HTTPS origin by also
+passing `--allow-custom-api` on that invocation.
 
 ```sh
-sk --profile developer world list
+sk --profile developer world list --hosted
 sk --profile developer world create dev-garden-1 --owner <user-id> --server-version <vX.Y.Z>
 sk --profile developer world show dev-garden-1
 sk --profile admin world owner set dev-garden-1 --owner <user-id>
@@ -806,11 +808,16 @@ sk --profile admin world restore dev-garden-1 --confirm <identity>
 Ask for the installed server release tag. Omit the creation name for an
 assigned name. A developer can create for their own subject and see their
 own development worlds. The API checks roles, protected worlds and quota.
-Use `--owner none` to clear ownership. The readers file holds the complete
+Use `--owner none --confirm <identity>` to clear ownership. The CLI checks
+the name against the current identity immediately before the owner update.
+The API accepts the name alone on this route, so the check and update
+are separate requests. The readers file holds the complete
 JSON array of public reader scopes. Confirm the full lowercase database
 identity from `world show`. After withdrawal and the retention period,
 `sk world delete <name> --confirm <identity>` permanently deletes the world.
-Restoring cancels withdrawal. Use `sk world list --local` for saved profiles.
+Restoring cancels withdrawal. Use `sk world list` for saved profiles
+(JSON kind `world_list`). `sk world list --hosted`
+reports the API inventory (JSON kind `hosted_world_list`).
 
 Machine management requires administrative rights. For an authorized
 machine, use `sk login --client-credentials --issuer <issuer> --client-id
@@ -821,8 +828,8 @@ The API verifies the environment audience and administrator client together.
 sk machine list
 sk machine create publisher --secret-file ./publisher.private
 sk machine secret add <application> --secret-file ./replacement.private
-sk machine secret retire <application> <old-secret-id>
-sk machine remove <application>
+sk machine secret retire <application> <old-secret-id> --confirm <old-secret-id>
+sk machine remove <application> --confirm <application>
 ```
 
 Choose a new file in a private directory outside the checkout. The CLI

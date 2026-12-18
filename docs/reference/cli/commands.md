@@ -127,10 +127,11 @@ Exit: 0.
 sk machine list
 sk machine create <name> --secret-file <new-file>
 sk machine secret add <application> --secret-file <new-file>
-sk machine secret retire <application> <secret-id>
-sk machine remove <application>
+sk machine secret retire <application> <secret-id> --confirm <secret-id>
+sk machine remove <application> --confirm <application>
 New secrets are delivered once to an exclusive mode 0600 file. Removal does not revoke world grants.
 Use --profile before the command. --api-url <https-origin> overrides [login].api_url (default https://api.spellkave.com).
+Production and test API origins are trusted. Other HTTPS origins require --allow-custom-api and a personal login.
 Writes accept --request-id <32 lowercase hex digits>. Reuse it for retries of the same request.
 Exit 0 on success, 2 on API refusal, 1 on usage, credential or transport failure.
 ```
@@ -292,12 +293,14 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 ```text
 sk world create [name] --owner <user-id> --server-version <vX.Y.Z>
 sk world add <database> [--profile <name>] [--url <url>]
-sk world list [--local]
+sk world list [--hosted]
 sk world show <name>
-sk world owner set <name> --owner <user-id|none>
+sk world owner set <name> --owner <user-id>
+sk world owner set <name> --owner none --confirm <identity>
 sk world readers set <name> --file <readers.json> --confirm <identity>
 sk world withdraw|restore|delete <name> --confirm <identity>
 Use --profile before the command. --api-url <https-origin> overrides [login].api_url (default https://api.spellkave.com).
+Production and test API origins are trusted. Other HTTPS origins require --allow-custom-api and a personal login.
 Writes accept --request-id <32 lowercase hex digits>. Reuse it for retries of the same request.
 Exit 0 on success, 2 on API refusal, 1 on usage, credential or transport failure.
 sk world reset <profile> --confirm <database>
@@ -306,7 +309,7 @@ Add uses the current sk login credential and settings; the URL defaults to its r
 After saving, an unreachable world is reported with reachable: false and exit 0; cancellation remains an error.
 The profile name defaults to the database name. Another URL or database is never overwritten.
 --profile before world selects the login profile (default: default); after add it names the destination.
-List queries the hosted API. List --local reports owner / publisher / neither for reachable profiles and marks unreachable worlds.
+List defaults to local profiles. Local results use world_list. Use --hosted for hosted_world_list.
 Reset requires world admin authority and the profile's exact database name; local and hosted worlds are supported.
 Reset clears content and seats; existing connections stay open and clients must re-seat after content is loaded.
 Local lifecycle: sk node (world-node >= 4.3.0).

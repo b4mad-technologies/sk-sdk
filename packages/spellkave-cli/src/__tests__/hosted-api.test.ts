@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { persistOidcResponse, readOidcCredential, refreshOidcCredential, resolveApiAccess, writeOidcCredential } from "@spellkave/world-client/oidc";
+import { recoverOidcPending, oidcPendingFile, persistOidcResponse, readOidcCredential, refreshOidcCredential, resolveApiAccess, writeOidcCredential } from "@spellkave/world-client/oidc";
 import { runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
 
@@ -11,17 +11,19 @@ vi.mock("node:timers/promises", async importOriginal => ({
 	...await importOriginal<typeof import("node:timers/promises")>(),
 	setTimeout: async (ms: number) => { if (ms >= 10_000) delays.push(ms); else await new Promise(resolve => setTimeout(resolve, ms)); },
 }));
-const issuer = "https://issuer.example", resource = "https://world.example", api = "https://api.example";
+const issuer = "https://issuer.example", resource = "https://world.example", api = "https://api-test.spellkave.com";
 const settings = { issuer, resource, client_id: "public" };
 const identity = "b".repeat(64), requestId = "a".repeat(32);
 let dir: string, file: string, destination: string, rotation: string, delivery: string, apiAccess: string;
 let calls: { path: string; method: string; body?: Record<string, unknown> }[], grants: string[], delays: number[];
+let apiUrl: string, machineLogin: boolean;
 let reply: () => Response;
-function access(aud: string, sub = "user_abc", client_id = settings.client_id) {
-	const payload = Buffer.from(JSON.stringify({ iss: issuer, sub, client_id, aud, exp: Math.floor(Date.now()/1000) + 600 })).toString("base64url");
+function access(aud: string, sub = "user_abc", client_id = settings.client_id, lifetime = 600) {
+	const payload = Buffer.from(JSON.stringify({ iss: issuer, sub, client_id, aud, exp: Math.floor(Date.now()/1000) + lifetime })).toString("base64url");
 	return [randomUUID(), payload, randomUUID()].join(".");
 }
 beforeEach(() => {
+	apiUrl = api; machineLogin = false;
 	dir = mkdtempSync(join(tmpdir(), "sk-api-"));
 	file = join(dir, "managed.json");
 	destination = join(dir, "new");
@@ -39,11 +41,11 @@ beforeEach(() => {
 			const aud = form.get("resource")!;
 			grants.push(aud);
 			const value = access(aud);
-			if (aud === api) apiAccess = value;
+			if (aud === apiUrl) apiAccess = value;
 			return Response.json({ access_token: value, refresh_token: rotation });
 		}
-		if (init.redirect !== "error" || url.indexOf(api + "/v1/") !== 0 || new Headers(init.headers).get("authorization") !== "Bearer " + apiAccess) throw new Error("wrong destination or audience");
-		calls.push({ path: url.slice(api.length), method: init.method!, ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) });
+		if (init.redirect !== "error" || url.indexOf(apiUrl + "/v1/") !== 0 || new Headers(init.headers).get("authorization") !== "Bearer " + apiAccess) throw new Error("wrong destination or audience");
+		calls.push({ path: url.slice(apiUrl.length), method: init.method!, ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) });
 		return reply();
 	});
 });
@@ -51,7 +53,7 @@ afterEach(() => { vi.unstubAllGlobals(); rmSync(dir, { recursive: true, force: t
 async function cli(...args: string[]) {
 	const io = collect();
 	const code = await runCli(["--format", "json", ...args], io.io, undefined, undefined, { worldManagement: {
-		login: () => ({ url: resource, identity: { credential: { kind: "file", path: file } }, login: { issuer, client_id: settings.client_id, audience: resource, api_url: api } }),
+		login: () => ({ url: machineLogin ? "client_environment" : resource, identity: { credential: { kind: "file", path: file } }, login: { issuer, client_id: settings.client_id, audience: machineLogin ? "client_environment" : resource, api_url: apiUrl, ...(machineLogin ? { grant_type: "client_credentials" as const } : {}) } }),
 		names: () => [], read: () => undefined, write() {}, inspect: async () => "owner", reset: async () => { throw new Error(); },
 	} });
 	const output = [...io.out, ...io.err].join("\n");
@@ -65,13 +67,13 @@ it("sends the API shapes, confirms identities and keeps the world grant separate
 	const name = "dev-ab-1", owner = "user_abc";
 	const routes: [string[], string, string, object][] = [
 		[["world", "create", name, "--owner", owner, "--server-version", "v1.2.3"], "POST", "/worlds", { name, owner, server_version: "v1.2.3" }],
-		[["world", "owner", "set", name, "--owner", "none"], "PUT", "/worlds/"+name+"/owner", { owner: null }],
+		[["world", "owner", "set", name, "--owner", "none", "--confirm", identity], "PUT", "/worlds/"+name+"/owner", { owner: null }],
 		[["world", "readers", "set", name, "--file", readers, "--confirm", identity], "PUT", "/worlds/"+name+"/readers", { identity, readers: [] }],
 		[["world", "withdraw", name, "--confirm", identity], "POST", "/worlds/"+name+"/withdraw", { identity }],
 		[["world", "restore", name, "--confirm", identity], "POST", "/worlds/"+name+"/restore", { identity }],
 		[["world", "delete", name, "--confirm", identity], "DELETE", "/worlds/"+name, { identity }],
-		[["machine", "secret", "retire", "app", "rev"], "DELETE", "/machines/app/secrets/rev", {}],
-		[["machine", "remove", "app"], "DELETE", "/machines/app", {}],
+		[["machine", "secret", "retire", "app", "rev", "--confirm", "rev"], "DELETE", "/machines/app/secrets/rev", {}],
+		[["machine", "remove", "app", "--confirm", "app"], "DELETE", "/machines/app", {}],
 	];
 	for (const [args, method, path, body] of routes) {
 		expect((await cli(...args, "--request-id", requestId)).code, path).toBe(0);
@@ -79,7 +81,7 @@ it("sends the API shapes, confirms identities and keeps the world grant separate
 	}
 	expect((await cli("world", "show", name)).code).toBe(0);
 	reply = () => Response.json({ worlds: [{ identity }], machines: [{ applicationId: "app", secret: delivery }] });
-	for (const noun of ["world", "machine"]) expect((await cli(noun, "list")).code).toBe(0);
+	for (const noun of ["world", "machine"]) expect((await cli(noun, "list", ...(noun === "world" ? ["--hosted"] : []))).code).toBe(0);
 	expect(calls.slice(-3).map(c => [c.method, c.path])).toEqual([["GET", "/v1/worlds/"+name], ["GET", "/v1/worlds"], ["GET", "/v1/machines"]]);
 	expect(grants).toEqual([api]);
 });
@@ -102,7 +104,7 @@ it("serializes both refresh directions and recovers an interrupted API rotation"
 it("blocks a world-only response before API dispatch", async () => {
 	const current = readOidcCredential(file);
 	persistOidcResponse(file, current, { access_token: access(resource), refresh_token: randomUUID() }, current, "refresh", api);
-	expect((await cli("world", "list")).code).toBe(1);
+	expect((await cli("world", "list", "--hosted")).code).toBe(1);
 	expect(calls).toHaveLength(0);
 });
 it.each([["create", "worker"], ["secret", "add", "app"]])("delivers %s only to a new private file", async (...args) => {
@@ -127,7 +129,7 @@ it("handles metadata-only replay and retries edge throttling with one request ID
 });
 it.each([[401, "unauthorized", "Sign in again"], [403, "forbidden", "Not allowed"]] as const)("reports HTTP %s safely", async (status, error, guidance) => {
 	reply = () => Response.json({ error, detail: delivery }, { status });
-	const result = await cli("world", "list");
+	const result = await cli("world", "list", "--hosted");
 	expect(result.code).toBe(2);
 	expect(result.output).toContain("HTTP "+status+" "+error);
 	expect(result.output).toContain(guidance);
@@ -145,7 +147,7 @@ it("uses the machine's environment audience without a person refresh", async () 
 
 it("refuses unsafe destinations, missing confirmation and a missing secret destination before refresh", async () => {
 	for (const url of ["http://api.example", "https://api.example/?query", "https://name@api.example", resource])
-		expect((await cli("world", "list", "--api-url", url)).code).toBe(1);
+		expect((await cli("world", "list", "--hosted", "--api-url", url)).code).toBe(1);
 	expect((await cli("world", "delete", "dev-ab-1")).code).toBe(1);
 	expect((await cli("machine", "create", "worker")).code).toBe(1);
 	expect(grants).toEqual([]);
@@ -154,7 +156,7 @@ it("refuses unsafe destinations, missing confirmation and a missing secret desti
 
 it("does not render a bearer reflected in a metadata field", async () => {
 	reply = () => Response.json({ worlds: [{ name: apiAccess }] });
-	expect((await cli("world", "list")).code).toBe(1);
+	expect((await cli("world", "list", "--hosted")).code).toBe(1);
 });
 
 it("reports an uncertain write with the original ID and no transport diagnostic", async () => {
@@ -162,4 +164,73 @@ it("reports an uncertain write with the original ID and no transport diagnostic"
 	const result = await cli("world", "withdraw", "dev-ab-1", "--confirm", identity);
 	expect(result.code).toBe(1);
 	expect(result.output).toContain("--request-id " + calls[0]!.body!.requestId);
+});
+
+it("requires explicit consent for a custom person origin and never accepts one for machines", async () => {
+	apiUrl = "https://custom.example";
+	reply = () => Response.json({ worlds: [] });
+	expect((await cli("world", "list", "--hosted")).output).toContain("--allow-custom-api");
+	expect(grants).toEqual([]);
+	expect((await cli("world", "list", "--hosted", "--allow-custom-api")).code).toBe(0);
+	expect(grants).toEqual([apiUrl]);
+	machineLogin = true;
+	apiAccess = access("client_environment", settings.client_id);
+	writeOidcCredential(file, { format: "spellkave-oidc-v1", ...settings, resource: "client_environment",
+		grant_type: "client_credentials", client_secret: { kind: "env_var", name: "EXAMPLE_BINDING" },
+		access_token: apiAccess, refresh_token: "", expires_at: Date.now()+600_000 });
+	for (const flags of [[], ["--allow-custom-api"], ["--api-url", apiUrl, "--allow-custom-api"]])
+		expect((await cli("world", "list", "--hosted", ...flags)).output).toContain("Machines can use only");
+	expect(calls).toHaveLength(1);
+	for (apiUrl of [api, "https://api.spellkave.com"]) expect((await cli("world", "list", "--hosted")).code).toBe(0);
+	expect(calls).toHaveLength(3);
+});
+
+it.each([api, resource])("recovers a rotation after the journaled access expired for %s", async audience => {
+	const current = readOidcCredential(file);
+	current.expires_at = 0;
+	if (audience === api) current.api = { resource: api, access_token: access(api), expires_at: Date.now()+600_000 };
+	writeOidcCredential(file, current);
+	rotation = randomUUID();
+	persistOidcResponse(file, current, { access_token: access(audience, "user_abc", settings.client_id, -60), refresh_token: rotation },
+		current, "refresh", audience === api ? api : undefined);
+	if (audience === api) await resolveApiAccess(file, settings, api, new AbortController().signal);
+	else await refreshOidcCredential(file);
+	expect(grants).toEqual([audience]);
+	expect(readOidcCredential(file).refresh_token === rotation).toBe(true);
+});
+
+it("keeps local and hosted list record shapes separate, independent of selector position", async () => {
+	reply = () => Response.json({ worlds: [{ identity }] });
+	for (const args of [["world", "list"], ["world", "list", "--local"], ["world", "--local", "list"], ["--local", "world", "list"]])
+		expect(JSON.parse((await cli(...args)).output)).toEqual({ kind: "world_list", worlds: [] });
+	expect(calls).toHaveLength(0);
+	for (const args of [["world", "list", "--hosted"], ["--hosted", "world", "list"], ["world", "--hosted", "list"], ["world", "list", "--api-url", api, "--hosted"]])
+		expect(JSON.parse((await cli(...args)).output)).toEqual({ kind: "hosted_world_list", worlds: [{ identity }] });
+	expect((await cli("world", "list", "--local", "extra")).code).toBe(1);
+	expect((await cli("world", "list", "--local", "--hosted")).code).toBe(1);
+});
+
+it("requires confirmation and sends no mutation on a mismatch", async () => {
+	for (const args of [["machine", "remove", "app"], ["machine", "secret", "retire", "app", "rev"], ["world", "owner", "set", "dev-ab-1", "--owner", "none"]]) {
+		expect((await cli(...args)).code).toBe(1);
+		expect((await cli(...args, "--confirm", "c".repeat(64))).code).toBe(1);
+	}
+	expect(calls).toEqual([{ method: "GET", path: "/v1/worlds/dev-ab-1" }]);
+});
+
+it("finishes cleanup after a crash between installing a recovered rotation and deleting its journal", () => {
+	const current = readOidcCredential(file);
+	const pending = persistOidcResponse(file, current, { access_token: access(api, "user_abc", settings.client_id, -60),
+		refresh_token: randomUUID() }, current, "refresh", api);
+	writeOidcCredential(file, { ...current, refresh_token: pending.refresh_token });
+	expect(recoverOidcPending(file, true)).toBeUndefined();
+	expect(existsSync(oidcPendingFile(file))).toBe(false);
+});
+
+it("checks ownership identity again after a throttled PUT", async () => {
+	reply = () => calls.length === 2 ? Response.json({ error: "rate_limit" }, { status: 429 })
+		: Response.json({ identity: calls.length === 1 ? identity : "c".repeat(64) });
+	const result = await cli("world", "owner", "set", "dev-ab-1", "--owner", "none", "--confirm", identity);
+	expect(result.code).toBe(1);
+	expect(calls.map(c => c.method)).toEqual(["GET", "PUT", "GET"]);
 });

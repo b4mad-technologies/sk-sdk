@@ -11,7 +11,14 @@ export interface WorldAddress { url: string; db: string }
 export interface WorldResetResult { previous_reset_count: string; reset_count: string; last_reset_at: string | null; reset_count_matches_expected: boolean; message?: string }
 /** Fixed diagnostics survive the local inventory's per-profile error boundary. */
 export class WorldRefreshRefused extends OperationError {
-	constructor() { super("connection", "Login refresh refused. Sign in again with sk login using the world URL as --audience."); }
+	constructor(reason: "target" | "network" | "revoked" | "other") {
+		super("connection", {
+			target: "Login refresh refused. Sign in again with sk login using the world URL as --audience.",
+			network: "Cannot reach the login provider. Check the network and retry.",
+			revoked: "Login grant expired or was revoked. Sign in again with sk login.",
+			other: "Login refresh refused. Check your login with the provider.",
+		}[reason]);
+	}
 }
 /** A world refusal returned as an operation rejection, separate from usage and transport failures. */
 export class WorldResetRefused extends Error {
@@ -128,7 +135,7 @@ export function createWorldOperations(services: WorldManagementServices) {
 			async run({ profile, confirm }, { signal }) {
 				validName(profile);
 				const current = services.read(profile);
-				if (!current) throw new OperationError("configuration", `No profile named '${profile}'; run sk world list --local.`);
+				if (!current) throw new OperationError("configuration", `No profile named '${profile}'; run sk world list.`);
 				if (confirm !== current.connection.db) throw new OperationError("configuration", "--confirm must equal the profile's database exactly; ask the operator for the exact name.");
 				try {
 					const result = await services.reset(profile, current.connection, signal);

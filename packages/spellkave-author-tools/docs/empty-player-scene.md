@@ -22,7 +22,7 @@ reapply a bundle or relocate a body in a populated world.
 
 ## 1. Confirm the world and readable inventory
 
-Check `sk --version`, `sk world list --local` and `sk help seat`. Use the intended
+Check `sk --version`, `sk world list` and `sk help seat`. Use the intended
 world's author profile for inventory and a separate authorized player profile
 for play. The player needs control of its body, not an author role.
 

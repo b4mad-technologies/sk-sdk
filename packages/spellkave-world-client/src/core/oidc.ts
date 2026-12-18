@@ -66,6 +66,10 @@ export async function discoverOidc(issuer: string, signal?: AbortSignal): Promis
 		...(data.authorization_endpoint === undefined ? {} : { authorization_endpoint: oidcUrl(required(data, "authorization_endpoint")) }),
 		...(data.device_authorization_endpoint === undefined ? {} : { device_authorization_endpoint: oidcUrl(required(data, "device_authorization_endpoint")) }) };
 }
+/** Network failure distinct from an OAuth rejection. */
+export class OidcNetworkError extends Error {
+	constructor() { super("OIDC endpoint unreachable or request timed out."); }
+}
 /** Redacted OAuth error carrying only a bounded protocol error code. */
 export class OidcError extends Error {
 	readonly code: string;
@@ -149,7 +153,7 @@ async function requestJson(url: string, form?: URLSearchParams, signal?: AbortSi
 	try {
 		response = await fetch(oidcUrl(url), { redirect: "error", signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
 			...(form === undefined ? {} : { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form }) });
-	} catch { throw new Error("OIDC endpoint unreachable or request timed out."); }
+	} catch { throw new OidcNetworkError(); }
 	let data: Record<string, unknown>;
 	try { data = await response.json() as Record<string, unknown>; if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error(); }
 	catch { throw new Error("OIDC endpoint returned an invalid response."); }
@@ -290,12 +294,27 @@ export function recoverOidcPending(path: string, refuseStale = false): OidcCrede
 	const pendingPath = oidcPendingFile(path);
 	const pending = existsSync(pendingPath) ? readOidcCredential(pendingPath) : undefined;
 	if (pending?.source !== "refresh") return undefined;
-	if (record && !record.pending_response && pending.refresh_token === record.refresh_token && pending.pending_response?.access_token === (pending.api_resource ? record.api?.access_token : record.access_token)) {
+	if (record && !record.pending_response && pending.refresh_token === record.refresh_token &&
+		(pending.pending_response?.access_token === (pending.api_resource ? record.api?.access_token : record.access_token) ||
+			(pending.previous_refresh_token !== record.refresh_token && pending.access_token === record.access_token &&
+				pending.issuer === record.issuer && pending.client_id === record.client_id && pending.resource === record.resource))) {
 		discardOidcPending(path); return undefined;
 	}
 	if (record && !record.pending_response && pending.access_token === record.access_token && pending.previous_refresh_token === record.refresh_token
-		&& pending.issuer === record.issuer && pending.client_id === record.client_id && pending.resource === record.resource)
-		return validateOidcResponse(path, pending, record);
+		&& pending.issuer === record.issuer && pending.client_id === record.client_id && pending.resource === record.resource) {
+		try { return validateOidcResponse(path, pending, record); }
+		catch (error) {
+			// A crash can outlast the new access token. Keep the rotation, never the expired access.
+			if (!(error instanceof OidcValidationError) || error.reason !== "expired" || !pending.refresh_token ||
+				typeof pending.pending_response?.refresh_token !== "string" || pending.pending_response.refresh_token !== pending.refresh_token) throw error;
+			const recovered = { ...record, refresh_token: pending.refresh_token };
+			if (pending.api_resource) delete recovered.api;
+			else recovered.expires_at = 0;
+			writeOidcCredential(path, recovered);
+			discardOidcPending(path);
+			return recovered;
+		}
+	}
 	if (refuseStale) throw new Error("Unrecovered OIDC refresh retained privately. Run sk login with another --profile or sk logout before signing in again.");
 	discardOidcPending(path); return undefined;
 }

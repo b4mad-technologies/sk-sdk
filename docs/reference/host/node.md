@@ -2248,6 +2248,7 @@ Build one hosted API operation using the selected profile.
 function hostedOperation(command: string, services: WorldManagementServices): import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
     request_id?: Type.TOptional<Type.TString> | undefined;
     api_url: Type.TOptional<Type.TString>;
+    allow_custom_api: Type.TOptional<Type.TBoolean>;
 }>, Record<string, unknown>, "none", unknown, string>;
 ```
 

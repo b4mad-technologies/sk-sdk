@@ -19,7 +19,7 @@ async function sk(args: string[], source = services()) {
 }
 it("adds/list/resets through the shared operations and JSON conventions", async () => {
 	expect(await sk(["add", "garden", "--profile", "home"])).toMatchObject({ code: 0, records: [{ kind: "world_add", profile: "home", url: "https://world.example", db: "garden", role: "owner", world_admin: true }] });
-	expect(await sk(["list", "--local"])).toMatchObject({ code: 0, records: [{ kind: "world_list", worlds: [{ profile: "garden", role: "owner" }] }] });
+	expect(await sk(["list"])).toMatchObject({ code: 0, records: [{ kind: "world_list", worlds: [{ profile: "garden", role: "owner" }] }] });
 	expect(await sk(["reset", "garden", "--confirm", "garden"])).toMatchObject({ code: 0, records: [{ kind: "world_reset", previous_reset_count: "1", reset_count: "2", last_reset_at: "2026-12-15T01:00:00.000Z", reset_count_matches_expected: true }] });
 });
 it.each(["delete"])("%s requires an exact identity", async verb => {
@@ -41,7 +41,7 @@ it("help advertises world operations and does not invoke effects", async () => {
 });
 it("refuses the old world-node root before importing with a specific upgrade message", async () => {
 	const io = collect(); const load = vi.fn();
-	const code = await runCli(["--format", "json", "world", "list", "--local"], io.io, undefined, undefined, {
+	const code = await runCli(["--format", "json", "world", "list"], io.io, undefined, undefined, {
 		plugins: { entries: [{ package: "@spellkave/world-node", group: "world" }], load,
 			packageVersion: name => ({ name, version: "4.2.9", source: null }) },
 	});
@@ -54,7 +54,7 @@ it("allows world-node >= 4.3.0 under node alongside the core noun", async () => 
 	const { Type } = await import("typebox");
 	const plugin = definePlugin({ package: "@spellkave/world-node", root: defineGroup({ name: "node", description: "Local nodes", children: [operationVerb(defineOperation({ name: "status", description: "Status", world: "none", parameters: Type.Object({}), async run() { return { kind: "ok", value: { ready: true } }; } }))] }) });
 	const io = collect();
-	expect(await runCli(["--format", "json", "world", "list", "--local"], io.io, undefined, undefined, {
+	expect(await runCli(["--format", "json", "world", "list"], io.io, undefined, undefined, {
 		worldManagement: services(), plugins: { entries: [{ package: plugin.package, group: "node" }], load: async () => ({ default: plugin }), packageVersion: name => ({ name, version: "4.3.0", source: null }) },
 	})).toBe(0);
 	expect(JSON.parse(io.out[0]!)).toMatchObject({ kind: "world_list" });
