@@ -43,6 +43,12 @@ describe("docs front matter", () => {
 		);
 	});
 
+	it("reads a server page's subsystem and ignores it on SDK pages", () => {
+		expect(parseDocsPage(page([...SERVER, 'system: "Actions and outcomes"']), "p.md", "server").meta.system).toBe("Actions and outcomes");
+		expect(parseDocsPage(page([...SERVER, 'system: "Actions and outcomes"']), "sdk.md", "sdk").meta.system).toBeUndefined();
+		expect(() => parseDocsPage(page([...SERVER, 'system: ""']), "p.md", "server")).toThrow("system must be one line of text");
+	});
+
 	it("unescapes quoted text", () => {
 		const { meta } = parseDocsPage(page([...SERVER.slice(1), 'title: "A \\"quoted\\" word"']), "p.md", "server");
 		expect(meta.title).toBe('A "quoted" word');

@@ -40,6 +40,8 @@ export interface AuthoringDoc {
 	 * every statement holds for a reader who has no AUTHOR tools.
 	 */
 	audience?: (DocsAudience | "developer")[];
+	/** Server reference pages: the subsystem the page belongs to, from its front matter. */
+	system?: string;
 	/** Authored publication facts; omitted for established corpus material. */
 	publication?: Pick<
 		DocsMetadata,

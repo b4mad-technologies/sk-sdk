@@ -15,7 +15,7 @@ import {
 } from "../areas.ts";
 import { CORE_COMMANDS, docsAreaRegistries, EXIT_OK, EXIT_USAGE, FILE_COMMAND_NAMES, runCli } from "../cli.ts";
 import { answerArea, servedAreaPages } from "../area-command.ts";
-import { areaGroupRecord, areaViewRecord, renderAreaGroup, renderAreaView } from "../areas.ts";
+import { areaGroupRecord, areaGroups, areaViewRecord, renderAreaGroup, renderAreaView } from "../areas.ts";
 import { collect } from "./helpers.ts";
 
 const pages = servedAreaPages();
@@ -141,6 +141,22 @@ describe("sk area", () => {
 			const bad = collect();
 			expect(await runCli(argv, bad.io), argv.join(" ")).toBe(EXIT_USAGE);
 		}
+	});
+});
+
+describe("client reference groups", () => {
+	it("groups server reference pages by subsystem, others by folder or kind", () => {
+		const page = (id: string, system?: string): AreaPage => ({ id, title: id, kind: "reference", audience: ["developer"], tags: [], ...(system ? { system } : {}) });
+		const groups = areaGroups([
+			page("client/reference/tables/action_definition", "Actions and outcomes"),
+			page("client/reference/reducers/action_definition_set", "Actions and outcomes"),
+			page("client/reference/views/world_time_view", "World and clock"),
+			page("client/reference/tables/legacy"),
+			page("client/terms"),
+		]);
+		expect(groups.map((group) => [group.key, group.pages.length])).toEqual([
+			["actions-and-outcomes", 2], ["client/", 1], ["client/reference/tables/", 1], ["world-and-clock", 1],
+		]);
 	});
 });
 
