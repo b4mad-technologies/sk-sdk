@@ -815,9 +815,10 @@ are separate requests. The readers file holds the complete
 JSON array of public reader scopes. Confirm the full lowercase database
 identity from `world show`. After withdrawal and the retention period,
 `sk world delete <name> --confirm <identity>` permanently deletes the world.
-Restoring cancels withdrawal. Use `sk world list` for saved profiles
-(JSON kind `world_list`). `sk world list --hosted`
-reports the API inventory (JSON kind `hosted_world_list`).
+Restoring cancels withdrawal. Use `sk world list` for saved profiles and
+`sk world list --hosted` for the API inventory. In JSON output, local
+records carry `"kind": "world_list"` and hosted records carry
+`"kind": "hosted_world_list"`.
 
 Machine management requires administrative rights. For an authorized
 machine, use `sk login --client-credentials --issuer <issuer> --client-id
