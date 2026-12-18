@@ -1,7 +1,7 @@
 import type { TSchema } from "typebox";
 import type { Operation } from "@spellkave/tool-contracts/operation";
 import { hostedOperation, hostedRoutes, createWorldOperations, createNodeWorldServices, type WorldManagementServices } from "@spellkave/host/node";
-import { defineGroup, operationVerb, projectOperationCli, runOperationCli, type SkContext } from "@spellkave/cli-plugin";
+import { defineGroup, operationVerb, projectOperationCli, runOperationCli, type CliRenderOptions, type SkContext } from "@spellkave/cli-plugin";
 import { OperationError } from "@spellkave/tool-contracts/operation";
 import { deriveFlags, parseToolArgs } from "./args.ts";
 
@@ -46,6 +46,19 @@ export const WORLD_HELP = [
 	"Local lifecycle: sk node (world-node >= 4.3.0).",
 ].join("\n");
 
+function managementOutput(operation: string, kind: string): CliRenderOptions<object, string> {
+	return {
+		render(outcome, { out }) {
+			if (outcome.kind === "ok") return out.record({ kind, ...outcome.value });
+			const { requestId, ...rejection } = outcome as typeof outcome & { requestId?: string };
+			out.record({ kind: "operation_result", operation, outcome: rejection, ...(requestId ? { requestId } : {}) });
+		},
+		renderError(error, { out }, record) {
+			out.record("requestId" in error ? { ...record, requestId: error.requestId } : record);
+		},
+	};
+}
+
 export const machineCommand = {
 	name: "machine",
 	help: MACHINE_HELP,
@@ -55,10 +68,7 @@ export const machineCommand = {
 			const operation = hostedOperation(key, services);
 			return { ...operationVerb(operation, {
 				positionals: hostedRoutes[key]!.positionals,
-				render(outcome, context) {
-					context.out.record(outcome.kind === "ok" ? { kind: key.replaceAll("-", "_"), ...outcome.value }
-						: { kind: "operation_result", operation: operation.name, outcome });
-				},
+				...managementOutput(operation.name, key.replaceAll("-", "_")),
 			}), name };
 		}
 		return defineGroup({ name: "machine", description: "Manage machine applications", children: [
@@ -90,10 +100,8 @@ export async function runWorldCommand(argv: string[], context: SkContext, loginP
 			? createWorldOperations(source)[verb as "add" | "reset" | "list"] : hostedOperation(key, source);
 		const positionals = local ? verb === "add" ? ["database"] : verb === "reset" ? ["profile"] : [] : spec!.positionals;
 		const params = parseToolArgs(deriveFlags(operation.parameters), rest, positionals);
-		return await runOperationCli(operation, params, context, { render(outcome) {
-			context.out.record(outcome.kind === "ok" ? { kind: key === "world-list" && !localList ? "hosted_world_list" : key.replaceAll("-", "_"), ...outcome.value }
-				: { kind: "operation_result", operation: operation.name, outcome });
-		} });
+		const kind = key === "world-list" && !localList ? "hosted_world_list" : key.replaceAll("-", "_");
+		return await runOperationCli(operation, params, context, managementOutput(operation.name, kind));
 	} catch (error) {
 		return projectOperationCli({ name: "world-" + (verb ?? "help") }, context, Promise.reject(error));
 	}

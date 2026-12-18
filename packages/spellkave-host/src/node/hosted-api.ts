@@ -175,7 +175,9 @@ export function hostedOperation(command: string, services: WorldManagementServic
 					if (!response.ok) {
 						const code = typeof data?.error === "string" && codes.has(data.error) ? data.error : "http_error";
 						const reason = response.status === 401 ? " Sign in again with sk login." : response.status === 403 ? " Not allowed." : "";
-						return { kind: "rejected", code, message: `HTTP ${response.status} ${code}.${reason}${hint}` };
+						const retry = response.status === 429 || response.status === 503 ? hint : "";
+						return { kind: "rejected", code, message: `HTTP ${response.status} ${code}.${reason}${retry}`,
+							...(requestId ? { requestId } : {}) };
 					}
 					if (!data) throw new Error();
 					if (checking) {
@@ -191,8 +193,10 @@ export function hostedOperation(command: string, services: WorldManagementServic
 					return { kind: "ok", value: { ...result, ...(requestId ? { requestId } : {}) } };
 				}
 			} catch (error) {
-				if (error instanceof OperationError) throw new OperationError(error.reason, error.message + (requestId ? " Request ID " + requestId + "." : ""));
-				throw new OperationError(signal.aborted ? "aborted" : "connection", (signal.aborted ? "Cancelled." : "Cannot confirm API result.") + hint);
+				const failure = error instanceof OperationError
+					? new OperationError(error.reason, error.message + (requestId ? " Request ID " + requestId + "." : ""))
+					: new OperationError(signal.aborted ? "aborted" : "connection", (signal.aborted ? "Cancelled." : "Cannot confirm API result.") + hint);
+				throw requestId ? Object.assign(failure, { requestId }) : failure;
 			} finally { output?.close(); }
 		},
 	});
