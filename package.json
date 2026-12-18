@@ -25,7 +25,7 @@
     "adapters:check": "vitest run --config scripts/adapter-conformance.vitest.config.ts"
   },
   "devDependencies": {
-    "@spellkave/validate-wasm": "4.5.0",
+    "@spellkave/validate-wasm": "4.6.0",
     "@types/node": "^24.12.4",
     "mermaid": "11.17.2",
     "tsx": "^4.19.2",
