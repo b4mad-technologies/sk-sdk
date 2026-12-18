@@ -648,7 +648,7 @@ Flags:
   --view <objects|rows>
       Default objects: instance bodies once, tags separately. Use rows for the technical inventory; --kind selects rows.
   --kind <string>
-      Only this row kind.
+      Only this row kind, for example place_nodes for a place, place_graphs for a place graph, entity_definitions for an item definition, entities for one object, actors for a character.
   --bundle <string>
       Only rows of this bundle.
   --collection <places|definitions|instances>

@@ -1,6 +1,6 @@
 {
 	"name": "@spellkave/world-map",
-	"version": "0.8.2",
+	"version": "0.8.3",
 	"private": true,
 	"description": "One geometry, three outputs: OSM export, MVT/MapLibre tiles, SVG/ASCII/braille spatial-graph. No HTTP \u2014 the gateway keeps routing/auth/CORS/assets.",
 	"type": "module",
