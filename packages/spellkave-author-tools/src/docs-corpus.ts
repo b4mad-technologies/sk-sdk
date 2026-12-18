@@ -114,7 +114,8 @@ function words(text: string): Set<string> {
 /**
  * Rank indexed pages for a query. Each term counts once, by the strongest
  * field it appears in: title or id, then tags, then summary, then body. A term
- * that names a tag exactly counts like a title word.
+ * that names a tag exactly counts like a title word. A repair page's body counts
+ * like a summary, so exact error text finds the repair that quotes it.
  */
 export function queryAuthoringDocs(
 	query: string,
@@ -135,7 +136,7 @@ export function queryAuthoringDocs(
 				if (head.has(term) || tags.includes(term)) score += 4;
 				else if (tagWords.has(term)) score += 3;
 				else if (summary.has(term)) score += 2;
-				else if (body.has(term)) score += 1;
+				else if (body.has(term)) score += doc.kind === "repair" ? 2 : 1;
 			}
 			return { item: doc, score };
 		})
