@@ -192,7 +192,6 @@ export interface AreaSources {
 
 const shortTool = (name: string) => name.replace(/^spellkave_/, "");
 
-/** Build one core area's view. */
 /** The error text and query of the fix area's worked example; a test holds the ranking. */
 export const FIX_EXAMPLE = {
 	error: "r_manipulate: … — predicate_rejected: … its predicate evaluated false",
@@ -205,6 +204,7 @@ const AREA_NOTES: Partial<Record<CoreAreaId, string>> = {
 	fix: `Example: an act is refused with "${FIX_EXAMPLE.error}". Run sk docs --query "${FIX_EXAMPLE.query}"; the first hit is the repair ${FIX_EXAMPLE.page}. Paste your own error text the same way.`,
 };
 
+/** Build one core area's view. */
 export function coreAreaView(area: Area, sources: AreaSources): AreaView {
 	const named = new Set([
 		...sources.commands,
