@@ -15,6 +15,11 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+## 0.9.1 — 2026-12-18
+
+- Update the CLI and SDK to use `@spellkave/bindings`, `@spellkave/validate-wasm`
+  and `@spellkave/authoring-wasm` 4.6.1. The world API remains at epoch 4.
+
 ## 0.9.0 — 2026-12-18
 
 - Manage hosted worlds through the [world API](docs/cli/configure.md#hosted-worlds-and-machines).
