@@ -19,6 +19,9 @@ are recorded by `check-compat` (see
 
 - Update the CLI and SDK to use `@spellkave/bindings`, `@spellkave/validate-wasm`
   and `@spellkave/authoring-wasm` 4.6.1. The world API remains at epoch 4.
+  The bundled bindings now expose the `hosted_organization` table and the
+  `r_set_hosted_organization` reducer added in server 4.6.0, so subscribing to
+  that table or calling that reducer fails on 4.5.0 worlds that lack them.
 
 ## 0.9.0 — 2026-12-18
 
