@@ -15,6 +15,8 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+## 0.8.3 — 2026-12-18
+
 - `sk docs --query "<exact error text>"` ranks the repair page that quotes
   the error: a repair page's body counts like its summary. For example
   `predicate_rejected` now finds `empty-predicate-source` first.
@@ -33,6 +35,13 @@ are recorded by `check-compat` (see
   front matter field; `AuthoringDoc` gains optional `system`. `sk area client`
   then groups tables, reducers and views by subsystem rather than by folder.
   Pages without the field keep their folder group.
+
+This additive patch retains the plugin contract (version 1) and the operator
+peer range `<0.9.0`. `AuthoringDoc` gains optional `system`; `sk area client`
+groups by it once a bindings release emits the field, and keeps folder groups
+until then. Plugin pages still open through `sk area <plugin> --page <id>`.
+Packed compatibility with world-node 4.6.0 and Ops 0.14.0 is checked before
+release. It changes no server permissions or admission policy.
 
 ## 0.8.2 — 2026-12-18
 
