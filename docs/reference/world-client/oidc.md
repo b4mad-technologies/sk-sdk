@@ -15,6 +15,7 @@ Entry point: `packages/spellkave-world-client/src/core/oidc.ts`
 - [`OidcCredential`](#export-oidccredential)
 - [`OidcError`](#export-oidcerror)
 - [`OidcLoginPorts`](#export-oidcloginports)
+- [`OidcNetworkError`](#export-oidcnetworkerror)
 - [`OidcSettings`](#export-oidcsettings)
 - [`OidcValidationError`](#export-oidcvalidationerror)
 - [`OidcValidationReason`](#export-oidcvalidationreason)
@@ -31,6 +32,7 @@ Entry point: `packages/spellkave-world-client/src/core/oidc.ts`
 - [`refreshOidcCredential`](#export-refreshoidccredential)
 - [`requestClientCredentials`](#export-requestclientcredentials)
 - [`requestOidcRefresh`](#export-requestoidcrefresh)
+- [`resolveApiAccess`](#export-resolveapiaccess)
 - [`validateOidcResponse`](#export-validateoidcresponse)
 - [`withOidcLock`](#export-withoidclock)
 - [`writeOidcCredential`](#export-writeoidccredential)
@@ -110,6 +112,13 @@ Private token record; never render or put in profile TOML.
 
 ```ts
 interface OidcCredential extends OidcSettings {
+    /** API-only access is replaced with the profile under the same lock. */
+    api_resource?: string;
+    api?: {
+        resource: string;
+        access_token: string;
+        expires_at: number;
+    };
     format: "spellkave-oidc-v1";
     access_token: string;
     refresh_token: string;
@@ -159,6 +168,20 @@ interface OidcLoginPorts {
     /** Injectable clock/wait for offline RFC 8628 polling tests. */
     now?: () => number;
     wait?: (ms: number) => Promise<void>;
+}
+```
+
+<a id="export-oidcnetworkerror"></a>
+
+### `OidcNetworkError`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+Network failure distinct from an OAuth rejection.
+
+```ts
+class OidcNetworkError extends Error {
+    constructor();
 }
 ```
 
@@ -314,7 +337,7 @@ function oidcValidationDescription(error: unknown): string;
 Under the profile lock, journal a successful response before inspecting claims or replacing credentials.
 
 ```ts
-function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential, source?: "login" | "refresh"): OidcCredential;
+function persistOidcResponse(path: string, settings: OidcSettings, response: Record<string, unknown>, previous?: OidcCredential, source?: "login" | "refresh", apiResource?: string): OidcCredential;
 ```
 
 <a id="export-readoidccredential"></a>
@@ -375,6 +398,18 @@ Request one refresh grant; caller must immediately journal the private response 
 
 ```ts
 function requestOidcRefresh(settings: OidcSettings, refreshToken: string, signal?: AbortSignal, onRequest?: () => void): Promise<Record<string, unknown>>;
+```
+
+<a id="export-resolveapiaccess"></a>
+
+### `resolveApiAccess`
+
+[Source](../../../packages/spellkave-world-client/src/core/oidc.ts)
+
+One rotating grant per profile. Journal API rotations against the installed world record.
+
+```ts
+function resolveApiAccess(path: string, expected: OidcSettings, resource: string, signal: AbortSignal): Promise<string>;
 ```
 
 <a id="export-validateoidcresponse"></a>

@@ -776,3 +776,70 @@ registered as config keys or manifests.
 Use the [plugin API](https://sdk.docs.spellkave.com/docs/reference/cli-plugin/) to define groups and
 typed verbs. The [command reference](https://sdk.docs.spellkave.com/docs/reference/cli/commands#plugins) describes
 discovery; plugin flags depend on the active manifest.
+
+## Hosted worlds and machines
+
+Sign in once per environment using the world issuer, CLI client and world
+audience. For a hosted person on test, use the test issuer and CLI client
+with `--audience https://world.spellkave.com`. This applies to seed import too.
+An environment client ID can appear on the initial device grant but fails
+as a refresh resource. When AuthKit returns that initial audience, the CLI
+refreshes for the world URL before installing the login. Sign in again with the world URL if refresh is refused.
+The first API command silently requests the API origin as the
+refresh grant's resource. Both access tokens share one rotating refresh
+grant under the profile lock. A world-only token cannot authorize API calls.
+The default API origin is `https://api.spellkave.com`. For test, add
+`api_url = "https://api-test.spellkave.com"` under `[login]` in the selected
+profile or pass `--api-url https://api-test.spellkave.com` after the verb.
+The flag overrides the profile. Machine profiles can only use the production
+and test origins. A person can select another trusted HTTPS origin by also
+passing `--allow-custom-api` on that invocation.
+
+```sh
+sk --profile developer world list --hosted
+sk --profile developer world create dev-garden-1 --owner <user-id> --server-version <vX.Y.Z>
+sk --profile developer world show dev-garden-1
+sk --profile admin world owner set dev-garden-1 --owner <user-id>
+sk --profile admin world readers set dev-garden-1 --file readers.json --confirm <identity>
+sk --profile admin world withdraw dev-garden-1 --confirm <identity>
+sk --profile admin world restore dev-garden-1 --confirm <identity>
+```
+
+Ask for the installed server release tag. Omit the creation name for an
+assigned name. A developer can create for their own subject and see their
+own development worlds. The API checks roles, protected worlds and quota.
+Use `--owner none --confirm <identity>` to clear ownership. The CLI checks
+the name against the current identity immediately before the owner update.
+The API accepts the name alone on this route, so the check and update
+are separate requests. The readers file holds the complete
+JSON array of public reader scopes. Confirm the full lowercase database
+identity from `world show`. After withdrawal and the retention period,
+`sk world delete <name> --confirm <identity>` permanently deletes the world.
+Restoring cancels withdrawal. Use `sk world list` for saved profiles and
+`sk world list --hosted` for the API inventory. In JSON output, local
+records carry `"kind": "world_list"` and hosted records carry
+`"kind": "hosted_world_list"`.
+
+Machine management requires administrative rights. For an authorized
+machine, use `sk login --client-credentials --issuer <issuer> --client-id
+<admin-client> --audience <environment-audience> --client-secret-file <path>`.
+The API verifies the environment audience and administrator client together.
+
+```sh
+sk machine list
+sk machine create publisher --secret-file ./publisher.private
+sk machine secret add <application> --secret-file ./replacement.private
+sk machine secret retire <application> <old-secret-id> --confirm <old-secret-id>
+sk machine remove <application> --confirm <application>
+```
+
+Choose a new file in a private directory outside the checkout. The CLI
+creates it with mode 0600. Update consumers before retiring the old secret.
+Removal leaves world grants in place. Check and revoke them separately.
+
+Writes accept `--request-id` with 32 lowercase hex digits. Save this ID
+before critical writes or use the generated ID in the result. Retry an
+uncertain write with the same ID and arguments. A replay cannot return
+a secret again. Check `machine list` and add a replacement if needed.
+HTTP 401 calls for signing in again. HTTP 403 means access was denied.
+The CLI retries HTTP 429 twice with backoff and the same request ID.

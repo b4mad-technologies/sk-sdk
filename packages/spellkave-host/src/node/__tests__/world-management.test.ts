@@ -116,3 +116,23 @@ it("uses the normal Spacetime login fallback for legacy local profiles without a
 	expect(await f.services.reset("local", f.profile.connection, f.context.signal)).toMatchObject({ reset_count: "8" });
 	expect(f.open.mock.calls[0]![1].token).toBe("private-static-bearer");
 });
+
+it.each([
+	["invalid_target", "https://world.example", "world URL"],
+	["invalid_request", "client_example", "world URL"],
+	["invalid_grant", "https://world.example", "revoked"],
+	["invalid_request", "https://world.example", "Check your login"],
+	["network", "https://world.example", "network"],
+])("explains %s for %s before attempting a connection", async (code, audience, hint) => {
+	const f = fixture();
+	const issuer = "https://issuer.example";
+	writeOidcCredential(join(f.root, "private.token"), { format: "spellkave-oidc-v1", issuer, resource: audience,
+		client_id: "public", access_token: crypto.randomUUID(), refresh_token: crypto.randomUUID(), expires_at: 0 });
+	f.services.write("local", { ...f.profile, login: { issuer, client_id: "public", audience } });
+	vi.spyOn(globalThis, "fetch").mockImplementation(async url => code === "network" ? Promise.reject(new Error()) : String(url).endsWith("/token")
+		? Response.json({ error: code }, { status: 400 })
+		: Response.json({ issuer, token_endpoint: issuer + "/token" }));
+	const result = await createWorldOperations(f.services).list.run({}, f.context);
+	expect(result).toMatchObject({ value: { worlds: [{ reachable: false, message: expect.stringContaining(hint) }] } });
+	expect(f.open).not.toHaveBeenCalled();
+});

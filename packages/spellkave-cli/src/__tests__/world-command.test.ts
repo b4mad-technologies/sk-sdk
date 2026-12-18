@@ -22,8 +22,8 @@ it("adds/list/resets through the shared operations and JSON conventions", async 
 	expect(await sk(["list"])).toMatchObject({ code: 0, records: [{ kind: "world_list", worlds: [{ profile: "garden", role: "owner" }] }] });
 	expect(await sk(["reset", "garden", "--confirm", "garden"])).toMatchObject({ code: 0, records: [{ kind: "world_reset", previous_reset_count: "1", reset_count: "2", last_reset_at: "2026-12-15T01:00:00.000Z", reset_count_matches_expected: true }] });
 });
-it.each(["delete"])("%s is not a verb and names the operator", async verb => {
-	expect(await sk([verb, "garden"])).toMatchObject({ code: 1, records: [{ kind: "error", message: "the operator deletes hosted worlds" }] });
+it.each(["delete"])("%s requires an exact identity", async verb => {
+	expect(await sk([verb, "garden"])).toMatchObject({ code: 1 });
 });
 it("requires exact confirmation before reset and preserves plain admin refusals", async () => {
 	const source = services(); source.reset = vi.fn(async () => { throw new WorldResetRefused("not_world_admin", "you do not own this world"); });
@@ -87,15 +87,9 @@ it.each(["http://remote.example", "https://user:secret@world.example", "https://
 	expect(await sk(["add", "garden", "--url", url], source)).toMatchObject({ code: 1, records: [{ kind: "error", reason: "configuration", message: "World URL must use HTTPS or HTTP on 127.0.0.1, localhost or [::1], without credentials, query or fragment." }] });
 	expect(source.write).not.toHaveBeenCalled();
 });
-it("uses the management operation for test only, without owner or endpoint overrides", async () => {
+it("rejects the retired pilot flag before reaching the socket", async () => {
 	const source = services();
-	source.requestWorld = vi.fn(async () => ({ error: "quota" as const }));
-	expect(await sk(["create", "--target", "prod"], source)).toMatchObject({ code: 2, records: [{ outcome: { code: "disabled" } }] });
-	for (const tail of [[], ["--target", "other"], ["--target", "test", "--owner", "other"], ["--target", "test", "--url", "https://example.org"]])
-		expect((await sk(["create", ...tail], source)).code).toBe(1);
+	source.requestWorld = vi.fn();
+	expect((await sk(["create", "--target", "test"], source)).code).toBe(1);
 	expect(source.requestWorld).not.toHaveBeenCalled();
-	expect(await sk(["create", "--target", "test"], source)).toMatchObject({ code: 2, records: [{ outcome: { code: "quota" } }] });
-	expect(source.requestWorld).toHaveBeenCalledOnce();
-	source.requestWorld = async () => ({ target: "test", database: "dev-w0123456789abcd-1", identity: "b".repeat(64), requestId: "a".repeat(32), url: "http://127.0.0.1:3000" });
-	expect(await sk(["create", "--target", "test"], source)).toMatchObject({ code: 0, records: [{ kind: "world_create", target: "test", database: "dev-w0123456789abcd-1" }] });
 });

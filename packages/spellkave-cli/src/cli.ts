@@ -1,6 +1,6 @@
 import { seatCommand, type OpenSeat } from "./seat-command.ts";
-import { WORLD_HELP, runWorldCommand } from "./world-command.ts";
-import type { WorldManagementServices } from "@spellkave/host/node";
+import { inventoryPath, machineCommand, WORLD_HELP, runWorldCommand } from "./world-command.ts";
+import { createNodeWorldServices, type WorldManagementServices } from "@spellkave/host/node";
 import { LOGIN_HELP, runLoginCommand } from "./login-command.ts";
 import { createVersionOperation, renderVersionText } from "./version-operation.ts";
 import { cliPackageVersion, installationVersions } from "./package-version.ts";
@@ -496,6 +496,7 @@ function parseGlobals(argv: string[], config: ResolvedSkConfig): { options: Glob
 		config,
 	};
 	let explicitTarget = false;
+	let inventory: string | undefined;
 	let i = 0;
 	for (; i < argv.length; i += 1) {
 		const token = argv[i] as string;
@@ -509,6 +510,11 @@ function parseGlobals(argv: string[], config: ResolvedSkConfig): { options: Glob
 			return value;
 		};
 		switch (name) {
+			case "--local":
+			case "--hosted":
+				if (inventory || inline !== undefined) throw new UsageError("Choose one inventory flag for world list.");
+				inventory = name;
+				break;
 			case "--workspace":
 				options.workspaceDir = take();
 				options.config.workspace = {
@@ -589,6 +595,10 @@ function parseGlobals(argv: string[], config: ResolvedSkConfig): { options: Glob
 		throw new UsageError(
 			`--live and --target are mutually exclusive — pick one flush destination for ${APPLY_MANIFEST_DELTA_TOOL}.`,
 		);
+	}
+	if (inventory) {
+		if (!inventoryPath.every((part, index) => argv[i + index] === part)) throw new UsageError("Inventory flags require world list.");
+		return { options, rest: [...argv.slice(i), inventory] };
 	}
 	return { options, rest: argv.slice(i) };
 }
@@ -1719,7 +1729,7 @@ function renderFlags(
 // --- Plugins (ADR-0144 D-3): one root namespace, groups mounted from `sk.plugins`. ---
 
 /** Native built-in command trees use the same operation dispatcher as plugins. */
-export const CORE_OPERATION_GROUPS = [seatCommand, areaCommand, skillCommand] as const;
+export const CORE_OPERATION_GROUPS = [seatCommand, areaCommand, skillCommand, machineCommand] as const;
 
 /**
  * Commands the core itself owns at the root. `runCliDispatch` may only branch
@@ -3038,7 +3048,8 @@ Usage:
   sk config get-contexts        profiles to author against; use-context <name> selects one
   sk config view                the world --live / apply would use, and why
   sk seat list|claim|held        discover and claim your own playable seat
-  sk world create|add|list|reset   request, connect, inspect or reset a world
+  sk world create|add|list|reset   manage hosted worlds and local profiles
+  sk machine list|create|secret|remove   manage machine applications
   sk version                    CLI and loaded plugin versions (also --version)
   sk list                       tool registry
   sk help [<tool|command>]      this text, or one tool's schema-derived flags
@@ -3505,7 +3516,7 @@ async function runCliDispatch(
 		const command = rest[0];
 		const nativeGroup = CORE_OPERATION_GROUPS.find(group => group.name === command);
 		if (nativeGroup) {
-			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries, plugins: loadedPlugins,
+			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ worldServices: () => extras.worldManagement ?? createNodeWorldServices(extras.host ?? createNodeOperationHost(process.env, process.cwd()), options.profileName), ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries, plugins: loadedPlugins,
 				skill: () => ({ path: () => PACKAGED_SKILL_MD_PATH, text: () => skillFileText(readFileSync(PACKAGED_SKILL_MD_PATH, "utf8"), [...coreOverviewAreas(), ...pluginOverviewAreas(loadedPlugins)]) }) }) }, rest,
 				extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}

@@ -4,8 +4,8 @@ import { OperationError, type OperationHost } from "@spellkave/tool-contracts/op
 import { checkedProfileFile, resetWorld, WorldResetTransactionError, parseReducerRefusal, type PersonaProfile } from "@spellkave/world-client";
 import { listProfileNames, loadProfileFromDisk, resolveCliPaths, resolveCredentialAsync, resolveSpacetimeLoginToken, writePrivateFileAtomically } from "@spellkave/world-client/node";
 import { serializePersonaProfile } from "@spellkave/world-client/profiles";
-import { readOidcCredential } from "@spellkave/world-client/oidc";
-import { WorldResetRefused, assertWorldDestination, type WorldManagementServices, type WorldResetResult } from "../world-operations.ts";
+import { OidcNetworkError, OidcError, readOidcCredential } from "@spellkave/world-client/oidc";
+import { WorldRefreshRefused, WorldResetRefused, assertWorldDestination, type WorldManagementServices, type WorldResetResult } from "../world-operations.ts";
 import { openWorldBinding, type WorldBinding } from "../world-binding.ts";
 import { localCredentialLeaseDeadline } from "./local-credential.ts";
 
@@ -56,6 +56,12 @@ export function createNodeWorldServices(host: OperationHost, loginName = "defaul
 			return await work(world);
 		} catch (error) {
 			if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
+			if (error instanceof OidcNetworkError) throw new WorldRefreshRefused("network");
+			if (error instanceof OidcError) {
+				const legacy = !profile.login?.grant_type && profile.login?.audience.startsWith("client_");
+				throw new WorldRefreshRefused(error.code === "invalid_grant" ? "revoked" :
+					error.code === "invalid_target" || legacy ? "target" : "other");
+			}
 			if (error instanceof OperationError || error instanceof WorldResetRefused) throw error;
 			throw new OperationError("connection", "Cannot connect to the world; check the profile, login and exact database name with the operator.");
 		} finally { signal.removeEventListener("abort", close); close(); }

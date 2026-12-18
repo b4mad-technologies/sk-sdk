@@ -11,6 +11,17 @@ import { HOSTED_OIDC_LOGIN, requestClientCredentials, writeOidcCredential, autho
 // Default the public hosted client and resource only for this exact issuer.
 const DEFAULT_LOGIN = HOSTED_OIDC_LOGIN;
 
+// A device approval can return the environment audience even with a world resource.
+// Only use that response as the source of a refresh grant, never as world access.
+function needsWorldRefresh(settings: OidcSettings, data: Record<string, unknown>) {
+	if (settings.resource !== DEFAULT_LOGIN.resource || !new URL(settings.issuer).hostname.endsWith(".authkit.app")) return false;
+	try {
+		const claims = JSON.parse(Buffer.from(String(data.access_token).split(".")[1]!, "base64url").toString("utf8"));
+		return claims.iss === settings.issuer && claims.client_id === settings.client_id &&
+			typeof claims.aud === "string" && claims.aud.startsWith("client_") && typeof data.refresh_token === "string" && !!data.refresh_token;
+	} catch { return false; }
+}
+
 /** Stable destinations shared by login, logout, status and credential refresh. */
 export function loginProfilePaths(name: string, env: NodeJS.ProcessEnv) {
 	const paths = resolveCliPaths({ env });
@@ -80,6 +91,8 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 					const client_id = seed?.client_id ?? params.client_id ?? existing?.login?.client_id ?? hosted?.client_id;
 					const resource = seed?.resource ?? params.audience ?? existing?.login?.audience ?? hosted?.resource;
 					if (!issuer || !client_id || !resource) throw new OperationError("configuration", machine ? "Client credentials require --client-id and --audience (or profile [login] settings)." : seed ? "Seed import requires resource in the seed, --audience or the profile's [login] audience." : "A custom issuer requires --client-id and --audience (or the profile's [login] client_id and audience).");
+					if (!machine && /^client_/.test(resource) && new URL(issuer).hostname.endsWith(".authkit.app"))
+						throw new OperationError("configuration", "A person needs a refreshable world URL for --audience (https://world.spellkave.com on hosted worlds). An environment client ID cannot be used as the refresh resource.");
 					const settings: OidcSettings = { issuer, client_id, resource, ...(machine ? { grant_type: "client_credentials" as const, client_secret: clientSecret,
 						...((params.resource ?? existing?.login?.resource) !== undefined ? { token_resource: params.resource ?? existing?.login?.resource } : {}) } : {}) };
 					const checkSeedSettings = (profile: PersonaProfile | undefined) => {
@@ -98,17 +111,19 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 						recoverOidcPending(paths.credential, true);
 					};
 					let replacedIdentity: { issuer: string; subject: string } | undefined;
-					const install = (data: Record<string, unknown>, current: PersonaProfile | undefined) => {
-						prepareLogin();
+					const install = (data: Record<string, unknown>, current: PersonaProfile | undefined, initial?: Record<string, unknown>) => {
+						if (!initial) prepareLogin();
 						const stored = existsSync(paths.credential) ? readOidcCredential(paths.credential) : undefined;
 						const previous = stored?.pending_response ? undefined : stored;
-						const profile: PersonaProfile = { connection: current?.connection ?? { url: "", db: "" }, identity: { ...current?.identity, credential: { kind: "file", path: paths.credential } }, defaults: current?.defaults ?? {}, login: { issuer, client_id, audience: resource, ...(machine ? { grant_type: "client_credentials" as const, client_secret: clientSecret,
+						const profile: PersonaProfile = { connection: current?.connection ?? { url: "", db: "" }, identity: { ...current?.identity, credential: { kind: "file", path: paths.credential } }, defaults: current?.defaults ?? {}, login: { issuer, client_id, audience: resource, ...(current?.login?.api_url && current.login.issuer === issuer ? { api_url: current.login.api_url } : {}), ...(machine ? { grant_type: "client_credentials" as const, client_secret: clientSecret,
 							...(settings.token_resource !== undefined ? { resource: settings.token_resource } : {}) } : {}) } };
 						const pending = machine ? undefined : persistOidcResponse(paths.credential, settings, data, undefined, "login");
 						signal.throwIfAborted();
 						let validated;
 						try {
-							const candidate = credentialFromTokens(settings, data);
+							const candidate = credentialFromTokens(initial ? { ...settings, audience_client_pairs: [] } : settings, data);
+							if (initial && worldIdentityFromAccessToken(String(initial.access_token)).key !== worldIdentityFromAccessToken(candidate.access_token).key)
+								throw new OperationError("configuration", "World refresh changed the signed-in identity. Retry sk login.");
 							if (previous) {
 								const old = worldIdentityFromAccessToken(previous.access_token), next = worldIdentityFromAccessToken(candidate.access_token);
 								if (old.key !== next.key) {
@@ -143,6 +158,12 @@ export function createLoginOperations(ports: OidcLoginPorts) {
 						...(params.no_browser ? { openBrowser: undefined } : {}),
 						persistResponse: data => withOidcLock(paths.credential, async () => {
 							const current = readProfile(); refuseNonOidc(current); checkDestination();
+							if (needsWorldRefresh(settings, data)) {
+								prepareLogin();
+								persistOidcResponse(paths.credential, settings, data);
+								const rotated = await requestOidcRefresh(settings, data.refresh_token as string, signal);
+								return install(rotated, current, data);
+							}
 							return install(data, current);
 						}, signal),
 					});

@@ -121,6 +121,8 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`encodeFrame`](#export-encodeframe)
 - [`ensureDaemon`](#export-ensuredaemon-2)
 - [`ensureParentDir`](#export-ensureparentdir)
+- [`hostedOperation`](#export-hostedoperation)
+- [`hostedRoutes`](#export-hostedroutes)
 - [`isErrResponse`](#export-iserrresponse)
 - [`isManifestAlreadyApplied`](#export-ismanifestalreadyapplied)
 - [`isOkResponse`](#export-isokresponse)
@@ -2232,6 +2234,34 @@ Idempotent — safe to call before every bind/spawn/probe.
 
 ```ts
 function ensureParentDir(path: string): void;
+```
+
+<a id="export-hostedoperation"></a>
+
+### `hostedOperation`
+
+[Source](../../../packages/spellkave-host/src/node/hosted-api.ts)
+
+Build one hosted API operation using the selected profile.
+
+```ts
+function hostedOperation(command: string, services: WorldManagementServices): import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
+    request_id?: Type.TOptional<Type.TString> | undefined;
+    api_url: Type.TOptional<Type.TString>;
+    allow_custom_api: Type.TOptional<Type.TBoolean>;
+}>, Record<string, unknown>, "none", unknown, string>;
+```
+
+<a id="export-hostedroutes"></a>
+
+### `hostedRoutes`
+
+[Source](../../../packages/spellkave-host/src/node/hosted-api.ts)
+
+Route metadata and argument shapes shared by hosted commands.
+
+```ts
+const hostedRoutes: Record<string, Route>;
 ```
 
 <a id="export-iserrresponse"></a>
