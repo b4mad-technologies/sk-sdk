@@ -22,6 +22,9 @@ are recorded by `check-compat` (see
 - An unknown `sk docs <id>` now says that a plugin's pages open with
   `sk area <plugin> --page <id>`. Tool-call answers are unchanged.
 
+- `sk explore search --help` names row kinds for `--kind`: `place_nodes` for a
+  place, `place_graphs`, `entity_definitions`, `entities` and `actors`.
+
 - `sk docs cli/plugins` serves the plugin guide: define a plugin, ship its doc
   pages and share the host SDK through peer dependencies. A test runs its
   manifest example and its doc page commands. The skill names the page.

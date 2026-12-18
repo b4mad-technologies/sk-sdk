@@ -59,7 +59,7 @@ export interface ExploreVerb {
 const SEARCH = Type.Object({
 	view,
 	text: Type.Optional(Type.String({ maxLength: 512, description: "Text to find (case-folded)." })),
-	kind: Type.Optional(Type.String({ description: "Only this row kind." })),
+	kind: Type.Optional(Type.String({ description: "Only this row kind, for example place_nodes for a place, place_graphs for a place graph, entity_definitions for an item definition, entities for one object, actors for a character." })),
 	bundle: Type.Optional(Type.String({ description: "Only rows of this bundle." })),
 	collection: Type.Optional(
 		Type.Union([Type.Literal("places"), Type.Literal("definitions"), Type.Literal("instances")], {
