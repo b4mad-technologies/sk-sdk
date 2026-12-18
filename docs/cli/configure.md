@@ -808,10 +808,11 @@ sk --profile admin world restore dev-garden-1 --confirm <identity>
 Ask for the installed server release tag. Omit the creation name for an
 assigned name. A developer can create for their own subject and see their
 own development worlds. The API checks roles, protected worlds and quota.
-Use `--owner none --confirm <identity>` to clear ownership. The CLI checks
-the name against the current identity immediately before the owner update.
-The API accepts the name alone on this route, so the check and update
-are separate requests. The readers file holds the complete
+Use `--owner none --confirm <identity>` to clear ownership. When assigning
+an owner, you can also pass `--confirm <identity>`. With either form of
+confirmation, the CLI checks the current identity before each update and
+sends it with the owner change. Older servers may ignore that field, so
+the name can still change targets between the two requests. The readers file holds the complete
 JSON array of public reader scopes. Confirm the full lowercase database
 identity from `world show`. After withdrawal and the retention period,
 `sk world delete <name> --confirm <identity>` permanently deletes the world.
