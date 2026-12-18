@@ -155,7 +155,7 @@ export function hostedOperation(command: string, services: WorldManagementServic
 			const output = p.secret_file ? reserve(p.secret_file) : undefined;
 			const hint = requestId ? " Retry the same write with --request-id " + requestId + "." : "";
 			try {
-				// Recheck before every PUT for servers that ignore the identity field.
+				// Recheck before each confirmed PUT, including retries after throttling.
 				const checkOwner = command === "world-owner-set" && !!p.confirm;
 				let checking = checkOwner;
 				for (let attempt = 0; ; ) {

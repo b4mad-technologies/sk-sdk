@@ -231,12 +231,20 @@ it("finishes cleanup after a crash between installing a recovered rotation and d
 	expect(existsSync(oidcPendingFile(file))).toBe(false);
 });
 
-it("preflights confirmed assignment and accepts a server that ignores identity", async () => {
-	reply = () => Response.json(calls.length === 1 ? { identity } : { updated: true });
-	const result = await cli("world", "owner", "set", "dev-ab-1", "--owner", "user_abc", "--confirm", identity);
-	expect(result.code).toBe(0);
+it.each(["user_abc", "none"])("reports a strict older API refusal without dropping identity for owner %s", async owner => {
+	reply = () => {
+		const call = calls.at(-1)!;
+		if (call.method === "GET") return Response.json({ identity });
+		const unknown = Object.keys(call.body ?? {}).some(key => key !== "owner" && key !== "requestId");
+		return unknown ? Response.json({ error: "invalid_request" }, { status: 400 }) : Response.json({ updated: true });
+	};
+	const result = await cli("world", "owner", "set", "dev-ab-1", "--owner", owner, "--confirm", identity);
+	expect(result.code).toBe(2);
+	expect(JSON.parse(result.output).outcome).toMatchObject({
+		code: "invalid_request", message: expect.stringContaining("HTTP 400"),
+	});
 	expect(calls.map(c => c.method)).toEqual(["GET", "PUT"]);
-	expect(calls[1]?.body).toMatchObject({ owner: "user_abc", identity });
+	expect(calls[1]?.body).toMatchObject({ owner: owner === "none" ? null : owner, identity });
 });
 
 it("reports an identity mismatch detected during the owner write without retrying", async () => {
