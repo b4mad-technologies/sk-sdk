@@ -5625,7 +5625,8 @@ function projectExplorationManifest(manifest: Record<string, unknown>, identity:
 
 Rank indexed pages for a query. Each term counts once, by the strongest
 field it appears in: title or id, then tags, then summary, then body. A term
-that names a tag exactly counts like a title word.
+that names a tag exactly counts like a title word. A repair page's body counts
+like a summary, so exact error text finds the repair that quotes it.
 
 ```ts
 function queryAuthoringDocs(query: string, limit?: number, candidate?: (doc: AuthoringDoc) => boolean): CorpusQueryResult<AuthoringDoc>[];
