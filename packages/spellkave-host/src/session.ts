@@ -450,7 +450,7 @@ function awaitFactualContext(
 	});
 }
 
-function isMissingControlledActor(err: unknown): boolean {
+function isMissingControlledActor(err: unknown): err is Error {
 	return err instanceof Error && err.message.includes("not found in live actor_spatial_location");
 }
 
@@ -513,6 +513,8 @@ function resolveControlledActor(
 				const resolved = tryResolveActor(actorId, session);
 				finish(() => resolve(resolved));
 			} catch (err) {
+				// Only the final missing-row check has exhausted the cache grace period.
+				if (isMissingControlledActor(err)) Object.assign(err, { code: "actor_not_controlled" });
 				finish(() => reject(withPhase(err, "resolve_actor")));
 			}
 		}, timeoutMs);

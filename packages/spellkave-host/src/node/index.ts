@@ -99,6 +99,7 @@ export {
 	type ShutdownRequest,
 	type StatusRequest,
 } from "./protocol.ts";
+export { DaemonStartupError } from "./startup.ts";
 export {
 	DAEMON_ENV,
 	type DaemonAttachment,
