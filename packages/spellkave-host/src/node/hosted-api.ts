@@ -71,7 +71,7 @@ function payload(command: string, p: Args, host: OperationHost) {
 		case "world-create": return { name: p.name, owner: p.owner, server_version: p.server_version };
 		case "world-owner-set":
 			if (p.owner === "none" && !p.confirm) throw invalid("Clearing ownership requires --confirm <identity>.");
-			return { owner: p.owner === "none" ? null : p.owner };
+			return { owner: p.owner === "none" ? null : p.owner, ...(p.confirm ? { identity: p.confirm } : {}) };
 		case "machine-secret-retire":
 			if (p.confirm !== p.secret_id) throw invalid("--confirm must match the secret ID.");
 			return {};
@@ -155,7 +155,7 @@ export function hostedOperation(command: string, services: WorldManagementServic
 			const output = p.secret_file ? reserve(p.secret_file) : undefined;
 			const hint = requestId ? " Retry the same write with --request-id " + requestId + "." : "";
 			try {
-				// The owner endpoint has no identity field. Recheck the target before each PUT.
+				// Recheck before each confirmed PUT, including retries after throttling.
 				const checkOwner = command === "world-owner-set" && !!p.confirm;
 				let checking = checkOwner;
 				for (let attempt = 0; ; ) {

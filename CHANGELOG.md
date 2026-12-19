@@ -15,6 +15,12 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+## 0.9.2 — 2026-12-19
+
+- `sk world owner set` now sends the confirmed identity with the owner change.
+  Owner changes with `--confirm` fail with HTTP 400 `invalid_request` against
+  a world API older than ops 0.15.5.
+
 ## 0.9.1 — 2026-12-18
 
 - Update the CLI and SDK to use `@spellkave/bindings`, `@spellkave/validate-wasm`

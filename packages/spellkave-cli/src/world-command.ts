@@ -29,7 +29,7 @@ export const WORLD_HELP = [
 	"sk world add <database> [--profile <name>] [--url <url>]",
 	"sk world list [--hosted]",
 	"sk world show <name>",
-	"sk world owner set <name> --owner <user-id>",
+	"sk world owner set <name> --owner <user-id> [--confirm <identity>]",
 	"sk world owner set <name> --owner none --confirm <identity>",
 	"sk world readers set <name> --file <readers.json> --confirm <identity>",
 	"sk world withdraw|restore|delete <name> --confirm <identity>",

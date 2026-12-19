@@ -67,7 +67,8 @@ it("sends the API shapes, confirms identities and keeps the world grant separate
 	const name = "dev-ab-1", owner = "user_abc";
 	const routes: [string[], string, string, object][] = [
 		[["world", "create", name, "--owner", owner, "--server-version", "v1.2.3"], "POST", "/worlds", { name, owner, server_version: "v1.2.3" }],
-		[["world", "owner", "set", name, "--owner", "none", "--confirm", identity], "PUT", "/worlds/"+name+"/owner", { owner: null }],
+		[["world", "owner", "set", name, "--owner", "none", "--confirm", identity], "PUT", "/worlds/"+name+"/owner", { owner: null, identity }],
+		[["world", "owner", "set", name, "--owner", owner], "PUT", "/worlds/"+name+"/owner", { owner }],
 		[["world", "readers", "set", name, "--file", readers, "--confirm", identity], "PUT", "/worlds/"+name+"/readers", { identity, readers: [] }],
 		[["world", "withdraw", name, "--confirm", identity], "POST", "/worlds/"+name+"/withdraw", { identity }],
 		[["world", "restore", name, "--confirm", identity], "POST", "/worlds/"+name+"/restore", { identity }],
@@ -228,6 +229,30 @@ it("finishes cleanup after a crash between installing a recovered rotation and d
 	writeOidcCredential(file, { ...current, refresh_token: pending.refresh_token });
 	expect(recoverOidcPending(file, true)).toBeUndefined();
 	expect(existsSync(oidcPendingFile(file))).toBe(false);
+});
+
+it.each(["user_abc", "none"])("reports a strict older API refusal without dropping identity for owner %s", async owner => {
+	reply = () => {
+		const call = calls.at(-1)!;
+		if (call.method === "GET") return Response.json({ identity });
+		const unknown = Object.keys(call.body ?? {}).some(key => key !== "owner" && key !== "requestId");
+		return unknown ? Response.json({ error: "invalid_request" }, { status: 400 }) : Response.json({ updated: true });
+	};
+	const result = await cli("world", "owner", "set", "dev-ab-1", "--owner", owner, "--confirm", identity);
+	expect(result.code).toBe(2);
+	expect(JSON.parse(result.output).outcome).toMatchObject({
+		code: "invalid_request", message: expect.stringContaining("HTTP 400"),
+	});
+	expect(calls.map(c => c.method)).toEqual(["GET", "PUT"]);
+	expect(calls[1]?.body).toMatchObject({ owner: owner === "none" ? null : owner, identity });
+});
+
+it("reports an identity mismatch detected during the owner write without retrying", async () => {
+	reply = () => calls.length === 1 ? Response.json({ identity })
+		: Response.json({ error: "identity_mismatch" }, { status: 409 });
+	const result = await cli("world", "owner", "set", "dev-ab-1", "--owner", "none", "--confirm", identity);
+	expect(result.code).toBe(2);
+	expect(calls.map(c => c.method)).toEqual(["GET", "PUT"]);
 });
 
 it("checks ownership identity again after a throttled PUT", async () => {
