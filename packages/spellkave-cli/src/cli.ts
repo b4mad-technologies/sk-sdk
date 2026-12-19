@@ -101,7 +101,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 // The exit ladder is shared with every plugin (ADR-0144 D-3); `EXIT_LINT` is
 // `sk lint --strict` only — findings are advisory by contract, so it is opt-in.
@@ -154,6 +154,7 @@ import {
 	localCredentialLeaseDeadline,
 	validateLocalCredential,
 	type DaemonCommand,
+	DaemonStartupError,
 	ensureDaemon as defaultEnsureDaemon,
 	socketPath as deriveSessionSocketPath,
 	runtimeDir,
@@ -1222,8 +1223,8 @@ export type EnsureDaemon = SessionEnsureDaemon;
  * OWN `#!/usr/bin/env tsx` shebang resolving on the spawned child's `PATH` —
  * true under `pnpm`/`just`, not guaranteed for an arbitrary parent process
  * (flagged on `DEFAULT_DAEMON_BIN`, `@spellkave/host/node`'s `spawn.ts`).
- * `sk` passes this explicit override instead: `node <tsx's own CLI entry>
- * <the same daemon bin>` — both paths resolved once via Node's own module
+ * Use `node --import <tsx loader> <daemon bin>` so the daemon itself owns
+ * the startup IPC channel. Both paths are resolved once via Node's module
  * resolution (`require.resolve`, honoring each package's `exports` map),
  * never `PATH`.
  */
@@ -1236,10 +1237,10 @@ function sessionDaemonCommand(): DaemonCommand {
 		// runtime (`vite-node`) — this needs to resolve the same way whether
 		// `sk` is run for real or exercised by `__tests__/player.test.ts`.
 		const require = createRequire(import.meta.url);
-		const tsxCli = require.resolve("tsx/cli");
+		const loader = pathToFileURL(require.resolve("tsx")).href;
 		const sessionNodeEntryDir = dirname(require.resolve("@spellkave/host/node"));
 		const daemonBin = join(sessionNodeEntryDir, "..", "..", "bin", "spellkave-host-daemon.js");
-		cachedDaemonCommand = { command: process.execPath, args: [tsxCli, daemonBin] };
+		cachedDaemonCommand = { command: process.execPath, args: ["--import", loader, daemonBin] };
 	}
 	return cachedDaemonCommand;
 }
@@ -2757,7 +2758,8 @@ async function runPlayerTool(io: RecordIo, options: GlobalOptions, def: PlayerFa
 		renderError(error) {
 			notices();
 			if (isToolArgumentValidationError(error)) renderAuthorError(io, error);
-			else io.record({ kind: "error", scope: isOperationError(error) && error.reason === "configuration" ? "usage" : "infra", tool: def.name, message: error.message });
+			else io.record({ kind: "error", scope: isOperationError(error) && error.reason === "configuration" ? "usage" : "infra", tool: def.name, message: error.message,
+				...(error instanceof DaemonStartupError ? { code: error.code, phase: error.phase } : {}) });
 			const response = invocation?.response;
 			if (response?.ok && isRosterToolResult(response.result)) emitConsequences(io, response.result.details);
 			emitPushes(io, response?.pushes);

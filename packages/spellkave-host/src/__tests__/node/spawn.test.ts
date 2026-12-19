@@ -6,6 +6,7 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { startupFailure } from "../../node/startup.ts";
 import type { SessionBinding } from "../../binding.ts";
 import {
 	DAEMON_ENV,
@@ -180,6 +181,59 @@ describe("ensureDaemon", () => {
 			expect(spawnFn.mock.calls[0]![2].env[DAEMON_ENV.leaseExpiresAt]).toBeUndefined();
 		} finally { vi.unstubAllEnvs(); }
 	});
+
+	it("sends only allowlisted phase and reason pairs on the startup channel", () => {
+		const error = Object.assign(new Error("private detail"), { phase: "resolve_actor", code: "actor_not_controlled" });
+		expect(startupFailure(error)).toEqual({ phase: "resolve_actor", reason: "actor_not_controlled" });
+		error.phase = "setup";
+		expect(startupFailure(error)).toEqual({ phase: "setup", reason: "startup_failed" });
+		expect(startupFailure("private detail")).toEqual({ phase: "startup", reason: "startup_failed" });
+	});
+
+	it("handles a missing executable as an early startup failure", async () => {
+		await expect(ensureDaemon(binding, {
+			socketPath, command: { command: join(socketPath, "absent"), args: [] },
+		})).rejects.toMatchObject({ code: "startup_failed", phase: "startup" });
+	}, 3_000);
+
+	it("reports the child failure before a stalled probe finishes and discards untrusted details", async () => {
+		const command = {
+			command: process.execPath,
+			args: ["-e", 'process.send({phase:"resolve_actor",reason:"actor_not_controlled",message:"private detail"})'],
+		};
+		let calls = 0;
+		const failure = ensureDaemon(binding, {
+			socketPath, command,
+			probeFn: () => ++calls === 1 ? Promise.resolve(false) : new Promise<boolean>(() => {}),
+		});
+		await expect(failure).rejects.toMatchObject({
+			code: "actor_not_controlled", phase: "resolve_actor", reason: "configuration",
+		});
+		await expect(failure).rejects.not.toThrow(/private detail|AUTH-CONTROL-001/);
+	}, 3_000);
+
+	it.each([
+		["exit", "process.exit(1)"],
+		["startup report", 'process.send({phase:"setup",reason:"startup_failed"})'],
+	])("attaches to the winning daemon on a competing child's %s", async (_, script) => {
+		// Initial attach and first readiness check miss. Only the final probe
+		// can see the winner, since the next scheduled poll is past the deadline.
+		const probeFn = vi.fn(async () => true).mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+		await expect(ensureDaemon(binding, {
+			socketPath, probeFn, pollIntervalMs: 30_000,
+			command: { command: process.execPath, args: ["-e", script] },
+		})).resolves.toEqual({ socketPath, spawned: true });
+		expect(probeFn).toHaveBeenCalledTimes(3);
+	}, 3_000);
+
+	it.each([
+		["exit", "process.exit(1)"],
+		["unknown message", 'process.send({phase:"private detail",reason:"actor_not_controlled"})'],
+	])("reports early %s as a generic startup failure", async (_, script) => {
+		const failure = ensureDaemon(binding, { socketPath, command: { command: process.execPath, args: ["-e", script] } });
+		await expect(failure).rejects.toMatchObject({ code: "startup_failed", phase: "startup", reason: "connection" });
+		await expect(failure).rejects.not.toThrow(/private detail|actor_not_controlled/);
+	}, 3_000);
 
 	it("throws a readiness-timeout error when the daemon never comes up", async () => {
 		vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });

@@ -10,6 +10,7 @@ import { closeSync, existsSync, openSync, unlinkSync } from "node:fs";
 import * as net from "node:net";
 import { fileURLToPath } from "node:url";
 
+import { DaemonStartupError } from "./startup.ts";
 import type { SessionBinding } from "../binding.ts";
 import {
 	logPath as deriveLogPath,
@@ -51,7 +52,7 @@ export interface DaemonCommand {
 }
 
 /** Minimal shape `ensureDaemon` needs from a spawned child — narrower than `ChildProcess` so tests can fake it. */
-export interface SpawnedProcessLike {
+export interface SpawnedProcessLike extends Partial<Pick<ChildProcess, "once" | "off" | "connected" | "disconnect">> {
 	unref(): void;
 }
 
@@ -117,8 +118,9 @@ export async function ensureDaemon(
 	}
 
 	await unlinkStaleSocket(path, probe);
-	spawnDaemonProcess(binding, path, options);
+	const child = spawnDaemonProcess(binding, path, options);
 	await waitForReady(
+		child,
 		path,
 		probe,
 		options.readyTimeoutMs ?? DEFAULT_READY_TIMEOUT_MS,
@@ -166,7 +168,7 @@ function spawnDaemonProcess(
 	binding: SessionBinding,
 	socketPathValue: string,
 	options: EnsureDaemonOptions,
-): void {
+): SpawnedProcessLike {
 	ensureParentDir(socketPathValue);
 	const log = deriveLogPath(binding);
 	ensureParentDir(log);
@@ -200,6 +202,7 @@ function spawnDaemonProcess(
 			env,
 		});
 		child.unref();
+		return child;
 	} finally {
 		closeSync(logFd);
 	}
@@ -210,30 +213,61 @@ function defaultSpawnFn(
 	args: string[],
 	options: { detached: boolean; stdio: ["ignore", number, number]; env: NodeJS.ProcessEnv },
 ): ChildProcess {
-	return spawnChildProcess(command, args, options);
+	return spawnChildProcess(command, args, { ...options, stdio: [...options.stdio, "ipc"] });
 }
 
 async function waitForReady(
+	child: SpawnedProcessLike,
 	path: string,
 	probe: (p: string) => Promise<boolean>,
 	timeoutMs: number,
 	intervalMs: number,
 ): Promise<void> {
-	const deadline = Date.now() + timeoutMs;
-	// Sequential polling is the point here — each iteration must observe the
-	// previous probe's outcome before retrying.
-	while (Date.now() < deadline) {
-		if (await probe(path)) return;
-		await delay(intervalMs);
+	let stopped = false;
+	let poll: ReturnType<typeof setTimeout> | undefined;
+	let cleanup = () => {};
+	try {
+		await new Promise<void>((resolve, reject) => {
+			const failed = (message?: unknown) => {
+				if (stopped) return;
+				stopped = true;
+				clearTimeout(poll);
+				const error = new DaemonStartupError(message);
+				if (error.code === "actor_not_controlled") return reject(error);
+				// Another first caller for this binding may have won the socket.
+				// Probe once even if our child both reported failure and exited.
+				void probe(path).then((ready) => ready ? resolve() : reject(error), () => reject(error));
+			};
+			const exited = () => failed();
+			child.once?.("message", failed);
+			child.once?.("exit", exited);
+			child.once?.("error", exited);
+			const timeout = setTimeout(() => reject(new Error(
+				`session daemon did not become ready within ${timeoutMs}ms (socket: ${path}). ` +
+					"It may still be starting; check the daemon log next to the socket.",
+			)), timeoutMs);
+			cleanup = () => {
+				stopped = true;
+				clearTimeout(timeout);
+				clearTimeout(poll);
+				child.off?.("message", failed);
+				child.off?.("exit", exited);
+				child.off?.("error", exited);
+				if (child.connected) child.disconnect?.();
+			};
+			async function checkSocket(): Promise<void> {
+				try {
+					if (await probe(path)) resolve();
+					else if (!stopped) poll = setTimeout(checkSocket, intervalMs);
+				} catch (error) {
+					reject(error);
+				}
+			}
+			void checkSocket();
+		});
+	} finally {
+		cleanup();
 	}
-	throw new Error(
-		`session daemon did not become ready within ${timeoutMs}ms (socket: ${path}). ` +
-			"It may still be starting; check the daemon log next to the socket.",
-	);
-}
-
-function delay(ms: number): Promise<void> {
-	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /** Env var names `daemon-entry.ts` reads — exported so tests/spawn stay in sync with the entry point. */

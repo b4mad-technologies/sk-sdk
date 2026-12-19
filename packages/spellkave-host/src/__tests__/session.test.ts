@@ -357,7 +357,7 @@ describe("openSession — ready/affordance-cache timeouts and onPhase (sk-jay0.6
 
 		const failure = openSession(binding, { resolveTimeoutMs: 30 });
 		await expect(failure).rejects.toThrow(MISSING_ACTOR_ERROR);
-		await expect(failure).rejects.toMatchObject({ phase: "resolve_actor" });
+		await expect(failure).rejects.toMatchObject({ phase: "resolve_actor", code: "actor_not_controlled" });
 	});
 
 	it("onPhase fires once per completed phase, in order, with a non-negative elapsed ms", async () => {

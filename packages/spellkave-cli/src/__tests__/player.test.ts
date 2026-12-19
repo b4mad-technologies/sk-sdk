@@ -4,10 +4,14 @@
 // registry: arguments, results, refusals, events pushed by the world and
 // `sk events --drain`. The real world connector is stubbed to throw, so a
 // call that bypasses the daemon fails. No node.
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	DAEMON_ENV,
+	ensureDaemon,
 	type InvokableTool,
 	type SessionWorldEventFeed,
 	serveDaemon,
@@ -187,16 +191,46 @@ describe("sk <player tool>", () => {
 			expect(calls).toHaveLength(1);
 			const command = calls[0] as { command: string; args: string[] } | undefined;
 			expect(command).toBeDefined();
-			// The flagged gap (`DEFAULT_DAEMON_BIN`'s own doc comment,
-			// `@spellkave/host/node`'s `spawn.ts`): the default spawn target
-			// relies on `/usr/bin/env tsx` finding `tsx` on the CHILD's PATH. The
-			// explicit override runs `node <resolved tsx/cli> <resolved daemon
-			// bin>` instead — `command` is the node binary itself, never a bare
-			// `tsx`/shebang'd path a PATH lookup could fail to resolve.
+			// The daemon must own the startup channel directly, without a CLI intermediary.
 			expect(command?.command).toBe(process.execPath);
-			expect(command?.args).toHaveLength(2);
-			expect(command?.args[1]).toMatch(/spellkave-host-daemon\.js$/);
-			for (const path of command?.args ?? []) expect(existsSync(path)).toBe(true);
+			expect(command?.args[0]).toBe("--import");
+			expect(existsSync(new URL(command!.args[1]!))).toBe(true);
+			expect(command?.args[2]).toMatch(/spellkave-host-daemon\.js$/);
+			expect(existsSync(command!.args[2]!)).toBe(true);
+		});
+
+		it("receives a startup report from the real daemon bin on a malformed binding", async () => {
+			const attach = vi.fn<EnsureDaemon>(async () => { throw new Error("capture launch command"); });
+			await runCli(["--format", "json", "--actor", "17", "scene"], collect().io, unreachableConnectLive, attach);
+			const { command, args } = attach.mock.calls[0]![1]!.command!;
+			const child = spawn(command, args, {
+				env: { [DAEMON_ENV.binding]: "{" },
+				stdio: ["ignore", "ignore", "ignore", "ipc"],
+				timeout: 15_000,
+			});
+			const messages: unknown[] = [];
+			child.on("message", (message) => messages.push(message));
+			expect(await once(child, "close")).toEqual([1, null]);
+			expect(messages).toEqual([{ phase: "startup", reason: "startup_failed" }]);
+		}, 20_000);
+
+		it("reports unavailable actor control before dispatch as a stable usage error", async () => {
+			const io = collect();
+			const code = await runCli(["--format", "json", "--actor", "17", "end_turn"], io.io,
+				unreachableConnectLive, async (binding, options) => {
+					// Keep the actual CLI loader and IPC transport, replacing only the world-facing entry point.
+					const { command, args } = options!.command!;
+					const script = 'process.send({phase:"resolve_actor",reason:"actor_not_controlled"})';
+					return ensureDaemon(binding, {
+						socketPath, command: { command, args: [...args.slice(0, -1), "-e", script] },
+					});
+				});
+			expect(code).toBe(1);
+			expect(parseOnly(io.out)).toMatchObject({
+				kind: "error", scope: "usage", code: "actor_not_controlled", phase: "resolve_actor",
+				tool: "spellkave_end_turn", message: expect.stringContaining("sk seat held"),
+			});
+			expect(io.out.join("")).not.toContain("AUTH-CONTROL-001");
 		});
 
 		it("round-trips a successful invoke as the same tool_result shape AUTHOR tools use", async () => {

@@ -6,6 +6,7 @@
 
 import type { SessionBinding } from "../binding.ts";
 import { startDaemon } from "./daemon.ts";
+import { startupFailure } from "./startup.ts";
 import { DAEMON_ENV } from "./spawn.ts";
 
 function readBinding(): SessionBinding {
@@ -53,6 +54,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
+	// A parent that timed out may already have disconnected.
+	if (process.connected) process.send?.(startupFailure(err), () => {});
 	const message = err instanceof Error ? (err.stack ?? err.message) : String(err);
 	process.stderr.write(`spellkave-host-daemon: ${message}\n`);
 	process.exitCode = 1;

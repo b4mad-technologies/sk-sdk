@@ -92,6 +92,17 @@ invocations and drains pending world pushes with tool answers. The binding's
 identity field is a token fingerprint used for routing; the world handshake
 authenticates the bearer. Closing or credential expiry invalidates the session.
 
+If the requested body is still absent from the controlled locations after
+the lookup window, the CLI exits with status 1. With `--format json` the
+error has scope `usage`, code `actor_not_controlled` and phase `resolve_actor`.
+Check the active profile and compare the body ID with `sk seat held`. A
+wrong ID or a body without a stored location can also cause this error.
+
+This happens before dispatch. Only a rejected server receipt can establish
+that the server refused a turn advance with `AUTH-CONTROL-001`. The server
+behaviour test for a stranger advancing another player's turn covers that
+refusal for both direct and batched requests.
+
 ```sh
 sk session list
 sk --profile player session stop
