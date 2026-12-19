@@ -811,9 +811,9 @@ own development worlds. The API checks roles, protected worlds and quota.
 Use `--owner none --confirm <identity>` to clear ownership. When assigning
 an owner, you can also pass `--confirm <identity>`. With either form of
 confirmation, the CLI checks the current identity before each update and
-sends it with the owner change. This requires world API ops >= `<version>`.
-Older versions reject the extra field with HTTP 400. The CLI reports the
-refusal and does not retry.
+sends it with the owner change. This requires a world API built from ops
+0.15.5 or later. Older versions reject the extra field with HTTP 400
+`invalid_request`. The CLI reports the refusal and does not retry.
 
 The readers file holds the complete
 JSON array of public reader scopes. Confirm the full lowercase database
