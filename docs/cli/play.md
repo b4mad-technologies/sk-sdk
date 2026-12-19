@@ -98,10 +98,10 @@ error has scope `usage`, code `actor_not_controlled` and phase `resolve_actor`.
 Check the active profile and compare the body ID with `sk seat held`. A
 wrong ID or a body without a stored location can also cause this error.
 
-This happens before dispatch. The server test
-`turn_advance_refuses_a_stranger_with_auth_control` in
-`server/src/behaviour/defects/session_endings.rs` in sk-server covers the
-separate `AUTH-CONTROL-001` refusal for direct and batched turn advances.
+This happens before dispatch. Only a rejected server receipt can establish
+that the server refused a turn advance with `AUTH-CONTROL-001`. The server
+behaviour test for a stranger advancing another player's turn covers that
+refusal for both direct and batched requests.
 
 ```sh
 sk session list

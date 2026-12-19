@@ -35,6 +35,7 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`DaemonAttachment`](#export-daemonattachment)
 - [`DaemonCommand`](#export-daemoncommand)
 - [`DaemonHandle`](#export-daemonhandle)
+- [`DaemonStartupError`](#export-daemonstartuperror)
 - [`DispatcherOptions`](#export-dispatcheroptions)
 - [`DrainPushesRequest`](#export-drainpushesrequest)
 - [`EnsureDaemon`](#export-ensuredaemon)
@@ -622,6 +623,22 @@ interface DaemonHandle {
      * (session teardown).
      */
     close(terminal?: string): Promise<void>;
+}
+```
+
+<a id="export-daemonstartuperror"></a>
+
+### `DaemonStartupError`
+
+[Source](../../../packages/spellkave-host/src/node/startup.ts)
+
+A local failure before the daemon accepted a PLAYER request.
+
+```ts
+class DaemonStartupError extends OperationError {
+    readonly code: Failure["reason"];
+    readonly phase: Phase;
+    constructor(message?: unknown);
 }
 ```
 
@@ -1670,7 +1687,7 @@ type SpawnDaemonFn = (command: string, args: string[], options: {
 Minimal shape `ensureDaemon` needs from a spawned child — narrower than `ChildProcess` so tests can fake it.
 
 ```ts
-interface SpawnedProcessLike {
+interface SpawnedProcessLike extends Partial<Pick<ChildProcess, "once" | "off" | "connected" | "disconnect">> {
     unref(): void;
 }
 ```
