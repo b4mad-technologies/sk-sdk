@@ -4,10 +4,13 @@
 // registry: arguments, results, refusals, events pushed by the world and
 // `sk events --drain`. The real world connector is stubbed to throw, so a
 // call that bypasses the daemon fails. No node.
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	DAEMON_ENV,
 	ensureDaemon,
 	type InvokableTool,
 	type SessionWorldEventFeed,
@@ -195,6 +198,21 @@ describe("sk <player tool>", () => {
 			expect(command?.args[2]).toMatch(/spellkave-host-daemon\.js$/);
 			expect(existsSync(command!.args[2]!)).toBe(true);
 		});
+
+		it("receives a startup report from the real daemon bin on a malformed binding", async () => {
+			const attach = vi.fn<EnsureDaemon>(async () => { throw new Error("capture launch command"); });
+			await runCli(["--format", "json", "--actor", "17", "scene"], collect().io, unreachableConnectLive, attach);
+			const { command, args } = attach.mock.calls[0]![1]!.command!;
+			const child = spawn(command, args, {
+				env: { [DAEMON_ENV.binding]: "{" },
+				stdio: ["ignore", "ignore", "ignore", "ipc"],
+				timeout: 15_000,
+			});
+			const messages: unknown[] = [];
+			child.on("message", (message) => messages.push(message));
+			expect(await once(child, "close")).toEqual([1, null]);
+			expect(messages).toEqual([{ phase: "startup", reason: "startup_failed" }]);
+		}, 20_000);
 
 		it("reports unavailable actor control before dispatch as a stable usage error", async () => {
 			const io = collect();

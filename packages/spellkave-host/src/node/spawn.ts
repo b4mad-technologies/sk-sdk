@@ -228,8 +228,17 @@ async function waitForReady(
 	let cleanup = () => {};
 	try {
 		await new Promise<void>((resolve, reject) => {
-			const failed = (message: unknown) => reject(new DaemonStartupError(message));
-			const exited = () => reject(new DaemonStartupError());
+			const failed = (message?: unknown) => {
+				if (stopped) return;
+				stopped = true;
+				clearTimeout(poll);
+				const error = new DaemonStartupError(message);
+				if (error.code === "actor_not_controlled") return reject(error);
+				// Another first caller for this binding may have won the socket.
+				// Probe once even if our child both reported failure and exited.
+				void probe(path).then((ready) => ready ? resolve() : reject(error), () => reject(error));
+			};
+			const exited = () => failed();
 			child.once?.("message", failed);
 			child.once?.("exit", exited);
 			child.once?.("error", exited);

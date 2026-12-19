@@ -214,6 +214,20 @@ describe("ensureDaemon", () => {
 
 	it.each([
 		["exit", "process.exit(1)"],
+		["startup report", 'process.send({phase:"setup",reason:"startup_failed"})'],
+	])("attaches to the winning daemon on a competing child's %s", async (_, script) => {
+		// Initial attach and first readiness check miss. Only the final probe
+		// can see the winner, since the next scheduled poll is past the deadline.
+		const probeFn = vi.fn(async () => true).mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+		await expect(ensureDaemon(binding, {
+			socketPath, probeFn, pollIntervalMs: 30_000,
+			command: { command: process.execPath, args: ["-e", script] },
+		})).resolves.toEqual({ socketPath, spawned: true });
+		expect(probeFn).toHaveBeenCalledTimes(3);
+	}, 3_000);
+
+	it.each([
+		["exit", "process.exit(1)"],
 		["unknown message", 'process.send({phase:"private detail",reason:"actor_not_controlled"})'],
 	])("reports early %s as a generic startup failure", async (_, script) => {
 		const failure = ensureDaemon(binding, { socketPath, command: { command: process.execPath, args: ["-e", script] } });
