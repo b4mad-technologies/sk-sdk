@@ -4,7 +4,7 @@ import {
 	readActorPrincipals, readActorIdentityBindings, type ReaderManifest,
 } from "@spellkave/world-client";
 import { openWorldBinding, type WorldBinding, type WorldBindingDeps, type WorldTarget } from "./world-binding";
-import { LIVE_STATE_READER_TABLES } from "./authoring/live-author-target";
+import { LIVE_STATE_READER_TABLES } from "./authoring/live-state-tables";
 import { createWorldManifestApplyPort, type WorldManifestApplyResult } from "./world-manifest";
 
 /**
