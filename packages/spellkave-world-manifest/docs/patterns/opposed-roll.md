@@ -18,7 +18,7 @@ Write both rolls in the action's `resolution_predicate_source`, with `resolution
 
 Keep the rolls out of the affordance predicate, as in [offer-vs-resolution-roll](./offer-vs-resolution-roll.md): the offer checks only that the attempt is possible, and the act decides who wins. Both outcomes are defined consequences, so the loser always feels the result.
 
-First Life chapter 8 uses this for jostling between two cells: `1d6 + actor.stat('first_cell/energy') > 1d6 + target.stat('first_cell/energy')` ([scarcity.toml at d658633](https://github.com/b4mad-technologies/sk-content/blob/d658633bc2d5cf56ee64d8c94d2cb157a977569d/packages/spellkave-adventure-first-cell/fixtures/scarcity.toml#L60-L69)). With energy 3 against 1, the actor wins 26 of the 36 die pairs.
+First Life chapter 8 uses this for jostling between two cells: `1d6 + actor.stat('first_cell/energy') > 1d6 + target.stat('first_cell/energy')` ([scarcity.toml at f5d4c61](https://github.com/b4mad-technologies/sk-content/blob/f5d4c61b3405f6967d4c11ab60cb06d6a6773f71/packages/spellkave-adventure-first-cell/fixtures/scarcity.toml#L60-L69)). With energy 3 against 1, the actor wins 26 of the 36 die pairs.
 
 ## TOML example
 
