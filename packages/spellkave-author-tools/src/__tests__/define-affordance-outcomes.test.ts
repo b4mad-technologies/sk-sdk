@@ -77,11 +77,25 @@ it("refuses an affordance that names no outcome, mixed kinds and sense fields wi
 	const { workspace, call, base } = await session();
 	const before = workspace.readToml();
 	await expect(call(TOOL, { ...base, id: "none" })).rejects.toThrow(/at least one of/);
+	// A blank string is not an outcome, whichever field carries it.
+	for (const field of ["movement_descriptor", "sense_query_kind", "manipulation_action_id", "outcome_expression_source"]) {
+		await expect(call(TOOL, { ...base, id: "blank", [field]: " " })).rejects.toThrow(/at least one of/);
+	}
 	await expect(call(TOOL, { ...base, id: "mixed", movement_descriptor: "move", sense_query_kind: "smell" }))
 		.rejects.toThrow(/movement_descriptor.*sense_query_kind/);
 	await expect(call(TOOL, { ...base, id: "mixed", movement_descriptor: "move", manipulation_action_id: "pond/act" }))
-		.rejects.toThrow(/movement_descriptor.*manipulation_action_id/);
+		.rejects.toThrow(/movement_descriptor.*manipulation_action_id.*rule of this tool/);
 	await expect(call(TOOL, { ...base, id: "lone", manipulation_action_id: "pond/act", discovery_validated: true }))
 		.rejects.toThrow(/sense_query_kind/);
 	expect(workspace.readToml()).toBe(before);
+});
+
+it("stores an expression beside a movement and drops a blank field beside a real one", async () => {
+	const { call, base, outcome } = await session();
+	expect(await call(TOOL, { ...base, id: "swim", movement_descriptor: "move", outcome_expression_source: "1 == 1", manipulation_action_id: "" }))
+		.toMatchObject({ ok: true });
+	const row = outcome("pond/swim/outcome")!;
+	expect(row).toMatchObject({ movement_descriptor: "move", outcome_expression_source: "1 == 1" });
+	expect(row.manipulation_action_id ?? "").toBe("");
+	expect(row.outcome_bool ?? false).toBe(false);
 });

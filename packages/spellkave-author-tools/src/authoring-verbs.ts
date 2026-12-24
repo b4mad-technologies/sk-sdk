@@ -5952,18 +5952,22 @@ export const defineAffordanceToolDef = defineTool({
 		manipulation_action_id: "aoe_blast/cast_firebloom",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_AFFORDANCE_PARAMS>) => {
-		const hasExpr = params.outcome_expression_source !== undefined;
-		const hasAction = params.manipulation_action_id !== undefined;
-		const hasMovement = params.movement_descriptor !== undefined;
-		const hasSense = params.sense_query_kind !== undefined;
+		// A blank string names nothing: it counts as not given and is not stored.
+		const given = (value: string | undefined): value is string =>
+			value !== undefined && value.trim() !== "";
+		const hasExpr = given(params.outcome_expression_source);
+		const hasAction = given(params.manipulation_action_id);
+		const hasMovement = given(params.movement_descriptor);
+		const hasSense = given(params.sense_query_kind);
 		if (!hasExpr && !hasAction && !hasMovement && !hasSense) {
 			throw new Error(
 				`${DEFINE_AFFORDANCE_TOOL}: at least one of \`manipulation_action_id\`, \`outcome_expression_source\`, ` +
-					"`movement_descriptor` and `sense_query_kind` is required — an affordance with none would trigger nothing.",
+					"`movement_descriptor` and `sense_query_kind` is required, and not blank — an affordance with none would trigger nothing.",
 			);
 		}
-		// An outcome is one of three kinds: an action (optionally with an
-		// expression), a movement or a sense. The kinds do not mix.
+		// An outcome is one of three kinds: an action, a movement or a sense, each
+		// optionally with an expression. That the kinds do not mix is this tool's
+		// rule, not the validator's: write_rows writes any mix.
 		const kinds = [
 			...(hasMovement ? ["movement_descriptor"] : []),
 			...(hasSense ? ["sense_query_kind"] : []),
@@ -5972,7 +5976,7 @@ export const defineAffordanceToolDef = defineTool({
 		if (kinds.length > 1) {
 			throw new Error(
 				`${DEFINE_AFFORDANCE_TOOL}: ${kinds.map((kind) => `\`${kind}\``).join(" and ")} name different kinds of ` +
-					"outcome; set one of them.",
+					`outcome; set one of them. This is a rule of this tool: ${WRITE_ROWS_TOOL} writes a mixed outcome.`,
 			);
 		}
 		if (!hasSense) {

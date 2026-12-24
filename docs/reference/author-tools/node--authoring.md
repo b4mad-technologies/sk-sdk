@@ -1110,7 +1110,7 @@ const DEFINE_ACTION_VERB_TOOL = "spellkave_define_action_verb";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. The outcome is one of an action (`manipulation_action_id`), a movement (`movement_descriptor`) or a sense (`sense_query_kind`), or an `outcome_expression_source` alone; naming none or two kinds is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. The outcome is an action (`manipulation_action_id`), a movement (`movement_descriptor`) or a sense (`sense_query_kind`), each with or without an `outcome_expression_source`, or that expression alone. Naming none, or two kinds, is refused; the second is this tool's rule, and spellkave_write_rows writes a mix. A blank string counts as not given. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_AFFORDANCE_TOOL = "spellkave_define_affordance";
@@ -3816,7 +3816,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     description: import("typebox").TString;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
-    provider: import("typebox").TOptional<import("typebox").TString>;
+    provider: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"place">, import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"entity">]>>;
     attachments: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TOptional<import("typebox").TString>;
         edge: import("typebox").TOptional<import("typebox").TInteger>;
@@ -4797,7 +4797,7 @@ const defineNicheToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
     description: import("typebox").TString;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
-    provider: import("typebox").TOptional<import("typebox").TString>;
+    provider: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"place">, import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"entity">]>>;
     attachments: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TOptional<import("typebox").TString>;
         edge: import("typebox").TOptional<import("typebox").TInteger>;

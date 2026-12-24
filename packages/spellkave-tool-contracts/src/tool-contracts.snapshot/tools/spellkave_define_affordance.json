@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_affordance",
 	"label": "Define Affordance (verb)",
-	"description": "Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. The outcome is one of an action (`manipulation_action_id`), a movement (`movement_descriptor`) or a sense (`sense_query_kind`), or an `outcome_expression_source` alone; naming none or two kinds is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.",
+	"description": "Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. The outcome is an action (`manipulation_action_id`), a movement (`movement_descriptor`) or a sense (`sense_query_kind`), each with or without an `outcome_expression_source`, or that expression alone. Naming none, or two kinds, is refused; the second is this tool's rule, and spellkave_write_rows writes a mix. A blank string counts as not given. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -51,7 +51,7 @@
 			},
 			"manipulation_action_id": {
 				"type": "string",
-				"description": "Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. An expression may stand beside it."
+				"description": "Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action."
 			},
 			"movement_descriptor": {
 				"type": "string",

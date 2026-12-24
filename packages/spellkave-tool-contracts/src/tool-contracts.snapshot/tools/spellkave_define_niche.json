@@ -37,8 +37,21 @@
 				"description": "Bool DSL predicate stored on the niche, e.g. \"target.has_tag('aoe_blast.trap')\"; default '' for none. A non-Bool expression is refused (MF-VAL-201)."
 			},
 			"provider": {
-				"type": "string",
-				"description": "Who provides the niche: 'place' (default), 'actor' for one an actor carries, such as its own body, or 'entity' for one an entity is, such as an item to pick up. Another value is refused."
+				"anyOf": [
+					{
+						"type": "string",
+						"const": "place"
+					},
+					{
+						"type": "string",
+						"const": "actor"
+					},
+					{
+						"type": "string",
+						"const": "entity"
+					}
+				],
+				"description": "Who provides the niche: 'place' (default), 'actor' for one an actor carries, such as its own body, or 'entity' for one an entity is, such as an item to pick up."
 			},
 			"attachments": {
 				"type": "array",

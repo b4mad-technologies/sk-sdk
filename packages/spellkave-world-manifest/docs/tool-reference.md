@@ -1542,7 +1542,7 @@ Write one niche '<bundle>/<id>', by default a place niche (`provider` 'place'), 
 | `display_name` | no | string |  | Name of the niche, default the id in title case, e.g. 'Trap Plate' for 'trap/plate'. |
 | `id` | yes | string |  | Local part of the niche id: the call writes '<bundle>/<id>', e.g. 'trap/plate' gives 'aoe_blast/trap/plate'. |
 | `predicate_source` | no | string |  | Bool DSL predicate stored on the niche, e.g. "target.has_tag('aoe_blast.trap')"; default '' for none. A non-Bool expression is refused (MF-VAL-201). |
-| `provider` | no | string |  | Who provides the niche: 'place' (default), 'actor' for one an actor carries, such as its own body, or 'entity' for one an entity is, such as an item to pick up. Another value is refused. |
+| `provider` | no | "place" \\| "actor" \\| "entity" |  | Who provides the niche: 'place' (default), 'actor' for one an actor carries, such as its own body, or 'entity' for one an entity is, such as an item to pick up. |
 | `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 #### `attachments[]`
@@ -1643,7 +1643,7 @@ Result:
 
 **Define Affordance (verb)** — execution mode `sequential`.
 
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. The outcome is one of an action (`manipulation_action_id`), a movement (`movement_descriptor`) or a sense (`sense_query_kind`), or an `outcome_expression_source` alone; naming none or two kinds is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. The outcome is an action (`manipulation_action_id`), a movement (`movement_descriptor`) or a sense (`sense_query_kind`), each with or without an `outcome_expression_source`, or that expression alone. Naming none, or two kinds, is refused; the second is this tool's rule, and spellkave_write_rows writes a mix. A blank string counts as not given. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -1653,7 +1653,7 @@ Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/afford
 | `discovery_validated` | no | boolean |  | True marks what a successful sense finds as validated; default false. Needs `sense_query_kind`. |
 | `display_name` | no | string |  | Name of the outcome and the affordance, default the id in title case, e.g. 'Trap Plate'. |
 | `id` | yes | string |  | Key stem of both rows, e.g. 'trap/plate'. spellkave_define_action_verb with the same `bundle` and `id` writes the same two ids, so each call replaces the other's rows. |
-| `manipulation_action_id` | no | string |  | Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. An expression may stand beside it. |
+| `manipulation_action_id` | no | string |  | Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. |
 | `movement_descriptor` | no | string |  | Makes the outcome a movement, e.g. 'move' for travel along an edge; stored as given. |
 | `niche_id` | yes | string |  | Niche the affordance sits at, e.g. 'aoe_blast/trap/plate' from spellkave_define_niche. It needs a niche_definitions row in the scratch workspace, the live world or the active target, or the call is refused. |
 | `no_capability_gate` | no | boolean |  | true writes the affordance without a capability gate of its own, as the answer reports; its action may still require one. Not with a capability id. |

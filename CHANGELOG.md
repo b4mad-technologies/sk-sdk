@@ -39,6 +39,19 @@ are recorded by `check-compat` (see
   Both kinds are live only. `sk get` for a name that is no manifest row kind,
   such as `pending_autonomy_job`, no longer points at the live query.
 
+- `spellkave_define_affordance` writes movement and sense outcomes with the new
+  optional `movement_descriptor`, `sense_query_kind`, `sense_visibility` and
+  `discovery_validated`, and stores an `outcome_expression_source` beside an
+  action. It no longer refuses an action together with an expression. It
+  refuses two kinds of outcome in one call and treats a blank string as not
+  given.
+- `spellkave_define_niche` takes an optional `provider`: `place` (the default,
+  as before), `actor` or `entity`.
+- `spellkave_define_condition` takes an optional `claim_lock`. Conditions
+  written without it are unchanged.
+- `spellkave_define_trace_kind` takes an optional `kernel_role`, such as
+  `Departure`.
+
 ## 0.9.3 — 2026-12-24
 
 - A player command whose body is not among the signed-in identity's

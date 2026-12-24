@@ -2828,10 +2828,10 @@ export const DEFINE_NICHE_PARAMS = Type.Object({
 		}),
 	),
 	provider: Type.Optional(
-		Type.String({
+		Type.Union([Type.Literal("place"), Type.Literal("actor"), Type.Literal("entity")], {
 			description:
 				"Who provides the niche: 'place' (default), 'actor' for one an actor carries, such as its own body, " +
-				"or 'entity' for one an entity is, such as an item to pick up. Another value is refused.",
+				"or 'entity' for one an entity is, such as an item to pick up.",
 		}),
 	),
 	attachments: Type.Optional(
@@ -2978,7 +2978,7 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 		Type.String({
 			description:
 				"Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with " +
-				"spellkave_define_action. An expression may stand beside it.",
+				"spellkave_define_action.",
 		}),
 	),
 	movement_descriptor: Type.Optional(
@@ -3010,8 +3010,9 @@ declareTool({
 	description:
 		"Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing " +
 		"niche for holders of `capability_id` or, with `no_capability_gate`, without " +
-		"a gate of its own; it grants nothing. The outcome is one of an action (`manipulation_action_id`), a movement " +
-		"(`movement_descriptor`) or a sense (`sense_query_kind`), or an `outcome_expression_source` alone; naming none or two kinds is refused. " +
+		"a gate of its own; it grants nothing. The outcome is an action (`manipulation_action_id`), a movement " +
+		"(`movement_descriptor`) or a sense (`sense_query_kind`), each with or without an `outcome_expression_source`, or that expression alone. " +
+		"Naming none, or two kinds, is refused; the second is this tool's rule, and spellkave_write_rows writes a mix. A blank string counts as not given. " +
 		"It cannot set the affordance's `spends_channel` or `composes`; " +
 		"spellkave_define_action_verb writes those, " +
 		"spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to " +

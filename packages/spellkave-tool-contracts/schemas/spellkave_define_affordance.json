@@ -59,7 +59,7 @@
 		},
 		"manipulation_action_id": {
 			"type": "string",
-			"description": "Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. An expression may stand beside it.",
+			"description": "Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action.",
 			"x-source": "derived"
 		},
 		"movement_descriptor": {

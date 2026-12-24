@@ -42,7 +42,10 @@ it("keeps provider place when none is given", async () => {
 
 it("refuses an unknown provider", async () => {
 	const { workspace, call } = session();
-	await expect(call({ bundle: "pond", id: "odd", description: "Odd.", provider: "weather" }))
-		.rejects.toThrow(/provider 'weather'.*'place', 'actor' or 'entity'/);
+	// The parameter schema lists the three values, so the call is refused as invalid arguments.
+	for (const provider of ["weather", "", "Place", "place "]) {
+		await expect(call({ bundle: "pond", id: "odd", description: "Odd.", provider }))
+			.rejects.toThrow(/Invalid arguments for 'spellkave_define_niche'/);
+	}
 	expect(workspace.readToml()).toBeNull();
 });
