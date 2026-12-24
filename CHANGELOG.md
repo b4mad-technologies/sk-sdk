@@ -15,6 +15,16 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+## 0.9.3 — 2026-12-24
+
+- A player command whose body is not among the signed-in identity's
+  controlled bodies now fails before dispatch with an actionable message.
+  With `--format json` the error has scope `usage`, code
+  `actor_not_controlled` and phase `resolve_actor`; other daemon startup
+  failures carry code `startup_failed` and their phase. `@spellkave/host/node`
+  exports `DaemonStartupError`. The session daemon now starts as
+  `node --import <tsx loader> <daemon bin>`.
+
 ## 0.9.2 — 2026-12-19
 
 - `sk world owner set` now sends the confirmed identity with the owner change.

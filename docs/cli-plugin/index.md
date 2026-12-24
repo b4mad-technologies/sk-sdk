@@ -37,8 +37,8 @@ in a published plugin:
     "@spellkave/tool-contracts": ">=0.9.0 <0.10.0"
   },
   "devDependencies": {
-    "@spellkave/cli-plugin": "0.9.2",
-    "@spellkave/tool-contracts": "0.9.2"
+    "@spellkave/cli-plugin": "0.9.3",
+    "@spellkave/tool-contracts": "0.9.3"
   }
 }
 ```
