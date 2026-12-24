@@ -49,12 +49,17 @@ and check `sk world list` for a reachable owner before loading content.
 
 The separate local `spellkave-management-mcp` stdio server offers
 `spellkave_world_create`. It sends the same API request as `sk world create`
-and takes the same arguments as JSON fields: the owner and the server
-version, and optionally a name, a request ID and the API origin. It accepts
-only the production and test API origins. It uses the default login unless
-the host sets `SPELLKAVE_MANAGEMENT_PROFILE`. Player tools have no such
-authority. In TypeScript, import `managementOperations` and
-`createNodeWorldServices` from `@spellkave/host/node`, call
+and takes its arguments as JSON fields: the owner, the server version and
+the API origin, and a name, a request ID or both. The API origin is
+required and has no default: the caller must name the test API or the
+production API, and no other origin is accepted. The call is refused when
+it has neither a request ID nor a name, because a repeated call could then
+create a second world. When a reply is lost, the answer names the request
+ID that was sent. Repeat the call with that request ID: the API then
+replays the first result. The tool uses the default login unless the host
+sets `SPELLKAVE_MANAGEMENT_PROFILE`. Player tools have no such authority.
+In TypeScript, import `managementOperations` and `createNodeWorldServices`
+from `@spellkave/host/node`, call
 `managementOperations(createNodeWorldServices(ctx.host))` and run its
 `create` operation with those fields and an operation context. No world
 connection is needed to request one.

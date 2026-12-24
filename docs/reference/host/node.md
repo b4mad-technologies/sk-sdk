@@ -2401,12 +2401,14 @@ function loginProfileStatus(name: string, env: NodeJS.ProcessEnv): {
 [Source](../../../packages/spellkave-host/src/node/hosted-api.ts)
 
 Only these operations may be offered by a dedicated local management MCP host.
-The create request goes to the hosted World API. A model cannot opt into a custom origin.
+The create request goes to the hosted World API. A model cannot opt into a custom origin,
+must name the environment, and must pass a request ID or a name so that a repeated call
+cannot create a second world.
 
 ```ts
 function managementOperations(services: WorldManagementServices): {
     create: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
-        api_url: Type.TOptional<Type.TString>;
+        api_url: Type.TUnion<[Type.TLiteral<"https://api-test.spellkave.com">, Type.TLiteral<"https://api.spellkave.com">]>;
         request_id: Type.TOptional<Type.TString>;
         name: Type.TOptional<Type.TString>;
         owner: Type.TString;

@@ -315,8 +315,14 @@ export function createManagementMcpServer(host: import("@spellkave/tool-contract
 					...(options?.progress && { progress: options.progress }),
 				});
 				return { isError: result.kind === "rejected", content: [{ type: "text", text: JSON.stringify(result) }] };
-			} catch {
-				return { isError: true, content: [{ type: "text", text: "Management operation unavailable. Check login and retry with the same profile." }] };
+			} catch (error) {
+				// Only the request ID leaves a failure. A write may have reached the API, and a retry
+				// with the same ID replays it, while a new ID could create a second world.
+				const id = (error as { requestId?: unknown } | null)?.requestId;
+				const text = typeof id === "string" && /^[a-f0-9]{32}$/.test(id)
+					? `Management operation not confirmed. Retry with request_id ${id}.`
+					: "Management operation unavailable. No request was sent to the API. Check the sk login and retry.";
+				return { isError: true, content: [{ type: "text", text }] };
 			}
 		};
 		registerOn(server, name, { description: op.description, inputSchema: tupleInputSchema(op.parameters as JsonSchemaType) },
