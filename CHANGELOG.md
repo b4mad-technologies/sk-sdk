@@ -91,6 +91,14 @@ are recorded by `check-compat` (see
   extending call may name the graph's nodes in the target and in scratch.
   `spellkave_link_places` finds its nodes in a local target as well. Calls
   against a live world are unchanged.
+- `sk delta export [<delta.toml>] [--out <file>] --against <roots...>` writes
+  the scratch workspace, or a named delta, as a file to keep: the same rows
+  without the `[[bundles]]` headers that the write tools scaffold for bundles
+  a root defines. Such a header replaces the root's bundle row when the file
+  is merged or sent. `sk delta inspect` reports these headers in
+  `scaffoldHeaders`, and `spellkave_apply_manifest_delta` answers with a
+  `warning` when a sent `toml` carries one; it still applies the text as
+  given.
 
 ## 0.9.3 — 2026-12-24
 

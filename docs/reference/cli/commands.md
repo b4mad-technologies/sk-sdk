@@ -1027,17 +1027,28 @@ In an sk-sdk source checkout with dependencies installed, regenerate the authori
 ### `sk delta`
 
 ```text
-sk delta — Inspect a delta offline: dependency validation, preservation risks and regression obligations
+sk delta — Inspect a delta offline, or export the scratch as a delta file without redundant scaffold headers
 
 sk delta inspect <delta.toml> --against <roots...>
+sk delta export [<delta.toml>] [--out <file>] --against <roots...>
 
 Roots are manifest files or directories containing manifest.toml; --against may repeat.
-Validates with the same context as sk validate --bundle --dep <root>..., then reports
-potential preservation-sensitive rows, git tracking, unkeyed regression kinds and census
-recapture guidance. Read-only and offline: roots do not establish live state or ownership.
+
+inspect validates with the same context as sk validate --bundle --dep <root>..., then reports
+scaffold bundle headers a root already defines, potential preservation-sensitive rows, git
+tracking, unkeyed regression kinds and census recapture guidance. Read-only and offline:
+roots do not establish live state or ownership.
 With --format json, emits one delta_inspect_result record. Advisory risks do not fail.
 
-Exit: 0 valid context, 2 fatal diagnostics or missing includes, 1 usage/input/tool failure.
+export writes a delta without the [[bundles]] headers that the write tools scaffold for
+bundles a root defines; such a header would replace the root's own bundle row. Without a
+path it reads the scratch workspace (--workspace). Every other row and every header you
+wrote yourself stays. With --out it writes that file, never the delta or a root; without,
+it prints the TOML. It does not validate, does not change the scratch and sends nothing.
+With --format json, emits one delta_export_result record (with `toml` when --out is absent).
+
+Exit: 0 valid context or export written, 2 fatal diagnostics or missing includes (inspect),
+1 usage/input/tool failure.
 ```
 
 ### `sk inspect`

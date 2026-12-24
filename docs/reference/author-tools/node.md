@@ -287,6 +287,7 @@ Entry point: `packages/spellkave-author-tools/src/node/index.ts`
 - [`queryAuthoringExamples`](#export-queryauthoringexamples)
 - [`queryDocs`](#export-querydocs)
 - [`queryToolDef`](#export-querytooldef)
+- [`redundantScaffoldBundleIds`](#export-redundantscaffoldbundleids)
 - [`refTagOutboundRefs`](#export-reftagoutboundrefs)
 - [`removeEntityFromScratch`](#export-removeentityfromscratch)
 - [`renderDocIndex`](#export-renderdocindex)
@@ -6040,6 +6041,18 @@ const queryToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContex
 }>, ExplorationResult | QueryResult, NodeToolCapabilities>;
 ```
 
+<a id="export-redundantscaffoldbundleids"></a>
+
+### `redundantScaffoldBundleIds`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
+
+Ids of the scaffolded `[[bundles]]` headers in `manifest` whose bundle `defines` reports.
+
+```ts
+function redundantScaffoldBundleIds(manifest: Record<string, unknown>, defines: (bundleId: string) => boolean): string[];
+```
+
 <a id="export-reftagoutboundrefs"></a>
 
 ### `refTagOutboundRefs`
@@ -6624,7 +6637,7 @@ function validateScratchAgainstTarget(manifest: Record<string, unknown>, target:
 [Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
-function withoutRedundantScaffoldBundles(toml: string, target: AuthorTarget): string;
+function withoutRedundantScaffoldBundles(toml: string, target: Pick<AuthorTarget, "resolveRef">): string;
 ```
 
 <a id="export-worldrowsnapshotaccessors"></a>
