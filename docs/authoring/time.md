@@ -136,7 +136,38 @@ quantity = 1
 actors at that place. A job names one place, so every place that should feel
 hunger needs its own job.
 
+The job fires a consequence template. `ForEachActorInRadius` needs an area
+shape; `NodeBall` with `ball_radius` 0 covers exactly the anchor place.
+`my_world/energy` stands for an energy resource your actors already have.
+
 ```toml
+[[area_shape_definitions]]
+bundle_id = "my_world"
+shape_id = "my_world/here"
+geometry = "NodeBall"
+parameter_schema_json = '{"ball_radius":"u32"}'
+
+[[consequence_templates]]
+bundle_id = "my_world"
+template_id = "my_world/hunger"
+description = "Living costs energy."
+effect_refs_csv = ""
+traces_json = "[]"
+
+[[consequence_frame_writes]]
+template_id = "my_world/hunger"
+ordinal = 0
+[consequence_frame_writes.frame_write.ForEachActorInRadius]
+center_ref = "TargetSpatialRef"
+shape_id = "my_world/here"
+shape_params_json = '{"ball_radius": 0}'
+predicate_source = ""
+[[consequence_frame_writes.frame_write.ForEachActorInRadius.body]]
+[consequence_frame_writes.frame_write.ForEachActorInRadius.body.ModifyResource]
+actor = "Actor"
+resource = "my_world/energy"
+delta_source = "-1"
+
 [[autonomy_jobs]]
 bundle_id = "my_world"
 job_id = "my_world/hunger/meadow"
