@@ -1,4 +1,3 @@
-import { refusals, type ProvisionResponse } from "./node/provision-wire.ts";
 import { Type } from "typebox";
 import { defineOperation, isOperationError, OperationError, type OperationOutcome } from "@spellkave/tool-contracts/operation";
 import { validateProfileName, type PersonaProfile } from "@spellkave/world-client/profiles";
@@ -30,7 +29,6 @@ export class WorldResetRefused extends Error {
 /** Host effects own private credentials and each short-lived connection. No bearer enters a result. */
 export interface WorldManagementServices {
 	login(): { url: string; identity: PersonaProfile["identity"]; login: NonNullable<PersonaProfile["login"]> } | undefined;
-	requestWorld?(signal: AbortSignal): Promise<ProvisionResponse>;
 	names(): string[];
 	read(name: string): PersonaProfile | undefined;
 	/** Rechecks the destination before an exclusive create or atomic update. */
@@ -59,31 +57,9 @@ function validWorldUrl(value: string) {
 		throw new OperationError("configuration", "World URL must use HTTPS or HTTP on 127.0.0.1, localhost or [::1], without credentials, query or fragment.");
 	}
 }
-/** Only these operations may be offered by a dedicated local management MCP host. */
-export function managementOperations(services: Pick<WorldManagementServices, "requestWorld">) {
-	return {
-		create: defineOperation({
-			name: "world-create", world: "none", rejections: refusals,
-			description: "Request one owned test world as the signed-in developer. Production creation requires an operator.",
-			parameters: Type.Object({ target: Type.Union([Type.Literal("test"), Type.Literal("prod")]) }, { additionalProperties: false }),
-			async run({ target }, { signal }) {
-				if (target !== "test" || !services.requestWorld)
-					return { kind: "rejected" as const, code: "disabled" as const, message: "Self-service is disabled. Ask the operator to provision a world." };
-				const result = await services.requestWorld(signal);
-				if ("error" in result) {
-					if (result.error === "unavailable") throw new OperationError("connection", "Admission unavailable. Retry with the same profile.");
-					return { kind: "rejected" as const, code: result.error, message: "Creation refused. Check membership and capacity with the operator." };
-				}
-				return { kind: "ok" as const, value: result };
-			},
-		}),
-	};
-}
-
 /** Profile management follows login/config: operations shared by hosts, with no agent roster entry. */
 export function createWorldOperations(services: WorldManagementServices) {
 	return {
-		...managementOperations(services),
 		add: defineOperation({ name: "world-add", description: "Add a hosted world using the current login", world: "none",
 			parameters: Type.Object({ database: Type.String({ minLength: 1 }), profile: Type.Optional(Type.String({ minLength: 1 })), url: Type.Optional(Type.String({ minLength: 1 })) }, { additionalProperties: false }),
 			async run({ database, profile, url }, { signal }): Promise<OperationOutcome<WorldAddress & { profile: string } & (

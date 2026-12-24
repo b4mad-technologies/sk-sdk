@@ -38,6 +38,14 @@ are recorded by `check-compat` (see
   operator and the assigned world owner, so other callers get an empty list.
   Both kinds are live only. `sk get` for a name that is no manifest row kind,
   such as `pending_autonomy_job`, no longer points at the live query.
+- **Breaking:** the client of the retired private test pilot is removed.
+  `WorldManagementServices.requestWorld`, `createWorldOperations(...).create`
+  and the `{"target":"test"}` form of `spellkave_world_create` are gone.
+  `managementOperations(services).create` and the management MCP tool now
+  send the World API request of `sk world create` (`owner`, `server_version`,
+  optional `name`, `request_id` and `api_url`) and need the full
+  `WorldManagementServices`. They accept only the production and test API
+  origins. See [Request a test world](packages/spellkave-author-tools/docs/hosted-world-roles.md#request-a-test-world).
 
 - `spellkave_define_affordance` writes movement and sense outcomes with the new
   optional `movement_descriptor`, `sense_query_kind`, `sense_visibility` and

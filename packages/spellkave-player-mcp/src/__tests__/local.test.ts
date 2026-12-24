@@ -29,7 +29,7 @@ import {
 	TOOL_LOADER,
 	toolContractsForGroups,
 } from "@spellkave/tool-contracts";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SPELLKAVE_FEEDBACK_TOOL } from "../feedback.ts";
 import {
 	createGhFeedbackSink,
@@ -620,18 +620,23 @@ it("offers the same management operation only in the dedicated server", async ()
 	const { createNodeWorldServices } = await import("@spellkave/host/node");
 	const host = createMemoryOperationHost({ env: { HOME: "/memory" } });
 	const services = createNodeWorldServices(host);
-	services.requestWorld = async () => ({ error: "quota" });
+	const fetch = vi.fn();
+	vi.stubGlobal("fetch", fetch);
 	const client = await connectClient(await createManagementMcpServer(host, undefined, services));
 	const name = "spellkave_world_create";
 	try {
 		expect(await client.list()).toEqual([name]);
 		expect(playerMcpToolDescriptors.map(t => t.name)).not.toContain(name);
 		const call = (args: object) => client.request("tools/call", { name, arguments: args });
-		expect(JSON.parse((await call({ target: "test" })).content[0].text)).toMatchObject({ kind: "rejected", code: "quota" });
-		expect((await call({ target: "test", owner: "other" })).isError).toBe(true);
-		services.requestWorld = async () => ({ target: "test", database: "dev-w0123456789abcd-1", identity: "b".repeat(64), requestId: "a".repeat(32), url: "http://127.0.0.1:3000" });
-		expect(JSON.parse((await call({ target: "test" })).content[0].text)).toMatchObject({ kind: "ok", value: { target: "test" } });
-		services.requestWorld = async () => { throw new Error("private diagnostic"); };
-		expect(JSON.stringify(await call({ target: "test" }))).not.toContain("private diagnostic");
-	} finally { await client.close(); }
+		const request = { owner: "user_abc", server_version: "v1.2.3" };
+		// The retired pilot argument and a custom origin are not part of the tool.
+		for (const args of [{ target: "test" }, { ...request, allow_custom_api: true }]) expect((await call(args)).isError).toBe(true);
+		// Without a login the request stops before any network call, with a fixed message.
+		const refused = await call(request);
+		expect(refused.isError).toBe(true);
+		expect(refused.content[0].text).toBe("Management operation unavailable. Check login and retry with the same profile.");
+		services.login = () => { throw new Error("private diagnostic"); };
+		expect(JSON.stringify(await call(request))).not.toContain("private diagnostic");
+		expect(fetch).not.toHaveBeenCalled();
+	} finally { vi.unstubAllGlobals(); await client.close(); }
 });

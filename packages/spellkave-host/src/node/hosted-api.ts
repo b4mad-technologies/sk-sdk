@@ -40,6 +40,8 @@ const owner = Type.String({ pattern: "^user_[A-Za-z0-9]+$" });
 const confirm = Type.String({ pattern: "^[0-9a-f]{64}$" });
 const application = Type.String({ pattern: "^[A-Za-z0-9_-]{1,100}$" });
 const world = { name, confirm };
+const createFields = { name: Type.Optional(name), owner, server_version: Type.String({ pattern: "^v[0-9]+\\.[0-9]+\\.[0-9]+$" }) };
+const requestId = Type.Optional(Type.String({ pattern: "^[a-f0-9]{32}$" }));
 const secret_file = Type.String({ minLength: 1, pattern: "^(?!-$)" });
 type Args = Record<string, string>;
 type Route = { method: string; fields: Record<string, TSchema>; positionals: string[]; path: (p: Args) => string };
@@ -53,7 +55,7 @@ const route = (method: string, fields: Route["fields"], path: Route["path"], ...
 export const hostedRoutes: Record<string, Route> = {
 	"world-list": route("GET", {}, worlds),
 	"world-show": route("GET", { name }, one, "name"),
-	"world-create": route("POST", { name: Type.Optional(name), owner, server_version: Type.String({ pattern: "^v[0-9]+\\.[0-9]+\\.[0-9]+$" }) }, worlds, "name"),
+	"world-create": route("POST", createFields, worlds, "name"),
 	"world-owner-set": route("PUT", { name, confirm: Type.Optional(confirm), owner: Type.Union([owner, Type.Literal("none")]) }, p => one(p) + "/owner", "name"),
 	"world-readers-set": route("PUT", { ...world, file: field }, p => one(p) + "/readers", "name"),
 	"world-withdraw": route("POST", world, p => one(p) + "/withdraw", "name"),
@@ -143,7 +145,7 @@ export function hostedOperation(command: string, services: WorldManagementServic
 	const spec = hostedRoutes[command]!;
 	const write = spec.method !== "GET";
 	const parameters = Type.Object({ ...spec.fields, api_url: Type.Optional(field), allow_custom_api: Type.Optional(Type.Boolean()),
-		...(write ? { request_id: Type.Optional(Type.String({ pattern: "^[a-f0-9]{32}$" })) } : {}) }, { additionalProperties: false });
+		...(write ? { request_id: requestId } : {}) }, { additionalProperties: false });
 	return defineOperation<typeof parameters, Record<string, unknown>, "none", unknown, string>({
 		name: command, rejections: [...codes, "http_error"], description: "Manage hosted worlds and machines.", world: "none", parameters,
 		async run(params, { host, signal }) {
@@ -200,4 +202,21 @@ export function hostedOperation(command: string, services: WorldManagementServic
 			} finally { output?.close(); }
 		},
 	});
+}
+
+/**
+ * Only these operations may be offered by a dedicated local management MCP host.
+ * The create request goes to the hosted World API. A model cannot opt into a custom origin.
+ */
+export function managementOperations(services: WorldManagementServices) {
+	const hosted = hostedOperation("world-create", services);
+	return {
+		create: defineOperation({
+			name: hosted.name, world: "none", rejections: hosted.rejections,
+			description: "Create one hosted developer world through the World API with the current sk login. A developer may name only their own user ID as owner.",
+			parameters: Type.Object({ ...createFields, api_url: Type.Optional(field), request_id: requestId }, { additionalProperties: false }),
+			// The hosted schema is built per route, so its static type is wider than this exact one.
+			run: (params, context) => hosted.run(params as Parameters<typeof hosted.run>[0], context),
+		}),
+	};
 }
