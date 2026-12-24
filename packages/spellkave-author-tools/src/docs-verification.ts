@@ -2,6 +2,7 @@
 // link checks and search assertions do not execute a page's examples.
 export const TEST_BACKED_DOCS: Record<string, string> = {
 	"hosted-world-roles": "spellkave-host/src/__tests__/first-life-role-boundaries.test.ts",
+	"agents": "spellkave-cli/src/__tests__/pi-roles-guide.test.ts",
 	"cli/configure": "spellkave-cli/src/__tests__/configure-walkthrough.test.ts",
 	"cli/plugins": "spellkave-cli/src/__tests__/plugin-guide.test.ts",
 	"empty-player-scene": "spellkave-cli/src/__tests__/empty-player-scene.test.ts",

@@ -34,6 +34,7 @@ const SDK_EXTRA_PAGES: ReadonlyMap<string, string> = new Map([
 	["docs/guides/run-and-test/sensing.md", "sensing"],
 	["docs/guides/run-and-test/harm-and-shelter.md", "harm-and-shelter"],
 	["docs/guides/run-and-test/cli-workflows.md", "cli/workflows"],
+	["docs/guides/run-and-test/pi-roles.md", "agents"],
 	["docs/guides/player-and-npc/persona-routes.md", "personas/access"],
 	["docs/guides/player-and-npc/player-loop.md", "player/workflows"],
 ]);

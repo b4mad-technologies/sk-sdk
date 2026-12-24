@@ -15,6 +15,8 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- `sk docs agents` serves the guide to player and DM agents in pi, so
+  `sk docs --query "agent player"` finds it.
 - `sk agent <role> --headless` takes `--max-seconds <n>`, `--max-turns <n>`
   and `--max-tokens <n>` (which requires `--max-turns`). Seconds end pi at
   that wall-clock time, also inside a turn; turns and tokens are checked when

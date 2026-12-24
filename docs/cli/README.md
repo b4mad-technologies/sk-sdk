@@ -17,7 +17,7 @@ into shell workflows.
 - [First Life tutorial](../guides/run-and-test/first-life.md)
 - [DM and player agents](../guides/run-and-test/first-world.md)
 - [Installed CLI workflows](../guides/run-and-test/cli-workflows.md)
-- [Start a player or DM in pi](../guides/run-and-test/pi-roles.md)
+- [Player and DM agents in pi](../guides/run-and-test/pi-roles.md)
 - [Command overview](commands.md)
 - [Configure the CLI](configure.md)
 - [Create personas](create-persona.md)

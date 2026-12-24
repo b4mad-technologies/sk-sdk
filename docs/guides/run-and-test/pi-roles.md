@@ -1,17 +1,16 @@
 ---
-title: "Start a player or DM in pi"
-summary: "Start player and DM agents in pi using normal sk profiles."
+title: "Run a player agent or DM agent in pi"
+summary: "sk agent player and sk agent dm start a pi agent on a normal sk profile, headed or headless, with optional time, turn and token limits."
 kind: guide
 audience: [author, player]
-quality: unverified
-tags: [agents]
+tags: [agents, agent-player, agent-dm, pi, headless]
 ---
 
-# Start a player or DM in pi
+# Run a player agent or DM agent in pi
 
 The host package provides two ready-to-load pi extensions:
 `@spellkave/host/pi-tools/player` and `@spellkave/host/pi-tools/dm`.
-They compose the [caller adapter](../../../packages/spellkave-host/src/pi-tools/README.md)
+They compose the [caller adapter](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-host/src/pi-tools/README.md)
 and the normal `sk` profile/credential readers. No Python, generated extension,
 embedded SDK path, or bearer in a prompt is needed.
 
@@ -45,7 +44,7 @@ omit the model to keep pi's normal model selection.
 
 `SK_PI_BINARY` selects one pi executable path or name, without arguments;
 otherwise the OS resolves `pi` normally. See the
-[CLI environment reference](../../reference/cli/commands.md#environment).
+[CLI environment reference](https://sdk.docs.spellkave.com/docs/reference/cli/commands#environment).
 `--print-command` prints the exact shell-quoted command without starting pi or
 reading credentials. Extra pi arguments are appended after `--`, for example:
 
@@ -301,5 +300,5 @@ direnv exec . pnpm --filter @spellkave/host typecheck
 
 <a id="manual-dm-orientation-benchmark"></a>
 
-Maintainers can [benchmark DM orientation](../../maintainers/packed-cli.md#manual-dm-orientation-benchmark)
+Maintainers can [benchmark DM orientation](https://sdk.docs.spellkave.com/docs/maintainers/packed-cli#manual-dm-orientation-benchmark)
 in a disposable development world.
