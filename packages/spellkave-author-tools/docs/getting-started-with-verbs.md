@@ -114,6 +114,15 @@ so its place graph is `aoe_blast`, not the example's `aoe_blast/arena`.
    `local_id` is the **last** path segment and must not contain `/`.
    Doctor check `node_id_well_formed` splits on the last slash.
 
+   To add a node to a graph that the active target already holds, name only
+   the new node and no graph field (`substrate`, `display_name`,
+   `description`, `bearing`, `metres_per_unit`, `parent_graph_id`,
+   `origin_cell_res10`). The graph row then stays as the target has it,
+   anchor included, and `edges` may name the target's nodes of that graph.
+   Give the node `x` and `y`: a single node without them lands on `(0, 0)`.
+   A graph without an elevation component takes no node `elevation`.
+   `spellkave_link_places` likewise finds nodes in the target.
+
    ```jsonc
    {
      "bundle": "aoe_blast",

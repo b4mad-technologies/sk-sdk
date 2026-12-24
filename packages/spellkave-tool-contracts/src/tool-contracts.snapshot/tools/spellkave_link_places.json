@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_link_places",
 	"label": "Link Places",
-	"description": "Create edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs differ or both nodes name different substrates, unless substrate_crossing says otherwise. The edges carry no affordance of their own and are marked inherit_movement_default (spellkave_set_movement_default sets that default). Calling again rewrites each edge row it names: inherit_movement_default is reset to true and an omitted description is dropped, while affordance and metadata rows stay; a one-way call leaves the reverse edge as it is. On success the answer lists edge_keys, cross_graph and substrate_crossing. To give an edge its own affordance, link first and then use spellkave_bind_edge_affordance (pass bidirectional false after a one-way link); after a re-link, bind again to restore an inherit_movement_default the bind set. To mark it as a door, use spellkave_set_metadata with key 'place.door' and target {kind: 'place_edge', ref: <edge key>}, one annotation per direction (spellkave_docs doc=patterns/operable-door); the annotation alone creates neither an affordance nor a lock.",
+	"description": "Create edges between two place nodes that are already in the scratch workspace or the active target, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs differ or both nodes name different substrates, unless substrate_crossing says otherwise. The edges carry no affordance of their own and are marked inherit_movement_default (spellkave_set_movement_default sets that default). Calling again rewrites each edge row it names: inherit_movement_default is reset to true and an omitted description is dropped, while affordance and metadata rows stay; a one-way call leaves the reverse edge as it is. On success the answer lists edge_keys, cross_graph and substrate_crossing. To give an edge its own affordance, link first and then use spellkave_bind_edge_affordance (pass bidirectional false after a one-way link); after a re-link, bind again to restore an inherit_movement_default the bind set. To mark it as a door, use spellkave_set_metadata with key 'place.door' and target {kind: 'place_edge', ref: <edge key>}, one annotation per direction (spellkave_docs doc=patterns/operable-door); the annotation alone creates neither an affordance nor a lock.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -15,11 +15,11 @@
 			},
 			"from": {
 				"type": "string",
-				"description": "Exact id of the place node where the edge starts, e.g. 'tb/out/pad'. It must already be in the scratch workspace."
+				"description": "Exact id of the place node where the edge starts, e.g. 'tb/out/pad'. It must already be in the scratch workspace or the active target."
 			},
 			"to": {
 				"type": "string",
-				"description": "Exact id of the place node where the edge ends; it must already be in the scratch workspace and differ from from."
+				"description": "Exact id of the place node where the edge ends; it must already be in the scratch workspace or the active target and differ from from."
 			},
 			"bidirectional": {
 				"type": "boolean",
@@ -43,7 +43,7 @@
 	"executionMode": "sequential",
 	"promptSnippet": "Link two existing place nodes with walkable edges (cross-graph OK)",
 	"promptGuidelines": [
-		"spellkave_link_places: author both nodes first with spellkave_author_place; it only finds nodes in the scratch workspace.",
+		"spellkave_link_places: author both nodes first with spellkave_author_place; it finds nodes in the scratch workspace and the active target.",
 		"spellkave_link_places: for an edge that crosses substrates, pass cell_anchor with the real resolution-10 cell of the crossing."
 	],
 	"group": "core",
