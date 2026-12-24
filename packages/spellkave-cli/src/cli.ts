@@ -3522,7 +3522,7 @@ async function runCliDispatch(
 		const command = rest[0];
 		const nativeGroup = CORE_OPERATION_GROUPS.find(group => group.name === command);
 		if (nativeGroup) {
-			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ worldServices: () => extras.worldManagement ?? createNodeWorldServices(extras.host ?? createNodeOperationHost(process.env, process.cwd()), options.profileName), ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries, plugins: loadedPlugins,
+			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ worldServices: () => extras.worldManagement ?? createNodeWorldServices(extras.host ?? createNodeOperationHost(process.env, process.cwd()), options.profileName), ...(options.profileName ? { profile: options.profileName } : {}), ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries, plugins: loadedPlugins,
 				skill: () => ({ path: () => PACKAGED_SKILL_MD_PATH, text: () => skillFileText(readFileSync(PACKAGED_SKILL_MD_PATH, "utf8"), [...coreOverviewAreas(), ...pluginOverviewAreas(loadedPlugins)]) }) }) }, rest,
 				extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}

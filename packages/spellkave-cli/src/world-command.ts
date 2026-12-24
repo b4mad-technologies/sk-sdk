@@ -94,11 +94,16 @@ const page = 100;
 export const auditCommand = {
 	name: "audit",
 	help: AUDIT_HELP,
-	create({ worldServices }: { worldServices: () => WorldManagementServices }) {
+	create({ worldServices, profile }: { worldServices: () => WorldManagementServices; profile?: string }) {
 		const services = worldServices();
+		// A shell word that needs no quoting is printed as it is.
+		const word = (value: string) => /^[A-Za-z0-9_.:\/-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
 		function verb(name: string) {
 			const key = "audit-" + name;
-			const operation = hostedOperation(key, services);
+			const hosted = hostedOperation(key, services);
+			// The next page must come from the same environment, so the hint repeats this call's flags.
+			let call: { api_url?: string; allow_custom_api?: boolean; show_addresses?: boolean } = {};
+			const operation: typeof hosted = { ...hosted, run(params, context) { call = params; return hosted.run(params, context); } };
 			const output = managementOutput(operation.name, key.replaceAll("-", "_"));
 			return { ...operationVerb(operation, {
 				positionals: [],
@@ -109,7 +114,10 @@ export const auditCommand = {
 					const value = outcome.value as { addresses?: string; entries?: { id: number }[]; notifications?: { id: number }[] };
 					const rows = value.entries ?? value.notifications ?? [];
 					if (value.addresses === "hidden") context.out.hint("addresses hidden; --show-addresses shows them");
-					if (rows.length >= page) context.out.hint(`Older: sk audit ${name} --before ${rows.at(-1)!.id}`);
+					if (rows.length < page) return;
+					const flags = [...(call.api_url ? ["--api-url", word(call.api_url)] : []), ...(call.allow_custom_api ? ["--allow-custom-api"] : []),
+						...(call.show_addresses ? ["--show-addresses"] : [])];
+					context.out.hint(["Older: sk", ...(profile ? ["--profile", word(profile)] : []), "audit", name, ...flags, "--before", rows.at(-1)!.id].join(" "));
 				},
 			}), name };
 		}

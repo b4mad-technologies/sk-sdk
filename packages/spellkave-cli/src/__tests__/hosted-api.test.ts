@@ -359,6 +359,17 @@ it("audit list and notices read one page, hide client addresses by default and d
 	const malformed = await cli("audit", "list");
 	expect(malformed.code).toBe(1);
 	expect(malformed.output).not.toContain("private diagnostic");
+	// A reply in an unknown shape is named as such; a failed request keeps its own message.
+	expect(malformed.output).toContain("Unexpected API reply.");
+	reply = () => Response.json({ anonymousRefusals: 0, entries: [{ secretField: "private diagnostic" }] });
+	const unknown = await cli("audit", "list");
+	expect(unknown.code).toBe(1);
+	expect(unknown.output).toContain("Unexpected API reply.");
+	expect(unknown.output).not.toContain("private diagnostic");
+	reply = () => { throw new Error("socket closed"); };
+	const lost = await cli("audit", "list");
+	expect(lost.output).toContain("Cannot confirm API result.");
+	expect(lost.output).not.toContain("Unexpected API reply.");
 });
 
 it("audit text output says that addresses are hidden and how to read the next page", async () => {
@@ -377,6 +388,11 @@ it("audit text output says that addresses are hidden and how to read the next pa
 	const open = await human("audit", "list", "--show-addresses");
 	expect(open).toContain("198.51.100.7");
 	expect(open).not.toContain("addresses hidden");
+	expect(open).toContain("Older: sk audit list --show-addresses --before 201");
+	// The hint repeats the profile and the environment of this call, so page two cannot come from another one.
+	const pinned = await human("--profile", "ops", "audit", "list", "--api-url", "https://api-test.spellkave.com", "--show-addresses");
+	// Text output wraps a long hint, so compare without the line breaks.
+	expect(pinned.replace(/\s+/g, " ")).toContain("Older: sk --profile ops audit list --api-url https://api-test.spellkave.com --show-addresses --before 201");
 	// A short page is the last one.
 	reply = () => Response.json({ delivery: "not_configured", notifications: [] });
 	expect(await human("audit", "notices")).not.toContain("Older:");

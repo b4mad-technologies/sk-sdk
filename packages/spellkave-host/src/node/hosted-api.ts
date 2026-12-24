@@ -129,27 +129,29 @@ const machineFields = ["applicationId", "clientId", "name", "organizationId", "i
 const auditFields = ["id", "at", "subject", "role", "method", "route", "target", "status", "createReason", "lifecycleReason", "protected",
 	"database", "identity", "owner", "moduleHash", "serverVersion", "applicationId", "secretId", "requestId", "replay"];
 const noticeFields = ["id", "at", "action", "database", "identity", "actor", "recipient", "subject", "state", "attempts", "reason", "settled"];
+// The API answered, but not in a shape this client knows. A failed request is a different case.
+class UnexpectedReply extends Error {}
 function pick(row: unknown, fields: string[]) {
-	if (!row || typeof row !== "object") throw new Error();
+	if (!row || typeof row !== "object") throw new UnexpectedReply();
 	const result: Record<string, unknown> = {};
 	for (const [k,v] of Object.entries(row)) {
 		if (!fields.includes(k)) continue;
 		if (v === null || ["string", "boolean", "number"].includes(typeof v) ||
 			(["names", "secretIds"].includes(k) && Array.isArray(v) && v.every(item => typeof item === "string"))) result[k] = v;
 	}
-	if (!Object.keys(result).length) throw new Error();
+	if (!Object.keys(result).length) throw new UnexpectedReply();
 	return result;
 }
 function receipt(command: string, data: Record<string, unknown>, addresses: boolean) {
 	if (command.startsWith("audit-")) {
 		const notices = command === "audit-notices";
 		const rows = data[notices ? "notifications" : "entries"];
-		if (!Array.isArray(rows)) throw new Error();
+		if (!Array.isArray(rows)) throw new UnexpectedReply();
 		if (notices) {
-			if (typeof data.delivery !== "string" || !/^[a-z_]{1,40}$/.test(data.delivery)) throw new Error();
+			if (typeof data.delivery !== "string" || !/^[a-z_]{1,40}$/.test(data.delivery)) throw new UnexpectedReply();
 			return { delivery: data.delivery, notifications: rows.map(row => pick(row, noticeFields)) };
 		}
-		if (typeof data.anonymousRefusals !== "number") throw new Error();
+		if (typeof data.anonymousRefusals !== "number") throw new UnexpectedReply();
 		return { anonymousRefusals: data.anonymousRefusals, addresses: addresses ? "shown" : "hidden",
 			entries: rows.map(row => pick(row, addresses ? [...auditFields, "address"] : auditFields)) };
 	}
@@ -158,7 +160,7 @@ function receipt(command: string, data: Record<string, unknown>, addresses: bool
 	const fields = machine ? machineFields : worldFields;
 	if (!command.endsWith("-list")) return pick(data, fields);
 	const rows = data[key];
-	if (!Array.isArray(rows)) throw new Error();
+	if (!Array.isArray(rows)) throw new UnexpectedReply();
 	return { [key]: rows.map(row => pick(row, fields)) };
 }
 
@@ -208,7 +210,7 @@ function operation(command: string, services: WorldManagementServices, retryWith
 						return { kind: "rejected", code, message: `HTTP ${response.status} ${code}.${reason}${retry}`,
 							...(requestId ? { requestId } : {}) };
 					}
-					if (!data) throw new Error();
+					if (!data) throw new UnexpectedReply();
 					if (checking) {
 						if (data.identity !== p.confirm) throw invalid("World identity differs from --confirm. No owner change sent.");
 						checking = false;
@@ -224,7 +226,7 @@ function operation(command: string, services: WorldManagementServices, retryWith
 			} catch (error) {
 				const failure = error instanceof OperationError
 					? new OperationError(error.reason, error.message + (requestId ? " Request ID " + requestId + "." : ""))
-					: new OperationError(signal.aborted ? "aborted" : "connection", (signal.aborted ? "Cancelled." : "Cannot confirm API result.") + hint);
+					: new OperationError(signal.aborted ? "aborted" : "connection", (signal.aborted ? "Cancelled." : error instanceof UnexpectedReply ? "Unexpected API reply." : "Cannot confirm API result.") + hint);
 				throw requestId ? Object.assign(failure, { requestId }) : failure;
 			} finally { output?.close(); }
 		},
