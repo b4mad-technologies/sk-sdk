@@ -98,10 +98,16 @@ error has scope `usage`, code `actor_not_controlled` and phase `resolve_actor`.
 Check the active profile and compare the body ID with `sk seat held`. A
 wrong ID or a body without a stored location can also cause this error.
 
-If this sk build cannot read the world, because the world's tables or calls
-changed, the error has code `client_outdated` and names the world module
-version and the bindings version of this sk. Update sk with
-`npm install --global --prefix "$HOME/.local" @spellkave/cli@latest`.
+If this sk build cannot read the world, because the world's tables, calls or
+row shapes differ, the error names the world module version and the bindings
+version of this sk. Its code says what to do:
+
+- `client_outdated`: the world is newer. Update sk with
+  `npm install --global --prefix "$HOME/.local" @spellkave/cli@latest`.
+- `world_outdated`: the world is older. Use a client built for the world's
+  version, or ask the world operator to update the world.
+- `binding_mismatch`: the versions are equal or the world's is unknown. Try a
+  newer sk if one is published; otherwise report it to the world operator.
 
 This happens before dispatch. Only a rejected server receipt can establish
 that the server refused a turn advance with `AUTH-CONTROL-001`. The server

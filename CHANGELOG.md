@@ -16,13 +16,19 @@ are recorded by `check-compat` (see
 ## Unreleased
 
 - A player command whose session daemon cannot read the world, because the
-  world's consumed tables or calls changed, now fails with code
-  `client_outdated` instead of a generic `startup_failed`. The message names
-  the world module version and the bindings version of this sk and says how
-  to update sk. With `--format json` the error carries `world_version` and
-  `bindings_version`. `BindingShapeError` gains `bindingsVersion` and
-  `moduleVersion`; `DaemonStartupError` gains `worldVersion` and
-  `clientVersion`.
+  world's consumed tables, calls or row shapes differ, no longer fails with a
+  generic `startup_failed`. The code compares the world module version with
+  the bindings version of this sk: `client_outdated` when the world is newer
+  (update sk), `world_outdated` when it is older (use a client built for that
+  version or ask the world operator), and `binding_mismatch` when they are
+  equal or the world version is unknown. The message names both versions;
+  with `--format json` the error carries `world_version` and
+  `bindings_version`. Only the `x.y.z` core of a version is forwarded.
+- `connect()` gives the same version-dependent advice in `BindingDriftError`
+  and `BindingShapeError`, which gain `bindingsVersion` and `moduleVersion`.
+  `plainVersion`, `compareWorldVersion` and `bindingMismatchAdvice` are new
+  exports of `@spellkave/world-client`. `DaemonStartupError` gains
+  `worldVersion` and `clientVersion`.
 
 ## 0.9.3 — 2026-12-24
 

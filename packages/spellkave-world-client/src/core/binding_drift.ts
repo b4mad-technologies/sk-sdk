@@ -24,25 +24,71 @@ export class SchemaInventoryError extends Error {
 	}
 }
 
+const UPDATE_SK = 'npm install --global --prefix "$HOME/.local" @spellkave/cli@latest';
+const VERSION_TEXT = /^(\d{1,6}\.\d{1,6}\.\d{1,6})(?:[-+][0-9A-Za-z.+-]{1,40})?$/;
+
+/**
+ * The `x.y.z` core of a version, or `undefined` when the value is not a short
+ * version. Suffixes are dropped, so no other text from a server or a startup
+ * message is ever forwarded or rendered.
+ */
+export function plainVersion(value: unknown): string | undefined {
+	if (typeof value !== "string" || value.length > 64) return undefined;
+	return VERSION_TEXT.exec(value)?.[1];
+}
+
+/** How the world module version relates to the bindings of this client. */
+export type WorldVersionRelation = "world_newer" | "world_older" | "same_or_unknown";
+
+/** Compare `x.y.z` versions; anything not comparable is `same_or_unknown`. */
+export function compareWorldVersion(world: unknown, bindings: unknown = BINDINGS_VERSION): WorldVersionRelation {
+	const w = plainVersion(world)?.split(".").map(Number);
+	const b = plainVersion(bindings)?.split(".").map(Number);
+	if (!w || !b) return "same_or_unknown";
+	for (let i = 0; i < 3; i++) {
+		if (w[i]! > b[i]!) return "world_newer";
+		if (w[i]! < b[i]!) return "world_older";
+	}
+	return "same_or_unknown";
+}
+
+/** What to do when this client cannot read a world, by version relation. */
+export function bindingMismatchAdvice(world: unknown, bindings: unknown = BINDINGS_VERSION): string {
+	const relation = compareWorldVersion(world, bindings);
+	if (relation === "world_newer")
+		return `Update sk: ${UPDATE_SK}, or use a client built for the world's version.`;
+	if (relation === "world_older")
+		return `The world runs an older module than this sk build. Use a client built for world module ${plainVersion(world)}, or ask the world operator to update the world.`;
+	return `If a newer sk is published, updating may help (${UPDATE_SK}); otherwise report this to the world operator.`;
+}
+
 export class BindingDriftError extends Error {
 	readonly expected: SchemaSurface;
 	readonly actual: SchemaSurface;
 	readonly mismatchKind: "table" | "reducer" | "row-shape";
 	readonly scope: "consumed";
+	/** The bindings version this client was built with. */
+	readonly bindingsVersion: string = BINDINGS_VERSION;
+	/** The world module version (`x.y.z`), when `schema_version` could be read. */
+	readonly moduleVersion?: string;
 
 	constructor(
 		expected: SchemaSurface,
 		actual: SchemaSurface,
 		mismatchKind: "table" | "reducer" | "row-shape",
+		moduleVersion?: string,
 	) {
 		super(
-			`BindingDriftError(${mismatchKind}): strict schema surface mismatch — expected ${expected[mismatchKind === "table" ? "tables" : "reducers"].join(",")} got ${actual[mismatchKind === "table" ? "tables" : "reducers"].join(",")}`,
+			`BindingDriftError(${mismatchKind}): strict schema surface mismatch — expected ${expected[mismatchKind === "table" ? "tables" : "reducers"].join(",")} got ${actual[mismatchKind === "table" ? "tables" : "reducers"].join(",")}` +
+				(mismatchKind === "row-shape" ? "" : `\n${bindingMismatchAdvice(moduleVersion)}`),
 		);
 		this.name = "BindingDriftError";
 		this.expected = expected;
 		this.actual = actual;
 		this.mismatchKind = mismatchKind;
 		this.scope = "consumed";
+		const version = plainVersion(moduleVersion);
+		if (version !== undefined) this.moduleVersion = version;
 	}
 }
 
@@ -257,10 +303,6 @@ export class BindingShapeError extends BindingDriftError {
 	readonly changes: readonly RuntimeChange[];
 	/** The world contract epoch this client was built for (build side only). */
 	readonly clientEpoch: number;
-	/** The bindings version this client was built with. */
-	readonly bindingsVersion: string = BINDINGS_VERSION;
-	/** The world module version, when `schema_version` could be read. */
-	readonly moduleVersion?: string;
 
 	constructor(
 		expected: SchemaSurface,
@@ -269,16 +311,14 @@ export class BindingShapeError extends BindingDriftError {
 		clientEpoch: number,
 		moduleVersion?: string,
 	) {
-		super(expected, actual, "row-shape");
+		super(expected, actual, "row-shape", moduleVersion);
 		this.name = "BindingShapeError";
 		this.changes = changes;
 		this.clientEpoch = clientEpoch;
-		if (moduleVersion !== undefined) this.moduleVersion = moduleVersion;
 		this.message = [
 			`This sk build cannot read this world: its server bindings are ${BINDINGS_VERSION}, ` +
-				`and the world's tables or calls changed${moduleVersion ? ` (world module ${moduleVersion})` : ""}. ` +
-				'Upgrade sk (npm install --global --prefix "$HOME/.local" @spellkave/cli@latest) ' +
-				"or use a client built for the world's version.",
+				`and the world's tables or calls differ${this.moduleVersion ? ` (world module ${this.moduleVersion})` : ""}. ` +
+				bindingMismatchAdvice(this.moduleVersion),
 			'Hosted apps can use shapeCheck "warn" (SPELLKAVE_SHAPE_CHECK=warn) to log instead of refusing. Each line reads client -> server:',
 			...changes.map((c) => `  ${c.item}: ${c.detail}`),
 		].join("\n");
@@ -310,8 +350,7 @@ export async function fetchModuleVersion(
 			return undefined;
 		const version: unknown = rows[0][0];
 		// Only render version text, never arbitrary server response content.
-		return typeof version === "string" && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)
-			? version : undefined;
+		return plainVersion(version);
 	} catch {
 		return undefined;
 	}

@@ -240,6 +240,7 @@ Entry point: `packages/spellkave-world-client/src/index.ts`
 - [`WorldIdentityError`](#export-worldidentityerror)
 - [`WorldResetTransactionError`](#export-worldresettransactionerror)
 - [`WorldStatus`](#export-worldstatus)
+- [`WorldVersionRelation`](#export-worldversionrelation)
 - [`actorEntityId`](#export-actorentityid)
 - [`advanceScene`](#export-advancescene)
 - [`advanceScenes`](#export-advancescenes)
@@ -253,12 +254,14 @@ Entry point: `packages/spellkave-world-client/src/index.ts`
 - [`assertManifestExportAvailable`](#export-assertmanifestexportavailable)
 - [`attemptFingerprint`](#export-attemptfingerprint)
 - [`awaitObjectStateApplied`](#export-awaitobjectstateapplied)
+- [`bindingMismatchAdvice`](#export-bindingmismatchadvice)
 - [`buildSubscribeSet`](#export-buildsubscribeset)
 - [`captureDriverToken`](#export-capturedrivertoken)
 - [`checkDraft`](#export-checkdraft)
 - [`checkedPersonaStateDir`](#export-checkedpersonastatedir)
 - [`checkedProfileFile`](#export-checkedprofilefile)
 - [`compareServedShape`](#export-compareservedshape)
+- [`compareWorldVersion`](#export-compareworldversion)
 - [`composeFactoredManipulationAttempt`](#export-composefactoredmanipulationattempt)
 - [`connect`](#export-connect)
 - [`connectionIdentity`](#export-connectionidentity)
@@ -317,6 +320,7 @@ Entry point: `packages/spellkave-world-client/src/index.ts`
 - [`parseServerSurface`](#export-parseserversurface)
 - [`pauseWorldTicks`](#export-pauseworldticks)
 - [`personaStateDir`](#export-personastatedir)
+- [`plainVersion`](#export-plainversion)
 - [`profileFile`](#export-profilefile)
 - [`profilesDir`](#export-profilesdir)
 - [`projectPublicFrame`](#export-projectpublicframe)
@@ -1287,7 +1291,11 @@ class BindingDriftError extends Error {
     readonly actual: SchemaSurface;
     readonly mismatchKind: "table" | "reducer" | "row-shape";
     readonly scope: "consumed";
-    constructor(expected: SchemaSurface, actual: SchemaSurface, mismatchKind: "table" | "reducer" | "row-shape");
+    /** The bindings version this client was built with. */
+    readonly bindingsVersion: string;
+    /** The world module version (`x.y.z`), when `schema_version` could be read. */
+    readonly moduleVersion?: string;
+    constructor(expected: SchemaSurface, actual: SchemaSurface, mismatchKind: "table" | "reducer" | "row-shape", moduleVersion?: string);
 }
 ```
 
@@ -1310,10 +1318,6 @@ class BindingShapeError extends BindingDriftError {
     readonly changes: readonly RuntimeChange[];
     /** The world contract epoch this client was built for (build side only). */
     readonly clientEpoch: number;
-    /** The bindings version this client was built with. */
-    readonly bindingsVersion: string;
-    /** The world module version, when `schema_version` could be read. */
-    readonly moduleVersion?: string;
     constructor(expected: SchemaSurface, actual: SchemaSurface, changes: readonly RuntimeChange[], clientEpoch: number, moduleVersion?: string);
 }
 ```
@@ -4698,6 +4702,18 @@ interface WorldStatus {
 }
 ```
 
+<a id="export-worldversionrelation"></a>
+
+### `WorldVersionRelation`
+
+[Source](../../../packages/spellkave-world-client/src/core/binding_drift.ts)
+
+How the world module version relates to the bindings of this client.
+
+```ts
+type WorldVersionRelation = "world_newer" | "world_older" | "same_or_unknown";
+```
+
 <a id="export-actorentityid"></a>
 
 ### `actorEntityId`
@@ -4867,6 +4883,18 @@ forty-millisecond polling interval; it does not dispatch a mutation.
 function awaitObjectStateApplied(db: () => SnapshotDb, opts: AwaitObjectStateAppliedOpts): Promise<bigint | null>;
 ```
 
+<a id="export-bindingmismatchadvice"></a>
+
+### `bindingMismatchAdvice`
+
+[Source](../../../packages/spellkave-world-client/src/core/binding_drift.ts)
+
+What to do when this client cannot read a world, by version relation.
+
+```ts
+function bindingMismatchAdvice(world: unknown, bindings?: unknown): string;
+```
+
 <a id="export-buildsubscribeset"></a>
 
 ### `buildSubscribeSet`
@@ -4956,6 +4984,18 @@ refusal: the check adds no fail-closed surface beyond the consumed shapes.
 
 ```ts
 function compareServedShape(served: unknown, contract: SchemaSnapshot): ShapeComparison;
+```
+
+<a id="export-compareworldversion"></a>
+
+### `compareWorldVersion`
+
+[Source](../../../packages/spellkave-world-client/src/core/binding_drift.ts)
+
+Compare `x.y.z` versions; anything not comparable is `same_or_unknown`.
+
+```ts
+function compareWorldVersion(world: unknown, bindings?: unknown): WorldVersionRelation;
 ```
 
 <a id="export-composefactoredmanipulationattempt"></a>
@@ -5760,6 +5800,20 @@ function pauseWorldTicks(session: SpellkaveSession): Promise<void>;
 
 ```ts
 function personaStateDir(paths: CliPaths, profile: string): string;
+```
+
+<a id="export-plainversion"></a>
+
+### `plainVersion`
+
+[Source](../../../packages/spellkave-world-client/src/core/binding_drift.ts)
+
+The `x.y.z` core of a version, or `undefined` when the value is not a short
+version. Suffixes are dropped, so no other text from a server or a startup
+message is ever forwarded or rendered.
+
+```ts
+function plainVersion(value: unknown): string | undefined;
 ```
 
 <a id="export-profilefile"></a>

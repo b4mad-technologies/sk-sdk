@@ -1,16 +1,23 @@
 import { OperationError } from "@spellkave/tool-contracts/operation";
+import { bindingMismatchAdvice, compareWorldVersion, plainVersion } from "@spellkave/world-client";
 import type { SessionPhase } from "../session-errors.ts";
 
 // Only these fields cross the startup channel. In particular, never forward
 // exception text, process output, connection details or a binding. The two
-// versions are checked against a version pattern on both sides.
+// versions cross only as their `x.y.z` core, on both sides.
 type Phase = SessionPhase | "startup";
-type Reason = "actor_not_controlled" | "client_outdated" | "startup_failed";
+/** Why this sk build cannot read the world, by the module and bindings versions. */
+type MismatchReason = "client_outdated" | "world_outdated" | "binding_mismatch";
+type Reason = "actor_not_controlled" | MismatchReason | "startup_failed";
 type Failure = { phase: Phase; reason: Reason; worldVersion?: string; clientVersion?: string };
 
-const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-const version = (value: unknown) => typeof value === "string" && VERSION.test(value) ? value : undefined;
-const UPDATE = 'npm install --global --prefix "$HOME/.local" @spellkave/cli@latest';
+const MISMATCH: Record<ReturnType<typeof compareWorldVersion>, MismatchReason> = {
+	world_newer: "client_outdated",
+	world_older: "world_outdated",
+	same_or_unknown: "binding_mismatch",
+};
+const isMismatch = (reason: unknown): boolean =>
+	reason === "client_outdated" || reason === "world_outdated" || reason === "binding_mismatch";
 
 function startupPhase(value: unknown): Phase {
 	switch (value) {
@@ -25,9 +32,11 @@ function startupPhase(value: unknown): Phase {
 }
 
 function failure(phase: unknown, reason: unknown, worldVersion?: unknown, clientVersion?: unknown): Failure {
-	if (reason === "client_outdated") {
-		const world = version(worldVersion), client = version(clientVersion);
-		return { phase: startupPhase(phase), reason, ...(world ? { worldVersion: world } : {}), ...(client ? { clientVersion: client } : {}) };
+	if (isMismatch(reason)) {
+		// The reason follows from the versions, whatever the sender claimed.
+		const world = plainVersion(worldVersion), client = plainVersion(clientVersion);
+		return { phase: startupPhase(phase), reason: MISMATCH[compareWorldVersion(world, client)],
+			...(world ? { worldVersion: world } : {}), ...(client ? { clientVersion: client } : {}) };
 	}
 	return {
 		phase: startupPhase(phase),
@@ -38,11 +47,11 @@ function failure(phase: unknown, reason: unknown, worldVersion?: unknown, client
 
 export function startupFailure(error: unknown): Failure {
 	if (!(error instanceof Error)) return failure(undefined, undefined);
-	// The world-client refusal for a world whose consumed shapes this build
-	// cannot read (BindingShapeError, @spellkave/world-client).
-	if (error.name === "BindingShapeError") {
-		const shape = error as Error & { phase?: unknown; moduleVersion?: unknown; bindingsVersion?: unknown };
-		return failure(shape.phase, "client_outdated", shape.moduleVersion, shape.bindingsVersion);
+	// The world-client refusals for a world whose consumed tables, calls or
+	// shapes this build cannot read (BindingDriftError and BindingShapeError).
+	if (error.name === "BindingShapeError" || error.name === "BindingDriftError") {
+		const drift = error as Error & { phase?: unknown; moduleVersion?: unknown; bindingsVersion?: unknown };
+		return failure(drift.phase, "binding_mismatch", drift.moduleVersion, drift.bindingsVersion);
 	}
 	return failure("phase" in error && error.phase, "code" in error && error.code);
 }
@@ -50,9 +59,9 @@ export function startupFailure(error: unknown): Failure {
 function describe({ phase, reason, worldVersion, clientVersion }: Failure): string {
 	if (reason === "actor_not_controlled")
 		return "The signed-in identity does not control this body or the body has no stored location. Check the profile and body ID with sk seat held.";
-	if (reason === "client_outdated")
+	if (isMismatch(reason))
 		return `This sk build cannot read this world (world module ${worldVersion ?? "unknown"}, sk bindings ${clientVersion ?? "unknown"}). `
-			+ `Update sk: ${UPDATE}, or use a client built for the world's version.`;
+			+ bindingMismatchAdvice(worldVersion, clientVersion);
 	return `Session daemon failed during ${phase} before accepting a request.`;
 }
 
@@ -60,9 +69,9 @@ function describe({ phase, reason, worldVersion, clientVersion }: Failure): stri
 export class DaemonStartupError extends OperationError {
 	readonly code: Reason;
 	readonly phase: Phase;
-	/** The world module version, for `client_outdated` when the daemon could read it. */
+	/** The world module version (`x.y.z`) of a version mismatch, when the daemon could read it. */
 	readonly worldVersion?: string;
-	/** The bindings version of this sk build, for `client_outdated`. */
+	/** The bindings version (`x.y.z`) of this sk build, for a version mismatch. */
 	readonly clientVersion?: string;
 
 	constructor(message?: unknown) {

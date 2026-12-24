@@ -90,7 +90,7 @@ vi.mock("@spellkave/bindings", () => {
 
 import type { SchemaSnapshot } from "../core/world-contract/index.ts";
 import { connect, ShapeCheckConfigError, STRICT_TABLES } from "../connection";
-import { BindingDriftError, BindingShapeError, SchemaInventoryError } from "../core/binding_drift";
+import { BindingDriftError, BindingShapeError, SchemaInventoryError, compareWorldVersion, plainVersion } from "../core/binding_drift";
 import { BINDINGS_VERSION, KERNEL_CONTRACT_EPOCH } from "../core/kernel_contract.generated";
 import { resetReportedShapeMismatches } from "../core/shape_telemetry";
 import { servedSchema } from "./served_schema_fixture";
@@ -183,6 +183,47 @@ describe("connect() drift gate", () => {
 			actual: { tables: expect.not.arrayContaining([missingTable]) },
 			scope: "consumed",
 		});
+	});
+
+	it("names the world module version and the advice when a strict table is missing", async () => {
+		const [, ...presentTables] = STRICT_TABLES;
+		const schemaFetch = stubFetch(schema(presentTables, STRICT_REDUCERS)) as unknown as typeof fetch;
+		globalThis.fetch = vi.fn().mockImplementation((url, init) =>
+			init?.method === "POST"
+				? Promise.resolve({ ok: true, json: async () => [{ rows: [["999.0.0"]] }] })
+				: schemaFetch(url, init),
+		);
+		const caught = await connect(BASE_ARGS, BASE_CALLBACKS).catch((err: unknown) => err);
+		expect(caught).toMatchObject({ name: "BindingDriftError", mismatchKind: "table", moduleVersion: "999.0.0", bindingsVersion: BINDINGS_VERSION });
+		expect((caught as Error).message).toContain("Update sk: npm install");
+	});
+
+	it("keeps only a short x.y.z core of a version", () => {
+		const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl";
+		expect(plainVersion("4.7.0")).toBe("4.7.0");
+		expect(plainVersion("4.7.0-rc.1+build.7")).toBe("4.7.0");
+		expect(plainVersion(`4.7.0-${jwt}`)).toBeUndefined();
+		expect(plainVersion(`4.7.0-${"a".repeat(70)}`)).toBeUndefined();
+		expect(plainVersion("4.7.0; rm -rf /")).toBeUndefined();
+		expect(compareWorldVersion("4.10.0", "4.9.9")).toBe("world_newer");
+		expect(compareWorldVersion("4.3.0", "4.6.1")).toBe("world_older");
+		expect(compareWorldVersion("4.6.1", "4.6.1")).toBe("same_or_unknown");
+		expect(compareWorldVersion(undefined, "4.6.1")).toBe("same_or_unknown");
+	});
+
+	it("drops a module version with a token-like suffix", async () => {
+		const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl";
+		const [, ...presentTables] = STRICT_TABLES;
+		const schemaFetch = stubFetch(schema(presentTables, STRICT_REDUCERS)) as unknown as typeof fetch;
+		globalThis.fetch = vi.fn().mockImplementation((url, init) =>
+			init?.method === "POST"
+				? Promise.resolve({ ok: true, json: async () => [{ rows: [[`4.7.0-${jwt}`]] }] })
+				: schemaFetch(url, init),
+		);
+		const caught = await connect(BASE_ARGS, BASE_CALLBACKS).catch((err: unknown) => err);
+		expect(caught).toBeInstanceOf(BindingDriftError);
+		expect((caught as BindingDriftError).moduleVersion).toBeUndefined();
+		expect((caught as Error).message).not.toContain("eyJ");
 	});
 
 	it("proceeds when all strict tables and reducers are present", async () => {
@@ -342,7 +383,14 @@ describe("connect() drift gate", () => {
 		expect((caught as Error).message).toContain(
 			`server bindings are ${BINDINGS_VERSION}`,
 		);
-		expect((caught as Error).message).toContain('npm install --global --prefix "$HOME/.local" @spellkave/cli@latest');
+		// 4.3.0 is older than these bindings: no update advice, which would send
+		// a user on the latest sk in a circle. Unknown: update only as a try.
+		if (moduleVersion) {
+			expect((caught as Error).message).toContain("older module than this sk build. Use a client built for world module 4.3.0, or ask the world operator");
+			expect((caught as Error).message).not.toContain("Update sk:");
+		} else {
+			expect((caught as Error).message).toContain('If a newer sk is published, updating may help (npm install --global --prefix "$HOME/.local" @spellkave/cli@latest)');
+		}
 		expect((caught as Error).message).toContain("SPELLKAVE_SHAPE_CHECK=warn");
 		expect((caught as Error).message).not.toContain("publishes no epoch");
 		expect((caught as Error).message).not.toContain("epoch");

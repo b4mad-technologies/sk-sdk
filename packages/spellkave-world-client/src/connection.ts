@@ -350,12 +350,14 @@ export async function connect(
 		reducers: serverSurface.reducers.filter((r) => expectedReducerSet.has(r)),
 	};
 	const missingTables = expected.tables.filter((t) => !serverSurface.tables.includes(t));
-	if (missingTables.length > 0) {
-		throw new BindingDriftError(expected, actualStrict, "table");
-	}
 	const missingReducers = expected.reducers.filter((r) => !serverSurface.reducers.includes(r));
-	if (missingReducers.length > 0) {
-		throw new BindingDriftError(expected, actualStrict, "reducer");
+	if (missingTables.length > 0 || missingReducers.length > 0) {
+		const moduleVersion = await fetchModuleVersion(
+			args.url,
+			args.db,
+			args.token === null ? undefined : (args.token ?? resolveConnectTokenFromEnv()),
+		);
+		throw new BindingDriftError(expected, actualStrict, missingTables.length > 0 ? "table" : "reducer", moduleVersion);
 	}
 
 	const shape = compareServedShape(served.schema, KERNEL_CONTRACT);
