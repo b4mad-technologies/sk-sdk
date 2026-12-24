@@ -1031,6 +1031,7 @@
 | `tags` | `derived` |
 | `tags[]` | `derived` |
 | `predicate_source` | `derived` |
+| `provider` | `derived` |
 | `attachments` | `derived` |
 | `attachments[]` | `derived` |
 | `attachments[].node` | `derived` |

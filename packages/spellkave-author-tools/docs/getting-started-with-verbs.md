@@ -419,9 +419,10 @@ names a provider keeps it. `spellkave_define_behavior` writes the same
 `capability:<capability id>` niche with provider `place` and attaches it at
 each grantee's node, so on one capability the verb that runs first decides
 the provider. Every other niche needs its own definition:
-`spellkave_define_niche` writes one with provider `place` and its node or
-edge attachments, and `spellkave_write_rows` writes one with any other
-provider, such as `entity`.
+`spellkave_define_niche` writes one with its node or edge attachments. Its
+`provider` is `place` unless the call names `actor`, for a niche an actor
+carries such as its own body, or `entity`, for a niche an entity is, such as
+an item to pick up.
 
 **Frame writes.** Each entry of `frame_writes` is an object keyed by the
 operation, such as `{ "Inscribe": { ... } }`, or the string
