@@ -3707,6 +3707,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     gate_predicate_source: import("typebox").TOptional<import("typebox").TString>;
     observable: import("typebox").TOptional<import("typebox").TBoolean>;
+    claim_lock: import("typebox").TOptional<import("typebox").TBoolean>;
     grants_capability_while_active: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     suppresses_capability_while_active: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     implies: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -3875,6 +3876,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     description: import("typebox").TOptional<import("typebox").TString>;
     schema_json: import("typebox").TOptional<import("typebox").TString>;
     perceptible_for_ticks: import("typebox").TOptional<import("typebox").TInteger>;
+    kernel_role: import("typebox").TOptional<import("typebox").TString>;
     places: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TString;
     }>>>;
@@ -4813,6 +4815,7 @@ const defineConditionToolDef: import("./tool-registry.ts").ToolDefinition<Author
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     gate_predicate_source: import("typebox").TOptional<import("typebox").TString>;
     observable: import("typebox").TOptional<import("typebox").TBoolean>;
+    claim_lock: import("typebox").TOptional<import("typebox").TBoolean>;
     grants_capability_while_active: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     suppresses_capability_while_active: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     implies: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -5039,6 +5042,7 @@ const defineTraceKindToolDef: import("./tool-registry.ts").ToolDefinition<Author
     description: import("typebox").TOptional<import("typebox").TString>;
     schema_json: import("typebox").TOptional<import("typebox").TString>;
     perceptible_for_ticks: import("typebox").TOptional<import("typebox").TInteger>;
+    kernel_role: import("typebox").TOptional<import("typebox").TString>;
     places: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TString;
     }>>>;

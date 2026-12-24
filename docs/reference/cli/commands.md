@@ -1621,6 +1621,8 @@ Flags:
       Bool DSL gate stored on the condition, e.g. "actor.has_capability('aoe_blast/true_sight') == false"; default '' for none. A non-Bool expression is refused (MF-VAL-201).
   --observable
       Observable flag stored on the condition, default true.
+  --claim-lock
+      True marks this condition as the lock a steering claim applies; default false. Validation refuses a second one in a world.
   --grants-capability-while-active <string-list>
       Capability ids stored as grants_capability_while_active; validation refuses one it cannot find (MF-VAL-316). spellkave_docs doc=patterns/condition-grant-and-suppression explains grants and suppressions.
   --suppresses-capability-while-active <string-list>
@@ -1877,6 +1879,8 @@ Flags:
       Payload schema as a JSON string, e.g. '{"text":"string"}'; default '' for none. Not checked by validation.
   --perceptible-for-ticks <integer>
       Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window says omitted makes a standing mark later arrivals find, 0 an event and a larger value a fading trace.
+  --kernel-role <string>
+      Makes this the kind of a trace the world writes itself: 'Departure' when a body leaves a place node, 'InterruptedWork' when a promoted action is interrupted; omit for an ordinary kind. Validation refuses another value or a second kind of one role (MF-VAL-396).
   --places <json>
       Standing traces of this kind, one place_node_traces row per node; omit to write the kind only.
       Structured — pass JSON, or supply the whole payload with --json.

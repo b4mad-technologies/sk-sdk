@@ -1066,6 +1066,7 @@ const DEFINE_CONDITION_PARAMS: Type.TObject<{
     tags: Type.TOptional<Type.TArray<Type.TString>>;
     gate_predicate_source: Type.TOptional<Type.TString>;
     observable: Type.TOptional<Type.TBoolean>;
+    claim_lock: Type.TOptional<Type.TBoolean>;
     grants_capability_while_active: Type.TOptional<Type.TArray<Type.TString>>;
     suppresses_capability_while_active: Type.TOptional<Type.TArray<Type.TString>>;
     implies: Type.TOptional<Type.TArray<Type.TString>>;
@@ -1404,6 +1405,7 @@ const DEFINE_TRACE_KIND_PARAMS: Type.TObject<{
     description: Type.TOptional<Type.TString>;
     schema_json: Type.TOptional<Type.TString>;
     perceptible_for_ticks: Type.TOptional<Type.TInteger>;
+    kernel_role: Type.TOptional<Type.TString>;
     places: Type.TOptional<Type.TArray<Type.TObject<{
         node: Type.TString;
     }>>>;

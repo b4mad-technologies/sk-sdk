@@ -1406,6 +1406,7 @@ Supply an explicit `stacking_rule` id or inline `stacking` definition, and an ex
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `claim_lock` | no | boolean |  | True marks this condition as the lock a steering claim applies; default false. Validation refuses a second one in a world. |
 | `description` | no | string |  | Free-text description stored on the row. |
 | `display_name` | no | string |  | Name of the condition, default the id in title case, e.g. 'On Fire' for 'on_fire'. |
 | `gate_predicate_source` | no | string |  | Bool DSL gate stored on the condition, e.g. "actor.has_capability('aoe_blast/true_sight') == false"; default '' for none. A non-Bool expression is refused (MF-VAL-201). |
@@ -2263,6 +2264,7 @@ Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | no | string |  | Description stored on the kind, default ''. |
 | `id` | yes | string |  | Local part of the trace kind id: the call writes '<bundle>/<id>', e.g. 'trace/slime_trail' gives 'aoe_blast/trace/slime_trail'. |
+| `kernel_role` | no | string |  | Makes this the kind of a trace the world writes itself: 'Departure' when a body leaves a place node, 'InterruptedWork' when a promoted action is interrupted; omit for an ordinary kind. Validation refuses another value or a second kind of one role (MF-VAL-396). |
 | `location_kinds` | no | string |  | Comma-separated scopes the kind may attach to, e.g. 'place_node,entity'; default 'place_node'. Validation accepts place_node, place_edge, place_graph, trace, entity and any (MF-VAL-251). |
 | `perceptible_for_ticks` | no | integer |  | Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window says omitted makes a standing mark later arrivals find, 0 an event and a larger value a fading trace. |
 | `places` | no | array<object> |  | Standing traces of this kind, one place_node_traces row per node; omit to write the kind only. |

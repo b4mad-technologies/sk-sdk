@@ -37,6 +37,11 @@
 			"description": "Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window says omitted makes a standing mark later arrivals find, 0 an event and a larger value a fading trace.",
 			"x-source": "derived"
 		},
+		"kernel_role": {
+			"type": "string",
+			"description": "Makes this the kind of a trace the world writes itself: 'Departure' when a body leaves a place node, 'InterruptedWork' when a promoted action is interrupted; omit for an ordinary kind. Validation refuses another value or a second kind of one role (MF-VAL-396).",
+			"x-source": "derived"
+		},
 		"places": {
 			"type": "array",
 			"items": {
