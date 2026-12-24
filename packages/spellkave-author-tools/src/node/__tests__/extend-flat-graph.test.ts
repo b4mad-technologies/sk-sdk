@@ -7,6 +7,7 @@ import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/t
 import { inspectManifest, memoryWorkspace, validateManifestToml } from "@spellkave/world-manifest";
 import { afterEach, expect, it } from "vitest";
 import { createAuthorFacingBoundTools } from "../../__tests__/helpers/authoring";
+import { type AuthorTarget, AuthorTargetUnreadableError } from "../../author-target";
 import { createLocalAuthorTarget } from "../authoring/local-target";
 
 // A flat graph: no elevation component, a default extent on the bundle, the Pool as anchor.
@@ -75,14 +76,14 @@ afterEach(() => {
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function session() {
+function session(wrap: (target: AuthorTarget) => AuthorTarget = (target) => target) {
 	const dir = mkdtempSync(join(tmpdir(), "spellkave-flat-graph-"));
 	dirs.push(dir);
 	const root = join(dir, "manifest.toml");
 	writeFileSync(root, WORLD);
 	expect(validateManifestToml(WORLD).filter((d) => d.severity === "fatal")).toEqual([]);
 	const workspace = memoryWorkspace();
-	const tools = createAuthorFacingBoundTools({ workspace, target: createLocalAuthorTarget(root) }, {
+	const tools = createAuthorFacingBoundTools({ workspace, target: wrap(createLocalAuthorTarget(root)) }, {
 		host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal,
 	});
 	const call = async (name: string, params: object) =>
@@ -122,8 +123,9 @@ it("adds a node and its edges to a graph of the target without rewriting the gra
 
 it("refuses what it cannot keep: an elevation on a flat graph, an edge or link to an unknown node", async () => {
 	const { workspace, call } = session();
+	// The refusal names the way to the rewrite, which gives a flat graph heights.
 	await expect(call("spellkave_author_place", { bundle: "pond", nodes: [{ id: VENT, x: -1, y: 0, elevation: 2 }], edges: [] }))
-		.rejects.toThrow(/elevation/);
+		.rejects.toThrow(/local target names no elevation component.*name a graph field such as `substrate` to rewrite the graph/);
 	await expect(call("spellkave_author_place", { bundle: "pond", nodes: [{ id: VENT, x: -1, y: 0 }], edges: [["pond/water_graph/nowhere", VENT]] }))
 		.rejects.toThrow(/references a node/);
 	await expect(call("spellkave_link_places", { bundle: "pond", from: POOL, to: "pond/water_graph/nowhere" }))
@@ -141,4 +143,62 @@ it("still rewrites the graph when the call names a graph field", async () => {
 	expect(result.ok).toBe(false);
 	expect((result.diagnostics as { code: string }[]).map((d) => d.code)).toContain("MF-VAL-415");
 	expect(workspace.readToml()).toBeNull();
+});
+
+it("lets a later extending call link to a node an earlier one left in scratch", async () => {
+	const { workspace, call, rows } = session();
+	expect(await call("spellkave_author_place", { bundle: "pond", nodes: [{ id: VENT, x: -1, y: 0 }], edges: [] }))
+		.toMatchObject({ ok: true, extends_target_graph: true });
+	const REEDS = "pond/water_graph/reeds";
+	// Vent is in scratch only, Pool in the target only.
+	expect(await call("spellkave_author_place", {
+		bundle: "pond", nodes: [{ id: REEDS, x: -2, y: 0 }], edges: [[VENT, REEDS], [REEDS, POOL]],
+	})).toMatchObject({ ok: true, extends_target_graph: true });
+	const scratch = workspace.readToml();
+	expect(rows(scratch, "place_graphs")).toEqual([]);
+	expect(rows(scratch, "place_nodes").map((node) => node.node_id)).toEqual([VENT, REEDS]);
+	expect(rows(scratch, "place_edges").map((edge) => edge.edge_key)).toEqual([`${VENT}->${REEDS}`, `${REEDS}->${POOL}`]);
+});
+
+it("answers ok false, saving nothing, when the target cannot be read", async () => {
+	const unreadable = (target: AuthorTarget): AuthorTarget => ({
+		...target,
+		kind: "local",
+		readSnapshot: undefined,
+		resolveRef: () => { throw new AuthorTargetUnreadableError("the root file is locked"); },
+		lookup: () => { throw new AuthorTargetUnreadableError("the root file is locked"); },
+	});
+	const { workspace, call } = session(unreadable);
+	const answer = { ok: false, detail: expect.stringMatching(/the target could not be read, so nothing was saved: the root file is locked/) };
+	expect(await call("spellkave_author_place", { bundle: "pond", nodes: [{ id: VENT, x: -1, y: 0 }], edges: [] }))
+		.toMatchObject(answer);
+	expect(await call("spellkave_link_places", { bundle: "pond", from: POOL, to: SHALLOW })).toMatchObject(answer);
+	expect(workspace.readToml()).toBeNull();
+});
+
+it("link_places reads the target only when scratch lacks a node", async () => {
+	let lookups = 0;
+	const counting = (target: AuthorTarget): AuthorTarget => ({
+		...target,
+		kind: "local",
+		readSnapshot: undefined,
+		resolveRef: (kind, id) => target.resolveRef(kind, id),
+		lookup: (kind, filter) => {
+			if (kind === "place_nodes") lookups += 1;
+			return target.lookup(kind, filter);
+		},
+	});
+	const { call } = session(counting);
+	const REEDS = "pond/water_graph/reeds";
+	expect(await call("spellkave_author_place", {
+		bundle: "pond", nodes: [{ id: VENT, x: -1, y: 0 }, { id: REEDS, x: -2, y: 0 }], edges: [],
+	})).toMatchObject({ ok: true });
+	// Count only what link_places itself reads before it validates: with both nodes in
+	// scratch the tool does not ask, and the shared validation step asks as on main.
+	lookups = 0;
+	expect(await call("spellkave_link_places", { bundle: "pond", from: VENT, to: REEDS })).toMatchObject({ ok: true });
+	const scratchOnly = lookups;
+	lookups = 0;
+	expect(await call("spellkave_link_places", { bundle: "pond", from: VENT, to: POOL })).toMatchObject({ ok: true });
+	expect(lookups).toBe(scratchOnly + 1);
 });

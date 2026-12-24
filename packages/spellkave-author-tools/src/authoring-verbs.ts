@@ -1210,6 +1210,15 @@ export function validateScratchAgainstTarget(
 		: diagnostics;
 }
 
+/** The answer of a write tool whose target reports that it cannot be read. */
+function targetUnreadableAnswer(
+	toolName: string,
+	error: AuthorTargetUnreadableError,
+): AuthorToolResult<VerbResult> {
+	const detail = `${toolName}: the target could not be read, so nothing was saved: ${error.message}`;
+	return { content: [{ type: "text", text: detail }], details: { ok: false, detail } as VerbResult };
+}
+
 function commitOrReport(
 	context: AuthorToolContext,
 	manifest: Record<string, unknown>,
@@ -1236,8 +1245,7 @@ function commitOrReport(
 		// Only a target that reports it cannot be read becomes an answer; every other error,
 		// typed refusals included, keeps its own path.
 		if (!(error instanceof AuthorTargetUnreadableError)) throw error;
-		const detail = `${toolName}: the target could not be read, so nothing was saved: ${error.message}`;
-		return { content: [{ type: "text", text: detail }], details: { ok: false, detail } as VerbResult };
+		return targetUnreadableAnswer(toolName, error);
 	}
 	// A target's own already-committed content may carry pre-existing, accepted
 	// WARNINGS (the SAME "empirically confirmed... every one of them" posture
@@ -2721,13 +2729,18 @@ const PLACE_GRAPH_FIELDS = [
 const nonEmptyString = (value: unknown): value is string =>
 	typeof value === "string" && value.trim().length > 0;
 
-/** The target's row of a place graph the scratch workspace does not hold. */
+/**
+ * The local target's row of a place graph the scratch workspace does not hold.
+ * Local targets only: validation against a live target leaves place graphs and
+ * nodes out, and the live reader does not return a graph's elevation component,
+ * so a live graph can be neither referenced nor judged flat from here.
+ */
 function targetPlaceGraph(
 	manifest: Record<string, unknown>,
 	target: AuthorTarget | undefined,
 	graphId: string,
 ): Record<string, unknown> | undefined {
-	if (target === undefined) return undefined;
+	if (target?.kind !== "local") return undefined;
 	if (stringRows(manifest, "place_graphs").some((row) => row.place_graph_id === graphId))
 		return undefined;
 	return target.lookup("place_graphs").find((row) => row.place_graph_id === graphId);
@@ -2844,16 +2857,26 @@ export const authorPlaceToolDef = defineTool({
 		// rewritten: its row (anchor, name, elevation component) stays the
 		// target's, and only the new nodes and edges are written. Naming a graph
 		// field asks for the rewrite instead.
-		const targetGraph = PLACE_GRAPH_FIELDS.some((field) => params[field] !== undefined)
-			? undefined
-			: targetPlaceGraph(manifest, resolveAuthorTarget(context.target), graphId);
-		const targetNodeIds = new Set(
-			targetGraph === undefined
-				? []
-				: (resolveAuthorTarget(context.target)?.lookup("place_nodes") ?? [])
-						.filter((row) => row.place_graph_id === graphId)
-						.map((row) => String(row.node_id)),
-		);
+		let targetGraph: Record<string, unknown> | undefined;
+		// Nodes an edge may name besides this call's: the graph's nodes in the
+		// target, and those an earlier extending call left in scratch.
+		const extendedNodeIds = new Set<string>();
+		try {
+			targetGraph = PLACE_GRAPH_FIELDS.some((field) => params[field] !== undefined)
+				? undefined
+				: targetPlaceGraph(manifest, resolveAuthorTarget(context.target), graphId);
+			if (targetGraph !== undefined) {
+				for (const row of [
+					...(resolveAuthorTarget(context.target)?.lookup("place_nodes") ?? []),
+					...stringRows(manifest, "place_nodes"),
+				]) {
+					if (row.place_graph_id === graphId) extendedNodeIds.add(String(row.node_id));
+				}
+			}
+		} catch (error) {
+			if (!(error instanceof AuthorTargetUnreadableError)) throw error;
+			return targetUnreadableAnswer(AUTHOR_PLACE_TOOL, error);
+		}
 		const edges = params.edges.map((edge) => {
 			const from = edge[0];
 			const to = edge[1];
@@ -2863,11 +2886,11 @@ export const authorPlaceToolDef = defineTool({
 						"the offending param is `edges`.",
 				);
 			}
-			const known = (id: string) => nodeIds.has(id) || targetNodeIds.has(id);
+			const known = (id: string) => nodeIds.has(id) || extendedNodeIds.has(id);
 			if (!known(from) || !known(to)) {
 				throw new Error(
 					`${AUTHOR_PLACE_TOOL}: edges entry [${from}, ${to}] references a node not present in \`nodes\`` +
-						`${targetGraph === undefined ? "" : " or in this graph of the active target"} — ` +
+						`${targetGraph === undefined ? "" : " or among this graph's nodes in the scratch workspace and the local target"} — ` +
 						"the offending param is `edges`.",
 				);
 			}
@@ -2880,8 +2903,9 @@ export const authorPlaceToolDef = defineTool({
 			const raised = params.nodes.find((node) => node.elevation !== undefined);
 			if (raised !== undefined) {
 				throw new Error(
-					`${AUTHOR_PLACE_TOOL}: node '${raised.id}' has an elevation, but place_graph '${graphId}' of the active ` +
-						"target names no elevation component. Leave `elevation` out; the offending param is `nodes`.",
+					`${AUTHOR_PLACE_TOOL}: node '${raised.id}' has an elevation, but place_graph '${graphId}' of the local ` +
+						"target names no elevation component. Leave `elevation` out, or name a graph field such as " +
+						"`substrate` to rewrite the graph with one; the offending param is `nodes`.",
 				);
 			}
 		}
@@ -3418,19 +3442,30 @@ export const linkPlacesToolDef = defineTool({
 		if (from === to) {
 			throw new Error(`${LINK_PLACES_TOOL}: from and to must differ.`);
 		}
-		// The scratch workspace first, then the active target: a node an earlier
-		// chapter already applied needs no copy in scratch.
+		// The scratch workspace first, then a local target: a node an earlier
+		// chapter already applied needs no copy in scratch. The target is read
+		// only when scratch lacks a node. A live target is not read: validation
+		// against it leaves place nodes out, so such an edge would be refused.
 		const nodes = stringRows(manifest, "place_nodes");
 		const linkTarget = resolveAuthorTarget(context.target);
-		const targetNodes = linkTarget === undefined ? [] : linkTarget.lookup("place_nodes");
-		const findNode = (id: string) =>
-			nodes.find((r) => r.node_id === id) ?? targetNodes.find((r) => r.node_id === id);
-		const fromRow = findNode(from);
-		const toRow = findNode(to);
+		const localTarget = linkTarget?.kind === "local" ? linkTarget : undefined;
+		let fromRow = nodes.find((r) => r.node_id === from);
+		let toRow = nodes.find((r) => r.node_id === to);
+		if (localTarget !== undefined && (fromRow === undefined || toRow === undefined)) {
+			let targetNodes: Record<string, unknown>[];
+			try {
+				targetNodes = localTarget.lookup("place_nodes");
+			} catch (error) {
+				if (!(error instanceof AuthorTargetUnreadableError)) throw error;
+				return targetUnreadableAnswer(LINK_PLACES_TOOL, error);
+			}
+			fromRow ??= targetNodes.find((r) => r.node_id === from);
+			toRow ??= targetNodes.find((r) => r.node_id === to);
+		}
 		if (fromRow === undefined || toRow === undefined) {
 			throw new Error(
 				`${LINK_PLACES_TOOL}: both nodes must already exist in the workspace` +
-					`${linkTarget === undefined ? "" : ` or the active ${linkTarget.kind} target`} ` +
+					`${localTarget === undefined ? "" : " or the local target"} ` +
 					`(missing ${fromRow === undefined ? from : to}). Author places first.`,
 			);
 		}

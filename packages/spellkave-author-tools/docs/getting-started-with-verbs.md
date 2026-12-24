@@ -114,14 +114,24 @@ so its place graph is `aoe_blast`, not the example's `aoe_blast/arena`.
    `local_id` is the **last** path segment and must not contain `/`.
    Doctor check `node_id_well_formed` splits on the last slash.
 
-   To add a node to a graph that the active target already holds, name only
+   To add a node to a graph that a local target already holds, name only
    the new node and no graph field (`substrate`, `display_name`,
    `description`, `bearing`, `metres_per_unit`, `parent_graph_id`,
    `origin_cell_res10`). The graph row then stays as the target has it,
-   anchor included, and `edges` may name the target's nodes of that graph.
-   Give the node `x` and `y`: a single node without them lands on `(0, 0)`.
-   A graph without an elevation component takes no node `elevation`.
-   `spellkave_link_places` likewise finds nodes in the target.
+   anchor included, and `edges` may name that graph's nodes in the target and
+   in the scratch workspace. Give the node `x` and `y`: a single node without
+   them lands on `(0, 0)`. A graph without an elevation component takes no
+   node `elevation`. `spellkave_link_places` likewise finds nodes in a local
+   target.
+
+   This holds for a local target and only while the scratch workspace has no
+   row for that graph. Against a live world the call behaves as before and
+   writes a whole graph. A graph row in scratch is rewritten by the next
+   call: `spellkave_apply_manifest_delta` keeps the scratch, so after a call
+   that wrote the graph row, start a fresh workspace before you extend the
+   applied graph. To replace a target's graph on purpose, for example to move
+   its anchor or give a flat graph heights, name a graph field such as
+   `substrate`.
 
    ```jsonc
    {

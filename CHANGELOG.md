@@ -83,6 +83,14 @@ are recorded by `check-compat` (see
   All rows of the call are validated and saved together or not at all, so an
   outcome graph and its root node can be written in one call. Calls without
   `also` behave as before.
+- `spellkave_author_place` extends a place graph that a local target holds
+  and the scratch workspace lacks: a call that names no graph field writes
+  only its nodes and edges and leaves the graph row, anchor included, as the
+  target has it. Before, such a call staged a rewrite of the graph row. To
+  rewrite the graph, name a graph field such as `substrate`. Edges of an
+  extending call may name the graph's nodes in the target and in scratch.
+  `spellkave_link_places` finds its nodes in a local target as well. Calls
+  against a live world are unchanged.
 
 ## 0.9.3 — 2026-12-24
 

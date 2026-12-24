@@ -14,12 +14,12 @@
 		},
 		"from": {
 			"type": "string",
-			"description": "Exact id of the place node where the edge starts, e.g. 'tb/out/pad'. It must already be in the scratch workspace or the active target.",
+			"description": "Exact id of the place node where the edge starts, e.g. 'tb/out/pad'. It must already be in the scratch workspace or a local target.",
 			"x-source": "derived"
 		},
 		"to": {
 			"type": "string",
-			"description": "Exact id of the place node where the edge ends; it must already be in the scratch workspace or the active target and differ from from.",
+			"description": "Exact id of the place node where the edge ends; it must already be in the scratch workspace or a local target and differ from from.",
 			"x-source": "derived"
 		},
 		"bidirectional": {
