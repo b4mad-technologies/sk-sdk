@@ -173,3 +173,26 @@ describe("apply_manifest_delta with a sent file", () => {
 		expect(readFileSync(world, "utf8")).toContain("default_extent_shape_id");
 	});
 });
+
+describe("sk delta arguments", () => {
+	it.each([
+		["one flag, several roots", (a: string, b: string) => ["--against", a, b]],
+		["a repeated flag", (a: string, b: string) => ["--against", a, "--against", b]],
+	])("inspect takes %s, as before", async (_form, flags) => {
+		const result = await sk("delta", "inspect", scratch, ...flags(world, chapter));
+		expect(result.records[0]).toMatchObject({ kind: "delta_inspect_result", against: [world, chapter] });
+	});
+
+	it("export takes several roots after one flag, before or after --out", async () => {
+		const out = join(dir, "kept.toml");
+		const result = await sk("delta", "export", "--against", world, chapter, "--out", out);
+		expect(result.records[0]).toMatchObject({ against: [world, chapter], out, removedScaffoldBundles: ["first_cell"] });
+	});
+
+	it("refuses a missing delta path, a missing root and an unknown flag with the usage exit", async () => {
+		for (const argv of [["inspect", "--against", world], ["inspect", scratch], ["inspect", scratch, "--against"], ["export", "--frob", "--against", world]]) {
+			const result = await sk("delta", ...argv);
+			expect(result.code, argv.join(" ")).toBe(1);
+		}
+	});
+});
