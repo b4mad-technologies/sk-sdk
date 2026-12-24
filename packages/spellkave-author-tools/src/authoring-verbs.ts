@@ -5800,6 +5800,8 @@ export const defineConditionToolDef = defineTool({
 			suppresses_capability_while_active: params.suppresses_capability_while_active ?? [],
 			implies: params.implies ?? [],
 			...(params.description !== undefined ? { description: params.description } : {}),
+			// Opt-in: an ordinary condition keeps the row it always had.
+			...(params.claim_lock === true ? { claim_lock: true } : {}),
 		};
 		rowArray(manifest, "condition_definitions").push(conditionRow);
 		rowsAdded += 1;
@@ -7280,6 +7282,7 @@ export const defineTraceKindToolDef = defineTool({
 			...(params.perceptible_for_ticks !== undefined
 				? { perceptible_for_ticks: params.perceptible_for_ticks }
 				: {}),
+			...(params.kernel_role !== undefined ? { kernel_role: params.kernel_role } : {}),
 		};
 		rowArray(manifest, "trace_kind_definitions").push(traceKindRow);
 		rowsAdded += 1;

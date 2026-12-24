@@ -983,6 +983,7 @@
 | `tags[]` | `derived` |
 | `gate_predicate_source` | `derived` |
 | `observable` | `derived` |
+| `claim_lock` | `derived` |
 | `grants_capability_while_active` | `derived` |
 | `grants_capability_while_active[]` | `derived` |
 | `suppresses_capability_while_active` | `derived` |
@@ -1198,6 +1199,7 @@
 | `description` | `derived` |
 | `schema_json` | `derived` |
 | `perceptible_for_ticks` | `derived` |
+| `kernel_role` | `derived` |
 | `places` | `derived` |
 | `places[]` | `derived` |
 | `places[].node` | `derived` |

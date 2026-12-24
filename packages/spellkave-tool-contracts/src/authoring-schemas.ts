@@ -2677,6 +2677,12 @@ export const DEFINE_CONDITION_PARAMS = Type.Object({
 		}),
 	),
 	observable: Type.Optional(Type.Boolean({ description: "Observable flag stored on the condition, default true." })),
+	claim_lock: Type.Optional(
+		Type.Boolean({
+			description:
+				"True marks this condition as the lock a steering claim applies; default false. Validation refuses a second one in a world.",
+		}),
+	),
 	grants_capability_while_active: Type.Optional(
 		Type.Array(Type.String(), {
 			description:
@@ -3935,6 +3941,14 @@ export const DEFINE_TRACE_KIND_PARAMS = Type.Object({
 				"Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs " +
 				"doc=patterns/trace-perceptibility-window says omitted makes a standing mark later arrivals find, 0 " +
 				"an event and a larger value a fading trace.",
+		}),
+	),
+	kernel_role: Type.Optional(
+		Type.String({
+			description:
+				"Makes this the kind of a trace the world writes itself: 'Departure' when a body leaves a place node, " +
+				"'InterruptedWork' when a promoted action is interrupted; omit for an ordinary kind. Validation refuses " +
+				"another value or a second kind of one role (MF-VAL-396).",
 		}),
 	),
 	places: Type.Optional(
