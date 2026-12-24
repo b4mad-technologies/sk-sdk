@@ -1,0 +1,53 @@
+import { queryToolDef } from "@spellkave/author-tools";
+import { describe, expect, it } from "vitest";
+import { createLiveAuthorTarget } from "../../authoring";
+
+const workspace = { readToml: () => null, writeToml: () => { throw Error("read only"); } };
+const daylight = (bundleId: string, value: boolean, updatedTick: bigint, stateRowId: bigint) => ({
+	stateRowId, bundleId, targetKind: "place_node", stateId: "fixture/daylight",
+	value: { tag: "Bool", value }, visibility: { tag: "Public" }, updatedTick,
+	placeNodeId: "fixture/graph/pool", placeEdgeId: 0n, locationDefId: "", placeEdgeKey: "",
+	cellRes10: 0n, cellRes7: 0n, cellRes4: 0n, substrateId: "",
+});
+const job = {
+	jobId: "fixture/regrow", bundleId: "fixture", frequencyMs: 60000n, nextFireAtMs: 120000n,
+	fireAtBoundary: "", ownerActor: 0n, repeatsRemaining: 3n, subject: undefined, anchorPlaceNodeId: undefined,
+	requiresSubjectAlive: false, dslFunction: "fixture/regrow_food", payloadJson: "", priority: 0,
+	enabled: true, source: "manifest", description: "Food grows back.", notable: false, lane: undefined, laneBindingId: "",
+};
+const db = {
+	spatial_environment_state: { iter: () => [daylight("fixture", false, 0n, 1n), daylight("", true, 40n, 7n)] },
+	autonomy_job: { iter: () => [job] },
+};
+const run = async (target: unknown, params: object) =>
+	(await queryToolDef.run({ workspace, target } as never, params, "read")).details as any;
+
+describe("live query of world state", () => {
+	it("serves the effective environment state per place, with the clock's row winning", async () => {
+		const target = createLiveAuthorTarget({ db });
+		const list = await run(target, { kind: "spatial_environment_state", fields: ["value_bool", "set_by"] });
+		expect(list).toMatchObject({ shape: "list", source: "workspace+live" });
+		expect(list.items).toEqual([
+			{ id: "fixture/graph/pool::fixture/daylight", bundle_id: "", value_bool: true, set_by: "world" },
+		]);
+		const detail = await run(target, { kind: "spatial_environment_state", id: "fixture/graph/pool::fixture/daylight", refs: "none" });
+		expect(detail).toMatchObject({ found: true, source: "live", row: { value_bool: true, bundle_id: "", updated_tick: 40 } });
+		expect(target.lookup("spatial_environment_state")).toEqual([]);
+	});
+	it("lists and finds autonomy jobs", async () => {
+		const target = createLiveAuthorTarget({ db });
+		const list = await run(target, { kind: "autonomy_jobs", fields: ["repeats_remaining", "dsl_function"] });
+		expect(list.items).toEqual([
+			{ id: "fixture/regrow", bundle_id: "fixture", repeats_remaining: 3, dsl_function: "fixture/regrow_food" },
+		]);
+		const detail = await run(target, { kind: "autonomy_jobs", id: "fixture/regrow", refs: "none" });
+		expect(detail).toMatchObject({ found: true, row: { frequency_ms: 60000, next_fire_at_ms: 120000, subject: null } });
+		expect(target.lookup("autonomy_jobs")).toEqual([]);
+	});
+	it("reports a missing reader and keeps non-live sources refusing environment state", async () => {
+		const missing = await run(createLiveAuthorTarget({ db: {} }), { kind: "spatial_environment_state" });
+		expect(missing).toMatchObject({ ok: false, reason: "reader_unavailable" });
+		await expect(run(undefined, { kind: "spatial_environment_state", source: "workspace" }))
+			.rejects.toThrow(/world state with no manifest key; read it with source "live"/);
+	});
+});

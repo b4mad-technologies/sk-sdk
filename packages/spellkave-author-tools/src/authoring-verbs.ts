@@ -1498,6 +1498,25 @@ function mergeExtraRows(
 /** `QUERY_TOOL`'s composite-id string encoding for a `ROW_KIND_COMPOSITE_KEY` kind (e.g. `resource_definition_tag`'s `{resource_definition_id, tag}`) — a TOOL-facing UX choice (how one opaque string names a two-field row), not a manifest fact, so it lives here rather than in `@spellkave/world-manifest` (whose `findRowByCompositeKey` takes the already-split field VALUES). Neither field observed across any authored fixture contains this delimiter (parent ids are `/`-slugs, tag values are bare words or `field=value` pairs) — joining is therefore lossless in practice; `parseCompositeQueryId` still fails loudly rather than silently mis-splitting if a future value ever did contain it. */
 const QUERY_COMPOSITE_ID_DELIM = "::";
 
+/**
+ * World state that has no manifest row key. A live target serves these kinds
+ * with the listed fields, so only `source: "live"` can list or find them.
+ */
+const LIVE_QUERY_KEY: Readonly<Record<string, readonly string[]>> = {
+	spatial_environment_state: ["target", "state_id"],
+};
+
+function queryCompositeKey(kind: string, extra: QueryExtraSource | undefined): readonly string[] | undefined {
+	return ROW_KIND_COMPOSITE_KEY[kind] ?? (extra?.label === "live" ? LIVE_QUERY_KEY[kind] : undefined);
+}
+
+function unknownQueryKind(kind: string): Error {
+	return new Error(LIVE_QUERY_KEY[kind] !== undefined
+		? `${QUERY_TOOL}: kind '${kind}' is world state with no manifest key; read it with source "live". ` +
+			"The offending param is `source`."
+		: `${QUERY_TOOL}: unknown kind '${kind}' — not a manifest row kind. The offending param is \`kind\`.`);
+}
+
 /** The joined composite-id string for one row, or `undefined` if any composite-key field is missing/non-string on it (defensive — every authored `*_tag` row carries both fields, per `ROW_KIND_COMPOSITE_KEY`'s own doc comment). */
 function compositeQueryId(
 	row: Record<string, unknown>,
@@ -1571,7 +1590,7 @@ function liveQuerySource(read: (kind: string) => Record<string, unknown>[]): Que
 		try {
 			const result = read(kind);
 			const key = ROW_KIND_NATURAL_KEY[kind];
-			const composite = ROW_KIND_COMPOSITE_KEY[kind];
+			const composite = ROW_KIND_COMPOSITE_KEY[kind] ?? LIVE_QUERY_KEY[kind];
 			const lacksIdentity = result.some(row => key !== undefined
 				? typeof row[key] !== "string"
 				: composite !== undefined && compositeQueryId(row, composite) === undefined);
@@ -1929,12 +1948,8 @@ function resolveQueryList(
 	fields?: QueryListFieldsParam,
 ): QueryListResult | QueryUnavailableResult {
 	const keyField = ROW_KIND_NATURAL_KEY[kind];
-	const compositeFields = keyField === undefined ? ROW_KIND_COMPOSITE_KEY[kind] : undefined;
-	if (keyField === undefined && compositeFields === undefined) {
-		throw new Error(
-			`${QUERY_TOOL}: unknown kind '${kind}' — not a manifest row kind. The offending param is \`kind\`.`,
-		);
-	}
+	const compositeFields = keyField === undefined ? queryCompositeKey(kind, extra) : undefined;
+	if (keyField === undefined && compositeFields === undefined) throw unknownQueryKind(kind);
 	// `idOf` is the single per-call decision between the two key shapes —
 	// everything downstream (merge, item projection) is shape-agnostic.
 	const idOf: (row: Record<string, unknown>) => string | undefined =
@@ -2143,12 +2158,8 @@ function resolveQueryDetail(
 	refsMode: "none" | "outbound" | "both",
 ): QueryDetailResult | QueryNotFoundResult | QueryUnavailableResult {
 	const keyField = ROW_KIND_NATURAL_KEY[kind];
-	const compositeFields = keyField === undefined ? ROW_KIND_COMPOSITE_KEY[kind] : undefined;
-	if (keyField === undefined && compositeFields === undefined) {
-		throw new Error(
-			`${QUERY_TOOL}: unknown kind '${kind}' — not a manifest row kind. The offending param is \`kind\`.`,
-		);
-	}
+	const compositeFields = keyField === undefined ? queryCompositeKey(kind, extra) : undefined;
+	if (keyField === undefined && compositeFields === undefined) throw unknownQueryKind(kind);
 	// One row lookup, shape-agnostic over which key kind of `kind` carries.
 	const findRow = (rows: Record<string, unknown>[]): Record<string, unknown> | undefined =>
 		compositeFields !== undefined

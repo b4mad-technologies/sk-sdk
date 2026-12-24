@@ -23,6 +23,7 @@
 import type { AuthorSnapshotDb, AuthorTarget, ManifestRow } from "@spellkave/author-tools";
 import { AuthorTargetUnreadableError } from "@spellkave/author-tools";
 import { createInstanceProjector, type OwnerSnapshot } from "@spellkave/world-manifest";
+import { resolveEffectiveSpatialEnvironmentStates } from "@spellkave/world-model";
 import {
 	type ScopedInstanceSnapshot,
 	type ScopedSnapshotPort,
@@ -178,6 +179,78 @@ function referenceCatalogs(): Record<string, { table: string; toManifestRow: (li
 		})),
 	}]));
 }
+
+const field = (live: Record<string, unknown>, name: string): unknown =>
+	live[name.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())] ?? live[name];
+// JSON output cannot carry a bigint; u64/i64 columns stay exact as in `optionalTick`.
+const plain = (value: unknown): unknown => typeof value === "bigint" ? optionalTick(value) : value ?? null;
+
+function dslValueFields(value: unknown): Record<string, unknown> {
+	const dsl = value as { tag?: string; value?: unknown } | undefined;
+	if (dsl?.tag === "Bool") return { value_bool: dsl.value };
+	if (dsl?.tag === "Int") return { value_int: plain(dsl.value) };
+	if (dsl?.tag === "Text") return { value_text: dsl.value };
+	return { value: dsl };
+}
+
+/**
+ * World state that only `spellkave_query` with source `live` reads. These kinds
+ * stay out of `lookup`, so authoring validation keeps its current inputs.
+ * `spatial_environment_state` serves the effective row per state and target:
+ * the clock writes world-owner rows (`bundle_id` "") beside seeded rows, and
+ * the world-owner row wins. `target` is the place node, edge or location the
+ * state sits on, and with `state_id` it forms the query id.
+ */
+export const LIVE_STATE_READERS: Readonly<
+	Record<string, { table: string; read: (rows: Record<string, unknown>[]) => ManifestRow[] }>
+> = {
+	autonomy_jobs: {
+		table: "autonomy_job",
+		read: (rows) => rows.map((live) => Object.fromEntries([
+			"job_id", "bundle_id", "frequency_ms", "next_fire_at_ms", "fire_at_boundary", "owner_actor",
+			"repeats_remaining", "subject", "anchor_place_node_id", "requires_subject_alive", "dsl_function",
+			"payload_json", "priority", "enabled", "source", "description", "notable", "lane_binding_id",
+		].map((name) => [name, plain(field(live, name))])) as ManifestRow),
+	},
+	spatial_environment_state: {
+		table: "spatial_environment_state",
+		read: (rows) => resolveEffectiveSpatialEnvironmentStates(rows.map((live) => ({
+			...live,
+			bundleId: field(live, "bundle_id") as string,
+			stateId: field(live, "state_id") as string,
+			stateRowId: field(live, "state_row_id") as bigint,
+			updatedTick: field(live, "updated_tick") as bigint,
+			targetKind: field(live, "target_kind") as string,
+			targetRef: field(live, "target_ref") as never,
+			placeNodeId: field(live, "place_node_id") as string,
+			placeEdgeId: field(live, "place_edge_id") as bigint,
+			locationDefId: field(live, "location_def_id") as string,
+			cellRes10: field(live, "cell_res_10") as bigint,
+			cellRes7: field(live, "cell_res_7") as bigint,
+			cellRes4: field(live, "cell_res_4") as bigint,
+			substrateId: field(live, "substrate_id") as string,
+		}))).map((live) => {
+			const edgeKey = String(field(live, "place_edge_key") ?? "");
+			const edgeId = field(live, "place_edge_id");
+			const target = live.placeNodeId || edgeKey ||
+				(edgeId !== undefined && edgeId !== null && BigInt(edgeId as bigint) !== 0n ? `edge:${edgeId}` : "") ||
+				live.locationDefId || `${live.targetKind}:${JSON.stringify(live.targetRef, (_, v) => typeof v === "bigint" ? String(v) : v)}`;
+			return {
+				target,
+				state_id: live.stateId,
+				bundle_id: live.bundleId,
+				set_by: live.bundleId === "" ? "world" : "bundle",
+				target_kind: live.targetKind,
+				place_node_id: live.placeNodeId,
+				place_edge_key: edgeKey,
+				location_def_id: live.locationDefId,
+				...dslValueFields(field(live, "value")),
+				visibility: (field(live, "visibility") as { tag?: string } | undefined)?.tag ?? null,
+				updated_tick: plain(live.updatedTick),
+			} as ManifestRow;
+		}),
+	},
+};
 
 export const LIVE_TABLE_ACCESSORS: Readonly<
 	Record<string, { table: string; toManifestRow: (live: Record<string, unknown>) => ManifestRow }>
@@ -1070,9 +1143,17 @@ export function createLiveAuthorTarget(deps: LiveAuthorTargetDeps): AuthorTarget
 			const db = resolveDb(deps.db);
 			if (db === undefined ||
 				(rowKind === "containment_policy_definition" && deps.readsAsPublisher?.() === false) ||
-				(LIVE_TABLE_ACCESSORS[rowKind] === undefined && rowKind !== "actors" && rowKind !== "actor_spatial_locations" && rowKind !== "metadata_attachments"))
+				(LIVE_TABLE_ACCESSORS[rowKind] === undefined && LIVE_STATE_READERS[rowKind] === undefined && rowKind !== "actors" && rowKind !== "actor_spatial_locations" && rowKind !== "metadata_attachments"))
 				throw new AuthorTargetUnreadableError(message);
 			try {
+				const state = LIVE_STATE_READERS[rowKind];
+				if (state !== undefined) {
+					const camel = state.table.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+					const handle = (db[state.table] ?? db[camel]) as Partial<TableHandleLike> | undefined;
+					if (typeof handle?.iter !== "function") throw new AuthorTargetUnreadableError(message);
+					return state.read(Array.from(handle.iter!()))
+						.filter((row) => filter?.bundle === undefined || row.bundle_id === filter.bundle);
+				}
 				if (rowKind === "actors") return readLiveAuthoredActors(db, filter);
 				// Every required component must exist, even if an older validation
 				// lookup treats an optional component as an empty set.

@@ -29,6 +29,12 @@ are recorded by `check-compat` (see
   `plainVersion`, `compareWorldVersion` and `bindingMismatchAdvice` are new
   exports of `@spellkave/world-client`. `DaemonStartupError` gains
   `worldVersion` and `clientVersion`.
+- `sk --live query --kind spatial_environment_state --source live` lists the
+  environment state in force per place, edge or location. The clock writes its
+  own rows (`bundle_id` "") beside the seeded ones, and the query shows only the
+  winning row, marked `set_by: "world"` or `"bundle"`. The query id is
+  `<target>::<state_id>`. `--kind autonomy_jobs --source live` lists and finds
+  the autonomy jobs of a world. Both kinds are live only.
 
 ## 0.9.3 — 2026-12-24
 
