@@ -169,7 +169,7 @@ Result:
     "tool-reference"
   ],
   "index_form": "groups",
-  "total": 503
+  "total": 504
 }
 ```
 
