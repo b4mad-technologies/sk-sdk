@@ -31,6 +31,7 @@ docs/maintainers/pages-plugin.md:pages_search # CLI pages search record discrimi
 docs/maintainers/pages-plugin.md:pages_status # CLI pages status record discriminator emitted by pages/plugin.ts.
 docs/maintainers/pages-plugin.md:reachability # CLI pages status reachability field emitted by pages/plugin.ts.
 docs/cli/configure.md:npm_config_registry # External npm registry environment variable, not a Spellkave API name.
+docs/cli/configure.md:invalid_request # HTTP error code an older world API returns, not a Spellkave API name.
 docs/authoring/world-map.md:tspan # SVG element rendered by the map package.
 docs/authoring/world-map.md:textContent # DOM property used to describe rendered SVG.
 docs/sdk/bind-player-tools.md:window_key # Reaction and intervention listing output emitted by play-tools/tools.ts.
