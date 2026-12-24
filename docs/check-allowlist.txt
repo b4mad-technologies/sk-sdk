@@ -222,3 +222,12 @@ page:packages/spellkave-world-manifest/docs/repairs/target-has-capability-dead.m
 page:packages/spellkave-world-manifest/docs/repairs/weapon-stricter-affordance-variant.md # Legacy review pending: 1 vocabulary findings.
 page:packages/spellkave-world-manifest/docs/roles.md # Legacy review pending: 12 vocabulary findings.
 page:packages/spellkave-world-manifest/docs/running-an-authored-act.md # Legacy review pending: 22 vocabulary findings.
+docs/authoring/time.md:ApplyModifier # Effect primitive name in manifest rows, not an SDK export.
+docs/authoring/time.md:Damage # Effect primitive name in manifest rows, not an SDK export.
+docs/authoring/time.md:Heal # Effect primitive name in manifest rows, not an SDK export.
+docs/authoring/time.md:Despawn # Effect primitive name in manifest rows, not an SDK export.
+docs/authoring/time.md:PossessBody # Effect primitive name in manifest rows, not an SDK export.
+docs/authoring/time.md:InscribeTraceCluster # Effect primitive name in manifest rows, not an SDK export.
+docs/authoring/time.md:ForEachActorInRadius # Frame-write variant in manifest rows, not an SDK export.
+docs/authoring/time.md:subject_entity_key # Manifest field of autonomy_jobs, not an SDK export.
+docs/authoring/time.md:set_by # Field of a live spatial_environment_state query row, not an SDK export.
