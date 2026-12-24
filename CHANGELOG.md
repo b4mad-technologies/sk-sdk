@@ -21,7 +21,10 @@ are recorded by `check-compat` (see
   additive server release keeps older CLIs working. The appended columns are
   reported in `binding_shape_diagnostic`. A changed, removed, reordered or
   inserted column, or one only the client has, still throws
-  `BindingShapeError`.
+  `BindingShapeError`. Views have no primary key, so the client keys their
+  rows by the full served bytes: an older client sees two view rows that
+  differ only in appended columns as two identical rows, and a change to only
+  an appended column as a delete and an insert of identical-looking rows.
 
 ## 0.9.3 — 2026-12-24
 
