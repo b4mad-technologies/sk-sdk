@@ -356,6 +356,15 @@ describe("spellkave_get and spellkave_describe answer as their texts state", () 
 		expect(answer).toMatchObject({ ok: false, code: "usage" });
 		expect(String(answer.message)).toContain("spellkave_query and source 'live'");
 		expect(String(answer.message)).not.toContain("--");
+		for (const kind of ["autonomy_jobs", "spatial_environment_state"]) {
+			expect(String((await s.call("spellkave_get", { kind })).message)).toContain("spellkave_query and source 'live'");
+		}
+		for (const kind of ["pending_autonomy_job", "event_autonomy_job"]) {
+			const table = await s.call("spellkave_get", { kind });
+			expect(table).toMatchObject({ ok: false, code: "usage" });
+			expect(String(table.message)).toContain("is not a manifest row kind; spellkave_query with schema lists");
+			expect(String(table.message)).not.toContain("source 'live'");
+		}
 	});
 });
 

@@ -1,25 +1,32 @@
 import { APPLYSET_DEFINITION_TABLES, EXPLAIN_VOCABULARY_TABLES, type ManifestExportRow } from "@spellkave/author-tools";
 import {
 	defaultReaderManifest, invokeLiveReducer, rethrowReducerRefusal, readManifestExport,
-	readActorPrincipals, readActorIdentityBindings,
+	readActorPrincipals, readActorIdentityBindings, type ReaderManifest,
 } from "@spellkave/world-client";
 import { openWorldBinding, type WorldBinding, type WorldBindingDeps, type WorldTarget } from "./world-binding";
+import { LIVE_STATE_READER_TABLES } from "./authoring/live-author-target";
 import { createWorldManifestApplyPort, type WorldManifestApplyResult } from "./world-manifest";
+
+/**
+ * The reader manifests of an author connection. Both modes subscribe the
+ * world-state tables a live query reads; the server filters what each caller
+ * may see, so an empty list means no visible rows rather than no subscription.
+ */
+export function worldAuthorReaderManifests(publicVocabularyOnly?: boolean): readonly ReaderManifest[] {
+	return publicVocabularyOnly
+		? [{ requiredTables: [...EXPLAIN_VOCABULARY_TABLES, ...LIVE_STATE_READER_TABLES] }]
+		: [defaultReaderManifest(), {
+			// Resolve existing bundles rather than sending a scaffolded header over them.
+			requiredTables: [...APPLYSET_DEFINITION_TABLES, ...EXPLAIN_VOCABULARY_TABLES, "mod_bundle", ...LIVE_STATE_READER_TABLES],
+		}];
+}
 
 /** Hydrate the author catalog or only public vocabulary, without attaching an actor. */
 export function openWorldAuthorBinding(target: WorldTarget, deps: Omit<WorldBindingDeps, "readerManifests"> & {
 	publicVocabularyOnly?: boolean;
 }) {
 	const { publicVocabularyOnly, ...owner } = deps;
-	return openWorldBinding(target, {
-		...owner,
-		readerManifests: publicVocabularyOnly
-			? [{ requiredTables: [...EXPLAIN_VOCABULARY_TABLES] }]
-			: [defaultReaderManifest(), {
-				// Resolve existing bundles rather than sending a scaffolded header over them.
-				requiredTables: [...APPLYSET_DEFINITION_TABLES, ...EXPLAIN_VOCABULARY_TABLES, "mod_bundle"],
-			}],
-	});
+	return openWorldBinding(target, { ...owner, readerManifests: worldAuthorReaderManifests(publicVocabularyOnly) });
 }
 
 /** Manifest writes and exports share the authenticated owner's lease and cache. */

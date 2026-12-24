@@ -51,3 +51,17 @@ describe("live query of world state", () => {
 			.rejects.toThrow(/world state with no manifest key; read it with source "live"/);
 	});
 });
+
+describe("author connection subscriptions", () => {
+	it("subscribes every table a live state reader reads, in both modes", async () => {
+		const { buildSubscribeSet } = await import("@spellkave/world-client");
+		const { worldAuthorReaderManifests } = await import("../../world-author-ports");
+		const { LIVE_STATE_READERS, LIVE_STATE_READER_TABLES } = await import("../../authoring/live-author-target");
+		expect(LIVE_STATE_READER_TABLES).toEqual(Object.values(LIVE_STATE_READERS).map((reader) => reader.table));
+		expect(LIVE_STATE_READER_TABLES).toContain("autonomy_job");
+		for (const publicVocabularyOnly of [false, true]) {
+			const subscribed = buildSubscribeSet(worldAuthorReaderManifests(publicVocabularyOnly));
+			for (const table of LIVE_STATE_READER_TABLES) expect(subscribed).toContain(table);
+		}
+	});
+});

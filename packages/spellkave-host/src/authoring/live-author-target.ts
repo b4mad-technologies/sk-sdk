@@ -252,6 +252,10 @@ export const LIVE_STATE_READERS: Readonly<
 	},
 };
 
+/** Tables an author connection must subscribe so `LIVE_STATE_READERS` never reads an empty cache. */
+// Listed literally so reader manifests type-check; a test keeps it equal to the readers' tables.
+export const LIVE_STATE_READER_TABLES = ["autonomy_job", "spatial_environment_state"] as const;
+
 export const LIVE_TABLE_ACCESSORS: Readonly<
 	Record<string, { table: string; toManifestRow: (live: Record<string, unknown>) => ManifestRow }>
 > = {
