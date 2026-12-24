@@ -216,6 +216,10 @@ repeats with:
 sk --live query --kind autonomy_jobs --source live --fields '["next_fire_at_ms","repeats_remaining"]'
 ```
 
+The server shows autonomy jobs only to the world operator and the assigned
+world owner. Any other caller gets an empty list, which does not mean the
+world has no jobs.
+
 Read resources such as stock or energy with `sk get object_state`.
 
 ## Applying a time file again
