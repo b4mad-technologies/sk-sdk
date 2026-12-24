@@ -1476,7 +1476,7 @@ Writes action aoe_blast/trap/plate/disarm, niche capability:aoe_blast/trigger/pl
 ### `sk spellkave_define_affordance`
 
 ```text
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. The outcome is one of an action (`manipulation_action_id`), a movement (`movement_descriptor`) or a sense (`sense_query_kind`), or an `outcome_expression_source` alone; naming none or two kinds is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1498,9 +1498,17 @@ Flags:
   --range-m <number>
       Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates.
   --outcome-expression-source <string>
-      DSL outcome expression stored on the outcome, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')". Set this or `manipulation_action_id`, not both.
+      DSL outcome expression stored on the outcome, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')". Without it the outcome gets outcome_bool true.
   --manipulation-action-id <string>
-      Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both.
+      Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. An expression may stand beside it.
+  --movement-descriptor <string>
+      Makes the outcome a movement, e.g. 'move' for travel along an edge; stored as given.
+  --sense-query-kind <string>
+      Makes the outcome a sense of this kind, e.g. 'smell'; stored as given.
+  --sense-visibility <string>
+      Visibility a sense carries: 'public', 'local' (default) or 'hidden'. Needs `sense_query_kind`.
+  --discovery-validated
+      True marks what a successful sense finds as validated; default false. Needs `sense_query_kind`.
 ```
 
 ### `sk spellkave_define_behavior`

@@ -410,6 +410,14 @@ consequence ids an action names in `on_success` and `on_failure`, and the
 action `spellkave_define_affordance` names in `manipulation_action_id`. Write
 them with `spellkave_define_consequence` and `spellkave_define_action`.
 
+**Outcome kinds.** `spellkave_define_affordance` writes one of three kinds of
+outcome. `manipulation_action_id` names an action, and an
+`outcome_expression_source` may stand beside it. `movement_descriptor`, such
+as `move`, makes a movement along an edge. `sense_query_kind`, such as
+`smell`, makes a sense; `sense_visibility` and `discovery_validated` belong to
+it. An expression alone is also an outcome. Without an expression the outcome
+gets `outcome_bool` true. Two kinds in one call are refused.
+
 **Niches.** `spellkave_define_action_verb` does not check `niche_id`. For a
 `capability:<capability id>` niche it writes the niche definition itself,
 with provider `actor`, when the scratch workspace has none; it does not look
