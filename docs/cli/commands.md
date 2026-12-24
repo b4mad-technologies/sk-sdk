@@ -210,7 +210,7 @@ sk <file command> <manifest.toml> [...]
 sk explain role dm             authored role capabilities and bundle contributions
 sk explain capability frontier.pace_time --source live
 sk explain extent-kind place_graph
-sk eval <expr> [--kind predicate|int|text] [--facts <json>] [--dice <faces...>]
+sk eval <expr> [--kind predicate|int|text] [--facts <json>] [--dice <face,face,...>]
 sk session list                session-daemon inventory
 sk session stop [--all | <hash-or-socket>]   stop one or every session daemon
 sk events --drain              drain pending world-push events for this binding

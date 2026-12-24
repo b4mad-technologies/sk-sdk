@@ -84,7 +84,9 @@ function hasCompleteHistory(): boolean {
 function sdkPageUpdated(path: string): string | undefined {
 	const result = spawnSync("git", ["log", "-1", "--format=%cI", "--", path], { encoding: "utf8" });
 	const date = result.status === 0 ? result.stdout.trim() : "";
-	if (date) return date;
+	// UTC, like the page-history check: a commit just after local midnight
+	// would otherwise carry a different day than the check expects.
+	if (date && Number.isFinite(Date.parse(date))) return new Date(date).toISOString();
 	missingSourceMetadata();
 	return undefined;
 }
