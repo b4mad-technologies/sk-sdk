@@ -1,5 +1,5 @@
 import { seatCommand, type OpenSeat } from "./seat-command.ts";
-import { inventoryPath, machineCommand, WORLD_HELP, runWorldCommand } from "./world-command.ts";
+import { auditCommand, inventoryPath, machineCommand, WORLD_HELP, runWorldCommand } from "./world-command.ts";
 import { createNodeWorldServices, type WorldManagementServices } from "@spellkave/host/node";
 import { LOGIN_HELP, runLoginCommand } from "./login-command.ts";
 import { createVersionOperation, renderVersionText } from "./version-operation.ts";
@@ -1730,7 +1730,7 @@ function renderFlags(
 // --- Plugins (ADR-0144 D-3): one root namespace, groups mounted from `sk.plugins`. ---
 
 /** Native built-in command trees use the same operation dispatcher as plugins. */
-export const CORE_OPERATION_GROUPS = [seatCommand, areaCommand, skillCommand, machineCommand] as const;
+export const CORE_OPERATION_GROUPS = [seatCommand, areaCommand, skillCommand, machineCommand, auditCommand] as const;
 
 /**
  * Commands the core itself owns at the root. `runCliDispatch` may only branch
@@ -3054,6 +3054,7 @@ Usage:
   sk seat list|claim|held        discover and claim your own playable seat
   sk world create|add|list|reset   manage hosted worlds and local profiles
   sk machine list|create|secret|remove   manage machine applications
+  sk audit list|notices         read the World API journal and notices (administrators)
   sk version                    CLI and loaded plugin versions (also --version)
   sk list                       tool registry
   sk help [<tool|command>]      this text, or one tool's schema-derived flags

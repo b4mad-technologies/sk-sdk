@@ -24,6 +24,16 @@ export const MACHINE_HELP = [
 	...apiHelp,
 ].join("\n");
 
+export const AUDIT_HELP = [
+	"sk audit list [--before <id>] [--show-addresses]",
+	"sk audit notices [--before <id>]",
+	"Administrators only. Each call reads one page of at most 100 rows, newest first. --before <id> continues below that row id.",
+	"list reads the World API journal: every write and the newest refusals. notices reads the withdrawal and deletion notices.",
+	"Client addresses are personal data. They are left out unless --show-addresses is given. Do not paste them into reports.",
+	"A notices result with delivery not_configured means that no mail is sent.",
+	...apiHelp.filter(line => !line.startsWith("Writes accept")),
+].join("\n");
+
 export const WORLD_HELP = [
 	"sk world create [name] --owner <user-id> --server-version <vX.Y.Z>",
 	"sk world add <database> [--profile <name>] [--url <url>]",
@@ -77,6 +87,33 @@ export const machineCommand = {
 				verb("add", "machine-secret-add"), verb("retire", "machine-secret-retire"),
 			] }),
 		] });
+	},
+};
+
+const page = 100;
+export const auditCommand = {
+	name: "audit",
+	help: AUDIT_HELP,
+	create({ worldServices }: { worldServices: () => WorldManagementServices }) {
+		const services = worldServices();
+		function verb(name: string) {
+			const key = "audit-" + name;
+			const operation = hostedOperation(key, services);
+			const output = managementOutput(operation.name, key.replaceAll("-", "_"));
+			return { ...operationVerb(operation, {
+				positionals: [],
+				...output,
+				render(outcome, context) {
+					output.render!(outcome, context);
+					if (outcome.kind !== "ok") return;
+					const value = outcome.value as { addresses?: string; entries?: { id: number }[]; notifications?: { id: number }[] };
+					const rows = value.entries ?? value.notifications ?? [];
+					if (value.addresses === "hidden") context.out.hint("addresses hidden; --show-addresses shows them");
+					if (rows.length >= page) context.out.hint(`Older: sk audit ${name} --before ${rows.at(-1)!.id}`);
+				},
+			}), name };
+		}
+		return defineGroup({ name: "audit", description: "Read the World API journal and notices", children: [verb("list"), verb("notices")] });
 	},
 };
 

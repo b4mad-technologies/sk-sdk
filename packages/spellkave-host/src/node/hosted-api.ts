@@ -49,6 +49,9 @@ const worlds = () => "/worlds";
 const machines = () => "/machines";
 const one = (p: Args) => "/worlds/" + p.name;
 const app = (p: Args) => "/machines/" + p.application;
+// The journal pages by row id, newest first.
+const before = Type.Optional(Type.String({ pattern: "^[1-9][0-9]{0,14}$" }));
+const older = (p: Args) => p.before ? "?before=" + p.before : "";
 const route = (method: string, fields: Route["fields"], path: Route["path"], ...positionals: string[]): Route =>
 	({ method, fields, path, positionals });
 /** Route metadata and argument shapes shared by hosted commands. */
@@ -66,6 +69,8 @@ export const hostedRoutes: Record<string, Route> = {
 	"machine-secret-add": route("POST", { application, secret_file }, p => app(p) + "/secrets", "application"),
 	"machine-secret-retire": route("DELETE", { application, secret_id: application, confirm: application }, p => app(p) + "/secrets/" + p.secret_id, "application", "secret_id"),
 	"machine-remove": route("DELETE", { application, confirm: application }, app, "application"),
+	"audit-list": route("GET", { before, show_addresses: Type.Optional(Type.Boolean()) }, p => "/audit" + older(p)),
+	"audit-notices": route("GET", { before }, p => "/audit/notifications" + older(p)),
 };
 
 function payload(command: string, p: Args, host: OperationHost) {
@@ -120,24 +125,41 @@ function reserve(path: string) {
 const codes = new Set("invalid_request unauthorized developer_required forbidden https_required protected not_found ambiguous busy identity_mismatch lifecycle_refused name_exists retired unavailable quota rate_limit machine_refused conflict request_conflict".split(" "));
 const worldFields = ["names", "name", "identity", "owner", "ownerStatus", "incomplete", "uncertain", "createdBy", "intendedOwner", "server_version", "withdrawnAt", "restored", "deleted", "updated", "before", "after"];
 const machineFields = ["applicationId", "clientId", "name", "organizationId", "identity", "secretIds", "secretId", "retiredSecretId", "removed"];
-function receipt(command: string, data: Record<string, unknown>) {
+// A journal entry also holds the caller's client address. It is personal data and is copied only on request.
+const auditFields = ["id", "at", "subject", "role", "method", "route", "target", "status", "createReason", "lifecycleReason", "protected",
+	"database", "identity", "owner", "moduleHash", "serverVersion", "applicationId", "secretId", "requestId", "replay"];
+const noticeFields = ["id", "at", "action", "database", "identity", "actor", "recipient", "subject", "state", "attempts", "reason", "settled"];
+function pick(row: unknown, fields: string[]) {
+	if (!row || typeof row !== "object") throw new Error();
+	const result: Record<string, unknown> = {};
+	for (const [k,v] of Object.entries(row)) {
+		if (!fields.includes(k)) continue;
+		if (v === null || ["string", "boolean", "number"].includes(typeof v) ||
+			(["names", "secretIds"].includes(k) && Array.isArray(v) && v.every(item => typeof item === "string"))) result[k] = v;
+	}
+	if (!Object.keys(result).length) throw new Error();
+	return result;
+}
+function receipt(command: string, data: Record<string, unknown>, addresses: boolean) {
+	if (command.startsWith("audit-")) {
+		const notices = command === "audit-notices";
+		const rows = data[notices ? "notifications" : "entries"];
+		if (!Array.isArray(rows)) throw new Error();
+		if (notices) {
+			if (typeof data.delivery !== "string" || !/^[a-z_]{1,40}$/.test(data.delivery)) throw new Error();
+			return { delivery: data.delivery, notifications: rows.map(row => pick(row, noticeFields)) };
+		}
+		if (typeof data.anonymousRefusals !== "number") throw new Error();
+		return { anonymousRefusals: data.anonymousRefusals, addresses: addresses ? "shown" : "hidden",
+			entries: rows.map(row => pick(row, addresses ? [...auditFields, "address"] : auditFields)) };
+	}
 	const machine = command.startsWith("machine-");
 	const key = machine ? "machines" : "worlds";
-	function pick(row: unknown) {
-		if (!row || typeof row !== "object") throw new Error();
-		const result: Record<string, unknown> = {};
-		for (const [k,v] of Object.entries(row)) {
-			if (!(machine ? machineFields : worldFields).includes(k)) continue;
-			if (v === null || ["string", "boolean", "number"].includes(typeof v) ||
-				(["names", "secretIds"].includes(k) && Array.isArray(v) && v.every(item => typeof item === "string"))) result[k] = v;
-		}
-		if (!Object.keys(result).length) throw new Error();
-		return result;
-	}
-	if (!command.endsWith("-list")) return pick(data);
+	const fields = machine ? machineFields : worldFields;
+	if (!command.endsWith("-list")) return pick(data, fields);
 	const rows = data[key];
 	if (!Array.isArray(rows)) throw new Error();
-	return { [key]: rows.map(pick) };
+	return { [key]: rows.map(row => pick(row, fields)) };
 }
 
 /** Build one hosted API operation using the selected profile. */
@@ -154,7 +176,7 @@ function operation(command: string, services: WorldManagementServices, retryWith
 	return defineOperation<typeof parameters, Record<string, unknown>, "none", unknown, string>({
 		name: command, rejections: [...codes, "http_error"], description: "Manage hosted worlds and machines.", world: "none", parameters,
 		async run(params, { host, signal }) {
-			const { allow_custom_api, ...values } = params;
+			const { allow_custom_api, show_addresses, ...values } = params as typeof params & { show_addresses?: boolean };
 			const p = values as Args;
 			const requestId = write ? p.request_id ?? randomBytes(16).toString("hex") : undefined;
 			const body = write ? JSON.stringify({ requestId, ...payload(command, p, host) }) : undefined;
@@ -192,7 +214,7 @@ function operation(command: string, services: WorldManagementServices, retryWith
 						checking = false;
 						continue;
 					}
-					const result = receipt(command, data);
+					const result = receipt(command, data, show_addresses === true);
 					const publicText = JSON.stringify(result);
 					if (publicText.includes(bearer) || (typeof data.secret === "string" && data.secret && publicText.includes(data.secret)))
 						throw new Error();

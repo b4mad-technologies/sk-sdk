@@ -23,6 +23,14 @@ are recorded by `check-compat` (see
   with the new code 4. Output passes through byte for byte; a `sk_limits`
   line follows pi's first line, and a turn without token usage adds one
   `sk_warning` line. Without `--headless` the flags are refused.
+- New commands `sk audit list` and `sk audit notices` read the World API
+  journal and its withdrawal and deletion notices, one page of at most 100
+  rows per call, with `--before <id>` for older rows. Both need an
+  administrator login. Client addresses in journal rows are left out unless
+  `--show-addresses` is given. JSON results use the kinds `audit_list` and
+  `audit_notices`. `hostedRoutes` in `@spellkave/host/node` gains
+  `audit-list` and `audit-notices`. `audit notices` needs a World API that
+  serves `/v1/audit/notifications`.
 - A player command whose session daemon cannot read the world, because the
   world's consumed tables, calls or row shapes differ, no longer fails with a
   generic `startup_failed`. The code compares the world module version with

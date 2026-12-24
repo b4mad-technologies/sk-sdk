@@ -847,3 +847,24 @@ uncertain write with the same ID and arguments. A replay cannot return
 a secret again. Check `machine list` and add a replacement if needed.
 HTTP 401 calls for signing in again. HTTP 403 means access was denied.
 The CLI retries HTTP 429 twice with backoff and the same request ID.
+
+An administrator reads what the World API recorded:
+
+```sh
+sk audit list
+sk audit list --before <id>
+sk audit notices
+```
+
+`audit list` prints the journal: every write and the newest refusals.
+`audit notices` prints the notices that the API recorded for withdrawals
+and deletions. When the delivery state in its result is "not_configured",
+no mail is sent and the rows stay pending. Each call reads one page of at
+most 100 rows, newest first. Pass the lowest row ID of a full page as
+`--before` to read the next one. The API refuses anyone who is not an
+administrator with HTTP 403.
+
+A journal row also holds the client address of the caller. That is
+personal data, so the CLI leaves it out, in text and in JSON output, and
+says so. Pass `--show-addresses` only when you need the addresses, and do
+not paste them into reports or issue trackers.
