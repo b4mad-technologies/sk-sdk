@@ -1640,21 +1640,25 @@ Result:
 
 **Define Affordance (verb)** — execution mode `sequential`.
 
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. The outcome is one of an action (`manipulation_action_id`), a movement (`movement_descriptor`) or a sense (`sense_query_kind`), or an `outcome_expression_source` alone; naming none or two kinds is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `accepts_global_storm` | no | boolean |  | true allows a `predicate_source` that reads world-wide state, such as world.tick, which is otherwise refused (MF-VAL-202); default false. |
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `capability_id` | no | string |  | Capability the affordance requires, granted to nobody here; it must exist like `niche_id`. Required unless `no_capability_gate` is true; '' is refused. |
+| `discovery_validated` | no | boolean |  | True marks what a successful sense finds as validated; default false. Needs `sense_query_kind`. |
 | `display_name` | no | string |  | Name of the outcome and the affordance, default the id in title case, e.g. 'Trap Plate'. |
 | `id` | yes | string |  | Key stem of both rows, e.g. 'trap/plate'. spellkave_define_action_verb with the same `bundle` and `id` writes the same two ids, so each call replaces the other's rows. |
-| `manipulation_action_id` | no | string |  | Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both. |
+| `manipulation_action_id` | no | string |  | Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. An expression may stand beside it. |
+| `movement_descriptor` | no | string |  | Makes the outcome a movement, e.g. 'move' for travel along an edge; stored as given. |
 | `niche_id` | yes | string |  | Niche the affordance sits at, e.g. 'aoe_blast/trap/plate' from spellkave_define_niche. It needs a niche_definitions row in the scratch workspace, the live world or the active target, or the call is refused. |
 | `no_capability_gate` | no | boolean |  | true writes the affordance without a capability gate of its own, as the answer reports; its action may still require one. Not with a capability id. |
-| `outcome_expression_source` | no | string |  | DSL outcome expression stored on the outcome, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')". Set this or `manipulation_action_id`, not both. |
+| `outcome_expression_source` | no | string |  | DSL outcome expression stored on the outcome, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')". Without it the outcome gets outcome_bool true. |
 | `predicate_source` | no | string |  | Bool DSL condition on the affordance, e.g. "actor.has_capability('garden/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. |
 | `range_m` | no | number |  | Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates. |
+| `sense_query_kind` | no | string |  | Makes the outcome a sense of this kind, e.g. 'smell'; stored as given. |
+| `sense_visibility` | no | string |  | Visibility a sense carries: 'public', 'local' (default) or 'hidden'. Needs `sense_query_kind`. |
 
 ### Example
 

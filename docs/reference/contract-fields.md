@@ -1053,6 +1053,10 @@
 | `range_m` | `derived` |
 | `outcome_expression_source` | `derived` |
 | `manipulation_action_id` | `derived` |
+| `movement_descriptor` | `derived` |
+| `sense_query_kind` | `derived` |
+| `sense_visibility` | `derived` |
+| `discovery_validated` | `derived` |
 
 ### spellkave_define_capability
 
