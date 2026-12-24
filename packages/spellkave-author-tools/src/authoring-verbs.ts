@@ -2707,6 +2707,32 @@ function commonPlaceGraphId(nodeIds: string[], toolName: string): string {
 	return graphId;
 }
 
+/** Fields of author_place stored on the graph row; naming one rewrites that row. */
+const PLACE_GRAPH_FIELDS = [
+	"substrate",
+	"parent_graph_id",
+	"origin_cell_res10",
+	"bearing",
+	"metres_per_unit",
+	"display_name",
+	"description",
+] as const;
+
+const nonEmptyString = (value: unknown): value is string =>
+	typeof value === "string" && value.trim().length > 0;
+
+/** The target's row of a place graph the scratch workspace does not hold. */
+function targetPlaceGraph(
+	manifest: Record<string, unknown>,
+	target: AuthorTarget | undefined,
+	graphId: string,
+): Record<string, unknown> | undefined {
+	if (target === undefined) return undefined;
+	if (stringRows(manifest, "place_graphs").some((row) => row.place_graph_id === graphId))
+		return undefined;
+	return target.lookup("place_graphs").find((row) => row.place_graph_id === graphId);
+}
+
 /** Fields the origin-only form of author_place accepts besides place_graph_id. */
 const PLACE_ORIGIN_FORM_FIELDS = new Set(["place_graph_id", "origin_cell_res10", "bundle"]);
 
@@ -2814,6 +2840,20 @@ export const authorPlaceToolDef = defineTool({
 			AUTHOR_PLACE_TOOL,
 		);
 		const nodeIds = new Set(params.nodes.map((n) => n.id));
+		// A graph the active target has and the scratch does not is extended, not
+		// rewritten: its row (anchor, name, elevation component) stays the
+		// target's, and only the new nodes and edges are written. Naming a graph
+		// field asks for the rewrite instead.
+		const targetGraph = PLACE_GRAPH_FIELDS.some((field) => params[field] !== undefined)
+			? undefined
+			: targetPlaceGraph(manifest, resolveAuthorTarget(context.target), graphId);
+		const targetNodeIds = new Set(
+			targetGraph === undefined
+				? []
+				: (resolveAuthorTarget(context.target)?.lookup("place_nodes") ?? [])
+						.filter((row) => row.place_graph_id === graphId)
+						.map((row) => String(row.node_id)),
+		);
 		const edges = params.edges.map((edge) => {
 			const from = edge[0];
 			const to = edge[1];
@@ -2823,14 +2863,28 @@ export const authorPlaceToolDef = defineTool({
 						"the offending param is `edges`.",
 				);
 			}
-			if (!nodeIds.has(from) || !nodeIds.has(to)) {
+			const known = (id: string) => nodeIds.has(id) || targetNodeIds.has(id);
+			if (!known(from) || !known(to)) {
 				throw new Error(
-					`${AUTHOR_PLACE_TOOL}: edges entry [${from}, ${to}] references a node not present in \`nodes\` — ` +
+					`${AUTHOR_PLACE_TOOL}: edges entry [${from}, ${to}] references a node not present in \`nodes\`` +
+						`${targetGraph === undefined ? "" : " or in this graph of the active target"} — ` +
 						"the offending param is `edges`.",
 				);
 			}
 			return [from, to] as const;
 		});
+		// A flat graph names no elevation component, so its nodes carry none.
+		const flatTargetGraph =
+			targetGraph !== undefined && !nonEmptyString(targetGraph.elevation_component_id);
+		if (flatTargetGraph) {
+			const raised = params.nodes.find((node) => node.elevation !== undefined);
+			if (raised !== undefined) {
+				throw new Error(
+					`${AUTHOR_PLACE_TOOL}: node '${raised.id}' has an elevation, but place_graph '${graphId}' of the active ` +
+						"target names no elevation component. Leave `elevation` out; the offending param is `nodes`.",
+				);
+			}
+		}
 
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
 		let rowsReplaced = 0;
@@ -2838,7 +2892,9 @@ export const authorPlaceToolDef = defineTool({
 		const substrate =
 			typeof params.substrate === "string" && params.substrate.trim().length > 0
 				? params.substrate.trim()
-				: PLACE_SUBSTRATE_DEFAULT;
+				: nonEmptyString(targetGraph?.substrate_id)
+					? String(targetGraph?.substrate_id)
+					: PLACE_SUBSTRATE_DEFAULT;
 		// #1968 workspace idempotency: `patchManifest`'s add-place-graph/add-place-
 		// node/add-place-edge ops ALREADY upsert-by-key internally (see patch.ts —
 		// "there was nothing to reinvent" per this file's header note); we only need
@@ -2848,31 +2904,33 @@ export const authorPlaceToolDef = defineTool({
 			rowsReplaced += 1;
 		}
 		const originCells = await resolveH3CellFamily(params.origin_cell_res10);
-		patchManifest(manifest, "add-place-graph", {
-			place_graph_id: graphId,
-			bundle_id: bundle,
-			substrate_id: substrate,
-			display_name: params.display_name?.trim() || titleCase(graphLocalId),
-			anchor_node_id: params.nodes[0]?.id,
-			// Every node below carries an inline elevation, which world epoch 3
-			// requires to name its pose component (MF-VAL-415).
-			elevation_component_id: SCAFFOLD_ELEVATION_COMPONENT_ID,
-			metres_per_unit: params.metres_per_unit ?? 1.0,
-			bearing:
-				typeof params.bearing === "number" && Number.isFinite(params.bearing)
-					? params.bearing
-					: 0.0,
-			parent_graph_id: params.parent_graph_id?.trim() ?? "",
-			...(originCells
-				? {
-						origin_cell_res10: originCells.cell_res10,
-						origin_cell_res7: originCells.cell_res7,
-						origin_cell_res4: originCells.cell_res4,
-					}
-				: {}),
-			...(params.description !== undefined ? { description: params.description } : {}),
-		});
-		rowsAdded += 1;
+		if (targetGraph === undefined) {
+			patchManifest(manifest, "add-place-graph", {
+				place_graph_id: graphId,
+				bundle_id: bundle,
+				substrate_id: substrate,
+				display_name: params.display_name?.trim() || titleCase(graphLocalId),
+				anchor_node_id: params.nodes[0]?.id,
+				// Every node below carries an inline elevation, which world epoch 3
+				// requires to name its pose component (MF-VAL-415).
+				elevation_component_id: SCAFFOLD_ELEVATION_COMPONENT_ID,
+				metres_per_unit: params.metres_per_unit ?? 1.0,
+				bearing:
+					typeof params.bearing === "number" && Number.isFinite(params.bearing)
+						? params.bearing
+						: 0.0,
+				parent_graph_id: params.parent_graph_id?.trim() ?? "",
+				...(originCells
+					? {
+							origin_cell_res10: originCells.cell_res10,
+							origin_cell_res7: originCells.cell_res7,
+							origin_cell_res4: originCells.cell_res4,
+						}
+					: {}),
+				...(params.description !== undefined ? { description: params.description } : {}),
+			});
+			rowsAdded += 1;
+		}
 
 		const positions = placeNodePositions(params.nodes);
 		for (const node of params.nodes) {
@@ -2893,8 +2951,7 @@ export const authorPlaceToolDef = defineTool({
 				pos_x: pos.x,
 				pos_y: pos.y,
 				pos_present: true,
-				pose_elevation: elevation,
-				pose_elevation_present: true,
+				...(flatTargetGraph ? {} : { pose_elevation: elevation, pose_elevation_present: true }),
 				// T5 follow-up (#1968 pattern): the Rust add-place-node patch op
 				// (place_graph_ops.rs) already accepts an optional `description`
 				// field and writes it to place_nodes.description untouched — this
@@ -2933,7 +2990,7 @@ export const authorPlaceToolDef = defineTool({
 			const elev =
 				typeof node.elevation === "number" && Number.isFinite(node.elevation) ? node.elevation : 0;
 			const label = node.name ?? titleCase(node.id.slice(node.id.lastIndexOf("/") + 1));
-			return `${node.id} "${label}" @ (${pos.x}, ${pos.y}, z=${elev})`;
+			return `${node.id} "${label}" @ (${pos.x}, ${pos.y}${flatTargetGraph ? "" : `, z=${elev}`})`;
 		});
 		const result = commitOrReport(
 			context,
@@ -2948,6 +3005,7 @@ export const authorPlaceToolDef = defineTool({
 			{
 				bundle,
 				place_graph_id: graphId,
+				...(targetGraph === undefined ? {} : { extends_target_graph: true }),
 				layout: layoutSummary,
 				edges: edges.map(([from, to]) => `${from}—${to}`),
 			},
@@ -3360,12 +3418,19 @@ export const linkPlacesToolDef = defineTool({
 		if (from === to) {
 			throw new Error(`${LINK_PLACES_TOOL}: from and to must differ.`);
 		}
+		// The scratch workspace first, then the active target: a node an earlier
+		// chapter already applied needs no copy in scratch.
 		const nodes = stringRows(manifest, "place_nodes");
-		const fromRow = nodes.find((r) => r.node_id === from);
-		const toRow = nodes.find((r) => r.node_id === to);
+		const linkTarget = resolveAuthorTarget(context.target);
+		const targetNodes = linkTarget === undefined ? [] : linkTarget.lookup("place_nodes");
+		const findNode = (id: string) =>
+			nodes.find((r) => r.node_id === id) ?? targetNodes.find((r) => r.node_id === id);
+		const fromRow = findNode(from);
+		const toRow = findNode(to);
 		if (fromRow === undefined || toRow === undefined) {
 			throw new Error(
-				`${LINK_PLACES_TOOL}: both nodes must already exist in the workspace ` +
+				`${LINK_PLACES_TOOL}: both nodes must already exist in the workspace` +
+					`${linkTarget === undefined ? "" : ` or the active ${linkTarget.kind} target`} ` +
 					`(missing ${fromRow === undefined ? from : to}). Author places first.`,
 			);
 		}
