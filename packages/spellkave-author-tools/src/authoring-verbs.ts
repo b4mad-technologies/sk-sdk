@@ -5827,6 +5827,9 @@ export const defineConditionToolDef = defineTool({
 	},
 });
 
+/** Who can provide a niche: the closed provider type of the world server. */
+const NICHE_PROVIDERS: readonly string[] = ["place", "actor", "entity"];
+
 export const defineNicheToolDef = defineTool({
 	contract: DEFINE_NICHE_TOOL,
 	schema: DEFINE_NICHE_PARAMS,
@@ -5838,6 +5841,15 @@ export const defineNicheToolDef = defineTool({
 		attachments: [{ node: "aoe_blast/arena/fringe" }],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_NICHE_PARAMS>) => {
+		// World epoch 3 (MF-VAL-392) refuses an empty provider. Empty used to
+		// mean `place`, which stays the default of this verb.
+		const provider = params.provider ?? "place";
+		if (!NICHE_PROVIDERS.includes(provider)) {
+			throw new Error(
+				`${DEFINE_NICHE_TOOL}: provider '${provider}' is not one of 'place', 'actor' or 'entity' — the ` +
+					"offending param is `provider`.",
+			);
+		}
 		const bundle = requireWriteBundle(context, params.bundle, DEFINE_NICHE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
@@ -5855,9 +5867,7 @@ export const defineNicheToolDef = defineTool({
 			display_name: resolveDisplayName(params.display_name, params.id),
 			description: params.description,
 			predicate_source: params.predicate_source ?? "",
-			// World epoch 3 (MF-VAL-392) refuses an empty provider. Empty used to
-			// mean `place`, and this verb attaches niches to nodes and edges.
-			provider: "place",
+			provider,
 		};
 		rowArray(manifest, "niche_definitions").push(nicheRow);
 		rowsAdded += 1;
@@ -5906,7 +5916,7 @@ export const defineNicheToolDef = defineTool({
 						isArray: true,
 					},
 				]),
-			{ bundle, niche_id: nicheId },
+			{ bundle, niche_id: nicheId, provider },
 			"fatal",
 		);
 	},

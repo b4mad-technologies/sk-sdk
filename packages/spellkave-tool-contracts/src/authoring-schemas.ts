@@ -2821,6 +2821,13 @@ export const DEFINE_NICHE_PARAMS = Type.Object({
 				"none. A non-Bool expression is refused (MF-VAL-201).",
 		}),
 	),
+	provider: Type.Optional(
+		Type.String({
+			description:
+				"Who provides the niche: 'place' (default), 'actor' for one an actor carries, such as its own body, " +
+				"or 'entity' for one an entity is, such as an item to pick up. Another value is refused.",
+		}),
+	),
 	attachments: Type.Optional(
 		Type.Array(NICHE_ATTACHMENT_PARAMS, {
 			description: "Attachments of the niche to place nodes or edges, one spatial_niche_attachments row each.",
@@ -2833,12 +2840,12 @@ declareTool({
 	group: "catalog",
 	label: "Define Niche (verb)",
 	description:
-		"Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place " +
+		"Write one niche '<bundle>/<id>', by default a place niche (`provider` 'place'), with its tags and its attachments to place " +
 		"nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose " +
 		"id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with " +
 		"spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every " +
 		"attachment with this niche id, those written with spellkave_write_rows included. " +
-		chainWriteTail("`niche_id`", RULE_COUNT_NOTE),
+		chainWriteTail("`niche_id` and `provider`", RULE_COUNT_NOTE),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
