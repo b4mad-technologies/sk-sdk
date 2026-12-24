@@ -2020,39 +2020,87 @@ interface NativeFileCommand<Operations> extends FileCommandMetadata {
 const VALIDATION_FILE_COMMANDS: Record<string, NativeFileCommand<ReturnType<typeof createValidationFileOperations>>> = {
 	delta: {
 		summary:
-			"Inspect a delta offline: dependency validation, preservation risks and regression obligations",
+			"Inspect a delta offline, or export the scratch as a delta file without redundant scaffold headers",
 		usage:
-			"sk delta inspect <delta.toml> --against <roots...>\n\n" +
-			"Roots are manifest files or directories containing manifest.toml; --against may repeat.\n" +
-			"Validates with the same context as sk validate --bundle --dep <root>..., then reports\n" +
-			"potential preservation-sensitive rows, git tracking, unkeyed regression kinds and census\n" +
-			"recapture guidance. Read-only and offline: roots do not establish live state or ownership.\n" +
+			"sk delta inspect <delta.toml> --against <roots...>\n" +
+			"sk delta export [<delta.toml>] [--out <file>] --against <roots...>\n\n" +
+			"Roots are manifest files or directories containing manifest.toml; --against may repeat.\n\n" +
+			"inspect validates with the same context as sk validate --bundle --dep <root>..., then reports\n" +
+			"scaffold bundle headers a root already defines, potential preservation-sensitive rows, git\n" +
+			"tracking, unkeyed regression kinds and census recapture guidance. Read-only and offline:\n" +
+			"roots do not establish live state or ownership.\n" +
 			"With --format json, emits one delta_inspect_result record. Advisory risks do not fail.\n\n" +
-			"Exit: 0 valid context, 2 fatal diagnostics or missing includes, 1 usage/input/tool failure.",
-		prepare: (argv, _options, operations) => {
-			if (argv[0] !== "inspect" || !argv[1] || argv[1].startsWith("-")) {
-				throw new UsageError("sk delta: expected inspect <delta.toml> --against <roots...>.");
+			"export writes a delta without the [[bundles]] headers that the write tools scaffold for\n" +
+			"bundles a root defines; such a header would replace the root's own bundle row. Without a\n" +
+			"path it reads the scratch workspace (--workspace). Every other row and every header you\n" +
+			"wrote yourself stays. With --out it writes that file, never the delta or a root; without,\n" +
+			"it prints the TOML. It does not validate, does not change the scratch and sends nothing.\n" +
+			"With --format json, emits one delta_export_result record (with `toml` when --out is absent).\n\n" +
+			"Exit: 0 valid context or export written, 2 fatal diagnostics or missing includes (inspect),\n" +
+			"1 usage/input/tool failure.",
+		prepare: (argv, options, operations) => {
+			const action = argv[0];
+			const exporting = action === "export";
+			let rest = argv.slice(1);
+			let path: string | undefined;
+			if (rest[0] !== undefined && !rest[0].startsWith("-")) {
+				path = rest[0];
+				rest = rest.slice(1);
 			}
-			const path = argv[1];
+			if ((action !== "inspect" && !exporting) || (!exporting && path === undefined)) {
+				throw new UsageError(
+					"sk delta: expected inspect <delta.toml> --against <roots...> or export [<delta.toml>] [--out <file>] --against <roots...>.",
+				);
+			}
 			const roots: string[] = [];
+			let out: string | undefined;
 			let inAgainst = false;
 			let groupCount = 0;
-			for (const token of argv.slice(2)) {
+			for (let index = 0; index < rest.length; index++) {
+				const token = rest[index]!;
 				if (token === "--against") {
 					if (inAgainst && groupCount === 0)
 						throw new UsageError("--against: requires a dependency root.");
 					inAgainst = true;
 					groupCount = 0;
+				} else if (exporting && token === "--out") {
+					const value = rest[++index];
+					if (value === undefined || value.startsWith("-") || out !== undefined)
+						throw new UsageError("--out: requires one file path, once.");
+					if (inAgainst && groupCount === 0)
+						throw new UsageError("--against: requires a dependency root.");
+					out = value;
+					inAgainst = false;
 				} else if (token.startsWith("-") || !inAgainst) {
-					throw new UsageError(`sk delta inspect: unexpected argument ${JSON.stringify(token)}.`);
+					throw new UsageError(`sk delta ${action}: unexpected argument ${JSON.stringify(token)}.`);
 				} else {
 					roots.push(token);
 					groupCount++;
 				}
 			}
-			if (groupCount === 0)
+			if (roots.length === 0 || (inAgainst && groupCount === 0))
 				throw new UsageError("--against: requires at least one dependency root.");
-			return { params: { path, roots }, verb: operationVerb(operations.delta, {
+			if (exporting) {
+				const source = path ?? join(resolve(options.workspaceDir), "manifest.toml");
+				return { params: { path: source, roots, ...(out === undefined ? {} : { out }) }, verb: operationVerb(operations.deltaExport, {
+					render(outcome, { out: io }) {
+						const result = fileOperationResult(outcome);
+						const removed = result.removedScaffoldBundles;
+						// A person who asks for the text gets the text alone on stdout, so it can be piped to a file.
+						if (result.out === null && io.format === "human") {
+							io.rawHuman((result.toml ?? "").replace(/\n$/, ""));
+							io.err(removed.length === 0
+								? "sk delta export: no scaffold bundle header to remove."
+								: `sk delta export: removed the scaffold bundle header of ${removed.join(", ")}.`);
+							return;
+						}
+						io.record({ kind: "delta_export_result", ...result });
+						if (result.out !== null)
+							io.hint(`Next:\n  sk delta inspect ${shellArg(result.out)} ${roots.map((root) => `--against ${shellArg(root)}`).join(" ")} — check the file against its roots`);
+					},
+				}) };
+			}
+			return { params: { path: path as string, roots }, verb: operationVerb(operations.delta, {
 				render(outcome, { out: io }) { io.record({ kind: "delta_inspect_result", ...fileOperationResult(outcome) }); },
 			}) };
 		},

@@ -2,11 +2,12 @@ import { Type, type Static, type TSchema } from "typebox";
 import { isOperationError, isToolArgumentValidationError, defineOperation, OperationError, ToolCapabilityUnavailableError,
 	type Operation, type OperationContext, type OperationOutcome } from "@spellkave/tool-contracts/operation";
 import type { ValidateResult, LintResult, WriteTomlResult } from "./bundle.ts";
-import type { inspectDelta } from "./delta-inspect.ts";
+import type { exportDelta, inspectDelta } from "./delta-inspect.ts";
 
 const readParameters = Type.Object({ path: Type.String(), deps: Type.Array(Type.String()), bundle: Type.Boolean() });
 const patchParameters = Type.Object({ path: Type.String(), op: Type.String(), payload: Type.Record(Type.String(), Type.Unknown()), output: Type.String(), noValidate: Type.Boolean() });
 const deltaParameters = Type.Object({ path: Type.String(), roots: Type.Array(Type.String(), { minItems: 1 }) });
+const deltaExportParameters = Type.Object({ ...deltaParameters.properties, out: Type.Optional(Type.String()) });
 
 /** Explicit file/validator effects; the Node adapter preserves errno and directory semantics. */
 export interface ValidationFileServices {
@@ -14,6 +15,7 @@ export interface ValidationFileServices {
 	lint(params: Static<typeof readParameters>, signal: AbortSignal): Promise<LintResult>;
 	patch(params: Static<typeof patchParameters>, signal: AbortSignal): Promise<{ result: WriteTomlResult; ok: boolean }>;
 	delta(params: Static<typeof deltaParameters>, signal: AbortSignal): Promise<Awaited<ReturnType<typeof inspectDelta>>>;
+	deltaExport(params: Static<typeof deltaExportParameters>, signal: AbortSignal): Promise<Awaited<ReturnType<typeof exportDelta>>>;
 }
 
 /** A rejected file operation retains the entire library result for lossless rendering. */
@@ -71,6 +73,10 @@ export function createValidationFileOperations(services: ValidationFileServices)
 				return result.validation.valid && result.validation.missingIncludes.length === 0
 					? { kind: "ok", value: result }
 					: { kind: "rejected", code: "invalid_context", message: "Delta context has fatal diagnostics or missing includes.", result };
+			} }),
+		deltaExport: fileOperation({ name: "delta-export", description: "Export a delta without redundant scaffold headers", parameters: deltaExportParameters,
+			rejections: [] as const, async run(params, { signal }) {
+				return { kind: "ok", value: await services.deltaExport(params, signal) };
 			} }),
 	};
 }

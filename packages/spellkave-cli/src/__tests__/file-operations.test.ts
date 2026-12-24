@@ -17,7 +17,8 @@ const written = { output: "output.toml", validationSkipped: false, valid: true, 
 const context: OperationContext = { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal };
 function services(overrides: Partial<ValidationFileServices> = {}): ValidationFileServices {
 	return { validate: vi.fn(async () => valid), lint: vi.fn(async () => lint), patch: vi.fn(async () => ({ result: written, ok: true })),
-		delta: vi.fn(async () => { throw new Error("unexpected delta"); }), ...overrides };
+		delta: vi.fn(async () => { throw new Error("unexpected delta"); }),
+		deltaExport: vi.fn(async () => { throw new Error("unexpected delta export"); }), ...overrides };
 }
 
 it("returns typed values and full rejected results, never CLI statuses", async () => {
@@ -114,6 +115,7 @@ it("cancels the service signal and restores its fake interrupt listener", async 
 
 const delta: Awaited<ReturnType<ValidationFileServices["delta"]>> = {
 	path: "delta.toml", against: ["root"], validation: valid,
+	scaffoldHeaders: { bundles: [], warning: null },
 	preservation: { basis: "Offline review", rows: [] },
 	git: { status: "known", tracked: true, repoPath: "delta.toml", warning: null },
 	regression: { gate: "live-delta-subset", gatePath: false, discoverable: false, specPath: "delta.toml", expectedGit: null,
