@@ -3682,6 +3682,23 @@ export const WRITE_ROWS_PARAMS = Type.Object({
 	rows: Type.Array(Type.Record(Type.String(), Type.Unknown({ description: "A column value." })), {
 		description: "Rows as column objects; an unknown column throws.",
 	}),
+	also: Type.Optional(
+		Type.Array(
+			Type.Object(
+				{
+					kind: Type.String({ description: "A further row kind, named once per call." }),
+					rows: Type.Array(Type.Record(Type.String(), Type.Unknown({ description: "A column value." })), {
+						description: "Its rows as column objects.",
+					}),
+				},
+				{ additionalProperties: false },
+			),
+			{
+				description:
+					"Rows of further kinds, saved with `rows` or not at all, e.g. outcome_graphs with the outcome_graph_nodes of its root.",
+			},
+		),
+	),
 }, { additionalProperties: false });
 
 declareTool({
@@ -3694,9 +3711,10 @@ declareTool({
 		"Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. " +
 		"A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. " +
 		"binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. " +
+		"`also` adds rows of further kinds to the same check and save. " +
 		"A fatal validation finding saves nothing and answers ok false with diagnostics. " +
-		"An unknown kind, empty rows or a missing bundle throws. " +
-		"Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.",
+		"An unknown kind, a kind named twice, empty rows or a missing bundle throws. " +
+		"Otherwise the answer has ok, kind, kinds when `also` is used, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.",
 	examples: [
 		{
 			description: "Write the round-robin turn scheduler 'aoe_blast/rounds'; bundle_id 'aoe_blast' is filled in.",
@@ -3704,6 +3722,30 @@ declareTool({
 				bundle: "aoe_blast",
 				kind: "turn_scheduler",
 				rows: [{ id: "aoe_blast/rounds", scheduler_kind: "round_robin", active: true }],
+			},
+		},
+		{
+			description: "Write outcome graph 'aoe_blast/pit' and its root node 'burst' together in bundle 'aoe_blast'.",
+			args: {
+				bundle: "aoe_blast",
+				kind: "outcome_graphs",
+				rows: [
+					{ outcome_graph_id: "aoe_blast/pit", display_name: "Trap", root_node_id: "burst", max_depth: 1, max_draws: 1, max_nodes: 1 },
+				],
+				also: [
+					{
+						kind: "outcome_graph_nodes",
+						rows: [
+							{
+								outcome_graph_node_id: "aoe_blast/pit/burst",
+								outcome_graph_id: "aoe_blast/pit",
+								node_id: "burst",
+								terminal: true,
+								outcome_template_id: "aoe_blast/trap/burst",
+							},
+						],
+					},
+				],
 			},
 		},
 	],

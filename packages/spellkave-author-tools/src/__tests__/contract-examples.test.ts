@@ -199,17 +199,23 @@ async function runEvalExample(example: ToolExample, index: number) {
 	expect(example.description).toContain("value: true");
 }
 
-/** Runs a write_rows example in an empty workspace: the row is saved with the bundle filled in. */
+/** Runs a write_rows example in an empty workspace: the rows are saved with the bundle filled in. */
 async function runWriteRowsExample(example: ToolExample, index: number) {
 	const workspace = memoryWorkspace();
 	const tools = createSpatialFixtureBoundTools({ workspace }, invocation());
 	const result = await tools.find((tool) => tool.name === "spellkave_write_rows")!.execute(`example-${index}`, example.args as never);
 	const bundle = example.args.bundle as string;
 	expect(result.details, JSON.stringify(result.details)).toMatchObject({ ok: true, kind: example.args.kind, bundle });
-	const rows = (inspectManifest(workspace.readToml() ?? "").manifest as Record<string, unknown>)[example.args.kind as string] as Record<string, unknown>[];
+	const manifest = inspectManifest(workspace.readToml() ?? "").manifest as Record<string, unknown>;
+	const rows = manifest[example.args.kind as string] as Record<string, unknown>[];
 	const ids = [...example.description.matchAll(/'([^']+\/[^']+)'/g)].map(([, id]) => id);
 	expect(ids.length).toBeGreaterThan(0);
-	for (const id of ids) expect(rows.find((row) => row.id === id)).toMatchObject({ bundle_id: bundle });
+	// The id sits in the kind's own key column, e.g. `id` or `outcome_graph_id`.
+	for (const id of ids) expect(rows.find((row) => Object.values(row).includes(id))).toMatchObject({ bundle_id: bundle });
+	// Every kind named in `also` is saved by the same call.
+	for (const group of (example.args.also ?? []) as { kind: string; rows: object[] }[]) {
+		expect(manifest[group.kind]).toMatchObject(group.rows);
+	}
 	expect(example.description).toContain(`'${bundle}'`);
 }
 
