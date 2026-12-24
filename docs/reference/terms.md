@@ -313,6 +313,7 @@ Each link opens the schema. Its tooltip names the field paths and their sources.
 | `priority` | [`spellkave_define_condition`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_condition.json "modifiers[].priority (derived)") |
 | `provenance` | [`spellkave_attach_map_layer`](../../packages/spellkave-tool-contracts/schemas/spellkave_attach_map_layer.json "provenance (derived)"), [`spellkave_bind_actor`](../../packages/spellkave-tool-contracts/schemas/spellkave_bind_actor.json "provenance (derived)") |
 | `provenance_id` | [`spellkave_self_states`](../../packages/spellkave-tool-contracts/schemas/spellkave_self_states.json "provenance_id (derived)") |
+| `provider` | [`spellkave_define_niche`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_niche.json "provider (derived)") |
 | `prune` | [`spellkave_applyset_apply`](../../packages/spellkave-tool-contracts/schemas/spellkave_applyset_apply.json "prune (derived)") |
 | `pulse` | [`spellkave_define_behavior`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_behavior.json "effect.pulse (derived)") |
 | `quantity` | [`spellkave_place`](../../packages/spellkave-tool-contracts/schemas/spellkave_place.json "quantity (derived)"), [`spellkave_define_entity_type`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_entity_type.json "initial_containment[].quantity (derived)") |
