@@ -3928,13 +3928,17 @@ const WITHDRAW_CONTROL_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
+Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. `also` adds rows of further kinds to the same check and save. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, a kind named twice, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, kinds when `also` is used, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
 
 ```ts
 const WRITE_ROWS_PARAMS: Type.TObject<{
     bundle: Type.TOptional<Type.TString>;
     kind: Type.TString;
     rows: Type.TArray<Type.TRecord<"^.*$", Type.TUnknown>>;
+    also: Type.TOptional<Type.TArray<Type.TObject<{
+        kind: Type.TString;
+        rows: Type.TArray<Type.TRecord<"^.*$", Type.TUnknown>>;
+    }>>>;
 }>;
 ```
 
@@ -3944,7 +3948,7 @@ const WRITE_ROWS_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
+Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. `also` adds rows of further kinds to the same check and save. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, a kind named twice, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, kinds when `also` is used, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
 
 ```ts
 const WRITE_ROWS_TOOL = "spellkave_write_rows";

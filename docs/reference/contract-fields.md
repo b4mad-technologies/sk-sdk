@@ -1246,6 +1246,12 @@
 | `rows` | `derived` |
 | `rows[]` | `derived` |
 | `rows[]{^.*$}` | `derived` |
+| `also` | `derived` |
+| `also[]` | `derived` |
+| `also[].kind` | `derived` |
+| `also[].rows` | `derived` |
+| `also[].rows[]` | `derived` |
+| `also[].rows[]{^.*$}` | `derived` |
 
 ### spellkave_apply_manifest_delta
 

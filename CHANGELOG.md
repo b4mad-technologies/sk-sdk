@@ -51,6 +51,10 @@ are recorded by `check-compat` (see
   written without it are unchanged.
 - `spellkave_define_trace_kind` takes an optional `kernel_role`, such as
   `Departure`.
+- `spellkave_write_rows` takes an optional `also` list of further row kinds.
+  All rows of the call are validated and saved together or not at all, so an
+  outcome graph and its root node can be written in one call. Calls without
+  `also` behave as before.
 
 ## 0.9.3 — 2026-12-24
 

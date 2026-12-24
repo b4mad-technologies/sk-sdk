@@ -31,6 +31,42 @@
 			},
 			"description": "Rows as column objects; an unknown column throws.",
 			"x-source": "derived"
+		},
+		"also": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": [
+					"kind",
+					"rows"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "A further row kind, named once per call.",
+						"x-source": "derived"
+					},
+					"rows": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"patternProperties": {
+								"^.*$": {
+									"description": "A column value.",
+									"x-source": "derived"
+								}
+							},
+							"x-source": "derived"
+						},
+						"description": "Its rows as column objects.",
+						"x-source": "derived"
+					}
+				},
+				"additionalProperties": false,
+				"x-source": "derived"
+			},
+			"description": "Rows of further kinds, saved with `rows` or not at all, e.g. outcome_graphs with the outcome_graph_nodes of its root.",
+			"x-source": "derived"
 		}
 	},
 	"additionalProperties": false,
