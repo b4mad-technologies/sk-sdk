@@ -23,6 +23,7 @@ validate, or visualize world content.
 - [Use authoring tools](../guides/build-tools/authoring-tools.md)
 - [Node filesystem adapter](node-adapters.md)
 - [Render a world map](world-map.md)
+- [Time and the clock](time.md)
 - [Observer visibility](../../packages/spellkave-author-tools/docs/reading-a-world.md)
 - [Grant DM oversight](../../packages/spellkave-world-manifest/docs/examples/dm-oversight.md)
 
