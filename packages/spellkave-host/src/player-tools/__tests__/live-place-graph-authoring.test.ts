@@ -1,4 +1,5 @@
-// embedded-manifest: {"category":"schema_object_oracle","rationale":"Live adapter rows of one place graph pin that author_place and link_places treat a live world as before: no graph extension, no node lookup."}
+// A live world over fake tables pins that author_place and link_places treat it as before:
+// no graph extension and no node lookup in the target.
 import { createAuthorFacingBoundTools } from "@spellkave/author-tools";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { inspectManifest } from "@spellkave/world-manifest";
@@ -42,7 +43,7 @@ function session() {
 		{ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal },
 	);
 	const call = async (name: string, params: object) =>
-		(await tools.find((tool) => tool.name === name)!.execute(name, params as never)).details as Record<string, unknown>;
+		((await tools.find((tool) => tool.name === name)!.execute(name, params as never)) as { details: Record<string, unknown> }).details;
 	const rowsOf = (kind: string) =>
 		scratch === null ? [] : (((inspectManifest(scratch).manifest as Record<string, unknown>)[kind] ?? []) as Record<string, unknown>[]);
 	return { target, call, rowsOf };
