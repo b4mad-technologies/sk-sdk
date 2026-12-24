@@ -220,13 +220,13 @@ export function managementOperations(services: WorldManagementServices) {
 	return {
 		create: defineOperation({
 			name: hosted.name, world: "none", rejections: hosted.rejections,
-			description: "Create one hosted developer world through the World API with the current sk login. api_url names the environment; there is no default. Pass request_id or name. When a reply is lost, repeat the call with the same request_id. A developer may name only their own user ID as owner.",
+			description: "Create one hosted developer world through the World API with the current sk login. api_url names the environment; there is no default. Pass request_id or name. When a reply is lost, repeat the call with the same request_id and unchanged other fields. A developer may name only their own user ID as owner.",
 			parameters: Type.Object({
 				...createFields,
 				api_url: Type.Union([Type.Literal(testing), Type.Literal(production)],
 					{ description: "The World API to create in: the test API or the production API. Required; there is no default." }),
 				request_id: Type.Optional(Type.String({ pattern: requestIdPattern,
-					description: "32 lower-case hex characters chosen by the caller. The same value replays the same create and never makes a second world." })),
+					description: "32 lower-case hex characters chosen by the caller. The same value with unchanged other fields replays the same create and never makes a second world. The same value with changed fields is refused with 409." })),
 			}, { additionalProperties: false }),
 			async run(params, context) {
 				// Without a name the API derives one from the request ID, so a fresh ID would be a second world.

@@ -49,7 +49,7 @@ are recorded by `check-compat` (see
   caller can reach production only by naming it. A call with neither
   `request_id` nor `name` is refused. When a reply is lost, the MCP tool
   answers with the request ID that was sent, and a repeat with that
-  `request_id` replays the first result. See [Request a test world](packages/spellkave-author-tools/docs/hosted-world-roles.md#request-a-test-world).
+  `request_id` and unchanged other fields replays the first result. See [Request a test world](packages/spellkave-author-tools/docs/hosted-world-roles.md#request-a-test-world).
 
 - `spellkave_define_affordance` writes movement and sense outcomes with the new
   optional `movement_descriptor`, `sense_query_kind`, `sense_visibility` and

@@ -674,7 +674,7 @@ it("offers the same management operation only in the dedicated server", async ()
 		const lost = await call({ ...unnamed, name: "dev-ab-2" });
 		const sent = posts.at(-1)!.requestId as string;
 		expect(lost.isError).toBe(true);
-		expect(lost.content[0].text).toBe(`Management operation not confirmed. Retry with request_id ${sent}.`);
+		expect(lost.content[0].text).toBe(`Management operation not confirmed. Retry with request_id ${sent} and leave every other field unchanged. A changed request is refused with 409.`);
 		answer = () => Response.json({ name: "dev-ab-2", identity: "c".repeat(64) });
 		expect((await call({ ...unnamed, name: "dev-ab-2", request_id: sent })).isError).toBe(false);
 		expect(posts.slice(-2).map(post => post.requestId)).toEqual([sent, sent]);

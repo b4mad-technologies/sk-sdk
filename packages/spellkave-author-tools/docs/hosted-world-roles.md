@@ -55,8 +55,9 @@ required and has no default: the caller must name the test API or the
 production API, and no other origin is accepted. The call is refused when
 it has neither a request ID nor a name, because a repeated call could then
 create a second world. When a reply is lost, the answer names the request
-ID that was sent. Repeat the call with that request ID: the API then
-replays the first result. The tool uses the default login unless the host
+ID that was sent. Repeat the call with that request ID and leave every
+other field unchanged: the API then replays the first result. The same
+request ID with changed fields is refused with HTTP 409. The tool uses the default login unless the host
 sets `SPELLKAVE_MANAGEMENT_PROFILE`. Player tools have no such authority.
 In TypeScript, import `managementOperations` and `createNodeWorldServices`
 from `@spellkave/host/node`, call
