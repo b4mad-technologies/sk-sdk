@@ -111,7 +111,11 @@ export function createInstanceProjector(args: {
 				return {
 					ok: false,
 					code: "usage",
-					message: `kind '${input.kind}' is not read from a world by this tool; read it with spellkave_query and source 'live'`,
+					// Point at query only for manifest row kinds; a table name such as
+					// `pending_autonomy_job` is no query kind either.
+					message: ROW_KIND_NATURAL_KEY[input.kind] !== undefined || ROW_KIND_STORAGE_KEY[input.kind] !== undefined
+						? `kind '${input.kind}' is not read from a world by this tool; read it with spellkave_query and source 'live'`
+						: `kind '${input.kind}' is not a manifest row kind; spellkave_query with schema lists the row kinds it reads`,
 				};
 			}
 			const snap = args.snapshot();

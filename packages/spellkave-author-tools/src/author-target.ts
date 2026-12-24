@@ -49,6 +49,11 @@ export interface AuthorTarget {
 	 * Absent: read tools use lookup. Validation and mutation paths keep using lookup.
 	 */
 	readRows?(rowKind: string, filter?: AuthorTargetLookupFilter): ManifestRow[];
+	/**
+	 * Why `readRows` can be empty for this caller although the world has rows,
+	 * for example a view the server shows only to the world's operator.
+	 */
+	visibilityNote?(rowKind: string): string | undefined;
 	applyBatch(toml: string): Promise<AuthorTargetApplyResult>;
 	/**
 	 * Apply a scratch workspace: drop the scaffold headers of bundles the target defines, judged
