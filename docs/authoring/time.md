@@ -19,7 +19,7 @@ The clock moves in ticks. One tick is 6,000 ms of fiction time. A job's
 `frequency_ms = 12000` fires every two ticks. How many real seconds pass
 between ticks is a setting of the world, not of the bundle.
 
-The [Time file of First Life](https://github.com/b4mad-technologies/sk-content/blob/feat/first-life-time/packages/spellkave-adventure-first-cell/fixtures/time.toml)
+The [Time file of First Life](https://github.com/b4mad-technologies/sk-content/blob/13b7153606b664b1d210aea7dcf29279d62342f9/packages/spellkave-adventure-first-cell/fixtures/time.toml)
 is a complete example of everything on this page: daylight, hunger, algae
 that grow back and a reward for basking.
 
@@ -220,7 +220,11 @@ Read resources such as stock or energy with `sk get object_state`.
 
 ## Applying a time file again
 
-The world refuses a file whose bytes it has already applied. An edited copy
-is accepted and replaces the bundle's rows, which resets job times, repeat
-counts and stored stock. Keep a time file unchanged once it is applied, and
-add later changes in a new file.
+[`r_apply_world_manifest`](../server/client/reference/reducers/r_apply_world_manifest.md)
+and [`r_apply_manifest_delta`](../server/client/reference/reducers/r_apply_manifest_delta.md)
+refuse a manifest whose bytes the world has already applied, with
+`MF-APPLY-012`. An edited copy has other bytes and is accepted. It replaces
+the bundle's rows, which resets job times, repeat counts and stored stock.
+[`r_apply_bundle`](../server/client/reference/reducers/r_apply_bundle.md) does
+not make this check. Keep a time file unchanged once it is applied, and add
+later changes in a new file.
