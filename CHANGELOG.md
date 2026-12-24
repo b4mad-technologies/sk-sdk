@@ -15,6 +15,14 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- `connect()` no longer refuses a world whose consumed tables or views have
+  columns appended after the ones this client knows. The SpacetimeDB client
+  decodes each row from its own slice and skips the extra columns, so an
+  additive server release keeps older CLIs working. The appended columns are
+  reported in `binding_shape_diagnostic`. A changed, removed, reordered or
+  inserted column, or one only the client has, still throws
+  `BindingShapeError`.
+
 ## 0.9.3 — 2026-12-24
 
 - A player command whose body is not among the signed-in identity's

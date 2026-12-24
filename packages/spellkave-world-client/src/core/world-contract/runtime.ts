@@ -4,11 +4,13 @@
  * question from the publish verdict in `classify.ts` (can the database
  * migrate?), so a different rule set:
  *
- *   - Rows are decoded positionally and sequentially: the TypeScript SDK reads
- *     a row list as `while (reader.remaining > 0) deserializeRow(reader)`
- *     (spacetimedb 2.10.1 `#parseRowList`). ANY difference in a consumed
- *     column list — an appended defaulted column included, either side —
- *     mis-decodes every row after the first. Breaking.
+ *   - Rows are decoded positionally, each from its own slice: the TypeScript
+ *     SDK (spacetimedb 2.16.3 `#parseRowList`) cuts the row list at the
+ *     server's row boundaries and lets the bindings read the columns they
+ *     know. Columns the server appends after the client's full column list
+ *     are skipped: a diagnostic (`trailing_columns_decode.test.ts` proves it
+ *     against the SDK). Any other difference — a changed, removed, reordered
+ *     or inserted column, or a column only the client has — breaks decoding.
  *   - A named type a consumed column or argument reaches: any change breaks
  *     decoding, except a sum type the CLIENT extends (variants appended only
  *     on the client side: client newer than server, the roll window between
@@ -40,8 +42,15 @@ function columns(item: string, client: readonly string[], server: readonly strin
 	const c = client.map(withoutDefault);
 	const s = server.map(withoutDefault);
 	const n = Math.max(c.length, s.length);
+	// The server only appended columns: every row still starts with the
+	// client's columns, and the SDK skips the rest of each row.
+	const appendedOnly = s.length > c.length && c.every((column, i) => column === s[i]);
 	for (let i = 0; i < n; i++) {
 		if (c[i] === s[i]) continue;
+		if (appendedOnly) {
+			out.push({ verdict: "diagnostic", item, detail: `column ${s[i]} exists only on the server (appended; this client skips it)` });
+			continue;
+		}
 		const detail =
 			c[i] === undefined
 				? `column ${s[i]} exists only on the server (rows are decoded positionally)`

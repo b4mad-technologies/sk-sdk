@@ -309,12 +309,18 @@ const RULES: [
 		"column appended with a default",
 		"server",
 		t({ columns: [...T.columns, "x: U8 = 0x00"] }),
-		"breaking",
+		"diagnostic",
 	],
 	[
 		"column appended without a default",
 		"server",
 		t({ columns: [...T.columns, "x: U8"] }),
+		"diagnostic",
+	],
+	[
+		"column inserted before the last (server side)",
+		"server",
+		t({ columns: [...T.columns.slice(0, -1), "x: U8", ...T.columns.slice(-1)] }),
 		"breaking",
 	],
 	["column only on the client", "client", t({ columns: [...T.columns, "x: U8"] }), "breaking"],
@@ -374,7 +380,7 @@ const RULES: [
 	["view anonymous flag changed", "server", v({ anonymous: true }), "diagnostic"],
 	["view parameters changed", "server", v({ params: ["x: U8"] }), "breaking"],
 	["view return shape changed", "server", v({ returns: "Option" }), "breaking"],
-	["view column appended", "server", v({ columns: ["id: U64", "x: U8"] }), "breaking"],
+	["view column appended", "server", v({ columns: ["id: U64", "x: U8"] }), "diagnostic"],
 	["view removed", "server", (s) => ({ ...s, views: {} }), "breaking"],
 	["reducer arguments changed", "server", r({ params: ["id: U32", "mode: Mode"] }), "breaking"],
 	["reducer arguments reordered", "server", r({ params: ["mode: Mode", "id: U64"] }), "breaking"],
@@ -457,7 +463,7 @@ describe("compareServedShape", () => {
 		expect(result).toEqual({ breaking: [], diagnostics: [], unchecked: [] });
 	});
 
-	it("refuses an appended defaulted column on a consumed table and names it in the module's spelling", () => {
+	it("reports an appended defaulted column on a consumed table as a diagnostic, in the module's spelling", () => {
 		const result = compareServedShape(
 			served((s) => ({
 				...s,
@@ -468,9 +474,35 @@ describe("compareServedShape", () => {
 			})),
 			KERNEL_CONTRACT,
 		);
-		expect(result.breaking.map((c) => `${c.item}: ${c.detail}`)).toEqual([
-			"table actor: column mood_now: U8 exists only on the server (rows are decoded positionally)",
+		expect(result.breaking).toEqual([]);
+		expect(result.diagnostics.map((c) => `${c.item}: ${c.detail}`)).toEqual([
+			"table actor: column mood_now: U8 exists only on the server (appended; this client skips it)",
 		]);
+	});
+
+	it("refuses a column inserted before the client's last column", () => {
+		const result = compareServedShape(
+			served((s) => {
+				const columns = actor(s).columns;
+				return {
+					...s,
+					tables: { ...s.tables, actor: { ...actor(s), columns: [...columns.slice(0, -1), "mood_now: U8", ...columns.slice(-1)] } },
+				};
+			}),
+			KERNEL_CONTRACT,
+		);
+		expect(result.breaking.map((c) => `${c.item}: ${c.detail}`)).toEqual([
+			expect.stringMatching(/^table actor: column \d+ changed: .* -> mood_now: U8$/),
+			expect.stringMatching(/^table actor: column .* exists only on the server \(rows are decoded positionally\)$/),
+		]);
+	});
+
+	it("refuses a column only the client has", () => {
+		const result = compareServedShape(
+			served((s) => ({ ...s, tables: { ...s.tables, actor: { ...actor(s), columns: actor(s).columns.slice(0, -1) } } })),
+			KERNEL_CONTRACT,
+		);
+		expect(result.breaking.map((c) => c.detail)).toEqual([expect.stringMatching(/exists only on the client$/)]);
 	});
 
 	it("keeps two names apart that fold to the same spelling", () => {

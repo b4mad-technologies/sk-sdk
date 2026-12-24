@@ -5,7 +5,8 @@
 //   all strict names match  -> connect() proceeds to .build()
 //   additive server surface -> connect() proceeds and emits binding_drift_additive
 //   breaking served shape   -> connect() throws BindingShapeError before .build()
-//   appended served column  -> connect() throws BindingShapeError (rows decode positionally)
+//   appended served column  -> connect() proceeds and emits binding_shape_diagnostic (rows decode per slice)
+//   changed served column   -> connect() throws BindingShapeError (rows decode positionally)
 //   shapeCheck "warn" mode  -> connect() proceeds and emits contract_shape_mismatch
 //   index-only difference   -> connect() proceeds and emits binding_shape_diagnostic
 
@@ -370,17 +371,51 @@ describe("connect() drift gate", () => {
 			...s,
 			tables: {
 				...s.tables,
-				actor: { ...actor, columns: [...actor.columns, "mood: String = 0x00000000"] },
+				actor: { ...actor, columns: [...actor.columns, "mood: String = 0x00000000", "mood_since: U64"] },
 			},
 		};
 	};
 
-	it("refuses an appended defaulted column: the SDK decodes rows positionally", async () => {
+	// The last column changes type: rows no longer decode.
+	const changedColumn = (s: SchemaSnapshot) => {
+		const actor = s.tables.actor;
+		if (!actor) throw new Error("fixture: actor is a strict table");
+		return {
+			...s,
+			tables: {
+				...s.tables,
+				actor: { ...actor, columns: [...actor.columns.slice(0, -1), "mood: String"] },
+			},
+		};
+	};
+
+	it("connects past columns the server appended and reports them as a diagnostic", async () => {
+		const diagnostics: object[] = [];
 		globalThis.fetch = stubFetch(
 			schema(STRICT_TABLES, STRICT_REDUCERS, [], appendedColumn),
 		) as unknown as typeof fetch;
+
+		await connect({ ...BASE_ARGS, onDiagnostic: (line) => diagnostics.push(line) }, BASE_CALLBACKS);
+
+		expect(buildCalled).toBe(true);
+		expect(diagnostics).toContainEqual(
+			expect.objectContaining({
+				kind: "binding_shape_diagnostic",
+				changes: [
+					"table actor: column mood: String exists only on the server (appended; this client skips it)",
+					"table actor: column mood_since: U64 exists only on the server (appended; this client skips it)",
+				],
+			}),
+		);
+		expect(diagnostics.filter((d) => (d as { kind: string }).kind === "contract_shape_mismatch")).toEqual([]);
+	});
+
+	it("refuses a changed column: the SDK decodes rows positionally", async () => {
+		globalThis.fetch = stubFetch(
+			schema(STRICT_TABLES, STRICT_REDUCERS, [], changedColumn),
+		) as unknown as typeof fetch;
 		await expect(connect(BASE_ARGS, BASE_CALLBACKS)).rejects.toThrow(
-			/table actor: column mood: String exists only on the server/,
+			/table actor: column \d+ changed: .* -> mood: String/,
 		);
 		expect(buildCalled).toBe(false);
 	});
@@ -405,7 +440,7 @@ describe("connect() drift gate", () => {
 		arm();
 		const diagnostics: object[] = [];
 		globalThis.fetch = stubFetch(
-			schema(STRICT_TABLES, STRICT_REDUCERS, [], appendedColumn),
+			schema(STRICT_TABLES, STRICT_REDUCERS, [], changedColumn),
 		) as unknown as typeof fetch;
 		try {
 			await connect(
@@ -425,7 +460,7 @@ describe("connect() drift gate", () => {
 				shape_mode: "warn",
 				shape_database: "spellkave-dev",
 				shape_item: "table actor",
-				shape_detail: expect.stringContaining("column mood: String exists only on the server"),
+				shape_detail: expect.stringMatching(/-> mood: String$/),
 				client_epoch: KERNEL_CONTRACT_EPOCH,
 			},
 		]);
@@ -434,7 +469,7 @@ describe("connect() drift gate", () => {
 	it.each(["strict", undefined, ""])("SPELLKAVE_SHAPE_CHECK=%s is strict mode", async (value) => {
 		if (value !== undefined) process.env.SPELLKAVE_SHAPE_CHECK = value;
 		globalThis.fetch = stubFetch(
-			schema(STRICT_TABLES, STRICT_REDUCERS, [], appendedColumn),
+			schema(STRICT_TABLES, STRICT_REDUCERS, [], changedColumn),
 		) as unknown as typeof fetch;
 		try {
 			await expect(connect(BASE_ARGS, BASE_CALLBACKS)).rejects.toBeInstanceOf(BindingShapeError);
@@ -509,7 +544,7 @@ describe("connect() drift gate", () => {
 	it('an explicit shapeCheck: "strict" wins over SPELLKAVE_SHAPE_CHECK=warn', async () => {
 		process.env.SPELLKAVE_SHAPE_CHECK = "warn";
 		globalThis.fetch = stubFetch(
-			schema(STRICT_TABLES, STRICT_REDUCERS, [], appendedColumn),
+			schema(STRICT_TABLES, STRICT_REDUCERS, [], changedColumn),
 		) as unknown as typeof fetch;
 		try {
 			await expect(

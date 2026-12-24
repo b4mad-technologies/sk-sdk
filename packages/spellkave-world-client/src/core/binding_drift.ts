@@ -246,8 +246,8 @@ export function parseServerSurface(
 
 /**
  * A consumed table, view or reducer whose served shape this client cannot
- * decode or call (sk-jay0.7.389.3): a changed, appended, removed or
- * reordered column, changed reducer arguments or return type, a changed named
+ * decode or call (sk-jay0.7.389.3): a changed, removed, inserted or
+ * reordered column (columns the server only appends are skipped and reported), changed reducer arguments or return type, a changed named
  * type, a table made private. Thrown by connect() before the WebSocket opens,
  * so the client never decodes rows with the wrong layout. Extends
  * {@link BindingDriftError}, so existing handlers of the name check also catch
