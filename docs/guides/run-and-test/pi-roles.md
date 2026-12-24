@@ -101,21 +101,38 @@ lock-down flags.
 
 ```sh
 sk agent player <player-profile> --headless --brief brief.md --model "$MODEL" \
-  --transcript run.jsonl --max-turns 20 --max-tokens 200000
+  --transcript run.jsonl --max-seconds 900 --max-turns 20 --max-tokens 200000
 ```
 
-Before each new turn, `sk` checks two counts: completed turns, and the tokens
-the provider reported for pi's answers. When one has reached its limit, `sk`
-stops pi with SIGTERM, then SIGKILL after 5 seconds, and exits with code 4.
-The turn in flight still finishes, so a run can overshoot by one turn. The
-transcript starts with a `{"type":"sk_limits"}` line that records the limits;
-a stop adds a final `{"type":"sk_limit"}` line with the limit, the turns and the
-tokens. A provider that reports no usage counts as zero tokens, so set
-`--max-turns` as well.
+| Limit | When `sk` checks it |
+|---|---|
+| `--max-seconds <n>` | Always: at that wall-clock time, also inside a turn, for example while a tool hangs or the model does not answer. |
+| `--max-turns <n>` | When pi starts a turn after `n` completed turns. |
+| `--max-tokens <n>` | When pi starts a turn after the tokens the provider reported for pi's answers reached `n`. Requires `--max-turns`. |
+
+Turns and tokens are checked between turns, seconds always. When pi starts
+a turn past a limit, it may already have sent that turn's model request, so
+the provider can see one request more than the limit. Tokens of that request,
+and of pi's context compaction, are not counted. If a finished turn reports no
+token usage, `sk` warns once on stderr and adds a
+`{"type":"sk_warning","warning":"no_token_usage"}` line; `--max-turns` and
+`--max-seconds` still apply.
+
+At a limit `sk` sends SIGTERM to pi's process group, so tools pi started stop
+too, then SIGKILL after 5 seconds, and exits with code 4. pi can exit 4 by
+itself, so the proof of a stop is the final
+`{"type":"sk_limit"}` line with the limit, the turns, the tokens and the
+seconds. `sk` also stops pi and exits 1 when it can no longer write the
+output, for example when the reader of stdout went away.
+
+`sk` passes pi's output through byte for byte. pi's first line, its session
+header, stays first; a `{"type":"sk_limits"}` line with the limits follows
+it. Every line `sk` adds is one JSON object on a line of its own; if pi's last
+line has no newline, `sk` adds one before its final line.
 
 A stop leaves the world as a normal end does. pi closes its world connection on
-SIGTERM, and the run neither claims nor releases a seat, so the seat stays as
-it was before the run.
+SIGTERM; after SIGKILL the connection simply drops. The run neither claims nor
+releases a seat, so the seat stays as it was before the run.
 
 ## What it runs: plain pi
 

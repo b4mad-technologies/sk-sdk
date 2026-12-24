@@ -12,7 +12,7 @@ export type AgentCut = "strict" | "wide";
 
 export const AGENT_HELP = `sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--owner] [--print-command] [-- <extra pi args>]
 sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
-sk agent <role> --headless --brief <file> [--transcript <file>] [--max-turns <n>] [--max-tokens <n>] [role options]
+sk agent <role> --headless --brief <file> [--transcript <file>] [--max-turns <n> [--max-tokens <n>]] [--max-seconds <n>] [role options]
 
 Start pi with the installed role extension and the role's lock-down flags.
 
@@ -35,12 +35,18 @@ that sk tool. Neither cut is a sandbox: it runs under your account.
 --headless runs pi once, without the terminal UI, on the text in --brief. The
 JSON event stream goes to stdout, or to a new --transcript file. sk returns pi's
 exit code; pi can exit 0 after a failed model call, so check the transcript.
---max-turns and --max-tokens bound a headless run: before each new turn, sk
-stops pi when the completed turns or the sum of the provider-reported tokens
-of the answers reached the limit. A run can overshoot by the turn in flight.
-The output starts with a {"type":"sk_limits"} line; a stop ends it with a
-{"type":"sk_limit"} line naming the limit, and sk exits with code 4. pi gets
-SIGTERM and, if it is still running after 5 seconds, SIGKILL.
+Limits bound a headless run. --max-seconds stops pi at that wall-clock time,
+also inside a turn. --max-turns and --max-tokens are checked between turns:
+when pi starts a turn after the completed turns or the sum of the
+provider-reported tokens of its answers reached the limit, sk stops it. pi may
+already have sent that turn's model request, and compaction is not counted.
+--max-tokens requires --max-turns, because a provider may report no usage;
+sk then warns once. Output passes through byte for byte; pi's first line stays
+first and a {"type":"sk_limits"} line follows it. A stop ends the output with
+a {"type":"sk_limit"} line naming the limit, and sk exits with code 4; that
+line, not the code alone, proves the stop, since pi can exit 4 too. sk sends
+SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL.
+sk also stops pi when its output can no longer be written.
 
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
@@ -185,6 +191,7 @@ interface AgentCommandOptions {
 	transcript?: string;
 	maxTurns?: number;
 	maxTokens?: number;
+	maxSeconds?: number;
 	extraArgs: string[];
 }
 
@@ -193,7 +200,8 @@ export const AGENT_LIMIT_EXIT = 4;
 /** How long pi may shut down after SIGTERM before sk sends SIGKILL. */
 export const AGENT_LIMIT_GRACE_MS = 5_000;
 
-const VALUE_FLAGS = new Set(["--profile", "--model", "--tool-loading", "--cut", "--brief", "--transcript", "--max-turns", "--max-tokens"]);
+const VALUE_FLAGS = new Set(["--profile", "--model", "--tool-loading", "--cut", "--brief", "--transcript", "--max-turns", "--max-tokens", "--max-seconds"]);
+const LIMIT_FLAGS = new Set(["--max-turns", "--max-tokens", "--max-seconds"]);
 
 function parseAgentArgs(args: readonly string[], profile?: string): AgentCommandOptions {
 	const role = args[0];
@@ -206,6 +214,7 @@ function parseAgentArgs(args: readonly string[], profile?: string): AgentCommand
 		const eq = token.indexOf("="), flag = eq < 0 ? token : token.slice(0, eq);
 		if (VALUE_FLAGS.has(flag)) {
 			const value = eq < 0 ? args[++i] : token.slice(eq + 1);
+			if (value && LIMIT_FLAGS.has(flag) && /^-\d/.test(value)) throw new UsageError(`sk agent: ${flag} must be a positive whole number.`);
 			if (!value || value.startsWith("-")) throw new UsageError(`sk agent: ${flag} requires a value.`);
 			const once = (current: string | undefined, name: string) => {
 				if (current !== undefined) throw new UsageError(`sk agent: specify ${name} once.`);
@@ -215,11 +224,12 @@ function parseAgentArgs(args: readonly string[], profile?: string): AgentCommand
 			else if (flag === "--model") result.model = once(result.model, "the model");
 			else if (flag === "--brief") result.brief = once(result.brief, "the brief");
 			else if (flag === "--transcript") result.transcript = once(result.transcript, "the transcript");
-			else if (flag === "--max-turns" || flag === "--max-tokens") {
+			else if (LIMIT_FLAGS.has(flag)) {
 				const limit = Number(value);
 				if (!/^\d+$/.test(value) || !Number.isSafeInteger(limit) || limit < 1) throw new UsageError(`sk agent: ${flag} must be a positive whole number.`);
-				if (flag === "--max-turns") { if (result.maxTurns !== undefined) throw new UsageError("sk agent: specify --max-turns once."); result.maxTurns = limit; }
-				else { if (result.maxTokens !== undefined) throw new UsageError("sk agent: specify --max-tokens once."); result.maxTokens = limit; }
+				const key = flag === "--max-turns" ? "maxTurns" : flag === "--max-tokens" ? "maxTokens" : "maxSeconds";
+				if (result[key] !== undefined) throw new UsageError(`sk agent: specify ${flag} once.`);
+				result[key] = limit;
 			}
 			else if (flag === "--cut") {
 				once(result.cut, "the cut");
@@ -239,8 +249,11 @@ function parseAgentArgs(args: readonly string[], profile?: string): AgentCommand
 	}
 	if (result.toolLoading !== undefined && !spec.options.includes("tool-loading")) throw new UsageError(`sk agent: --tool-loading requires ${rolesWith("tool-loading")}.`);
 	if (result.headless && result.brief === undefined) throw new UsageError("sk agent: --headless requires --brief <file>.");
-	if (!result.headless && (result.brief !== undefined || result.transcript !== undefined || result.maxTurns !== undefined || result.maxTokens !== undefined))
-		throw new UsageError("sk agent: --brief, --transcript, --max-turns and --max-tokens require --headless.");
+	const limited = result.maxTurns !== undefined || result.maxTokens !== undefined || result.maxSeconds !== undefined;
+	if (!result.headless && (result.brief !== undefined || result.transcript !== undefined || limited))
+		throw new UsageError("sk agent: --brief, --transcript and the --max-* limits require --headless.");
+	if (result.maxTokens !== undefined && result.maxTurns === undefined)
+		throw new UsageError("sk agent: --max-tokens requires --max-turns, because a provider may report no token usage.");
 	return result;
 }
 
@@ -254,7 +267,9 @@ const WORLD_ENV = [
 export interface AgentLaunchPorts {
 	/** Shared host check; command previews never invoke it. */
 	readonly verifyOwner?: (options: { profile?: string; env: NodeJS.ProcessEnv; signal: AbortSignal }) => Promise<void>;
-	readonly spawn?: (binary: string, args: readonly string[], options: { stdio: StdioOptions; env?: NodeJS.ProcessEnv }) => ChildProcess;
+	readonly spawn?: (binary: string, args: readonly string[], options: { stdio: StdioOptions; env?: NodeJS.ProcessEnv; detached?: boolean }) => ChildProcess;
+	/** Where a limited run without a transcript writes; defaults to process.stdout. */
+	readonly stdout?: NodeJS.WritableStream;
 	readonly resolveExtension?: (role: AgentRole) => string;
 	/** SIGTERM-to-SIGKILL grace after a limit stop; tests shorten it. */
 	readonly limitGraceMs?: number;
@@ -323,11 +338,11 @@ export async function runAgentCommand(
 			if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
 			transcript = args0.transcript === undefined ? undefined : createTranscript(args0.transcript);
 			// Headless: no stdin, because pi would prepend it to the brief. With a
-			// limit, sk reads pi's events and passes every line through unchanged.
-			const limited = parsed.headless !== undefined && (args0.maxTurns !== undefined || args0.maxTokens !== undefined);
+			// limit, sk reads pi's events and passes every byte through.
+			const limited = parsed.headless !== undefined && (args0.maxTurns !== undefined || args0.maxTokens !== undefined || args0.maxSeconds !== undefined);
 			const stdio: StdioOptions = parsed.headless ? ["ignore", limited ? "pipe" : transcript ?? "inherit", "inherit"] : "inherit";
-			const emit = (line: string) => { if (transcript === undefined) io.out(line); else writeSync(transcript, `${line}\n`); };
-			const watch = limited ? limitWatch(args0.maxTurns, args0.maxTokens, emit, options.ports?.limitGraceMs) : undefined;
+			// A limited pi leads its own process group, so a stop reaches its tools too.
+			const group = limited && process.platform !== "win32";
 			return new Promise<number>((resolve, reject) => {
 				const failure = () => {
 					if (args0.transcript !== undefined) try { unlinkSync(args0.transcript); } catch { /* keep the start error */ }
@@ -336,12 +351,19 @@ export async function runAgentCommand(
 				try {
 					// No abort signal or explicit kill: terminal SIGINT reaches pi naturally.
 					const start: NonNullable<AgentLaunchPorts["spawn"]> = options.ports?.spawn ?? ((command, argv, spawnOptions) => spawn(command, argv, spawnOptions));
-					const child = start(binary, argv, { stdio, ...(env ? { env } : {}) });
+					const child = start(binary, argv, { stdio, ...(env ? { env } : {}), ...(group ? { detached: true } : {}) });
 					child.once("error", failure);
-					watch?.attach(child, line => io.err(line));
-					child.once("close", (code, signal) => {
-						if (watch?.finish()) return resolve(AGENT_LIMIT_EXIT);
-						resolve(code ?? (signal ? 128 + constants.signals[signal] : 1));
+					if (!limited) {
+						child.once("close", (code, signal) => resolve(code ?? (signal ? 128 + constants.signals[signal] : 1)));
+						return;
+					}
+					const output = transcript === undefined ? streamSink(options.ports?.stdout ?? process.stdout) : fileSink(transcript);
+					limitWatch(child, {
+						maxTurns: args0.maxTurns, maxTokens: args0.maxTokens, maxSeconds: args0.maxSeconds,
+						graceMs: options.ports?.limitGraceMs, group, output, stderr: line => io.err(line),
+					}).then((outcome) => {
+						if (outcome.failed) reject(new OperationError("process", outcome.failed));
+						else resolve(outcome.stopped ? AGENT_LIMIT_EXIT : outcome.code);
 					});
 				} catch { failure(); }
 			});
@@ -351,51 +373,174 @@ export async function runAgentCommand(
 	}
 }
 
-/** Counts pi's JSON events; stops pi before a turn that would pass a limit. */
-function limitWatch(maxTurns: number | undefined, maxTokens: number | undefined, emit: (line: string) => void, graceMs = AGENT_LIMIT_GRACE_MS) {
-	let turns = 0, tokens = 0, pending = "", stopped: "turns" | "tokens" | undefined;
-	let kill: ReturnType<typeof setTimeout> | undefined;
-	let child: ChildProcess | undefined, err: (line: string) => void = () => {};
-	emit(JSON.stringify({ type: "sk_limits", ...(maxTurns === undefined ? {} : { max_turns: maxTurns }), ...(maxTokens === undefined ? {} : { max_tokens: maxTokens }) }));
-	const line = (text: string) => {
-		emit(text);
-		if (stopped) return;
+/** Where a limited run writes; `write` returns false while the reader is behind. */
+interface LimitSink {
+	write(bytes: Uint8Array): boolean;
+	onDrain(resume: () => void): void;
+	onBroken(stop: (reason: string) => void): void;
+}
+
+function fileSink(fd: number): LimitSink {
+	return {
+		write(bytes) {
+			for (let offset = 0; offset < bytes.length;) offset += writeSync(fd, bytes, offset);
+			return true;
+		},
+		onDrain() {},
+		onBroken() {},
+	};
+}
+
+function streamSink(stream: NodeJS.WritableStream): LimitSink {
+	let broken: ((reason: string) => void) | undefined;
+	stream.on("error", (error: NodeJS.ErrnoException) => broken?.(`sk agent: stdout closed (${error.code ?? error.message}); stopped pi.`));
+	return {
+		write: (bytes) => stream.write(bytes),
+		onDrain: (resume) => { stream.once("drain", resume); },
+		onBroken: (stop) => { broken = stop; },
+	};
+}
+
+/** How long sk keeps reading pi's stdout after pi exited, for a child that still holds it. */
+const AGENT_DRAIN_MS = 500;
+const NEWLINE = 0x0a;
+
+interface LimitOptions {
+	readonly maxTurns?: number;
+	readonly maxTokens?: number;
+	readonly maxSeconds?: number;
+	readonly graceMs?: number;
+	readonly group: boolean;
+	readonly output: LimitSink;
+	readonly stderr: (line: string) => void;
+}
+
+interface LimitOutcome {
+	/** pi's exit code, or 128 + signal. */
+	readonly code: number;
+	readonly stopped?: "turns" | "tokens" | "seconds";
+	/** Why sk could not keep writing; sk stopped pi and fails. */
+	readonly failed?: string;
+}
+
+/**
+ * Passes pi's stdout through byte for byte and counts its JSON events. Stops pi
+ * at --max-seconds at once, and at --max-turns or --max-tokens when pi starts a
+ * turn after the limit was reached.
+ */
+function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOutcome> {
+	const { maxTurns, maxTokens, maxSeconds, output, stderr } = options;
+	const graceMs = options.graceMs ?? AGENT_LIMIT_GRACE_MS;
+	const started = Date.now();
+	let turns = 0, tokens = 0, turnUsage = false, warned = false, lines = 0, atLineStart = true;
+	let stopped: LimitOutcome["stopped"], failed: string | undefined;
+	let parts: Buffer[] = [];
+	let kill: ReturnType<typeof setTimeout> | undefined, drain: ReturnType<typeof setTimeout> | undefined;
+	const limits = {
+		...(maxTurns === undefined ? {} : { max_turns: maxTurns }),
+		...(maxTokens === undefined ? {} : { max_tokens: maxTokens }),
+		...(maxSeconds === undefined ? {} : { max_seconds: maxSeconds }),
+	};
+	const seconds = () => Math.round((Date.now() - started) / 100) / 10;
+
+	const signal = (name: NodeJS.Signals) => {
+		if (options.group && child.pid !== undefined) {
+			try { process.kill(-child.pid, name); return; } catch { /* the group is gone; try pi itself */ }
+		}
+		try { child.kill(name); } catch { /* already gone */ }
+	};
+	const terminate = () => {
+		if (kill !== undefined) return;
+		signal("SIGTERM");
+		// pi closes its world connection on SIGTERM; a hung pi is killed.
+		kill = setTimeout(() => signal("SIGKILL"), graceMs);
+		kill.unref?.();
+	};
+	const fail = (reason: string) => {
+		if (failed !== undefined) return;
+		failed = reason;
+		terminate();
+	};
+	output.onBroken(fail);
+	const write = (bytes: Uint8Array) => {
+		if (failed !== undefined || bytes.length === 0) return;
+		let ok: boolean;
+		try { ok = output.write(bytes); } catch (error) {
+			fail(`sk agent: could not write the output (${(error as NodeJS.ErrnoException).code ?? String(error)}); stopped pi.`);
+			return;
+		}
+		atLineStart = bytes[bytes.length - 1] === NEWLINE;
+		if (!ok && child.stdout && !child.stdout.isPaused()) {
+			child.stdout.pause();
+			output.onDrain(() => child.stdout?.resume());
+		}
+	};
+	/** An sk line, always on a line of its own. */
+	const record = (event: object) => write(Buffer.from(`${atLineStart ? "" : "\n"}${JSON.stringify(event)}\n`));
+	const stop = (limit: NonNullable<LimitOutcome["stopped"]>, max: number) => {
+		if (stopped !== undefined || failed !== undefined) return;
+		stopped = limit;
+		stderr(`sk agent: stopped pi after ${turns} turns, ${tokens} tokens and ${seconds()} s (--max-${limit} ${max}).`);
+		terminate();
+	};
+	const handle = (bytes: Buffer) => {
+		if (++lines === 1) record({ type: "sk_limits", ...limits });
+		if (stopped !== undefined) return;
 		let event: { type?: unknown; message?: { role?: unknown; usage?: { totalTokens?: unknown } } };
-		try { event = JSON.parse(text); } catch { return; }
-		if (event.type === "turn_end") turns++;
-		else if (event.type === "message_end" && event.message?.role === "assistant") {
+		try { event = JSON.parse(bytes.toString("utf8")); } catch { return; }
+		if (event?.type === "turn_start") {
+			turnUsage = false;
+			if (maxTurns !== undefined && turns >= maxTurns) stop("turns", maxTurns);
+			else if (maxTokens !== undefined && tokens >= maxTokens) stop("tokens", maxTokens);
+		} else if (event?.type === "message_end" && event.message?.role === "assistant") {
 			const used = event.message.usage?.totalTokens;
-			if (typeof used === "number" && Number.isFinite(used) && used > 0) tokens += used;
-		} else if (event.type === "turn_start") {
-			stopped = maxTurns !== undefined && turns >= maxTurns ? "turns"
-				: maxTokens !== undefined && tokens >= maxTokens ? "tokens" : undefined;
-			if (stopped) {
-				err(`sk agent: stopped pi after ${turns} turns and ${tokens} tokens (--max-${stopped} ${stopped === "turns" ? maxTurns : maxTokens}).`);
-				child?.kill("SIGTERM");
-				// pi closes its world connection on SIGTERM; a hung pi is killed.
-				kill = setTimeout(() => child?.kill("SIGKILL"), graceMs);
-				kill.unref?.();
+			if (typeof used === "number" && Number.isFinite(used) && used > 0) { tokens += used; turnUsage = true; }
+		} else if (event?.type === "turn_end") {
+			turns++;
+			if (maxTokens !== undefined && !turnUsage && !warned) {
+				warned = true;
+				stderr(`sk agent: pi reported no token usage for turn ${turns}; --max-tokens cannot count it, --max-turns still applies.`);
+				record({ type: "sk_warning", warning: "no_token_usage", turn: turns });
 			}
 		}
 	};
-	return {
-		attach(process: ChildProcess, stderr: (line: string) => void) {
-			child = process; err = stderr;
-			process.stdout?.setEncoding("utf8");
-			process.stdout?.on("data", (chunk: string) => {
-				pending += chunk;
-				for (let end = pending.indexOf("\n"); end >= 0; end = pending.indexOf("\n")) {
-					line(pending.slice(0, end));
-					pending = pending.slice(end + 1);
-				}
-			});
-		},
-		/** Flush the last line; true when sk stopped the run. */
-		finish(): boolean {
-			if (kill !== undefined) clearTimeout(kill);
-			if (pending) { line(pending); pending = ""; }
-			if (stopped) emit(JSON.stringify({ type: "sk_limit", limit: stopped, max: stopped === "turns" ? maxTurns : maxTokens, turns, tokens }));
-			return stopped !== undefined;
-		},
-	};
+	const line = (bytes: Buffer) => { write(bytes); handle(bytes); };
+
+	const timer = maxSeconds === undefined ? undefined : setTimeout(() => stop("seconds", maxSeconds), maxSeconds * 1000);
+	timer?.unref?.();
+	child.stdout?.on("data", (chunk: Buffer) => {
+		let from = 0;
+		for (let end = chunk.indexOf(NEWLINE, from); end >= 0; end = chunk.indexOf(NEWLINE, from)) {
+			const piece = chunk.subarray(from, end + 1);
+			line(parts.length === 0 ? piece : Buffer.concat([...parts, piece]));
+			parts = [];
+			from = end + 1;
+		}
+		if (from < chunk.length) parts.push(chunk.subarray(from));
+	});
+	// Forward a terminal or supervisor signal to pi's group: it no longer shares sk's.
+	const forwarded = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+	const forward = (name: NodeJS.Signals) => signal(name);
+	if (options.group) for (const name of forwarded) process.on(name, forward);
+
+	return new Promise((resolve) => {
+		let done = false;
+		const finish = (code: number | null, name: NodeJS.Signals | null) => {
+			if (done) return;
+			done = true;
+			for (const id of [kill, drain, timer]) if (id !== undefined) clearTimeout(id);
+			if (options.group) for (const sig of forwarded) process.off(sig, forward);
+			child.stdout?.removeAllListeners("data");
+			if (parts.length > 0) { line(Buffer.concat(parts)); parts = []; }
+			if (lines === 0) record({ type: "sk_limits", ...limits });
+			if (stopped !== undefined) record({ type: "sk_limit", limit: stopped, max: stopped === "turns" ? maxTurns : stopped === "tokens" ? maxTokens : maxSeconds, turns, tokens, seconds: seconds() });
+			resolve({ code: code ?? (name ? 128 + constants.signals[name] : 1), stopped, ...(failed === undefined ? {} : { failed }) });
+		};
+		child.once("close", finish);
+		// A child of pi that inherited its stdout can keep "close" away after pi exited.
+		child.once("exit", (code, name) => {
+			drain = setTimeout(() => { child.stdout?.destroy(); finish(code, name); }, AGENT_DRAIN_MS);
+			drain.unref?.();
+		});
+	});
 }

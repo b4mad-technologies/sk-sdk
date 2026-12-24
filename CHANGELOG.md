@@ -15,12 +15,14 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
-- `sk agent <role> --headless` takes `--max-turns <n>` and `--max-tokens <n>`.
-  Before each new turn, sk stops pi when the completed turns or the summed
-  provider-reported tokens of the answers reached the limit: SIGTERM, then
-  SIGKILL after 5 seconds. The output starts with a `sk_limits` line and a
-  stop ends it with a `sk_limit` line; sk then exits with the new code 4.
-  Without `--headless` both flags are refused.
+- `sk agent <role> --headless` takes `--max-seconds <n>`, `--max-turns <n>`
+  and `--max-tokens <n>` (which requires `--max-turns`). Seconds end pi at
+  that wall-clock time, also inside a turn; turns and tokens are checked when
+  pi starts a turn. At a limit sk sends SIGTERM to pi's process group, then
+  SIGKILL after 5 seconds, ends the output with a `sk_limit` line and exits
+  with the new code 4. Output passes through byte for byte; a `sk_limits`
+  line follows pi's first line, and a turn without token usage adds one
+  `sk_warning` line. Without `--headless` the flags are refused.
 - A player command whose session daemon cannot read the world, because the
   world's consumed tables, calls or row shapes differ, no longer fails with a
   generic `startup_failed`. The code compares the world module version with
