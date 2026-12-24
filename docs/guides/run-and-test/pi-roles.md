@@ -97,6 +97,26 @@ can exit 0 after a failed model call, so check the transcript, or better the
 resulting state. `--headless` also works for `dm` and `player`, with the same
 lock-down flags.
 
+### Bound a headless run
+
+```sh
+sk agent player <player-profile> --headless --brief brief.md --model "$MODEL" \
+  --transcript run.jsonl --max-turns 20 --max-tokens 200000
+```
+
+Before each new turn, `sk` checks two counts: completed turns, and the tokens
+the provider reported for pi's answers. When one has reached its limit, `sk`
+stops pi with SIGTERM, then SIGKILL after 5 seconds, and exits with code 4.
+The turn in flight still finishes, so a run can overshoot by one turn. The
+transcript starts with a `{"type":"sk_limits"}` line that records the limits;
+a stop adds a final `{"type":"sk_limit"}` line with the limit, the turns and the
+tokens. A provider that reports no usage counts as zero tokens, so set
+`--max-turns` as well.
+
+A stop leaves the world as a normal end does. pi closes its world connection on
+SIGTERM, and the run neither claims nor releases a seat, so the seat stays as
+it was before the run.
+
 ## What it runs: plain pi
 
 These complete interactive lines show the underlying flags. From an SDK checkout,

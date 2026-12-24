@@ -7,7 +7,7 @@ import { cliPackageVersion, installationVersions } from "./package-version.ts";
 import { reportConnectionDiagnostic } from "@spellkave/host/node";
 import { grantRestoreOperation, grantRestoreValue, playerRequestOperation, type PlayerInvocation, type PlayerSessionAttachment } from "./orchestration-operations.ts";
 import { CliUsageError, projectCliFailure } from "./cli-errors.ts";
-import { AGENT_HELP, AGENT_ROLES, runAgentCommand, type AgentLaunchPorts } from "./agent.ts";
+import { AGENT_HELP, AGENT_LIMIT_EXIT, AGENT_ROLES, runAgentCommand, type AgentLaunchPorts } from "./agent.ts";
 import { pluginConfigRegistry, NO_PLUGIN_CONFIG, type PluginConfigRegistry } from "./plugin-config.ts";
 import { runAuthorOperation, authorUsageResult, type AuthorInvocationPorts } from "./author-operation-dispatch.ts";
 import { renderAuthorResult, resultText } from "./author-operation-render.ts";
@@ -3080,6 +3080,7 @@ const CLI_EXIT_CODES = [
 	[EXIT_USAGE, "Usage or infrastructure error, such as invalid arguments, an unreachable world, or cooperative AUTHOR cancellation."],
 	[EXIT_IN_WORLD, "A world operation or validation rejected the request, including any explicit AUTHOR get/describe refusal except usage, or a PLAYER action receipt was rejected or unobserved (even with outer ok: true)."],
 	[EXIT_LINT, "Strict lint found findings, or an applyset dry run found differences."],
+	[AGENT_LIMIT_EXIT, "sk agent --headless stopped pi at --max-turns or --max-tokens. Other sk agent runs return pi's own exit code."],
 ] as const;
 
 const CORE_REFERENCE_USAGE: Readonly<Record<string, string>> = {
