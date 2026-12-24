@@ -18,7 +18,8 @@ are recorded by `check-compat` (see
 ## 0.9.3 — 2026-12-24
 
 - A player command whose body is not among the signed-in identity's
-  controlled bodies now fails before dispatch with an actionable message.
+  controlled bodies, or has no stored location, now fails before dispatch
+  with an actionable message.
   With `--format json` the error has scope `usage`, code
   `actor_not_controlled` and phase `resolve_actor`; other daemon startup
   failures carry code `startup_failed` and their phase. `@spellkave/host/node`
