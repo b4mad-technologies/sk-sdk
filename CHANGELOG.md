@@ -15,6 +15,15 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- A player command whose session daemon cannot read the world, because the
+  world's consumed tables or calls changed, now fails with code
+  `client_outdated` instead of a generic `startup_failed`. The message names
+  the world module version and the bindings version of this sk and says how
+  to update sk. With `--format json` the error carries `world_version` and
+  `bindings_version`. `BindingShapeError` gains `bindingsVersion` and
+  `moduleVersion`; `DaemonStartupError` gains `worldVersion` and
+  `clientVersion`.
+
 ## 0.9.3 — 2026-12-24
 
 - A player command whose body is not among the signed-in identity's

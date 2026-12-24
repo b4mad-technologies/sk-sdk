@@ -636,8 +636,12 @@ A local failure before the daemon accepted a PLAYER request.
 
 ```ts
 class DaemonStartupError extends OperationError {
-    readonly code: Failure["reason"];
+    readonly code: Reason;
     readonly phase: Phase;
+    /** The world module version, for `client_outdated` when the daemon could read it. */
+    readonly worldVersion?: string;
+    /** The bindings version of this sk build, for `client_outdated`. */
+    readonly clientVersion?: string;
     constructor(message?: unknown);
 }
 ```

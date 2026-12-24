@@ -257,6 +257,10 @@ export class BindingShapeError extends BindingDriftError {
 	readonly changes: readonly RuntimeChange[];
 	/** The world contract epoch this client was built for (build side only). */
 	readonly clientEpoch: number;
+	/** The bindings version this client was built with. */
+	readonly bindingsVersion: string = BINDINGS_VERSION;
+	/** The world module version, when `schema_version` could be read. */
+	readonly moduleVersion?: string;
 
 	constructor(
 		expected: SchemaSurface,
@@ -269,6 +273,7 @@ export class BindingShapeError extends BindingDriftError {
 		this.name = "BindingShapeError";
 		this.changes = changes;
 		this.clientEpoch = clientEpoch;
+		if (moduleVersion !== undefined) this.moduleVersion = moduleVersion;
 		this.message = [
 			`This sk build cannot read this world: its server bindings are ${BINDINGS_VERSION}, ` +
 				`and the world's tables or calls changed${moduleVersion ? ` (world module ${moduleVersion})` : ""}. ` +

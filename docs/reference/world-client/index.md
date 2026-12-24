@@ -1310,6 +1310,10 @@ class BindingShapeError extends BindingDriftError {
     readonly changes: readonly RuntimeChange[];
     /** The world contract epoch this client was built for (build side only). */
     readonly clientEpoch: number;
+    /** The bindings version this client was built with. */
+    readonly bindingsVersion: string;
+    /** The world module version, when `schema_version` could be read. */
+    readonly moduleVersion?: string;
     constructor(expected: SchemaSurface, actual: SchemaSurface, changes: readonly RuntimeChange[], clientEpoch: number, moduleVersion?: string);
 }
 ```

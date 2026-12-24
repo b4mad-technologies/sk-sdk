@@ -334,7 +334,8 @@ describe("connect() drift gate", () => {
 		expect((caught as Error).message.includes("world module 4.3.0")).toBe(Boolean(moduleVersion));
 		expect(caught).toBeInstanceOf(BindingShapeError);
 		expect(caught).toBeInstanceOf(BindingDriftError);
-		expect(caught).toMatchObject({ mismatchKind: "row-shape", clientEpoch: KERNEL_CONTRACT_EPOCH });
+		expect(caught).toMatchObject({ mismatchKind: "row-shape", clientEpoch: KERNEL_CONTRACT_EPOCH, bindingsVersion: BINDINGS_VERSION });
+		expect((caught as BindingShapeError).moduleVersion).toBe(moduleVersion);
 		expect((caught as Error).message).toContain(
 			"table actor: column 2 changed: name: String -> name: U32",
 		);

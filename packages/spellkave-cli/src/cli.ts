@@ -2759,7 +2759,9 @@ async function runPlayerTool(io: RecordIo, options: GlobalOptions, def: PlayerFa
 			notices();
 			if (isToolArgumentValidationError(error)) renderAuthorError(io, error);
 			else io.record({ kind: "error", scope: isOperationError(error) && error.reason === "configuration" ? "usage" : "infra", tool: def.name, message: error.message,
-				...(error instanceof DaemonStartupError ? { code: error.code, phase: error.phase } : {}) });
+				...(error instanceof DaemonStartupError ? { code: error.code, phase: error.phase,
+					...(error.worldVersion ? { world_version: error.worldVersion } : {}),
+					...(error.clientVersion ? { bindings_version: error.clientVersion } : {}) } : {}) });
 			const response = invocation?.response;
 			if (response?.ok && isRosterToolResult(response.result)) emitConsequences(io, response.result.details);
 			emitPushes(io, response?.pushes);

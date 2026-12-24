@@ -98,6 +98,11 @@ error has scope `usage`, code `actor_not_controlled` and phase `resolve_actor`.
 Check the active profile and compare the body ID with `sk seat held`. A
 wrong ID or a body without a stored location can also cause this error.
 
+If this sk build cannot read the world, because the world's tables or calls
+changed, the error has code `client_outdated` and names the world module
+version and the bindings version of this sk. Update sk with
+`npm install --global --prefix "$HOME/.local" @spellkave/cli@latest`.
+
 This happens before dispatch. Only a rejected server receipt can establish
 that the server refused a turn advance with `AUTH-CONTROL-001`. The server
 behaviour test for a stranger advancing another player's turn covers that

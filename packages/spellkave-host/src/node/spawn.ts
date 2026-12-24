@@ -233,7 +233,7 @@ async function waitForReady(
 				stopped = true;
 				clearTimeout(poll);
 				const error = new DaemonStartupError(message);
-				if (error.code === "actor_not_controlled") return reject(error);
+				if (error.code !== "startup_failed") return reject(error);
 				// Another first caller for this binding may have won the socket.
 				// Probe once even if our child both reported failure and exited.
 				void probe(path).then((ready) => ready ? resolve() : reject(error), () => reject(error));

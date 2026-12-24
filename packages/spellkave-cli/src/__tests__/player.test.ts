@@ -233,6 +233,24 @@ describe("sk <player tool>", () => {
 			expect(io.out.join("")).not.toContain("AUTH-CONTROL-001");
 		});
 
+		it("tells the user to update sk when the world is newer than its bindings", async () => {
+			const io = collect();
+			const code = await runCli(["--format", "json", "--actor", "17", "end_turn"], io.io,
+				unreachableConnectLive, async (binding, options) => {
+					const { command, args } = options!.command!;
+					const script = 'process.send({phase:"startup",reason:"client_outdated",worldVersion:"4.7.0",clientVersion:"4.6.1"})';
+					return ensureDaemon(binding, {
+						socketPath, command: { command, args: [...args.slice(0, -1), "-e", script] },
+					});
+				});
+			expect(code).toBe(1);
+			expect(parseOnly(io.out)).toMatchObject({
+				kind: "error", scope: "usage", code: "client_outdated", phase: "startup",
+				world_version: "4.7.0", bindings_version: "4.6.1", tool: "spellkave_end_turn",
+				message: expect.stringContaining("@spellkave/cli@latest"),
+			});
+		});
+
 		it("round-trips a successful invoke as the same tool_result shape AUTHOR tools use", async () => {
 			await serveDaemon({
 				binding: { url: "x", db: "x", identity: "x", actorId: "x" },

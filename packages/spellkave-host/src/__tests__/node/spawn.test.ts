@@ -190,6 +190,28 @@ describe("ensureDaemon", () => {
 		expect(startupFailure("private detail")).toEqual({ phase: "startup", reason: "startup_failed" });
 	});
 
+	it("reports a shape refusal as client_outdated with only checked version fields", () => {
+		const shape = Object.assign(new Error("private detail"), {
+			name: "BindingShapeError", moduleVersion: "4.7.0", bindingsVersion: "4.6.1",
+		});
+		expect(startupFailure(shape)).toEqual({
+			phase: "startup", reason: "client_outdated", worldVersion: "4.7.0", clientVersion: "4.6.1",
+		});
+		shape.moduleVersion = "4.7.0; rm -rf /";
+		expect(startupFailure(shape)).toEqual({ phase: "startup", reason: "client_outdated", clientVersion: "4.6.1" });
+	});
+
+	it("tells the caller to update sk when the daemon cannot read the world", async () => {
+		const failure = ensureDaemon(binding, { socketPath, command: { command: process.execPath, args: ["-e",
+			'process.send({phase:"startup",reason:"client_outdated",worldVersion:"4.7.0",clientVersion:"4.6.1",message:"private detail"})'] } });
+		await expect(failure).rejects.toMatchObject({
+			code: "client_outdated", reason: "configuration", worldVersion: "4.7.0", clientVersion: "4.6.1",
+			message: expect.stringContaining("world module 4.7.0, sk bindings 4.6.1"),
+		});
+		await expect(failure).rejects.toThrow(/@spellkave\/cli@latest/);
+		await expect(failure).rejects.not.toThrow(/private detail/);
+	}, 3_000);
+
 	it("handles a missing executable as an early startup failure", async () => {
 		await expect(ensureDaemon(binding, {
 			socketPath, command: { command: join(socketPath, "absent"), args: [] },
