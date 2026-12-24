@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { startupFailure } from "../../node/startup.ts";
+import { BindingDriftError, BindingShapeError } from "@spellkave/world-client";
 import type { SessionBinding } from "../../binding.ts";
 import {
 	DAEMON_ENV,
@@ -189,6 +190,50 @@ describe("ensureDaemon", () => {
 		expect(startupFailure(error)).toEqual({ phase: "setup", reason: "startup_failed" });
 		expect(startupFailure("private detail")).toEqual({ phase: "startup", reason: "startup_failed" });
 	});
+
+	it("names the version relation of a real drift refusal and forwards only x.y.z", () => {
+		const surface = { tables: [], reducers: [] };
+		const BINDINGS_VERSION = new BindingShapeError(surface, surface, [], 1).bindingsVersion;
+		expect(BINDINGS_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+		const shape = (version?: string) => startupFailure(new BindingShapeError(surface, surface, [], 1, version));
+		expect(shape("99.0.0")).toEqual({ phase: "startup", reason: "client_outdated", worldVersion: "99.0.0", clientVersion: BINDINGS_VERSION });
+		expect(shape("0.1.0")).toEqual({ phase: "startup", reason: "world_outdated", worldVersion: "0.1.0", clientVersion: BINDINGS_VERSION });
+		expect(shape(BINDINGS_VERSION)).toMatchObject({ reason: "binding_mismatch", worldVersion: BINDINGS_VERSION });
+		expect(shape(undefined)).toEqual({ phase: "startup", reason: "binding_mismatch", clientVersion: BINDINGS_VERSION });
+		// A missing table or call is the same mismatch, not a generic startup failure.
+		expect(startupFailure(new BindingDriftError(surface, surface, "table", "99.0.0"))).toMatchObject({ reason: "client_outdated", worldVersion: "99.0.0" });
+		const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl";
+		expect(shape("99.0.0-rc.1+build.7")).toMatchObject({ reason: "client_outdated", worldVersion: "99.0.0" });
+		expect(shape(`99.0.0-${jwt}`)).not.toHaveProperty("worldVersion");
+		expect(JSON.stringify(shape(`99.0.0-${jwt}`))).not.toContain("eyJ");
+		expect(shape(`99.0.0-${"a".repeat(70)}`)).not.toHaveProperty("worldVersion");
+		const forged = Object.assign(new Error("private detail"), {
+			name: "BindingShapeError", moduleVersion: "4.7.0; rm -rf /", bindingsVersion: "4.6.1",
+		});
+		expect(startupFailure(forged)).toEqual({ phase: "startup", reason: "binding_mismatch", clientVersion: "4.6.1" });
+	});
+
+	it("tells the caller to update sk only when the world is newer", async () => {
+		const send = (fields: string) => ensureDaemon(binding, { socketPath, command: { command: process.execPath, args: ["-e",
+			`process.send({phase:"startup",${fields},message:"private detail"})`] } });
+		const newer = send('reason:"client_outdated",worldVersion:"4.7.0",clientVersion:"4.6.1"');
+		await expect(newer).rejects.toMatchObject({
+			code: "client_outdated", reason: "configuration", worldVersion: "4.7.0", clientVersion: "4.6.1",
+			message: expect.stringContaining("world module 4.7.0, sk bindings 4.6.1"),
+		});
+		await expect(newer).rejects.toThrow(/Update sk: .*@spellkave\/cli@latest/);
+		await expect(newer).rejects.not.toThrow(/private detail/);
+		// The parent decides by the versions, not by the reason the child sent.
+		const older = send('reason:"client_outdated",worldVersion:"4.3.0",clientVersion:"4.6.1"');
+		await expect(older).rejects.toMatchObject({ code: "world_outdated", worldVersion: "4.3.0" });
+		await expect(older).rejects.toThrow(/older module .* world module 4\.3\.0, or ask the world operator/);
+		await expect(older).rejects.not.toThrow(/Update sk:/);
+		const same = send('reason:"binding_mismatch",worldVersion:"4.6.1",clientVersion:"4.6.1"');
+		await expect(same).rejects.toMatchObject({ code: "binding_mismatch" });
+		await expect(same).rejects.toThrow(/updating may help .*report this to the world operator/);
+		const unknown = send('reason:"binding_mismatch",clientVersion:"4.6.1"');
+		await expect(unknown).rejects.toMatchObject({ code: "binding_mismatch", message: expect.stringContaining("world module unknown") });
+	}, 6_000);
 
 	it("handles a missing executable as an early startup failure", async () => {
 		await expect(ensureDaemon(binding, {

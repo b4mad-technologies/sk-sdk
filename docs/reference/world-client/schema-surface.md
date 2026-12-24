@@ -13,11 +13,15 @@ Entry point: `packages/spellkave-world-client/src/core/binding_drift.ts`
 - [`SchemaInventoryError`](#export-schemainventoryerror)
 - [`SchemaSurface`](#export-schemasurface)
 - [`ShapeComparison`](#export-shapecomparison)
+- [`WorldVersionRelation`](#export-worldversionrelation)
+- [`bindingMismatchAdvice`](#export-bindingmismatchadvice)
 - [`compareServedShape`](#export-compareservedshape)
+- [`compareWorldVersion`](#export-compareworldversion)
 - [`fetchModuleVersion`](#export-fetchmoduleversion)
 - [`fetchServerSchema`](#export-fetchserverschema)
 - [`fetchServerSurface`](#export-fetchserversurface)
 - [`parseServerSurface`](#export-parseserversurface)
+- [`plainVersion`](#export-plainversion)
 
 ## Export declarations
 
@@ -33,7 +37,11 @@ class BindingDriftError extends Error {
     readonly actual: SchemaSurface;
     readonly mismatchKind: "table" | "reducer" | "row-shape";
     readonly scope: "consumed";
-    constructor(expected: SchemaSurface, actual: SchemaSurface, mismatchKind: "table" | "reducer" | "row-shape");
+    /** The bindings version this client was built with. */
+    readonly bindingsVersion: string;
+    /** The world module version (`x.y.z`), when `schema_version` could be read. */
+    readonly moduleVersion?: string;
+    constructor(expected: SchemaSurface, actual: SchemaSurface, mismatchKind: "table" | "reducer" | "row-shape", moduleVersion?: string);
 }
 ```
 
@@ -100,6 +108,30 @@ interface ShapeComparison {
 }
 ```
 
+<a id="export-worldversionrelation"></a>
+
+### `WorldVersionRelation`
+
+[Source](../../../packages/spellkave-world-client/src/core/binding_drift.ts)
+
+How the world module version relates to the bindings of this client.
+
+```ts
+type WorldVersionRelation = "world_newer" | "world_older" | "same_or_unknown";
+```
+
+<a id="export-bindingmismatchadvice"></a>
+
+### `bindingMismatchAdvice`
+
+[Source](../../../packages/spellkave-world-client/src/core/binding_drift.ts)
+
+What to do when this client cannot read a world, by version relation.
+
+```ts
+function bindingMismatchAdvice(world: unknown, bindings?: unknown): string;
+```
+
 <a id="export-compareservedshape"></a>
 
 ### `compareServedShape`
@@ -115,6 +147,18 @@ refusal: the check adds no fail-closed surface beyond the consumed shapes.
 
 ```ts
 function compareServedShape(served: unknown, contract: SchemaSnapshot): ShapeComparison;
+```
+
+<a id="export-compareworldversion"></a>
+
+### `compareWorldVersion`
+
+[Source](../../../packages/spellkave-world-client/src/core/binding_drift.ts)
+
+Compare `x.y.z` versions; anything not comparable is `same_or_unknown`.
+
+```ts
+function compareWorldVersion(world: unknown, bindings?: unknown): WorldVersionRelation;
 ```
 
 <a id="export-fetchmoduleversion"></a>
@@ -173,4 +217,18 @@ opt-in diagnostic hook receiving section names only, never environment values.
 
 ```ts
 function parseServerSurface(schema: unknown, url: string, onSkippedSection?: (kind: string) => void): SchemaSurface;
+```
+
+<a id="export-plainversion"></a>
+
+### `plainVersion`
+
+[Source](../../../packages/spellkave-world-client/src/core/binding_drift.ts)
+
+The `x.y.z` core of a version, or `undefined` when the value is not a short
+version. Suffixes are dropped, so no other text from a server or a startup
+message is ever forwarded or rendered.
+
+```ts
+function plainVersion(value: unknown): string | undefined;
 ```
