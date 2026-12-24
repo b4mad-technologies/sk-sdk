@@ -1379,6 +1379,8 @@ export interface QueryListResult extends QueryReadStatus {
 	 * explicit `source: "workspace"` override was requested.
 	 */
 	guidance?: string;
+	/** Present on an empty live list when this caller cannot see the kind's rows. */
+	note?: string;
 }
 
 export interface QueryDetailResult extends QueryReadStatus {
@@ -1575,12 +1577,13 @@ interface QueryExtraSource {
 	label: "live" | "local";
 	readCoverage?(): QueryReadCoverage;
 	rows(rowKind: string): Record<string, unknown>[];
+	visibilityNote?(rowKind: string): string | undefined;
 	/** Assemble a manifest-shaped object (every known row kind this source answers) — feeds `inspectRowReferences`'s generic graph walk, the same one the workspace manifest already uses (#1968 §3). */
 	fullManifest(): Record<string, unknown>;
 }
 
 /** Record each synchronous live read once, retaining unavailable separately from []. */
-function liveQuerySource(read: (kind: string) => Record<string, unknown>[]): QueryExtraSource {
+function liveQuerySource(read: (kind: string) => Record<string, unknown>[], visibilityNote?: (kind: string) => string | undefined): QueryExtraSource {
 	const cache = new Map<string, Record<string, unknown>[]>();
 	const unavailable = new Set<string>();
 	const rows = (kind: string): Record<string, unknown>[] => {
@@ -1606,6 +1609,7 @@ function liveQuerySource(read: (kind: string) => Record<string, unknown>[]): Que
 	};
 	return {
 		label: "live",
+		...(visibilityNote === undefined ? {} : { visibilityNote }),
 		rows,
 		fullManifest: () => fullManifestFrom(rows),
 		readCoverage: () => ({
@@ -1643,7 +1647,7 @@ const queryBootstrapRows = new Map<string, Record<string, unknown>[]>();
  */
 function queryTargetSource(target: AuthorTarget): QueryExtraSource {
 	target = target.readSnapshot?.() ?? target;
-	if (target.kind === "live") return liveQuerySource(kind => target.readRows?.(kind) ?? target.lookup(kind));
+	if (target.kind === "live") return liveQuerySource(kind => target.readRows?.(kind) ?? target.lookup(kind), target.visibilityNote?.bind(target));
 	const cache = new Map<string, Record<string, unknown>[]>();
 	const rows = (kind: string): Record<string, unknown>[] => {
 		const cached = cache.get(kind);
@@ -1975,11 +1979,13 @@ function resolveQueryList(
 				(pattern === undefined || item.id.includes(pattern)),
 		);
 	items.sort((a, b) => a.id.localeCompare(b.id));
+	const note = items.length === 0 ? extra?.visibilityNote?.(kind) : undefined;
 	return {
 		shape: "list",
 		kind,
 		source: querySourceLabel(extra),
 		items,
+		...(note === undefined ? {} : { note }),
 		...queryReadStatus(extra),
 		...(projection.mode === undefined ? {} : { fields: projection.mode }),
 	};

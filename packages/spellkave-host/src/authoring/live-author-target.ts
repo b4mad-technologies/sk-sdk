@@ -1181,6 +1181,10 @@ export function createLiveAuthorTarget(deps: LiveAuthorTargetDeps): AuthorTarget
 				throw new AuthorTargetUnreadableError(message, { cause });
 			}
 		},
+		visibilityNote(rowKind) {
+			if (rowKind !== "autonomy_jobs" || deps.readsAsPublisher?.() === true || deps.readsAsWorldAdmin?.() === true) return undefined;
+			return "The world shows autonomy jobs only to its operator and assigned owner; an empty list does not mean it has none.";
+		},
 		resolveRef(rowKind, id) {
 			const db = resolveDb(deps.db);
 			if (db !== undefined && rowKind === "actor_spatial_locations") {

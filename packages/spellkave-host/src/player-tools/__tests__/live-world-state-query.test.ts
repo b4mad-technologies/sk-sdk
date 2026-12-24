@@ -65,3 +65,16 @@ describe("author connection subscriptions", () => {
 		}
 	});
 });
+
+describe("autonomy job visibility", () => {
+	it("explains an empty job list to a caller who is neither publisher nor owner", async () => {
+		const empty = { ...db, autonomy_job: { iter: () => [] } };
+		const visitor = await run(createLiveAuthorTarget({ db: empty, readsAsPublisher: () => false, readsAsWorldAdmin: () => false }), { kind: "autonomy_jobs" });
+		expect(visitor).toMatchObject({ items: [], note: expect.stringContaining("only to its operator and assigned owner") });
+		const owner = await run(createLiveAuthorTarget({ db: empty, readsAsPublisher: () => false, readsAsWorldAdmin: () => true }), { kind: "autonomy_jobs" });
+		expect(owner).not.toHaveProperty("note");
+		const listed = await run(createLiveAuthorTarget({ db, readsAsPublisher: () => false }), { kind: "autonomy_jobs" });
+		expect(listed.items).toHaveLength(1);
+		expect(listed).not.toHaveProperty("note");
+	});
+});
