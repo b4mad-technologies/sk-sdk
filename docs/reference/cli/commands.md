@@ -231,7 +231,8 @@ Install @earendil-works/pi-coding-agent with support for the lock-down flags.
 Extra pi arguments follow --. Extensions, tool selection, resource/trust enabling,
 role/profile overrides, and credential arguments are refused. Keep authentication
 in pi's credential store or environment. The child exit code is returned;
-Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130).
+Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130;
+in a limited headless run sk first sends SIGKILL to pi's process group).
 ```
 
 ### `sk agent dm`
@@ -284,7 +285,8 @@ Install @earendil-works/pi-coding-agent with support for the lock-down flags.
 Extra pi arguments follow --. Extensions, tool selection, resource/trust enabling,
 role/profile overrides, and credential arguments are refused. Keep authentication
 in pi's credential store or environment. The child exit code is returned;
-Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130).
+Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130;
+in a limited headless run sk first sends SIGKILL to pi's process group).
 ```
 
 ### `sk agent player`
@@ -337,7 +339,8 @@ Install @earendil-works/pi-coding-agent with support for the lock-down flags.
 Extra pi arguments follow --. Extensions, tool selection, resource/trust enabling,
 role/profile overrides, and credential arguments are refused. Keep authentication
 in pi's credential store or environment. The child exit code is returned;
-Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130).
+Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130;
+in a limited headless run sk first sends SIGKILL to pi's process group).
 ```
 
 ### `sk agent tester`
@@ -390,7 +393,8 @@ Install @earendil-works/pi-coding-agent with support for the lock-down flags.
 Extra pi arguments follow --. Extensions, tool selection, resource/trust enabling,
 role/profile overrides, and credential arguments are refused. Keep authentication
 in pi's credential store or environment. The child exit code is returned;
-Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130).
+Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130;
+in a limited headless run sk first sends SIGKILL to pi's process group).
 ```
 
 ### `sk world`

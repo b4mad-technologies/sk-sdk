@@ -57,7 +57,8 @@ Install @earendil-works/pi-coding-agent with support for the lock-down flags.
 Extra pi arguments follow --. Extensions, tool selection, resource/trust enabling,
 role/profile overrides, and credential arguments are refused. Keep authentication
 in pi's credential store or environment. The child exit code is returned;
-Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130).`;
+Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130;
+in a limited headless run sk first sends SIGKILL to pi's process group).`;
 
 /** Nothing from the user's own pi setup or from the project is loaded. */
 const ISOLATION = ["--no-extensions", "--no-mcp", "--no-skills", "--no-context-files", "--no-prompt-templates"] as const;
@@ -329,11 +330,19 @@ export async function runAgentCommand(
 	if (parsed.printCommand) { io.out([binary, ...argv].map(shellQuote).join(" ")); return 0; }
 	if (parsed.headless) checkBrief(parsed.headless.brief);
 	let transcript: number | undefined;
+	// pi's process group in a limited run; a forced exit must not leave it running.
+	let groupLeader: number | undefined;
+	const exit = options.invocation?.exit ?? ((status: 130) => process.exit(status));
 	const env = spec.options.includes("profile") ? undefined
 		: Object.fromEntries(Object.entries(options.env).filter(([name]) => !WORLD_ENV.includes(name)));
 	try {
 		return await withOperationInvocation({
 			...options.invocation, stderr: line => io.err(line),
+			// A second interrupt exits sk at once; end pi's group first, as nothing else will.
+			exit: (status) => {
+				if (groupLeader !== undefined) try { process.kill(-groupLeader, "SIGKILL"); } catch { /* the group is already empty */ }
+				exit(status);
+			},
 			open: () => undefined, close: () => {},
 		}, async (_resource, signal) => {
 			if (parsed.owner || parsed.localPublisher) {
@@ -359,6 +368,7 @@ export async function runAgentCommand(
 					const start: NonNullable<AgentLaunchPorts["spawn"]> = options.ports?.spawn ?? ((command, argv, spawnOptions) => spawn(command, argv, spawnOptions));
 					const child = start(binary, argv, { stdio, ...(env ? { env } : {}), ...(group ? { detached: true } : {}) });
 					child.once("error", failure);
+					if (group && child.pid !== undefined) groupLeader = child.pid;
 					if (!limited) {
 						child.once("close", (code, signal) => resolve(code ?? (signal ? 128 + constants.signals[signal] : 1)));
 						return;
@@ -412,6 +422,11 @@ const MAX_AGENT_SECONDS = Math.floor((2 ** 31 - 1) / 1000);
 
 /** How long sk keeps reading pi's stdout after pi exited, for a child that still holds it. */
 const AGENT_DRAIN_MS = 500;
+/**
+ * An absolute deadline after pi exited: then sk stops reading pi's stdout, and
+ * gives what it already passed on the same time again to reach its reader.
+ */
+const AGENT_DRAIN_MAX_MS = 5_000;
 const NEWLINE = 0x0a;
 
 interface LimitOptions {
@@ -445,6 +460,8 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 	let stopped: LimitOutcome["stopped"], failed: string | undefined;
 	let parts: Buffer[] = [];
 	let kill: ReturnType<typeof setTimeout> | undefined, drain: ReturnType<typeof setTimeout> | undefined;
+	let drainCap: ReturnType<typeof setTimeout> | undefined, flushCap: ReturnType<typeof setTimeout> | undefined;
+	let pending = false, ending = false;
 	const limits = {
 		...(maxTurns === undefined ? {} : { max_turns: maxTurns }),
 		...(maxTokens === undefined ? {} : { max_tokens: maxTokens }),
@@ -469,15 +486,22 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 		if (failed !== undefined) return;
 		failed = reason;
 		terminate();
+		// The reader is gone: its drain never comes, and sk drops pi's bytes from now on.
+		pending = false;
+		if (flushed) { flushed(); return; }
+		if (child.stdout?.isPaused()) { child.stdout.resume(); armDrain(); }
 	};
 	output.onBroken(fail);
 	let exited: { code: number | null; name: NodeJS.Signals | null } | undefined;
 	let finishAfterDrain: () => void = () => {};
+	let endDrain: () => void = () => {};
+	/** Set while the run waits for sk's own output to reach its reader. */
+	let flushed: (() => void) | undefined;
 	const disarmDrain = () => { if (drain !== undefined) { clearTimeout(drain); drain = undefined; } };
 	/** Restart the post-exit drain window; never while sk holds pi's pipe back. */
 	const armDrain = () => {
 		disarmDrain();
-		if (exited === undefined || child.stdout?.isPaused()) return;
+		if (exited === undefined || ending || child.stdout?.isPaused()) return;
 		drain = setTimeout(() => finishAfterDrain(), AGENT_DRAIN_MS);
 	};
 	const write = (bytes: Uint8Array) => {
@@ -488,16 +512,23 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 			return;
 		}
 		atLineStart = bytes[bytes.length - 1] === NEWLINE;
-		if (!ok && child.stdout && !child.stdout.isPaused()) {
-			child.stdout.pause();
+		if (!ok && !pending) {
+			pending = true;
+			if (child.stdout && !ending) child.stdout.pause();
 			disarmDrain();
-			output.onDrain(() => { child.stdout?.resume(); armDrain(); });
+			output.onDrain(() => {
+				pending = false;
+				if (flushed) { flushed(); return; }
+						child.stdout?.resume();
+				armDrain();
+			});
 		}
 	};
 	/** An sk line, always on a line of its own. */
 	const record = (event: object) => write(Buffer.from(`${atLineStart ? "" : "\n"}${JSON.stringify(event)}\n`));
 	const stop = (limit: NonNullable<LimitOutcome["stopped"]>, max: number) => {
-		if (stopped !== undefined || failed !== undefined) return;
+		// A run whose pi already exited finished on its own; it is not a limit stop.
+		if (stopped !== undefined || failed !== undefined || exited !== undefined) return;
 		stopped = limit;
 		stderr(`sk agent: stopped pi after ${turns} turns, ${tokens} tokens and ${seconds()} s (--max-${limit} ${max}).`);
 		terminate();
@@ -540,8 +571,12 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 	});
 	// Forward a terminal or supervisor signal to pi's group: it no longer shares sk's.
 	const forwarded = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
-	// A forwarded signal gets the same SIGKILL deadline as a limit stop.
-	const forward = (name: NodeJS.Signals) => terminate(name);
+	// A forwarded signal gets the same SIGKILL deadline as a limit stop; after
+	// pi's exit it also ends the drain at once.
+	const forward = (name: NodeJS.Signals) => {
+		terminate(name);
+		if (exited !== undefined) endDrain();
+	};
 	if (options.group) for (const name of forwarded) process.on(name, forward);
 
 	return new Promise((resolve) => {
@@ -549,7 +584,7 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 		const finish = (code: number | null, name: NodeJS.Signals | null) => {
 			if (done) return;
 			done = true;
-			for (const id of [kill, drain, timer]) if (id !== undefined) clearTimeout(id);
+			for (const id of [kill, drain, drainCap, flushCap, timer]) if (id !== undefined) clearTimeout(id);
 			// pi is gone, but a child in its group may ignore SIGTERM: end the group.
 			if (kill !== undefined && options.group && child.pid !== undefined) {
 				try { process.kill(-child.pid, "SIGKILL"); } catch { /* the group is already empty */ }
@@ -559,15 +594,36 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 			if (parts.length > 0) { line(Buffer.concat(parts)); parts = []; }
 			if (lines === 0) record({ type: "sk_limits", ...limits });
 			if (stopped !== undefined) record({ type: "sk_limit", limit: stopped, max: stopped === "turns" ? maxTurns : stopped === "tokens" ? maxTokens : maxSeconds, turns, tokens, seconds: seconds() });
-			resolve({ code: code ?? (name ? 128 + constants.signals[name] : 1), stopped, ...(failed === undefined ? {} : { failed }) });
+			// Settle once sk's own output reached its reader, so a reader that leaves
+			// now still fails the run; a stalled reader gets the drain cap once more.
+			const settle = () => {
+				if (flushCap !== undefined) clearTimeout(flushCap);
+				flushed = () => {};
+				resolve({ code: code ?? (name ? 128 + constants.signals[name] : 1), stopped, ...(failed === undefined ? {} : { failed }) });
+			};
+			if (!pending || failed !== undefined) { settle(); return; }
+			flushed = settle;
+			flushCap = setTimeout(settle, AGENT_DRAIN_MAX_MS);
 		};
 		child.once("close", finish);
 		// A child of pi that inherited its stdout can keep "close" away after pi exited:
 		// once pi exited and the pipe stays quiet while sk is not holding it back, finish.
 		child.once("exit", (code, name) => {
 			exited = { code, name };
+			if (timer !== undefined) clearTimeout(timer);
+			// An absolute deadline: no pause, resume or new bytes move it.
+			drainCap = setTimeout(() => endDrain(), AGENT_DRAIN_MAX_MS);
 			armDrain();
 		});
 		finishAfterDrain = () => { child.stdout?.destroy(); finish(exited!.code, exited!.name); };
+		// Stop reading pi's stdout; finish once sk's own output is written, or at the flush cap.
+		endDrain = () => {
+			if (ending) return;
+			ending = true;
+			disarmDrain();
+			child.stdout?.removeAllListeners("data");
+			child.stdout?.destroy();
+			finish(exited!.code, exited!.name);
+		};
 	});
 }

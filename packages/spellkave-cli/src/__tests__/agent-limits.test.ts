@@ -1,10 +1,12 @@
 import { EventEmitter } from "node:events";
 import { PassThrough, Writable } from "node:stream";
-import type { ChildProcess } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn as spawnProcess, type ChildProcess } from "node:child_process";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CliInvocationPorts } from "@spellkave/cli-plugin";
 import type { AgentLaunchPorts } from "../agent.ts";
 import { runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
@@ -22,9 +24,9 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); rmSync(root, { recursive: true, force: true }); });
 
 const noPlugins = { entries: [], load: vi.fn() };
-function invoke(args: string[], ports: AgentLaunchPorts = {}) {
+function invoke(args: string[], ports: AgentLaunchPorts = {}, invocation?: CliInvocationPorts) {
 	const capture = collect();
-	const running = runCli(args, capture.io, undefined, undefined, { plugins: noPlugins, agentLaunch: { resolveExtension: () => "/tester.ts", skCommand: () => ["/node", "/sk.js"], ...ports } });
+	const running = runCli(args, capture.io, undefined, undefined, { plugins: noPlugins, invocation, agentLaunch: { resolveExtension: () => "/tester.ts", skCommand: () => ["/node", "/sk.js"], ...ports } });
 	return { ...capture, running };
 }
 
@@ -208,6 +210,21 @@ it("keeps every byte for a reader that stalls longer than the drain window", asy
 	expect(text).toBe(input[0] + limitsLine + input.slice(1).join(""));
 });
 
+it("settles with exit 1 when the reader leaves while sk holds pi's pipe back", async () => {
+	const input = lines([SESSION, ...Array.from({ length: 40 }, (_, index) => turn(index + 1)).flat()]);
+	const gone = new Writable({
+		highWaterMark: 64,
+		// The reader takes the first chunk, never asks for more, then goes away.
+		write(_chunk: Buffer, _encoding, _done) {
+			setTimeout(() => gone.destroy(Object.assign(new Error("EPIPE"), { code: "EPIPE" })), 100);
+		},
+	});
+	const pi = fakePi(input);
+	const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "99"], { spawn: pi.spawn, stdout: gone as unknown as NodeJS.WritableStream });
+	expect(await run.running).toBe(1);
+	expect(run.err.join("")).toContain("stdout closed (EPIPE); stopped pi.");
+});
+
 it("gives a forwarded signal the same SIGKILL deadline", async () => {
 	const pi = fakePi(lines([SESSION, ...turn(1)]), { stubborn: true, hang: true });
 	const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "9"], { spawn: pi.spawn, limitGraceMs: 20, stdout: stdoutSink().stream });
@@ -247,6 +264,33 @@ setInterval(() => { for (const line of ${JSON.stringify(turn(1))}) console.log(l
 		expect(JSON.parse(out.lines().at(-1)!)).toMatchObject({ type: "sk_limit", limit: "turns", turns: 2 });
 	}, 20_000);
 
+	it("ends pi's group before a second interrupt forces sk out", async () => {
+		const pidFile = join(root, "pi.pid");
+		realPi(`
+process.on("SIGINT", () => {}); process.on("SIGTERM", () => {});
+writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
+console.log(${JSON.stringify(SESSION)});
+setInterval(() => {}, 1000);`);
+		let interrupt = () => {};
+		let forced: (status: number) => void = () => {};
+		const exited = new Promise<number>((resolve) => { forced = resolve; });
+		const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-seconds", "60"], { stdout: stdoutSink().stream }, {
+			interrupts: { subscribe: (listener) => { interrupt = listener; return () => {}; } },
+			exit: (status) => forced(status),
+		});
+		void run.running.catch(() => {});
+		await vi.waitFor(() => expect(existsSync(pidFile)).toBe(true), { timeout: 5_000 });
+		const pi = Number(readFileSync(pidFile, "utf8"));
+		try {
+			interrupt(); interrupt();
+			expect(await exited).toBe(130);
+			expect(run.err.join("")).toContain("Interrupted again; forcing exit.");
+			await vi.waitFor(() => expect(alive(pi)).toBe(false), { timeout: 3_000 });
+		} finally {
+			try { process.kill(pi, "SIGKILL"); } catch { /* already gone */ }
+		}
+	}, 20_000);
+
 	it("kills a helper in pi's group that ignores SIGTERM", async () => {
 		const pidFile = join(root, "helper.pid");
 		realPi(`
@@ -263,6 +307,82 @@ setInterval(() => { for (const line of ${JSON.stringify(turn(1))}) console.log(l
 			try { process.kill(helper, "SIGKILL"); } catch { /* already gone */ }
 		}
 	}, 20_000);
+
+	/** A pi whose detached helper writes `size` bytes every 200 ms to pi's stdout after pi exits. */
+	const leftoverPi = (size: number) => {
+		const pidFile = join(root, "helper.pid");
+		realPi(`
+const helper = spawn(process.execPath, ["-e", "const b = Buffer.alloc(${size}, 120); b[b.length - 1] = 10; setInterval(() => process.stdout.write(b), 200)"], { stdio: ["ignore", "inherit", "ignore"], detached: true });
+helper.unref();
+writeFileSync(${JSON.stringify(pidFile)}, String(helper.pid));
+console.log(${JSON.stringify(SESSION)});
+for (const line of ${JSON.stringify(turn(1))}) console.log(line);`);
+		return () => { try { process.kill(Number(readFileSync(pidFile, "utf8")), "SIGKILL"); } catch { /* already gone */ } };
+	};
+
+	it("fails with exit 1 when its reader leaves after pi exited", async () => {
+		// The real sk over a real pipe: pi writes 156 KB and exits at once; the
+		// reader never reads and closes its end, as in 'sk agent ... | sleep 3'.
+		const script = realPi(`process.stdout.write(${JSON.stringify(`${SESSION}\n${`${JSON.stringify({ type: "noise", pad: "x".repeat(1000) })}\n`.repeat(156)}`)});`);
+		const reader = spawnProcess("sleep", ["3"], { stdio: ["pipe", "ignore", "ignore"] });
+		const sk = spawnProcess(process.execPath, [fileURLToPath(new URL("../../bin/sk.js", import.meta.url)), "agent", "tester", "--headless", "--brief", brief, "--max-turns", "5"], {
+			stdio: ["ignore", reader.stdin!, "pipe"], env: { ...process.env, SK_PI_BINARY: script, SK_AGENT_TOOL: "" },
+		});
+		reader.stdin!.destroy();
+		let err = "";
+		sk.stderr!.on("data", (chunk: Buffer) => { err += chunk.toString("utf8"); });
+		const code = await new Promise<number | null>((resolve) => sk.once("close", (exit) => resolve(exit)));
+		expect(err).toContain("stdout closed (EPIPE); stopped pi.");
+		expect(code).toBe(1);
+	}, 30_000);
+
+	it.each([
+		["a fast reader", () => stdoutSink().stream],
+		["a reader of about 40 KB/s", () => new Writable({ write(chunk: Buffer, _encoding, done) { setTimeout(done, Math.ceil(chunk.length / 40)); } })],
+	])("ends at the drain cap although a leftover helper keeps writing 100 KB chunks, with %s", async (_name, reader) => {
+		const stop = leftoverPi(100_000);
+		const begun = Date.now();
+		try {
+			const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "5"], { stdout: reader() as unknown as NodeJS.WritableStream });
+			expect(await run.running).toBe(0);
+			// 5 s of drain and at most 5 s more to flush sk's own output.
+			expect(Date.now() - begun).toBeLessThan(13_000);
+		} finally { stop(); }
+	}, 30_000);
+
+	it("ends the drain at once when sk gets SIGTERM after pi exited", async () => {
+		const stop = leftoverPi(100_000);
+		try {
+			const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "5"], { stdout: stdoutSink().stream });
+			await new Promise((resolve) => setTimeout(resolve, 1_500));
+			const sent = Date.now();
+			process.emit("SIGTERM", "SIGTERM");
+			expect(await run.running).toBe(0);
+			expect(Date.now() - sent).toBeLessThan(1_000);
+		} finally { stop(); }
+	}, 30_000);
+
+	it("ends a finished run within the drain cap although a leftover helper keeps writing", async () => {
+		const pidFile = join(root, "helper.pid");
+		realPi(`
+const helper = spawn(process.execPath, ["-e", "setInterval(() => console.log('{\\"type\\":\\"noise\\"}'), 50)"], { stdio: ["ignore", "inherit", "inherit"], detached: true });
+helper.unref();
+writeFileSync(${JSON.stringify(pidFile)}, String(helper.pid));
+console.log(${JSON.stringify(SESSION)});
+for (const line of ${JSON.stringify(turn(1))}) console.log(line);`);
+		const out = stdoutSink();
+		const begun = Date.now();
+		try {
+			// --max-seconds 2 falls inside the drain: it must not relabel the finished run.
+			const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "5", "--max-seconds", "2"], { stdout: out.stream });
+			expect(await run.running).toBe(0);
+			expect(Date.now() - begun).toBeLessThan(12_000);
+			expect(out.lines().some((line) => line.includes("\"sk_limit\""))).toBe(false);
+			expect(run.err.join("")).not.toContain("stopped pi");
+		} finally {
+			try { process.kill(Number(readFileSync(pidFile, "utf8")), "SIGKILL"); } catch { /* already gone */ }
+		}
+	}, 30_000);
 
 	it("finishes soon after pi exits although a detached helper still holds its stdout", async () => {
 		const pidFile = join(root, "helper.pid");
