@@ -136,6 +136,31 @@ export function pageEvidenceInventory({ root, publicSources, records = [] }, run
     const contents = blobHashes(root, objects, run);
     if (!contents) return unavailable;
     const blobs = new Map([...objectIds].map(([key, id]) => [key, contents.get(id)]));
+    // A page's edits follow the rule of the page date, sourceCommits in
+    // scripts/lib/docs-source-date.mjs: Git's merge simplification (sk-6mkr).
+    // Rebuilt here from the batch so that Git calls stay independent of pages:
+    // walk from HEAD; a merge that kept a parent's text follows that parent only
+    // and, like `git log -- path`, is not listed itself.
+    for (const [source, ids] of history) {
+      const changed = new Set(ids);
+      const text = ref => missing.has(`${ref}:${source}`) ? 'missing' : blobs.get(`${ref}:${source}`);
+      const kept = new Set();
+      const hidden = new Set();
+      const pending = [head];
+      while (pending.length) {
+        const id = pending.pop();
+        if (kept.has(id) || !commits.has(id)) continue;
+        kept.add(id);
+        const parents = commits.get(id).parents.split(' ').filter(sha);
+        if (parents.length < 2) { pending.push(...parents); continue; }
+        // Not listed: the merge kept its first parent's text.
+        if (!changed.has(id)) { pending.push(parents[0]); continue; }
+        const same = parents.find(parent => text(parent) !== undefined && text(parent) === text(id));
+        if (same !== undefined) hidden.add(id);
+        pending.push(...(same === undefined ? parents : [same]));
+      }
+      history.set(source, ids.filter(id => kept.has(id) && !hidden.has(id)));
+    }
     const sourceRevisions = new Map();
     for (const [source, ids] of history) {
       for (const id of [...ids].reverse()) {
@@ -155,7 +180,8 @@ export function pageEvidenceInventory({ root, publicSources, records = [] }, run
       }
       if (args[0] === 'merge-base') return ancestors(args[3]).has(args[2]) ? '' : undefined;
       if (args[0] === 'ls-tree') return missing.has(`${args[2]}:${args[4]}`) ? '' : undefined;
-      if (args[0] === 'log') return (history.get(args.at(-1)) ?? []).filter(id => ancestors(args[4]).has(id)).join('\n');
+      if (args[0] === 'log') return (history.get(args.at(-1)) ?? []).filter(id => ancestors(args[3]).has(id)).reverse()
+        .map(id => `${id} ${commits.get(id).date}`).join('\n');
       if (args[0] === 'show') {
         const item = commits.get(args[3]);
         if (args[2] === '--format=%P') return item?.parents;
