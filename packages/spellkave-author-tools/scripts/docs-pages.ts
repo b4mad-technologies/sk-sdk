@@ -80,9 +80,9 @@ function hasCompleteHistory(): boolean {
 	return false;
 }
 
-/** Source commit time, never a build clock or an installed runtime git lookup. */
-function sdkPageUpdated(path: string): string | undefined {
-	const result = spawnSync("git", ["log", "-1", "--format=%cI", "--", path], { encoding: "utf8" });
+/** Source commit time in UTC, never a build clock or an installed runtime git lookup. */
+export function sdkPageUpdated(path: string, cwd?: string): string | undefined {
+	const result = spawnSync("git", ["log", "-1", "--format=%cI", "--", path], { encoding: "utf8", ...(cwd === undefined ? {} : { cwd }) });
 	const date = result.status === 0 ? result.stdout.trim() : "";
 	// UTC, like the page-history check: a commit just after local midnight
 	// would otherwise carry a different day than the check expects.
