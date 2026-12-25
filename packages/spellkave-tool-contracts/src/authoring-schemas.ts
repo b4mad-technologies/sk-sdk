@@ -2677,6 +2677,12 @@ export const DEFINE_CONDITION_PARAMS = Type.Object({
 		}),
 	),
 	observable: Type.Optional(Type.Boolean({ description: "Observable flag stored on the condition, default true." })),
+	claim_lock: Type.Optional(
+		Type.Boolean({
+			description:
+				"True marks this condition as the lock a steering claim applies; default false. Validation refuses a second one in a world.",
+		}),
+	),
 	grants_capability_while_active: Type.Optional(
 		Type.Array(Type.String(), {
 			description:
@@ -2821,6 +2827,13 @@ export const DEFINE_NICHE_PARAMS = Type.Object({
 				"none. A non-Bool expression is refused (MF-VAL-201).",
 		}),
 	),
+	provider: Type.Optional(
+		Type.Union([Type.Literal("place"), Type.Literal("actor"), Type.Literal("entity")], {
+			description:
+				"Who provides the niche: 'place' (default), 'actor' for one an actor carries, such as its own body, " +
+				"or 'entity' for one an entity is, such as an item to pick up.",
+		}),
+	),
 	attachments: Type.Optional(
 		Type.Array(NICHE_ATTACHMENT_PARAMS, {
 			description: "Attachments of the niche to place nodes or edges, one spatial_niche_attachments row each.",
@@ -2833,12 +2846,12 @@ declareTool({
 	group: "catalog",
 	label: "Define Niche (verb)",
 	description:
-		"Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place " +
+		"Write one niche '<bundle>/<id>', by default a place niche (`provider` 'place'), with its tags and its attachments to place " +
 		"nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose " +
 		"id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with " +
 		"spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every " +
 		"attachment with this niche id, those written with spellkave_write_rows included. " +
-		chainWriteTail("`niche_id`", RULE_COUNT_NOTE),
+		chainWriteTail("`niche_id` and `provider`", RULE_COUNT_NOTE),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2958,15 +2971,34 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 		Type.String({
 			description:
 				"DSL outcome expression stored on the outcome, e.g. \"invoke_outcome_graph('aoe_blast/trap/plate/graph')\". " +
-				"Set this or `manipulation_action_id`, not both.",
+				"Without it the outcome gets outcome_bool true.",
 		}),
 	),
 	manipulation_action_id: Type.Optional(
 		Type.String({
 			description:
 				"Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with " +
-				"spellkave_define_action. The outcome also gets outcome_bool true. Set this or " +
-				"`outcome_expression_source`, not both.",
+				"spellkave_define_action.",
+		}),
+	),
+	movement_descriptor: Type.Optional(
+		Type.String({
+			description: "Makes the outcome a movement, e.g. 'move' for travel along an edge; stored as given.",
+		}),
+	),
+	sense_query_kind: Type.Optional(
+		Type.String({
+			description: "Makes the outcome a sense of this kind, e.g. 'smell'; stored as given.",
+		}),
+	),
+	sense_visibility: Type.Optional(
+		Type.String({
+			description: "Visibility a sense carries: 'public', 'local' (default) or 'hidden'. Needs `sense_query_kind`.",
+		}),
+	),
+	discovery_validated: Type.Optional(
+		Type.Boolean({
+			description: "True marks what a successful sense finds as validated; default false. Needs `sense_query_kind`.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -2978,8 +3010,9 @@ declareTool({
 	description:
 		"Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing " +
 		"niche for holders of `capability_id` or, with `no_capability_gate`, without " +
-		"a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and " +
-		"`outcome_expression_source` for the outcome, or the call is refused. " +
+		"a gate of its own; it grants nothing. The outcome is an action (`manipulation_action_id`), a movement " +
+		"(`movement_descriptor`) or a sense (`sense_query_kind`), each with or without an `outcome_expression_source`, or that expression alone. " +
+		"Naming none, or two kinds, is refused; the second is this tool's rule, and spellkave_write_rows writes a mix. A blank string counts as not given. " +
 		"It cannot set the affordance's `spends_channel` or `composes`; " +
 		"spellkave_define_action_verb writes those, " +
 		"spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to " +
@@ -3935,6 +3968,14 @@ export const DEFINE_TRACE_KIND_PARAMS = Type.Object({
 				"Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs " +
 				"doc=patterns/trace-perceptibility-window says omitted makes a standing mark later arrivals find, 0 " +
 				"an event and a larger value a fading trace.",
+		}),
+	),
+	kernel_role: Type.Optional(
+		Type.String({
+			description:
+				"Makes this the kind of a trace the world writes itself: 'Departure' when a body leaves a place node, " +
+				"'InterruptedWork' when a promoted action is interrupted; omit for an ordinary kind. Validation refuses " +
+				"another value or a second kind of one role (MF-VAL-396).",
 		}),
 	),
 	places: Type.Optional(

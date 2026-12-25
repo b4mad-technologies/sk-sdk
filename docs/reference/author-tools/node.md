@@ -1138,7 +1138,7 @@ const DEFINE_ACTION_VERB_TOOL = "spellkave_define_action_verb";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. The outcome is an action (`manipulation_action_id`), a movement (`movement_descriptor`) or a sense (`sense_query_kind`), each with or without an `outcome_expression_source`, or that expression alone. Naming none, or two kinds, is refused; the second is this tool's rule, and spellkave_write_rows writes a mix. A blank string counts as not given. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_AFFORDANCE_TOOL = "spellkave_define_affordance";
@@ -1234,7 +1234,7 @@ const DEFINE_MODIFIER_TARGET_TOOL = "spellkave_define_modifier_target";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every attachment with this niche id, those written with spellkave_write_rows included. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write one niche '<bundle>/<id>', by default a place niche (`provider` 'place'), with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every attachment with this niche id, those written with spellkave_write_rows included. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and `provider` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_NICHE_TOOL = "spellkave_define_niche";
@@ -3803,6 +3803,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     gate_predicate_source: import("typebox").TOptional<import("typebox").TString>;
     observable: import("typebox").TOptional<import("typebox").TBoolean>;
+    claim_lock: import("typebox").TOptional<import("typebox").TBoolean>;
     grants_capability_while_active: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     suppresses_capability_while_active: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     implies: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -3843,6 +3844,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     description: import("typebox").TString;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
+    provider: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"place">, import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"entity">]>>;
     attachments: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TOptional<import("typebox").TString>;
         edge: import("typebox").TOptional<import("typebox").TInteger>;
@@ -3862,6 +3864,10 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     range_m: import("typebox").TOptional<import("typebox").TNumber>;
     outcome_expression_source: import("typebox").TOptional<import("typebox").TString>;
     manipulation_action_id: import("typebox").TOptional<import("typebox").TString>;
+    movement_descriptor: import("typebox").TOptional<import("typebox").TString>;
+    sense_query_kind: import("typebox").TOptional<import("typebox").TString>;
+    sense_visibility: import("typebox").TOptional<import("typebox").TString>;
+    discovery_validated: import("typebox").TOptional<import("typebox").TBoolean>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
@@ -3971,6 +3977,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     description: import("typebox").TOptional<import("typebox").TString>;
     schema_json: import("typebox").TOptional<import("typebox").TString>;
     perceptible_for_ticks: import("typebox").TOptional<import("typebox").TInteger>;
+    kernel_role: import("typebox").TOptional<import("typebox").TString>;
     places: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TString;
     }>>>;
@@ -4549,6 +4556,10 @@ const defineAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     range_m: import("typebox").TOptional<import("typebox").TNumber>;
     outcome_expression_source: import("typebox").TOptional<import("typebox").TString>;
     manipulation_action_id: import("typebox").TOptional<import("typebox").TString>;
+    movement_descriptor: import("typebox").TOptional<import("typebox").TString>;
+    sense_query_kind: import("typebox").TOptional<import("typebox").TString>;
+    sense_visibility: import("typebox").TOptional<import("typebox").TString>;
+    discovery_validated: import("typebox").TOptional<import("typebox").TBoolean>;
 }>, VerbResult, NodeToolCapabilities>;
 ```
 
@@ -4722,6 +4733,7 @@ const defineConditionToolDef: import("./tool-registry.ts").ToolDefinition<Author
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     gate_predicate_source: import("typebox").TOptional<import("typebox").TString>;
     observable: import("typebox").TOptional<import("typebox").TBoolean>;
+    claim_lock: import("typebox").TOptional<import("typebox").TBoolean>;
     grants_capability_while_active: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     suppresses_capability_while_active: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     implies: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -4851,6 +4863,7 @@ const defineNicheToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
     description: import("typebox").TString;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
+    provider: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"place">, import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"entity">]>>;
     attachments: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TOptional<import("typebox").TString>;
         edge: import("typebox").TOptional<import("typebox").TInteger>;
@@ -4948,6 +4961,7 @@ const defineTraceKindToolDef: import("./tool-registry.ts").ToolDefinition<Author
     description: import("typebox").TOptional<import("typebox").TString>;
     schema_json: import("typebox").TOptional<import("typebox").TString>;
     perceptible_for_ticks: import("typebox").TOptional<import("typebox").TInteger>;
+    kernel_role: import("typebox").TOptional<import("typebox").TString>;
     places: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TString;
     }>>>;

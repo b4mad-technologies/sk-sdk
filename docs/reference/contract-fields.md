@@ -983,6 +983,7 @@
 | `tags[]` | `derived` |
 | `gate_predicate_source` | `derived` |
 | `observable` | `derived` |
+| `claim_lock` | `derived` |
 | `grants_capability_while_active` | `derived` |
 | `grants_capability_while_active[]` | `derived` |
 | `suppresses_capability_while_active` | `derived` |
@@ -1030,6 +1031,7 @@
 | `tags` | `derived` |
 | `tags[]` | `derived` |
 | `predicate_source` | `derived` |
+| `provider` | `derived` |
 | `attachments` | `derived` |
 | `attachments[]` | `derived` |
 | `attachments[].node` | `derived` |
@@ -1053,6 +1055,10 @@
 | `range_m` | `derived` |
 | `outcome_expression_source` | `derived` |
 | `manipulation_action_id` | `derived` |
+| `movement_descriptor` | `derived` |
+| `sense_query_kind` | `derived` |
+| `sense_visibility` | `derived` |
+| `discovery_validated` | `derived` |
 
 ### spellkave_define_capability
 
@@ -1198,6 +1204,7 @@
 | `description` | `derived` |
 | `schema_json` | `derived` |
 | `perceptible_for_ticks` | `derived` |
+| `kernel_role` | `derived` |
 | `places` | `derived` |
 | `places[]` | `derived` |
 | `places[].node` | `derived` |

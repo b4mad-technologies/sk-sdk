@@ -410,6 +410,16 @@ consequence ids an action names in `on_success` and `on_failure`, and the
 action `spellkave_define_affordance` names in `manipulation_action_id`. Write
 them with `spellkave_define_consequence` and `spellkave_define_action`.
 
+**Outcome kinds.** `spellkave_define_affordance` writes one of three kinds of
+outcome. `manipulation_action_id` names an action. `movement_descriptor`, such
+as `move`, makes a movement along an edge. `sense_query_kind`, such as
+`smell`, makes a sense; `sense_visibility` and `discovery_validated` belong to
+it. Each kind may carry an `outcome_expression_source`, and an expression
+alone is also an outcome; without an expression the outcome gets
+`outcome_bool` true. A blank string counts as not given. Two kinds in one call
+are refused. That is a rule of this tool, not of the validator:
+`spellkave_write_rows` writes a mixed outcome.
+
 **Niches.** `spellkave_define_action_verb` does not check `niche_id`. For a
 `capability:<capability id>` niche it writes the niche definition itself,
 with provider `actor`, when the scratch workspace has none; it does not look
@@ -419,9 +429,10 @@ names a provider keeps it. `spellkave_define_behavior` writes the same
 `capability:<capability id>` niche with provider `place` and attaches it at
 each grantee's node, so on one capability the verb that runs first decides
 the provider. Every other niche needs its own definition:
-`spellkave_define_niche` writes one with provider `place` and its node or
-edge attachments, and `spellkave_write_rows` writes one with any other
-provider, such as `entity`.
+`spellkave_define_niche` writes one with its node or edge attachments. Its
+`provider` is `place` unless the call names `actor`, for a niche an actor
+carries such as its own body, or `entity`, for a niche an entity is, such as
+an item to pick up.
 
 **Frame writes.** Each entry of `frame_writes` is an object keyed by the
 operation, such as `{ "Inscribe": { ... } }`, or the string

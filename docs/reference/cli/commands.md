@@ -1476,7 +1476,7 @@ Writes action aoe_blast/trap/plate/disarm, niche capability:aoe_blast/trigger/pl
 ### `sk spellkave_define_affordance`
 
 ```text
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. The outcome is an action (`manipulation_action_id`), a movement (`movement_descriptor`) or a sense (`sense_query_kind`), each with or without an `outcome_expression_source`, or that expression alone. Naming none, or two kinds, is refused; the second is this tool's rule, and spellkave_write_rows writes a mix. A blank string counts as not given. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1498,9 +1498,17 @@ Flags:
   --range-m <number>
       Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates.
   --outcome-expression-source <string>
-      DSL outcome expression stored on the outcome, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')". Set this or `manipulation_action_id`, not both.
+      DSL outcome expression stored on the outcome, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')". Without it the outcome gets outcome_bool true.
   --manipulation-action-id <string>
-      Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both.
+      Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action.
+  --movement-descriptor <string>
+      Makes the outcome a movement, e.g. 'move' for travel along an edge; stored as given.
+  --sense-query-kind <string>
+      Makes the outcome a sense of this kind, e.g. 'smell'; stored as given.
+  --sense-visibility <string>
+      Visibility a sense carries: 'public', 'local' (default) or 'hidden'. Needs `sense_query_kind`.
+  --discovery-validated
+      True marks what a successful sense finds as validated; default false. Needs `sense_query_kind`.
 ```
 
 ### `sk spellkave_define_behavior`
@@ -1621,6 +1629,8 @@ Flags:
       Bool DSL gate stored on the condition, e.g. "actor.has_capability('aoe_blast/true_sight') == false"; default '' for none. A non-Bool expression is refused (MF-VAL-201).
   --observable
       Observable flag stored on the condition, default true.
+  --claim-lock
+      True marks this condition as the lock a steering claim applies; default false. Validation refuses a second one in a world.
   --grants-capability-while-active <string-list>
       Capability ids stored as grants_capability_while_active; validation refuses one it cannot find (MF-VAL-316). spellkave_docs doc=patterns/condition-grant-and-suppression explains grants and suppressions.
   --suppresses-capability-while-active <string-list>
@@ -1742,7 +1752,7 @@ Flags:
 ### `sk spellkave_define_niche`
 
 ```text
-Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every attachment with this niche id, those written with spellkave_write_rows included. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write one niche '<bundle>/<id>', by default a place niche (`provider` 'place'), with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every attachment with this niche id, those written with spellkave_write_rows included. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and `provider` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1757,6 +1767,8 @@ Flags:
       One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none.
   --predicate-source <string>
       Bool DSL predicate stored on the niche, e.g. "target.has_tag('aoe_blast.trap')"; default '' for none. A non-Bool expression is refused (MF-VAL-201).
+  --provider <place|actor|entity>
+      Who provides the niche: 'place' (default), 'actor' for one an actor carries, such as its own body, or 'entity' for one an entity is, such as an item to pick up.
   --attachments <json>
       Attachments of the niche to place nodes or edges, one spatial_niche_attachments row each.
       Structured — pass JSON, or supply the whole payload with --json.
@@ -1877,6 +1889,8 @@ Flags:
       Payload schema as a JSON string, e.g. '{"text":"string"}'; default '' for none. Not checked by validation.
   --perceptible-for-ticks <integer>
       Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window says omitted makes a standing mark later arrivals find, 0 an event and a larger value a fading trace.
+  --kernel-role <string>
+      Makes this the kind of a trace the world writes itself: 'Departure' when a body leaves a place node, 'InterruptedWork' when a promoted action is interrupted; omit for an ordinary kind. Validation refuses another value or a second kind of one role (MF-VAL-396).
   --places <json>
       Standing traces of this kind, one place_node_traces row per node; omit to write the kind only.
       Structured — pass JSON, or supply the whole payload with --json.

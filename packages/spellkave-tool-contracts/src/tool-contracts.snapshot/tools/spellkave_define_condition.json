@@ -39,6 +39,10 @@
 				"type": "boolean",
 				"description": "Observable flag stored on the condition, default true."
 			},
+			"claim_lock": {
+				"type": "boolean",
+				"description": "True marks this condition as the lock a steering claim applies; default false. Validation refuses a second one in a world."
+			},
 			"grants_capability_while_active": {
 				"type": "array",
 				"items": {
