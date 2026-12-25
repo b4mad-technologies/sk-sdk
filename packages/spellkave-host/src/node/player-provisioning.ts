@@ -64,7 +64,7 @@ export async function openPlayerProvisioning(options: PlayerProvisioningOptions)
 						const actors = await sql(`SELECT actor_id FROM actor WHERE current_body = ${entity}`);
 						if (actors.length === 0) return { rejected: "not_actor_body" as const };
 						if (actors.length !== 1) return { rejected: "ambiguous_body" as const };
-						return { actor: decimalId(actors[0]!.actor_id) };
+						return { actor: decimalId(actors[0]!.actor_id), bodyId: entity };
 					});
 				} catch { throw new OperationError("connection", "Cannot resolve the authored body using operator access."); }
 			},

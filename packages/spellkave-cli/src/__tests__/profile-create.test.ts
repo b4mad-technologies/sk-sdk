@@ -17,7 +17,7 @@ function setup(env: NodeJS.ProcessEnv = {}) {
 	const profilePath = join(root, "config/profiles/ada.toml");
 	let storedPath = tokenPath;
 	const calls: string[] = [];
-	const lookup = vi.fn(async (): Promise<PlayerLookup> => { calls.push("lookup"); return { actor: "18446744073709551615" }; });
+	const lookup = vi.fn(async (): Promise<PlayerLookup> => { calls.push("lookup"); return { actor: "18446744073709551615", bodyId: "107" }; });
 	const mint = vi.fn(async () => {
 		calls.push("mint"); let discard = () => {};
 		return { identity: "a".repeat(64), persist(path: string) { calls.push("persist"); storedPath = path; mkdirSync(join(path, ".."), { recursive: true }); writeFileSync(path, secret, { mode: 0o600, flag: "wx" }); discard = () => unlinkSync(path); }, discard() { calls.push("discard"); discard(); } };
@@ -48,6 +48,8 @@ it("creates a persona in a directory without git, persists before binding, and c
 	expect(profile.identity).toEqual({ role: "player", in_world_self: "fixture/hero", credential: { kind: "file", path: h.tokenPath } });
 	expect(profile.connection).toEqual({ url: "http://world.invalid:3000", db: "named-world" });
 	expect(h.lines.join("\n")).toContain('"actor_id":"18446744073709551615"');
+	// The body id is the one PLAYER commands take with --actor.
+	expect(h.lines.join("\n")).toContain('"body_id":"107"');
 	expect(h.lines.join("\n")).not.toContain(secret);
 	expect(existsSync(join(h.root, "state/current_context"))).toBe(false);
 });

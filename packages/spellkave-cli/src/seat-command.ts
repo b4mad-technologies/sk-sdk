@@ -11,6 +11,7 @@ export const SEAT_HELP = [
 	"List shows public offered seats and caller-held primary seats. claimed means a binding exists, not a live connection; occupant identities are private.",
 	"Claim uses the seat's actor_id, not entity_id, and requests primary control only for the caller. The world enforces admission and occupied-seat refusal.",
 	"After a claim, use seat held to read seatActorId and bodyId; pass bodyId to --actor for PLAYER operations. A bodyId of 0 is unembodied.",
+	"A listed seat's entity_id is its current body, the same id; sk player create prints it as body_id.",
 	"A claim acknowledgement alone does not confirm the controlled body. On interruption or connection failure, inspect held seats before retrying; claims are never retried automatically.",
 	"Missing readers fail instead of reporting an empty list. No seat release, provisioning, delegation or role grants are provided.",
 	"Each command closes its connection. Connection-scoped claims end at disconnect; subsequent PLAYER calls require a server-durable binding from an admitted signed-in human credential.",

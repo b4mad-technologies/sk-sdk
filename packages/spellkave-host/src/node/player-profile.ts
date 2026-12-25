@@ -14,8 +14,11 @@ export const playerProfileParameters = Type.Object({
 
 /** Validated parameters shared by direct callers and the core CLI adapter. */
 export type PlayerProfileParameters = Static<typeof playerProfileParameters>;
-/** Exact actor resolution or a closed authored-body lookup refusal. */
-export type PlayerLookup = { readonly actor: string } | { readonly rejected: "body_not_found" | "not_actor_body" | "ambiguous_body" };
+/**
+ * Exact actor resolution or a closed authored-body lookup refusal. `bodyId` is
+ * the body's entity id, the id PLAYER commands take with --actor.
+ */
+export type PlayerLookup = { readonly actor: string; readonly bodyId?: string } | { readonly rejected: "body_not_found" | "not_actor_body" | "ambiguous_body" };
 /** Host-owned authority and minting. No bearer crosses the operation boundary. */
 export interface PlayerProvisioningClient {
 	lookup(body: string): Promise<PlayerLookup>;
@@ -60,6 +63,7 @@ export const createPlayerProfile = defineOperation({
 				identity: { role: "player", in_world_self: params.body, credential: { kind: "file", path: paths.credential } }, defaults: {},
 			}), { exclusive: true });
 		} catch { throw new OperationError("filesystem", `Binding succeeded but profile creation failed. ${recovery}`); }
-		return { kind: "ok", value: { name: params.name, body: params.body, actor_id: lookup.actor, identity: minted.identity, ...paths } };
+		return { kind: "ok", value: { name: params.name, body: params.body, actor_id: lookup.actor,
+			...(lookup.bodyId === undefined ? {} : { body_id: lookup.bodyId }), identity: minted.identity, ...paths } };
 	},
 });

@@ -22,7 +22,7 @@ async function setup() {
 	const root = mkdtempSync(join(tmpdir(), "sk-provision-")); roots.push(root);
 	const operator = join(root, "operator.token"); writeFileSync(operator, "synthetic-operator-token");
 	const query = vi.fn(async (_sql: string): Promise<Record<string, unknown>[]> => [{ entity_id: 18446744073709551615n }]);
-	query.mockResolvedValueOnce([{ entity_id: 18446744073709551615n }]).mockResolvedValue([{ actor_id: 18446744073709551615n }]);
+	query.mockResolvedValueOnce([{ entity_id: 107n }]).mockResolvedValue([{ actor_id: 18446744073709551615n }]);
 	const close = vi.fn(); const controller = new AbortController();
 	const world = { close, signal: new AbortController().signal, assertOpen() {}, session: { conn: {} }, async run<T>(work: () => Promise<T>) { return work(); } };
 	vi.mocked(openWorldBinding).mockResolvedValue(world as unknown as Awaited<ReturnType<typeof openWorldBinding>>);
@@ -35,8 +35,8 @@ async function setup() {
 
 it("uses explicit authority, lossless decimal IDs, and a private durable credential handle", async () => {
 	const h = await setup();
-	expect(await h.provision.client.lookup("fixture/hero")).toEqual({ actor: "18446744073709551615" });
-	expect(h.query.mock.calls[1]![0]).toContain("current_body = 18446744073709551615");
+	expect(await h.provision.client.lookup("fixture/hero")).toEqual({ actor: "18446744073709551615", bodyId: "107" });
+	expect(h.query.mock.calls[1]![0]).toContain("current_body = 107");
 	const minted = await h.provision.client.mint(); const credential = join(h.root, "persona/credential.token");
 	minted.persist(credential);
 	expect(statSync(credential).mode & 0o777).toBe(0o600); expect(statSync(join(h.root, "persona")).mode & 0o777).toBe(0o700);
