@@ -24,6 +24,16 @@ export const MACHINE_HELP = [
 	...apiHelp,
 ].join("\n");
 
+export const AUDIT_HELP = [
+	"sk audit list [--before <id>] [--show-addresses]",
+	"sk audit notices [--before <id>]",
+	"Administrators only. Each call reads one page of at most 100 rows, newest first. --before <id> continues below that row id.",
+	"list reads the World API journal: every write and the newest refusals. notices reads the withdrawal and deletion notices.",
+	"Client addresses are personal data. They are left out unless --show-addresses is given. Do not paste them into reports.",
+	"A notices result with delivery not_configured means that no mail is sent.",
+	...apiHelp.filter(line => !line.startsWith("Writes accept")),
+].join("\n");
+
 export const WORLD_HELP = [
 	"sk world create [name] --owner <user-id> --server-version <vX.Y.Z>",
 	"sk world add <database> [--profile <name>] [--url <url>]",
@@ -77,6 +87,41 @@ export const machineCommand = {
 				verb("add", "machine-secret-add"), verb("retire", "machine-secret-retire"),
 			] }),
 		] });
+	},
+};
+
+const page = 100;
+export const auditCommand = {
+	name: "audit",
+	help: AUDIT_HELP,
+	create({ worldServices, profile }: { worldServices: () => WorldManagementServices; profile?: string }) {
+		const services = worldServices();
+		// A shell word that needs no quoting is printed as it is.
+		const word = (value: string) => /^[A-Za-z0-9_.:\/-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
+		function verb(name: string) {
+			const key = "audit-" + name;
+			const hosted = hostedOperation(key, services);
+			// The next page must come from the same environment, so the hint repeats this call's flags.
+			let call: { api_url?: string; allow_custom_api?: boolean; show_addresses?: boolean } = {};
+			const operation: typeof hosted = { ...hosted, run(params, context) { call = params; return hosted.run(params, context); } };
+			const output = managementOutput(operation.name, key.replaceAll("-", "_"));
+			return { ...operationVerb(operation, {
+				positionals: [],
+				...output,
+				render(outcome, context) {
+					output.render!(outcome, context);
+					if (outcome.kind !== "ok") return;
+					const value = outcome.value as { addresses?: string; entries?: { id: number }[]; notifications?: { id: number }[] };
+					const rows = value.entries ?? value.notifications ?? [];
+					if (value.addresses === "hidden") context.out.hint("addresses hidden; --show-addresses shows them");
+					if (rows.length < page) return;
+					const flags = [...(call.api_url ? ["--api-url", word(call.api_url)] : []), ...(call.allow_custom_api ? ["--allow-custom-api"] : []),
+						...(call.show_addresses ? ["--show-addresses"] : [])];
+					context.out.hint(["Older: sk", ...(profile ? ["--profile", word(profile)] : []), "audit", name, ...flags, "--before", rows.at(-1)!.id].join(" "));
+				},
+			}), name };
+		}
+		return defineGroup({ name: "audit", description: "Read the World API journal and notices", children: [verb("list"), verb("notices")] });
 	},
 };
 

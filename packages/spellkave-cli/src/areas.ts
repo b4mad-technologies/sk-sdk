@@ -81,6 +81,7 @@ export const COMMAND_AREAS: Readonly<Record<string, { readonly area: CoreAreaId;
 	config: { area: "worlds", summary: "Defaults, profiles and the selected world" },
 	world: { area: "worlds", summary: "Manage hosted worlds and local profiles" },
 	machine: { area: "worlds", summary: "Manage machine applications and rotate secrets" },
+	audit: { area: "worlds", summary: "Read the World API journal and the withdrawal and deletion notices" },
 	seat: { area: "worlds", summary: "List, claim or show your playable seat" },
 	player: { area: "worlds", summary: "Create a player profile" },
 	"can-i": { area: "worlds", summary: "Ask whether a body may act on a target" },

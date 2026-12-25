@@ -137,6 +137,20 @@ Writes accept --request-id <32 lowercase hex digits>. Reuse it for retries of th
 Exit 0 on success, 2 on API refusal, 1 on usage, credential or transport failure.
 ```
 
+### `sk audit`
+
+```text
+sk audit list [--before <id>] [--show-addresses]
+sk audit notices [--before <id>]
+Administrators only. Each call reads one page of at most 100 rows, newest first. --before <id> continues below that row id.
+list reads the World API journal: every write and the newest refusals. notices reads the withdrawal and deletion notices.
+Client addresses are personal data. They are left out unless --show-addresses is given. Do not paste them into reports.
+A notices result with delivery not_configured means that no mail is sent.
+Use --profile before the command. --api-url <https-origin> overrides [login].api_url (default https://api.spellkave.com).
+Production and test API origins are trusted. Other HTTPS origins require --allow-custom-api and a personal login.
+Exit 0 on success, 2 on API refusal, 1 on usage, credential or transport failure.
+```
+
 ### `sk agent`
 
 ```text

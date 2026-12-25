@@ -319,3 +319,81 @@ it("the management create operation sends the same API request, names its enviro
 	const throttled = await create.run({ ...world, request_id: "c".repeat(32) }, context);
 	expect(throttled).toMatchObject({ kind: "rejected", code: "quota", message: "HTTP 429 quota. Retry the same write with request_id " + "c".repeat(32) + "." });
 });
+
+it("audit list and notices read one page, hide client addresses by default and drop unknown fields", async () => {
+	const entry = (id: number) => ({ id, at: 1_700_000_000_000 + id, subject: "user_abc", role: "admin", address: "198.51.100.7",
+		method: "DELETE", route: "/v1/worlds/:name", target: "test", database: "dev-ab-1", identity, status: 200, requestId, surprise: delivery });
+	reply = () => Response.json({ anonymousRefusals: 3, entries: [entry(7), entry(6)], surprise: delivery });
+	const hidden = await cli("audit", "list");
+	expect(hidden.code).toBe(0);
+	expect(calls.at(-1)).toEqual({ method: "GET", path: "/v1/audit" });
+	const { address, surprise, ...shown } = entry(7);
+	expect(JSON.parse(hidden.output)).toEqual({ kind: "audit_list", anonymousRefusals: 3, addresses: "hidden",
+		entries: [shown, { ...shown, id: 6, at: shown.at - 1 }] });
+	expect(hidden.output).not.toContain(address);
+
+	const open = await cli("audit", "list", "--show-addresses", "--before", "8");
+	expect(calls.at(-1)).toEqual({ method: "GET", path: "/v1/audit?before=8" });
+	expect(JSON.parse(open.output)).toMatchObject({ addresses: "shown", entries: [{ id: 7, address }, { id: 6, address }] });
+
+	const notice = { id: 4, at: 1_700_000_000_004, action: "withdraw", database: "dev-ab-1", identity, actor: "user_admin",
+		recipient: "owner", subject: "user_abc", state: "pending", attempts: 0, reason: null, settled: null, address: "198.51.100.7" };
+	reply = () => Response.json({ delivery: "not_configured", notifications: [notice] });
+	const notices = await cli("audit", "notices", "--before", "5");
+	expect(notices.code).toBe(0);
+	expect(calls.at(-1)).toEqual({ method: "GET", path: "/v1/audit/notifications?before=5" });
+	const { address: _, ...row } = notice;
+	expect(JSON.parse(notices.output)).toEqual({ kind: "audit_notices", delivery: "not_configured", notifications: [row] });
+
+	// No write, no request ID, and a bad page marker never leaves the machine.
+	const sent = calls.length;
+	for (const args of [["list", "--before", "0"], ["list", "--before", "x"], ["notices", "--show-addresses"], ["list", "--request-id", requestId]])
+		expect((await cli("audit", ...args)).code, args.join(" ")).toBe(1);
+	expect(calls).toHaveLength(sent);
+	// A developer is refused by the API; a reply in another shape is not printed.
+	reply = () => Response.json({ error: "forbidden" }, { status: 403 });
+	const refused = await cli("audit", "list");
+	expect(refused.code).toBe(2);
+	expect(refused.output).toContain("HTTP 403 forbidden. Not allowed.");
+	reply = () => Response.json({ entries: "private diagnostic" });
+	const malformed = await cli("audit", "list");
+	expect(malformed.code).toBe(1);
+	expect(malformed.output).not.toContain("private diagnostic");
+	// A reply in an unknown shape is named as such; a failed request keeps its own message.
+	expect(malformed.output).toContain("Unexpected API reply.");
+	reply = () => Response.json({ anonymousRefusals: 0, entries: [{ secretField: "private diagnostic" }] });
+	const unknown = await cli("audit", "list");
+	expect(unknown.code).toBe(1);
+	expect(unknown.output).toContain("Unexpected API reply.");
+	expect(unknown.output).not.toContain("private diagnostic");
+	reply = () => { throw new Error("socket closed"); };
+	const lost = await cli("audit", "list");
+	expect(lost.output).toContain("Cannot confirm API result.");
+	expect(lost.output).not.toContain("Unexpected API reply.");
+});
+
+it("audit text output says that addresses are hidden and how to read the next page", async () => {
+	const rows = Array.from({ length: 100 }, (_, index) => ({ id: 300 - index, at: 1_700_000_000_000, subject: "user_abc", role: "admin",
+		address: "198.51.100.7", method: "GET", route: "/v1/worlds", target: "test", status: 200 }));
+	reply = () => Response.json({ anonymousRefusals: 0, entries: rows });
+	const human = async (...args: string[]) => {
+		const io = collect();
+		expect(await runCli(args, io.io, undefined, undefined, { worldManagement: worldManagement() })).toBe(0);
+		return [...io.out, ...io.err].join("\n");
+	};
+	const hidden = await human("audit", "list");
+	expect(hidden).not.toContain("198.51.100.7");
+	expect(hidden.match(/addresses hidden; --show-addresses shows them/g)).toHaveLength(1);
+	expect(hidden).toContain("Older: sk audit list --before 201");
+	const open = await human("audit", "list", "--show-addresses");
+	expect(open).toContain("198.51.100.7");
+	expect(open).not.toContain("addresses hidden");
+	expect(open).toContain("Older: sk audit list --show-addresses --before 201");
+	// The hint repeats the profile and the environment of this call, so page two cannot come from another one.
+	const pinned = await human("--profile", "ops", "audit", "list", "--api-url", "https://api-test.spellkave.com", "--show-addresses");
+	// Text output wraps a long hint, so compare without the line breaks.
+	expect(pinned.replace(/\s+/g, " ")).toContain("Older: sk --profile ops audit list --api-url https://api-test.spellkave.com --show-addresses --before 201");
+	// A short page is the last one.
+	reply = () => Response.json({ delivery: "not_configured", notifications: [] });
+	expect(await human("audit", "notices")).not.toContain("Older:");
+});
