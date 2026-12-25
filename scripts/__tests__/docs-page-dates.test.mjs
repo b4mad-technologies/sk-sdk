@@ -3,7 +3,7 @@
 // page differs from both parents.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -75,6 +75,9 @@ const TIME_READERS = new Map([
   ["scripts/lib/docs-source-date.mjs", "The one page-date function: corpus, site config and page-history check."],
   ["packages/spellkave-docs-theme/internal/collect-page-evidence.mjs", "Dates the 'Source edited' commit list with full history, not per path; accepted, sk-6mkr."],
   ["packages/spellkave-docs-theme/internal/page-evidence-inventory.mjs", "Dates the 'Source edited' commit list with full history, not per path; accepted, sk-6mkr."],
+  [".vitepress/config.mjs", "Reads the last tag's creatordate for the build-info panel; page dates come from sourceDate."],
+  ["packages/spellkave-tool-contracts/scripts/git-baseline.ts", "cat-file --batch reads blob contents for the contract baseline; no date."],
+  ["packages/spellkave-tool-contracts/src/git-batch.ts", "Frames git cat-file --batch output; no date."],
   ["packages/spellkave-agent-observability/src/node.ts", "File mtime orders rotated observability logs; no page date."],
   ["packages/spellkave-author-tools/src/node/authoring/local-target.ts", "File mtime detects a changed local target; no page date."],
   ["packages/spellkave-author-tools/src/node/workspace.ts", "File mtime ages a workspace lock; no page date."],
@@ -84,14 +87,34 @@ const TIME_READERS = new Map([
   ["packages/spellkave-world-client/src/core/oidc.ts", "File mtime ages the OIDC refresh locks; no page date."],
   ["packages/spellkave-world-client/src/core/private-file.ts", "File mtime ages an abandoned temp file; no page date."],
 ]);
+// Best effort: this catches the known spellings, not every way to read a date
+// (plain git log, --since, stat -c or a workflow file still slip past).
 // Git date placeholders (%ad %aD %ar %at %ai %aI %as %ah and the %c forms),
-// --date, ref date fields, VitePress lastUpdated, and file times.
-const TIME_READ = /%[ac][dDrtiIsh]|--date\b|\b(?:committer|author)date\b|\blastUpdated\b|\b[mc]time(?:Ms)?\b/;
+// --date (not --date-order), ref date fields in any case (committerDate,
+// creatordate, taggerdate), the CommitDate:/AuthorDate: lines of
+// --pretty=fuller, the raw commit of --pretty=raw and cat-file, VitePress
+// lastUpdated, and file times (mtime, ctime, birthtime, Python getmtime).
+// Only the words ignore case: %Cred is a colour, not a date.
+const TIME_READ = /%[ac][dDrtiIsh]|--date(?![-\w])|\b(?:[Cc]ommit(?:ter)?|[Aa]uthor|[Cc]reator|[Tt]agger)[Dd]ate\b|\bfuller\b|pretty=raw\b|\bcat-file\b|\blastUpdated\b|\b(?:[mc]|birth)time(?:Ms)?\b|\bgetmtime\b/;
+const SCRIPT = /\.(?:mjs|cjs|js|ts|mts|cts|sh|bash|py)$/;
+// Extensionless scripts under scripts/ count when they start with a shebang.
+const scanned = (repo, file) => SCRIPT.test(file)
+  || (/^scripts\/(?:[^/]+\/)*[^/.]+$/.test(file) && readFileSync(join(repo, file), "utf8").startsWith("#!"));
 
-test("only named files read a commit or file time, each with its reason", () => {
+test("the best-effort time-read pattern sees each known spelling and leaves colours alone", () => {
+  for (const reader of ["--format=%cI", "--format=%ad", "--date=iso", "--sort=-committerdate", "{ committerDate }",
+    "--pretty=fuller", "/^CommitDate:/", "AuthorDate: x", "lastUpdated: true", "statSync(p).mtimeMs", "ctime",
+    "os.path.getmtime(p)", "stat.birthtime", "--sort=-creatordate", "%(taggerdate)", "git log -1 --pretty=raw", "git cat-file -p HEAD"])
+    assert.match(reader, TIME_READ, reader);
+  for (const other of ["--format=%Cred%h%Creset", "--format=%H%x00%P", "commits", "author", "update", "fully", "--date-order"])
+    assert.doesNotMatch(other, TIME_READ, other);
+  for (const file of ["scripts/x.sh", "scripts/x.bash", "scripts/x.py", "scripts/x.mts"]) assert.match(file, SCRIPT, file);
+});
+
+test("only named files read a commit or file time in a known spelling, each with its reason", () => {
   const repo = fileURLToPath(new URL("../..", import.meta.url));
   const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: repo, encoding: "utf8" }).split("\n")
-    .filter((file) => /\.(?:mjs|cjs|js|ts|mts|cts)$/.test(file) && !/(?:^|\/)(?:__tests__|test)\//.test(file));
+    .filter((file) => !/(?:^|\/)(?:__tests__|test)\//.test(file) && existsSync(join(repo, file)) && scanned(repo, file));
   const readers = files.filter((file) => TIME_READ.test(readFileSync(join(repo, file), "utf8")));
   assert.deepEqual(readers.sort(), [...TIME_READERS.keys()].sort());
 });
