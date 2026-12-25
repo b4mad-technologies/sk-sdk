@@ -24,7 +24,9 @@ are recorded by `check-compat` (see
   SIGKILL after 5 seconds, ends the output with a `sk_limit` line and exits
   with the new code 4. Output passes through byte for byte; a `sk_limits`
   line follows pi's first line, and a turn without token usage adds one
-  `sk_warning` line. Without `--headless` the flags are refused.
+  `sk_warning` line. Without `--headless` the flags are refused. After pi
+  exits, sk reads what is left on the pipe for at most about 5 seconds more,
+  keeps pi's exit code, and settles with exit 1 when its reader went away.
 - New commands `sk audit list` and `sk audit notices` read the World API
   journal and its withdrawal and deletion notices, one page of at most 100
   rows per call, with `--before <id>` for older rows. Both need an

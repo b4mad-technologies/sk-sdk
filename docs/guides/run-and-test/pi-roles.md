@@ -134,6 +134,13 @@ waits as long as the reader of its stdout stalls, and nothing is enforced any
 more once `sk` itself was killed. A second Ctrl-C makes `sk` exit 130 at once
 and can leave pi and its group running; SIGKILL to `sk` does the same.
 
+When pi exits on its own, `sk` reads what is left on the pipe and finishes
+once it has been quiet for half a second. A leftover process that keeps
+writing to pi's stdout delays this by about 5 seconds at most. Such a run
+keeps pi's exit code; a `--max-seconds` deadline that falls into this time
+does not turn it into a stop. A reader of `sk`'s stdout that stalls makes
+`sk` wait, so it still gets every byte pi wrote.
+
 `sk` passes pi's output through byte for byte. pi's first line, its session
 header, stays first; a `{"type":"sk_limits"}` line with the limits follows
 it. Every line `sk` adds is one JSON object on a line of its own; if pi's last

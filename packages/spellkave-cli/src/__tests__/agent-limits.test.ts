@@ -208,6 +208,21 @@ it("keeps every byte for a reader that stalls longer than the drain window", asy
 	expect(text).toBe(input[0] + limitsLine + input.slice(1).join(""));
 });
 
+it("settles with exit 1 when the reader leaves while sk holds pi's pipe back", async () => {
+	const input = lines([SESSION, ...Array.from({ length: 40 }, (_, index) => turn(index + 1)).flat()]);
+	const gone = new Writable({
+		highWaterMark: 64,
+		// The reader takes the first chunk, never asks for more, then goes away.
+		write(_chunk: Buffer, _encoding, _done) {
+			setTimeout(() => gone.destroy(Object.assign(new Error("EPIPE"), { code: "EPIPE" })), 100);
+		},
+	});
+	const pi = fakePi(input);
+	const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "99"], { spawn: pi.spawn, stdout: gone as unknown as NodeJS.WritableStream });
+	expect(await run.running).toBe(1);
+	expect(run.err.join("")).toContain("stdout closed (EPIPE); stopped pi.");
+});
+
 it("gives a forwarded signal the same SIGKILL deadline", async () => {
 	const pi = fakePi(lines([SESSION, ...turn(1)]), { stubborn: true, hang: true });
 	const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "9"], { spawn: pi.spawn, limitGraceMs: 20, stdout: stdoutSink().stream });
@@ -263,6 +278,28 @@ setInterval(() => { for (const line of ${JSON.stringify(turn(1))}) console.log(l
 			try { process.kill(helper, "SIGKILL"); } catch { /* already gone */ }
 		}
 	}, 20_000);
+
+	it("ends a finished run within the drain cap although a leftover helper keeps writing", async () => {
+		const pidFile = join(root, "helper.pid");
+		realPi(`
+const helper = spawn(process.execPath, ["-e", "setInterval(() => console.log('{\\"type\\":\\"noise\\"}'), 50)"], { stdio: ["ignore", "inherit", "inherit"], detached: true });
+helper.unref();
+writeFileSync(${JSON.stringify(pidFile)}, String(helper.pid));
+console.log(${JSON.stringify(SESSION)});
+for (const line of ${JSON.stringify(turn(1))}) console.log(line);`);
+		const out = stdoutSink();
+		const begun = Date.now();
+		try {
+			// --max-seconds 2 falls inside the drain: it must not relabel the finished run.
+			const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "5", "--max-seconds", "2"], { stdout: out.stream });
+			expect(await run.running).toBe(0);
+			expect(Date.now() - begun).toBeLessThan(12_000);
+			expect(out.lines().some((line) => line.includes("\"sk_limit\""))).toBe(false);
+			expect(run.err.join("")).not.toContain("stopped pi");
+		} finally {
+			try { process.kill(Number(readFileSync(pidFile, "utf8")), "SIGKILL"); } catch { /* already gone */ }
+		}
+	}, 30_000);
 
 	it("finishes soon after pi exits although a detached helper still holds its stdout", async () => {
 		const pidFile = join(root, "helper.pid");

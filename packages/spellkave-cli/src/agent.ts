@@ -412,6 +412,8 @@ const MAX_AGENT_SECONDS = Math.floor((2 ** 31 - 1) / 1000);
 
 /** How long sk keeps reading pi's stdout after pi exited, for a child that still holds it. */
 const AGENT_DRAIN_MS = 500;
+/** The most time a leftover writer can add after pi exited; a slow reader still gets pi's bytes. */
+const AGENT_DRAIN_MAX_MS = 5_000;
 const NEWLINE = 0x0a;
 
 interface LimitOptions {
@@ -445,6 +447,7 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 	let stopped: LimitOutcome["stopped"], failed: string | undefined;
 	let parts: Buffer[] = [];
 	let kill: ReturnType<typeof setTimeout> | undefined, drain: ReturnType<typeof setTimeout> | undefined;
+	let drainCap: ReturnType<typeof setTimeout> | undefined, drainOver = false;
 	const limits = {
 		...(maxTurns === undefined ? {} : { max_turns: maxTurns }),
 		...(maxTokens === undefined ? {} : { max_tokens: maxTokens }),
@@ -469,13 +472,20 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 		if (failed !== undefined) return;
 		failed = reason;
 		terminate();
+		// The reader is gone: its drain never comes, and sk drops pi's bytes from now on.
+		if (child.stdout?.isPaused()) { child.stdout.resume(); armDrain(); }
 	};
 	output.onBroken(fail);
 	let exited: { code: number | null; name: NodeJS.Signals | null } | undefined;
 	let finishAfterDrain: () => void = () => {};
 	const disarmDrain = () => { if (drain !== undefined) { clearTimeout(drain); drain = undefined; } };
-	/** Restart the post-exit drain window; never while sk holds pi's pipe back. */
+	/**
+	 * Restart the post-exit drain window; never while sk holds pi's pipe back.
+	 * After the cap new bytes no longer extend a running window: only a reader
+	 * that took the pipe back up opens a new one, for what pi left in it.
+	 */
 	const armDrain = () => {
+		if (drainOver && drain !== undefined) return;
 		disarmDrain();
 		if (exited === undefined || child.stdout?.isPaused()) return;
 		drain = setTimeout(() => finishAfterDrain(), AGENT_DRAIN_MS);
@@ -497,7 +507,8 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 	/** An sk line, always on a line of its own. */
 	const record = (event: object) => write(Buffer.from(`${atLineStart ? "" : "\n"}${JSON.stringify(event)}\n`));
 	const stop = (limit: NonNullable<LimitOutcome["stopped"]>, max: number) => {
-		if (stopped !== undefined || failed !== undefined) return;
+		// A run whose pi already exited finished on its own; it is not a limit stop.
+		if (stopped !== undefined || failed !== undefined || exited !== undefined) return;
 		stopped = limit;
 		stderr(`sk agent: stopped pi after ${turns} turns, ${tokens} tokens and ${seconds()} s (--max-${limit} ${max}).`);
 		terminate();
@@ -549,7 +560,7 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 		const finish = (code: number | null, name: NodeJS.Signals | null) => {
 			if (done) return;
 			done = true;
-			for (const id of [kill, drain, timer]) if (id !== undefined) clearTimeout(id);
+			for (const id of [kill, drain, drainCap, timer]) if (id !== undefined) clearTimeout(id);
 			// pi is gone, but a child in its group may ignore SIGTERM: end the group.
 			if (kill !== undefined && options.group && child.pid !== undefined) {
 				try { process.kill(-child.pid, "SIGKILL"); } catch { /* the group is already empty */ }
@@ -566,6 +577,9 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 		// once pi exited and the pipe stays quiet while sk is not holding it back, finish.
 		child.once("exit", (code, name) => {
 			exited = { code, name };
+			if (timer !== undefined) clearTimeout(timer);
+			// A leftover writer that keeps writing cannot keep sk alive past the cap.
+			drainCap = setTimeout(() => { drainOver = true; armDrain(); }, AGENT_DRAIN_MAX_MS);
 			armDrain();
 		});
 		finishAfterDrain = () => { child.stdout?.destroy(); finish(exited!.code, exited!.name); };
