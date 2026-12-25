@@ -438,6 +438,42 @@ describe("sk config context verbs", () => {
 		expect(parse(io.out)).toMatchObject({ kind: "config_view", url: null, context: null });
 	});
 
+	// sk-vqzv: an unreadable credential must not hide the profile --profile names.
+	it("view honours --profile and keeps its url and db when the credential cannot be read", async () => {
+		writeCurrentContext(resolveCliPaths(), "staging");
+		delete process.env.SK_TEST_TOKEN;
+		const io = collect();
+		expect(await runCli(["--format", "json", "--profile", "kira", "config", "view"], io.io)).toBe(EXIT_OK);
+		expect(parse(io.out)).toMatchObject({
+			kind: "config_view",
+			url: "https://kira.example",
+			db: "kira-db",
+			source: "flag",
+			profile: "kira",
+			context: "staging",
+			credential: "unavailable",
+			credential_error: expect.stringContaining("SK_TEST_TOKEN"),
+		});
+		process.env.SK_TEST_TOKEN = "t";
+		const ok = collect();
+		await runCli(["--format", "json", "--profile", "kira", "config", "view"], ok.io);
+		expect(parse(ok.out)).toMatchObject({ url: "https://kira.example", db: "kira-db", credential: "resolved" });
+		expect(parse(ok.out)).not.toHaveProperty("credential_error");
+	});
+
+	it("view keeps the current context's url and db when its credential cannot be read; the environment still wins", async () => {
+		writeCurrentContext(resolveCliPaths(), "kira");
+		delete process.env.SK_TEST_TOKEN;
+		const io = collect();
+		await runCli(["--format", "json", "config", "view"], io.io);
+		expect(parse(io.out)).toMatchObject({ url: "https://kira.example", db: "kira-db", source: "context", profile: "kira", credential: "unavailable" });
+		process.env.SPELLKAVE_URL = "http://127.0.0.1:7649";
+		process.env.SPELLKAVE_CONNECT_TOKEN = "";
+		const env = collect();
+		await runCli(["--format", "json", "config", "view"], env.io);
+		expect(parse(env.out)).toMatchObject({ url: "http://127.0.0.1:7649", source: "environment" });
+	});
+
 	it("show names the current context", async () => {
 		writeCurrentContext(resolveCliPaths(), "kira");
 		const io = collect();

@@ -210,6 +210,11 @@ show a missing-world-settings error alongside valid login status. A derived
 world profile points at the source's credential file; its `login.signed_in`
 is not a reliable status check for that source login.
 
+When the selected profile's credential cannot be read, `config view` still
+shows that profile's `url`, `db` and `profile`, with `credential:
+"unavailable"` and the reason in `credential_error`. Use it to check which
+world a profile names before you fix its credential.
+
 CLI, MCP and Pi Node hosts refresh on demand when at most 60 seconds of access
 token validity remain. A short access-token lifetime does not mean you must
 log in every few minutes. The next credential-using call, including live

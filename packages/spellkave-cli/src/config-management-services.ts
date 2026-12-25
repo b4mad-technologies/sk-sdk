@@ -44,7 +44,20 @@ export function createNodeConfigServices(config: ResolvedSkConfig, resolveConnec
 					credential: r.token === undefined ? "none" : "resolved", ...login(),
 					...(r.overriddenContext === undefined ? {} : { overridden_context: r.overriddenContext, reason: "the environment (SPELLKAVE_URL/SPELLKAVE_DB) wins over the current context" }),
 					...(r.danglingContext === undefined ? {} : { dangling_context: r.danglingContext }) };
-			} catch (error) { return { url: null, db: null, source: null, context: context ?? null, ...login(), error: error instanceof Error ? error.message : String(error) }; }
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				// sk-vqzv: a profile whose credential cannot be read still names its world.
+				// Only for the profile that would have won: --profile, or the context when
+				// the environment supplies no world.
+				const named = selectedProfile ?? (process.env.SPELLKAVE_URL ? undefined : context);
+				const profile = named === undefined ? undefined : (() => {
+					try { return loadProfileFromDisk(checkedProfileFile(resolveCliPaths(), named)); } catch { return undefined; }
+				})();
+				if (profile?.connection.url && profile.connection.db)
+					return { url: profile.connection.url, db: profile.connection.db, source: selectedProfile === undefined ? "context" : "flag",
+						profile: named, context: context ?? null, credential: "unavailable", credential_error: message, ...login() };
+				return { url: null, db: null, source: null, context: context ?? null, ...login(), error: message };
+			}
 		},
 		set(scope, key, value) { return { scope, key, value, path: setConfigValue(scope, key, value, config.paths, config.registry) }; },
 		unset(scope, key) { const result = unsetConfigValue(scope, key, config.paths, config.registry); return { scope, key, value: null, removed: result.removed, path: result.path }; },

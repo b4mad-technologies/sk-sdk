@@ -15,6 +15,11 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- `sk --profile <name> config view` shows the profile's `url`, `db` and
+  `profile` even when its credential cannot be read; it then reports
+  `credential: "unavailable"` and the reason in `credential_error`. Before, an
+  unreadable credential gave `url` and `db` as `null`, which looked as if
+  `--profile` was ignored.
 - The live delta journal moved out of the working directory. Every
   `sk --live apply_manifest_delta` used to write `.local/live-deltas/` in the
   cwd, where `git add -A` could commit private world detail. It now writes
