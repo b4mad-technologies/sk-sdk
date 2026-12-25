@@ -47,8 +47,8 @@
 	},
 	"dependencies": {
 		"smol-toml": "^1.9.1",
-		"@spellkave/validate-wasm": "4.6.1",
-		"@spellkave/authoring-wasm": "4.6.1",
+		"@spellkave/validate-wasm": "4.6.3",
+		"@spellkave/authoring-wasm": "4.6.3",
 		"@spellkave/world-model": "workspace:*"
 	},
 	"devDependencies": {
