@@ -408,7 +408,7 @@ describe("static CLI reference", () => {
 		expect(reference.files.map(({ title }) => title)).toEqual([...FILE_COMMAND_NAMES].sort());
 		expect(reference.author.some(({ title }) => title === "spellkave_define_modifier_target")).toBe(true);
 		expect(reference.player.some(({ title }) => title === "spellkave_scene_detail")).toBe(true);
-		expect(reference.exitCodes.map(([code]) => code)).toEqual([0, 1, 2, 3]);
+		expect(reference.exitCodes.map(([code]) => code)).toEqual([0, 1, 2, 3, 4]);
 	});
 
 	it("matches built-in help emitted by the real dispatcher", async () => {

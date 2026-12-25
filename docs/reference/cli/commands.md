@@ -77,6 +77,7 @@ Global options (--format also works after the verb):
 | `1` | Usage or infrastructure error, such as invalid arguments, an unreachable world, or cooperative AUTHOR cancellation. |
 | `2` | A world operation or validation rejected the request, including any explicit AUTHOR get/describe refusal except usage, or a PLAYER action receipt was rejected or unobserved (even with outer ok: true). |
 | `3` | Strict lint found findings, or an applyset dry run found differences. |
+| `4` | sk agent --headless stopped pi at --max-turns or --max-tokens. Other sk agent runs return pi's own exit code. |
 
 ## Plugins
 
@@ -141,7 +142,7 @@ Exit 0 on success, 2 on API refusal, 1 on usage, credential or transport failure
 ```text
 sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--owner] [--print-command] [-- <extra pi args>]
 sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
-sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
+sk agent <role> --headless --brief <file> [--transcript <file>] [--max-turns <n> [--max-tokens <n>]] [--max-seconds <n>] [role options]
 
 Start pi with the installed role extension and the role's lock-down flags.
 
@@ -164,6 +165,21 @@ that sk tool. Neither cut is a sandbox: it runs under your account.
 --headless runs pi once, without the terminal UI, on the text in --brief. The
 JSON event stream goes to stdout, or to a new --transcript file. sk returns pi's
 exit code; pi can exit 0 after a failed model call, so check the transcript.
+Limits bound a headless run. --max-seconds stops pi at that wall-clock time,
+also inside a turn. --max-turns and --max-tokens are checked between turns:
+when pi starts a turn after the completed turns or the sum of the
+provider-reported tokens of its answers reached the limit, sk stops it. pi may
+already have sent that turn's model request, and compaction is not counted.
+--max-tokens requires --max-turns, because a provider may report no usage;
+sk then warns once. Output passes through byte for byte; pi's first line stays
+first and a {"type":"sk_limits"} line follows it. A stop ends the output with
+a {"type":"sk_limit"} line naming the limit, and sk exits with code 4; that
+line, not the code alone, proves the stop, since pi can exit 4 too. sk sends
+SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL;
+background jobs that a tool started in its own group can survive. A signal to
+sk is forwarded to pi's group with the same deadline. --max-seconds is at most
+2147483.
+sk also stops pi when its output can no longer be written.
 
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
@@ -179,7 +195,7 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 ```text
 sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--owner] [--print-command] [-- <extra pi args>]
 sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
-sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
+sk agent <role> --headless --brief <file> [--transcript <file>] [--max-turns <n> [--max-tokens <n>]] [--max-seconds <n>] [role options]
 
 Start pi with the installed role extension and the role's lock-down flags.
 
@@ -202,6 +218,21 @@ that sk tool. Neither cut is a sandbox: it runs under your account.
 --headless runs pi once, without the terminal UI, on the text in --brief. The
 JSON event stream goes to stdout, or to a new --transcript file. sk returns pi's
 exit code; pi can exit 0 after a failed model call, so check the transcript.
+Limits bound a headless run. --max-seconds stops pi at that wall-clock time,
+also inside a turn. --max-turns and --max-tokens are checked between turns:
+when pi starts a turn after the completed turns or the sum of the
+provider-reported tokens of its answers reached the limit, sk stops it. pi may
+already have sent that turn's model request, and compaction is not counted.
+--max-tokens requires --max-turns, because a provider may report no usage;
+sk then warns once. Output passes through byte for byte; pi's first line stays
+first and a {"type":"sk_limits"} line follows it. A stop ends the output with
+a {"type":"sk_limit"} line naming the limit, and sk exits with code 4; that
+line, not the code alone, proves the stop, since pi can exit 4 too. sk sends
+SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL;
+background jobs that a tool started in its own group can survive. A signal to
+sk is forwarded to pi's group with the same deadline. --max-seconds is at most
+2147483.
+sk also stops pi when its output can no longer be written.
 
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
@@ -217,7 +248,7 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 ```text
 sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--owner] [--print-command] [-- <extra pi args>]
 sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
-sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
+sk agent <role> --headless --brief <file> [--transcript <file>] [--max-turns <n> [--max-tokens <n>]] [--max-seconds <n>] [role options]
 
 Start pi with the installed role extension and the role's lock-down flags.
 
@@ -240,6 +271,21 @@ that sk tool. Neither cut is a sandbox: it runs under your account.
 --headless runs pi once, without the terminal UI, on the text in --brief. The
 JSON event stream goes to stdout, or to a new --transcript file. sk returns pi's
 exit code; pi can exit 0 after a failed model call, so check the transcript.
+Limits bound a headless run. --max-seconds stops pi at that wall-clock time,
+also inside a turn. --max-turns and --max-tokens are checked between turns:
+when pi starts a turn after the completed turns or the sum of the
+provider-reported tokens of its answers reached the limit, sk stops it. pi may
+already have sent that turn's model request, and compaction is not counted.
+--max-tokens requires --max-turns, because a provider may report no usage;
+sk then warns once. Output passes through byte for byte; pi's first line stays
+first and a {"type":"sk_limits"} line follows it. A stop ends the output with
+a {"type":"sk_limit"} line naming the limit, and sk exits with code 4; that
+line, not the code alone, proves the stop, since pi can exit 4 too. sk sends
+SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL;
+background jobs that a tool started in its own group can survive. A signal to
+sk is forwarded to pi's group with the same deadline. --max-seconds is at most
+2147483.
+sk also stops pi when its output can no longer be written.
 
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
@@ -255,7 +301,7 @@ Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130)
 ```text
 sk agent <dm|player> [<profile>] [--model <provider/model>] [--tool-loading <all|on-demand>] [--owner] [--print-command] [-- <extra pi args>]
 sk agent tester [--cut <strict|wide>] [--model <provider/model>] [--print-command] [-- <extra pi args>]
-sk agent <role> --headless --brief <file> [--transcript <file>] [role options]
+sk agent <role> --headless --brief <file> [--transcript <file>] [--max-turns <n> [--max-tokens <n>]] [--max-seconds <n>] [role options]
 
 Start pi with the installed role extension and the role's lock-down flags.
 
@@ -278,6 +324,21 @@ that sk tool. Neither cut is a sandbox: it runs under your account.
 --headless runs pi once, without the terminal UI, on the text in --brief. The
 JSON event stream goes to stdout, or to a new --transcript file. sk returns pi's
 exit code; pi can exit 0 after a failed model call, so check the transcript.
+Limits bound a headless run. --max-seconds stops pi at that wall-clock time,
+also inside a turn. --max-turns and --max-tokens are checked between turns:
+when pi starts a turn after the completed turns or the sum of the
+provider-reported tokens of its answers reached the limit, sk stops it. pi may
+already have sent that turn's model request, and compaction is not counted.
+--max-tokens requires --max-turns, because a provider may report no usage;
+sk then warns once. Output passes through byte for byte; pi's first line stays
+first and a {"type":"sk_limits"} line follows it. A stop ends the output with
+a {"type":"sk_limit"} line naming the limit, and sk exits with code 4; that
+line, not the code alone, proves the stop, since pi can exit 4 too. sk sends
+SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL;
+background jobs that a tool started in its own group can survive. A signal to
+sk is forwarded to pi's group with the same deadline. --max-seconds is at most
+2147483.
+sk also stops pi when its output can no longer be written.
 
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
