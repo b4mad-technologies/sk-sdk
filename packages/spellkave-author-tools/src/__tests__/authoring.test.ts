@@ -524,6 +524,7 @@ describe("fetchDoc section selector", () => {
 			"`spellkave_place` > Example 1",
 			"`spellkave_define_behavior` > Example 1",
 			"`spellkave_define_action_verb` > Example 1",
+			"`spellkave_write_rows` > Example 1",
 		]);
 	});
 
@@ -538,7 +539,7 @@ describe("fetchDoc section selector", () => {
 			expect(result.details.doc.section).toBe("Example 1");
 			bodies.add(result.content[0]?.type === "text" ? result.content[0].text : "");
 		}
-		expect(bodies.size).toBe(3);
+		expect(bodies.size).toBe(4);
 		const place = await tool.execute("id", { doc: "tool-reference", section: "spellkave_place>example 2" });
 		if (place.details.shape !== "doc" || place.details.doc === null) throw new Error("expected the example");
 		expect(place.content[0]?.type === "text" && place.content[0].text).toContain('"entity_key": "aoe_blast/lever"');

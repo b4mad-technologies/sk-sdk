@@ -2916,7 +2916,7 @@ const WORKED_EXAMPLE_SECTION = "Worked example";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
+Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. `also` adds rows of further kinds to the same check and save. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, a kind named twice, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, kinds when `also` is used, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
 
 ```ts
 const WRITE_ROWS_TOOL = "spellkave_write_rows";
@@ -2994,6 +2994,8 @@ type WorldRowsOnEntity = {
 ```ts
 interface WriteRowsExtra {
     kind: string;
+    /** Every kind written, in call order; present only when `also` is used. */
+    kinds?: string[];
     /** Schema-derived: does this kind's row shape carry a first-class `description` column? */
     description_per_row_allowed: boolean;
     /**
@@ -3824,6 +3826,10 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     bundle: import("typebox").TOptional<import("typebox").TString>;
     kind: import("typebox").TString;
     rows: import("typebox").TArray<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
+    also: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
+        kind: import("typebox").TString;
+        rows: import("typebox").TArray<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
+    }>>>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     toml: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -6326,5 +6332,9 @@ const writeRowsToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCo
     bundle: import("typebox").TOptional<import("typebox").TString>;
     kind: import("typebox").TString;
     rows: import("typebox").TArray<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
+    also: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
+        kind: import("typebox").TString;
+        rows: import("typebox").TArray<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
+    }>>>;
 }>, VerbResult, NodeToolCapabilities>;
 ```

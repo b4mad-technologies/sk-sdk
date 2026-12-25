@@ -6834,8 +6834,18 @@ function missingNicheAttachmentWarnings(
 		);
 }
 
+/** One row kind of a write_rows call; `param` prefixes the diagnostics' `rows[i]`. */
+interface WriteRowsGroup {
+	kind: string;
+	rows: Record<string, unknown>[];
+	param: string;
+	kindParam: string;
+}
+
 export interface WriteRowsExtra {
 	kind: string;
+	/** Every kind written, in call order; present only when `also` is used. */
+	kinds?: string[];
 	/** Schema-derived: does this kind's row shape carry a first-class `description` column? */
 	description_per_row_allowed: boolean;
 	/**
@@ -7118,17 +7128,40 @@ export const writeRowsToolDef = defineTool({
 	schema: WRITE_ROWS_PARAMS,
 	run: async (context: AuthorToolContext, params: Static<typeof WRITE_ROWS_PARAMS>) => {
 		const rowKinds = manifestRowKinds();
-		const kindInfo = rowKinds.get(params.kind);
-		if (kindInfo === undefined) {
-			const known = [...rowKinds.keys()].sort().join(", ");
-			throw new Error(
-				`${WRITE_ROWS_TOOL}: unsupported kind '${params.kind}' — must be one of the schema-derived Manifest ` +
-					`row kinds: ${known}. The offending param is \`kind\`.`,
-			);
+		// One group per row kind: the call's own `kind`/`rows` first, then `also`.
+		// Every group is merged before the single validation and save below, so
+		// rows that are only valid together (an outcome graph and its root node)
+		// are admitted or refused as one.
+		const groups: WriteRowsGroup[] = [
+			{ kind: params.kind, rows: params.rows as Record<string, unknown>[], param: "", kindParam: "kind" },
+			...(params.also ?? []).map((group, index) => ({
+				kind: group.kind,
+				rows: group.rows as Record<string, unknown>[],
+				param: `also[${index}].`,
+				kindParam: `also[${index}].kind`,
+			})),
+		];
+		const seenKinds = new Set<string>();
+		for (const group of groups) {
+			if (!rowKinds.has(group.kind)) {
+				const known = [...rowKinds.keys()].sort().join(", ");
+				throw new Error(
+					`${WRITE_ROWS_TOOL}: unsupported kind '${group.kind}' — must be one of the schema-derived Manifest ` +
+						`row kinds: ${known}. The offending param is \`${group.kindParam}\`.`,
+				);
+			}
+			if (group.rows.length === 0) {
+				throw new Error(`${WRITE_ROWS_TOOL}: \`${group.param}rows\` must include at least one row.`);
+			}
+			if (seenKinds.has(group.kind)) {
+				throw new Error(
+					`${WRITE_ROWS_TOOL}: kind '${group.kind}' is named more than once — put all its rows in one list. ` +
+						`The offending param is \`${group.kindParam}\`.`,
+				);
+			}
+			seenKinds.add(group.kind);
 		}
-		if (params.rows.length === 0) {
-			throw new Error(`${WRITE_ROWS_TOOL}: \`rows\` must include at least one row.`);
-		}
+		const kindInfo = rowKinds.get(params.kind) as RowKindInfo;
 
 		const bundle = requireWriteBundle(context, params.bundle, WRITE_ROWS_TOOL);
 		const manifest = requireManifest(context);
@@ -7141,49 +7174,51 @@ export const writeRowsToolDef = defineTool({
 		// `packages/spellkave-srd-cc/ledger/findings.md`) — this raw-row
 		// escape hatch remains available for direct `[[bundles]]` row access
 		// (e.g. a caller already assembling a full row object generically).
-		const scaffolded = params.kind === "bundles" ? 0 : ensureBundleScaffold(manifest, bundle);
+		const scaffolded = seenKinds.has("bundles") ? 0 : ensureBundleScaffold(manifest, bundle);
 		let rowsAdded = scaffolded;
 		let rowsReplaced = 0;
-		const naturalKeyField = ROW_KIND_NATURAL_KEY[params.kind];
-		// sk-jay0.7.174.30: ADR-0146 gave every one of these satellite/junction
-		// kinds (`*_tag`, `entity_definition_initial_*`,
-		// `spatial_niche_attachments`, `actor_capabilities`, `object_state`, …)
-		// a real server-side upsert on `ROW_KIND_STORAGE_KEY`'s composite key —
-		// this verb no longer needs to keep them append-only just because they
-		// have no SINGLE natural-key column. Only consulted when there is no
-		// natural key (a kind never has both), so this can never race
-		// `naturalKeyField` above. `consequence_frame_writes` stays append-only
-		// here: it is the Class-β `SET_LEVEL_FIELD` (design.md D3) whose
-		// identity is the WHOLE ordered list per template, not a per-row
-		// composite key, so it is deliberately absent from
-		// `ROW_KIND_STORAGE_KEY` — see `row_identity.rs`'s own doc comment.
-		const storageKeyFields =
-			naturalKeyField === undefined ? ROW_KIND_STORAGE_KEY[params.kind] : undefined;
-		const rows = params.rows as Record<string, unknown>[];
 		// The bundles this call writes rows of: its own rows' bundle_id, and the
 		// header the scaffold above may have added.
 		const writtenBundles = new Set<string>(scaffolded > 0 ? [bundle] : []);
-		for (const row of rows) {
-			const finalRow: Record<string, unknown> =
-				kindInfo.hasBundleId && row.bundle_id === undefined
-					? { ...row, bundle_id: bundle }
-					: { ...row };
-			if (typeof finalRow.bundle_id === "string") writtenBundles.add(finalRow.bundle_id);
-			// #1968 workspace idempotency: upsert by natural key where this kind has
-			// one — `rowArray` is re-fetched fresh (not a captured reference) since
-			// `clearRowsByKey` may replace `manifest[kind]` with a new filtered array.
-			if (naturalKeyField !== undefined) {
-				rowsReplaced += clearRowsByKey(
-					manifest,
-					params.kind,
-					naturalKeyField,
-					finalRow[naturalKeyField],
-				);
-			} else if (storageKeyFields !== undefined) {
-				rowsReplaced += clearRowsByCompositeKey(manifest, params.kind, storageKeyFields, finalRow);
+		for (const group of groups) {
+			const groupInfo = rowKinds.get(group.kind) as RowKindInfo;
+			const naturalKeyField = ROW_KIND_NATURAL_KEY[group.kind];
+			// sk-jay0.7.174.30: ADR-0146 gave every one of these satellite/junction
+			// kinds (`*_tag`, `entity_definition_initial_*`,
+			// `spatial_niche_attachments`, `actor_capabilities`, `object_state`, …)
+			// a real server-side upsert on `ROW_KIND_STORAGE_KEY`'s composite key —
+			// this verb no longer needs to keep them append-only just because they
+			// have no SINGLE natural-key column. Only consulted when there is no
+			// natural key (a kind never has both), so this can never race
+			// `naturalKeyField` above. `consequence_frame_writes` stays append-only
+			// here: it is the Class-β `SET_LEVEL_FIELD` (design.md D3) whose
+			// identity is the WHOLE ordered list per template, not a per-row
+			// composite key, so it is deliberately absent from
+			// `ROW_KIND_STORAGE_KEY` — see `row_identity.rs`'s own doc comment.
+			const storageKeyFields =
+				naturalKeyField === undefined ? ROW_KIND_STORAGE_KEY[group.kind] : undefined;
+			for (const row of group.rows) {
+				const finalRow: Record<string, unknown> =
+					groupInfo.hasBundleId && row.bundle_id === undefined
+						? { ...row, bundle_id: bundle }
+						: { ...row };
+				if (typeof finalRow.bundle_id === "string") writtenBundles.add(finalRow.bundle_id);
+				// #1968 workspace idempotency: upsert by natural key where this kind has
+				// one — `rowArray` is re-fetched fresh (not a captured reference) since
+				// `clearRowsByKey` may replace `manifest[kind]` with a new filtered array.
+				if (naturalKeyField !== undefined) {
+					rowsReplaced += clearRowsByKey(
+						manifest,
+						group.kind,
+						naturalKeyField,
+						finalRow[naturalKeyField],
+					);
+				} else if (storageKeyFields !== undefined) {
+					rowsReplaced += clearRowsByCompositeKey(manifest, group.kind, storageKeyFields, finalRow);
+				}
+				rowArray(manifest, group.kind).push(finalRow);
+				rowsAdded += 1;
 			}
-			rowArray(manifest, params.kind).push(finalRow);
-			rowsAdded += 1;
 		}
 
 		// #1968 finding A2: computed AFTER this call's rows are merged into
@@ -7193,15 +7228,13 @@ export const writeRowsToolDef = defineTool({
 		// point ever matters, matching every other non-blocking-warning path in
 		// this file (surfaced only alongside a successful commit).
 		const authorTarget = resolveAuthorTarget(context.target);
-		const attachmentWarnings = missingNicheAttachmentWarnings(
-			manifest,
-			authorTarget,
-			params.kind,
-			rows,
+		const attachmentWarnings = groups.flatMap((group) =>
+			missingNicheAttachmentWarnings(manifest, authorTarget, group.kind, group.rows),
 		);
 
 		const extra: WriteRowsExtra = {
 			kind: params.kind,
+			...(groups.length > 1 ? { kinds: groups.map((group) => group.kind) } : {}),
 			description_per_row_allowed: kindInfo.hasDescription,
 			...(attachmentWarnings.length > 0 ? { attachment_warnings: attachmentWarnings } : {}),
 		};
@@ -7211,7 +7244,13 @@ export const writeRowsToolDef = defineTool({
 			rowsAdded,
 			rowsReplaced,
 			WRITE_ROWS_TOOL,
-			(d) => mapWriteRowsParam(d, params.kind, rows),
+			(d) => {
+				for (const group of groups) {
+					const param = mapWriteRowsParam(d, group.kind, group.rows);
+					if (param !== undefined) return `${group.param}${param}`;
+				}
+				return undefined;
+			},
 			{ ...writtenBundleField([...writtenBundles]), ...extra },
 			// "fatal": write_rows reproduces EXISTING kernel/substrate content, which
 			// may already carry accepted, informational warnings (see commitOrReport's

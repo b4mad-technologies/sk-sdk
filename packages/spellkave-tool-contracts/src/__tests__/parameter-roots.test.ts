@@ -17,6 +17,7 @@ const OPEN_AUTHOR_OBJECTS: Record<string, string> = {
 	"spellkave_define_action_verb .consequence.frame_writes[]|0": "one frame-write object; its arm decides the keys",
 	"spellkave_set_metadata .updates[]|2.value": "open metadata value",
 	"spellkave_write_rows .rows[]": "row columns come from the manifest schema of `kind`",
+	"spellkave_write_rows .also[].rows[]": "row columns come from the manifest schema of that entry's `kind`",
 	"spellkave_can_i .args": "action arguments chosen by the action",
 	"spellkave_render_scene .package": "scene package document",
 	"spellkave_render_scene .values": "scene parameter values",

@@ -365,6 +365,16 @@ APPEND-ONLY through this verb; author it via its own consequence-authoring
 verb instead. For a wholesale reseed of a whole satellite set (not just
 avoiding a duplicate), the parent folding verb is still the better tool.
 
+Some rows are only valid together. An `outcome_graphs` row is refused without
+the node its `root_node_id` names (MF-VAL-259), and an `outcome_graph_nodes`
+row is refused without its graph (MF-VAL-258). Name the second kind in `also`:
+all rows of the call are checked and saved in one step, or none is. Write the
+outcome template the node names first.
+
+```json
+{"tool":"spellkave_write_rows","params":{"bundle":"aoe_blast","kind":"outcome_graphs","rows":[{"outcome_graph_id":"aoe_blast/pit","display_name":"Trap","root_node_id":"burst","max_depth":1,"max_draws":1,"max_nodes":1}],"also":[{"kind":"outcome_graph_nodes","rows":[{"outcome_graph_node_id":"aoe_blast/pit/burst","outcome_graph_id":"aoe_blast/pit","node_id":"burst","terminal":true,"outcome_template_id":"aoe_blast/trap/burst"}]}]}}
+```
+
 `spellkave_set_metadata` is the normal generic path for metadata, not a
 `spellkave_write_rows` shortcut. A root call replaces only its named
 `[metadata]` keys. An attachment call upserts by its live identity

@@ -2345,15 +2345,23 @@ Write open metadata into the scratch workspace: a top-level [metadata] key of th
 
 **Write Rows (generic escape hatch)** — execution mode `sequential`.
 
-Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
+Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. Prefer a narrower tool (spellkave_define_*, spellkave_place, spellkave_set_metadata and others), which fills defaults and related rows; this one adds only the header and warns in attachment_warnings about an action or affordance niche without attachment. A row replaces a scratch row of its kind that matches it on every key column; a row lacking a key column is added. binding_preconditions, consequence_frame_writes, place_graph_instances and retractions have no key and are added on every call: write consequence_frame_writes with spellkave_define_consequence, which replaces a template's set. `also` adds rows of further kinds to the same check and save. A fatal validation finding saves nothing and answers ok false with diagnostics. An unknown kind, a kind named twice, empty rows or a missing bundle throws. Otherwise the answer has ok, kind, kinds when `also` is used, bundle or bundles, rows_added (header included), rows_replaced when above zero and diagnostics.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
+| `also` | no | array<object> |  | Rows of further kinds, saved with `rows` or not at all, e.g. outcome_graphs with the outcome_graph_nodes of its root. |
 | `bundle` | no | string |  | Bundle filled into rows without bundle_id, required anyway; its header is added if missing, except for kind 'bundles'. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `kind` | yes | string |  | Row kind, a top-level manifest table; spellkave_query with schema true lists its fields. |
 | `rows` | yes | array<object> |  | Rows as column objects; an unknown column throws. |
 
-### Example
+#### `also[]`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `kind` | yes | string |  | A further row kind, named once per call. |
+| `rows` | yes | array<object> |  | Its rows as column objects. |
+
+### Example 1
 
 Call:
 
@@ -2429,6 +2437,107 @@ Result:
   ],
   "bundle": "aoe_blast",
   "kind": "turn_scheduler",
+  "description_per_row_allowed": true
+}
+```
+
+### Example 2
+
+Call:
+
+```json
+{
+  "bundle": "aoe_blast",
+  "kind": "outcome_graphs",
+  "rows": [
+    {
+      "outcome_graph_id": "aoe_blast/pit",
+      "display_name": "Trap",
+      "root_node_id": "burst",
+      "max_depth": 1,
+      "max_draws": 1,
+      "max_nodes": 1
+    }
+  ],
+  "also": [
+    {
+      "kind": "outcome_graph_nodes",
+      "rows": [
+        {
+          "outcome_graph_node_id": "aoe_blast/pit/burst",
+          "outcome_graph_id": "aoe_blast/pit",
+          "node_id": "burst",
+          "terminal": true,
+          "outcome_template_id": "aoe_blast/trap/burst"
+        }
+      ]
+    }
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "ok": true,
+  "rows_added": 2,
+  "diagnostics": [
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has flat tag 'trigger' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "capability_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "niche_definition_tag row 'aoe_blast/trap/plate' has flat tag 'trap' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "niche_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "capability_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "niche_definition_tag row 'aoe_blast/trap/plate' has tag 'trap' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "niche_definition_tag.tag"
+    }
+  ],
+  "bundle": "aoe_blast",
+  "kind": "outcome_graphs",
+  "kinds": [
+    "outcome_graphs",
+    "outcome_graph_nodes"
+  ],
   "description_per_row_allowed": true
 }
 ```
