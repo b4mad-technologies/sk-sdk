@@ -72,3 +72,31 @@ docEvidence(
 		).toEqual({ type: "Int", value: 25 });
 	},
 );
+
+docEvidence(
+	{
+		doc: "patterns/opposed-roll",
+		tier: "offline",
+		claim: "Each side's die rolls on its own and a tie goes to the target",
+	},
+	() => {
+		const page = readFileSync(new URL("../../docs/patterns/opposed-roll.md", import.meta.url), "utf8");
+		const expression = page.match(/^resolution_predicate_source = "(.*)"$/m)?.[1];
+		if (!expression) throw new Error("pattern resolution missing");
+		const wins = (mine: number, theirs: number) => {
+			let count = 0;
+			for (let a = 1; a <= 20; a++) {
+				for (let b = 1; b <= 20; b++) {
+					const facts = { actor: { effective: { "contest/might": mine } }, target: { effective: { "contest/might": theirs } } };
+					const result = evaluateDslExpression({ expression, kind: "predicate", facts, dice: [a, b] });
+					expect(result.draws?.map((draw) => draw.value)).toEqual([a, b]);
+					expect(result.value).toEqual({ type: "Bool", value: a + mine > b + theirs });
+					if (result.value?.value === true) count++;
+				}
+			}
+			return count;
+		};
+		// 400 pairs: 20 ties go to the target, so even might wins 190.
+		expect([wins(2, 2), wins(4, 2)]).toEqual([190, 229]);
+	},
+);

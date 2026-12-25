@@ -21,6 +21,7 @@ export const TEST_BACKED_DOCS: Record<string, string> = {
 	"patterns/consumable-inventory-consume": "spellkave-world-manifest/src/__tests__/doc-evidence-interaction-dsl-snippets.test.ts",
 	"patterns/cross-party-capability-gate": "spellkave-author-tools/src/__tests__/modifier-target.test.ts",
 	"patterns/equip-gated-modifier": "spellkave-author-tools/src/__tests__/modifier-target.test.ts",
+	"patterns/opposed-roll": "spellkave-world-manifest/src/__tests__/evaluate.test.ts",
 	"fixture-correctness": "spellkave-author-tools/src/__tests__/doc-contract-fixture-correctness.test.ts",
 	"getting-started-with-verbs": "spellkave-author-tools/src/__tests__/doc-contract.test.ts",
 	"behavior-composition": "spellkave-world-manifest/src/__tests__/doc-evidence-sweep.test.ts",

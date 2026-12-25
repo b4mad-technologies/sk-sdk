@@ -21,7 +21,9 @@ WebAssembly in `@spellkave/validate-wasm`.
 
 The bench is exposed in two forms:
 
-1. **CLI:** `sk eval <expr> [--kind predicate|int|text] [--facts <json>] [--dice <faces...>] [--format text|json|toon]`
+1. **CLI:** `sk eval <expr> [--kind predicate|int|text] [--facts <json>] [--dice <face,face,...>] [--format text|json|toon]`
+   Give several faces as one comma list, `--dice 12,5`, or repeat the flag,
+   `--dice 12 --dice 5`; faces separated by spaces are refused.
 2. **Author tool:** `spellkave_eval` in `@spellkave/author-tools`, callable by AI agents in authoring harnesses.
 
 Both interfaces need no SpacetimeDB node, require no selected context, and return

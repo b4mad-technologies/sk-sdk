@@ -75,6 +75,7 @@ generic mechanism lives here.
 | Magnitude computed outside the DSL | Computed-literal delta_source | [`computed-literal`](./computed-literal.md) |
 | A weapon or monster Bite with its own damage through ONE shared attack verb | Item-sourced damage | [`item-sourced-damage`](./item-sourced-damage.md) |
 | An attack / check that can miss and is still always offered | Offer vs resolution roll | [`offer-vs-resolution-roll`](./offer-vs-resolution-roll.md) |
+| A contest where both sides roll and the higher total wins | Opposed roll | [`opposed-roll`](./opposed-roll.md) |
 | Several attacks in one action (Multiattack), flat or mismatched numbers | Multiattack as baked ordinals | [`multiattack-ordinals`](./multiattack-ordinals.md) |
 | Weapon mastery or monster attack on-hit condition riders | Mastery-gated attack variant | [`mastery-gated-attack-variant`](./mastery-gated-attack-variant.md) |
 | Which mechanism computes a number (macro / baked stat / effective / literal) | Derived value mechanism | [`derived-value-mechanism`](./derived-value-mechanism.md) |
