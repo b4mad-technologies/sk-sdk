@@ -45,7 +45,10 @@ sk then warns once. Output passes through byte for byte; pi's first line stays
 first and a {"type":"sk_limits"} line follows it. A stop ends the output with
 a {"type":"sk_limit"} line naming the limit, and sk exits with code 4; that
 line, not the code alone, proves the stop, since pi can exit 4 too. sk sends
-SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL.
+SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL;
+background jobs that a tool started in its own group can survive. A signal to
+sk is forwarded to pi's group with the same deadline. --max-seconds is at most
+2147483.
 sk also stops pi when its output can no longer be written.
 
 --print-command prints shell-quoted argv without starting pi or reading credentials.
@@ -228,6 +231,8 @@ function parseAgentArgs(args: readonly string[], profile?: string): AgentCommand
 				const limit = Number(value);
 				if (!/^\d+$/.test(value) || !Number.isSafeInteger(limit) || limit < 1) throw new UsageError(`sk agent: ${flag} must be a positive whole number.`);
 				const key = flag === "--max-turns" ? "maxTurns" : flag === "--max-tokens" ? "maxTokens" : "maxSeconds";
+				// Node timers hold at most 2^31 - 1 ms; a larger delay would fire at once.
+				if (key === "maxSeconds" && limit > MAX_AGENT_SECONDS) throw new UsageError(`sk agent: --max-seconds must be at most ${MAX_AGENT_SECONDS}.`);
 				if (result[key] !== undefined) throw new UsageError(`sk agent: specify ${flag} once.`);
 				result[key] = limit;
 			}
@@ -401,6 +406,9 @@ function streamSink(stream: NodeJS.WritableStream): LimitSink {
 	};
 }
 
+/** Longest --max-seconds: Node timers hold at most 2^31 - 1 ms (about 24.8 days). */
+const MAX_AGENT_SECONDS = Math.floor((2 ** 31 - 1) / 1000);
+
 /** How long sk keeps reading pi's stdout after pi exited, for a child that still holds it. */
 const AGENT_DRAIN_MS = 500;
 const NEWLINE = 0x0a;
@@ -449,9 +457,9 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 		}
 		try { child.kill(name); } catch { /* already gone */ }
 	};
-	const terminate = () => {
-		if (kill !== undefined) return;
-		signal("SIGTERM");
+	const terminate = (name: NodeJS.Signals = "SIGTERM") => {
+		if (kill !== undefined) { signal(name); return; }
+		signal(name);
 		// pi closes its world connection on SIGTERM; a hung pi is killed.
 		kill = setTimeout(() => signal("SIGKILL"), graceMs);
 		kill.unref?.();
@@ -462,6 +470,15 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 		terminate();
 	};
 	output.onBroken(fail);
+	let exited: { code: number | null; name: NodeJS.Signals | null } | undefined;
+	let finishAfterDrain: () => void = () => {};
+	const disarmDrain = () => { if (drain !== undefined) { clearTimeout(drain); drain = undefined; } };
+	/** Restart the post-exit drain window; never while sk holds pi's pipe back. */
+	const armDrain = () => {
+		disarmDrain();
+		if (exited === undefined || child.stdout?.isPaused()) return;
+		drain = setTimeout(() => finishAfterDrain(), AGENT_DRAIN_MS);
+	};
 	const write = (bytes: Uint8Array) => {
 		if (failed !== undefined || bytes.length === 0) return;
 		let ok: boolean;
@@ -472,7 +489,8 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 		atLineStart = bytes[bytes.length - 1] === NEWLINE;
 		if (!ok && child.stdout && !child.stdout.isPaused()) {
 			child.stdout.pause();
-			output.onDrain(() => child.stdout?.resume());
+			disarmDrain();
+			output.onDrain(() => { child.stdout?.resume(); armDrain(); });
 		}
 	};
 	/** An sk line, always on a line of its own. */
@@ -509,6 +527,7 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 	const timer = maxSeconds === undefined ? undefined : setTimeout(() => stop("seconds", maxSeconds), maxSeconds * 1000);
 	timer?.unref?.();
 	child.stdout?.on("data", (chunk: Buffer) => {
+		armDrain();
 		let from = 0;
 		for (let end = chunk.indexOf(NEWLINE, from); end >= 0; end = chunk.indexOf(NEWLINE, from)) {
 			const piece = chunk.subarray(from, end + 1);
@@ -520,7 +539,8 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 	});
 	// Forward a terminal or supervisor signal to pi's group: it no longer shares sk's.
 	const forwarded = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
-	const forward = (name: NodeJS.Signals) => signal(name);
+	// A forwarded signal gets the same SIGKILL deadline as a limit stop.
+	const forward = (name: NodeJS.Signals) => terminate(name);
 	if (options.group) for (const name of forwarded) process.on(name, forward);
 
 	return new Promise((resolve) => {
@@ -529,6 +549,10 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 			if (done) return;
 			done = true;
 			for (const id of [kill, drain, timer]) if (id !== undefined) clearTimeout(id);
+			// pi is gone, but a child in its group may ignore SIGTERM: end the group.
+			if (kill !== undefined && options.group && child.pid !== undefined) {
+				try { process.kill(-child.pid, "SIGKILL"); } catch { /* the group is already empty */ }
+			}
 			if (options.group) for (const sig of forwarded) process.off(sig, forward);
 			child.stdout?.removeAllListeners("data");
 			if (parts.length > 0) { line(Buffer.concat(parts)); parts = []; }
@@ -537,10 +561,12 @@ function limitWatch(child: ChildProcess, options: LimitOptions): Promise<LimitOu
 			resolve({ code: code ?? (name ? 128 + constants.signals[name] : 1), stopped, ...(failed === undefined ? {} : { failed }) });
 		};
 		child.once("close", finish);
-		// A child of pi that inherited its stdout can keep "close" away after pi exited.
+		// A child of pi that inherited its stdout can keep "close" away after pi exited:
+		// once pi exited and the pipe stays quiet while sk is not holding it back, finish.
 		child.once("exit", (code, name) => {
-			drain = setTimeout(() => { child.stdout?.destroy(); finish(code, name); }, AGENT_DRAIN_MS);
-			drain.unref?.();
+			exited = { code, name };
+			armDrain();
 		});
+		finishAfterDrain = () => { child.stdout?.destroy(); finish(exited!.code, exited!.name); };
 	});
 }

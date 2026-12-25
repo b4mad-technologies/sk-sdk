@@ -106,7 +106,7 @@ sk agent player <player-profile> --headless --brief brief.md --model "$MODEL" \
 
 | Limit | When `sk` checks it |
 |---|---|
-| `--max-seconds <n>` | Always: at that wall-clock time, also inside a turn, for example while a tool hangs or the model does not answer. |
+| `--max-seconds <n>` | Always: at that wall-clock time, also inside a turn, for example while a tool hangs or the model does not answer. At most 2147483 (about 24 days). |
 | `--max-turns <n>` | When pi starts a turn after `n` completed turns. |
 | `--max-tokens <n>` | When pi starts a turn after the tokens the provider reported for pi's answers reached `n`. Requires `--max-turns`. |
 
@@ -118,8 +118,12 @@ token usage, `sk` warns once on stderr and adds a
 `{"type":"sk_warning","warning":"no_token_usage"}` line; `--max-turns` and
 `--max-seconds` still apply.
 
-At a limit `sk` sends SIGTERM to pi's process group, so tools pi started stop
-too, then SIGKILL after 5 seconds, and exits with code 4. pi can exit 4 by
+At a limit `sk` sends SIGTERM to pi's process group, then SIGKILL after 5
+seconds, and SIGKILL to the group once more when pi is gone; it exits with
+code 4. A tool running in the foreground stops with pi. A background job a tool
+left behind can survive, because pi starts each shell command in a process
+group of its own. A SIGINT, SIGTERM or SIGHUP to `sk` goes to pi's group with
+the same 5-second SIGKILL deadline. pi can exit 4 by
 itself, so the proof of a stop is the final
 `{"type":"sk_limit"}` line with the limit, the turns, the tokens and the
 seconds. `sk` also stops pi and exits 1 when it can no longer write the

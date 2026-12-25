@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { PassThrough } from "node:stream";
+import { PassThrough, Writable } from "node:stream";
 import type { ChildProcess } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -53,11 +53,13 @@ function fakePi(chunks: (string | Uint8Array)[], { stubborn = false, hang = fals
 		expect((options.stdio as unknown[])[1]).toBe("pipe");
 		const child = Object.assign(new EventEmitter(), { stdout: new PassThrough() }) as unknown as ChildProcess & EventEmitter & { stdout: PassThrough };
 		let ended = false;
+		// Like a real child: "exit" when the process ends, "close" once its stdout was read.
 		const end = (code: number | null, signal: string | null) => {
 			if (ended) return;
 			ended = true;
 			child.stdout.end();
-			setImmediate(() => child.emit("close", code, signal));
+			setImmediate(() => child.emit("exit", code, signal));
+			child.stdout.once("end", () => setImmediate(() => child.emit("close", code, signal)));
 		};
 		child.kill = ((signal: string) => {
 			signals.push(signal);
@@ -171,6 +173,7 @@ it.each([
 	[["--headless", "--brief", "BRIEF", "--max-turns", "0"], "positive whole number"],
 	[["--headless", "--brief", "BRIEF", "--max-turns", "-1"], "positive whole number"],
 	[["--headless", "--brief", "BRIEF", "--max-seconds", "1.5"], "positive whole number"],
+	[["--headless", "--brief", "BRIEF", "--max-seconds", "2147484"], "--max-seconds must be at most 2147483"],
 	[["--headless", "--brief", "BRIEF", "--max-tokens", "100"], "--max-tokens requires --max-turns"],
 	[["--headless", "--brief", "BRIEF", "--max-turns", "2", "--max-turns", "3"], "specify --max-turns once"],
 ])("refuses %j before spawning", async (flags, message) => {
@@ -179,6 +182,40 @@ it.each([
 	expect(await run.running).toBe(1);
 	expect(spawn).not.toHaveBeenCalled();
 	expect(run.err.join("") + run.out.join("")).toContain(message);
+});
+
+it("accepts the longest --max-seconds a Node timer holds", async () => {
+	const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-seconds", "2147483", "--print-command"]);
+	expect(await run.running).toBe(0);
+});
+
+it("keeps every byte for a reader that stalls longer than the drain window", async () => {
+	const input = lines([SESSION, ...Array.from({ length: 40 }, (_, index) => turn(index + 1)).flat()]);
+	const received: Buffer[] = [];
+	let first = true;
+	const slow = new Writable({
+		highWaterMark: 64,
+		write(chunk: Buffer, _encoding, done) {
+			received.push(chunk);
+			if (first) { first = false; setTimeout(done, 800); } else done();
+		},
+	});
+	const pi = fakePi(input);
+	const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "99"], { spawn: pi.spawn, stdout: slow as unknown as NodeJS.WritableStream });
+	expect(await run.running).toBe(0);
+	const text = Buffer.concat(received).toString("utf8");
+	const limitsLine = `${JSON.stringify({ type: "sk_limits", max_turns: 99 })}\n`;
+	expect(text).toBe(input[0] + limitsLine + input.slice(1).join(""));
+});
+
+it("gives a forwarded signal the same SIGKILL deadline", async () => {
+	const pi = fakePi(lines([SESSION, ...turn(1)]), { stubborn: true, hang: true });
+	const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "9"], { spawn: pi.spawn, limitGraceMs: 20, stdout: stdoutSink().stream });
+	await vi.waitFor(() => expect(pi.spawn).toHaveBeenCalled());
+	await new Promise((resolve) => setTimeout(resolve, 20));
+	process.emit("SIGHUP", "SIGHUP");
+	expect(await run.running).toBe(137);
+	expect(pi.signals).toEqual(["SIGHUP", "SIGKILL"]);
 });
 
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -208,6 +245,23 @@ setInterval(() => { for (const line of ${JSON.stringify(turn(1))}) console.log(l
 		const helper = Number(readFileSync(pidFile, "utf8"));
 		await vi.waitFor(() => expect(alive(helper)).toBe(false), { timeout: 3_000 });
 		expect(JSON.parse(out.lines().at(-1)!)).toMatchObject({ type: "sk_limit", limit: "turns", turns: 2 });
+	}, 20_000);
+
+	it("kills a helper in pi's group that ignores SIGTERM", async () => {
+		const pidFile = join(root, "helper.pid");
+		realPi(`
+const helper = spawn(process.execPath, ["-e", "process.on('SIGTERM', () => {}); setTimeout(() => {}, 30000)"], { stdio: ["ignore", "ignore", "inherit"] });
+writeFileSync(${JSON.stringify(pidFile)}, String(helper.pid));
+console.log(${JSON.stringify(SESSION)});
+setInterval(() => { for (const line of ${JSON.stringify(turn(1))}) console.log(line); }, 20);`);
+		const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "2"], { stdout: stdoutSink().stream });
+		expect(await run.running).toBe(4);
+		const helper = Number(readFileSync(pidFile, "utf8"));
+		try {
+			await vi.waitFor(() => expect(alive(helper)).toBe(false), { timeout: 3_000 });
+		} finally {
+			try { process.kill(helper, "SIGKILL"); } catch { /* already gone */ }
+		}
 	}, 20_000);
 
 	it("finishes soon after pi exits although a detached helper still holds its stdout", async () => {

@@ -175,7 +175,10 @@ sk then warns once. Output passes through byte for byte; pi's first line stays
 first and a {"type":"sk_limits"} line follows it. A stop ends the output with
 a {"type":"sk_limit"} line naming the limit, and sk exits with code 4; that
 line, not the code alone, proves the stop, since pi can exit 4 too. sk sends
-SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL.
+SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL;
+background jobs that a tool started in its own group can survive. A signal to
+sk is forwarded to pi's group with the same deadline. --max-seconds is at most
+2147483.
 sk also stops pi when its output can no longer be written.
 
 --print-command prints shell-quoted argv without starting pi or reading credentials.
@@ -225,7 +228,10 @@ sk then warns once. Output passes through byte for byte; pi's first line stays
 first and a {"type":"sk_limits"} line follows it. A stop ends the output with
 a {"type":"sk_limit"} line naming the limit, and sk exits with code 4; that
 line, not the code alone, proves the stop, since pi can exit 4 too. sk sends
-SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL.
+SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL;
+background jobs that a tool started in its own group can survive. A signal to
+sk is forwarded to pi's group with the same deadline. --max-seconds is at most
+2147483.
 sk also stops pi when its output can no longer be written.
 
 --print-command prints shell-quoted argv without starting pi or reading credentials.
@@ -275,7 +281,10 @@ sk then warns once. Output passes through byte for byte; pi's first line stays
 first and a {"type":"sk_limits"} line follows it. A stop ends the output with
 a {"type":"sk_limit"} line naming the limit, and sk exits with code 4; that
 line, not the code alone, proves the stop, since pi can exit 4 too. sk sends
-SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL.
+SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL;
+background jobs that a tool started in its own group can survive. A signal to
+sk is forwarded to pi's group with the same deadline. --max-seconds is at most
+2147483.
 sk also stops pi when its output can no longer be written.
 
 --print-command prints shell-quoted argv without starting pi or reading credentials.
@@ -325,7 +334,10 @@ sk then warns once. Output passes through byte for byte; pi's first line stays
 first and a {"type":"sk_limits"} line follows it. A stop ends the output with
 a {"type":"sk_limit"} line naming the limit, and sk exits with code 4; that
 line, not the code alone, proves the stop, since pi can exit 4 too. sk sends
-SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL.
+SIGTERM to pi's process group and, if pi still runs after 5 seconds, SIGKILL;
+background jobs that a tool started in its own group can survive. A signal to
+sk is forwarded to pi's group with the same deadline. --max-seconds is at most
+2147483.
 sk also stops pi when its output can no longer be written.
 
 --print-command prints shell-quoted argv without starting pi or reading credentials.
