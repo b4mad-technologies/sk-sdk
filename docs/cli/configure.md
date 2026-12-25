@@ -212,8 +212,9 @@ is not a reliable status check for that source login.
 
 When the selected profile's credential cannot be read, `config view` still
 shows that profile's `url`, `db` and `profile`, with `credential:
-"unavailable"` and the reason in `credential_error`. Use it to check which
-world a profile names before you fix its credential.
+"unavailable"` and the reason in `credential_error`. `error` stays set with
+the same text as before; test `credential == "unavailable"` for the new way.
+Use it to check which world a profile names before you fix its credential.
 
 CLI, MCP and Pi Node hosts refresh on demand when at most 60 seconds of access
 token validity remain. A short access-token lifetime does not mean you must

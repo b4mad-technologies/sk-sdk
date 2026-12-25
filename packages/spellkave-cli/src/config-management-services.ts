@@ -48,14 +48,17 @@ export function createNodeConfigServices(config: ResolvedSkConfig, resolveConnec
 				const message = error instanceof Error ? error.message : String(error);
 				// sk-vqzv: a profile whose credential cannot be read still names its world.
 				// Only for the profile that would have won: --profile, or the context when
-				// the environment supplies no world.
+				// the environment supplies no world. The SPELLKAVE_URL guard is an
+				// unreachable safety net today: with it set, resolution does not fail here.
 				const named = selectedProfile ?? (process.env.SPELLKAVE_URL ? undefined : context);
 				const profile = named === undefined ? undefined : (() => {
 					try { return loadProfileFromDisk(checkedProfileFile(resolveCliPaths(), named)); } catch { return undefined; }
 				})();
 				if (profile?.connection.url && profile.connection.db)
 					return { url: profile.connection.url, db: profile.connection.db, source: selectedProfile === undefined ? "context" : "flag",
-						profile: named, context: context ?? null, credential: "unavailable", credential_error: message, ...login() };
+						profile: named, context: context ?? null, credential: "unavailable", credential_error: message, ...login(),
+						// Kept as before, so that a script that tests `error` still sees the failure.
+						error: message };
 				return { url: null, db: null, source: null, context: context ?? null, ...login(), error: message };
 			}
 		},

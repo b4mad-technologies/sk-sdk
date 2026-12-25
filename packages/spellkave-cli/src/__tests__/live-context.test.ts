@@ -454,6 +454,11 @@ describe("sk config context verbs", () => {
 			credential: "unavailable",
 			credential_error: expect.stringContaining("SK_TEST_TOKEN"),
 		});
+		// Compatible: `error` keeps the text it had before, beside credential_error.
+		expect(parse(io.out).error).toBe(parse(io.out).credential_error);
+		const human = collect({ stdoutIsTTY: true, stdoutColumns: 160 });
+		await runCli(["--profile", "kira", "config", "view"], human.io);
+		expect(human.out.join("\n")).toMatch(/│ Error +│/);
 		process.env.SK_TEST_TOKEN = "t";
 		const ok = collect();
 		await runCli(["--format", "json", "--profile", "kira", "config", "view"], ok.io);
