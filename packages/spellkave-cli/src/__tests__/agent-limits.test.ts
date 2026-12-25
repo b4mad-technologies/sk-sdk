@@ -1,9 +1,10 @@
 import { EventEmitter } from "node:events";
 import { PassThrough, Writable } from "node:stream";
-import type { ChildProcess } from "node:child_process";
+import { spawn as spawnProcess, type ChildProcess } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CliInvocationPorts } from "@spellkave/cli-plugin";
 import type { AgentLaunchPorts } from "../agent.ts";
@@ -306,6 +307,60 @@ setInterval(() => { for (const line of ${JSON.stringify(turn(1))}) console.log(l
 			try { process.kill(helper, "SIGKILL"); } catch { /* already gone */ }
 		}
 	}, 20_000);
+
+	/** A pi whose detached helper writes `size` bytes every 200 ms to pi's stdout after pi exits. */
+	const leftoverPi = (size: number) => {
+		const pidFile = join(root, "helper.pid");
+		realPi(`
+const helper = spawn(process.execPath, ["-e", "const b = Buffer.alloc(${size}, 120); b[b.length - 1] = 10; setInterval(() => process.stdout.write(b), 200)"], { stdio: ["ignore", "inherit", "ignore"], detached: true });
+helper.unref();
+writeFileSync(${JSON.stringify(pidFile)}, String(helper.pid));
+console.log(${JSON.stringify(SESSION)});
+for (const line of ${JSON.stringify(turn(1))}) console.log(line);`);
+		return () => { try { process.kill(Number(readFileSync(pidFile, "utf8")), "SIGKILL"); } catch { /* already gone */ } };
+	};
+
+	it("fails with exit 1 when its reader leaves after pi exited", async () => {
+		// The real sk over a real pipe: pi writes 156 KB and exits at once; the
+		// reader never reads and closes its end, as in 'sk agent ... | sleep 3'.
+		const script = realPi(`process.stdout.write(${JSON.stringify(`${SESSION}\n${`${JSON.stringify({ type: "noise", pad: "x".repeat(1000) })}\n`.repeat(156)}`)});`);
+		const reader = spawnProcess("sleep", ["3"], { stdio: ["pipe", "ignore", "ignore"] });
+		const sk = spawnProcess(process.execPath, [fileURLToPath(new URL("../../bin/sk.js", import.meta.url)), "agent", "tester", "--headless", "--brief", brief, "--max-turns", "5"], {
+			stdio: ["ignore", reader.stdin!, "pipe"], env: { ...process.env, SK_PI_BINARY: script, SK_AGENT_TOOL: "" },
+		});
+		reader.stdin!.destroy();
+		let err = "";
+		sk.stderr!.on("data", (chunk: Buffer) => { err += chunk.toString("utf8"); });
+		const code = await new Promise<number | null>((resolve) => sk.once("close", (exit) => resolve(exit)));
+		expect(err).toContain("stdout closed (EPIPE); stopped pi.");
+		expect(code).toBe(1);
+	}, 30_000);
+
+	it.each([
+		["a fast reader", () => stdoutSink().stream],
+		["a reader of about 40 KB/s", () => new Writable({ write(chunk: Buffer, _encoding, done) { setTimeout(done, Math.ceil(chunk.length / 40)); } })],
+	])("ends at the drain cap although a leftover helper keeps writing 100 KB chunks, with %s", async (_name, reader) => {
+		const stop = leftoverPi(100_000);
+		const begun = Date.now();
+		try {
+			const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "5"], { stdout: reader() as unknown as NodeJS.WritableStream });
+			expect(await run.running).toBe(0);
+			// 5 s of drain and at most 5 s more to flush sk's own output.
+			expect(Date.now() - begun).toBeLessThan(13_000);
+		} finally { stop(); }
+	}, 30_000);
+
+	it("ends the drain at once when sk gets SIGTERM after pi exited", async () => {
+		const stop = leftoverPi(100_000);
+		try {
+			const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-turns", "5"], { stdout: stdoutSink().stream });
+			await new Promise((resolve) => setTimeout(resolve, 1_500));
+			const sent = Date.now();
+			process.emit("SIGTERM", "SIGTERM");
+			expect(await run.running).toBe(0);
+			expect(Date.now() - sent).toBeLessThan(1_000);
+		} finally { stop(); }
+	}, 30_000);
 
 	it("ends a finished run within the drain cap although a leftover helper keeps writing", async () => {
 		const pidFile = join(root, "helper.pid");
