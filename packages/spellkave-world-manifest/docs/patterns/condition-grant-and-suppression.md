@@ -75,7 +75,7 @@ To make a dead body do nothing more, list every capability of the actor in
 `suppresses_capability_while_active`. There is no wildcard: `"*"` is
 refused like any id that names no authored capability (MF-VAL-316). The
 First Life chapter 8 fixture lists all eight capabilities of its cell
-([scarcity.toml at d658633](https://github.com/b4mad-technologies/sk-content/blob/d658633bc2d5cf56ee64d8c94d2cb157a977569d/packages/spellkave-adventure-first-cell/fixtures/scarcity.toml#L258-L266)):
+([scarcity.toml at f5d4c61](https://github.com/b4mad-technologies/sk-content/blob/f5d4c61b3405f6967d4c11ab60cb06d6a6773f71/packages/spellkave-adventure-first-cell/fixtures/scarcity.toml#L258-L266)):
 
 ```toml
 [[condition_definitions]]
@@ -94,9 +94,11 @@ suppresses_capability_while_active = ["first_cell/feed", "first_cell/swim", "fir
   dead actor should not use it, so the body keeps it.
 - **The body can still be a target.** Suppression applies to the bearer as an
   actor only, so other actors' actions can still target the remains.
-- **End what no longer applies.** The fixture's death consequence applies
-  `first_cell/dead` with `ApplyStatus` and removes the starving and stunned
-  conditions with `RemoveCondition` in the same template.
+- **End what no longer applies.** The fixture's death consequence
+  (`first_cell/starving/death`) applies `first_cell/dead` with `ApplyStatus`,
+  removes the starving, stunned and jostled conditions with
+  `RemoveCondition`, and adds 2 to the body's `first_cell/remains` with
+  `ModifyResource`, all in the same template.
 
 ## Explain the condition to its holder
 
