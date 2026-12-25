@@ -594,10 +594,14 @@ Instance facts (containment, place, capabilities, equipment, object state) are
 `sk get` / `sk describe`, not operator-only SQL or observability commands.
 
 Every `--live apply_manifest_delta` is journaled: the applied TOML as
-`.local/live-deltas/NNN-<utc>.toml` plus one line in
-`.local/live-deltas/journal.jsonl` (binding, source, ok, MF detail, duration,
-sha256), failures included; stderr names the file. `SPELLKAVE_LIVE_DELTA_JOURNAL=0`
-turns it off, `SPELLKAVE_LIVE_DELTA_JOURNAL_DIR` relocates it.
+`NNN-<utc>.toml` plus one line in `journal.jsonl` (binding, source, ok, MF
+detail, duration, sha256), failures included; stderr names the file. The
+journal holds private world detail, so it lives in the Spellkave state
+directory, one folder per world: `<state>/live-deltas/<host>_<db>/`, where
+`<state>` is `${XDG_STATE_HOME:-~/.local/state}/spellkave` (or
+`$SPELLKAVE_HOME/state`). New directories are 0700 and new files 0600.
+`SPELLKAVE_LIVE_DELTA_JOURNAL=0` turns it off; `SPELLKAVE_LIVE_DELTA_JOURNAL_DIR`
+puts it elsewhere, a relative value resolved from the working directory.
 
 `sk help` shows the current global-flag surface; this package's own
 `README.md` (shipped alongside this skill file) carries the complete

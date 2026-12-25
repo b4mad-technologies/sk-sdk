@@ -2641,7 +2641,7 @@ async function runTool(
 	const journalLiveDelta = (resource: { author: ReturnType<typeof buildContext> }, ok: boolean, detail: string | undefined) => {
 		if (!options.live || def.name !== APPLY_MANIFEST_DELTA_TOOL || liveBinding === undefined)
 			return;
-		const dir = resolveLiveDeltaJournalDir();
+		const dir = resolveLiveDeltaJournalDir(liveBinding);
 		if (dir === undefined) return;
 		const explicitToml = (params as { toml?: unknown }).toml;
 		const source: "toml" | "scratch" =
@@ -3024,7 +3024,7 @@ const GLOBAL_OPTIONS_HELP = `Global options (--format also works after the verb)
                                                   --profile > $SPELLKAVE_URL > current context
                                                   (mutually exclusive with --target). Every live
                                                   apply_manifest_delta is journaled under
-                                                  .local/live-deltas/ (NNN-<utc>.toml + journal.jsonl;
+                                                  <state>/live-deltas/<host>_<db>/ (NNN-<utc>.toml + journal.jsonl;
                                                   off: SPELLKAVE_LIVE_DELTA_JOURNAL=0,
                                                   elsewhere: SPELLKAVE_LIVE_DELTA_JOURNAL_DIR)
   --actor <id>            connected identity for PLAYER tools  [$SPELLKAVE_ACTOR]

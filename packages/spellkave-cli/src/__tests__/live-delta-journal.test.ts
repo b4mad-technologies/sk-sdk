@@ -2,7 +2,7 @@
 // disk, so an author can see later what was applied to a world and what was
 // refused: the TOML as one numbered file and one JSONL line per attempt.
 // These tests check the file names, the numbering after existing files, and
-// where the journal goes (cwd, an override, or off). Temp directories; no node.
+// where the journal goes (the state directory, an override, or off). Temp directories; no node.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +12,7 @@ import {
 	LIVE_DELTA_JOURNAL_FILE,
 	type LiveDeltaJournalEntry,
 	recordLiveDelta,
+	liveDeltaJournalKey,
 	resolveLiveDeltaJournalDir,
 } from "../live-delta-journal.ts";
 
@@ -90,17 +91,30 @@ describe("live delta journal", () => {
 		expect(entries[0]?.sha256).not.toBe(entries[1]?.sha256);
 	});
 
-	it("resolves the directory from cwd, an override, or nothing when switched off", () => {
-		expect(resolveLiveDeltaJournalDir({}, "/repo")).toBe(join("/repo", LIVE_DELTA_JOURNAL_DIR));
+	it("resolves the directory from the state directory, an override, or nothing when switched off", () => {
+		const binding = { url: "http://127.0.0.1:3000", db: "dev-abc-1" };
+		const home = { SPELLKAVE_HOME: "/sk-home" };
+		expect(resolveLiveDeltaJournalDir(binding, home, "/repo")).toBe(
+			join("/sk-home", "state", LIVE_DELTA_JOURNAL_DIR, "127.0.0.1-3000_dev-abc-1"),
+		);
+		expect(resolveLiveDeltaJournalDir(binding, { XDG_STATE_HOME: "/xdg" }, "/repo")).toBe(
+			join("/xdg", "spellkave", LIVE_DELTA_JOURNAL_DIR, "127.0.0.1-3000_dev-abc-1"),
+		);
 		expect(
-			resolveLiveDeltaJournalDir({ SPELLKAVE_LIVE_DELTA_JOURNAL_DIR: "/elsewhere" }, "/repo"),
+			resolveLiveDeltaJournalDir(binding, { ...home, SPELLKAVE_LIVE_DELTA_JOURNAL_DIR: "/elsewhere" }, "/repo"),
 		).toBe("/elsewhere");
-		expect(resolveLiveDeltaJournalDir({ SPELLKAVE_LIVE_DELTA_JOURNAL_DIR: "rel" }, "/repo")).toBe(
+		expect(resolveLiveDeltaJournalDir(binding, { ...home, SPELLKAVE_LIVE_DELTA_JOURNAL_DIR: "rel" }, "/repo")).toBe(
 			join("/repo", "rel"),
 		);
 		expect(
-			resolveLiveDeltaJournalDir({ SPELLKAVE_LIVE_DELTA_JOURNAL: "0" }, "/repo"),
+			resolveLiveDeltaJournalDir(binding, { ...home, SPELLKAVE_LIVE_DELTA_JOURNAL: "0" }, "/repo"),
 		).toBeUndefined();
 		expect(existsSync(join("/repo", LIVE_DELTA_JOURNAL_DIR))).toBe(false);
+	});
+
+	it("keys the folder by host and database, safe as a file name", () => {
+		expect(liveDeltaJournalKey({ url: "https://world.example.com", db: "dev-firstlife-1" }))
+			.toBe("world.example.com_dev-firstlife-1");
+		expect(liveDeltaJournalKey({ url: "not a url/../x", db: "a/b" })).toBe("not-a-url-..-x_a-b");
 	});
 });
