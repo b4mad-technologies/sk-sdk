@@ -131,7 +131,8 @@ output, for example when the reader of stdout went away.
 The limits end pi, not everything around it: `--max-turns` alone does not end
 a turn that hangs, background jobs a tool left behind can keep running, `sk`
 waits as long as the reader of its stdout stalls, and nothing is enforced any
-more once `sk` itself was killed with SIGKILL.
+more once `sk` itself was killed. A second Ctrl-C makes `sk` exit 130 at once
+and can leave pi and its group running; SIGKILL to `sk` does the same.
 
 `sk` passes pi's output through byte for byte. pi's first line, its session
 header, stays first; a `{"type":"sk_limits"}` line with the limits follows
