@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { LIMIT_FLAGS } from "../agent.ts";
 import { runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
 
@@ -58,5 +59,5 @@ it.each(guideCommands())("previews `%s`", async (command) => {
 it("names exactly the limits sk agent accepts", () => {
 	const section = guide.slice(guide.indexOf("### Bound a headless run"), guide.indexOf("## What it runs"));
 	const named = [...section.matchAll(/^\| `(--max-[a-z]+) <n>` \|/gm)].map((match) => match[1]);
-	expect(named.sort()).toEqual(["--max-seconds", "--max-tokens", "--max-turns"]);
+	expect(named.sort()).toEqual([...LIMIT_FLAGS].sort());
 });

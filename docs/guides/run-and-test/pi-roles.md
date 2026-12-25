@@ -128,6 +128,11 @@ itself, so the proof of a stop is the final
 seconds. `sk` also stops pi and exits 1 when it can no longer write the
 output, for example when the reader of stdout went away.
 
+The limits end pi, not everything around it: `--max-turns` alone does not end
+a turn that hangs, background jobs a tool left behind can keep running, `sk`
+waits as long as the reader of its stdout stalls, and nothing is enforced any
+more once `sk` itself was killed with SIGKILL.
+
 `sk` passes pi's output through byte for byte. pi's first line, its session
 header, stays first; a `{"type":"sk_limits"}` line with the limits follows
 it. Every line `sk` adds is one JSON object on a line of its own; if pi's last
