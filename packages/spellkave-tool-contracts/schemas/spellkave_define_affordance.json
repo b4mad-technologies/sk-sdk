@@ -54,12 +54,32 @@
 		},
 		"outcome_expression_source": {
 			"type": "string",
-			"description": "DSL outcome expression stored on the outcome, e.g. \"invoke_outcome_graph('aoe_blast/trap/plate/graph')\". Set this or `manipulation_action_id`, not both.",
+			"description": "DSL outcome expression stored on the outcome, e.g. \"invoke_outcome_graph('aoe_blast/trap/plate/graph')\". Without it the outcome gets outcome_bool true.",
 			"x-source": "derived"
 		},
 		"manipulation_action_id": {
 			"type": "string",
-			"description": "Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both.",
+			"description": "Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action.",
+			"x-source": "derived"
+		},
+		"movement_descriptor": {
+			"type": "string",
+			"description": "Makes the outcome a movement, e.g. 'move' for travel along an edge; stored as given.",
+			"x-source": "derived"
+		},
+		"sense_query_kind": {
+			"type": "string",
+			"description": "Makes the outcome a sense of this kind, e.g. 'smell'; stored as given.",
+			"x-source": "derived"
+		},
+		"sense_visibility": {
+			"type": "string",
+			"description": "Visibility a sense carries: 'public', 'local' (default) or 'hidden'. Needs `sense_query_kind`.",
+			"x-source": "derived"
+		},
+		"discovery_validated": {
+			"type": "boolean",
+			"description": "True marks what a successful sense finds as validated; default false. Needs `sense_query_kind`.",
 			"x-source": "derived"
 		}
 	},

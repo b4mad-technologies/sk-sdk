@@ -1406,6 +1406,7 @@ Supply an explicit `stacking_rule` id or inline `stacking` definition, and an ex
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `claim_lock` | no | boolean |  | True marks this condition as the lock a steering claim applies; default false. Validation refuses a second one in a world. |
 | `description` | no | string |  | Free-text description stored on the row. |
 | `display_name` | no | string |  | Name of the condition, default the id in title case, e.g. 'On Fire' for 'on_fire'. |
 | `gate_predicate_source` | no | string |  | Bool DSL gate stored on the condition, e.g. "actor.has_capability('aoe_blast/true_sight') == false"; default '' for none. A non-Bool expression is refused (MF-VAL-201). |
@@ -1531,7 +1532,7 @@ Result:
 
 **Define Niche (verb)** — execution mode `sequential`.
 
-Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every attachment with this niche id, those written with spellkave_write_rows included. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write one niche '<bundle>/<id>', by default a place niche (`provider` 'place'), with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and every attachment with this niche id, those written with spellkave_write_rows included. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `niche_id` and `provider` and counts the rows in `rows_added` (`rows_replaced` when above zero), a header it adds for a new bundle included (spellkave_define_bundle). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -1541,6 +1542,7 @@ Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its a
 | `display_name` | no | string |  | Name of the niche, default the id in title case, e.g. 'Trap Plate' for 'trap/plate'. |
 | `id` | yes | string |  | Local part of the niche id: the call writes '<bundle>/<id>', e.g. 'trap/plate' gives 'aoe_blast/trap/plate'. |
 | `predicate_source` | no | string |  | Bool DSL predicate stored on the niche, e.g. "target.has_tag('aoe_blast.trap')"; default '' for none. A non-Bool expression is refused (MF-VAL-201). |
+| `provider` | no | "place" \\| "actor" \\| "entity" |  | Who provides the niche: 'place' (default), 'actor' for one an actor carries, such as its own body, or 'entity' for one an entity is, such as an item to pick up. |
 | `tags` | no | array<string> |  | One tag row per tag, stored as given, e.g. 'aoe_blast.trap'. A tag whose namespace the bundle header does not declare gets the non-blocking warning MF-VAL-298, and one without a '.' also MF-VAL-297; headers these tools add declare the bundle id, spellkave_define_bundle's declare none. |
 
 #### `attachments[]`
@@ -1632,7 +1634,8 @@ Result:
     }
   ],
   "bundle": "aoe_blast",
-  "niche_id": "aoe_blast/trap/plate"
+  "niche_id": "aoe_blast/trap/plate",
+  "provider": "place"
 }
 ```
 
@@ -1640,21 +1643,25 @@ Result:
 
 **Define Affordance (verb)** — execution mode `sequential`.
 
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. The outcome is an action (`manipulation_action_id`), a movement (`movement_descriptor`) or a sense (`sense_query_kind`), each with or without an `outcome_expression_source`, or that expression alone. Naming none, or two kinds, is refused; the second is this tool's rule, and spellkave_write_rows writes a mix. A blank string counts as not given. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `accepts_global_storm` | no | boolean |  | true allows a `predicate_source` that reads world-wide state, such as world.tick, which is otherwise refused (MF-VAL-202); default false. |
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `capability_id` | no | string |  | Capability the affordance requires, granted to nobody here; it must exist like `niche_id`. Required unless `no_capability_gate` is true; '' is refused. |
+| `discovery_validated` | no | boolean |  | True marks what a successful sense finds as validated; default false. Needs `sense_query_kind`. |
 | `display_name` | no | string |  | Name of the outcome and the affordance, default the id in title case, e.g. 'Trap Plate'. |
 | `id` | yes | string |  | Key stem of both rows, e.g. 'trap/plate'. spellkave_define_action_verb with the same `bundle` and `id` writes the same two ids, so each call replaces the other's rows. |
-| `manipulation_action_id` | no | string |  | Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or `outcome_expression_source`, not both. |
+| `manipulation_action_id` | no | string |  | Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with spellkave_define_action. |
+| `movement_descriptor` | no | string |  | Makes the outcome a movement, e.g. 'move' for travel along an edge; stored as given. |
 | `niche_id` | yes | string |  | Niche the affordance sits at, e.g. 'aoe_blast/trap/plate' from spellkave_define_niche. It needs a niche_definitions row in the scratch workspace, the live world or the active target, or the call is refused. |
 | `no_capability_gate` | no | boolean |  | true writes the affordance without a capability gate of its own, as the answer reports; its action may still require one. Not with a capability id. |
-| `outcome_expression_source` | no | string |  | DSL outcome expression stored on the outcome, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')". Set this or `manipulation_action_id`, not both. |
+| `outcome_expression_source` | no | string |  | DSL outcome expression stored on the outcome, e.g. "invoke_outcome_graph('aoe_blast/trap/plate/graph')". Without it the outcome gets outcome_bool true. |
 | `predicate_source` | no | string |  | Bool DSL condition on the affordance, e.g. "actor.has_capability('garden/walk')"; omit for none, which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs doc=interaction-dsl-and-world-authoring explains why. |
 | `range_m` | no | number |  | Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs doc=interaction-dsl-and-world-authoring explains the distance it gates. |
+| `sense_query_kind` | no | string |  | Makes the outcome a sense of this kind, e.g. 'smell'; stored as given. |
+| `sense_visibility` | no | string |  | Visibility a sense carries: 'public', 'local' (default) or 'hidden'. Needs `sense_query_kind`. |
 
 ### Example
 
@@ -2263,6 +2270,7 @@ Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
 | `description` | no | string |  | Description stored on the kind, default ''. |
 | `id` | yes | string |  | Local part of the trace kind id: the call writes '<bundle>/<id>', e.g. 'trace/slime_trail' gives 'aoe_blast/trace/slime_trail'. |
+| `kernel_role` | no | string |  | Makes this the kind of a trace the world writes itself: 'Departure' when a body leaves a place node, 'InterruptedWork' when a promoted action is interrupted; omit for an ordinary kind. Validation refuses another value or a second kind of one role (MF-VAL-396). |
 | `location_kinds` | no | string |  | Comma-separated scopes the kind may attach to, e.g. 'place_node,entity'; default 'place_node'. Validation accepts place_node, place_edge, place_graph, trace, entity and any (MF-VAL-251). |
 | `perceptible_for_ticks` | no | integer |  | Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window says omitted makes a standing mark later arrivals find, 0 an event and a larger value a fading trace. |
 | `places` | no | array<object> |  | Standing traces of this kind, one place_node_traces row per node; omit to write the kind only. |

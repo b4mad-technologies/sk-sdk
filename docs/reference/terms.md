@@ -112,6 +112,7 @@ Each link opens the schema. Its tooltip names the field paths and their sources.
 | `capability_id` | [`spellkave_bind_actor`](../../packages/spellkave-tool-contracts/schemas/spellkave_bind_actor.json "capabilities[].capability_id (derived)"), [`spellkave_define_behavior`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_behavior.json "capability_id (derived)"), [`spellkave_define_affordance`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_affordance.json "capability_id (derived)") |
 | `cell_anchor` | [`spellkave_link_places`](../../packages/spellkave-tool-contracts/schemas/spellkave_link_places.json "cell_anchor (derived)") |
 | `character` | [`spellkave_acting_context`](../../packages/spellkave-tool-contracts/schemas/spellkave_acting_context.json "character (derived)") |
+| `claim_lock` | [`spellkave_define_condition`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_condition.json "claim_lock (derived)") |
 | `collection` | [`spellkave_query`](../../packages/spellkave-tool-contracts/schemas/spellkave_query.json "explore.collection (derived)") |
 | `combat_grid_blueprint_id` | [`spellkave_define_session`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_session.json "combat_grid_blueprint_id (derived)") |
 | `communication_speech_act_id` | [`spellkave_define_behavior`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_behavior.json "communication_speech_act_id (derived)"), [`spellkave_define_action_verb`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_action_verb.json "communication_speech_act_id (derived)") |
@@ -144,6 +145,7 @@ Each link opens the schema. Its tooltip names the field paths and their sources.
 | `dice` | [`spellkave_eval`](../../packages/spellkave-tool-contracts/schemas/spellkave_eval.json "dice (derived); dice[] (derived)") |
 | `dir` | [`spellkave_applyset_apply`](../../packages/spellkave-tool-contracts/schemas/spellkave_applyset_apply.json "dir (derived)") |
 | `direction` | [`spellkave_query`](../../packages/spellkave-tool-contracts/schemas/spellkave_query.json "explore.direction (derived)"), [`spellkave_stow_item`](../../packages/spellkave-tool-contracts/schemas/spellkave_stow_item.json "direction (derived)") |
+| `discovery_validated` | [`spellkave_define_affordance`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_affordance.json "discovery_validated (derived)") |
 | `doc` | [`spellkave_docs`](../../packages/spellkave-tool-contracts/schemas/spellkave_docs.json "doc (derived)"), [`spellkave_note_doc_gap`](../../packages/spellkave-tool-contracts/schemas/spellkave_note_doc_gap.json "doc (derived)") |
 | `doc_paths` | [`spellkave_docs`](../../packages/spellkave-tool-contracts/schemas/spellkave_docs.json "doc_paths (derived); doc_paths[] (derived)") |
 | `dry_run` | [`spellkave_applyset_apply`](../../packages/spellkave-tool-contracts/schemas/spellkave_applyset_apply.json "dry_run (derived)") |
@@ -227,6 +229,7 @@ Each link opens the schema. Its tooltip names the field paths and their sources.
 | `initial_value` | [`spellkave_define_resource`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_resource.json "initial_value (derived)") |
 | `inscribed_by_name` | [`WorldEvent`](../../packages/spellkave-world-model/schemas/world-event.json "speech_heard / inscribed_by_name (derived); trace_addressed / inscribed_by_name (derived)") |
 | `item_entity_key` | [`spellkave_equip_item`](../../packages/spellkave-tool-contracts/schemas/spellkave_equip_item.json "item_entity_key (derived)"), [`spellkave_stow_item`](../../packages/spellkave-tool-contracts/schemas/spellkave_stow_item.json "item_entity_key (derived)") |
+| `kernel_role` | [`spellkave_define_trace_kind`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_trace_kind.json "kernel_role (derived)") |
 | `key` | [`spellkave_set_metadata`](../../packages/spellkave-tool-contracts/schemas/spellkave_set_metadata.json "key (derived); updates[].key (derived)"), [`spellkave_get`](../../packages/spellkave-tool-contracts/schemas/spellkave_get.json "key (derived)"), [`spellkave_describe`](../../packages/spellkave-tool-contracts/schemas/spellkave_describe.json "key (derived)") |
 | `key_prefix` | [`spellkave_place`](../../packages/spellkave-tool-contracts/schemas/spellkave_place.json "key_prefix (derived)") |
 | `keys` | [`ActPlayerResult`](../../packages/spellkave-world-model/schemas/act-player-result.json "undescribable / keys (derived); undescribable / keys[] (derived)") |
@@ -256,6 +259,7 @@ Each link opens the schema. Its tooltip names the field paths and their sources.
 | `modifier_template_id` | [`spellkave_define_condition`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_condition.json "modifier_template_id (derived)") |
 | `modifiers` | [`spellkave_define_condition`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_condition.json "modifiers (derived); modifiers[] (derived)") |
 | `move_template_id` | [`spellkave_session_move`](../../packages/spellkave-tool-contracts/schemas/spellkave_session_move.json "move_template_id (derived)") |
+| `movement_descriptor` | [`spellkave_define_affordance`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_affordance.json "movement_descriptor (derived)") |
 | `mover_name` | [`WorldEvent`](../../packages/spellkave-world-model/schemas/world-event.json "trace_departure / mover_name (derived)") |
 | `name` | [`spellkave_author_place`](../../packages/spellkave-tool-contracts/schemas/spellkave_author_place.json "nodes[].name (derived)"), [`spellkave_place`](../../packages/spellkave-tool-contracts/schemas/spellkave_place.json "name (derived)"), [`spellkave_define_behavior`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_behavior.json "def_instance.name (derived)") |
 | `name_prefix` | [`spellkave_inventory`](../../packages/spellkave-tool-contracts/schemas/spellkave_inventory.json "name_prefix (derived)"), [`spellkave_place`](../../packages/spellkave-tool-contracts/schemas/spellkave_place.json "name_prefix (derived)") |
@@ -313,6 +317,7 @@ Each link opens the schema. Its tooltip names the field paths and their sources.
 | `priority` | [`spellkave_define_condition`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_condition.json "modifiers[].priority (derived)") |
 | `provenance` | [`spellkave_attach_map_layer`](../../packages/spellkave-tool-contracts/schemas/spellkave_attach_map_layer.json "provenance (derived)"), [`spellkave_bind_actor`](../../packages/spellkave-tool-contracts/schemas/spellkave_bind_actor.json "provenance (derived)") |
 | `provenance_id` | [`spellkave_self_states`](../../packages/spellkave-tool-contracts/schemas/spellkave_self_states.json "provenance_id (derived)") |
+| `provider` | [`spellkave_define_niche`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_niche.json "provider (derived)") |
 | `prune` | [`spellkave_applyset_apply`](../../packages/spellkave-tool-contracts/schemas/spellkave_applyset_apply.json "prune (derived)") |
 | `pulse` | [`spellkave_define_behavior`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_behavior.json "effect.pulse (derived)") |
 | `quantity` | [`spellkave_place`](../../packages/spellkave-tool-contracts/schemas/spellkave_place.json "quantity (derived)"), [`spellkave_define_entity_type`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_entity_type.json "initial_containment[].quantity (derived)") |
@@ -366,6 +371,8 @@ Each link opens the schema. Its tooltip names the field paths and their sources.
 | `section` | [`spellkave_docs`](../../packages/spellkave-tool-contracts/schemas/spellkave_docs.json "section (derived)") |
 | `self_eligible` | [`spellkave_define_action`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_action.json "self_eligible (derived)"), [`spellkave_define_action_verb`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_action_verb.json "self_eligible (derived)") |
 | `self_only` | [`spellkave_define_action`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_action.json "self_only (derived)"), [`spellkave_define_action_verb`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_action_verb.json "self_only (derived)") |
+| `sense_query_kind` | [`spellkave_define_affordance`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_affordance.json "sense_query_kind (derived)") |
+| `sense_visibility` | [`spellkave_define_affordance`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_affordance.json "sense_visibility (derived)") |
 | `session_def_id` | [`spellkave_session_open`](../../packages/spellkave-tool-contracts/schemas/spellkave_session_open.json "session_def_id (derived)"), [`spellkave_define_action`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_action.json "session_def_id (derived)"), [`spellkave_define_action_verb`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_action_verb.json "session_def_id (derived)") |
 | `setup_name` | [`spellkave_render_scene`](../../packages/spellkave-tool-contracts/schemas/spellkave_render_scene.json "setup_name (derived)") |
 | `shape` | [`spellkave_define_behavior`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_behavior.json "effect.shape (derived)"), [`spellkave_define_modifier_target`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_modifier_target.json "shape (derived)") |

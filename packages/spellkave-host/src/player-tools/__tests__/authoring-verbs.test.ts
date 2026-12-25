@@ -10200,26 +10200,31 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 		).toMatchObject({ predicate_source: "d20 >= 15" });
 	});
 
-	it("rejects BOTH outcome_expression_source and manipulation_action_id set together", async () => {
+	it("stores BOTH outcome_expression_source and manipulation_action_id; the validator judges the action", async () => {
 		const workspace = fakeWorkspace(null);
 		await seedNicheAndCapability(workspace);
-		await expect(
-			defineAffordanceToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "us_dungeon",
-					id: "pressure_plate",
-					niche_id: "us_dungeon/trap_trigger",
-					capability_id: "us_dungeon/walk",
-					outcome_expression_source: "invoke_outcome_graph('x')",
-					manipulation_action_id: "us_dungeon/act",
-				},
-				"affordance",
-			),
-		).rejects.toThrow(/outcome_expression_source.*manipulation_action_id/);
+		const result = await defineAffordanceToolDef.run(
+			contextWith({ workspace }),
+			{
+				bundle: "us_dungeon",
+				id: "pressure_plate",
+				niche_id: "us_dungeon/trap_trigger",
+				capability_id: "us_dungeon/walk",
+				outcome_expression_source: "invoke_outcome_graph('x')",
+				manipulation_action_id: "us_dungeon/act",
+			},
+			"affordance",
+		);
+		// The action does not exist here, so the validator refuses the pair; the tool itself does not.
+		const details = result.details as { ok: boolean; diagnostics: { code: string; severity: string }[] };
+		expect(details.ok).toBe(false);
+		expect(details.diagnostics.filter((d) => d.severity === "fatal").map((d) => d.code).sort()).toEqual([
+			"MF-VAL-221",
+			"MF-VAL-223",
+		]);
 	});
 
-	it("rejects NEITHER outcome_expression_source nor manipulation_action_id set", async () => {
+	it("rejects an affordance that names no outcome at all", async () => {
 		const workspace = fakeWorkspace(null);
 		await seedNicheAndCapability(workspace);
 		await expect(
@@ -10233,7 +10238,7 @@ describe("spellkave_define_affordance (#1968 verb-UX round 6, item 2 — niche-t
 				},
 				"affordance",
 			),
-		).rejects.toThrow(/outcome_expression_source.*manipulation_action_id/);
+		).rejects.toThrow(/at least one of.*manipulation_action_id.*outcome_expression_source/);
 	});
 
 	it("rejects a niche_id that does not resolve, naming `niche_id`", async () => {

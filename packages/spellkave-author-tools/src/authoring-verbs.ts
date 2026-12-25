@@ -5800,6 +5800,8 @@ export const defineConditionToolDef = defineTool({
 			suppresses_capability_while_active: params.suppresses_capability_while_active ?? [],
 			implies: params.implies ?? [],
 			...(params.description !== undefined ? { description: params.description } : {}),
+			// Opt-in: an ordinary condition keeps the row it always had.
+			...(params.claim_lock === true ? { claim_lock: true } : {}),
 		};
 		rowArray(manifest, "condition_definitions").push(conditionRow);
 		rowsAdded += 1;
@@ -5844,6 +5846,9 @@ export const defineConditionToolDef = defineTool({
 	},
 });
 
+/** Who can provide a niche: the closed provider type of the world server. */
+const NICHE_PROVIDERS: readonly string[] = ["place", "actor", "entity"];
+
 export const defineNicheToolDef = defineTool({
 	contract: DEFINE_NICHE_TOOL,
 	schema: DEFINE_NICHE_PARAMS,
@@ -5855,6 +5860,15 @@ export const defineNicheToolDef = defineTool({
 		attachments: [{ node: "aoe_blast/arena/fringe" }],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_NICHE_PARAMS>) => {
+		// World epoch 3 (MF-VAL-392) refuses an empty provider. Empty used to
+		// mean `place`, which stays the default of this verb.
+		const provider = params.provider ?? "place";
+		if (!NICHE_PROVIDERS.includes(provider)) {
+			throw new Error(
+				`${DEFINE_NICHE_TOOL}: provider '${provider}' is not one of 'place', 'actor' or 'entity' — the ` +
+					"offending param is `provider`.",
+			);
+		}
 		const bundle = requireWriteBundle(context, params.bundle, DEFINE_NICHE_TOOL);
 		const manifest = requireManifest(context);
 		let rowsAdded = ensureBundleScaffold(manifest, bundle);
@@ -5872,9 +5886,7 @@ export const defineNicheToolDef = defineTool({
 			display_name: resolveDisplayName(params.display_name, params.id),
 			description: params.description,
 			predicate_source: params.predicate_source ?? "",
-			// World epoch 3 (MF-VAL-392) refuses an empty provider. Empty used to
-			// mean `place`, and this verb attaches niches to nodes and edges.
-			provider: "place",
+			provider,
 		};
 		rowArray(manifest, "niche_definitions").push(nicheRow);
 		rowsAdded += 1;
@@ -5923,7 +5935,7 @@ export const defineNicheToolDef = defineTool({
 						isArray: true,
 					},
 				]),
-			{ bundle, niche_id: nicheId },
+			{ bundle, niche_id: nicheId, provider },
 			"fatal",
 		);
 	},
@@ -5940,14 +5952,42 @@ export const defineAffordanceToolDef = defineTool({
 		manipulation_action_id: "aoe_blast/cast_firebloom",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_AFFORDANCE_PARAMS>) => {
-		const hasExpr = params.outcome_expression_source !== undefined;
-		const hasAction = params.manipulation_action_id !== undefined;
-		if (hasExpr === hasAction) {
+		// A blank string names nothing: it counts as not given and is not stored.
+		const given = (value: string | undefined): value is string =>
+			value !== undefined && value.trim() !== "";
+		const hasExpr = given(params.outcome_expression_source);
+		const hasAction = given(params.manipulation_action_id);
+		const hasMovement = given(params.movement_descriptor);
+		const hasSense = given(params.sense_query_kind);
+		if (!hasExpr && !hasAction && !hasMovement && !hasSense) {
 			throw new Error(
-				`${DEFINE_AFFORDANCE_TOOL}: exactly ONE of \`outcome_expression_source\`/\`manipulation_action_id\` ` +
-					`is required (got ${hasExpr ? "both" : "neither"}) — an affordance with neither would trigger ` +
-					"nothing.",
+				`${DEFINE_AFFORDANCE_TOOL}: at least one of \`manipulation_action_id\`, \`outcome_expression_source\`, ` +
+					"`movement_descriptor` and `sense_query_kind` is required, and not blank — an affordance with none would trigger nothing.",
 			);
+		}
+		// An outcome is one of three kinds: an action, a movement or a sense, each
+		// optionally with an expression. That the kinds do not mix is this tool's
+		// rule, not the validator's: write_rows writes any mix.
+		const kinds = [
+			...(hasMovement ? ["movement_descriptor"] : []),
+			...(hasSense ? ["sense_query_kind"] : []),
+			...(hasAction ? ["manipulation_action_id"] : []),
+		];
+		if (kinds.length > 1) {
+			throw new Error(
+				`${DEFINE_AFFORDANCE_TOOL}: ${kinds.map((kind) => `\`${kind}\``).join(" and ")} name different kinds of ` +
+					`outcome; set one of them. This is a rule of this tool: ${WRITE_ROWS_TOOL} writes a mixed outcome.`,
+			);
+		}
+		if (!hasSense) {
+			const stray = (["sense_visibility", "discovery_validated"] as const).find(
+				(field) => params[field] !== undefined,
+			);
+			if (stray !== undefined) {
+				throw new Error(
+					`${DEFINE_AFFORDANCE_TOOL}: \`${stray}\` describes a sense outcome and needs \`sense_query_kind\`.`,
+				);
+			}
 		}
 
 		const bundle = requireWriteBundle(context, params.bundle, DEFINE_AFFORDANCE_TOOL);
@@ -6010,9 +6050,17 @@ export const defineAffordanceToolDef = defineTool({
 			outcome_template_id: outcomeId,
 			bundle_id: bundle,
 			display_name: displayName,
+			// Without an expression the boolean stands in for it.
 			...(hasExpr
 				? { outcome_expression_source: params.outcome_expression_source }
-				: { outcome_bool: true, manipulation_action_id: params.manipulation_action_id }),
+				: { outcome_bool: true }),
+			...(hasAction ? { manipulation_action_id: params.manipulation_action_id } : {}),
+			...(hasMovement ? { movement_descriptor: params.movement_descriptor } : {}),
+			...(hasSense ? { sense_query_kind: params.sense_query_kind } : {}),
+			...(params.sense_visibility !== undefined ? { sense_visibility: params.sense_visibility } : {}),
+			...(params.discovery_validated !== undefined
+				? { discovery_validated: params.discovery_validated }
+				: {}),
 		};
 		rowArray(manifest, "outcome_templates").push(outcomeRow);
 		rowsAdded += 1;
@@ -7280,6 +7328,7 @@ export const defineTraceKindToolDef = defineTool({
 			...(params.perceptible_for_ticks !== undefined
 				? { perceptible_for_ticks: params.perceptible_for_ticks }
 				: {}),
+			...(params.kernel_role !== undefined ? { kernel_role: params.kernel_role } : {}),
 		};
 		rowArray(manifest, "trace_kind_definitions").push(traceKindRow);
 		rowsAdded += 1;
