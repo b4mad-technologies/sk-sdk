@@ -87,9 +87,11 @@ it.each(["http://remote.example", "https://user:secret@world.example", "https://
 	expect(await sk(["add", "garden", "--url", url], source)).toMatchObject({ code: 1, records: [{ kind: "error", reason: "configuration", message: "World URL must use HTTPS or HTTP on 127.0.0.1, localhost or [::1], without credentials, query or fragment." }] });
 	expect(source.write).not.toHaveBeenCalled();
 });
-it("rejects the retired pilot flag before reaching the socket", async () => {
-	const source = services();
-	source.requestWorld = vi.fn();
-	expect((await sk(["create", "--target", "test"], source)).code).toBe(1);
-	expect(source.requestWorld).not.toHaveBeenCalled();
+it("rejects the retired pilot flag before any request", async () => {
+	const fetch = vi.fn();
+	vi.stubGlobal("fetch", fetch);
+	try {
+		expect((await sk(["create", "--target", "test"])).code).toBe(1);
+		expect(fetch).not.toHaveBeenCalled();
+	} finally { vi.unstubAllGlobals(); }
 });

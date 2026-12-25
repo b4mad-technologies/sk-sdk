@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { recoverOidcPending, oidcPendingFile, persistOidcResponse, readOidcCredential, refreshOidcCredential, resolveApiAccess, writeOidcCredential } from "@spellkave/world-client/oidc";
+import { managementOperations, type WorldManagementServices } from "@spellkave/host/node";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
 
@@ -50,12 +52,15 @@ beforeEach(() => {
 	});
 });
 afterEach(() => { vi.unstubAllGlobals(); rmSync(dir, { recursive: true, force: true }); });
-async function cli(...args: string[]) {
-	const io = collect();
-	const code = await runCli(["--format", "json", ...args], io.io, undefined, undefined, { worldManagement: {
+function worldManagement(): WorldManagementServices {
+	return {
 		login: () => ({ url: machineLogin ? "client_environment" : resource, identity: { credential: { kind: "file", path: file } }, login: { issuer, client_id: settings.client_id, audience: machineLogin ? "client_environment" : resource, api_url: apiUrl, ...(machineLogin ? { grant_type: "client_credentials" as const } : {}) } }),
 		names: () => [], read: () => undefined, write() {}, inspect: async () => "owner", reset: async () => { throw new Error(); },
-	} });
+	};
+}
+async function cli(...args: string[]) {
+	const io = collect();
+	const code = await runCli(["--format", "json", ...args], io.io, undefined, undefined, { worldManagement: worldManagement() });
 	const output = [...io.out, ...io.err].join("\n");
 	expect([delivery, rotation, apiAccess].some(value => output.includes(value))).toBe(false);
 	return { code, output };
@@ -285,4 +290,32 @@ it("keeps an explicit machine write ID on a permanent refusal", async () => {
 	const result = await cli("machine", "remove", "app", "--confirm", "app", "--request-id", requestId);
 	expect(JSON.parse(result.output)).toMatchObject({ requestId, outcome: { code: "protected" } });
 	expect(result.output).not.toContain("Retry");
+});
+
+it("the management create operation sends the same API request, names its environment and can be repeated safely", async () => {
+	const { create } = managementOperations(worldManagement());
+	expect(create.name).toBe("world-create");
+	expect(Object.keys(create.parameters.properties).sort()).toEqual(["api_url", "name", "owner", "request_id", "server_version"]);
+	expect(create.parameters.required).toEqual(expect.arrayContaining(["api_url", "owner", "server_version"]));
+	const context = { host: createMemoryOperationHost(), signal: new AbortController().signal, config: {} };
+	const world = { owner: "user_abc", server_version: "v1.2.3", api_url: api } as const;
+	const outcome = await create.run({ ...world, request_id: requestId }, context);
+	expect(outcome).toMatchObject({ kind: "ok", value: { name: "dev-ab-1", identity, requestId } });
+	expect(JSON.stringify(outcome)).not.toContain(delivery);
+	expect(calls).toEqual([{ method: "POST", path: "/v1/worlds", body: { owner: "user_abc", server_version: "v1.2.3", requestId } }]);
+	// A call that names neither a request ID nor a world could not be repeated safely.
+	expect(await create.run(world, context)).toMatchObject({ kind: "rejected", code: "invalid_request" });
+	// Only the two hosted origins exist for this operation, and none is the default.
+	for (const api_url of [undefined, "https://api.example", api + "/", "http://api-test.spellkave.com"])
+		await expect(create.run({ ...world, api_url, request_id: requestId } as never, context)).rejects.toThrow();
+	expect(calls).toHaveLength(1);
+	expect(grants).toEqual([api]);
+	// A name alone is enough: a repeat with a new request ID meets the existing name.
+	await create.run({ ...world, name: "dev-ab-1" }, context);
+	expect(calls.at(-1)!.body).toMatchObject({ name: "dev-ab-1" });
+	// The retry hint names the tool field, not the CLI flag.
+	reply = () => Response.json({ error: "quota" }, { status: 429 });
+	delays.length = 0;
+	const throttled = await create.run({ ...world, request_id: "c".repeat(32) }, context);
+	expect(throttled).toMatchObject({ kind: "rejected", code: "quota", message: "HTTP 429 quota. Retry the same write with request_id " + "c".repeat(32) + "." });
 });
