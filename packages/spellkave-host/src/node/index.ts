@@ -134,6 +134,6 @@ export { playerOperatorContext, playerOperatorProfile } from "./operator-profile
 export { reportConnectionDiagnostic } from "./connection-diagnostics.ts";
 
 export { createLoginOperations, loginProfileStatus } from "./login-profile.ts";
-export { managementOperations, createWorldOperations, WorldResetRefused, type WorldManagementServices, type WorldAddress, type WorldRole, type WorldResetResult } from "../world-operations.ts";
+export { createWorldOperations, WorldResetRefused, type WorldManagementServices, type WorldAddress, type WorldRole, type WorldResetResult } from "../world-operations.ts";
 export { createNodeWorldServices } from "./world-management.ts";
-export { hostedOperation, hostedRoutes } from "./hosted-api.ts";
+export { hostedOperation, hostedRoutes, managementOperations } from "./hosted-api.ts";

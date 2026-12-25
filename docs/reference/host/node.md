@@ -1771,7 +1771,6 @@ interface WorldManagementServices {
         identity: PersonaProfile["identity"];
         login: NonNullable<PersonaProfile["login"]>;
     } | undefined;
-    requestWorld?(signal: AbortSignal): Promise<ProvisionResponse>;
     names(): string[];
     read(name: string): PersonaProfile | undefined;
     /** Rechecks the destination before an exclusive create or atomic update. */
@@ -2205,15 +2204,6 @@ function createWorldOperations(services: WorldManagementServices): {
         url: string;
         db: string;
     }, "none", unknown, "not_world_admin" | "reset_transaction_aborted" | "reset_refused">;
-    create: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
-        target: Type.TUnion<[Type.TLiteral<"test">, Type.TLiteral<"prod">]>;
-    }>, {
-        identity: string;
-        target: "test";
-        url: "http://127.0.0.1:3000";
-        requestId: string;
-        database: string;
-    }, "none", unknown, "unavailable" | "busy" | "retired" | "disabled" | "developer_required" | "quota">;
 };
 ```
 
@@ -2408,21 +2398,22 @@ function loginProfileStatus(name: string, env: NodeJS.ProcessEnv): {
 
 ### `managementOperations`
 
-[Source](../../../packages/spellkave-host/src/world-operations.ts)
+[Source](../../../packages/spellkave-host/src/node/hosted-api.ts)
 
 Only these operations may be offered by a dedicated local management MCP host.
+The create request goes to the hosted World API. A model cannot opt into a custom origin,
+must name the environment, and must pass a request ID or a name so that a repeated call
+cannot create a second world.
 
 ```ts
-function managementOperations(services: Pick<WorldManagementServices, "requestWorld">): {
+function managementOperations(services: WorldManagementServices): {
     create: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
-        target: Type.TUnion<[Type.TLiteral<"test">, Type.TLiteral<"prod">]>;
-    }>, {
-        identity: string;
-        target: "test";
-        url: "http://127.0.0.1:3000";
-        requestId: string;
-        database: string;
-    }, "none", unknown, "unavailable" | "busy" | "retired" | "disabled" | "developer_required" | "quota">;
+        api_url: Type.TUnion<[Type.TLiteral<"https://api-test.spellkave.com">, Type.TLiteral<"https://api.spellkave.com">]>;
+        request_id: Type.TOptional<Type.TString>;
+        name: Type.TOptional<Type.TString>;
+        owner: Type.TString;
+        server_version: Type.TString;
+    }>, Record<string, unknown>, "none", unknown, string>;
 };
 ```
 

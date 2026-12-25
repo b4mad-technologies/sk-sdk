@@ -6,9 +6,9 @@ import { defineOperation, OperationError, type OperationHost } from "@spellkave/
 import { resolveApiAccess } from "@spellkave/world-client/oidc";
 import type { WorldManagementServices } from "../world-operations.ts";
 
-const production = "https://api.spellkave.com";
+const production = "https://api.spellkave.com", testing = "https://api-test.spellkave.com";
 
-const hostedOrigins = new Set([production, "https://api-test.spellkave.com"]);
+const hostedOrigins = new Set([production, testing]);
 const invalid = (message: string) => new OperationError("configuration", message);
 function origin(value: string) {
 	try {
@@ -40,6 +40,8 @@ const owner = Type.String({ pattern: "^user_[A-Za-z0-9]+$" });
 const confirm = Type.String({ pattern: "^[0-9a-f]{64}$" });
 const application = Type.String({ pattern: "^[A-Za-z0-9_-]{1,100}$" });
 const world = { name, confirm };
+const createFields = { name: Type.Optional(name), owner, server_version: Type.String({ pattern: "^v[0-9]+\\.[0-9]+\\.[0-9]+$" }) };
+const requestIdPattern = "^[a-f0-9]{32}$";
 const secret_file = Type.String({ minLength: 1, pattern: "^(?!-$)" });
 type Args = Record<string, string>;
 type Route = { method: string; fields: Record<string, TSchema>; positionals: string[]; path: (p: Args) => string };
@@ -53,7 +55,7 @@ const route = (method: string, fields: Route["fields"], path: Route["path"], ...
 export const hostedRoutes: Record<string, Route> = {
 	"world-list": route("GET", {}, worlds),
 	"world-show": route("GET", { name }, one, "name"),
-	"world-create": route("POST", { name: Type.Optional(name), owner, server_version: Type.String({ pattern: "^v[0-9]+\\.[0-9]+\\.[0-9]+$" }) }, worlds, "name"),
+	"world-create": route("POST", createFields, worlds, "name"),
 	"world-owner-set": route("PUT", { name, confirm: Type.Optional(confirm), owner: Type.Union([owner, Type.Literal("none")]) }, p => one(p) + "/owner", "name"),
 	"world-readers-set": route("PUT", { ...world, file: field }, p => one(p) + "/readers", "name"),
 	"world-withdraw": route("POST", world, p => one(p) + "/withdraw", "name"),
@@ -140,10 +142,15 @@ function receipt(command: string, data: Record<string, unknown>) {
 
 /** Build one hosted API operation using the selected profile. */
 export function hostedOperation(command: string, services: WorldManagementServices) {
+	return operation(command, services, "--request-id");
+}
+
+// `retryWith` is how the caller names the request ID: a CLI flag or a tool field.
+function operation(command: string, services: WorldManagementServices, retryWith: string) {
 	const spec = hostedRoutes[command]!;
 	const write = spec.method !== "GET";
 	const parameters = Type.Object({ ...spec.fields, api_url: Type.Optional(field), allow_custom_api: Type.Optional(Type.Boolean()),
-		...(write ? { request_id: Type.Optional(Type.String({ pattern: "^[a-f0-9]{32}$" })) } : {}) }, { additionalProperties: false });
+		...(write ? { request_id: Type.Optional(Type.String({ pattern: requestIdPattern })) } : {}) }, { additionalProperties: false });
 	return defineOperation<typeof parameters, Record<string, unknown>, "none", unknown, string>({
 		name: command, rejections: [...codes, "http_error"], description: "Manage hosted worlds and machines.", world: "none", parameters,
 		async run(params, { host, signal }) {
@@ -153,7 +160,7 @@ export function hostedOperation(command: string, services: WorldManagementServic
 			const body = write ? JSON.stringify({ requestId, ...payload(command, p, host) }) : undefined;
 			const { base, bearer } = await apiCredential(services, p.api_url, allow_custom_api === true, signal);
 			const output = p.secret_file ? reserve(p.secret_file) : undefined;
-			const hint = requestId ? " Retry the same write with --request-id " + requestId + "." : "";
+			const hint = requestId ? ` Retry the same write with ${retryWith} ${requestId}.` : "";
 			try {
 				// Recheck before each confirmed PUT, including retries after throttling.
 				const checkOwner = command === "world-owner-set" && !!p.confirm;
@@ -200,4 +207,34 @@ export function hostedOperation(command: string, services: WorldManagementServic
 			} finally { output?.close(); }
 		},
 	});
+}
+
+/**
+ * Only these operations may be offered by a dedicated local management MCP host.
+ * The create request goes to the hosted World API. A model cannot opt into a custom origin,
+ * must name the environment, and must pass a request ID or a name so that a repeated call
+ * cannot create a second world.
+ */
+export function managementOperations(services: WorldManagementServices) {
+	const hosted = operation("world-create", services, "request_id");
+	return {
+		create: defineOperation({
+			name: hosted.name, world: "none", rejections: hosted.rejections,
+			description: "Create one hosted developer world through the World API with the current sk login. api_url names the environment; there is no default. Pass request_id or name. When a reply is lost, repeat the call with the same request_id and unchanged other fields. A developer may name only their own user ID as owner.",
+			parameters: Type.Object({
+				...createFields,
+				api_url: Type.Union([Type.Literal(testing), Type.Literal(production)],
+					{ description: "The World API to create in: the test API or the production API. Required; there is no default." }),
+				request_id: Type.Optional(Type.String({ pattern: requestIdPattern,
+					description: "32 lower-case hex characters chosen by the caller. The same value with unchanged other fields replays the same create and never makes a second world. The same value with changed fields is refused with 409." })),
+			}, { additionalProperties: false }),
+			async run(params, context) {
+				// Without a name the API derives one from the request ID, so a fresh ID would be a second world.
+				if (!params.request_id && !params.name)
+					return { kind: "rejected" as const, code: "invalid_request", message: "Pass request_id or name, so that a repeated call cannot create a second world." };
+				// The hosted schema is built per route, so its static type is wider than this exact one.
+				return hosted.run(params as Parameters<typeof hosted.run>[0], context);
+			},
+		}),
+	};
 }

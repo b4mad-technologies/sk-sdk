@@ -29,7 +29,7 @@ import {
 	TOOL_LOADER,
 	toolContractsForGroups,
 } from "@spellkave/tool-contracts";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SPELLKAVE_FEEDBACK_TOOL } from "../feedback.ts";
 import {
 	createGhFeedbackSink,
@@ -618,20 +618,65 @@ it("offers the same management operation only in the dedicated server", async ()
 	const { createManagementMcpServer, playerMcpToolDescriptors } = await import("../tools.ts");
 	const { createMemoryOperationHost } = await import("@spellkave/tool-contracts/operation/testing");
 	const { createNodeWorldServices } = await import("@spellkave/host/node");
+	const { writeOidcCredential } = await import("@spellkave/world-client/oidc");
 	const host = createMemoryOperationHost({ env: { HOME: "/memory" } });
 	const services = createNodeWorldServices(host);
-	services.requestWorld = async () => ({ error: "quota" });
+	const issuer = "https://issuer.example", resource = "https://world.example", api = "https://api-test.spellkave.com";
+	const token = (aud: string) => ["h", Buffer.from(JSON.stringify({ iss: issuer, sub: "user_abc", client_id: "public", aud,
+		exp: Math.floor(Date.now() / 1000) + 600 })).toString("base64url"), "s"].join(".");
+	const posts: Record<string, unknown>[] = [];
+	let answer: () => Response = () => Response.json({ name: "dev-ab-1", identity: "b".repeat(64) });
+	const fetch = vi.fn(async (input: string, init: RequestInit) => {
+		const url = String(input);
+		if (url === issuer + "/.well-known/openid-configuration") return Response.json({ issuer, token_endpoint: issuer + "/token" });
+		if (url === issuer + "/token") return Response.json({ access_token: token(api), refresh_token: "next" });
+		if (url !== api + "/v1/worlds" || init.method !== "POST") throw new Error("wrong destination");
+		posts.push(JSON.parse(String(init.body)));
+		return answer();
+	});
+	vi.stubGlobal("fetch", fetch);
+	const dir = mkdtempSync(join(tmpdir(), "sk-management-"));
 	const client = await connectClient(await createManagementMcpServer(host, undefined, services));
 	const name = "spellkave_world_create";
 	try {
 		expect(await client.list()).toEqual([name]);
 		expect(playerMcpToolDescriptors.map(t => t.name)).not.toContain(name);
 		const call = (args: object) => client.request("tools/call", { name, arguments: args });
-		expect(JSON.parse((await call({ target: "test" })).content[0].text)).toMatchObject({ kind: "rejected", code: "quota" });
-		expect((await call({ target: "test", owner: "other" })).isError).toBe(true);
-		services.requestWorld = async () => ({ target: "test", database: "dev-w0123456789abcd-1", identity: "b".repeat(64), requestId: "a".repeat(32), url: "http://127.0.0.1:3000" });
-		expect(JSON.parse((await call({ target: "test" })).content[0].text)).toMatchObject({ kind: "ok", value: { target: "test" } });
-		services.requestWorld = async () => { throw new Error("private diagnostic"); };
-		expect(JSON.stringify(await call({ target: "test" }))).not.toContain("private diagnostic");
-	} finally { await client.close(); }
+		const request = { owner: "user_abc", server_version: "v1.2.3", api_url: api, request_id: "a".repeat(32) };
+		// The retired pilot argument, a custom origin, a foreign API and a missing environment are refused.
+		for (const args of [{ target: "test" }, { ...request, allow_custom_api: true }, { ...request, api_url: "https://api.example" },
+			{ ...request, api_url: undefined }]) expect((await call(args)).isError).toBe(true);
+		// Without a login the request stops before any network call, with a fixed message.
+		const refused = await call(request);
+		expect(refused.isError).toBe(true);
+		expect(refused.content[0].text).toBe("Management operation unavailable. No request was sent to the API. Check the sk login and retry.");
+		services.login = () => { throw new Error("private diagnostic"); };
+		expect(JSON.stringify(await call(request))).not.toContain("private diagnostic");
+		expect(fetch).not.toHaveBeenCalled();
+
+		const file = join(dir, "managed.json");
+		writeOidcCredential(file, { format: "spellkave-oidc-v1", issuer, resource, client_id: "public",
+			access_token: token(resource), refresh_token: "first", expires_at: Date.now() + 600_000 });
+		services.login = () => ({ url: resource, identity: { credential: { kind: "file", path: file } },
+			login: { issuer, client_id: "public", audience: resource } }) as ReturnType<typeof services.login>;
+		// A signed-in caller creates a world. The receipt carries the request ID.
+		const created = await call(request);
+		expect(created.isError).toBe(false);
+		expect(JSON.parse(created.content[0].text)).toEqual({ kind: "ok",
+			value: { name: "dev-ab-1", identity: "b".repeat(64), requestId: request.request_id } });
+		// Neither a request ID nor a name: refused before any request.
+		const { request_id: _, ...unnamed } = request;
+		expect(JSON.parse((await call(unnamed)).content[0].text)).toMatchObject({ kind: "rejected", code: "invalid_request" });
+		expect(posts).toHaveLength(1);
+		// The reply is lost after the request left. The answer names only the request ID,
+		// and the repeated call sends the same one.
+		answer = () => { throw new Error("private socket diagnostic"); };
+		const lost = await call({ ...unnamed, name: "dev-ab-2" });
+		const sent = posts.at(-1)!.requestId as string;
+		expect(lost.isError).toBe(true);
+		expect(lost.content[0].text).toBe(`Management operation not confirmed. Retry with request_id ${sent} and leave every other field unchanged. A changed request is refused with 409.`);
+		answer = () => Response.json({ name: "dev-ab-2", identity: "c".repeat(64) });
+		expect((await call({ ...unnamed, name: "dev-ab-2", request_id: sent })).isError).toBe(false);
+		expect(posts.slice(-2).map(post => post.requestId)).toEqual([sent, sent]);
+	} finally { vi.unstubAllGlobals(); rmSync(dir, { recursive: true, force: true }); await client.close(); }
 });
