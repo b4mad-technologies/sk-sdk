@@ -57,7 +57,8 @@ Install @earendil-works/pi-coding-agent with support for the lock-down flags.
 Extra pi arguments follow --. Extensions, tool selection, resource/trust enabling,
 role/profile overrides, and credential arguments are refused. Keep authentication
 in pi's credential store or environment. The child exit code is returned;
-Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130).`;
+Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130;
+in a limited headless run sk first sends SIGKILL to pi's process group).`;
 
 /** Nothing from the user's own pi setup or from the project is loaded. */
 const ISOLATION = ["--no-extensions", "--no-mcp", "--no-skills", "--no-context-files", "--no-prompt-templates"] as const;
@@ -329,11 +330,19 @@ export async function runAgentCommand(
 	if (parsed.printCommand) { io.out([binary, ...argv].map(shellQuote).join(" ")); return 0; }
 	if (parsed.headless) checkBrief(parsed.headless.brief);
 	let transcript: number | undefined;
+	// pi's process group in a limited run; a forced exit must not leave it running.
+	let groupLeader: number | undefined;
+	const exit = options.invocation?.exit ?? ((status: 130) => process.exit(status));
 	const env = spec.options.includes("profile") ? undefined
 		: Object.fromEntries(Object.entries(options.env).filter(([name]) => !WORLD_ENV.includes(name)));
 	try {
 		return await withOperationInvocation({
 			...options.invocation, stderr: line => io.err(line),
+			// A second interrupt exits sk at once; end pi's group first, as nothing else will.
+			exit: (status) => {
+				if (groupLeader !== undefined) try { process.kill(-groupLeader, "SIGKILL"); } catch { /* the group is already empty */ }
+				exit(status);
+			},
 			open: () => undefined, close: () => {},
 		}, async (_resource, signal) => {
 			if (parsed.owner || parsed.localPublisher) {
@@ -359,6 +368,7 @@ export async function runAgentCommand(
 					const start: NonNullable<AgentLaunchPorts["spawn"]> = options.ports?.spawn ?? ((command, argv, spawnOptions) => spawn(command, argv, spawnOptions));
 					const child = start(binary, argv, { stdio, ...(env ? { env } : {}), ...(group ? { detached: true } : {}) });
 					child.once("error", failure);
+					if (group && child.pid !== undefined) groupLeader = child.pid;
 					if (!limited) {
 						child.once("close", (code, signal) => resolve(code ?? (signal ? 128 + constants.signals[signal] : 1)));
 						return;

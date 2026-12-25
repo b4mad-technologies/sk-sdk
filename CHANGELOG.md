@@ -27,6 +27,7 @@ are recorded by `check-compat` (see
   `sk_warning` line. Without `--headless` the flags are refused. After pi
   exits, sk reads what is left on the pipe for at most about 5 seconds more,
   keeps pi's exit code, and settles with exit 1 when its reader went away.
+  A second Ctrl-C that forces sk out sends SIGKILL to pi's group first.
 - New commands `sk audit list` and `sk audit notices` read the World API
   journal and its withdrawal and deletion notices, one page of at most 100
   rows per call, with `--before <id>` for older rows. Both need an

@@ -131,8 +131,8 @@ output, for example when the reader of stdout went away.
 The limits end pi, not everything around it: `--max-turns` alone does not end
 a turn that hangs, background jobs a tool left behind can keep running, `sk`
 waits as long as the reader of its stdout stalls, and nothing is enforced any
-more once `sk` itself was killed. A second Ctrl-C makes `sk` exit 130 at once
-and can leave pi and its group running; SIGKILL to `sk` does the same.
+more once `sk` itself was killed with SIGKILL. A second Ctrl-C makes `sk` exit
+130 at once; it sends SIGKILL to pi's group first, so pi does not outlive it.
 
 When pi exits on its own, `sk` reads what is left on the pipe and finishes
 once it has been quiet for half a second. A leftover process that keeps

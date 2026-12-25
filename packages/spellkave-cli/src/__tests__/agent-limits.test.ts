@@ -1,10 +1,11 @@
 import { EventEmitter } from "node:events";
 import { PassThrough, Writable } from "node:stream";
 import type { ChildProcess } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CliInvocationPorts } from "@spellkave/cli-plugin";
 import type { AgentLaunchPorts } from "../agent.ts";
 import { runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
@@ -22,9 +23,9 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); rmSync(root, { recursive: true, force: true }); });
 
 const noPlugins = { entries: [], load: vi.fn() };
-function invoke(args: string[], ports: AgentLaunchPorts = {}) {
+function invoke(args: string[], ports: AgentLaunchPorts = {}, invocation?: CliInvocationPorts) {
 	const capture = collect();
-	const running = runCli(args, capture.io, undefined, undefined, { plugins: noPlugins, agentLaunch: { resolveExtension: () => "/tester.ts", skCommand: () => ["/node", "/sk.js"], ...ports } });
+	const running = runCli(args, capture.io, undefined, undefined, { plugins: noPlugins, invocation, agentLaunch: { resolveExtension: () => "/tester.ts", skCommand: () => ["/node", "/sk.js"], ...ports } });
 	return { ...capture, running };
 }
 
@@ -260,6 +261,33 @@ setInterval(() => { for (const line of ${JSON.stringify(turn(1))}) console.log(l
 		const helper = Number(readFileSync(pidFile, "utf8"));
 		await vi.waitFor(() => expect(alive(helper)).toBe(false), { timeout: 3_000 });
 		expect(JSON.parse(out.lines().at(-1)!)).toMatchObject({ type: "sk_limit", limit: "turns", turns: 2 });
+	}, 20_000);
+
+	it("ends pi's group before a second interrupt forces sk out", async () => {
+		const pidFile = join(root, "pi.pid");
+		realPi(`
+process.on("SIGINT", () => {}); process.on("SIGTERM", () => {});
+writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
+console.log(${JSON.stringify(SESSION)});
+setInterval(() => {}, 1000);`);
+		let interrupt = () => {};
+		let forced: (status: number) => void = () => {};
+		const exited = new Promise<number>((resolve) => { forced = resolve; });
+		const run = invoke(["agent", "tester", "--headless", "--brief", brief, "--max-seconds", "60"], { stdout: stdoutSink().stream }, {
+			interrupts: { subscribe: (listener) => { interrupt = listener; return () => {}; } },
+			exit: (status) => forced(status),
+		});
+		void run.running.catch(() => {});
+		await vi.waitFor(() => expect(existsSync(pidFile)).toBe(true), { timeout: 5_000 });
+		const pi = Number(readFileSync(pidFile, "utf8"));
+		try {
+			interrupt(); interrupt();
+			expect(await exited).toBe(130);
+			expect(run.err.join("")).toContain("Interrupted again; forcing exit.");
+			await vi.waitFor(() => expect(alive(pi)).toBe(false), { timeout: 3_000 });
+		} finally {
+			try { process.kill(pi, "SIGKILL"); } catch { /* already gone */ }
+		}
 	}, 20_000);
 
 	it("kills a helper in pi's group that ignores SIGTERM", async () => {
