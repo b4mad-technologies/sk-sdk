@@ -17,6 +17,10 @@ are recorded by `check-compat` (see
 
 - `sk docs agents` serves the guide to player and DM agents in pi, so
   `sk docs --query "agent player"` finds it.
+- `sk player create` (and `sk config create-player`) prints `body_id`, the
+  body's entity id that PLAYER commands take with `--actor`, next to
+  `actor_id`. `PlayerLookup` from `@spellkave/host/node` takes an optional
+  `bodyId`; a lookup without it leaves `body_id` out.
 - `sk agent <role> --headless` takes `--max-seconds <n>`, `--max-turns <n>`
   and `--max-tokens <n>` (which requires `--max-turns`). Seconds end pi at
   that wall-clock time, also inside a turn; turns and tokens are checked when

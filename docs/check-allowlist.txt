@@ -232,3 +232,6 @@ docs/authoring/time.md:ForEachActorInRadius # Frame-write variant in manifest ro
 docs/authoring/time.md:subject_entity_key # Manifest field of autonomy_jobs, not an SDK export.
 docs/authoring/time.md:set_by # Field of a live spatial_environment_state query row, not an SDK export.
 docs/authoring/time.md:ball_radius # NodeBall area-shape parameter in manifest JSON, not an SDK export.
+
+# Player creation result fields emitted by host/node/player-profile.ts
+docs/cli/create-persona.md:body_id # Body entity id in the sk player create result; the operation has no result schema.

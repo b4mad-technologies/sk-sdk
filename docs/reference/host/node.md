@@ -942,11 +942,13 @@ const PROTOCOL_VERSION = 1;
 
 [Source](../../../packages/spellkave-host/src/node/player-profile.ts)
 
-Exact actor resolution or a closed authored-body lookup refusal.
+Exact actor resolution or a closed authored-body lookup refusal. `bodyId` is
+the body's entity id, the id PLAYER commands take with --actor.
 
 ```ts
 type PlayerLookup = {
     readonly actor: string;
+    readonly bodyId?: string;
 } | {
     readonly rejected: "body_not_found" | "not_actor_body" | "ambiguous_body";
 };
@@ -2078,10 +2080,11 @@ const createPlayerProfile: import("@spellkave/tool-contracts/operation").Operati
 }>, {
     profile: string;
     credential: string;
+    identity: string;
+    body_id?: string | undefined;
     name: string;
     body: string;
     actor_id: string;
-    identity: string;
 }, "per-call", PlayerProvisioningClient, "body_not_found" | "not_actor_body" | "ambiguous_body" | "destination_exists" | "binding_rejected">;
 ```
 
