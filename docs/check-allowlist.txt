@@ -235,3 +235,4 @@ docs/authoring/time.md:ball_radius # NodeBall area-shape parameter in manifest J
 
 # Player creation result fields emitted by host/node/player-profile.ts
 docs/cli/create-persona.md:body_id # Body entity id in the sk player create result; the operation has no result schema.
+docs/cli/configure.md:credential_error # Field of the sk config view record; the config operations have no result schema.
