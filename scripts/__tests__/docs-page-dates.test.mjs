@@ -85,13 +85,25 @@ const TIME_READERS = new Map([
   ["packages/spellkave-world-client/src/core/private-file.ts", "File mtime ages an abandoned temp file; no page date."],
 ]);
 // Git date placeholders (%ad %aD %ar %at %ai %aI %as %ah and the %c forms),
-// --date, ref date fields, VitePress lastUpdated, and file times.
-const TIME_READ = /%[ac][dDrtiIsh]|--date\b|\b(?:committer|author)date\b|\blastUpdated\b|\b[mc]time(?:Ms)?\b/;
+// --date, ref date fields in any case (committerdate, committerDate), the
+// CommitDate:/AuthorDate: lines of --pretty=fuller, VitePress lastUpdated, and
+// file times. Only the words ignore case: %Cred is a colour, not a date.
+const TIME_READ = /%[ac][dDrtiIsh]|--date\b|\b(?:[Cc]ommit(?:ter)?|[Aa]uthor)[Dd]ate\b|\bfuller\b|\blastUpdated\b|\b[mc]time(?:Ms)?\b/;
+const SCRIPT = /\.(?:mjs|cjs|js|ts|mts|cts|sh|bash|py)$/;
+
+test("the time-read pattern sees each spelling and leaves colours alone", () => {
+  for (const reader of ["--format=%cI", "--format=%ad", "--date=iso", "--sort=-committerdate", "{ committerDate }",
+    "--pretty=fuller", "/^CommitDate:/", "AuthorDate: x", "lastUpdated: true", "statSync(p).mtimeMs", "ctime"])
+    assert.match(reader, TIME_READ, reader);
+  for (const other of ["--format=%Cred%h%Creset", "--format=%H%x00%P", "commits", "author", "update", "fully"])
+    assert.doesNotMatch(other, TIME_READ, other);
+  for (const file of ["scripts/x.sh", "scripts/x.bash", "scripts/x.py", "scripts/x.mts"]) assert.match(file, SCRIPT, file);
+});
 
 test("only named files read a commit or file time, each with its reason", () => {
   const repo = fileURLToPath(new URL("../..", import.meta.url));
   const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: repo, encoding: "utf8" }).split("\n")
-    .filter((file) => /\.(?:mjs|cjs|js|ts|mts|cts)$/.test(file) && !/(?:^|\/)(?:__tests__|test)\//.test(file));
+    .filter((file) => SCRIPT.test(file) && !/(?:^|\/)(?:__tests__|test)\//.test(file));
   const readers = files.filter((file) => TIME_READ.test(readFileSync(join(repo, file), "utf8")));
   assert.deepEqual(readers.sort(), [...TIME_READERS.keys()].sort());
 });
