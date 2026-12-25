@@ -6,7 +6,8 @@ import { withMermaid } from "vitepress-plugin-mermaid";
 import { createDeclarationLineLookup, sourceLineLinks } from "../scripts/lib/docs-source-lines.mjs";
 import { checkDate, tutorialHistory } from "../scripts/lib/docs-page-evidence.mjs";
 import { createPageEvidenceBridge } from "../scripts/lib/docs-page-evidence-inventory.mjs";
-import { generatedEvidence, revisionSnapshot, sourceDates } from "../scripts/lib/docs-generated-evidence.mjs";
+import { generatedEvidence, revisionSnapshot } from "../scripts/lib/docs-generated-evidence.mjs";
+import { sourceDate } from "../scripts/lib/docs-source-date.mjs";
 import { createProvenanceNote } from "../scripts/lib/docs-provenance.mjs";
 import { documentationSidebars } from "../scripts/lib/docs-sidebar.mjs";
 import { githubSlug, localLink, markdownPages, serverDocsPrefix } from "../scripts/lib/docs-links.mjs";
@@ -129,11 +130,11 @@ function provenance(markdown) {
 const sidebars = documentationSidebars(root, pages, (file) =>
   "/" + readmeRoute(file).replace(/\.md$/, "").replace(/(^|\/)index$/, "$1"));
 
-// A shallow checkout can mistake its boundary commit for the last edit.
-const updatedDates = sourceDates(root);
+// The same per-path date as the SDK corpus and the page-history check; a
+// shallow checkout gives none, because its boundary commit is no last edit.
 for (const [source, meta] of Object.entries(sitePageMetadata)) {
   if (!meta.updated && (meta.generated || meta.kind === "guide" || meta.kind === "tutorial")
-      && sourceKinds.get(source) === "blob") meta.updated = updatedDates.get(source);
+      && sourceKinds.get(source) === "blob") meta.updated = sourceDate(root, source);
 }
 const snapshot = revisionSnapshot(root);
 const corpus = createCorpus({

@@ -1,13 +1,15 @@
-// A page committed just after local midnight must carry the same day in the
-// SDK corpus as in the page-history check: both read the commit time in UTC.
+// The SDK corpus and the page-history check must give a page the same source
+// day: for a commit just after local midnight, and for a merge commit whose
+// page differs from both parents.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { sdkPageUpdated } from "../../packages/spellkave-author-tools/scripts/docs-pages.ts";
-import { sourceDates } from "../lib/docs-generated-evidence.mjs";
+import { sourceDate } from "../lib/docs-source-date.mjs";
 
 test("a commit across midnight UTC gets the same UTC day in the corpus and the page-history check", () => {
   const root = mkdtempSync(join(tmpdir(), "sk-docs-page-dates-"));
@@ -24,11 +26,72 @@ test("a commit across midnight UTC gets the same UTC day in the corpus and the p
     assert.equal(git("log", "-1", "--format=%cI").trim(), "2026-12-25T00:33:56+01:00");
 
     const corpus = sdkPageUpdated("page.md", root);
-    const check = sourceDates(root).get("page.md");
+    const check = sourceDate(root, "page.md");
     assert.equal(corpus, "2026-12-24T23:33:56.000Z");
     assert.equal(check, corpus);
     assert.equal(corpus?.slice(0, 10), "2026-12-24");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("a merge that changed a page on both sides gets the same day in the corpus and the page-history check", () => {
+  const root = mkdtempSync(join(tmpdir(), "sk-docs-page-dates-"));
+  try {
+    const at = (date) => ({ ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date,
+      GIT_AUTHOR_NAME: "docs", GIT_AUTHOR_EMAIL: "docs@example.invalid", GIT_COMMITTER_NAME: "docs", GIT_COMMITTER_EMAIL: "docs@example.invalid" });
+    const git = (date, ...args) => execFileSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: at(date) });
+    const commit = (date, text, message) => {
+      writeFileSync(join(root, "page.md"), text);
+      git(date, "add", "page.md");
+      git(date, "commit", "-q", "-m", message);
+    };
+    git("2026-12-20T12:00:00Z", "init", "-q", "-b", "main");
+    commit("2026-12-20T12:00:00Z", "# Page\n", "base");
+    git("2026-12-20T12:00:00Z", "checkout", "-q", "-b", "topic");
+    commit("2026-12-25T00:33:56+01:00", "# Page\n\ntopic\n", "topic edit");
+    git("2026-12-24T10:00:00Z", "checkout", "-q", "main");
+    commit("2026-12-24T10:00:00Z", "# Page\n\nmain\n", "main edit");
+    git("2026-12-25T01:24:17+01:00", "checkout", "-q", "topic");
+    try { git("2026-12-25T01:24:17+01:00", "merge", "-q", "--no-ff", "main", "-m", "Merge main"); } catch { /* conflict, resolved below */ }
+    writeFileSync(join(root, "page.md"), "# Page\n\ntopic\n\nmain\n");
+    git("2026-12-25T01:24:17+01:00", "add", "page.md");
+    git("2026-12-25T01:24:17+01:00", "commit", "-q", "--no-edit");
+    assert.match(git("2026-12-25T01:24:17+01:00", "log", "-1", "--format=%P").trim(), /^\S+ \S+$/, "head is a merge");
+
+    const corpus = sdkPageUpdated("page.md", root);
+    const check = sourceDate(root, "page.md");
+    // The merge produced the page's current text, so it is the source date.
+    assert.equal(corpus, "2026-12-25T00:24:17.000Z");
+    assert.equal(check, corpus);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Every tracked script that reads a commit or file time, with the reason it may.
+// A new reader of page dates must use scripts/lib/docs-source-date.mjs.
+const TIME_READERS = new Map([
+  ["scripts/lib/docs-source-date.mjs", "The one page-date function: corpus, site config and page-history check."],
+  ["packages/spellkave-docs-theme/internal/collect-page-evidence.mjs", "Dates the 'Source edited' commit list with full history, not per path; accepted, sk-6mkr."],
+  ["packages/spellkave-docs-theme/internal/page-evidence-inventory.mjs", "Dates the 'Source edited' commit list with full history, not per path; accepted, sk-6mkr."],
+  ["packages/spellkave-agent-observability/src/node.ts", "File mtime orders rotated observability logs; no page date."],
+  ["packages/spellkave-author-tools/src/node/authoring/local-target.ts", "File mtime detects a changed local target; no page date."],
+  ["packages/spellkave-author-tools/src/node/workspace.ts", "File mtime ages a workspace lock; no page date."],
+  ["packages/spellkave-cli/src/update-check.ts", "File mtime ages the update-check lock; no page date."],
+  ["packages/spellkave-host/src/node/author-findings.ts", "File mtime ages the author-findings lock; no page date."],
+  ["packages/spellkave-player-mcp/src/tiles.ts", "File mtime feeds a tile ETag; no page date."],
+  ["packages/spellkave-world-client/src/core/oidc.ts", "File mtime ages the OIDC refresh locks; no page date."],
+  ["packages/spellkave-world-client/src/core/private-file.ts", "File mtime ages an abandoned temp file; no page date."],
+]);
+// Git date placeholders (%ad %aD %ar %at %ai %aI %as %ah and the %c forms),
+// --date, ref date fields, VitePress lastUpdated, and file times.
+const TIME_READ = /%[ac][dDrtiIsh]|--date\b|\b(?:committer|author)date\b|\blastUpdated\b|\b[mc]time(?:Ms)?\b/;
+
+test("only named files read a commit or file time, each with its reason", () => {
+  const repo = fileURLToPath(new URL("../..", import.meta.url));
+  const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: repo, encoding: "utf8" }).split("\n")
+    .filter((file) => /\.(?:mjs|cjs|js|ts|mts|cts)$/.test(file) && !/(?:^|\/)(?:__tests__|test)\//.test(file));
+  const readers = files.filter((file) => TIME_READ.test(readFileSync(join(repo, file), "utf8")));
+  assert.deepEqual(readers.sort(), [...TIME_READERS.keys()].sort());
 });

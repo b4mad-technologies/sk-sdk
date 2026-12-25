@@ -31,6 +31,7 @@ function createFixture(history = true): string {
 		"scripts/generate-authoring-corpus.ts",
 		"scripts/lib/docs-bindings-links.ts",
 		"scripts/lib/docs-maintainer-records.ts",
+		"scripts/lib/docs-source-date.mjs",
 		"docs/guides",
 		"docs/cli/configure.md",
 		"docs/cli-plugin/index.md",
