@@ -2,7 +2,7 @@
 title: "Condition capability grant and suppression"
 summary: "While a condition holds I need to grant or remove an ability to act (a capability), not just a fact a predicate might forget to read."
 kind: pattern
-tags: [patterns, condition, grant, and, suppression]
+tags: [patterns, condition, grant, and, suppression, death, dead, incapacitated]
 audience: author
 ---
 
@@ -68,6 +68,37 @@ grants_capability_while_active = ["srd/capability/death_save"]
 - The fold applies to the **actor** subject only; `target.has_capability`
   reads raw capability rows.
 - Repair doc: [`repairs/condition-capability-grant-and-suppression.md`](../repairs/condition-capability-grant-and-suppression.md).
+
+## A condition that stops all acting (death)
+
+To make a dead body do nothing more, list every capability of the actor in
+`suppresses_capability_while_active`. There is no wildcard: `"*"` is
+refused like any id that names no authored capability (MF-VAL-316). The
+First Life chapter 8 fixture lists all eight capabilities of its cell
+([scarcity.toml at f5d4c61](https://github.com/b4mad-technologies/sk-content/blob/f5d4c61b3405f6967d4c11ab60cb06d6a6773f71/packages/spellkave-adventure-first-cell/fixtures/scarcity.toml#L258-L266)):
+
+```toml
+[[condition_definitions]]
+bundle_id = "first_cell"
+condition_definition_id = "first_cell/dead"
+display_name = "Dead"
+description = "The cell has starved. It can do nothing more, and its remains are food."
+gate_predicate_source = "1 == 1"
+stacking_rule = "first_cell/single"
+remove_time_policy = "first_cell/independent"
+suppresses_capability_while_active = ["first_cell/feed", "first_cell/swim", "first_cell/absorb", "first_cell/smell", "first_cell/bask", "first_cell/coat", "first_cell/rest", "first_cell/jostle"]
+```
+
+- **Add each new capability to the list.** A typo is refused, but a
+  capability missing from the list is not: the validator cannot know that a
+  dead actor should not use it, so the body keeps it.
+- **The body can still be a target.** Suppression applies to the bearer as an
+  actor only, so other actors' actions can still target the remains.
+- **End what no longer applies.** The fixture's death consequence
+  (`first_cell/starving/death`) applies `first_cell/dead` with `ApplyStatus`,
+  removes the starving, stunned and jostled conditions with
+  `RemoveCondition`, and adds 2 to the body's `first_cell/remains` with
+  `ModifyResource`, all in the same template.
 
 ## Explain the condition to its holder
 
