@@ -173,6 +173,7 @@ import { runTutorialCommand, TUTORIAL_HELP, type OpenTutorialReader } from "./tu
 import { renderMetadata } from "./metadata-render.ts";
 import { areaCommand, type AreaRegistries } from "./area-command.ts";
 import { skillCommand } from "./skill-command.ts";
+import { deltaCommand } from "./delta-command.ts";
 import { coreOverviewAreas, overviewLines, overviewRecord, pluginOverviewAreas, skillFileText, type OverviewContext, type OverviewProgram } from "./overview.ts";
 import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionSocket, type SessionEventsAttachment } from "./session-operations.ts";
 import { createNodeSessionServices, openNodeSessionEvents, openNodePlayerSession } from "./session-services.ts";
@@ -1730,7 +1731,7 @@ function renderFlags(
 // --- Plugins (ADR-0144 D-3): one root namespace, groups mounted from `sk.plugins`. ---
 
 /** Native built-in command trees use the same operation dispatcher as plugins. */
-export const CORE_OPERATION_GROUPS = [seatCommand, areaCommand, skillCommand, machineCommand, auditCommand] as const;
+export const CORE_OPERATION_GROUPS = [seatCommand, areaCommand, skillCommand, machineCommand, auditCommand, deltaCommand] as const;
 
 /**
  * Commands the core itself owns at the root. `runCliDispatch` may only branch
@@ -2584,7 +2585,9 @@ const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOpe
 // Retain the public file-command names and order across native operation families.
 // `skill` moved to a core operation group; its frozen table entry is no longer reachable.
 const { skill: _skillMovedToCoreGroup, ...PREPARATION_FILE_COMMAND_HELP } = PREPARATION_FILE_COMMANDS;
-const FILE_COMMAND_HELP: Record<string, FileCommandMetadata> = { authoring: PREPARATION_FILE_COMMANDS.authoring!, ...VALIDATION_FILE_COMMANDS, ...RENDERING_FILE_COMMANDS, ...PREPARATION_FILE_COMMAND_HELP };
+// `delta` moved to a core operation group as well; its frozen table entry is no longer reachable.
+const { delta: _deltaMovedToCoreGroup, ...VALIDATION_FILE_COMMAND_HELP } = VALIDATION_FILE_COMMANDS;
+const FILE_COMMAND_HELP: Record<string, FileCommandMetadata> = { authoring: PREPARATION_FILE_COMMANDS.authoring!, ...VALIDATION_FILE_COMMAND_HELP, ...RENDERING_FILE_COMMANDS, ...PREPARATION_FILE_COMMAND_HELP };
 export const FILE_COMMAND_NAMES: readonly string[] = Object.keys(FILE_COMMAND_HELP);
 
 function unknownToolMessage(name: string): string {
@@ -3523,7 +3526,8 @@ async function runCliDispatch(
 		const nativeGroup = CORE_OPERATION_GROUPS.find(group => group.name === command);
 		if (nativeGroup) {
 			return await runPluginVerb(output, options, { package: "@spellkave/cli", root: nativeGroup.create({ worldServices: () => extras.worldManagement ?? createNodeWorldServices(extras.host ?? createNodeOperationHost(process.env, process.cwd()), options.profileName), ...(options.profileName ? { profile: options.profileName } : {}), ...(extras.openSeat ? { openSeat: extras.openSeat } : {}), areas: docsAreaRegistries, plugins: loadedPlugins,
-				skill: () => ({ path: () => PACKAGED_SKILL_MD_PATH, text: () => skillFileText(readFileSync(PACKAGED_SKILL_MD_PATH, "utf8"), [...coreOverviewAreas(), ...pluginOverviewAreas(loadedPlugins)]) }) }) }, rest,
+				fileServices: extras.fileServices ?? nodeValidationFileServices, workspaceDir: options.workspaceDir,
+				skill: () => ({ path: () => PACKAGED_SKILL_MD_PATH, text: () => skillFileText(readFileSync(PACKAGED_SKILL_MD_PATH, "utf8"), [...coreOverviewAreas(), ...pluginOverviewAreas(loadedPlugins)]) }) }) }, "argv" in nativeGroup ? nativeGroup.argv(rest) : rest,
 				extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}
 		if (command === "world") {

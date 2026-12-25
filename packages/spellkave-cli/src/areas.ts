@@ -96,7 +96,7 @@ export const COMMAND_AREAS: Readonly<Record<string, { readonly area: CoreAreaId;
 	render: { area: "build", summary: "Render a JSON manifest to TOML" },
 	seed: { area: "build", summary: "Load compiled manifests into a running world" },
 	"map-render": { area: "build", summary: "Draw a place graph as SVG or HTML" },
-	delta: { area: "query", summary: "Inspect a delta offline" },
+	delta: { area: "query", summary: "Inspect or export a delta offline" },
 	inspect: { area: "query", summary: "Explore a bundle from row kinds to row detail" },
 	"map-inspect": { area: "query", summary: "Report a place graph's shape and reachability" },
 	skill: { area: "start", summary: "The agent skill as a SKILL.md file" },

@@ -2,10 +2,11 @@
 // dependency context as `sk validate --bundle --dep`; this is not a live apply
 // simulation, and a root match is evidence of authored presence, not live state.
 import { execFile } from "node:child_process";
-import { readFile, stat } from "node:fs/promises";
+import { mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { promisify } from "node:util";
-import { identityFieldsOf, parseSchemaManifestToml, rowIdentityKey } from "@spellkave/world-manifest";
+import { redundantScaffoldBundleIds, withoutRedundantScaffoldBundles } from "@spellkave/author-tools";
+import { identityFieldsOf, inspectManifest, parseSchemaManifestToml, rowIdentityKey } from "@spellkave/world-manifest";
 import { readMergedManifest, validateBundle } from "./bundle.ts";
 
 type Row = Record<string, unknown>;
@@ -131,14 +132,15 @@ async function gitStatus(path: string, signal?: AbortSignal) {
 	}
 }
 
-export async function inspectDelta(path: string, roots: string[], signal?: AbortSignal) {
-	const against = await Promise.all(
+async function manifestPaths(roots: string[]): Promise<string[]> {
+	return Promise.all(
 		roots.map(async (root) =>
 			(await stat(root)).isDirectory() ? join(root, "manifest.toml") : root,
 		),
 	);
-	const validation = await validateBundle(path, against, true);
-	const delta = (await readMergedManifest(path, [], true)).manifest;
+}
+
+async function rootContext(against: string[]): Promise<Manifest> {
 	const context: Manifest = {};
 	for (const root of against) {
 		const part = (await readMergedManifest(root, [], true)).manifest;
@@ -146,6 +148,62 @@ export async function inspectDelta(path: string, roots: string[], signal?: Abort
 			if (Array.isArray(value)) context[kind] = [...rows(context[kind]), ...rows(value)];
 		}
 	}
+	return context;
+}
+
+const definesBundle = (context: Manifest) => {
+	const defined = new Set(rows(context.bundles).map((row) => row.bundle_id));
+	return (bundleId: string) => defined.has(bundleId);
+};
+
+/** A file that does not exist yet is named by its parent's real path. */
+async function realFile(path: string): Promise<string> {
+	const absolute = resolve(path);
+	try {
+		return await realpath(absolute);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+		return absolute;
+	}
+}
+
+/**
+ * Write a scratch delta as a file that can be kept: the same rows, without the
+ * scaffold `[[bundles]]` headers of bundles the roots define. Sent or merged
+ * as-is, such a header replaces the root's own bundle row. Reads the delta and
+ * the roots, and writes only `out`.
+ */
+export async function exportDelta(path: string, roots: string[], out: string | undefined) {
+	const against = await manifestPaths(roots);
+	const source = await readFile(path, "utf8");
+	// A file that does not parse is an input error here, not something to pass on unchanged.
+	const manifest = inspectManifest(source).manifest as Manifest;
+	// Export reads and writes one file. With includes it would miss a header in an included
+	// file, leave include paths that no longer resolve beside `out`, and could write over one.
+	if (rows(manifest.include).length > 0)
+		throw new Error(`sk delta export: ${JSON.stringify(path)} has [[include]] rows; export takes a delta in one file. Nothing was written.`);
+	const defines = definesBundle(await rootContext(against));
+	const removedScaffoldBundles = redundantScaffoldBundleIds(manifest, defines);
+	const toml = withoutRedundantScaffoldBundles(source, {
+		resolveRef: (rowKind, id) => rowKind === "bundles" && defines(id),
+	});
+	if (out === undefined) return { path, against, out: null, removedScaffoldBundles, toml };
+	const destination = await realFile(out);
+	for (const input of [path, ...against]) {
+		if ((await realFile(input)) === destination)
+			throw new Error(`sk delta export: --out ${JSON.stringify(out)} is the delta or one of its roots; name another file. Nothing was written.`);
+	}
+	await mkdir(dirname(destination), { recursive: true });
+	await writeFile(destination, toml);
+	return { path, against, out, removedScaffoldBundles };
+}
+
+export async function inspectDelta(path: string, roots: string[], signal?: AbortSignal) {
+	const against = await manifestPaths(roots);
+	const validation = await validateBundle(path, against, true);
+	const delta = (await readMergedManifest(path, [], true)).manifest;
+	const context = await rootContext(against);
+	const scaffoldBundles = redundantScaffoldBundleIds(delta, definesBundle(context));
 	const analysis = analyzeDeltaRows(delta, context);
 	const git = await gitStatus(path, signal);
 	const expectedPath = path.endsWith(".toml")
@@ -166,6 +224,13 @@ export async function inspectDelta(path: string, roots: string[], signal?: Abort
 		path,
 		against,
 		validation,
+		scaffoldHeaders: {
+			bundles: scaffoldBundles,
+			warning:
+				scaffoldBundles.length === 0
+					? null
+					: `This delta carries a scaffold [[bundles]] header for ${scaffoldBundles.map((id) => `'${id}'`).join(", ")}, which a root defines. Used as a dependency, merged, or sent with apply_manifest_delta --toml, the header replaces the root's own bundle row (its depends_on, default extent and other fields). ${rows(delta.include).length > 0 ? "This delta has [[include]] rows, which sk delta export refuses: remove the header in the file that holds it." : `Write a copy without it: sk delta export ${path} --out <file> --against ${against.join(" ")}`}`,
+		},
 		preservation: {
 			basis:
 				"Offline risk review only: roots describe authored rows, not live state or player ownership. Absence here does not establish a new live instance. Review preserve/reset/rollback before applying.",

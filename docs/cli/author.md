@@ -259,3 +259,18 @@ Use [Rule bench](../../packages/spellkave-author-tools/docs/rule-bench.md)
 for trace interpretation, and [Seed a world](seed.md) for loading roots.
 Before a content delta, `sk delta inspect <delta.toml> --against <roots...>`
 checks authored context offline; it cannot establish live progress or ownership.
+
+To keep what a session wrote as a file, export the scratch workspace instead of
+copying it:
+
+```sh
+sk delta export --out chapter-2.toml --against world/manifest.toml
+```
+
+The write tools put a `[[bundles]]` header into the scratch for each bundle they
+write to, also when the target defines that bundle. In a copied file that header
+replaces the target's own bundle row, with its `depends_on` and default extent,
+when the file is merged as a dependency or sent with
+`sk apply_manifest_delta --toml`. `sk delta export` leaves those headers out
+and keeps every other row; `sk delta inspect` names them. Applying the scratch
+itself is not affected.

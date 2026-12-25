@@ -460,7 +460,20 @@ function withTargetBundleRows(
 const isScaffoldBundleRow = (row: Record<string, unknown>): boolean =>
 	typeof row.bundle_id === "string" && row.description === scaffoldBundleDescription(row.bundle_id);
 
-export function withoutRedundantScaffoldBundles(toml: string, target: AuthorTarget): string {
+/** Ids of the scaffolded `[[bundles]]` headers in `manifest` whose bundle `defines` reports. */
+export function redundantScaffoldBundleIds(
+	manifest: Record<string, unknown>,
+	defines: (bundleId: string) => boolean,
+): string[] {
+	return rowArray(manifest, "bundles").flatMap((row) =>
+		isScaffoldBundleRow(row) && defines(row.bundle_id as string) ? [row.bundle_id as string] : [],
+	);
+}
+
+export function withoutRedundantScaffoldBundles(
+	toml: string,
+	target: Pick<AuthorTarget, "resolveRef">,
+): string {
 	let manifest: Record<string, unknown>;
 	try {
 		manifest = inspectManifest(toml).manifest as Record<string, unknown>;
@@ -468,15 +481,16 @@ export function withoutRedundantScaffoldBundles(toml: string, target: AuthorTarg
 		// Not a parseable root (e.g. no schema directive): the target reports it.
 		return toml;
 	}
-	const bundles = rowArray(manifest, "bundles");
-	const kept = bundles.filter(
-		(row) =>
-			typeof row.bundle_id !== "string" ||
-			row.description !== scaffoldBundleDescription(row.bundle_id) ||
-			!target.resolveRef("bundles", row.bundle_id),
+	const redundant = new Set(
+		redundantScaffoldBundleIds(manifest, (bundleId) => target.resolveRef("bundles", bundleId)),
 	);
-	if (kept.length === bundles.length) return toml;
-	return renderSchemaManifest({ ...manifest, bundles: kept });
+	if (redundant.size === 0) return toml;
+	return renderSchemaManifest({
+		...manifest,
+		bundles: rowArray(manifest, "bundles").filter(
+			(row) => !(isScaffoldBundleRow(row) && redundant.has(row.bundle_id as string)),
+		),
+	});
 }
 
 /** Refuse unresolved authored dependencies before dispatch to a live world. */

@@ -151,6 +151,36 @@ Production and test API origins are trusted. Other HTTPS origins require --allow
 Exit 0 on success, 2 on API refusal, 1 on usage, credential or transport failure.
 ```
 
+### `sk delta`
+
+```text
+sk delta — Inspect a delta offline, or export the scratch as a delta file to keep
+
+sk delta inspect <delta.toml> --against <roots...>
+sk delta export [<delta.toml>] [--out <file>] --against <roots...>
+
+Roots are manifest files or directories containing manifest.toml; --against may repeat.
+
+inspect validates with the same context as sk validate --bundle --dep <root>..., then reports
+scaffold bundle headers a root already defines, potential preservation-sensitive rows, git
+tracking, unkeyed regression kinds and census recapture guidance. Read-only and offline:
+roots do not establish live state or ownership.
+With --format json, emits one delta_inspect_result record. Advisory risks do not fail.
+
+export writes a delta without the [[bundles]] headers that the write tools scaffold for
+bundles a root defines; such a header would replace the root's own bundle row. Without a
+path it reads the scratch workspace (--workspace). Every other row stays. A header counts
+as scaffolded while its description is the scaffold sentence, also after other fields of
+it were edited; a header from define_bundle, or with a description of your own, stays.
+With --out it writes that file, never the delta or a root; without, it prints the TOML.
+A delta with [[include]] rows is refused: export takes one file. It does not validate,
+does not change the scratch and sends nothing.
+With --format json, emits one delta_export_result record (with `toml` when --out is absent).
+
+Exit: 0 valid context or export done, 2 fatal diagnostics or missing includes (inspect),
+1 usage/input/tool failure.
+```
+
 ### `sk agent`
 
 ```text
@@ -1022,22 +1052,6 @@ sk authoring — Prepare the SDK authoring corpus
 sk authoring prepare
 
 In an sk-sdk source checkout with dependencies installed, regenerate the authoring corpus and verify its reviewed diagnostics using the installed validator. No world connection is required.
-```
-
-### `sk delta`
-
-```text
-sk delta — Inspect a delta offline: dependency validation, preservation risks and regression obligations
-
-sk delta inspect <delta.toml> --against <roots...>
-
-Roots are manifest files or directories containing manifest.toml; --against may repeat.
-Validates with the same context as sk validate --bundle --dep <root>..., then reports
-potential preservation-sensitive rows, git tracking, unkeyed regression kinds and census
-recapture guidance. Read-only and offline: roots do not establish live state or ownership.
-With --format json, emits one delta_inspect_result record. Advisory risks do not fail.
-
-Exit: 0 valid context, 2 fatal diagnostics or missing includes, 1 usage/input/tool failure.
 ```
 
 ### `sk inspect`

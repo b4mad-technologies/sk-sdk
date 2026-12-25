@@ -164,6 +164,7 @@ import {
 	WRITE_ROWS_TOOL,
 	assertModifierTargetAdmission,
 	assertLiveScaffoldPrerequisites,
+	redundantScaffoldBundleIds,
 	withoutRedundantScaffoldBundles,
 	writeRowsToolDef,
 } from "./authoring-verbs";
@@ -1500,12 +1501,34 @@ const applyManifestDeltaToolDef = defineTool<
 			assertModifierTargetAdmission(manifest, target, APPLY_MANIFEST_DELTA_TOOL);
 		}
 		if (target !== undefined) {
-			const result =
-				source !== "scratch"
+			// A sent file is applied as given. A scaffold header in it, copied from a scratch
+			// workspace, replaces the target's own bundle row; only the scratch path strips it.
+			let scaffolded: string[] = [];
+			if (source === "toml" && manifest !== undefined) {
+				try {
+					scaffolded = redundantScaffoldBundleIds(manifest, (bundleId) =>
+						target.resolveRef("bundles", bundleId),
+					);
+				} catch {
+					// A target that cannot be read cannot say; the apply reports it.
+				}
+			}
+			const result = {
+				...(source !== "scratch"
 					? await target.applyBatch(toml)
 					: target.applyScratch !== undefined
 						? await target.applyScratch(toml)
-						: await target.applyBatch(withoutRedundantScaffoldBundles(toml, target));
+						: await target.applyBatch(withoutRedundantScaffoldBundles(toml, target))),
+				...(scaffolded.length === 0
+					? {}
+					: {
+							warning:
+								`${APPLY_MANIFEST_DELTA_TOOL}: the sent TOML carries a scaffold [[bundles]] header for ` +
+								`${scaffolded.map((id) => `'${id}'`).join(", ")}, which the target already defines. A sent file is applied as given, ` +
+								"so that header replaces the target's bundle row (its depends_on, default extent and other fields). " +
+								"Only the scratch path leaves such a header out. Write a file without it: sk delta export --against <roots...>.",
+						}),
+			};
 			return applyToolResult({
 				...result,
 				target: target.kind,
