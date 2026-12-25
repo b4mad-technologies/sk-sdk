@@ -975,7 +975,7 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 	edges: Type.Optional(
 		Type.Array(Type.Array(Type.String(), { minItems: 2, maxItems: 2 }), {
 			description:
-				"[from_node_id, to_node_id] pairs with both ends in `nodes`, each a one-way edge: list the reverse pair " +
+				"[from_node_id, to_node_id] pairs with both ends in `nodes` or, for an extended graph, among its nodes in the local target or scratch, each a one-way edge: list the reverse pair " +
 					"too for a two-way passage. Required with nodes, [] for none.",
 		}),
 	),
@@ -996,7 +996,8 @@ declareTool({
 		"`place_graph_id` and `origin_cell_res10` alone, only that graph's origin. Link existing nodes, also across " +
 		"graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites " +
 		"the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's " +
-		"inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, " +
+		"inherit_movement_default), and keeps nodes and edges it does not name. A graph that a local target has and the scratch workspace lacks is " +
+		"extended instead: with no graph field in the call its row stays untouched, the nodes take its substrate, and the answer has `extends_target_graph`. On success the answer names `bundle`, " +
 		"`place_graph_id`, `layout` (each node's position) and `edges` (display strings, not edge keys), or with " +
 		"`place_graph_id` the three origin cells. " +
 		PLACE_SAVE_TEXT,
@@ -1198,11 +1199,11 @@ export const LINK_PLACES_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	from: Type.String({
 		description:
-			"Exact id of the place node where the edge starts, e.g. 'tb/out/pad'. It must already be in the scratch workspace.",
+			"Exact id of the place node where the edge starts, e.g. 'tb/out/pad'. It must already be in the scratch workspace or a local target.",
 	}),
 	to: Type.String({
 		description:
-			"Exact id of the place node where the edge ends; it must already be in the scratch workspace and differ from from.",
+			"Exact id of the place node where the edge ends; it must already be in the scratch workspace or a local target and differ from from.",
 	}),
 	bidirectional: Type.Optional(
 		Type.Boolean({
@@ -1231,7 +1232,7 @@ declareTool({
 	group: "core",
 	label: "Link Places",
 	description:
-		"Create edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. " +
+		"Create edges between two place nodes that are already in the scratch workspace or a local target, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. " +
 		"An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs differ or both nodes name different substrates, unless substrate_crossing says otherwise. " +
 		"The edges carry no affordance of their own and are marked inherit_movement_default (spellkave_set_movement_default sets that default). " +
 		"Calling again rewrites each edge row it names: inherit_movement_default is reset to true and an omitted description is dropped, while affordance and metadata rows stay; a one-way call leaves the reverse edge as it is. " +
@@ -1241,7 +1242,7 @@ declareTool({
 	executionMode: "sequential",
 	promptSnippet: "Link two existing place nodes with walkable edges (cross-graph OK)",
 	promptGuidelines: [
-		"spellkave_link_places: author both nodes first with spellkave_author_place; it only finds nodes in the scratch workspace.",
+		"spellkave_link_places: author both nodes first with spellkave_author_place; it finds nodes in the scratch workspace and a local target, not in a live world.",
 		"spellkave_link_places: for an edge that crosses substrates, pass cell_anchor with the real resolution-10 cell of the crossing.",
 	],
 	roles: ["AUTHOR"],
