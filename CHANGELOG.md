@@ -20,8 +20,10 @@ are recorded by `check-compat` (see
   cwd, where `git add -A` could commit private world detail. It now writes
   `<state>/live-deltas/<host>_<db>/` in the Spellkave state directory
   (`${XDG_STATE_HOME:-~/.local/state}/spellkave`, or `$SPELLKAVE_HOME/state`),
-  with 0700 directories and 0600 files. Earlier journals stay where they
-  are; move them by hand if you want one history. Set
+  with 0700 directories and 0600 files. Journals written by older versions
+  keep their place; move them by hand if you want one history. When a run
+  appends to an existing journal, it narrows that `journal.jsonl` to 0600 and
+  sk's own folder to 0700; files it does not touch keep their mode. Set
   `SPELLKAVE_LIVE_DELTA_JOURNAL_DIR=.local/live-deltas` to keep the old place.
 
 ## 0.10.0 — 2026-12-25

@@ -262,7 +262,7 @@ import {
 	projectExploreRecord,
 	requireSourceId,
 } from "./explore-verbs.ts";
-import { recordLiveDelta, resolveLiveDeltaJournalDir } from "./live-delta-journal.ts";
+import { liveDeltaJournalDirIsDefault, recordLiveDelta, resolveLiveDeltaJournalDir } from "./live-delta-journal.ts";
 import { liveAuthorProgress } from "./live-progress.ts";
 import { createRecordIo, isOutputFormat, isDetailsJson, type OutputFormat, type RecordIo } from "./output.ts";
 import {
@@ -2658,6 +2658,7 @@ async function runTool(
 				ok,
 				...(detail === undefined ? {} : { detail }),
 				durationMs: Date.now() - startedAt,
+				ownsDir: liveDeltaJournalDirIsDefault(),
 			});
 			io.err(`sk: live delta journaled -> ${entry.path} (${ok ? "ok" : "failed"})`);
 		} catch (error) {

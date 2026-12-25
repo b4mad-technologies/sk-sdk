@@ -3,7 +3,7 @@
 // refused: the TOML as one numbered file and one JSONL line per attempt.
 // These tests check the file names, the numbering after existing files, and
 // where the journal goes (the state directory, an override, or off). Temp directories; no node.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -110,6 +110,20 @@ describe("live delta journal", () => {
 			resolveLiveDeltaJournalDir(binding, { ...home, SPELLKAVE_LIVE_DELTA_JOURNAL: "0" }, "/repo"),
 		).toBeUndefined();
 		expect(existsSync(join("/repo", LIVE_DELTA_JOURNAL_DIR))).toBe(false);
+	});
+
+	it("narrows an older journal's wider modes, and the directory only when sk owns it", () => {
+		chmodSync(dir, 0o755);
+		writeFileSync(join(dir, LIVE_DELTA_JOURNAL_FILE), "{}\n");
+		chmodSync(join(dir, LIVE_DELTA_JOURNAL_FILE), 0o644);
+		const base = { toml: DELTA, source: "toml" as const, url: "http://127.0.0.1:3000", db: "w", ok: true, durationMs: 1 };
+		const named = recordLiveDelta({ ...base, dir });
+		expect(statSync(dir).mode & 0o777).toBe(0o755);
+		expect(statSync(join(dir, LIVE_DELTA_JOURNAL_FILE)).mode & 0o777).toBe(0o600);
+		expect(statSync(named.path).mode & 0o777).toBe(0o600);
+		recordLiveDelta({ ...base, dir, ownsDir: true });
+		expect(statSync(dir).mode & 0o777).toBe(0o700);
+		expect(readFileSync(join(dir, LIVE_DELTA_JOURNAL_FILE), "utf8").split("\n")[0]).toBe("{}");
 	});
 
 	it("keys the folder by host and database, safe as a file name", () => {

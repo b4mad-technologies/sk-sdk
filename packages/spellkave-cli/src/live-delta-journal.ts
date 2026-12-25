@@ -19,7 +19,7 @@
 // an accepted delta into a regression spec is sk-jay0.7.171.2.
 
 import { createHash } from "node:crypto";
-import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { resolveCliPaths } from "@spellkave/world-client/node";
 
@@ -55,6 +55,12 @@ export interface RecordLiveDeltaInput {
 	detail?: string;
 	durationMs: number;
 	now?: Date;
+	/**
+	 * The directory is sk's own default folder, so it may be tightened to 0700.
+	 * A directory named by SPELLKAVE_LIVE_DELTA_JOURNAL_DIR is left as it is;
+	 * it may be the cwd or another shared folder.
+	 */
+	ownsDir?: boolean;
 }
 
 /** The world a live delta was applied to. */
@@ -72,6 +78,18 @@ export function liveDeltaJournalKey(binding: LiveDeltaBinding): string {
 		host = binding.url;
 	}
 	return `${host}_${binding.db}`.replace(/[^A-Za-z0-9._-]/g, "-");
+}
+
+/** True when the journal goes to sk's default folder, not one the environment names. */
+export function liveDeltaJournalDirIsDefault(env: NodeJS.ProcessEnv = process.env): boolean {
+	const override = env[LIVE_DELTA_JOURNAL_DIR_ENV];
+	return override === undefined || override.length === 0;
+}
+
+// Older CLIs wrote with the default umask; mode on create does not touch an
+// existing path, so narrow a wider one. Only paths this run touches change.
+function tighten(path: string, mode: number): void {
+	if ((statSync(path).mode & 0o777 & ~mode) !== 0) chmodSync(path, mode);
 }
 
 /**
@@ -102,6 +120,7 @@ function nextSeq(dir: string): number {
 /** Write `NNN-<utc>.toml` and append the journal line; returns the entry as written. */
 export function recordLiveDelta(input: RecordLiveDeltaInput): LiveDeltaJournalEntry {
 	mkdirSync(input.dir, { recursive: true, mode: 0o700 });
+	if (input.ownsDir === true) tighten(input.dir, 0o700);
 	const seq = nextSeq(input.dir);
 	const now = input.now ?? new Date();
 	const stamp = now.toISOString().replace(/[:.]/g, "-").replace(/Z$/, "z");
@@ -121,6 +140,9 @@ export function recordLiveDelta(input: RecordLiveDeltaInput): LiveDeltaJournalEn
 		sha256: createHash("sha256").update(input.toml).digest("hex"),
 		path,
 	};
-	appendFileSync(join(input.dir, LIVE_DELTA_JOURNAL_FILE), `${JSON.stringify(entry)}\n`, { encoding: "utf8", mode: 0o600 });
+	tighten(path, 0o600);
+	const journal = join(input.dir, LIVE_DELTA_JOURNAL_FILE);
+	appendFileSync(journal, `${JSON.stringify(entry)}\n`, { encoding: "utf8", mode: 0o600 });
+	tighten(journal, 0o600);
 	return entry;
 }
