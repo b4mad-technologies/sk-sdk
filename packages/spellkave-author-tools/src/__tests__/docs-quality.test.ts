@@ -45,7 +45,8 @@ describe("one quality verdict and its evidence", () => {
 		for (let start = 0; start < sdkPages.length; start += 4) {
 			await Promise.all(sdkPages.slice(start, start + 4).map(async (page) => {
 				const { stdout } = await git("git", ["log", "-1", "--format=%cI", "--", page.source_path], { cwd: new URL("../../../..", import.meta.url), encoding: "utf8" });
-				dates.set(page.source_path, stdout.trim());
+				// The corpus stores the commit time in UTC, the day the page-history check compares.
+				dates.set(page.source_path, new Date(stdout.trim()).toISOString());
 			}));
 		}
 		for (const page of DOCS_PAGES) {
