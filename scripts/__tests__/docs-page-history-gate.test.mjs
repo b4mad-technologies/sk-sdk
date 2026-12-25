@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { pageEvidence } from '../lib/docs-page-evidence.mjs';
-import { sourceDates } from '../lib/docs-generated-evidence.mjs';
+import { sourceDate } from '../lib/docs-source-date.mjs';
 
 const gate = fileURLToPath(new URL('../check-docs-page-history.mjs', import.meta.url));
 const sources = [
@@ -27,14 +27,13 @@ const write = (root, path, text) => {
 };
 function artifacts(root) {
   const head = git(root, ['rev-parse', 'HEAD']);
-  const dates = sourceDates(root);
   const references = {};
   for (const source of sources) {
     const generated = !source.includes('first-');
     const example = source.startsWith('packages/') && generated ? { calls: 26 } : undefined;
     if (generated) references[source] = { sha256, ...(example ? { example: { ...example, scope: 'offline-author-calls' } } : {}) };
     const html = pageEvidence({
-      page: { source, sha256, generated, kind: generated ? 'reference' : 'tutorial', updated: dates.get(source) },
+      page: { source, sha256, generated, kind: generated ? 'reference' : 'tutorial', updated: sourceDate(root, source) },
       repository: 'https://example.org/repository', tracked: true, snapshot: head,
       build: { revision: head, dateTime: checked, dateLabel: '2026-12-15 12:00 UTC' },
       checked: '2026-12-15 12:00 UTC', checkedAt: checked,

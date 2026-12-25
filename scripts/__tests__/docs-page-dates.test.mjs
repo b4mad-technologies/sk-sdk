@@ -3,10 +3,11 @@
 // page differs from both parents.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { sdkPageUpdated } from "../../packages/spellkave-author-tools/scripts/docs-pages.ts";
 import { sourceDate } from "../lib/docs-source-date.mjs";
 
@@ -66,4 +67,14 @@ test("a merge that changed a page on both sides gets the same day in the corpus 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("only docs-source-date.mjs reads a page's commit time", () => {
+  // The corpus, the site config and the page-history check must not drift
+  // apart again: any other reader of commit dates would be a fourth source.
+  const repo = fileURLToPath(new URL("../..", import.meta.url));
+  const files = execFileSync("git", ["ls-files", "--", "scripts", ".vitepress", "packages/*/scripts", "packages/*/src"], { cwd: repo, encoding: "utf8" })
+    .split("\n").filter((file) => /\.(mjs|js|ts)$/.test(file) && !file.includes("__tests__/"));
+  const readers = files.filter((file) => /%c[Ii]|%a[Ii]|committerDate|--date=/.test(readFileSync(join(repo, file), "utf8")));
+  assert.deepEqual(readers, ["scripts/lib/docs-source-date.mjs"]);
 });

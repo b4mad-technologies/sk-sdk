@@ -26,21 +26,6 @@ export function revisionSnapshot(root, read = git) {
   return sha(revision) && status === "" ? revision : undefined;
 }
 
-/** One batched history read. Dates only; no subjects, authors or trailers. */
-export function sourceDates(root, read = git) {
-  if (read(root, ["rev-parse", "--is-shallow-repository"]) !== "false") return new Map();
-  const history = read(root, ["log", "--format=DOCSDATE:%cI", "--name-only", "--", "*.md"]) ?? "";
-  const dates = new Map();
-  let current;
-  for (const line of history.split("\n")) {
-    if (line.startsWith("DOCSDATE:")) {
-      const value = line.slice(9);
-      current = Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : undefined;
-    } else if (current && line.endsWith(".md") && !dates.has(line)) dates.set(line, current);
-  }
-  return dates;
-}
-
 /** Trusted route-to-source projection. Never render imported banners, cache paths,
  * package metadata strings or arbitrary version tags as public provenance. */
 export function referenceProvenance(root, source) {

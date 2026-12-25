@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beginDocsCheck } from "../lib/docs-check-evidence.mjs";
-import { contentHash, generatedEvidence, referenceComparisons, referenceProvenance, revisionSnapshot, sourceDates } from "../lib/docs-generated-evidence.mjs";
+import { contentHash, generatedEvidence, referenceComparisons, referenceProvenance, revisionSnapshot } from "../lib/docs-generated-evidence.mjs";
 import { pageEvidence } from "../lib/docs-page-evidence.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -108,7 +108,10 @@ test("later failure invalidates the combined drift and example receipt", t => {
   assert.throws(() => readFileSync(join(temp, ".vitepress/cache/docs-check.json")), /ENOENT/);
 });
 
-test("snapshot and batched source dates use bounded Git invocations independent of page count", t => {
+// Page dates are read per path (scripts/lib/docs-source-date.mjs), one Git call
+// per page, so they agree with Git's merge simplification. If that date pass
+// grows past about 30 s, build a batched variant with per-path semantics.
+test("the snapshot uses bounded Git invocations independent of page count", t => {
   const temp = mkdtempSync(join(tmpdir(), "reference-git-"));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const run = args => execFileSync("git", args, { cwd: temp, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
@@ -125,17 +128,14 @@ test("snapshot and batched source dates use bounded Git invocations independent 
   run(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "Ignore transient config bundle"]);
   writeFileSync(join(temp, ".vitepress/config.mjs.timestamp-123-abcd.mjs"), "// transient bundle\n");
   const snapshot = revisionSnapshot(temp, read);
-  const dates = sourceDates(temp, read);
   assert.match(snapshot, /^[a-f0-9]{40}$/);
-  assert.equal(dates.size, 80);
-  assert.equal(calls, 5);
+  assert.equal(calls, 3);
   writeFileSync(join(temp, "page-1.md"), "changed\n");
   assert.equal(revisionSnapshot(temp, read), undefined);
   run(["checkout", "--", "page-1.md"]);
   writeFileSync(join(temp, "new.md"), "# Untracked\n");
   assert.equal(revisionSnapshot(temp, read), undefined, "untracked input cannot borrow HEAD");
   assert.equal(revisionSnapshot(temp, () => undefined), undefined);
-  assert.equal(sourceDates(temp, () => "true").size, 0);
 });
 
 
