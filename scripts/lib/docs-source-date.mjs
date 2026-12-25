@@ -12,7 +12,9 @@ function git(root, args) {
  * branches reach the same text, only the one the merge kept counts. The page
  * date and the 'Source edited' list both come from this one rule (sk-6mkr).
  * In a shallow checkout this lists what the clone has; sourceDate then says
- * nothing, and the evidence readers skip the boundary commit.
+ * nothing, and the evidence readers skip the boundary commit. The list matches
+ * the one before sk-6mkr only for a depth-1 clone; a deeper shallow clone can
+ * differ where its boundary cuts a merge.
  */
 export function sourceCommits(root, path, { rev = "HEAD", read = git } = {}) {
   const value = read(root, ["log", "--topo-order", "--format=%H %cI", rev, "--", path]);

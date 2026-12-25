@@ -139,11 +139,13 @@ export function pageEvidenceInventory({ root, publicSources, records = [] }, run
     // A page's edits follow the rule of the page date, sourceCommits in
     // scripts/lib/docs-source-date.mjs: Git's merge simplification (sk-6mkr).
     // Rebuilt here from the batch so that Git calls stay independent of pages:
-    // walk from HEAD; a merge that kept a parent's text follows that parent only.
+    // walk from HEAD; a merge that kept a parent's text follows that parent only
+    // and, like `git log -- path`, is not listed itself.
     for (const [source, ids] of history) {
       const changed = new Set(ids);
       const text = ref => missing.has(`${ref}:${source}`) ? 'missing' : blobs.get(`${ref}:${source}`);
       const kept = new Set();
+      const hidden = new Set();
       const pending = [head];
       while (pending.length) {
         const id = pending.pop();
@@ -154,9 +156,10 @@ export function pageEvidenceInventory({ root, publicSources, records = [] }, run
         // Not listed: the merge kept its first parent's text.
         if (!changed.has(id)) { pending.push(parents[0]); continue; }
         const same = parents.find(parent => text(parent) !== undefined && text(parent) === text(id));
+        if (same !== undefined) hidden.add(id);
         pending.push(...(same === undefined ? parents : [same]));
       }
-      history.set(source, ids.filter(id => kept.has(id)));
+      history.set(source, ids.filter(id => kept.has(id) && !hidden.has(id)));
     }
     const sourceRevisions = new Map();
     for (const [source, ids] of history) {

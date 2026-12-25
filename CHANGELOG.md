@@ -22,7 +22,8 @@ are recorded by `check-compat` (see
   `sourceCommits` in `scripts/lib/docs-source-date.mjs`, names the commits;
   the docs-theme evidence inventory rebuilds the same set from its batch read
   without one Git call per page. No published page date changes; on the SDK
-  site 25 lists lose side-branch commits.
+  site 25 lists lose side-branch commits. A shallow clone keeps the earlier
+  list only at depth 1.
 - `sk --profile <name> config view` shows the profile's `url`, `db` and
   `profile` even when its credential cannot be read; it then reports
   `credential: "unavailable"` and the reason in `credential_error`. Before, an

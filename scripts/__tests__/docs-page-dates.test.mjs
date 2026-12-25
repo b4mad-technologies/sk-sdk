@@ -112,6 +112,49 @@ test("two branches that reach the same text: the edit list and the page date fol
   }
 });
 
+// The batch inventory rebuilds Git's simplification; its log must name the
+// same commits as `git log -- path`, also for a merge that kept a non-first
+// parent's text and for an octopus merge.
+test("the inventory lists the commits git log -- path lists, for a second-parent and an octopus merge", () => {
+  const root = mkdtempSync(join(tmpdir(), "sk-docs-merge-shapes-"));
+  try {
+    const at = (date) => ({ ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date,
+      GIT_AUTHOR_NAME: "docs", GIT_AUTHOR_EMAIL: "docs@example.invalid", GIT_COMMITTER_NAME: "docs", GIT_COMMITTER_EMAIL: "docs@example.invalid" });
+    let minute = 0;
+    const git = (...args) => execFileSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8",
+      env: at(`2026-12-20T12:${String(minute++).padStart(2, "0")}:00Z`) }).trim();
+    const write = (file, text) => { writeFileSync(join(root, file), text); git("add", file); };
+    execFileSync("mkdir", ["-p", join(root, "docs")]);
+    git("init", "-q", "-b", "main");
+    write("docs/page.md", "# Page\n"); git("commit", "-q", "-m", "base");
+    // A merge that takes the second parent's page.
+    git("checkout", "-q", "-b", "topic");
+    write("docs/page.md", "# Page\n\ntopic\n"); git("commit", "-q", "-m", "topic edit");
+    git("checkout", "-q", "main");
+    write("docs/page.md", "# Page\n\nmain\n"); git("commit", "-q", "-m", "main edit");
+    try { git("merge", "-q", "--no-ff", "topic", "-m", "take topic"); } catch { /* conflict */ }
+    write("docs/page.md", "# Page\n\ntopic\n"); git("commit", "-q", "--no-edit");
+    // An octopus merge whose page equals its third parent's.
+    for (const name of ["a", "b"]) {
+      git("checkout", "-q", "-b", name, "main");
+      if (name === "a") write("other.md", "a\n"); else write("docs/page.md", "# Page\n\nb\n");
+      git("commit", "-q", "-m", `${name} edit`);
+    }
+    git("checkout", "-q", "main");
+    git("merge", "-q", "--no-ff", "a", "b", "-m", "octopus");
+    assert.equal(git("log", "-1", "--format=%P").split(" ").length, 3, "head is an octopus");
+
+    const expected = sourceCommits(root, "docs/page.md").map((item) => item.id).sort();
+    const reader = pageEvidenceInventory({ root, publicSources: ["docs/page.md"] });
+    const head = git("rev-parse", "HEAD");
+    const listed = reader(root, ["log", "--topo-order", "--format=%H %cI", head, "--", "docs/page.md"])
+      .split("\n").filter(Boolean).map((line) => line.split(" ")[0]).sort();
+    assert.deepEqual(listed, expected);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // Every tracked script that reads a commit or file time, with the reason it may.
 // A new reader of page dates must use scripts/lib/docs-source-date.mjs.
 const TIME_READERS = new Map([
