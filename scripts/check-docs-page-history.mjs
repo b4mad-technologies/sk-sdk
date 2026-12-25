@@ -3,13 +3,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { sourceDates } from './lib/docs-generated-evidence.mjs';
+import { sourceDate } from './lib/docs-source-date.mjs';
 
 const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const shallowStatus = execFileSync('git', ['rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim();
 assert.ok(['true', 'false'].includes(shallowStatus), 'Git must report a known shallow status');
 const shallow = shallowStatus === 'true';
-const updatedDates = sourceDates(process.cwd());
 const clean = execFileSync('git', ['status', '--porcelain=v1'], { encoding: 'utf8' }).trim() === '';
 if (process.argv.includes('--require-current')) assert.ok(clean, 'strict probe requires clean source inputs');
 const checks = JSON.parse(readFileSync('.vitepress/cache/docs-check.json', 'utf8'));
@@ -47,7 +46,7 @@ for (const source of sources) {
   assert.match(row, new RegExp(`/blame/${head}/${source}`));
   // Boundary commits cannot establish source edit dates in a shallow checkout.
   // Full history must render the actual source date, never a build/boundary date.
-  const updated = updatedDates.get(source);
+  const updated = sourceDate(process.cwd(), source);
   if (!shallow) assert.ok(updated, source + ' requires a Git source date');
   assert.deepEqual(row.match(/Source updated[^<]*/g) ?? [],
     shallow ? [] : ['Source updated ' + updated.slice(0, 10)], source + ' truthful source date');

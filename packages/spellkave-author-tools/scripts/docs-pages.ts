@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
 import { checkServedPage, type DocsPageRecord, parseDocsPage } from "../src/docs-front-matter.ts";
 import { maintainerRecordPages } from "../../../scripts/lib/docs-maintainer-records.ts";
+import { sourceDate } from "../../../scripts/lib/docs-source-date.mjs";
 import { TEST_BACKED_DOCS } from "../src/docs-verification.ts";
 
 export {
@@ -81,13 +82,13 @@ function hasCompleteHistory(): boolean {
 	return false;
 }
 
-/** Source commit time in UTC, never a build clock or an installed runtime git lookup. */
-export function sdkPageUpdated(path: string, cwd?: string): string | undefined {
-	const result = spawnSync("git", ["log", "-1", "--format=%cI", "--", path], { encoding: "utf8", ...(cwd === undefined ? {} : { cwd }) });
-	const date = result.status === 0 ? result.stdout.trim() : "";
-	// UTC, like the page-history check: a commit just after local midnight
-	// would otherwise carry a different day than the check expects.
-	if (date && Number.isFinite(Date.parse(date))) return new Date(date).toISOString();
+/**
+ * Source commit time in UTC, never a build clock or an installed runtime git
+ * lookup; the page-history check reads the same function.
+ */
+export function sdkPageUpdated(path: string, cwd = process.cwd()): string | undefined {
+	const date = sourceDate(cwd, path);
+	if (date) return date;
 	missingSourceMetadata();
 	return undefined;
 }
