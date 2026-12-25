@@ -145,6 +145,7 @@ Result:
     "spell-identity-minimal",
     "topics/",
     "weighted-int-roll-table",
+    "agents",
     "behavior-composition",
     "cli/",
     "client/",
@@ -169,7 +170,7 @@ Result:
     "tool-reference"
   ],
   "index_form": "groups",
-  "total": 504
+  "total": 505
 }
 ```
 

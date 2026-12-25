@@ -40,7 +40,7 @@ also covers mise, project installs and npm's
 [install-script warnings](https://sdk.docs.spellkave.com/docs/cli/configure#npm-install-script-warnings).
 For a project dependency, replace `sk` below with `npm exec -- sk`.
 Install pi and configure model authentication as described in
-[Start a player or DM in pi](https://sdk.docs.spellkave.com/docs/guides/run-and-test/pi-roles).
+[Run a player agent or DM agent in pi](https://sdk.docs.spellkave.com/docs/guides/run-and-test/pi-roles).
 Replace `provider/model` below with your configured model.
 
 ## 2. Get a world and an operator/author profile

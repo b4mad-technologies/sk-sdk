@@ -204,7 +204,8 @@ export const AGENT_LIMIT_EXIT = 4;
 export const AGENT_LIMIT_GRACE_MS = 5_000;
 
 const VALUE_FLAGS = new Set(["--profile", "--model", "--tool-loading", "--cut", "--brief", "--transcript", "--max-turns", "--max-tokens", "--max-seconds"]);
-const LIMIT_FLAGS = new Set(["--max-turns", "--max-tokens", "--max-seconds"]);
+/** The flags that bound a headless run; the pi roles guide names exactly these. */
+export const LIMIT_FLAGS: ReadonlySet<string> = new Set(["--max-turns", "--max-tokens", "--max-seconds"]);
 
 function parseAgentArgs(args: readonly string[], profile?: string): AgentCommandOptions {
 	const role = args[0];

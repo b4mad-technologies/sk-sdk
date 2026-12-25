@@ -25,7 +25,7 @@ Start here to build and play one world with `sk`. Follow the same cell through e
 - [DM and player agents](guides/run-and-test/first-world.md) runs a separate workshop with pi.
 - [Open a world and move](sdk/get-started.md) uses an authenticated session binding.
 - [Pi tool adapter](../packages/spellkave-host/src/pi-tools/README.md) exposes caller-scoped author/player tools in an isolated agent session.
-- [Start a player or DM in pi](guides/run-and-test/pi-roles.md) gives plain pi and headed vega launch commands using normal sk profiles.
+- [Player and DM agents in pi](guides/run-and-test/pi-roles.md) gives plain pi and headed vega launch commands using normal sk profiles.
 
 ## Guides
 
