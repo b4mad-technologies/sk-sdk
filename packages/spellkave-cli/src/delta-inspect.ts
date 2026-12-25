@@ -178,6 +178,10 @@ export async function exportDelta(path: string, roots: string[], out: string | u
 	const source = await readFile(path, "utf8");
 	// A file that does not parse is an input error here, not something to pass on unchanged.
 	const manifest = inspectManifest(source).manifest as Manifest;
+	// Export reads and writes one file. With includes it would miss a header in an included
+	// file, leave include paths that no longer resolve beside `out`, and could write over one.
+	if (rows(manifest.include).length > 0)
+		throw new Error(`sk delta export: ${JSON.stringify(path)} has [[include]] rows; export takes a delta in one file. Nothing was written.`);
 	const defines = definesBundle(await rootContext(against));
 	const removedScaffoldBundles = redundantScaffoldBundleIds(manifest, defines);
 	const toml = withoutRedundantScaffoldBundles(source, {
@@ -225,7 +229,7 @@ export async function inspectDelta(path: string, roots: string[], signal?: Abort
 			warning:
 				scaffoldBundles.length === 0
 					? null
-					: `This delta carries a scaffold [[bundles]] header for ${scaffoldBundles.map((id) => `'${id}'`).join(", ")}, which a root defines. Used as a dependency, merged, or sent with apply_manifest_delta --toml, the header replaces the root's own bundle row (its depends_on, default extent and other fields). Write a copy without it: sk delta export ${path} --out <file> --against ${against.join(" ")}`,
+					: `This delta carries a scaffold [[bundles]] header for ${scaffoldBundles.map((id) => `'${id}'`).join(", ")}, which a root defines. Used as a dependency, merged, or sent with apply_manifest_delta --toml, the header replaces the root's own bundle row (its depends_on, default extent and other fields). ${rows(delta.include).length > 0 ? "This delta has [[include]] rows, which sk delta export refuses: remove the header in the file that holds it." : `Write a copy without it: sk delta export ${path} --out <file> --against ${against.join(" ")}`}`,
 		},
 		preservation: {
 			basis:

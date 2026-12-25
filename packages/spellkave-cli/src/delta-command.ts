@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { defineGroup, operationVerb } from "@spellkave/cli-plugin";
 import { defineOperation } from "@spellkave/tool-contracts/operation";
 import { Type } from "typebox";
+import { UsageError } from "./args.ts";
 import { fileOperationResult } from "./file-operation-render.ts";
 import { createValidationFileOperations, type ValidationFileServices } from "./file-operations.ts";
 
@@ -23,9 +24,12 @@ export const DELTA_HELP = [
 	"",
 	"export writes a delta without the [[bundles]] headers that the write tools scaffold for",
 	"bundles a root defines; such a header would replace the root's own bundle row. Without a",
-	"path it reads the scratch workspace (--workspace). Every other row, and every header you",
-	"wrote yourself, stays. With --out it writes that file, never the delta or a root; without,",
-	"it prints the TOML. It does not validate, does not change the scratch and sends nothing.",
+	"path it reads the scratch workspace (--workspace). Every other row stays. A header counts",
+	"as scaffolded while its description is the scaffold sentence, also after other fields of",
+	"it were edited; a header from define_bundle, or with a description of your own, stays.",
+	"With --out it writes that file, never the delta or a root; without, it prints the TOML.",
+	"A delta with [[include]] rows is refused: export takes one file. It does not validate,",
+	"does not change the scratch and sends nothing.",
 	"With --format json, emits one delta_export_result record (with `toml` when --out is absent).",
 	"",
 	"Exit: 0 valid context or export done, 2 fatal diagnostics or missing includes (inspect),",
@@ -36,18 +40,39 @@ const against = Type.Array(Type.String(), { minItems: 1, description: "Dependenc
 
 /**
  * `--against a b` names several roots after one flag. The shared parser takes one value per
- * flag, so each further value gets its own `--against`.
+ * flag, so each further value gets its own `--against`. It also reads a value that starts
+ * with `[` as a JSON list; a root whose name starts with `[` and is no such list is passed
+ * as a list of one, so it stays a path. A verb called without the flag gets the flag's own
+ * message instead of a schema message.
  */
 export function repeatAgainst(tokens: readonly string[]): string[] {
 	const spread: string[] = [];
 	let values = -1;
+	let named = false;
 	for (const token of tokens) {
 		if (token === "--against") values = 0;
 		else if (token.startsWith("-")) values = -1;
-		else if (values >= 0 && values++ > 0) spread.push("--against");
+		else if (values >= 0) {
+			if (values++ > 0) spread.push("--against");
+			spread.push(isStringList(token) || !token.trimStart().startsWith("[") ? token : JSON.stringify([token]));
+			continue;
+		}
+		named ||= token === "--against" || token.startsWith("--against=") || token === "--json" || token.startsWith("--json=");
 		spread.push(token);
 	}
+	const verb = tokens[1];
+	if (!named && (verb === "inspect" || verb === "export"))
+		throw new UsageError("--against: requires at least one dependency root.");
 	return spread;
+}
+
+function isStringList(text: string): boolean {
+	try {
+		const value: unknown = JSON.parse(text);
+		return Array.isArray(value) && value.every((entry) => typeof entry === "string");
+	} catch {
+		return false;
+	}
 }
 
 /** Core command group `sk delta`, dispatched like `sk seat` and `sk skill`. */

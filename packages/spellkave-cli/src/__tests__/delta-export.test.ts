@@ -196,3 +196,50 @@ describe("sk delta arguments", () => {
 		}
 	});
 });
+
+describe("review follow-ups", () => {
+	it("takes a root folder whose name starts with a bracket, as 0.9.3 did", async () => {
+		const odd = join(dir, "[x]");
+		mkdirSync(odd);
+		writeFileSync(join(odd, "manifest.toml"), renderSchemaManifest(WORLD));
+		const cwd = process.cwd();
+		process.chdir(dir);
+		try {
+			const result = await sk("delta", "inspect", scratch, "--against", "[x]");
+			expect(result.records[0]).toMatchObject({ kind: "delta_inspect_result", against: [join("[x]", "manifest.toml")] });
+			expect(result.code).toBe(0);
+		} finally {
+			process.chdir(cwd);
+		}
+	});
+
+	it("names the flag when no root is given", async () => {
+		for (const verb of ["inspect", "export"]) {
+			const result = await sk("delta", verb, scratch);
+			expect(result.records[0]).toMatchObject({ kind: "error", scope: "usage", message: "--against: requires at least one dependency root." });
+		}
+	});
+
+	it("removes a scaffold header that was edited but kept the scaffold description, and names it", async () => {
+		const manifest = inspectManifest(readFileSync(scratch, "utf8")).manifest as { bundles: Record<string, unknown>[] };
+		manifest.bundles[0]!.display_name = "Renamed By Hand";
+		writeFileSync(scratch, renderSchemaManifest(manifest));
+		const result = await sk("delta", "export", "--against", world);
+		expect(result.records[0]).toMatchObject({ removedScaffoldBundles: ["first_cell"] });
+	});
+
+	it("refuses a delta with includes and leaves an included file alone", async () => {
+		const fragment = join(scratchDir, "part.toml");
+		writeFileSync(fragment, "# rows of a fragment\n");
+		const before = readFileSync(scratch, "utf8");
+		writeFileSync(scratch, `${before}\n[[include]]\npath = "part.toml"\n`);
+		for (const out of [fragment, join(dir, "kept.toml")]) {
+			const result = await sk("delta", "export", "--out", out, "--against", world);
+			expect(result.code).toBe(1);
+			expect(result.records[0]).toMatchObject({ kind: "error", message: expect.stringContaining("[[include]] rows") });
+		}
+		expect(readFileSync(fragment, "utf8")).toBe("# rows of a fragment\n");
+		const inspected = await sk("delta", "inspect", scratch, "--against", world);
+		expect((inspected.records[0]!.scaffoldHeaders as { warning: string }).warning).toContain("sk delta export refuses");
+	});
+});
