@@ -33,12 +33,12 @@ in a published plugin:
 ```json config
 {
   "peerDependencies": {
-    "@spellkave/cli-plugin": ">=0.9.0 <0.10.0",
-    "@spellkave/tool-contracts": ">=0.9.0 <0.10.0"
+    "@spellkave/cli-plugin": ">=0.10.0 <0.11.0",
+    "@spellkave/tool-contracts": ">=0.10.0 <0.11.0"
   },
   "devDependencies": {
-    "@spellkave/cli-plugin": "0.9.3",
-    "@spellkave/tool-contracts": "0.9.3"
+    "@spellkave/cli-plugin": "0.10.0",
+    "@spellkave/tool-contracts": "0.10.0"
   }
 }
 ```
