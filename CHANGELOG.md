@@ -21,8 +21,8 @@ are recorded by `check-compat` (see
 
 `WorldManagementServices.requestWorld`, `createWorldOperations(...).create`
 and the `{"target":"test"}` form of `spellkave_world_create` are gone.
-`managementOperations(services).create` and the management MCP tool now
-send the World API request of `sk world create` and need the full
+The `create` operation of `managementOperations(services)` and the
+management MCP tool now send the World API request of `sk world create` and need the full
 `WorldManagementServices`. They take `owner`, `server_version` and
 `api_url`, and `name`, `request_id` or both. `api_url` is required and
 must be the test or the production API origin: there is no default, so a
@@ -31,17 +31,33 @@ caller can reach production only by naming it. A call with neither
 answers with the request ID that was sent, and a repeat with that
 `request_id` and unchanged other fields replays the first result. See [Request a test world](packages/spellkave-author-tools/docs/hosted-world-roles.md#request-a-test-world).
 
-To migrate, replace a call such as `createWorldOperations(services).create(...)`,
-`requestWorld(...)` or `spellkave_world_create` with `{"target":"test"}` by
-`managementOperations(services).create({ owner, server_version, api_url:
-"https://api-test.spellkave.com", name })`, or by `sk world create [name]
---owner <user-id> --server-version <vX.Y.Z> --api-url
-https://api-test.spellkave.com`. To repeat a request whose reply was lost,
-pass the same `request_id` again.
+To migrate, replace a `requestWorld` call, a `createWorldOperations(...).create`
+run or `spellkave_world_create` with `{"target":"test"}` by one of these:
+
+- the shell command `sk world create <name> --owner <user-id>
+  --server-version <vX.Y.Z> --api-url https://api-test.spellkave.com`;
+- the management MCP tool with the same fields;
+- in code, `run` on the `create` operation. It is an operation object, not a
+  function:
+
+```ts
+import { managementOperations } from "@spellkave/host/node";
+import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
+
+const { create } = managementOperations(services);
+const outcome = await create.run(
+	{ owner: "user_abc", server_version: "v1.2.3", api_url: "https://api-test.spellkave.com", name: "dev-abc-1" },
+	{ host: createNodeOperationHost(process.env, process.cwd()), signal: new AbortController().signal, config: {} },
+);
+```
+
+The name must be a valid world name such as `dev-abc-1`. To repeat a request whose
+reply was lost, pass the same `request_id` again.
 
 The plugin contract remains at version 1. Plugins whose SDK peer range ends
 at `<0.10.0` need a compatible release before upgrading the host; the released
-`@spellkave/world-node` 4.6.3 and `@spellkave/ops` 0.15.9 accept 0.10.0. See
+`@spellkave/world-node` 4.6.3 and `@spellkave/ops` 0.15.9 and 0.15.10 accept
+0.10.0. See
 the [plugin dependency contract](docs/cli-plugin/index.md#dependency-contract).
 
 ### Changes
@@ -93,7 +109,9 @@ the [plugin dependency contract](docs/cli-plugin/index.md#dependency-contract).
   `<target>::<state_id>`. `--kind autonomy_jobs --source live` lists and finds
   the autonomy jobs of a world; the server shows them only to the world
   operator and the assigned world owner, so other callers get an empty list.
-  Both kinds are live only. `sk get` for a name that is no manifest row kind,
+  `spatial_environment_state` is live only: without `--live` it is refused.
+  `--kind autonomy_jobs` without `--live` answers from the scratch workspace
+  with an empty list and guidance on how to read the world. `sk get` for a name that is no manifest row kind,
   such as `pending_autonomy_job`, no longer points at the live query.
 - `spellkave_define_affordance` writes movement and sense outcomes with the new
   optional `movement_descriptor`, `sense_query_kind`, `sense_visibility` and
