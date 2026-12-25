@@ -15,6 +15,14 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+- The 'Source edited' list of a docs page now follows the same rule as its
+  'Source updated' date: Git's per-path history with merge simplification.
+  A side-branch commit whose text a merge did not keep is no longer listed,
+  so a page no longer shows an edit newer than its own date. One function,
+  `sourceCommits` in `scripts/lib/docs-source-date.mjs`, names the commits;
+  the docs-theme evidence inventory rebuilds the same set from its batch read
+  without one Git call per page. No published page date changes; on the SDK
+  site 25 lists lose side-branch commits.
 - `sk --profile <name> config view` shows the profile's `url`, `db` and
   `profile` even when its credential cannot be read; it then reports
   `credential: "unavailable"` and the reason in `credential_error`. Before, an

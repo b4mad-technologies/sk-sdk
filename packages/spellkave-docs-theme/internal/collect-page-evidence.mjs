@@ -1,3 +1,4 @@
+import { sourceCommits } from "../../../scripts/lib/docs-source-date.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
@@ -112,11 +113,12 @@ export function collectPageEvidence({ root, source, publicSources, versions: tes
   // from HEAD alone. Historical imports remain visible but cannot be current.
   if (page === "revision-bound") target.revision = selected;
   const shallow = text(["rev-parse", "--is-shallow-repository"]);
-  const commits = text(["log", "--reverse", "--topo-order", "--format=%H", selected, "--", source]);
+  // One rule with the page date: the commits sourceCommits names (sk-6mkr).
+  const commits = sourceCommits(root, source, { rev: selected, read: (_root, args) => text(args) });
   const historyAvailable = ["true", "false"].includes(shallow) && commits !== undefined;
   const edits = [];
   const attribution = [];
-  for (const commit of historyAvailable ? commits.split("\n").filter(sha) : []) {
+  for (const commit of historyAvailable ? commits.map(item => item.id).reverse() : []) {
     const parents = text(["show", "-s", "--format=%P", commit]);
     if (parents === undefined || (shallow === "true" && parents === "")) continue;
     const content = blob(commit);

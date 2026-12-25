@@ -9,7 +9,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { sdkPageUpdated } from "../../packages/spellkave-author-tools/scripts/docs-pages.ts";
-import { sourceDate } from "../lib/docs-source-date.mjs";
+import { collectPageEvidence } from "../../packages/spellkave-docs-theme/internal/collect-page-evidence.mjs";
+import { pageEvidenceInventory } from "../../packages/spellkave-docs-theme/internal/page-evidence-inventory.mjs";
+import { sourceCommits, sourceDate } from "../lib/docs-source-date.mjs";
 
 test("a commit across midnight UTC gets the same UTC day in the corpus and the page-history check", () => {
   const root = mkdtempSync(join(tmpdir(), "sk-docs-page-dates-"));
@@ -69,12 +71,53 @@ test("a merge that changed a page on both sides gets the same day in the corpus 
   }
 });
 
+// sk-6mkr: docs/reference/migration.md reached the same text on main and on a
+// side branch a day later; the merge kept main's. The 'Source edited' list and
+// the page date must both count main's commit only.
+test("two branches that reach the same text: the edit list and the page date follow the commit the merge kept", () => {
+  const root = mkdtempSync(join(tmpdir(), "sk-docs-same-text-"));
+  try {
+    const at = (date) => ({ ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date,
+      GIT_AUTHOR_NAME: "docs", GIT_AUTHOR_EMAIL: "docs@example.invalid", GIT_COMMITTER_NAME: "docs", GIT_COMMITTER_EMAIL: "docs@example.invalid" });
+    const git = (date, ...args) => execFileSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: at(date) }).trim();
+    const commit = (date, text, message) => {
+      writeFileSync(join(root, "docs/page.md"), text);
+      git(date, "add", "docs/page.md");
+      git(date, "commit", "-q", "-m", message);
+      return git(date, "rev-parse", "HEAD");
+    };
+    git("2026-12-10T12:00:00Z", "init", "-q", "-b", "main");
+    execFileSync("mkdir", ["-p", join(root, "docs")]);
+    const base = commit("2026-12-10T12:00:00Z", "# Page\n", "base");
+    git("2026-12-10T12:00:00Z", "checkout", "-q", "-b", "topic");
+    commit("2026-12-12T07:51:00Z", "# Page\n\nfirst step\n", "topic step");
+    const side = commit("2026-12-12T07:51:04Z", "# Page\n\nsame text\n", "topic reaches the text");
+    git("2026-12-11T12:45:30Z", "checkout", "-q", "main");
+    const kept = commit("2026-12-11T12:45:30Z", "# Page\n\nsame text\n", "main reaches the text");
+    git("2026-12-12T09:00:00Z", "merge", "-q", "--no-ff", "topic", "-m", "Merge topic");
+    assert.equal(git("2026-12-12T09:00:00Z", "rev-parse", `HEAD:docs/page.md`), git("2026-12-12T09:00:00Z", "rev-parse", `${side}:docs/page.md`));
+
+    assert.deepEqual(sourceCommits(root, "docs/page.md")?.map((item) => item.id), [kept, base]);
+    assert.equal(sourceDate(root, "docs/page.md"), "2026-12-11T12:45:30.000Z");
+    const options = { root, source: "docs/page.md", publicSources: ["docs/page.md"], versions: { sdk: "0.10.0" } };
+    const reader = pageEvidenceInventory({ root, publicSources: ["docs/page.md"] });
+    assert.equal(reader.sourceRevisions.get("docs/page.md"), kept);
+    for (const evidence of [collectPageEvidence({ ...options, revision: kept }, reader), collectPageEvidence({ ...options, revision: kept })]) {
+      const edits = evidence.history.filter((item) => item.method === "edit");
+      assert.deepEqual(edits.map((item) => item.revision), [base, kept], "the side branch is no edit of this page");
+      assert.equal(edits.at(-1).date, sourceDate(root, "docs/page.md"), "the newest edit is the page date");
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // Every tracked script that reads a commit or file time, with the reason it may.
 // A new reader of page dates must use scripts/lib/docs-source-date.mjs.
 const TIME_READERS = new Map([
   ["scripts/lib/docs-source-date.mjs", "The one page-date function: corpus, site config and page-history check."],
-  ["packages/spellkave-docs-theme/internal/collect-page-evidence.mjs", "Dates the 'Source edited' commit list with full history, not per path; accepted, sk-6mkr."],
-  ["packages/spellkave-docs-theme/internal/page-evidence-inventory.mjs", "Dates the 'Source edited' commit list with full history, not per path; accepted, sk-6mkr."],
+  ["packages/spellkave-docs-theme/internal/collect-page-evidence.mjs", "Dates each 'Source edited' commit; the commits come from sourceCommits (sk-6mkr)."],
+  ["packages/spellkave-docs-theme/internal/page-evidence-inventory.mjs", "Batch-reads commit dates for the same commits sourceCommits names, without one Git call per page (sk-6mkr)."],
   [".vitepress/config.mjs", "Reads the last tag's creatordate for the build-info panel; page dates come from sourceDate."],
   ["packages/spellkave-tool-contracts/scripts/git-baseline.ts", "cat-file --batch reads blob contents for the contract baseline; no date."],
   ["packages/spellkave-tool-contracts/src/git-batch.ts", "Frames git cat-file --batch output; no date."],
