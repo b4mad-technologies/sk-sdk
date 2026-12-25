@@ -22,6 +22,7 @@ export const PLAYER_CREATE_HELP = [
 	"sk player create <name> --body <bundle/key> [--operator-profile <name>] [--credential-file <path>]",
 	"Uses the selected AUTHOR context when --operator-profile is omitted; announces it on stderr.",
 	"Alias of sk config create-player. Never prints bearer credentials.",
+	"Prints actor_id and body_id; PLAYER commands take body_id with --actor.",
 ].join("\n");
 
 export const PROFILE_CREATE_HELP = [
@@ -29,6 +30,7 @@ export const PROFILE_CREATE_HELP = [
 	"sk config create-player <name> --url <url> --db <db> --body <bundle/key> --operator-credential-file <path> [--credential-file <path>]",
 	"sk config create-author <name> --url <url> --db <db> --credential-file <path>",
 	"Creates a persona profile without selecting a context. Existing destinations are refused.",
+	"create-player prints actor_id and body_id; PLAYER commands take body_id with --actor.",
 ].join("\n");
 
 /** Parsed invocation or a typed local refusal, before opening any provisioning grant. */

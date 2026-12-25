@@ -75,7 +75,8 @@ The player command resolves the authored body to an actor, mints an identity,
 persists its bearer privately, binds it as primary with person provenance,
 then writes the persona profile. Only paths and non-secret identifiers are returned.
 The result names `actor_id`, the actor the identity is bound to, and `body_id`,
-the body it controls. They can differ; PLAYER commands take the body:
+the body it controls at creation; `sk seat held` gives the current one. They
+can differ; PLAYER commands take the body:
 `sk --profile workshop-player --actor <body_id> orient`.
 The credential is created exclusively with mode 0600, and flushed before binding;
 new parent directories have mode 0700. Existing profiles or credential destinations

@@ -15,6 +15,37 @@ are recorded by `check-compat` (see
 
 ## Unreleased
 
+## 0.10.0 — 2026-12-25
+
+### Breaking: the client of the retired private test pilot is removed
+
+`WorldManagementServices.requestWorld`, `createWorldOperations(...).create`
+and the `{"target":"test"}` form of `spellkave_world_create` are gone.
+`managementOperations(services).create` and the management MCP tool now
+send the World API request of `sk world create` and need the full
+`WorldManagementServices`. They take `owner`, `server_version` and
+`api_url`, and `name`, `request_id` or both. `api_url` is required and
+must be the test or the production API origin: there is no default, so a
+caller can reach production only by naming it. A call with neither
+`request_id` nor `name` is refused. When a reply is lost, the MCP tool
+answers with the request ID that was sent, and a repeat with that
+`request_id` and unchanged other fields replays the first result. See [Request a test world](packages/spellkave-author-tools/docs/hosted-world-roles.md#request-a-test-world).
+
+To migrate, replace a call such as `createWorldOperations(services).create(...)`,
+`requestWorld(...)` or `spellkave_world_create` with `{"target":"test"}` by
+`managementOperations(services).create({ owner, server_version, api_url:
+"https://api-test.spellkave.com", name })`, or by `sk world create [name]
+--owner <user-id> --server-version <vX.Y.Z> --api-url
+https://api-test.spellkave.com`. To repeat a request whose reply was lost,
+pass the same `request_id` again.
+
+The plugin contract remains at version 1. Plugins whose SDK peer range ends
+at `<0.10.0` need a compatible release before upgrading the host; the released
+`@spellkave/world-node` 4.6.3 and `@spellkave/ops` 0.15.9 accept 0.10.0. See
+the [plugin dependency contract](docs/cli-plugin/index.md#dependency-contract).
+
+### Changes
+
 - `sk docs agents` serves the guide to player and DM agents in pi, so
   `sk docs --query "agent player"` finds it.
 - `sk player create` (and `sk config create-player`) prints `body_id`, the
@@ -64,19 +95,6 @@ are recorded by `check-compat` (see
   operator and the assigned world owner, so other callers get an empty list.
   Both kinds are live only. `sk get` for a name that is no manifest row kind,
   such as `pending_autonomy_job`, no longer points at the live query.
-- **Breaking:** the client of the retired private test pilot is removed.
-  `WorldManagementServices.requestWorld`, `createWorldOperations(...).create`
-  and the `{"target":"test"}` form of `spellkave_world_create` are gone.
-  `managementOperations(services).create` and the management MCP tool now
-  send the World API request of `sk world create` and need the full
-  `WorldManagementServices`. They take `owner`, `server_version` and
-  `api_url`, and `name`, `request_id` or both. `api_url` is required and
-  must be the test or the production API origin: there is no default, so a
-  caller can reach production only by naming it. A call with neither
-  `request_id` nor `name` is refused. When a reply is lost, the MCP tool
-  answers with the request ID that was sent, and a repeat with that
-  `request_id` and unchanged other fields replays the first result. See [Request a test world](packages/spellkave-author-tools/docs/hosted-world-roles.md#request-a-test-world).
-
 - `spellkave_define_affordance` writes movement and sense outcomes with the new
   optional `movement_descriptor`, `sense_query_kind`, `sense_visibility` and
   `discovery_validated`, and stores an `outcome_expression_source` beside an
