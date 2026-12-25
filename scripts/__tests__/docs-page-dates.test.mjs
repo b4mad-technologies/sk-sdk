@@ -69,12 +69,29 @@ test("a merge that changed a page on both sides gets the same day in the corpus 
   }
 });
 
-test("only docs-source-date.mjs reads a page's commit time", () => {
-  // The corpus, the site config and the page-history check must not drift
-  // apart again: any other reader of commit dates would be a fourth source.
+// Every tracked script that reads a commit or file time, with the reason it may.
+// A new reader of page dates must use scripts/lib/docs-source-date.mjs.
+const TIME_READERS = new Map([
+  ["scripts/lib/docs-source-date.mjs", "The one page-date function: corpus, site config and page-history check."],
+  ["packages/spellkave-docs-theme/internal/collect-page-evidence.mjs", "Dates the 'Source edited' commit list with full history, not per path; accepted, sk-6mkr."],
+  ["packages/spellkave-docs-theme/internal/page-evidence-inventory.mjs", "Dates the 'Source edited' commit list with full history, not per path; accepted, sk-6mkr."],
+  ["packages/spellkave-agent-observability/src/node.ts", "File mtime orders rotated observability logs; no page date."],
+  ["packages/spellkave-author-tools/src/node/authoring/local-target.ts", "File mtime detects a changed local target; no page date."],
+  ["packages/spellkave-author-tools/src/node/workspace.ts", "File mtime ages a workspace lock; no page date."],
+  ["packages/spellkave-cli/src/update-check.ts", "File mtime ages the update-check lock; no page date."],
+  ["packages/spellkave-host/src/node/author-findings.ts", "File mtime ages the author-findings lock; no page date."],
+  ["packages/spellkave-player-mcp/src/tiles.ts", "File mtime feeds a tile ETag; no page date."],
+  ["packages/spellkave-world-client/src/core/oidc.ts", "File mtime ages the OIDC refresh locks; no page date."],
+  ["packages/spellkave-world-client/src/core/private-file.ts", "File mtime ages an abandoned temp file; no page date."],
+]);
+// Git date placeholders (%ad %aD %ar %at %ai %aI %as %ah and the %c forms),
+// --date, ref date fields, VitePress lastUpdated, and file times.
+const TIME_READ = /%[ac][dDrtiIsh]|--date\b|\b(?:committer|author)date\b|\blastUpdated\b|\b[mc]time(?:Ms)?\b/;
+
+test("only named files read a commit or file time, each with its reason", () => {
   const repo = fileURLToPath(new URL("../..", import.meta.url));
-  const files = execFileSync("git", ["ls-files", "--", "scripts", ".vitepress", "packages/*/scripts", "packages/*/src"], { cwd: repo, encoding: "utf8" })
-    .split("\n").filter((file) => /\.(mjs|js|ts)$/.test(file) && !file.includes("__tests__/"));
-  const readers = files.filter((file) => /%c[Ii]|%a[Ii]|committerDate|--date=/.test(readFileSync(join(repo, file), "utf8")));
-  assert.deepEqual(readers, ["scripts/lib/docs-source-date.mjs"]);
+  const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: repo, encoding: "utf8" }).split("\n")
+    .filter((file) => /\.(?:mjs|cjs|js|ts|mts|cts)$/.test(file) && !/(?:^|\/)(?:__tests__|test)\//.test(file));
+  const readers = files.filter((file) => TIME_READ.test(readFileSync(join(repo, file), "utf8")));
+  assert.deepEqual(readers.sort(), [...TIME_READERS.keys()].sort());
 });
