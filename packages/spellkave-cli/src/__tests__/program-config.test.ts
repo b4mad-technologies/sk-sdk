@@ -44,12 +44,14 @@ it("uses configured environment keys without changing empty-value fallbacks", ()
 });
 
 it("preserves journal opt-out and empty-directory behavior through inventory keys", () => {
-	expect(resolveLiveDeltaJournalDir({ [cliEnvironment.journal.name]: "0" }, "/work"))
+	const binding = { url: "http://127.0.0.1:3000", db: "w" };
+	expect(resolveLiveDeltaJournalDir(binding, { [cliEnvironment.journal.name]: "0" }, "/work"))
 		.toBeUndefined();
-	expect(resolveLiveDeltaJournalDir({
+	expect(resolveLiveDeltaJournalDir(binding, {
+		SPELLKAVE_HOME: "/home-root",
 		[cliEnvironment.journal.name]: "false",
 		[cliEnvironment.journalDir.name]: "",
-	}, "/work")).toBe("/work/.local/live-deltas");
-	expect(resolveLiveDeltaJournalDir({ [cliEnvironment.journalDir.name]: "custom" }, "/work"))
+	}, "/work")).toBe("/home-root/state/live-deltas/127.0.0.1-3000_w");
+	expect(resolveLiveDeltaJournalDir(binding, { [cliEnvironment.journalDir.name]: "custom" }, "/work"))
 		.toBe("/work/custom");
 });

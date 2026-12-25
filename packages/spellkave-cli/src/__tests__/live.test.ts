@@ -4,7 +4,7 @@
 // every call (also on errors), resolves `--profile`, and journals each
 // delta. A fake connector stands in for the world; the one case that uses
 // the real connector checks only its error without a node. No node.
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -509,6 +509,45 @@ describe("sk --live apply_manifest_delta journal", () => {
 		expect(JSON.parse(io.out[0]!)).toMatchObject({ kind: "error", scope: structured ? "in_world" : "infra", message: error.message, reads_as_publisher: true, connected_identity: "publisher" });
 		expect(journalLines()).toMatchObject([{ ok: false, detail: error.message }]);
 		expect(close).toHaveBeenCalledOnce();
+	});
+
+	// sk-8jmm: the journal holds private world detail, so without an override a
+	// live delta run from a checkout leaves no file in it.
+	it("defaults to the private state directory and leaves no file in the cwd", async () => {
+		const savedHome = process.env.SPELLKAVE_HOME;
+		const savedCwd = process.cwd();
+		const home = mkdtempSync(join(tmpdir(), "sk-live-journal-home-"));
+		const checkout = mkdtempSync(join(tmpdir(), "sk-live-journal-checkout-"));
+		process.env.SPELLKAVE_HOME = home;
+		delete process.env.SPELLKAVE_LIVE_DELTA_JOURNAL_DIR;
+		process.chdir(checkout);
+		try {
+			const io = collect();
+			const code = await runCli(
+				["--format", "json", "--live", "apply_manifest_delta", "--toml", 'schema_version = "1.0.0"\n'],
+				io.io,
+				async () => ({
+					target: fakeTarget(async () => ({ ok: true })),
+					readsAsPublisher: true,
+					connectedIdentity: "publisher",
+					close: () => {},
+				}),
+			);
+			expect(code).toBe(EXIT_OK);
+			// Only the (empty) author scratch workspace, which lives in the cwd by design.
+			expect(readdirSync(checkout, { recursive: true }).sort()).toEqual([".local", join(".local", "sk-author-scratch")]);
+			const dir = join(home, "state", "live-deltas", "127.0.0.1-4001_spellkave-journal");
+			expect(readdirSync(dir).sort()).toEqual([expect.stringMatching(/^001-.*\.toml$/), "journal.jsonl"]);
+			expect(statSync(dir).mode & 0o777).toBe(0o700);
+			for (const name of readdirSync(dir)) expect(statSync(join(dir, name)).mode & 0o777).toBe(0o600);
+			expect(io.err.join("\n")).toContain(dir);
+		} finally {
+			process.chdir(savedCwd);
+			if (savedHome === undefined) delete process.env.SPELLKAVE_HOME;
+			else process.env.SPELLKAVE_HOME = savedHome;
+			rmSync(home, { recursive: true, force: true });
+			rmSync(checkout, { recursive: true, force: true });
+		}
 	});
 
 	it("writes nothing when SPELLKAVE_LIVE_DELTA_JOURNAL=0", async () => {
